@@ -1,0 +1,47 @@
+# X2 SDK
+
+> X2 is a streaming platform in which everything is a stream named by a path.
+> This repository holds the X2 client libraries in C++, Rust, Go, Python,
+> TypeScript and Java, the command-line tools that read, write and manage streams,
+> sample applications, and their documentation.
+
+Links are relative to the top of the repository.  Coding agents also read
+AGENTS.md at the top, and the AGENTS.md of each client other than C++.
+
+## Start here
+
+- [README](README.md): what X2 is, a quick start, and a map of the repository
+- [Getting started](txt/x2sdk/getting-started.md): tutorials from a local X2 to a program of your own, then the samples
+- [A local X2](txt/x2sdk/tutorials/tut01.md): start a one-node X2 and stop it
+- [Writing and reading a stream](txt/x2sdk/tutorials/tut02.md): streams from the shell
+
+## Clients
+
+- [A chat room in Go](txt/x2sdk/tutorials/chat-go.md): the go/x2 client, walked through one program
+- [A chat room in Rust](txt/x2sdk/tutorials/chat-rs.md): the rs/x2 client
+- [A chat client in Python](txt/x2sdk/tutorials/chat_py.md): the py/x2 client
+- [A chat room in TypeScript](txt/x2sdk/tutorials/chat-ts.md): the ts/lib_x2cli client
+- [A chat room in Java](txt/x2sdk/tutorials/chat-java.md): the java/x2 client
+- [Typed records in Go](txt/x2sdk/tutorials/schema-go.md): register an Avro schema on /sys/schema and publish records that name it
+- [Typed records in Rust](txt/x2sdk/tutorials/schema-rs.md): the same program with the rs/x2 client
+- [Typed records in Python](txt/x2sdk/tutorials/schema_py.md): the same program with the py/x2 client
+- [Typed records in TypeScript](txt/x2sdk/tutorials/schema-ts.md): the same program with the ts/lib_x2cli client
+- [Typed records in Java](txt/x2sdk/tutorials/schema-java.md): the same program with the java/x2 client
+- [A client in C++](txt/x2sdk/tutorials/tut03.md): lib_x2cli, the client every tool uses
+- [How X2 clients are built](txt/x2sdk/README.md#apps-on-x2): the x2cli library and the event loop of every client
+- [Go client reference](txt/x2sdk/reference/go.md): the event loop, the client's calls, the events and the errors
+- [Rust client reference](txt/x2sdk/reference/rs.md): the event loop, the client's calls, the events and the errors
+- [Python client reference](txt/x2sdk/reference/py.md): the event loop, the client's calls, the events and the errors
+- [TypeScript client reference](txt/x2sdk/reference/ts.md): the event loop, the client's calls, the events and the errors
+- [Java client reference](txt/x2sdk/reference/java.md): the event loop, the client's calls, the events and the errors
+
+## Docs
+
+- [Guides](txt/x2sdk/guides.md): one job each, such as pointing a Kafka or NATS client at X2
+- [Reference](txt/x2sdk/reference.md): every tool, client library and protocol page
+- [How X2 thinks](txt/x2/how-x2-thinks.md): streams, order, the cluster's own streams and cuts, on one page
+- [How X2 works](txt/x2sdk/how-x2-works.md): what the platform guarantees to a client, with a page for each feature
+
+## Optional
+
+- [The client protocol](txt/protocol/x2/README.md): every message a client and a gateway exchange

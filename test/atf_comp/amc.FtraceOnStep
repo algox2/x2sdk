@@ -1,0 +1,13 @@
+# start amc cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc <- dmmeta.pack  ctype:u32  comment:''
+amc <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:algo_lib.FDb.flag  arg:bool  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.steptype  steptype:Inline  comment:''
+amc <- dmmeta.fstep  fstep:algo_lib.FDb.flag  steptype:Inline  stepband:work  comment:''
+amc <- dmmeta.ftrace  field:algo_lib.FDb.flag  comment:''
+# eof amc
+amc -> amc.ftrace_ineligible  field:algo_lib.FDb.flag  reftype:Val  comment:"every step carries its counters with no dmmeta.ftrace row; remove the row"
+amc -> amc.no_output  comment:"no files were modified"
+# exit amc code:1

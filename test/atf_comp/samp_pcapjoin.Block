@@ -1,0 +1,5 @@
+# start bash cmd:"bash -c 'J=\"$bindir/samp_pcapjoin -a:test/samp_pcapjoin/client.pcap -b:test/samp_pcapjoin/gateway.pcap\"; for b in 7 65536; do cmp <($$J) <($$J -block:$$b) && echo block:$$b identical; done'"
+# eof bash
+bash -> block:7 identical
+bash -> block:65536 identical
+# exit bash code:0

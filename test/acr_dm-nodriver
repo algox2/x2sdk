@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Rebase a branch's ssim row over a master that changed the same file, with
+# acr_dm on PATH, without it, with an acr_dm that fails, and in a tree that
+# lacks bin/acr_dm-merge with and without acr_dm, and check that no rebase
+# loses the branch's row.
+# Usage: test/acr_dm-nodriver <acr_dm-binary>
+#
+# 1. Make a scratch clone whose .gitattributes routes *.ssim through acr_dm,
+#    holds bin/acr_dm-merge, and install the merge driver with
+#    bin/gitconfig-setup.
+# 2. Commit t.ssim with rows a, c and e.  On master add row b; on branch br
+#    add row d.  Both sides change the file, so git runs the driver.
+# 3. Rebase br onto master with acr_dm on PATH.  Check that the rebase ends
+#    and the file holds a, b, c, d and e.
+# 4. Rebase br again with a PATH that holds git and no acr_dm.  Check that
+#    the driver names the remedy, the rebase stops on t.ssim, and the file
+#    still holds both b and d.
+# 5. Rebase br again with an acr_dm on PATH that refuses its command line and
+#    writes nothing, as a build that predates a flag of the driver line does.
+#    Check that the driver names the remedy, the rebase stops on t.ssim, and
+#    the file still holds both b and d.
+# 6. Remove bin/acr_dm-merge, as a tree that predates it lacks it, and rebase
+#    br again with acr_dm on PATH.  Check that the line runs acr_dm, the
+#    rebase ends, and the file holds a, b, c, d and e.
+# 7. Rebase br again in that tree with no acr_dm on PATH.  Check that the line
+#    names the remedy, the rebase stops on t.ssim, and the file still holds
+#    both b and d.
+#
+# The clone lives in a temporary directory outside the repo's tree, and it
+# reads no global or system git config.  It holds a copy of data/, since
+# acr_dm reads the schema from the directory it runs in.
+set -eo pipefail
+repo="$PWD"
+acr_dm="$repo/$1"
+setup="$repo/bin/gitconfig-setup"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@scratch GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@scratch
+dir=$(mktemp -d "${TMPDIR:-/tmp}/acr_dm_nodriver.XXXXXX")
+trap 'rm -rf "$dir"' EXIT
+mkdir -p "$dir/bin" "$dir/stale" "$dir/co/bin"
+ln -s "$acr_dm" "$dir/bin/acr_dm"
+printf '%s\n' '#!/bin/sh' 'echo "acr_dm.badflag  flag:-path" >&2' 'exit 1' > "$dir/stale/acr_dm"
+chmod +x "$dir/stale/acr_dm"
+cp "$repo/bin/acr_dm-merge" "$dir/co/bin/"
+cd "$dir/co"
+git init -q
+git symbolic-ref HEAD refs/heads/master
+cp -r "$repo/data" .
+printf 'data/\nbin/\n' > .git/info/exclude
+"$setup"
+echo '*.ssim merge=acr_dm' > .gitattributes
+row() {
+  echo "dmmeta.ns  ns:$1  nstype:none  license:\"\"  comment:\"\""
+}
+for r in a c e; do row $r; done > t.ssim
+git add .gitattributes t.ssim
+git commit -qm base
+git branch br
+{ row a; row b; row c; row e; } > t.ssim
+git commit -qam master_b
+git checkout -q br
+{ row a; row c; row d; row e; } > t.ssim
+git commit -qam branch_d
+base=$(git rev-parse HEAD)
+# print the keys of t.ssim, and any marker line, in file order
+show() {
+  sed -n 's/^dmmeta.ns  ns:\([a-z]*\) .*/row \1/p; /^[<=>]\{7\}/p' t.ssim
+}
+echo "== with acr_dm"
+if PATH="$dir/bin:/usr/bin:/bin" git rebase -q master 2>&1; then
+  echo "rebase: done"
+fi
+show
+git rebase --abort 2>/dev/null || true
+git reset -q --hard "$base"
+echo "== without acr_dm"
+if PATH="/usr/bin:/bin" git rebase -q master 2>&1 | grep -E 'acr_dm|CONFLICT'; then
+  :
+fi
+git status --porcelain t.ssim
+show
+# rebase br again with PATH holding DIR, and print what the driver said, the
+# status of t.ssim and its rows
+rebase_with() {
+  git rebase --abort 2>/dev/null || true
+  git reset -q --hard "$base"
+  if PATH="$1:/usr/bin:/bin" git rebase -q master 2>&1 | grep -E 'acr_dm|CONFLICT'; then
+    :
+  fi
+  git status --porcelain t.ssim
+  show
+}
+echo "== with an acr_dm that fails"
+rebase_with "$dir/stale"
+echo "== without bin/acr_dm-merge"
+rm bin/acr_dm-merge
+rebase_with "$dir/bin"
+echo "== without bin/acr_dm-merge or acr_dm"
+rebase_with "$dir/none"

@@ -1,0 +1,1 @@
+atfdb.benchprofile  benchprofile:steady  shape:0  period:0  duty:1  quiet:1  decay:1  comment:"Constant inter-message interval; the baseline the other shapes are read against"

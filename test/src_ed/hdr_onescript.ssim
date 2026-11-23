@@ -1,0 +1,6 @@
+dev.gitfile  gitfile:ro/x.sh
+
+dev.license  license:""  comment:""
+dev.ext  ext:sh  cmtstring:"#"  code:Y  comment:"Shell script"
+dev.scriptfile  gitfile:ro/x.sh  license:""  comment:""
+

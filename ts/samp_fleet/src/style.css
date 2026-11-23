@@ -1,0 +1,720 @@
+/* The map fills the page.  The sheet floats over its left side in a wide tile,
+   and over its bottom in a narrow one.  The map draws in the colors of a street
+   map, and the controls are black and white, as a ride-hailing app's are. */
+:root {
+  --ink: #000;
+  --ink2: #5e5e5e;
+  --ink3: #8a8a8a;
+  --hair: #eeeeee;
+  --fill: #f3f3f3;
+  --blue: #276ef1;
+  --green: #05a357;
+  --orange: #e2701b;
+  --land: #f2f1ed;
+  --block: #e8e6e1;
+  --water: #a9d3f5;
+  --park: #c7e8bf;
+  --road: #ffffff;
+  --casing: #dcdad5;
+  --ring: #fcd77a;
+  --ringcase: #ecb64a;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--water);
+  color: var(--ink);
+  font: 14px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+}
+
+/* the map */
+
+.mapview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.mapview.dragging {
+  cursor: grabbing;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.water {
+  fill: var(--water);
+}
+.land {
+  fill: var(--land);
+}
+.pier {
+  fill: var(--land);
+}
+.block rect {
+  fill: var(--block);
+}
+.park {
+  fill: var(--park);
+}
+.pond {
+  fill: var(--water);
+}
+
+.casing,
+.road {
+  stroke-linecap: square;
+}
+.casing.street {
+  stroke: var(--casing);
+  stroke-width: 17;
+}
+.road.street {
+  stroke: var(--road);
+  stroke-width: 13;
+}
+.casing.avenue {
+  stroke: var(--casing);
+  stroke-width: 28;
+}
+.road.avenue {
+  stroke: var(--road);
+  stroke-width: 23;
+}
+.casing.ring {
+  stroke: var(--ringcase);
+  stroke-width: 38;
+}
+.road.ring {
+  stroke: var(--ring);
+  stroke-width: 31;
+}
+
+.fence {
+  fill: rgba(39, 110, 241, 0.1);
+  stroke: var(--blue);
+  stroke-width: 2.5px;
+  stroke-dasharray: 7 5;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.4s;
+}
+.zone.flash .fence {
+  fill: rgba(39, 110, 241, 0.3);
+  stroke-dasharray: none;
+  animation: pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    fill: rgba(39, 110, 241, 0.14);
+  }
+}
+
+.route {
+  fill: none;
+  stroke: #000;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.route.casing {
+  stroke: #fff;
+  stroke-width: 9px;
+}
+
+.labels,
+.callouts,
+.cars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.street {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #6f6d68;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff,
+    0 0 3px #fff;
+}
+.street.avenue {
+  font-size: 12px;
+  font-weight: 600;
+  color: #55534e;
+}
+.street.ring {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7a5a10;
+  background: #fde7a8;
+  border: 1px solid #e6b84f;
+  border-radius: 4px;
+  padding: 0 5px;
+  text-shadow: none;
+}
+
+/* a geofence's callout: the count of cars inside, then its name */
+.callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.callout .card {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  background: #fff;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.callout .num {
+  background: #000;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  min-width: 44px;
+}
+.callout .num b {
+  font-size: 18px;
+  line-height: 1.1;
+}
+.callout .num small {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+.callout .name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 12px 4px 10px;
+}
+.callout .name span {
+  font-size: 15px;
+  font-weight: 600;
+}
+.callout .name span::after {
+  content: '  ›';
+  font-weight: 700;
+}
+.callout .stem {
+  position: absolute;
+  left: -1px;
+  bottom: 6px;
+  width: 2px;
+  height: 18px;
+  background: #000;
+}
+.callout .pin {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  background: #000;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* a car: the image turned to its heading, over a halo when it is picked or
+   inside a geofence, with its number at higher zooms */
+.vehicle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.vehicle img {
+  position: absolute;
+  width: var(--len);
+  left: calc(var(--len) / -2);
+  top: calc(var(--len) * -0.248);
+  transform: rotate(var(--turn));
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+.vehicle .halo {
+  position: absolute;
+  width: calc(var(--len) * 1.25);
+  height: calc(var(--len) * 1.25);
+  left: calc(var(--len) * -0.625);
+  top: calc(var(--len) * -0.625);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.vehicle.inzone .halo {
+  opacity: 1;
+  background: rgba(39, 110, 241, 0.22);
+  box-shadow: 0 0 0 2px rgba(39, 110, 241, 0.6);
+}
+.vehicle.picked .halo {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0 0 3px #000;
+  animation: ring 1.4s ease-out infinite;
+}
+@keyframes ring {
+  from {
+    box-shadow:
+      0 0 0 3px #000,
+      0 0 0 3px rgba(0, 0, 0, 0.4);
+  }
+  to {
+    box-shadow:
+      0 0 0 3px #000,
+      0 0 0 16px rgba(0, 0, 0, 0);
+  }
+}
+.vehicle .tag {
+  position: absolute;
+  left: calc(var(--len) * 0.45);
+  top: calc(var(--len) * -0.75);
+  background: #fff;
+  color: #000;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  display: none;
+}
+.vehicle.picked .tag {
+  display: block;
+  background: #000;
+  color: #fff;
+}
+.mapview.close .vehicle .tag {
+  display: block;
+}
+
+/* the map's buttons, on its right */
+.mapctl {
+  position: absolute;
+  right: 16px;
+  bottom: var(--ctl-bottom, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.round {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  background: #fff;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.zooms {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.zooms .round {
+  box-shadow: none;
+  border-radius: 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+.zooms .round + .round {
+  border-top: 1px solid var(--hair);
+}
+.round:hover {
+  background: var(--fill);
+}
+
+/* the sheet */
+
+.sheet {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  bottom: 16px;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+.grab {
+  display: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.word {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sub {
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--ink3);
+  letter-spacing: -0.02em;
+}
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink2);
+  text-transform: capitalize;
+}
+.live::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink3);
+}
+.live[data-status='live'] {
+  background: #e6f6ee;
+  color: #047a41;
+}
+.live[data-status='live']::before {
+  background: var(--green);
+  animation: blink 1.6s ease-in-out infinite;
+}
+.live[data-status='waiting']::before,
+.live[data-status='offline']::before {
+  background: var(--orange);
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 8px 20px 4px;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+.stat {
+  padding: 12px 0;
+  text-align: center;
+}
+.stat + .stat {
+  border-left: 1px solid var(--hair);
+}
+.stat b {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.stat span {
+  font-size: 12px;
+  color: var(--ink2);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 20px 12px;
+}
+.body h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 18px 0 6px;
+}
+.note {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #6b3e00;
+  font-size: 13px;
+}
+
+.picked .card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 14px;
+  border: 3px solid #000;
+  border-radius: 14px;
+}
+.picked img.side {
+  width: 92px;
+  flex: none;
+}
+.picked .info {
+  flex: 1;
+  min-width: 0;
+}
+.picked .title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.picked .title b {
+  font-size: 20px;
+}
+.picked .sub {
+  font-size: 13px;
+  color: var(--ink2);
+  letter-spacing: 0;
+  margin: 2px 0 8px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--fill);
+  color: var(--ink2);
+}
+.badge.in {
+  background: var(--blue);
+  color: #fff;
+}
+.badge.in::before {
+  content: '⚑';
+}
+
+.carlist {
+  display: flex;
+  flex-direction: column;
+}
+.car {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px;
+  margin: 0 -6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.car:hover {
+  background: var(--fill);
+}
+.car.picked {
+  background: #ececec;
+}
+.car .thumb {
+  width: 46px;
+  flex: none;
+}
+.car .text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.car .text b {
+  font-weight: 600;
+}
+.car .text span {
+  font-size: 12px;
+  color: var(--ink2);
+}
+.chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.chip.in {
+  background: #e7efff;
+  color: var(--blue);
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.feed li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hair);
+  cursor: pointer;
+}
+.feed li.empty {
+  color: var(--ink2);
+  font-size: 13px;
+  cursor: default;
+}
+.feed .icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff;
+  background: var(--green);
+}
+.feed .exit .icon {
+  background: var(--orange);
+}
+.feed .what {
+  flex: 1;
+  font-weight: 500;
+}
+.feed .time {
+  font-size: 12px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+
+.foot {
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--hair);
+}
+.primary {
+  width: 100%;
+  height: 52px;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary:hover {
+  background: #262626;
+}
+
+/* a narrow tile: the sheet slides up from the bottom */
+@media (max-width: 719px) {
+  .sheet {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: 46%;
+    border-radius: 18px 18px 0 0;
+  }
+  .grab {
+    display: block;
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: #d6d6d6;
+    margin: 8px auto 0;
+  }
+  .head {
+    padding-top: 8px;
+  }
+  .mapctl {
+    --ctl-bottom: calc(46% + 16px);
+  }
+  .zooms {
+    display: none;
+  }
+  .callout .card {
+    bottom: 18px;
+  }
+  .callout .num {
+    min-width: 34px;
+    padding: 2px 6px;
+  }
+  .callout .num b {
+    font-size: 14px;
+  }
+  .callout .name {
+    padding: 2px 8px;
+  }
+  .callout .name span {
+    font-size: 13px;
+  }
+  .callout .stem {
+    height: 12px;
+  }
+}

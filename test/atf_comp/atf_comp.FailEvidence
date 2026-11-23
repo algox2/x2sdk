@@ -1,0 +1,42 @@
+# start atf_comp cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.Subject -cijob:none"
+# quiet atf_comp on
+# eof atf_comp
+# exit atf_comp code:1
+# check run1:atf_comp.fail  comptest:atf_comp.Subject  reason:"output mismatch"  evidence:***
+# check run1:atf_comp.mismatch  comptest:atf_comp.Subject  nline:4  nshown:4  file:***
+# check run1:report.atf_comp  nrun:1  npass:0  nerr:1  nskip:0  nunrun:0
+# check ndir:1
+# check fail_names_dir:Y
+# check out:present
+# check out_log:# check subject:ran
+# check diff:present
+# check run_log:present
+# check run_data:absent
+# start atf_comp-2 cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.Subject -cijob:none"
+# quiet atf_comp-2 on
+# eof atf_comp-2
+# exit atf_comp-2 code:1
+# check run2:atf_comp.fail  comptest:atf_comp.Subject  reason:"output mismatch"  evidence:***
+# check run2:atf_comp.mismatch  comptest:atf_comp.Subject  nline:4  nshown:4  file:***
+# check run2:report.atf_comp  nrun:1  npass:0  nerr:1  nskip:0  nunrun:0
+# check ndir:2
+# check first_out:present
+# start atf_comp-3 cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.Subject -cijob:none -keepfail:1"
+# quiet atf_comp-3 on
+# eof atf_comp-3
+# exit atf_comp-3 code:1
+# check run3:atf_comp.fail  comptest:atf_comp.Subject  reason:"output mismatch"  evidence:***
+# check run3:atf_comp.mismatch  comptest:atf_comp.Subject  nline:4  nshown:4  file:***
+# check run3:report.atf_comp  nrun:1  npass:0  nerr:1  nskip:0  nunrun:0
+# check ndir:1
+# check kept_newest:Y
+# start atf_comp-4 cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.Subject% -cijob:none -keepfail:1"
+# quiet atf_comp-4 on
+# eof atf_comp-4
+# exit atf_comp-4 code:1
+# check run4:atf_comp.fail  comptest:atf_comp.Subject  reason:"output mismatch"  evidence:***
+# check run4:atf_comp.mismatch  comptest:atf_comp.Subject  nline:4  nshown:4  file:***
+# check run4:atf_comp.fail  comptest:atf_comp.SubjectNext  reason:"output mismatch"  evidence:***
+# check run4:atf_comp.mismatch  comptest:atf_comp.SubjectNext  nline:4  nshown:4  file:***
+# check run4:report.atf_comp  nrun:2  npass:0  nerr:2  nskip:0  nunrun:0
+# check ndir:2

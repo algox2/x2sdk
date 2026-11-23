@@ -1,0 +1,8 @@
+dev.pkgfile  pkgfile:x2sdk/.github/workflows/main.yml  gitfile:x2sdk/conf/github/main.yml  comment:"The SDK's own CI, in place of openacr's"
+dev.pkgfile  pkgfile:x2sdk/AGENTS.md  gitfile:txt/x2sdk/AGENTS.md  comment:"Guidance for a coding agent, where agents look for it"
+dev.pkgfile  pkgfile:x2sdk/go/x2/AGENTS.md  gitfile:txt/x2sdk/agents/go.md  comment:"Guidance for a coding agent in the Go client"
+dev.pkgfile  pkgfile:x2sdk/java/x2/AGENTS.md  gitfile:txt/x2sdk/agents/java.md  comment:"Guidance for a coding agent in the Java client"
+dev.pkgfile  pkgfile:x2sdk/llms.txt  gitfile:x2sdk/conf/llms.txt  comment:"The docs index that LLMs look for at the top"
+dev.pkgfile  pkgfile:x2sdk/py/x2/AGENTS.md  gitfile:txt/x2sdk/agents/py.md  comment:"Guidance for a coding agent in the Python client"
+dev.pkgfile  pkgfile:x2sdk/rs/x2/AGENTS.md  gitfile:txt/x2sdk/agents/rs.md  comment:"Guidance for a coding agent in the Rust client"
+dev.pkgfile  pkgfile:x2sdk/ts/lib_x2cli/AGENTS.md  gitfile:txt/x2sdk/agents/ts.md  comment:"Guidance for a coding agent in the TypeScript client"

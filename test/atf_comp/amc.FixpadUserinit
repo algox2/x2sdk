@@ -1,0 +1,21 @@
+# start amc cmd:"$bindir/amc -in_dir:- -fixpad < <(cat test/amc/bootstrap.ssim -)"
+amc <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u8  reftype:Malloc  dflt:''  comment:''
+amc <- dmmeta.ns  ns:ftst  nstype:protocol  license:GPL  comment:''
+amc <- dmmeta.nscpp  ns:ftst  comment:''
+amc <- dmmeta.ctype  ctype:ftst.FRec  comment:''
+amc <- dmmeta.field  field:ftst.FRec.key  arg:u32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:ftst.FRec.flag  arg:bool  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:ftst.FRec.mid  arg:u64  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:ftst.FRec.init  arg:u8  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.ffunc  ffunc:ftst.FRec.init.Userinit  extrn:Y  comment:''
+amc <- dmmeta.field  field:ftst.FRec.tag  arg:u8  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:ftst.FRec.wide  arg:u64  reftype:Val  dflt:''  comment:''
+# eof amc
+amc -> dmmeta.field  field:ftst.FRec.key  acr.rowid:0
+amc -> dmmeta.field  field:ftst.FRec.mid  acr.rowid:1
+amc -> dmmeta.field  field:ftst.FRec.flag  acr.rowid:2
+amc -> dmmeta.field  field:ftst.FRec.init  acr.rowid:3
+amc -> dmmeta.field  field:ftst.FRec.wide  acr.rowid:4
+amc -> dmmeta.field  field:ftst.FRec.tag  acr.rowid:5
+# exit amc code:0

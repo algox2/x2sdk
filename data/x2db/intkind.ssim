@@ -1,0 +1,5 @@
+x2db.intkind  intkind:eth_mcast  nettype:int  mc:Y  dflt:N  comment:"Ethernet, multicast groups"
+x2db.intkind  intkind:eth_unicast  nettype:int  mc:N  dflt:Y  comment:"Ethernet, one unicast send per receiver"
+x2db.intkind  intkind:ib_mcast  nettype:ib  mc:Y  dflt:Y  comment:"InfiniBand, multicast groups"
+x2db.intkind  intkind:loop_mcast  nettype:loop  mc:Y  dflt:Y  comment:"Loopback with multicast groups, for a topology on one host"
+x2db.intkind  intkind:loop_unicast  nettype:loop  mc:N  dflt:N  comment:"Loopback, unicast, for a topology on one host"

@@ -1,0 +1,9 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_onescript.ssim -hdr -write"
+# eof src_ed
+# exit src_ed code:0
+ro/x.sh: # Run x.
+ro/x.sh: #
+ro/x.sh: #   x.sh run    start it
+ro/x.sh: #   x.sh stop   stop it
+ro/x.sh:
+ro/x.sh: echo hi

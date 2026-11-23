@@ -1,0 +1,7 @@
+# start bash cmd:"bash -c 'top=$$PWD && cd $tempdir && mkdir -p d/amcdb d/gendb d/dmmeta d/dev && ln -s $$top/data/amcdb/bltin.ssim d/amcdb/ && ln -s $$top/data/gendb/cppsym.ssim d/gendb/ && for t in ctype field ns ssimfile ssimreq ssimsort substr; do ln -s $$top/data/dmmeta/$$t.ssim d/dmmeta/; done && grep ^dev.package $$top/test/apm/keyterm_pkg.ssim > d/dev/package.ssim && grep ^dev.pkgkey $$top/test/apm/keyterm_pkg.ssim > d/dev/pkgkey.ssim && touch d/dev/pkgdep.ssim && cd $$top && $bindir/apm termsel -showrec -in:$tempdir/d -data_in:test/apm/keyterm.ssim && $bindir/apm \"termbad|termlit\" -check -in:$tempdir/d -data_in:test/apm/keyterm.ssim 2>&1 | grep apm.emptykey.*dmmeta.field'"
+# eof bash
+bash -> dmmeta.field  field:apmtest.Rec.b  arg:u32  reftype:Tary  dflt:""  comment:""
+bash -> dmmeta.field  field:apmtest.Rec.c  arg:u32  reftype:Tary  dflt:""  comment:""
+bash -> apm.emptykey  pkgkey:"termbad/dmmeta.field:apmtest.% reftyp:Tary"  comment:"this key doesn't match any records"
+bash -> apm.emptykey  pkgkey:"termlit/dmmeta.field:apmtest.Rec.b reftype:Val"  comment:"this key doesn't match any records"
+# exit bash code:0

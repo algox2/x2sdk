@@ -1,0 +1,70 @@
+# Make the inventory of a deploy from its files.
+#
+# The cluster file x2sdk/conf/cluster/<cluster>.yaml names the hosts and their
+# addresses, and the bench file x2sdk/conf/bench/<bench>.yaml names the workers.
+# Ansible reaches every machine at its public address.  On AWS, the Terraform
+# output gives it, as the public address in front of the file's ctrl address, and
+# adds the MAC of each interface and the EBS volume of each drive.  A deploy
+# with no Terraform has no such file: Ansible reaches each machine at the
+# file's ctrl address, and the interfaces and drives keep the names the files
+# give.
+#
+# Each machine gets these variables:
+# - x2_host: the machine's entry in its file, with its addresses and drives;
+# - x2_tf: the machine's entry in the Terraform output, or {};
+# - x2_nodeidx: (a node) its index in the cluster file's nodes list, which
+#   numbers its x2 node, as in <cluster>.node-<x2_nodeidx>.
+#
+# The cluster's nodes form the group x2node, the hosts under ui the group x2ui,
+# and the bench file's workers the group x2worker.
+
+- name: Read the cluster file
+  ansible.builtin.include_vars:
+    file: "{{ tree }}/x2sdk/conf/cluster/{{ cluster }}.yaml"
+    name: cfg
+
+- name: Read the bench file
+  ansible.builtin.include_vars:
+    file: "{{ tree }}/x2sdk/conf/bench/{{ bench }}.yaml"
+    name: benchcfg
+  when: bench | default('') != ''
+
+- name: Read the Terraform output
+  ansible.builtin.include_vars:
+    file: "{{ tfout }}"
+    name: tf
+  when: tfout is file
+
+- name: Add each node of the cluster
+  ansible.builtin.add_host:
+    name: "{{ item.name }}"
+    groups: x2node
+    ansible_host: "{{ tf.machines.value[item.name].public_ip if tf is defined else item.ctrl }}"
+    x2_host: "{{ item }}"
+    x2_tf: "{{ tf.machines.value[item.name] | default({}) if tf is defined else {} }}"
+    x2_nodeidx: "{{ cfg.nodes.index(item.name) }}"
+  loop: "{{ cfg.hosts | selectattr('name', 'in', cfg.nodes) }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Add each host that serves x2ui
+  ansible.builtin.add_host:
+    name: "{{ item.name }}"
+    groups: x2ui
+    ansible_host: "{{ tf.machines.value[item.name].public_ip if tf is defined else item.ctrl }}"
+    x2_host: "{{ item }}"
+    x2_tf: "{{ tf.machines.value[item.name] | default({}) if tf is defined else {} }}"
+  loop: "{{ cfg.hosts | selectattr('name', 'in', cfg.ui | default([])) }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Add each worker of the benchmark
+  ansible.builtin.add_host:
+    name: "{{ item.name }}"
+    groups: x2worker
+    ansible_host: "{{ tf.machines.value[item.name].public_ip if tf is defined else item.ctrl }}"
+    x2_host: "{{ item }}"
+    x2_tf: "{{ tf.machines.value[item.name] | default({}) if tf is defined else {} }}"
+  loop: "{{ benchcfg.hosts | selectattr('name', 'in', benchcfg.workers) if benchcfg is defined else [] }}"
+  loop_control:
+    label: "{{ item.name }}"

@@ -1,0 +1,56 @@
+# start bash cmd:'bash -c \'mkdir -p $tempdir/o/ts/gen $tempdir/o/include/gen $tempdir/o/cpp/gen $tempdir/o/data && $bindir/amc -in_dir:- -out_dir:$tempdir/o -report:N < <(cat test/amc/bootstrap.ssim -) && sed -n "/^import/p;/^export interface/,/^}/p" $tempdir/o/ts/gen/algo_lib_gen.ts && sed -n "/^export interface/,/^}/p" $tempdir/o/ts/gen/other_gen.ts\''
+bash <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+bash <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+bash <- dmmeta.pack  ctype:u32  comment:''
+bash <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+bash <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u8  reftype:Malloc  dflt:''  comment:''
+bash <- amcdb.bltin  ctype:u32  likeu64:Y  bigendok:Y  issigned:N
+bash <- dmmeta.cjson  ctype:u32  jsbltin:number  comment:''
+bash <- dmmeta.ns  ns:other  nstype:protocol  license:GPL  comment:''
+bash <- dmmeta.ctype  ctype:other.Hid2  comment:'reached only through a Tary'
+bash <- dmmeta.field  field:other.Hid2.n  arg:u32  reftype:Val  dflt:''  comment:''
+bash <- dmmeta.ctype  ctype:other.State  comment:'a string by its JSON mapping'
+bash <- dmmeta.cjson  ctype:other.State  jsbltin:string  comment:''
+bash <- dmmeta.ctype  ctype:other.Pk  comment:'packed'
+bash <- dmmeta.pack  ctype:other.Pk  comment:''
+bash <- dmmeta.ctypelang  ctypelang:other.Pk/ts  comment:''
+bash <- dmmeta.field  field:other.Pk.n  arg:u32  reftype:Val  dflt:''  comment:''
+bash <- dmmeta.ctype  ctype:algo_lib.Item  comment:''
+bash <- dmmeta.ctypelang  ctypelang:algo_lib.Item/ts  comment:''
+bash <- dmmeta.field  field:algo_lib.Item.n  arg:u32  reftype:Val  dflt:''  comment:''
+bash <- dmmeta.ctype  ctype:algo_lib.Bag  comment:''
+bash <- dmmeta.ctypelang  ctypelang:algo_lib.Bag/ts  comment:''
+bash <- dmmeta.field  field:algo_lib.Bag.ids  arg:u32  reftype:Tary  dflt:''  comment:'array of numbers'
+bash <- dmmeta.tary  field:algo_lib.Bag.ids  aliased:N  minimal:N  comment:''
+bash <- dmmeta.field  field:algo_lib.Bag.items  arg:algo_lib.Item  reftype:Tary  dflt:''  comment:'array of objects'
+bash <- dmmeta.tary  field:algo_lib.Bag.items  aliased:N  minimal:N  comment:''
+bash <- dmmeta.field  field:algo_lib.Bag.hids  arg:other.Hid2  reftype:Tary  dflt:''  comment:'array of another namespace, reached only here'
+bash <- dmmeta.tary  field:algo_lib.Bag.hids  aliased:N  minimal:N  comment:''
+bash <- dmmeta.field  field:algo_lib.Bag.states  arg:other.State  reftype:Tary  dflt:''  comment:'array typed by its JSON mapping'
+bash <- dmmeta.tary  field:algo_lib.Bag.states  aliased:N  minimal:N  comment:''
+bash <- dmmeta.field  field:algo_lib.Bag.packed  arg:other.Pk  reftype:Tary  dflt:''  comment:'array of a packed ctype'
+bash <- dmmeta.tary  field:algo_lib.Bag.packed  aliased:N  minimal:N  comment:''
+bash <- dmmeta.field  field:algo_lib.Bag.count  arg:u32  reftype:Val  dflt:''  comment:'a plain member still follows the arrays'
+# eof bash
+bash -> import { Hid2 } from "./other_gen"
+bash -> import { PkJson } from "./other_gen"
+bash -> export interface Bag {
+bash ->     ids: number[]; // array of numbers
+bash ->     items: Item[]; // array of objects
+bash ->     hids: Hid2[]; // array of another namespace, reached only here
+bash ->     states: string[]; // array typed by its JSON mapping
+bash ->     packed: PkJson[]; // array of a packed ctype
+bash ->     count: number; // a plain member still follows the arrays
+bash -> }
+bash -> export interface Item {
+bash ->     n: number;
+bash -> }
+bash -> export interface Hid2 {
+bash ->     n: number;
+bash -> }
+bash -> export interface PkJson {
+bash ->     n: number;
+bash -> }
+bash -> export interface State {
+bash -> }
+# exit bash code:0

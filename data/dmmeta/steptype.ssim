@@ -1,0 +1,8 @@
+dmmeta.steptype  steptype:Armed  comment:"Called in every pass while armed; Arm/Disarm and the list filling or emptying set it"
+dmmeta.steptype  steptype:Callback  comment:"Call step func while the list is non-empty and count its cycles; next_loop is the step's to set"
+dmmeta.steptype  steptype:Extern  comment:"User provides scheduling by implementing _FirstChanged."
+dmmeta.steptype  steptype:Inline  comment:"Inline, call step func always"
+dmmeta.steptype  steptype:InlineOnce  comment:"Inline, call step func at given time (time is given by first elemement of index)"
+dmmeta.steptype  steptype:InlineRecur  comment:"Inline, call step func with given periodicity"
+dmmeta.steptype  steptype:TimeHookOnce  comment:"TimeHook, call step func at given time (time is given by first elemement of index)"
+dmmeta.steptype  steptype:TimeHookRecur  comment:"TimeHook, call step func with given periodicity"

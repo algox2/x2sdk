@@ -1,0 +1,5 @@
+dmmeta.displang  displang:lib_x2prot.Client/go  comment:"The native Go client speaks this dispatch"
+dmmeta.displang  displang:lib_x2prot.Client/java  comment:"The native Java client speaks this dispatch"
+dmmeta.displang  displang:lib_x2prot.Client/py  comment:"The pure-Python client speaks this dispatch"
+dmmeta.displang  displang:lib_x2prot.Client/rs  comment:"The native Rust client speaks this dispatch"
+dmmeta.displang  displang:lib_x2prot.Client/ts  comment:"The browser client speaks this dispatch"

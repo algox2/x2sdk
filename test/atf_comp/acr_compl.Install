@@ -1,0 +1,4 @@
+# start acr_compl cmd:"build/release/acr_compl -schema:test/acr_compl.schema.ssim -data:test/acr_compl.data.ssim -install"
+# eof acr_compl
+acr_compl -> complete -o default -o nospace -C build/release/acr_compl acr atf_cmdline
+# exit acr_compl code:0

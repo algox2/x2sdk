@@ -1,0 +1,12 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:genkey.ssim -origin:% -where:genkey:xx.FDb._db.Steps -loc"
+# eof src_ed
+src_ed -> src/gen/xx_gen.cpp:3: void xx::Steps() {
+# exit src_ed code:0
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:genkey.ssim -origin:% -where:genkey:xx.FDb.cd_elect.% -loc"
+# eof src_ed-2
+src_ed-2 -> src/gen/xx_gen.cpp:7: inline static void xx::cd_elect_Call() {
+# exit src_ed-2 code:0
+# start src_ed-3 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:genkey.ssim -origin:% -where:name:xx.Steps -loc"
+# eof src_ed-3
+src_ed-3 -> src/gen/xx_gen.cpp:3: void xx::Steps() {
+# exit src_ed-3 code:0

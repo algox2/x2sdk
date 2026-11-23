@@ -1,0 +1,7 @@
+dev.target  target:xx
+dev.target  target:yy
+dev.gitfile  gitfile:a/x.cpp
+dev.gitfile  gitfile:b/missing.cpp
+dev.gitfile  gitfile:c/e.cpp
+dev.targsrc  targsrc:xx/a/x.cpp  comment:""
+dev.targsrc  targsrc:yy/b/missing.cpp  comment:""

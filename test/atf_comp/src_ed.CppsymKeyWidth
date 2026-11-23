@@ -1,0 +1,12 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:cppsym_width.ssim -where:srcblocktype:func"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:src/y.cpp:1  protoline:1  srcblocktype:func  name:xx.ShortName  target:xx  proto:"void xx::ShortName() {"  args:") {"  acrkey:atfdb.amctest:ShortName
+src_ed -> dev.srcblock  srcblock:src/y.cpp:3  protoline:3  srcblocktype:func  name:xx.NearTwinKeyThatAgreesUpToTheFiftiethCharacterThenAlpha  target:xx  proto:"void xx::NearTwinKeyThatAgreesUpToTheFiftiethCharacterThenAlpha() {"  args:") {"  acrkey:atfdb.amctest:NearTwinAlpha
+src_ed -> dev.srcblock  srcblock:src/y.cpp:5  protoline:5  srcblocktype:func  name:xx.NearTwinKeyThatAgreesUpToTheFiftiethCharacterThenBravo  target:xx  proto:"void xx::NearTwinKeyThatAgreesUpToTheFiftiethCharacterThenBravo() {"  args:") {"  acrkey:atfdb.amctest:NearTwinBravo
+src_ed -> dev.srcblock  srcblock:src/y.cpp:7  protoline:7  srcblocktype:func  name:xx.CppsymKeyExactlyAtTheLimitPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadP  target:xx  proto:"void xx::CppsymKeyExactlyAtTheLimitPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadP() {"  args:") {"  acrkey:atfdb.amctest:AtLimit
+# exit src_ed code:0
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:cppsym_toolong.ssim -where:srcblocktype:func"
+# eof src_ed-2
+src_ed-2 -> src_ed.load_input    comment:"text too long, limit 250"  attr:cppsym
+src_ed-2 -> cppsym_toolong.ssim:4: gendb.cppsym  cppsym:xx.CppsymKeyOneCharOverTheLimitPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadPadP/atfdb.amctest:OverLimit  extrn:Y
+# exit src_ed-2 code:1

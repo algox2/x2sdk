@@ -1,0 +1,60 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start llt cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:a @temp/atf_comp/llt.Attach/f1"
+# quiet llt on
+# eof llt
+# exit llt code:0
+# start llt-2 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:b @temp/atf_comp/llt.Attach/f2"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# start llt-3 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -attach a"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# start llt-4 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:probe HEAD"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check attach a:a ref: a f1
+# start llt-5 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:a @$tempdir/f2"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# start llt-6 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:probe HEAD"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# check move a:ref: a f2
+# start llt-7 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -attach b%"
+# quiet llt-7 on
+# eof llt-7
+# exit llt-7 code:0
+# check attach b%:ref: b
+# start llt-8 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -attach a~0"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:0
+# start llt-9 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:a @$tempdir/f1"
+# quiet llt-9 on
+# eof llt-9
+# exit llt-9 code:0
+# start llt-10 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:probe HEAD"
+# quiet llt-10 on
+# eof llt-10
+# exit llt-10 code:0
+# check detach:f2 f2
+# start llt-11 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -attach HEAD"
+# eof llt-11
+llt-11 -> llt.error  llt.attach: HEAD attaches to a ref other than HEAD
+# exit llt-11 code:1
+# start llt-12 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -attach"
+# eof llt-12
+llt-12 -> llt.error  llt.attach: -attach takes one expression, a ref or a segment
+# exit llt-12 code:1
+# clearenv

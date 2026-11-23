@@ -1,0 +1,16 @@
+dev.netproto  netproto:http  tls:N  local:N  comment:https://datatracker.ietf.org/doc/html/rfc2616
+dev.netproto  netproto:https  tls:Y  local:N  comment:""
+dev.netproto  netproto:kafka  tls:N  local:N  comment:https://kafka.apache.org/protocol.html
+dev.netproto  netproto:kafkas  tls:Y  local:N  comment:"Secure Kafka"
+dev.netproto  netproto:mqtt  tls:N  local:N  comment:"MQTT port"
+dev.netproto  netproto:mqtts  tls:Y  local:N  comment:"MQTT (TLS-secured) port"
+dev.netproto  netproto:nats  tls:N  local:N  comment:https://docs.nats.io/reference/reference-protocols/nats-protocol
+dev.netproto  netproto:natss  tls:Y  local:N  comment:https://docs.nats.io/reference/reference-protocols/nats-protocol
+dev.netproto  netproto:pg  tls:N  local:N  comment:"Postgres logical replication port"
+dev.netproto  netproto:resp  tls:N  local:N  comment:"REDIS port"
+dev.netproto  netproto:resps  tls:Y  local:N  comment:"Secure REDIS port"
+dev.netproto  netproto:smtp  tls:N  local:N  comment:""
+dev.netproto  netproto:ssh  tls:Y  local:N  comment:https://www.rfc-editor.org/rfc/rfc4253
+dev.netproto  netproto:x2  tls:N  local:N  comment:"X2 native gateway port"
+dev.netproto  netproto:x2l  tls:N  local:Y  comment:"X2 native gateway on a unix-domain socket"
+dev.netproto  netproto:x2s  tls:Y  local:N  comment:"X2 (secure) native gateway port"

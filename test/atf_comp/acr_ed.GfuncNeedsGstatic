@@ -1,0 +1,7 @@
+# start bash cmd:"bash -c '$bindir/acr_ed -create -finput -gfunc -target acr_compl -ssimfile dev.license ; $bindir/acr_ed -create -gfunc -field acr_ed.FCtype.step'"
+# eof bash
+bash -> acr_ed.create_finput  target:acr_compl  ssimfile:dev.license
+bash -> acr_ed.error  acr_ed.gfunc_needs_gstatic  comment:'-gfunc binds the rows of a table compiled in: add -gstatic'
+bash -> acr_ed.create_gfunc  field:acr_ed.FCtype.step
+bash -> acr_ed.error  acr_ed.gfunc_needs_gstatic  ctype:acr_ed.FCtype  comment:"-gfunc binds the rows of a table compiled in; this table is not gstatic"
+# exit bash code:1

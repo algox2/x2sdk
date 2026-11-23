@@ -1,0 +1,4 @@
+# start bash cmd:'bash -c \'cd $tempdir && mkdir ro && echo "echo hi" > ro/x.sh && trap "chmod 755 ro" EXIT && trap "exit 1" TERM && chmod 555 ro && $topdir/$bindir/src_ed -in:$topdir/test/src_ed/hdr_onescript.ssim -hdr -write\''
+# eof bash
+bash -> src_ed.file_write  file:ro/x.sh  err:"Permission denied"  comment:"source file could not be written"
+# exit bash code:1

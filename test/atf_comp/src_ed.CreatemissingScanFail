@@ -1,0 +1,5 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:createmissing_readfail.ssim -createmissing -write"
+# eof src_ed
+src_ed -> src_ed.file_read  file:missing_dir/x.cpp  err:"No such file or directory"  comment:"source file could not be read"
+# exit src_ed code:1
+# check source:unchanged

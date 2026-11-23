@@ -1,0 +1,18 @@
+# start acr_ed cmd:"$bindir/acr_ed -create -target xyz -nstype custom"
+# eof acr_ed
+acr_ed -> acr_ed.create_target  target:xyz
+acr_ed -> set -e
+acr_ed -> bin/acr  -query:'' -replace:Y -check:Y -selerr:N -write:Y -t:Y << EOF
+acr_ed -> dmmeta.ns  ns:xyz  nstype:custom  license:Apache  comment:""
+acr_ed -> dev.target  target:xyz
+acr_ed -> dev.gitfile  gitfile:txt/custom/xyz/README.md
+acr_ed -> dev.readmefile  gitfile:txt/custom/xyz/README.md  inl:N  sandbox:N  tut:N  filter:""  publish:N  narrow:N  comment:""
+acr_ed -> EOF
+acr_ed -> bin/amc  # make sure */gen/* files are created
+acr_ed -> mkdir -p txt/custom/xyz/
+acr_ed -> touch txt/custom/xyz/README.md
+acr_ed -> git add txt/custom/xyz/README.md
+acr_ed -> bin/src_ed  -gitfile:% -where:target:xyz -copyright:Y -proto:Y -write:Y
+acr_ed -> bin/abt_md  -readmefile:% -ns:xyz -section:%
+acr_ed -> bin/amc
+# exit acr_ed code:0

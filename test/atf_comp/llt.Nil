@@ -1,0 +1,131 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
+# quiet credd on
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# eof credd-2
+credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
+# exit credd-2 code:0
+# start llt cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/eval.json -port:0 -v"
+# quiet llt on
+# start llt-2 cmd:"$topdir/$bindir/llt -i -ref:demo -repo:$tempdir/repo -n < $tempdir/lines"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# start llt-3 cmd:"$topdir/$bindir/llt -eval:fresh nil -ref:fresh -repo:$tempdir/repo -n"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check fresh.row:parent:0000000000000000000000000000000000000000 expr:nil ref:fresh
+# check fresh.refs:fresh:moved HEAD:absent
+# check fresh.sent:user(fresh) 
+# check fresh.root:system:N tools:N
+# start llt-4 cmd:"$topdir/$bindir/llt -show nil+demo -repo:$tempdir/repo | jq -c '[.type, .parents, .from]'"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check show nil+demo:["turn",[],"b"]
+# start llt-5 cmd:"$topdir/$bindir/llt -context nil+demo -repo:$tempdir/repo"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# check context nil+demo:user(two) assistant 
+# start llt-6 cmd:"$topdir/$bindir/llt -context demo+nil -repo:$tempdir/repo"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# check context demo+nil:user(one) assistant user(two) assistant 
+# start llt-7 cmd:"$topdir/$bindir/llt -name demo+nil -repo:$tempdir/repo"
+# quiet llt-7 on
+# eof llt-7
+# exit llt-7 code:0
+# check name demo+nil:demo
+# start llt-8 cmd:"$topdir/$bindir/llt -name nil+nil -repo:$tempdir/repo"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:0
+# check name nil+nil:nil
+# start llt-9 cmd:"$topdir/$bindir/llt -set:goal/x @$tempdir/goal.md -repo:$tempdir/repo"
+# quiet llt-9 on
+# eof llt-9
+# exit llt-9 code:0
+# start llt-10 cmd:"$topdir/$bindir/llt -context nil+goal/x -repo:$tempdir/repo"
+# quiet llt-10 on
+# eof llt-10
+# exit llt-10 code:0
+# check context nil+goal/x:user(Reach the goal) 
+# start llt-11 cmd:"$topdir/$bindir/llt nil -log -repo:$tempdir/repo"
+# quiet llt-11 on
+# eof llt-11
+# exit llt-11 code:0
+# check log nil:
+# start llt-12 cmd:"$topdir/$bindir/llt nil -show -repo:$tempdir/repo"
+# quiet llt-12 on
+# eof llt-12
+# exit llt-12 code:0
+# check show nil:
+# start llt-13 cmd:"$topdir/$bindir/llt nil -context -repo:$tempdir/repo | jq -c ."
+# quiet llt-13 on
+# eof llt-13
+# exit llt-13 code:0
+# check context nil:{"messages":[]}
+# start llt-14 cmd:"$topdir/$bindir/llt -set:u nil -repo:$tempdir/repo"
+# quiet llt-14 on
+# eof llt-14
+# exit llt-14 code:0
+# check set u:report.llt_ref  ref:u  segment:0000000000000000000000000000000000000000  user:""  reply:""
+# start llt-15 cmd:"$topdir/$bindir/llt u -repo:$tempdir/repo"
+# quiet llt-15 on
+# eof llt-15
+# exit llt-15 code:0
+# check log u:
+# start llt-16 cmd:"$topdir/$bindir/llt u -show -repo:$tempdir/repo"
+# quiet llt-16 on
+# eof llt-16
+# exit llt-16 code:0
+# check show u:
+# start llt-17 cmd:"$topdir/$bindir/llt u -context -repo:$tempdir/repo | jq -c ."
+# quiet llt-17 on
+# eof llt-17
+# exit llt-17 code:0
+# check context u:{"messages":[]}
+# start llt-18 cmd:"$topdir/$bindir/llt u -name -repo:$tempdir/repo"
+# quiet llt-18 on
+# eof llt-18
+# exit llt-18 code:0
+# check name u:nil
+# start llt-19 cmd:"$topdir/$bindir/llt -show u+demo -repo:$tempdir/repo | jq -c '[.type, .parents, .from]'"
+# quiet llt-19 on
+# eof llt-19
+# exit llt-19 code:0
+# check show u+demo:["turn",[],"b"]
+# start llt-20 cmd:"$topdir/$bindir/llt -eval:orphan -ref:u -repo:$tempdir/repo -n"
+# quiet llt-20 on
+# eof llt-20
+# exit llt-20 code:0
+# check orphan.sent:user(orphan) 
+# check orphan.ref:moved
+# start llt-21 cmd:"$topdir/$bindir/llt -set:nil demo -repo:$tempdir/repo"
+# eof llt-21
+llt-21 -> llt.error  llt.ref: a ref name is path components separated by /, each non-empty, starting with no dot or @, holding no ^, ~, .. or +, and other than nil  ref:nil
+# exit llt-21 code:1
+# start llt-22 cmd:"$topdir/$bindir/llt -eval:x -ref:nil -repo:$tempdir/repo"
+# eof llt-22
+llt-22 -> llt.error  llt.ref: a ref name is path components separated by /, each non-empty, starting with no dot or @, holding no ^, ~, .. or +, and other than nil  ref:nil
+# exit llt-22 code:1
+# start llt-23 cmd:"$topdir/$bindir/llt -name nil^ -repo:$tempdir/repo"
+# eof llt-23
+llt-23 -> llt.error  llt.rev  rev:nil^  segment:0000000000000000000000000000000000000000  comment:"nil is the empty chain, so it has no parent"
+# exit llt-23 code:1
+# kill llt signal:SIGTERM
+# eof llt
+# exit llt code:-1
+# kill credd signal:SIGTERM
+# eof credd
+# exit credd code:-1
+# clearenv

@@ -1,0 +1,15 @@
+# start acr_dm cmd:"$bindir/acr_dm -path:'test/acr_dm/bare rename.ssim' test/acr_dm/barerename1.ssim test/acr_dm/barerename2.ssim test/acr_dm/barerename3.ssim"
+# eof acr_dm
+acr_dm -> a.b  key:1  t:600  comment:""
+acr_dm -> a.b  key:3  t:630  comment:""
+acr_dm -> # acr_dm.missingcolumn  row:"a.b  key:9"  attr:t  remedy:"bin/acr  -query:a.b:% -in:'test/acr_dm/bare rename.ssim' -write:Y"  comment:"keep the row, then run the remedy once data/dmmeta/field.ssim holds the field"
+acr_dm -> <<<<<<< test/acr_dm/barerename2.ssim
+acr_dm -> a.b  key:9  comment:""
+acr_dm -> =======
+acr_dm -> >>>>>>> test/acr_dm/barerename3.ssim
+# exit acr_dm code:1
+# start acr_dm-2 cmd:"$bindir/acr_dm -path:'test/acr_dm/bare rename.ssim' test/acr_dm/barerename1.ssim test/acr_dm/barerename3.ssim test/acr_dm/barerename2.ssim"
+# quiet acr_dm-2 on
+# eof acr_dm-2
+# exit acr_dm-2 code:1
+# check rebase_same:Y

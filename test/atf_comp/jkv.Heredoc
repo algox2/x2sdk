@@ -1,0 +1,27 @@
+# start jkv cmd:"$bindir/jkv $tempdir/in.json"
+# eof jkv
+jkv -> a:<<EOF1
+jkv -> xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+jkv -> EOF
+jkv -> yxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+jkv -> EOF1
+jkv -> b::one\ntwo\nthree
+jkv -> c::xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nz
+# exit jkv code:0
+# start jkv-2 cmd:"$bindir/jkv $tempdir/in.json -output:json -pretty:0"
+# quiet jkv-2 on
+# eof jkv-2
+# exit jkv-2 code:0
+# start jkv-3 cmd:"$bindir/jkv $tempdir/in.json | $bindir/jkv -r - -pretty:0"
+# quiet jkv-3 on
+# eof jkv-3
+# exit jkv-3 code:0
+# check round_trip:same
+# start jkv-4 cmd:"$bindir/jkv -r $tempdir/open.kv"
+# eof jkv-4
+jkv-4 -> jkv.error  jkv.heredoc: no line ends the heredoc  key:a  delim:EOF
+# exit jkv-4 code:1
+# start jkv-5 cmd:"$bindir/jkv /dev/null -r -pretty:0 -- $$'f::line1\\nline2' $$'t:<<EOF\\nx\\ny\\nEOF'"
+# eof jkv-5
+jkv-5 -> {"f":"line1\nline2","t":"x\ny"}
+# exit jkv-5 code:0

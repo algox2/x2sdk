@@ -1,0 +1,4 @@
+# setenv PYTHONDONTWRITEBYTECODE:1
+# setenv PYTHONPATH:$tempdir/py
+# copy py $tempdir/pysrc
+# clearenv

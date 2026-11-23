@@ -1,0 +1,2 @@
+## wsdb - WebSocket db
+

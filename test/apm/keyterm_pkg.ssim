@@ -1,0 +1,6 @@
+dev.package  package:termsel  comment:""
+dev.package  package:termbad  comment:""
+dev.package  package:termlit  comment:""
+dev.pkgkey  pkgkey:"termsel/dmmeta.field:apmtest.% reftype:Tary"  up:N  down:N  ref:N  exclude:N  comment:""
+dev.pkgkey  pkgkey:"termbad/dmmeta.field:apmtest.% reftyp:Tary"  up:N  down:N  ref:N  exclude:N  comment:""
+dev.pkgkey  pkgkey:"termlit/dmmeta.field:apmtest.Rec.b reftype:Val"  up:N  down:N  ref:N  exclude:N  comment:""

@@ -1,0 +1,2 @@
+lltdb.speed  speed:fast  dflt:N  comment:"Fast mode, a research preview on some Opus models"
+lltdb.speed  speed:standard  dflt:Y  comment:"The default speed"

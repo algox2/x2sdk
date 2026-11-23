@@ -1,0 +1,13 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/deletechange1.ssim test/acr_dm/deletechange2.ssim test/acr_dm/deletechange3.ssim"
+# eof acr_dm
+acr_dm -> a.b  key:3.5  x:3
+acr_dm -> <<<<<<< test/acr_dm/deletechange2.ssim
+acr_dm -> =======
+acr_dm -> a.b  key:2  x:22
+acr_dm -> >>>>>>> test/acr_dm/deletechange3.ssim
+acr_dm -> <<<<<<< test/acr_dm/deletechange2.ssim
+acr_dm -> =======
+acr_dm -> a.b  key:3  x:33
+acr_dm -> >>>>>>> test/acr_dm/deletechange3.ssim
+acr_dm -> a.b  key:4  x:4
+# exit acr_dm code:1

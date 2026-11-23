@@ -1,0 +1,195 @@
+// Copyright (C) 2026 AlgoX2 Corp
+// Copyright (C) 2023-2024 AlgoRND
+// Copyright (C) 2018-2019 NYSE | Intercontinental Exchange
+//
+// License: Apache
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Contacting ICE: <https://www.theice.com/contact>
+// Target: atf_amc (exe) -- Unit tests for amc (see amctest table)
+// Exceptions: yes
+// Source: cpp/atf_amc/cmp.cpp
+//
+
+#include "include/atf_amc.h"
+
+static void CheckCmp(strptr str1, strptr str2, int vs, int novs) {
+    {
+        atf_amc::SortedStr a,b;
+        a.vs=str1;
+        b.vs=str2;
+        vrfy_(atf_amc::SortedStr_Cmp(a,b)==vs);
+    }
+    {
+        atf_amc::SortedStr a,b;
+        a.novs=str1;
+        b.novs=str2;
+        vrfy_(atf_amc::SortedStr_Cmp(a,b)==novs);
+    }
+}
+
+void atf_amc::amctest_Fcmp() {
+    CheckCmp("a","b",-1,-1);// less, under all circumstances
+    CheckCmp("9","10",-1,1);
+    CheckCmp("a01","a02",-1,-1);
+    CheckCmp("b","a",1,1);
+    CheckCmp("a","a",0,0);
+    CheckCmp("33","33",0,0);
+    CheckCmp("/","0",-1,-1);// ascii 47 sorts before ascii 48 in all cases
+    CheckCmp(":","9",1,1);// ascii 58 sorts after ascii 57 in all cases
+}
+
+// --------------------------------------------------------------------------------
+
+// Compare STR1 and STR2 through the fcmp functions of two Smallstr fields:
+// VsortStr9.ch (versionsort, case-insensitive) must return VS,
+// NovsStr9.ch (plain, case-sensitive) must return NOVS
+static void CheckSmallstrCmp(strptr str1, strptr str2, int vs, int novs) {
+    {
+        atf_amc::VsortStr9 a,b;
+        a = str1;
+        b = str2;
+        vrfy_(atf_amc::ch_Cmp(a,b)==vs);
+        vrfy_(atf_amc::ch_Lt(a,b) == (vs<0));
+    }
+    {
+        atf_amc::NovsStr9 a,b;
+        a = str1;
+        b = str2;
+        vrfy_(atf_amc::ch_Cmp(a,b)==novs);
+        vrfy_(atf_amc::ch_Lt(a,b) == (novs<0));
+    }
+}
+
+// fcmp on a Smallstr field: the field itself is the char array, so the
+// comparison reads it through the field's Getary/Nextchar
+void atf_amc::amctest_SmallstrFcmp() {
+    CheckSmallstrCmp("a","b",-1,-1);
+    CheckSmallstrCmp("9","10",-1,1);// versionsort compares embedded integers
+    CheckSmallstrCmp("a01","a02",-1,-1);
+    CheckSmallstrCmp("b","a",1,1);
+    CheckSmallstrCmp("a","a",0,0);
+    CheckSmallstrCmp("33","33",0,0);
+    CheckSmallstrCmp("A","a",0,-1);// case-insensitive equal; case-sensitive 'A' < 'a'
+}
+
+// --------------------------------------------------------------------------------
+
+// Compare STR1 and STR2 through the fcmp of RspaceStr9.ch (rightpad, pad ' ',
+// versionsort): expect CMP, and Lt consistent with it
+static void CheckRspaceCmp(strptr str1, strptr str2, int cmp) {
+    atf_amc::RspaceStr9 a,b;
+    a = str1;
+    b = str2;
+    vrfy_(atf_amc::ch_Cmp(a,b)==cmp);
+    vrfy_(atf_amc::ch_Lt(a,b) == (cmp<0));
+}
+
+// fcmp on a padded Smallstr field: the comparison reads the value through
+// Getary, which excludes the pad bytes, so neither the length tiebreak nor
+// the versionsort digit walk sees the padding
+void atf_amc::amctest_SmallstrFcmpPad() {
+    CheckRspaceCmp("ab ","ab",0);// a trailing pad char in the input is not part of the value
+    CheckRspaceCmp("9","10",-1);// versionsort: pad bytes do not extend the embedded integer
+    CheckRspaceCmp("a2","a10",-1);
+    CheckRspaceCmp("a","ab",-1);// prefix sorts first
+    CheckRspaceCmp("b","a",1);
+    CheckRspaceCmp("abcdefghi","abcdefghi",0);// full-width value: no pad at all
+}
+
+// --------------------------------------------------------------------------------
+
+// Lt for a ctype whose single field is an Upptr: compares the pointer values
+void atf_amc::amctest_UpptrLtSingleField() {
+    atf_amc::FTypeA &typea1 = atf_amc::typea_Alloc();
+    atf_amc::FTypeA &typea2 = atf_amc::typea_Alloc();
+    atf_amc::UpptrLt a;
+    atf_amc::UpptrLt b;
+    a.p_typea = &typea1;
+    b.p_typea = &typea2;
+    // Compare addresses as integers: relational compare of pointers into distinct pool rows is
+    // unspecified, and the generated Lt compares (u64)(void*).
+    vrfy_(atf_amc::UpptrLt_Lt(a,b) == ((u64)(void*)&typea1 < (u64)(void*)&typea2));
+    vrfy_(atf_amc::UpptrLt_Lt(b,a) == ((u64)(void*)&typea2 < (u64)(void*)&typea1));
+    vrfy_(!atf_amc::UpptrLt_Lt(a,a));
+    atf_amc::typea_RemoveLast();
+    atf_amc::typea_RemoveLast();
+}
+
+// --------------------------------------------------------------------------------
+
+// Field-level Lt for an fcmp field whose arg type defines Cmp but no Lt
+// (ccmp order:N): the comparison goes through Cmp
+void atf_amc::amctest_ErrcodeLtField() {
+    atf_amc::ErrcodeFldLt a;
+    atf_amc::ErrcodeFldLt b;
+    a.err.value = 1;
+    b.err.value = 2;
+    vrfy_(atf_amc::err_Lt(a,b));
+    vrfy_(!atf_amc::err_Lt(b,a));
+    vrfy_(!atf_amc::err_Lt(a,a));
+    vrfy_(atf_amc::err_Cmp(a,b) < 0);
+    vrfy_(atf_amc::err_Cmp(b,a) > 0);
+    vrfy_(atf_amc::err_Cmp(a,a) == 0);
+}
+
+// --------------------------------------------------------------------------------
+
+// Lt for an ordered ctype whose single field's type defines Cmp but no Lt
+// (ccmp order:N): the comparison goes through Cmp
+void atf_amc::amctest_ErrcodeLtSingleField() {
+    atf_amc::ErrcodeLt a;
+    atf_amc::ErrcodeLt b;
+    a.err.value = 1;
+    b.err.value = 2;
+    vrfy_(atf_amc::ErrcodeLt_Lt(a,b));
+    vrfy_(!atf_amc::ErrcodeLt_Lt(b,a));
+    vrfy_(!atf_amc::ErrcodeLt_Lt(a,a));
+}
+
+// --------------------------------------------------------------------------------
+
+// Check that an rpascal string whose count byte exceeds its capacity reads, copies and
+// appends as a full string, and touches no byte outside its struct.
+// 1. Fill six adjacent Smallstr50 with a guard byte and set the count byte of the
+//    first one to 255.
+// 2. Check that ch_N returns 50 and that the printed string is 50 bytes.
+// 3. Copy the first string onto the second, by assignment and by copy construction;
+//    check that the copy holds 50 bytes and that the guard strings are unchanged.
+// 4. Append to an over-long string; check that it stays at 50 and the guards hold.
+void atf_amc::amctest_RpascalCountClamp() {
+    algo::Smallstr50 str[6];
+    memset((void*)str, 'g', sizeof(str));
+    memset(str[0].ch, 'x', sizeof(str[0].ch));
+    str[0].n_ch = 255;
+    vrfyeq_(ch_N(str[0]), 50);
+    tempstr out;
+    ch_Print(str[0], out);
+    vrfyeq_(ch_N(out), 50);
+
+    str[1] = str[0];
+    vrfyeq_(ch_N(str[1]), 50);
+    vrfyeq_(int(str[1].n_ch), 50);
+    for (int i = 2; i < 6; i++) {
+        vrfy_(str[i].ch[0] == 'g' && str[i].ch[49] == 'g' && str[i].n_ch == u8('g'));
+    }
+    algo::Smallstr50 *copy = new (&str[1]) algo::Smallstr50(str[0]);
+    vrfyeq_(ch_N(*copy), 50);
+
+    str[1].n_ch = 255;
+    ch_AddStrptr(str[1], "abc");
+    vrfyeq_(ch_N(str[1]), 50);
+    for (int i = 2; i < 6; i++) {
+        vrfy_(str[i].ch[0] == 'g' && str[i].ch[49] == 'g' && str[i].n_ch == u8('g'));
+    }
+}

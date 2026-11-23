@@ -1,0 +1,22 @@
+# The CI benchmark against the cluster lat-amd64-4p: two rented worker hosts beside
+# it.  ctrl is a virtual function of nic2 and ext the public port nic1, as on
+# the cluster's hosts, and the ext addresses come with the lease, in
+# lat-amd64-4p-pub.lease.yaml beside this file.  Destroying the benchmark leaves lat-amd64-4p
+# as it was.
+#
+# The bench play writes one atfdb.benchhost row per worker into the cluster's
+# instance, as data/atfdb/benchhost.ssim, with
+# benchhost:<user>@<public address>.
+# Each worker host runs the stock x2-server container.  The play gives the
+# host's <user> the ssh key of x2bench with a forced command,
+# `podman exec -i -w /home/x2usr/release <container> bash`.  So the login of
+# x2bench lands in the container's release, and the worker runs there.
+cluster: lat-amd64-4p
+hostsize: f4.metal.small
+devtype: lbm
+user: x2usr
+hosts:
+  - {name: w1, ctrl: 10.8.0.21, ext: lease}
+  - {name: w2, ctrl: 10.8.0.22, ext: lease}
+workers: [w1, w2]
+benchtest: ci-%

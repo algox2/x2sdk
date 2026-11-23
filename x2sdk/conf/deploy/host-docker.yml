@@ -1,0 +1,31 @@
+# Install docker on a machine of the deploy, log in to the image's registry and
+# pull the machine's image.  machine.yml includes it when host_runtime is docker.
+# Ubuntu's docker.io starts the docker service at boot, and the service starts
+# each container whose restart policy is always.
+
+- name: Install docker
+  ansible.builtin.apt:
+    name: [docker.io]
+  register: aptrun
+  until: aptrun is succeeded
+  retries: 5
+  delay: 15
+
+- name: Start docker when the machine boots
+  ansible.builtin.systemd_service:
+    name: docker.service
+    enabled: true
+    state: started
+
+- name: Log in to the image's registry
+  community.docker.docker_login:
+    registry_url: "{{ registry }}"
+    username: AWS
+    password: "{{ registry_password }}"
+  no_log: true
+  when: registry_password != ''
+
+- name: Pull the machine's image
+  community.docker.docker_image:
+    name: "{{ host_image | default(x2_image) }}"
+    source: pull

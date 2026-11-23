@@ -1,0 +1,3 @@
+lltdb.tool  tool:EnterWorktree  comment:"Make or find a worktree by name and move the session into it"
+lltdb.tool  tool:ExitWorktree  comment:"Return the session to its launch directory, keeping or removing the worktree"
+lltdb.tool  tool:SendMessage  comment:"Send a message to another session or a subagent, by its name"

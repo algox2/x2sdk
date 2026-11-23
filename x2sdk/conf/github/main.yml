@@ -1,0 +1,53 @@
+# The CI of the X2 SDK repository.  It does what a user of the SDK does after a
+# clone: install the prerequisites, build every target, and run the unit and
+# component tests.  A tag names a commit that its branch push already ran, so
+# a tag starts no run.
+name: CI
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_test:
+    name: Build & test on ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      # The install downloads each package's tarball into temp/ainst/cache,
+      # named by its sha256, and checks the sha256 again before it uses a
+      # cached file.  So a run whose prerequisites script is unchanged reads
+      # every tarball from the cache and reaches no upstream server.  The save
+      # follows the install, so a run that fails a later step still keeps it.
+      - name: Restore the download cache
+        uses: actions/cache/restore@v4
+        with:
+          path: temp/ainst/cache
+          key: ainst-${{ hashFiles('bin/x2sdk-prereq') }}
+      # temp/ is made first, so the root-run install leaves it to the runner
+      - name: Install the prerequisites
+        run: |
+          mkdir -p temp
+          sudo bin/x2sdk-prereq
+      - name: Save the download cache
+        uses: actions/cache/save@v4
+        with:
+          path: temp/ainst/cache
+          key: ainst-${{ hashFiles('bin/x2sdk-prereq') }}
+      - name: Build
+        run: PATH=bin:$PATH ai
+      # the build regenerates the generated sources and headers; a file it
+      # changes is one the SDK shipped out of date
+      - name: Check that the build leaves the tree clean
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
+      - name: Unit tests
+        run: PATH=bin:$PATH atf_unit
+      - name: Component tests
+        run: PATH=bin:$PATH atf_comp

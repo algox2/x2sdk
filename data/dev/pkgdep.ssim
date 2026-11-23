@@ -1,0 +1,1 @@
+dev.pkgdep  pkgdep:x2sdk.openacr  soft:N  pkgdeptype:require  comment:"The SDK builds with the openacr toolchain"

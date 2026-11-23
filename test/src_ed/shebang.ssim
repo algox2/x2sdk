@@ -1,0 +1,4 @@
+dev.ext  ext:py  cmtstring:"#"  code:Y  comment:""
+dev.ext  ext:sh  cmtstring:"#"  code:Y  comment:""
+dev.gitfile  gitfile:a/coding.py
+dev.gitfile  gitfile:a/bash.sh

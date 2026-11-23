@@ -1,0 +1,7 @@
+# start bash cmd:"bash -c 'J=\"$bindir/samp_pcapjoin -a:test/samp_pcapjoin/client.pcap -b:test/samp_pcapjoin/gateway.pcap -block:1000\"; $$J > $tempdir/whole; for n in 1 50 117 200; do $$J -resume_at:$$n > $tempdir/resumed; grep -q samp_pcapjoin.resume $tempdir/resumed && grep -v samp_pcapjoin.resume $tempdir/resumed | cmp - $tempdir/whole && echo resume_at:$$n identical; done'"
+# eof bash
+bash -> resume_at:1 identical
+bash -> resume_at:50 identical
+bash -> resume_at:117 identical
+bash -> resume_at:200 identical
+# exit bash code:0

@@ -1,0 +1,5 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:sectionclose.ssim -proto -write"
+# eof src_ed
+src_ed -> src_ed.unterminated_section  file:hdr/x.h  ns:c1  comment:"update-hdr section is missing its closing brace; file not rewritten"
+# exit src_ed code:1
+# check header:unchanged

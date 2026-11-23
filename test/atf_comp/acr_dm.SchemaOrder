@@ -1,0 +1,23 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/schemaorder1.ssim test/acr_dm/schemaorder2.ssim test/acr_dm/schemaorder3.ssim"
+# eof acr_dm
+acr_dm -> dmmeta.field  field:ns.Topo.topo  arg:algo.Smallstr50
+acr_dm -> dmmeta.field  field:ns.Topo.dedupmb  arg:u32
+acr_dm -> dmmeta.field  field:ns.Topo.jailfsizemb  arg:u32
+acr_dm -> dmmeta.field  field:ns.Topo.jailnproc  arg:u32
+acr_dm -> dmmeta.field  field:ns.Topo.jsmaxchild  arg:u32
+acr_dm -> dmmeta.field  field:ns.Topo.maxdecodemb  arg:u32
+acr_dm -> dmmeta.field  field:ns.Node.node  arg:algo.Smallstr50
+acr_dm -> dmmeta.field  field:ns.Node.k  arg:u32
+acr_dm -> dmmeta.field  field:ns.Node.aa  arg:u32
+acr_dm -> dmmeta.field  field:ns.Node.yy  arg:u32
+acr_dm -> ns.topo  topo:t1  dedupmb:0  jailfsizemb:100  jailnproc:64  jsmaxchild:8  maxdecodemb:64
+acr_dm -> ns.topo  topo:t2  dedupmb:1  jailfsizemb:200  jailnproc:64  jsmaxchild:9  maxdecodemb:64
+acr_dm -> ns.node  node:n1  k:1  aa:1  yy:1
+acr_dm -> ns.node  node:n2  k:2  aa:2  yy:2
+# exit acr_dm code:0
+# start acr_dm-2 cmd:"$bindir/acr_dm test/acr_dm/schemaorder1.ssim test/acr_dm/schemaorder3.ssim test/acr_dm/schemaorder2.ssim"
+# quiet acr_dm-2 on
+# eof acr_dm-2
+# exit acr_dm-2 code:0
+# check rebase_same:Y
+# check order_same:Y

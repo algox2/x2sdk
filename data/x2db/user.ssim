@@ -1,0 +1,1 @@
+x2db.user  principal:root  root:Y  anon:N  homedir:""  maxstream:0  maxuserproc:0  maxshmmb:0  maxopen:0  maxsession:0  confine:unconfined  enable:Y  maxholdmb:0

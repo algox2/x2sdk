@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fleet Map</title>
+    <style>
+      :root {
+        --bg: #f7f7f5; --panel: #ffffff; --ink: #1f2328; --muted: #6a737d;
+        --line: #d8dde3; --street: #e9ecef; --zone: rgba(46, 125, 50, 0.12);
+        --zone-edge: #2e7d32; --dot: #1f6feb; --dot-in: #d1242f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1419; --panel: #161b22; --ink: #e6edf3; --muted: #8b949e;
+          --line: #30363d; --street: #1c232c; --zone: rgba(63, 185, 80, 0.14);
+          --zone-edge: #3fb950; --dot: #58a6ff; --dot-in: #ff7b72;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink);
+             font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      header { padding: 12px 16px; border-bottom: 1px solid var(--line);
+               display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+      header h1 { font-size: 16px; margin: 0; }
+      header span { color: var(--muted); }
+      main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; }
+      @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } }
+      canvas { width: 100%; aspect-ratio: 1; background: var(--panel);
+               border: 1px solid var(--line); border-radius: 6px; display: block; }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+                padding: 12px; margin-bottom: 16px; }
+      section h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      td, th { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line); }
+      th { color: var(--muted); font-weight: 500; }
+      #alert { max-height: 260px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+      #alert li { padding: 2px 0; border-bottom: 1px solid var(--line); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Fleet</h1>
+      <span id="status">connecting</span>
+      <span>positions: MQTT → public.fleet.pos · zones: samp_geo → public.imdb · read here over NATS</span>
+    </header>
+    <main>
+      <canvas id="map" width="900" height="900"></canvas>
+      <div>
+        <section>
+          <h2>Vehicles</h2>
+          <table><thead><tr><th>id</th><th>zone</th><th>speed</th></tr></thead><tbody id="vehicle"></tbody></table>
+        </section>
+        <section>
+          <h2>Alerts</h2>
+          <ul id="alert"></ul>
+        </section>
+      </div>
+    </main>
+    <script defer type="module">
+      // https://github.com/nats-io/nats.ws
+      import { connect, StringCodec } from "https://cdn.jsdelivr.net/npm/nats.ws@1.10.0/esm/nats.js";
+
+      // The city samp_fleet -sim drives in, and the geofences samp_fleet
+      // -start gives samp_geo (SetupScript in cpp/samp_fleet/samp_fleet.cpp).
+      const center = { lat: 40.7128, lon: -74.0060 };
+      const halfwidth_m = 3500;
+      const zone = [
+        { zone: "depot", lat: 40.7128, lon: -74.0060, radius_m: 350 },
+        { zone: "harbor", lat: 40.7056, lon: -74.0179, radius_m: 400 },
+        { zone: "square", lat: 40.7218, lon: -73.9965, radius_m: 350 },
+      ];
+      const vehicle = new Map();
+      let npos = 0;
+      const canvas = document.getElementById("map");
+      const ctx = canvas.getContext("2d");
+
+      // Canvas pixel of LAT, LON: an equirectangular projection around the center.
+      function toPixel(lat, lon) {
+        const m_per_lon = 111320 * Math.cos(center.lat * Math.PI / 180);
+        const east = (lon - center.lon) * m_per_lon;
+        const north = (lat - center.lat) * 111320;
+        const scale = canvas.width / (2 * halfwidth_m);
+        return [canvas.width / 2 + east * scale, canvas.height / 2 - north * scale];
+      }
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = cssVar("--street");
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 50) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, x); ctx.lineTo(canvas.width, x); ctx.stroke();
+        }
+        const scale = canvas.width / (2 * halfwidth_m);
+        for (const z of zone) {
+          const [x, y] = toPixel(z.lat, z.lon);
+          ctx.beginPath();
+          ctx.arc(x, y, z.radius_m * scale, 0, 2 * Math.PI);
+          ctx.fillStyle = cssVar("--zone");
+          ctx.fill();
+          ctx.strokeStyle = cssVar("--zone-edge");
+          ctx.stroke();
+          ctx.fillStyle = cssVar("--zone-edge");
+          ctx.font = "13px system-ui";
+          ctx.fillText(z.zone, x + 6, y - z.radius_m * scale - 4);
+        }
+        for (const v of vehicle.values()) {
+          const [x, y] = toPixel(v.lat, v.lon);
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, 2 * Math.PI);
+          ctx.fillStyle = v.zone ? cssVar("--dot-in") : cssVar("--dot");
+          ctx.fill();
+          ctx.fillStyle = cssVar("--ink");
+          ctx.font = "11px system-ui";
+          ctx.fillText(String(v.id), x + 7, y + 4);
+        }
+        const rows = [...vehicle.values()].sort((a, b) => a.id - b.id)
+          .map(v => `<tr><td>${v.id}</td><td>${v.zone || ""}</td><td>${v.spd ?? ""}</td></tr>`);
+        document.getElementById("vehicle").innerHTML = rows.join("");
+      }
+
+      // The attributes of an ssim tuple TEXT, as an object; the head is "_".
+      function parseTuple(text) {
+        const ret = {};
+        const re = /(\S+?):("(?:[^"\\]|\\.)*"|'[^']*'|\S*)|(\S+)/g;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m[3] !== undefined) {
+            ret._ = m[3];
+          } else {
+            ret[m[1]] = m[2].replace(/^["']|["']$/g, "");
+          }
+        }
+        return ret;
+      }
+
+      function getVehicle(id) {
+        if (!vehicle.has(id)) {
+          vehicle.set(id, { id, lat: center.lat, lon: center.lon, zone: "" });
+        }
+        return vehicle.get(id);
+      }
+
+      // The gateway to read from is the page's ?ws=<host>:<httpport>, which
+      // samp_fleet -start prints; the gateway's HTTP port upgrades to NATS over
+      // WebSocket.
+      const ws = new URLSearchParams(location.search).get("ws");
+      if (!ws) {
+        document.getElementById("status").textContent = "open this page with ?ws=<host>:<httpport>";
+        throw new Error("no ?ws= parameter");
+      }
+      const nc = await connect({ servers: ["ws://" + ws + "/"] });
+      const sc = StringCodec();
+      document.getElementById("status").textContent = "connected";
+
+      // Positions, as the vehicles published them over MQTT.
+      (async () => {
+        for await (const m of nc.subscribe("public.fleet.pos")) {
+          const pos = JSON.parse(sc.decode(m.data));
+          npos++;
+          document.getElementById("status").textContent = `connected · ${npos} positions`;
+          const v = getVehicle(pos.id);
+          v.lat = pos.lat;
+          v.lon = pos.lon;
+          v.spd = pos.spd;
+        }
+      })();
+
+      // samp_geo's change stream: a vehicle row says which zone it stands in,
+      // and an alert row says it crossed one.
+      (async () => {
+        for await (const m of nc.subscribe("public.imdb")) {
+          const row = parseTuple(sc.decode(m.data));
+          if (row._ === "public.vehicle") {
+            getVehicle(Number(row.id)).zone = row.zone || "";
+          } else if (row._ === "public.alert") {
+            const li = document.createElement("li");
+            li.textContent = `vehicle ${row.vehicle} ${row.kind === "enter" ? "entered" : "left"} ${row.zone}`;
+            const list = document.getElementById("alert");
+            list.prepend(li);
+            while (list.children.length > 100) {
+              list.lastChild.remove();
+            }
+          }
+        }
+      })();
+
+      (function frame() {
+        draw();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>

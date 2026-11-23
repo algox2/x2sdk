@@ -1,0 +1,29 @@
+dev.gitfile  gitfile:ro/v.go
+dev.gitfile  gitfile:ro/w.py
+dev.gitfile  gitfile:ro/x.go
+dev.gitfile  gitfile:ro/x.py
+dev.gitfile  gitfile:ro/x.rs
+dev.gitfile  gitfile:ro/x.toml
+dev.gitfile  gitfile:ro/y.go
+dev.gitfile  gitfile:ro/z.go
+
+dev.ext  ext:go  cmtstring://  code:Y  comment:"Go source"
+dev.ext  ext:py  cmtstring:"#"  code:Y  comment:"Python source"
+dev.ext  ext:rs  cmtstring://  code:Y  comment:"Rust source"
+dev.ext  ext:toml  cmtstring:"#"  code:N  comment:"TOML configuration, such as Cargo.toml"
+
+dev.license  license:""  proprietary:N  copyleft:N  comment:""
+
+dmmeta.ns  ns:xyz  nstype:custom  license:""  comment:""
+
+dev.target  target:xyz
+
+dev.targsrc  targsrc:xyz/ro/v.go  comment:""
+dev.targsrc  targsrc:xyz/ro/w.py  comment:""
+dev.targsrc  targsrc:xyz/ro/x.go  comment:""
+dev.targsrc  targsrc:xyz/ro/x.py  comment:""
+dev.targsrc  targsrc:xyz/ro/x.rs  comment:""
+dev.targsrc  targsrc:xyz/ro/x.toml  comment:""
+dev.targsrc  targsrc:xyz/ro/y.go  comment:""
+dev.targsrc  targsrc:xyz/ro/z.go  comment:""
+

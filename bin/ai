@@ -1,0 +1,72 @@
+#!/usr/bin/env perl
+# Copyright (C) 2025-2026 AlgoX2 Corp
+# Copyright (C) 2023-2024 AlgoRND
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+use strict;
+use warnings;
+sub Die {
+    my ($file,$line) = (caller)[1,2];
+    print "error $_[0]. more info in txt/exe/abt/README.md\n";
+    exit(1);
+}
+my $clean = scalar(grep(/^-clean$/,@ARGV)) || system("abt --version >/dev/null 2>/dev/null")!=0;
+@ARGV = grep(!/^-clean$/,@ARGV);
+# check if abt exists
+if ($clean) {
+    print("# selecting bootstrap file...\n");
+    system("bin/select-bootstrap")==0 or Die("bin/select-bootstrap: $?");
+}
+my $F = shift @ARGV;
+$F = "%" if !$F;
+
+# cpp/lib/algo/arg.cpp includes build/gitinfo.h, the build identity abt stamps
+# there before scanning headers (cpp/abt/gitinfo.cpp).  A build/ directory left
+# behind by an abt that predates the stamp holds an abt which does not write the
+# file yet and reports the include as missing, so make sure an empty one is
+# present; arg.cpp falls back to reporting itself unversioned when the file
+# defines nothing, and the first real abt run replaces it.
+mkdir("build");
+if (! -f "build/gitinfo.h") {
+    open(my $fh, ">", "build/gitinfo.h") or Die("cannot create build/gitinfo.h: $!");
+    close($fh);
+}
+
+# build the tools the build itself runs from the current tree first, so the
+# regeneration and the main build below use this checkout's abt and src_ed rather
+# than whatever binaries a shared, long-lived CI runner happens to have cached
+# in build/ from an earlier job.  src_ed -hdr -proto -write rewrites the file
+# headers and the prototypes in headers; a branch that changes the tool's
+# output would otherwise have the stale cached binary rewrite headers into
+# the old shape, and the clean-tree gate would fail before the main build below
+# ever rebuilt the tool.  abt is the same case one level up: a branch that
+# teaches abt a new kind of target, or a new source of compile options, has the
+# cached abt build the tree without them.  gcache is a tool the build runs as
+# well: abt compiles through bin/gcache when the tree holds a .gcache link and
+# bin/gcache exists.  A fresh clone linked to a shared cache, as apm -build makes
+# one, has the link and no gcache, so the main build would compile every source.
+#
+# This is the first build of the run, so its failure is the run's failure.
+# Whatever stops abt here stops it below as well -- another build holding
+# build/release/abt.lock is the common one -- and carrying on prints the same
+# error a second time before giving up, which reads as two problems and buries
+# the first.
+system("bin/abt", "-build", "-install", "abt|src_ed|gcache")==0 or Die("abt failed: $?");
+# update file headers and the prototypes in headers
+# allow this one to fail
+system("bin/src_ed", "-hdr", "-proto", "-write");
+# main build step
+system("bin/abt", "-build", "-install", $F, @ARGV)==0 or Die("abt failed: $?");

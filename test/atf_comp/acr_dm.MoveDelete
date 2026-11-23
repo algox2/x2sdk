@@ -1,0 +1,6 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/movedelete1.ssim test/acr_dm/movedelete2.ssim test/acr_dm/movedelete3.ssim"
+# eof acr_dm
+acr_dm -> a.b  key:4
+acr_dm -> a.b  key:1
+acr_dm -> a.b  key:3
+# exit acr_dm code:0

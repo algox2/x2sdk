@@ -1,0 +1,248 @@
+// Copyright (C) 2025-2026 AlgoX2 Corp
+// Copyright (C) 2023-2024 AlgoRND
+// Copyright (C) 2020-2021 Astra
+// Copyright (C) 2013-2019 NYSE | Intercontinental Exchange
+//
+// License: Apache
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Contacting ICE: <https://www.theice.com/contact>
+// Target: algo_lib (lib) -- Support library for all executables
+// Exceptions: NO
+// Source: cpp/lib/algo/cpu_hz.cpp -- Obtain cpu_hz from a source that states it, never by measuring
+//
+
+#include "include/algo.h"
+
+#if defined(__MACH__) || __FreeBSD__>0
+#include <sys/sysctl.h>
+#endif
+
+// -----------------------------------------------------------------------------
+
+static double GetCpuHzCpuinfo(strptr cpuinfo) {
+    double mhz = 0;
+    ind_beg(Line_curs,line,cpuinfo) {
+        if (StartsWithQ(line, "cpu MHz\t", false)) {
+            algo::StringIter iter(Trimmed(Pathcomp(line,":LR")));
+            if (algo::TryParseDouble(iter,mhz)) {
+                break;
+            }
+        }
+    }ind_end;
+    return mhz * 1e6;
+}
+
+// -----------------------------------------------------------------------------
+
+// Whether CPUINFO declares the counter fixed-rate (the constant_tsc flag).  A guest often makes
+// no claim, so absence of the flag is not proof; a cpuinfo with no flags line passes.
+bool algo_lib::ConstantTscQ(strptr cpuinfo) {
+    bool constant_tsc= true;
+    ind_beg(Line_curs,line,cpuinfo) {
+        if (StartsWithQ(line,"flags")) {
+            if (0 > FindStr(line,"constant_tsc",true)) {
+                constant_tsc=false;
+                break;
+            }
+        }
+    }ind_end;
+    return constant_tsc;
+}
+
+// -----------------------------------------------------------------------------
+
+// The P-state boost ceiling from cpufreq's cpuinfo_max_freq, in Hz
+// (0 when the file is absent, e.g. on aws guests)
+static double GetCpuHzSysdev(void) {
+    i32 freq_khz = 0;
+    tempstr value = algo::FileToString("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq", algo::FileFlags());
+    algo::StringIter iter(value);
+    (void)TryParseI32(iter, freq_khz);
+    return double(freq_khz)*1e3;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the counter's rate in Hz as the machine states it, or 0 when it states none: the
+// kernel's calibrated tsc_freq_khz on x86, cntfrq_el0 on Linux ARM, the Mach timebase on macOS.
+// The rate is read, never measured.
+double algo_lib::GetCpuHzKernel() {
+    double hz = 0;
+#if defined(__MACH__) && defined(__aarch64__)
+    mach_timebase_info_data_t timebase;
+    if (mach_timebase_info(&timebase) == KERN_SUCCESS && timebase.numer != 0) {
+        hz = 1e9 * double(timebase.denom) / double(timebase.numer);
+    }
+#elif defined(__aarch64__)
+    u64 cntfrq = 0;
+    asm volatile ("mrs %0, cntfrq_el0" : "=r" (cntfrq));
+    hz = double(cntfrq);
+#else
+    i32 freq_khz = 0;
+    tempstr value = algo::FileToString("/sys/devices/system/cpu/cpu0/tsc_freq_khz", algo::FileFlags());
+    algo::StringIter iter(value);
+    (void)TryParseI32(iter, freq_khz);
+    hz = double(freq_khz)*1e3;
+#endif
+    return hz;
+}
+
+// -----------------------------------------------------------------------------
+
+// The counter's rate in Hz as stated by environment variable VARNAME in kHz, or 0 when it is
+// unset or holds no number.  It reaches a container, whose filesystem is not the host's.
+static double GetCpuHzEnv(strptr varname) {
+    i32 freq_khz = 0;
+    tempstr value(algo::strptr(getenv(Zeroterm(tempstr()<<varname))));
+    algo::StringIter iter(value);
+    (void)TryParseI32(iter, freq_khz);
+    return double(freq_khz)*1e3;
+}
+
+// The counter's rate in Hz as stated by host file PATH in kHz, or 0 when it states none.  Every
+// process reads the file whatever started it, so no environment has to be inherited.
+static double GetCpuHzHost(strptr path) {
+    i32 freq_khz = 0;
+    tempstr value = algo::FileToString(path, algo::FileFlags());
+    algo::StringIter iter(value);
+    (void)TryParseI32(iter, freq_khz);
+    return double(freq_khz)*1e3;
+}
+
+// -----------------------------------------------------------------------------
+
+// True when HZ is a rate this process can schedule on: above 10MHz, which an
+// emulated guest's slowest processor still clears, and below 10GHz, which no
+// counter reaches.
+static bool CpuHzRangeQ(double hz) {
+    return hz > 10000000 && hz < 10000000000ULL;
+}
+
+// -----------------------------------------------------------------------------
+
+// Install HZ as the process's cycles<->seconds calibration, or refuse an implausible value.
+// REJECTED names the figures of the sources tried before HZ, which the refusal prints with
+// the range it applied.
+void algo_lib::ApplyCpuHz(double hz, algo::strptr rejected DFLTVAL("")) {
+    if (!CpuHzRangeQ(hz)) {
+        FatalErrorExit(Zeroterm(tempstr()<<"algo_lib.bad_hz"
+                                <<Keyval("hz",hz)
+                                <<Keyval("rejected",rejected)
+                                <<Keyval("min_hz",u64(10000000))
+                                <<Keyval("max_hz",u64(10000000000ULL))
+                                <<Keyval("comment","the counter's stated rate is outside the range this process schedules on")));
+    }
+    algo_lib::_db.hz = hz;//double
+    algo_lib::_db.cpu_hz = hz;//int
+    algo_lib::_db.clocks_to_ms = 1000.0 / algo_lib::_db.hz;
+    algo_lib::_db.clocks_to_ns = 1000000000.0 / algo_lib::_db.hz;
+    algo_lib::_db.clock.value  = algo::get_cycles();
+    algo_lib::_db.start_clock  = algo_lib::_db.clock;
+}
+
+// -----------------------------------------------------------------------------
+
+void algo_lib::InitCpuHz() {
+    (void)&GetCpuHzCpuinfo;
+    (void)&GetCpuHzSysdev;
+    double hz = 0;
+    tempstr rejected;
+#if __FreeBSD__>0
+    uint64_t freq = 0;
+    size_t size = sizeof(freq);
+    if (sysctlbyname("machdep.tsc_freq", &freq, &size, NULL, 0) == 0) {
+        hz = freq;
+    }
+#elif defined(__MACH__)
+#ifdef __aarch64__
+    mach_timebase_info_data_t timebase;
+    if (mach_timebase_info(&timebase) == KERN_SUCCESS && timebase.numer != 0) {
+        hz = 1e9 * double(timebase.denom) / double(timebase.numer);
+    }
+#else
+    uint64_t freq = 0;
+    size_t size = sizeof(freq);
+    if (sysctlbyname("hw.cpufrequency", &freq, &size, NULL, 0) == 0) {
+        hz = freq;
+    }
+#endif
+#elif defined(__CYGWIN__)
+    // Sampling /proc/cpuinfo under cygwin can take 13 seconds, so stash a copy, which does not
+    // change, in /etc.
+    if (!algo::FileQ("/etc/cpuinfo")) {
+        algo::StringToFile(algo::FileToString("/proc/cpuinfo", algo::FileFlags()), "/etc/cpuinfo");
+    }
+    hz = GetCpuHzCpuinfo(algo::FileToString("/etc/cpuinfo", algo::FileFlags()));
+#elif defined(WIN32)
+    HKEY hkey=NULL;
+    if (RegOpenKey(HKEY_LOCAL_MACHINE,"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",&hkey) == ERROR_SUCCESS) {
+        DWORD buf;
+        ULONG type;
+        DWORD size=sizeof(buf);
+        if (RegQueryValueEx(hkey,"~MHz",0,&type,(u8*)&buf,&size) == ERROR_SUCCESS) {
+            hz = buf*u64(1000000);
+        }
+        RegCloseKey(hkey);
+    }
+#else
+    // linux: take the kernel's calibrated rate when the kernel exports it, else the first plausible
+    // P-state figure.  P-state figures are tool-grade only; RequireKernelCpuHz refuses them.
+    tempstr cpuinfo(FileToString("/proc/cpuinfo", algo::FileFlags()));
+    hz = algo_lib::GetCpuHzKernel();
+    if (hz == 0) {
+        hz = GetCpuHzSysdev();
+        if (!CpuHzRangeQ(hz)) {
+            rejected << "sysdev:" << hz;
+            hz = GetCpuHzCpuinfo(cpuinfo);
+        }
+    }
+#endif
+    ApplyCpuHz(hz, rejected);
+}
+
+// -----------------------------------------------------------------------------
+
+// Demand the kernel's calibrated TSC rate, for a process that schedules on the counter, or exit.
+// The rate is read from the kernel export, the host file TSCFREQ_PATH or the variable TSCFREQ_ENV
+// (the variable wins), never measured, since a startup measurement mis-scales every conversion.
+// The counter must also tick at a fixed rate: the constant_tsc flag or a stated rate vouches.
+void algo_lib::RequireKernelCpuHz(strptr tscfreq_path, strptr tscfreq_env) {
+    double kernel_hz = algo_lib::GetCpuHzKernel();
+    double env_hz = GetCpuHzEnv(tscfreq_env);
+    double host_hz = GetCpuHzHost(tscfreq_path);
+    double stated_hz = env_hz != 0 ? env_hz : host_hz;
+    strptr source = env_hz != 0 ? tscfreq_env : tscfreq_path;
+    bool constant_tsc = ConstantTscQ(FileToString("/proc/cpuinfo", algo::FileFlags()));
+    if (kernel_hz == 0 && stated_hz == 0) {
+        tempstr remedy;
+        if (constant_tsc) {
+            remedy << "load the tsc_freq_khz module: ainst tsc_freq_khz -install, or ";
+        }
+        remedy << "state the rate in kHz in " << tscfreq_path
+               << ", or in a container, in the environment variable " << tscfreq_env;
+        FatalErrorExit(Zeroterm(tempstr()<<"algo_lib.no_tsc_freq"
+                                <<Keyval("path","/sys/devices/system/cpu/cpu0/tsc_freq_khz")
+                                <<Keyval("remedy",remedy)));
+    } else if (stated_hz == 0 && !constant_tsc) {
+        FatalErrorExit(Zeroterm(tempstr()<<"algo_lib.no_constant_tsc"
+                                <<Keyval("comment",tempstr()<<"the CPU claims no constant_tsc; state the rate in kHz in "<<tscfreq_path
+                                         <<", or in a container in "<<tscfreq_env<<", to vouch for the counter")));
+    } else if (kernel_hz == 0) {
+        ApplyCpuHz(stated_hz);
+        verblog("algo_lib.tsc_freq_stated"
+                <<Keyval("source",source)
+                <<Keyval("hz",u64(stated_hz))
+                <<Keyval("comment","kernel exports no tsc rate; this source states it"));
+    }
+}

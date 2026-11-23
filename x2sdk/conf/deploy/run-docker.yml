@@ -1,0 +1,26 @@
+# Run the container that ctr states, with docker.  run-podman.yml lists the
+# keys of ctr.
+#
+# Docker's default seccomp profile refuses a user namespace, which a nested
+# x2 supervisor makes, so an unconfined container runs without one, as the SDK
+# README's docker line does.  docker needs no grant for huge pages.
+
+- name: Run {{ ctr.name }}
+  community.docker.docker_container:
+    name: "{{ ctr.name }}"
+    image: "{{ ctr.image }}"
+    user: "{{ ctr.user | default(omit) }}"
+    privileged: "{{ ctr.privileged | default(false) }}"
+    network_mode: host
+    ipc_mode: "{{ 'host' if ctr.ipc_host | default(false) else omit }}"
+    capabilities: "{{ ctr.caps | default(omit) }}"
+    ulimits: "{{ ['memlock:-1:-1'] if ctr.memlock | default(false) else omit }}"
+    security_opts: "{{ ['seccomp=unconfined'] if ctr.unconfined | default(false) else omit }}"
+    restart_policy: "{{ 'no' if ctr.once | default(false) else 'always' }}"
+    detach: "{{ not ctr.once | default(false) }}"
+    cleanup: "{{ ctr.once | default(false) }}"
+    volumes: "{{ ctr.volumes }}"
+    command: "{{ ctr.command }}"
+    state: started
+  register: run
+  changed_when: run.changed and not ctr.once | default(false)

@@ -1,0 +1,5 @@
+# start acr_in cmd:"$bindir/acr_in acr_in -data -related:% -data_dir:data -data_dir:$tempdir/l"
+# quiet acr_in on
+# eof acr_in
+# exit acr_in code:1
+# check layer:acr_in.reference_error  child_key:dmmeta.ctype:nosuchns.Foo  field:dmmeta.Ctype.ns  parent_key:dmmeta.ns:nosuchns  comment:"Referential integrity check failed"

@@ -1,0 +1,25 @@
+# start acr_compl cmd:"$bindir/acr_compl -line:'acr field:command.atf_cmdline.%'"
+# eof acr_compl
+acr_compl -> command.atf_cmdline.adbl 
+acr_compl -> command.atf_cmdline.aflag 
+acr_compl -> command.atf_cmdline.amnum 
+acr_compl -> command.atf_cmdline.anum 
+acr_compl -> command.atf_cmdline.astr 
+acr_compl -> command.atf_cmdline.cconst 
+acr_compl -> command.atf_cmdline.dbl 
+acr_compl -> command.atf_cmdline.ddbl 
+acr_compl -> command.atf_cmdline.dflag 
+acr_compl -> command.atf_cmdline.dnum 
+acr_compl -> command.atf_cmdline.dpkey 
+acr_compl -> command.atf_cmdline.dregx 
+acr_compl -> command.atf_cmdline.dstr 
+acr_compl -> command.atf_cmdline.exec 
+acr_compl -> command.atf_cmdline.fconst 
+acr_compl -> command.atf_cmdline.flag 
+acr_compl -> command.atf_cmdline.in 
+acr_compl -> command.atf_cmdline.mdbl 
+acr_compl -> command.atf_cmdline.mnum 
+acr_compl -> command.atf_cmdline.mstr 
+acr_compl -> command.atf_cmdline.num 
+acr_compl -> command.atf_cmdline.str 
+# exit acr_compl code:0

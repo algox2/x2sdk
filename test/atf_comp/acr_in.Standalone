@@ -1,0 +1,6 @@
+# start bash cmd:"bash -c 'set -o pipefail && mkdir -p $tempdir/d && $bindir/acr_in atf_soak -data -standalone -sigcheck:N | $bindir/acr -in:$tempdir/d -insert -write -print:N -report:N && $bindir/acr_in atf_soak -list -data > $tempdir/tree.ssim && $bindir/acr_in atf_soak -list -data -data_dir:$tempdir/d -schema:$tempdir/d > $tempdir/dir.ssim && cmp $tempdir/tree.ssim $tempdir/dir.ssim && echo acr_in.standalone  same:Y && echo acr_in.standalone  ctype_amc:$$(grep -c ^dmmeta.ctype.*ctype:amc[.] $tempdir/d/dmmeta/ctype.ssim) && mkdir -p $tempdir/abt && $bindir/acr_in abt -data -standalone -sigcheck:N | $bindir/acr -in:$tempdir/abt -insert -write -print:N -report:N && $bindir/abt -in:$tempdir/abt -dry_run acr_in > /dev/null && echo acr_in.standalone  abt_load:Y'"
+# eof bash
+bash -> acr_in.standalone same:Y
+bash -> acr_in.standalone ctype_amc:0
+bash -> acr_in.standalone abt_load:Y
+# exit bash code:0

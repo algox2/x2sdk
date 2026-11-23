@@ -1,0 +1,4 @@
+# start bash cmd:'bash -c \'cd $tempdir && mkdir ro && printf "namespace xx { // update-hdr\\njunk\\n}\\n" > ro/x.h && trap "chmod 755 ro" EXIT && trap "exit 1" TERM && chmod 555 ro && $topdir/$bindir/src_ed -in:$topdir/test/src_ed/writefail.ssim -proto -write\''
+# eof bash
+bash -> src_ed.file_write  file:ro/x.h  err:"Permission denied"  comment:"source file could not be written"
+# exit bash code:1

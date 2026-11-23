@@ -1,0 +1,14 @@
+# setenv HOME:$tempdir/home
+# start llt cmd:"$topdir/$bindir/llt -analyze -repo:$tempdir/repo"
+# quiet llt on
+# eof llt
+# exit llt code:0
+# check claude-haiku-4-5-20251001:n_request:2 usd:2.0000 priced:Y
+# check claude-haiku-5-5:n_request:2 usd:0.0425 priced:Y
+# check claude-nosuch-1:n_request:1 usd:0.0000 priced:N
+# check claude-opus-4-8:n_request:1 usd:0.0000 priced:N
+# check claude-opus-5:n_request:1 usd:23.3950 priced:Y
+# check claude-opus-5-5:n_request:1 usd:6.0000 priced:Y
+# check claude-sonnet-4-6:n_request:1 usd:6.0000 priced:Y
+# check claude-sonnet-5-5:n_request:1 usd:0.0000 priced:N
+# clearenv

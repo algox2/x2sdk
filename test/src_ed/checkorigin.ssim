@@ -1,0 +1,5 @@
+dev.target  target:xx
+dev.gitfile  gitfile:gen/z.cpp
+dev.gitfile  gitfile:a/x.cpp
+dev.targsrc  targsrc:xx/gen/z.cpp  comment:""
+dev.targsrc  targsrc:xx/a/x.cpp  comment:""

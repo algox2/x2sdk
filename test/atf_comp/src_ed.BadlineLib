@@ -1,0 +1,9 @@
+# start src_ed cmd:"$bindir/src_ed -in:test/src_ed/badlinelib -check:badline"
+# eof src_ed
+src_ed -> test/src_ed/badlinelib/src/libx.txt:1:     SysCmd(cmd);
+src_ed ->   test/src_ed/badlinelib/src/libx.txt:1: : src_ed.badline  badline:child  comment:"Run a child with ChildRun"
+src_ed -> test/src_ed/badlinelib/src/a.txt:1:     SysCmd(cmd);
+src_ed ->   test/src_ed/badlinelib/src/a.txt:1: : src_ed.badline  badline:child  comment:"Run a child with ChildRun"
+src_ed -> test/src_ed/badlinelib/src/b.txt:1:     SysCmd(cmd);
+src_ed ->   test/src_ed/badlinelib/src/b.txt:1: : src_ed.badline  badline:child  comment:"Run a child with ChildRun"
+# exit src_ed code:3

@@ -1,0 +1,178 @@
+// Copyright (C) 2025-2026 AlgoX2 Corp
+// Copyright (C) 2023-2024 AlgoRND
+// Copyright (C) 2023 Astra
+// Copyright (C) 2018-2019 NYSE | Intercontinental Exchange
+//
+// License: Apache
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Contacting ICE: <https://www.theice.com/contact>
+// Target: amc (exe) -- Algo Model Compiler: generate code under include/gen and cpp/gen
+// Exceptions: yes
+// Source: cpp/amc/signature.cpp -- Signature calculation for protocols
+//
+
+#include "include/amc.h"
+#include "include/sha.h"
+
+// Compute all ctype dependencies recursively (the transitive, reflexive closure over
+// fields), to detect a change in a deep bottom type that alters the binary footprint
+// of the top type
+void amc::SignatureVisit(amc::FCtype &ctype) {
+    if(!zs_sig_visit_InLlistQ(ctype)) {
+        zs_sig_visit_Insert(ctype);
+        amc::FCtype *base = GetBaseType(ctype,NULL);
+        if (base) {
+            SignatureVisit(*base);
+        }
+        ind_beg(amc::ctype_c_field_curs,field,ctype) {
+            // for binary dependency take only in-place instances; indices and dynamic instances
+            // do not matter.  For a Pkey take the key field's type.  Functions matter too
+            bool is_val_inst = field.reftype == dmmeta_Reftype_reftype_Val;
+            is_val_inst     |= field.reftype == dmmeta_Reftype_reftype_Inlary;
+            is_val_inst     |= field.reftype == dmmeta_Reftype_reftype_Opt;
+            is_val_inst     |= field.reftype == dmmeta_Reftype_reftype_Varlen;
+            if (is_val_inst) {
+                SignatureVisit(*field.p_arg);
+            }
+        }ind_end;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// TRUE if CTYPE is ROOT, or reaches ROOT by following base fields.
+static bool DerivedFromQ(amc::FCtype &ctype, amc::FCtype &root) {
+    amc::FCtype *cur = &ctype;
+    while (cur && cur != &root) {
+        cur = amc::GetBaseType(*cur,NULL);
+    }
+    return cur != NULL;
+}
+
+// -----------------------------------------------------------------------------
+
+void amc::gen_prep_signature() {
+    // Compute the ctype's own signature from the fields that affect binary compatibility, so it
+    // changes more predictably than a hash of the whole ssim line.
+    ind_beg(amc::_db_ctype_curs,ctype,amc::_db) {
+        Sha1Ctx signature;
+        // ctype name
+        Update(signature, strptr_ToMemptr(name_Get(ctype)));
+        ind_beg(amc::ctype_c_field_curs, field,ctype) {
+            Update(signature, strptr_ToMemptr(field.field));
+            if (field.c_bitfld) {
+                // a bitfield's accessor arg is a local code-gen choice and does not affect the wire;
+                // its contract is which bits of which source field it occupies, so hash that
+                amc::FBitfld &bitfld = *field.c_bitfld;
+                Update(signature, strptr_ToMemptr(bitfld.p_srcfield->field));
+                Update(signature, strptr_ToMemptr(tempstr()<<bitfld.offset<<":"<<bitfld.width));
+            } else {
+                Update(signature, strptr_ToMemptr(field.arg));
+            }
+            Update(signature, strptr_ToMemptr(field.reftype));
+            if (WidthMin(field)>1) {
+                Update(signature, strptr_ToMemptr(tempstr()<<WidthMin(field)));
+            }
+            if (WidthMax(field) > WidthMin(field)) {
+                Update(signature, strptr_ToMemptr(tempstr()<<WidthMax(field)));
+            }
+            if (field.c_smallstr) {
+                Update(signature, strptr_ToMemptr(tempstr()<<field.c_smallstr->length));
+                Update(signature, strptr_ToMemptr(field.c_smallstr->strtype));
+                Update(signature, strptr_ToMemptr(field.c_smallstr->pad.value));
+                if (field.c_smallstr->c_numstr) {
+                    Update(signature, strptr_ToMemptr(tempstr()<<field.c_smallstr->c_numstr->base));
+                }
+            }
+        }ind_end;
+        Finish(signature);
+        ctype.signature = GetDigest(signature);
+    }ind_end;
+    // mix-in fconst to ctype
+    ind_beg(amc::_db_fconst_curs,fconst,amc::_db) {
+        Sha1Ctx signature;
+        Update(signature, strptr_ToMemptr(fconst.fconst));
+        Update(signature, strptr_ToMemptr(fconst.value.value));
+        Finish(signature);
+        CombineSignaturesUnordered(fconst.p_field->p_ctype->signature, GetDigest(signature));
+    }ind_end;
+
+    // compute dispatch signatures
+    ind_beg(amc::_db_dispatch_curs,dispatch,amc::_db) {
+        // combine all ctypes
+        ind_beg(amc::dispatch_c_dispatch_msg_curs,dispatch_msg,dispatch) {
+            SignatureVisit(*dispatch_msg.p_ctype);
+        }ind_end;
+        // update dispatch signature
+        ind_beg(amc::_db_zs_sig_visit_curs,dep_ctype,amc::_db) {
+            CombineSignaturesUnordered(dispatch.signature,dep_ctype.signature);
+        }ind_end;
+        amc::zs_sig_visit_RemoveAll();
+        // add to dispsig
+        gendb::Dispsig dispsig;
+        dispsig.dispsig = dispatch.dispatch;
+        dispsig.signature = dispatch.signature;
+        amc::dispsig_InsertMaybe(dispsig);
+    }ind_end;
+
+    // Signature of the whole message space, so a build replaying a genesis log can tell whether it
+    // speaks the same layout.  Every message carries ams.MsgHeader.
+    if (amc::FCtype *msgheader = amc::ind_ctype_Find("ams.MsgHeader")) {
+        ind_beg(amc::_db_ctype_curs,ctype,amc::_db) {
+            if (DerivedFromQ(ctype,*msgheader)) {
+                SignatureVisit(ctype);
+            }
+        }ind_end;
+        gendb::Dispsig dispsig;
+        dispsig.dispsig = "lib_ams.Msg";
+        ind_beg(amc::_db_zs_sig_visit_curs,dep_ctype,amc::_db) {
+            CombineSignaturesUnordered(dispsig.signature,dep_ctype.signature);
+        }ind_end;
+        amc::zs_sig_visit_RemoveAll();
+        amc::dispsig_InsertMaybe(dispsig);
+    }
+
+    // compute ns input signature
+    ind_beg(amc::_db_ns_curs,ns,amc::_db) {
+        bool has_input = false;
+        ind_beg(amc::ns_c_ctype_curs,ctype,ns) {
+            ind_beg(amc::ctype_c_field_curs,field,ctype) if (field.c_finput) {
+                has_input = true;
+                SignatureVisit(*field.p_arg); // cbase maybe?
+            }ind_end;
+            // update ns signature
+            ind_beg(amc::_db_zs_sig_visit_curs,dep_ctype,amc::_db) {
+                CombineSignaturesUnordered(ns.signature_input,dep_ctype.signature);
+            }ind_end;
+            amc::zs_sig_visit_RemoveAll();
+        }ind_end;
+        // add to dispsig
+        if (has_input) {
+            gendb::Dispsig dispsig;
+            dispsig.dispsig = tempstr()<<ns.ns<<".Input";
+            dispsig.signature = ns.signature_input;
+            amc::dispsig_InsertMaybe(dispsig);
+        }
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
+// compute the order-independent superposition of two signatures, so H(A,B) ==
+// H(B,A): sum byte-wise without carry; exception if the lengths differ
+void amc::CombineSignaturesUnordered(algo::Signature &dst, algo::Signature src) {
+    frep_(i,signature_N(dst)) {
+        signature_qFind(dst,i) += signature_qFind(src,i);
+    }
+}

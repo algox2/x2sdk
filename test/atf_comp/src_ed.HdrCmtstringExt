@@ -1,0 +1,65 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_langsrc.ssim -hdr -write"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:ro/v.go:1  srcblocktype:tag  target:xyz
+src_ed -> dev.srcblock  srcblock:ro/w.py:3  srcblocktype:tag  target:xyz
+src_ed -> dev.srcblock  srcblock:ro/x.go:1  srcblocktype:tag  target:xyz
+src_ed -> dev.srcblock  srcblock:ro/x.py:1  srcblocktype:tag  target:xyz
+src_ed -> dev.srcblock  srcblock:ro/x.rs:1  srcblocktype:tag  target:xyz
+src_ed -> dev.srcblock  srcblock:ro/x.toml:1  srcblocktype:tag  target:xyz
+src_ed -> dev.srcblock  srcblock:ro/y.go:1  srcblocktype:tag  target:xyz
+src_ed -> dev.srcblock  srcblock:ro/z.go:1  srcblocktype:tag  target:xyz
+# exit src_ed code:0
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_langsrc.ssim -hdr -write"
+# eof src_ed-2
+# exit src_ed-2 code:0
+# check second_run:unchanged
+ro/v.go: // Target: xyz (custom)
+ro/v.go: // Source: ro/v.go
+ro/v.go: //
+ro/v.go:
+ro/v.go: // Package v reads a feed.
+ro/v.go: // Source: a public market feed.
+ro/v.go: package v
+ro/w.py: #!/usr/bin/env python3
+ro/w.py: # -*- coding: latin-1 -*-
+ro/w.py: # Target: xyz (custom)
+ro/w.py: # Source: ro/w.py
+ro/w.py: #
+ro/w.py:
+ro/w.py: x = 1
+ro/x.go: // Target: xyz (custom)
+ro/x.go: // Source: ro/x.go
+ro/x.go: //
+ro/x.go:
+ro/x.go: // Package x does y.
+ro/x.go: package x
+ro/x.py: # Target: xyz (custom)
+ro/x.py: # Source: ro/x.py
+ro/x.py: #
+ro/x.py:
+ro/x.py: x = 1
+ro/x.rs: // Target: xyz (custom)
+ro/x.rs: // Source: ro/x.rs
+ro/x.rs: //
+ro/x.rs:
+ro/x.rs: //! Crate x does y.
+ro/x.rs:
+ro/x.rs: pub fn f() {}
+ro/x.toml: # Target: xyz (custom)
+ro/x.toml: # Source: ro/x.toml
+ro/x.toml: #
+ro/x.toml:
+ro/x.toml: [package]
+ro/y.go: // Target: xyz (custom)
+ro/y.go: // Source: ro/y.go
+ro/y.go: //
+ro/y.go: // How x is tested.
+ro/y.go:
+ro/y.go: package x
+ro/z.go: // Target: xyz (custom)
+ro/z.go: // Source: ro/z.go
+ro/z.go: //
+ro/z.go:
+ro/z.go: //go:build linux
+ro/z.go:
+ro/z.go: package x

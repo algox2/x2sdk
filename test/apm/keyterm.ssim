@@ -1,0 +1,3 @@
+dmmeta.field  field:apmtest.Rec.a  arg:u32  reftype:Val  dflt:""  comment:""
+dmmeta.field  field:apmtest.Rec.b  arg:u32  reftype:Tary  dflt:""  comment:""
+dmmeta.field  field:apmtest.Rec.c  arg:u32  reftype:Tary  dflt:""  comment:""

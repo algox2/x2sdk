@@ -1,0 +1,63 @@
+# start llt cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:b @temp/atf_comp/llt.List/f1"
+# quiet llt on
+# eof llt
+# exit llt code:0
+# start llt-2 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:a/x @temp/atf_comp/llt.List/f2"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# start llt-3 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:c @temp/atf_comp/llt.List/f3"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# start llt-4 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:d c"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# start llt-5 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -set:u nil"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# start llt-6 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -f:ssim -list"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# check c:segment:f3 time:Y user:text 3
+# check d:segment:f3 time:Y user:text 3
+# check a/x:segment:f2 time:Y user:text 2
+# check b:segment:f1 time:Y user:text 1
+# check u:segment:nil time:N user:
+# start llt-7 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -f:ssim -list -after:2023-11-14T17:13:21-05:00"
+# quiet llt-7 on
+# eof llt-7
+# exit llt-7 code:0
+# check c:segment:f3 time:Y user:text 3
+# check d:segment:f3 time:Y user:text 3
+# check a/x:segment:f2 time:Y user:text 2
+# start llt-8 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -f:ssim -list -before:2023-11-14T17:13:21-05:00"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:0
+# check a/x:segment:f2 time:Y user:text 2
+# check b:segment:f1 time:Y user:text 1
+# check u:segment:nil time:N user:
+# start llt-9 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -f:ssim -list -ref:a/%"
+# quiet llt-9 on
+# eof llt-9
+# exit llt-9 code:0
+# check a/x:segment:f2 time:Y user:text 2
+# start llt-10 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -list | awk '/^(REF|u) / {print $$1, $$2, $$3, $$5, $$6}'"
+# quiet llt-10 on
+# eof llt-10
+# exit llt-10 code:0
+# check table:REF SEGMENT SESSION USER REPLY
+# check table:u nil - - -
+# start llt-11 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -list -f:ssim | grep 'ref:b '"
+# quiet llt-11 on
+# eof llt-11
+# exit llt-11 code:0
+# start llt-12 cmd:"$topdir/$bindir/llt abb29160% -name -n -repo:$tempdir/repo"
+# quiet llt-12 on
+# eof llt-12
+# exit llt-12 code:0
+# check short id:9 f1

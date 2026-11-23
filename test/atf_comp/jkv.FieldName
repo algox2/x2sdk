@@ -1,0 +1,36 @@
+# start jkv cmd:"$bindir/jkv $tempdir/in.json"
+# eof jkv
+jkv -> h."Content-Type"::a/b
+jkv -> h."x.y":1
+jkv -> h."":2
+jkv -> h."a:b"-0-0:1
+jkv -> h."a:b"-0-1:2
+jkv -> h."a:b"-1."q\"r":3
+jkv -> h."-n":null
+jkv -> h.plain::s
+# exit jkv code:0
+# start jkv-2 cmd:"$bindir/jkv $tempdir/in.json -output:json -pretty:0"
+# quiet jkv-2 on
+# eof jkv-2
+# exit jkv-2 code:0
+# start jkv-3 cmd:"$bindir/jkv $tempdir/in.json | $bindir/jkv -r - -pretty:0"
+# quiet jkv-3 on
+# eof jkv-3
+# exit jkv-3 code:0
+# check round_trip:same
+# start jkv-4 cmd:"$bindir/jkv /dev/null -r -pretty:0 -- 'h.\"C-T\"-0-0:1' :2 -2::z '.\"x.y\":3'"
+# eof jkv-4
+jkv-4 -> {"h":{"C-T":[[1,2,"z"]],"x.y":3}}
+# exit jkv-4 code:0
+# start jkv-5 cmd:"$bindir/jkv /dev/null -r -- 'h.\"\\q\":1'"
+# eof jkv-5
+jkv-5 -> jkv.error  jkv.badkey: a quoted field name is not one json string  name:'"\\q"'
+# exit jkv-5 code:1
+# start jkv-6 cmd:"$bindir/jkv /dev/null -r -- 'h.\"a\"b:1'"
+# eof jkv-6
+jkv-6 -> jkv.error  jkv.badkey: a quoted field name is not one json string  name:'"a"b'
+# exit jkv-6 code:1
+# start jkv-7 cmd:"$bindir/jkv /dev/null -r -- 'h.\"x:1'"
+# eof jkv-7
+jkv-7 -> jkv.error  jkv.badkey: no double quote closes the quoted field name  kv:'h."x:1'
+# exit jkv-7 code:1

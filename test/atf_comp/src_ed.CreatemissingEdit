@@ -1,0 +1,11 @@
+# start chmod cmd:"chmod +x $tempdir/bin/amc $tempdir/bin/errlist"
+# eof chmod
+# exit chmod code:0
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:createmissing_edit.ssim -createmissing -e"
+# eof src_ed
+src_ed -> # adding xx.NewFunc to src/y.cpp
+src_ed -> void xx::NewFunc() {
+src_ed -> }
+src_ed -> src/y.cpp:4:
+# exit src_ed code:0
+# check stub:written

@@ -1,0 +1,4 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:shebang.ssim -check:shebang"
+# eof src_ed
+src_ed -> a/bash.sh:1: src_ed.shebang  interpreter:/bin/bash  comment:"non-portable interpreter; use /usr/bin/env"
+# exit src_ed code:1

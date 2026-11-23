@@ -1,0 +1,301 @@
+// Copyright (C) 2026 AlgoX2 Corp
+// Copyright (C) 2023-2024 AlgoRND
+// Copyright (C) 2018-2019 NYSE | Intercontinental Exchange
+//
+// License: Apache
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Contacting ICE: <https://www.theice.com/contact>
+// Target: atf_amc (exe) -- Unit tests for amc (see amctest table)
+// Exceptions: yes
+// Source: cpp/atf_amc/cascdel.cpp
+//
+
+#include "include/atf_amc.h"
+
+
+// -----------------------------------------------------------------------------
+
+// utility functions for TestCascdel%
+
+static atf_amc::FCascdel &NewCascdel(atf_amc::FCascdel *parent, atf_amc_FCascdel_type_Enum type) {
+    atf_amc::FCascdel &x = atf_amc::cascdel_Alloc();
+    x.p_parent = parent ? parent : &x;
+    x.key = atf_amc::_db.cascdel_next_key;
+    x.type = type;
+    vrfy(cascdel_XrefMaybe(x), algo_lib::_db.errtext);
+    ary_AllocBit(atf_amc::_db.cascdel_check,atf_amc::_db.cascdel_next_key);
+    ary_SetBit(atf_amc::_db.cascdel_check,atf_amc::_db.cascdel_next_key++);
+    return x;
+}
+
+void atf_amc::key_Cleanup(atf_amc::FCascdel &parent) {
+    vrfy_(ary_GetBit(atf_amc::_db.cascdel_check,parent.key));
+    ary_qClearBit(atf_amc::_db.cascdel_check,parent.key);
+    //prlog(parent.key);
+}
+
+// Child count of the root's Atree index; Atree generates no _N accessor.
+static i32 CascdelAtreeN(const atf_amc::FCascdel &cascdel) {
+    return cascdel.tr_child_atree_n;
+}
+
+// Fan-out test shared by the per-reftype tests: 100 children of TYPE under one
+// root, with the child count read via CHILD_N.  Check that deleting the root
+// cascades to every child.
+template <typename CountFn> static void TestCascdelFanout(atf_amc_FCascdel_type_Enum type, CountFn child_n) {
+    // setup
+    atf_amc::_db.cascdel_next_key=0;
+    ary_RemoveAll(atf_amc::_db.cascdel_check);
+    atf_amc::FCascdel &x = NewCascdel(NULL,type);
+    frep_(i,100) {
+        NewCascdel(&x,type);
+    }
+    vrfy_(ary_Sum1s(atf_amc::_db.cascdel_check)==atf_amc::_db.cascdel_next_key);
+    vrfy_(child_n(x) == 100);
+    // examine
+    cascdel_Delete(x);
+    // verify
+    vrfy_(!ary_Sum1s(atf_amc::_db.cascdel_check));
+}
+
+// Chain test shared by the per-reftype tests: a 100-deep chain of TYPE nodes,
+// each the sole child of the previous, with the child count read via CHILD_N.
+// Check that deleting the root recurses down the whole chain.
+template <typename CountFn> static void TestCascdelChain(atf_amc_FCascdel_type_Enum type, CountFn child_n) {
+    // setup
+    atf_amc::_db.cascdel_next_key=0;
+    ary_RemoveAll(atf_amc::_db.cascdel_check);
+    atf_amc::FCascdel &x = NewCascdel(NULL,type);
+    atf_amc::FCascdel *y = &x;
+    frep_(i,100) {
+        y = &NewCascdel(y,type);
+    }
+    vrfy_(ary_Sum1s(atf_amc::_db.cascdel_check)==atf_amc::_db.cascdel_next_key);
+    vrfy_(child_n(x) == 1);
+    // examine
+    cascdel_Delete(x);
+    // verify
+    vrfy_(!ary_Sum1s(atf_amc::_db.cascdel_check));
+}
+
+// ptr
+void atf_amc::amctest_CascdelPtr() {
+    // setup
+    atf_amc::_db.cascdel_next_key=0;
+    ary_RemoveAll(atf_amc::_db.cascdel_check);
+    // Ptr is a special case: for root, root.parent == &root, so Unref clears child_ptr in root
+    // itself.  Set up an extra layer (root,x) and delete x first, then root.
+    atf_amc::FCascdel &root = NewCascdel(NULL,atf_amc_FCascdel_type_ptr);
+
+    atf_amc::FCascdel &x = NewCascdel(&root,atf_amc_FCascdel_type_ptr);
+    atf_amc::FCascdel *y = &x;
+    frep_(i,100) {
+        y = &NewCascdel(y,atf_amc_FCascdel_type_ptr);
+    }
+    vrfy_(ary_Sum1s(atf_amc::_db.cascdel_check)==atf_amc::_db.cascdel_next_key);
+    vrfy_(NULL != x.child_ptr);
+    // examine
+    cascdel_Delete(x);
+    cascdel_Delete(root);
+    // verify
+    vrfy_(!ary_Sum1s(atf_amc::_db.cascdel_check));
+}
+
+// ptrary
+void atf_amc::amctest_CascdelPtrary() {
+    TestCascdelFanout(atf_amc_FCascdel_type_ptrary, c_child_ptrary_N);
+}
+
+// ptrary - chain
+void atf_amc::amctest_CascdelPtraryChain() {
+    TestCascdelChain(atf_amc_FCascdel_type_ptrary, c_child_ptrary_N);
+}
+
+// ptrary - heaplike
+void atf_amc::amctest_CascdelPtraryHeap() {
+    TestCascdelFanout(atf_amc_FCascdel_type_heap, c_child_heap_N);
+}
+
+// ptrary - heaplike, chain: recursion through the delete-until-empty walk
+void atf_amc::amctest_CascdelPtraryHeapChain() {
+    TestCascdelChain(atf_amc_FCascdel_type_heap, c_child_heap_N);
+}
+
+// ptrary - heaplike, with a cascade edge between two members of the same array.
+// Deleting c2 (visited first by Cascdel) cascade-deletes its sibling c1, whose
+// removal from the array must see the array's true state, not a count zeroed up
+// front, which would read elems[-1] and leave the count at (u64)-1.
+void atf_amc::amctest_CascdelPtraryHeapSibling() {
+    // setup
+    atf_amc::_db.cascdel_next_key=0;
+    ary_RemoveAll(atf_amc::_db.cascdel_check);
+    atf_amc::FCascdel &x = NewCascdel(NULL,atf_amc_FCascdel_type_heap);
+    atf_amc::FCascdel &c1 = NewCascdel(&x,atf_amc_FCascdel_type_heap);
+    atf_amc::FCascdel &c2 = NewCascdel(&x,atf_amc_FCascdel_type_heap);
+    c2.child_ptr = &c1; // deleting c2 cascade-deletes c1
+    vrfy_(c_child_heap_N(x) == 2);
+    // examine
+    cascdel_Delete(x);
+    // verify
+    vrfy_(!ary_Sum1s(atf_amc::_db.cascdel_check));
+}
+
+// thash
+void atf_amc::amctest_CascdelThash() {
+    TestCascdelFanout(atf_amc_FCascdel_type_thash, ind_child_thash_N);
+}
+
+// thash - chain
+void atf_amc::amctest_CascdelThashChain() {
+    TestCascdelChain(atf_amc_FCascdel_type_thash, ind_child_thash_N);
+}
+
+// bheap
+void atf_amc::amctest_CascdelBheap() {
+    TestCascdelFanout(atf_amc_FCascdel_type_bheap, bh_child_bheap_N);
+}
+
+// bheap - chain
+void atf_amc::amctest_CascdelBheapChain() {
+    TestCascdelChain(atf_amc_FCascdel_type_bheap, bh_child_bheap_N);
+}
+
+// zdlist
+void atf_amc::amctest_CascdelZdlist() {
+    TestCascdelFanout(atf_amc_FCascdel_type_zdlist, zd_childlist_N);
+}
+
+// zdlist - chain
+void atf_amc::amctest_CascdelZdlistChain() {
+    TestCascdelChain(atf_amc_FCascdel_type_zdlist, zd_childlist_N);
+}
+
+// atree
+void atf_amc::amctest_CascdelAtree() {
+    TestCascdelFanout(atf_amc_FCascdel_type_atree, CascdelAtreeN);
+}
+
+// atree - chain
+void atf_amc::amctest_CascdelAtreeChain() {
+    TestCascdelChain(atf_amc_FCascdel_type_atree, CascdelAtreeN);
+}
+
+// -----------------------------------------------------------------------------
+
+// Build a 1M-deep chain whose links cycle through the Ptrary, Llist, Bheap, Atree
+// and Ptr indexes, delete its root, and check that the delete keeps the stack flat.
+// 1. Build the chain; check that every row is live.
+// 2. Delete the root; check that every row is gone.
+void atf_amc::amctest_CascdelDeepChain() {
+    atf_amc::_db.cascdel_next_key=0;
+    ary_RemoveAll(atf_amc::_db.cascdel_check);
+    atf_amc_FCascdel_type_Enum types[] = {
+        atf_amc_FCascdel_type_ptrary
+        , atf_amc_FCascdel_type_zdlist
+        , atf_amc_FCascdel_type_bheap
+        , atf_amc_FCascdel_type_atree
+        , atf_amc_FCascdel_type_ptr
+    };
+    atf_amc::FCascdel &root = NewCascdel(NULL,atf_amc_FCascdel_type_ptrary);
+    atf_amc::FCascdel *row = &root;
+    frep_(i,1000*1000) {
+        row = &NewCascdel(row,types[i % 5]);
+    }
+    vrfy_(ary_Sum1s(atf_amc::_db.cascdel_check)==atf_amc::_db.cascdel_next_key);
+    cascdel_Delete(root);
+    vrfy_(!ary_Sum1s(atf_amc::_db.cascdel_check));
+}
+
+// -----------------------------------------------------------------------------
+
+// Make a FDelwhole and its part, which OWNER's list holds.
+static atf_amc::FDelpart &NewDelpart(atf_amc::FDelowner &owner) {
+    atf_amc::FDelwhole &whole = atf_amc::delwhole_Alloc();
+    vrfy(delwhole_XrefMaybe(whole), algo_lib::_db.errtext);
+    atf_amc::FDelpart &part = atf_amc::delpart_Alloc();
+    part.p_whole = &whole;
+    part.p_owner = &owner;
+    vrfy(delpart_XrefMaybe(part), algo_lib::_db.errtext);
+    return part;
+}
+
+static atf_amc::FDelowner &NewDelowner() {
+    atf_amc::FDelowner &owner = atf_amc::delowner_Alloc();
+    vrfy(delowner_XrefMaybe(owner), algo_lib::_db.errtext);
+    return owner;
+}
+
+// Delete a part in each way it can go, and check that the record holding it goes along.
+// 1. Delete a part; check that its record went and the owner's list is empty.
+// 2. Delete a record; check that its part went, once (a second delete of the part stops
+//    the process with tpool_double_delete).
+// 3. Delete an owner whose list holds the parts of two records; check that both parts and
+//    both records went.
+void atf_amc::amctest_CascdelDelparent() {
+    atf_amc::FDelowner &owner = NewDelowner();
+    atf_amc::FDelpart &part = NewDelpart(owner);
+    vrfyeq_(atf_amc::zd_delwhole_N(), 1);
+    atf_amc::delpart_Delete(part);
+    vrfyeq_(atf_amc::zd_delwhole_N(), 0);
+    vrfyeq_(atf_amc::zd_delpart_N(), 0);
+    vrfyeq_(atf_amc::zd_part_N(owner), 0);
+
+    atf_amc::FDelpart &part2 = NewDelpart(owner);
+    atf_amc::delwhole_Delete(*part2.p_whole);
+    vrfyeq_(atf_amc::zd_delwhole_N(), 0);
+    vrfyeq_(atf_amc::zd_delpart_N(), 0);
+    vrfyeq_(atf_amc::zd_part_N(owner), 0);
+    atf_amc::delowner_Delete(owner);
+
+    atf_amc::FDelowner &owner2 = NewDelowner();
+    NewDelpart(owner2);
+    NewDelpart(owner2);
+    vrfyeq_(atf_amc::zd_part_N(owner2), 2);
+    vrfyeq_(atf_amc::zd_delwhole_N(), 2);
+    atf_amc::delowner_Delete(owner2);
+    vrfyeq_(atf_amc::zd_delwhole_N(), 0);
+    vrfyeq_(atf_amc::zd_delpart_N(), 0);
+}
+
+// -----------------------------------------------------------------------------
+
+// Delete a part of either kind held through FDispwhole.part, a field of dispatch type with
+// delparent:Y, and check that the whole goes with it; delete a whole, and check that its part goes
+// and the delete stops there.
+// 1. Make a whole and a part of the first kind; check that the whole's field holds the part.
+// 2. Delete the part; check that no whole and no part is left.
+// 3. Make a whole and a part of the second kind; delete the whole; check that no whole and no
+//    part is left.
+void atf_amc::amctest_CascdelDispparent() {
+    atf_amc::FDispwhole &whole = atf_amc::dispwhole_Alloc();
+    vrfy_(atf_amc::dispwhole_XrefMaybe(whole));
+    atf_amc::FDispa &parta = atf_amc::dispa_Alloc();
+    parta.p_whole = &whole;
+    vrfy_(atf_amc::dispa_XrefMaybe(parta));
+    vrfyeq_(atf_amc::part_GetFDispa(whole) == &parta, true);
+    vrfyeq_(atf_amc::zd_dispwhole_N(), 1);
+    atf_amc::dispa_Delete(parta);
+    vrfyeq_(atf_amc::zd_dispwhole_N(), 0);
+    vrfyeq_(atf_amc::zd_dispa_N(), 0);
+
+    atf_amc::FDispwhole &whole2 = atf_amc::dispwhole_Alloc();
+    vrfy_(atf_amc::dispwhole_XrefMaybe(whole2));
+    atf_amc::FDispb &partb = atf_amc::dispb_Alloc();
+    partb.p_whole = &whole2;
+    vrfy_(atf_amc::dispb_XrefMaybe(partb));
+    vrfyeq_(atf_amc::part_GetFDispb(whole2) == &partb, true);
+    atf_amc::dispwhole_Delete(whole2);
+    vrfyeq_(atf_amc::zd_dispwhole_N(), 0);
+    vrfyeq_(atf_amc::zd_dispb_N(), 0);
+}

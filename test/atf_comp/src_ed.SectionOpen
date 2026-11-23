@@ -1,0 +1,92 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:sectionns.ssim -proto -write"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:hdr/x.h:25  srcblocktype:protosect  name:requoted  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:69  srcblocktype:protosect  name:contmarker  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:76  srcblocktype:protosect  name:real  target:xx
+# exit src_ed code:0
+hdr/x.h: // A header whose lines cover every shape the section-open rule has to judge. A
+hdr/x.h: // line opens an update-hdr section only when the compiler reads the namespace
+hdr/x.h: // and the marker tag as code. The markers of namespace requoted and namespace
+hdr/x.h: // real are the only ones here that do, so their two sections are the only ones
+hdr/x.h: // rewritten; every other line, including the ones the look-alike markers
+hdr/x.h: // enclose, is hand-written and must come back byte for byte.
+hdr/x.h: // Two more look-alikes stand inside a `//` comment continued by a backslash, which
+hdr/x.h: // splices the line below it into the comment: namespace incontcomment stands one
+hdr/x.h: // line below such a comment, and namespace inchain two lines below one, since the
+hdr/x.h: // line between them ends in a backslash of its own. The marker of namespace
+hdr/x.h: // contmarker is the accepting side of that rule -- its own trailing comment ends in
+hdr/x.h: // a backslash, and the namespace and the tag before it are still code -- so its
+hdr/x.h: // section is rewritten and the commented line below it is dropped as section body.
+hdr/x.h: // The marker of namespace requoted carries the tag twice, and each occurrence names
+hdr/x.h: // a source of its own. The section is filled from the source the live tag names,
+hdr/x.h: // src/y.cpp, and not from the one quoted in the remark before it.
+hdr/x.h: /*
+hdr/x.h: namespace incomment { // update-hdr
+hdr/x.h: void KeptInComment();
+hdr/x.h: */
+hdr/x.h: // namespace inlinecomment { // update-hdr
+hdr/x.h: namespace quoted { /* // update-hdr */
+hdr/x.h: void KeptQuoted();
+hdr/x.h: }
+hdr/x.h: namespace requoted { /* was: // update-hdr srcfile:hdr/x.h */ // update-hdr srcfile:src/y.cpp
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h:
+hdr/x.h:     // -------------------------------------------------------------------
+hdr/x.h:     // src/y.cpp
+hdr/x.h:     //
+hdr/x.h:     void Requoted();
+hdr/x.h: }
+hdr/x.h: namespace unclosed { /* disabled: // update-hdr
+hdr/x.h: void KeptUnclosed();
+hdr/x.h: */
+hdr/x.h: void KeptAfterUnclosed();
+hdr/x.h: }
+hdr/x.h: namespace literal { const char *marker = "// update-hdr";
+hdr/x.h: void KeptLiteral();
+hdr/x.h: }
+hdr/x.h: namespace rawline { const char *marker = R"(// update-hdr)";
+hdr/x.h: void KeptRawline();
+hdr/x.h: }
+hdr/x.h: namespace rawdelim { const char *marker = R"tag(// update-hdr)tag";
+hdr/x.h: void KeptRawdelim();
+hdr/x.h: }
+hdr/x.h: namespace rawspan { const char *marker = R"(
+hdr/x.h: namespace inraw { // update-hdr
+hdr/x.h: void KeptInRaw();
+hdr/x.h: )";
+hdr/x.h: void KeptAfterRawspan();
+hdr/x.h: }
+hdr/x.h: namespace rawtagspan { const char *marker = R"(// update-hdr
+hdr/x.h: )";
+hdr/x.h: void KeptRawtagspan();
+hdr/x.h: }
+hdr/x.h: namespace contcomment { // disabled: \
+hdr/x.h: namespace incontcomment { // update-hdr
+hdr/x.h: void KeptInContComment();
+hdr/x.h: }
+hdr/x.h: namespace contchain { // disabled: \
+hdr/x.h: namespace inchain { // update-hdr \
+hdr/x.h: void KeptInChain();
+hdr/x.h: }
+hdr/x.h: namespace contmarker { // update-hdr \
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h: namespace real { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h: struct KeptBelow {
+hdr/x.h:     int c;
+hdr/x.h: };
+hdr/x.h: void KeptAtEnd();

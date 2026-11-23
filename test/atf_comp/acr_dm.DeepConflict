@@ -1,0 +1,5 @@
+# start ulimit cmd:"ulimit -s 256 && $bindir/acr_dm $tempdir/empty.ssim $tempdir/up.ssim $tempdir/down.ssim"
+# quiet ulimit on
+# eof ulimit
+# exit ulimit code:1
+# check nconflict:20000

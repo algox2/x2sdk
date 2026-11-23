@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# usage: acr_dm-merge <base> <ours> <theirs> <msize> <path>
+# The merge driver of every *.ssim file: git runs it from the top of the work tree
+# through the line bin/gitconfig-setup installs, with %O %A %B %L %P.
+#
+# Git counts a driver that exits non-zero as a conflict and keeps the ours file
+# as the driver left it.  During a rebase the ours file is upstream's, so a
+# driver that exits non-zero without writing leaves a well-formed file with none
+# of the branch's rows and no marker.  acr_dm writes conflict markers whenever it
+# exits non-zero, so a non-zero exit that left the ours file as it was, or wrote
+# no marker into it, means acr_dm failed: not built, built before a flag this
+# line passes, refused (an input it cannot read), or crashed.  The first test
+# holds when upstream's file already has a committed marker line.  A marker is %L
+# characters long, git's conflict-marker-size.  The script then puts the ours
+# file back, merges it as text with git merge-file, which keeps the rows of both
+# sides and writes markers where they collide, prints one acr_dm-merge note
+# naming the remedy, and reports a conflict.
+#
+# This logic lives in the tree, and the installed line only calls it, so a
+# change here reaches every clone without a new git config.  This is a script
+# because it runs before any C++ tool is built.
+
+base=$1 ours=$2 theirs=$3 msize=$4 path=$5
+case "$msize" in ''|*[!0-9]*) msize=7 ;; esac
+marker=$(printf "%${msize}s" "" | tr ' ' '<')
+build="build acr_dm with: ai acr_dm"
+redo="then git rebase --abort (or git merge --abort) and redo the merge"
+
+# Print note acr_dm-merge.NAME with REASON and REMEDY, merge the file as text, and report
+# a conflict.
+textmerge() {
+    echo "acr_dm-merge.$1  path:$path  comment:\"$2, so the ssimfile is merged as text; $3, $redo\"" >&2
+    git merge-file -L ours -L base -L theirs "$ours" "$base" "$theirs"
+    exit 1
+}
+
+if ! command -v acr_dm >/dev/null 2>&1; then
+    textmerge missing "acr_dm is not built" "$build"
+fi
+save=$(mktemp "${TMPDIR:-/tmp}/acr_dm-merge.XXXXXX") || textmerge textmerge "mktemp failed" "free space in ${TMPDIR:-/tmp}"
+trap 'rm -f "$save"' EXIT
+cp "$ours" "$save" || textmerge textmerge "the ours file could not be saved before acr_dm ran" "check $ours"
+acr_dm -write_ours -msize "$msize" -path "$path" -- "$base" "$ours" "$theirs"
+rc=$?
+if [ "$rc" -ne 0 ] && { cmp -s "$save" "$ours" || ! grep -q "^$marker" "$ours"; }; then
+    cp "$save" "$ours" || textmerge textmerge "acr_dm exited $rc and the ours file could not be restored" "check $ours"
+    textmerge textmerge "acr_dm exited $rc and left no conflict marker of its own" "read acr_dm's error above and fix its cause ($build when it predates this driver)"
+fi
+exit "$rc"

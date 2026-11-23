@@ -1,0 +1,25 @@
+# start llt cmd:"$topdir/$bindir/llt -import:$topdir/test/llt/tasks -repo:$tempdir/repo"
+# quiet llt on
+# eof llt
+# exit llt code:0
+# check import:report.llt_import  ncall:3  nskip:0  nfail:0  nfork:0
+# start llt-2 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -tasks cc/t1~2"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# check cc/t1~2.rows:none
+# start llt-3 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -tasks cc/t1^"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check cc/t1^.rows:some
+# check cc/t1^.1:status:pending owner: blocked_by: subject:Build
+# check cc/t1^.2:status:pending owner: blocked_by: subject:Ship
+# check cc/t1^.3:status:pending owner: blocked_by: subject:Docs
+# start llt-4 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo -tasks cc/t1"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check cc/t1.rows:some
+# check cc/t1.1:status:in_progress owner:me blocked_by: subject:Build
+# check cc/t1.2:status:pending owner: blocked_by:1 subject:Ship

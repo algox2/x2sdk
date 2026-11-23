@@ -1,0 +1,5 @@
+dev.vulnsev  vulnsev:critical  cvss:9.00  fail:N  comment:"CVSS 9.0 and above"
+dev.vulnsev  vulnsev:high  cvss:7.00  fail:N  comment:"CVSS 7.0 to 8.9"
+dev.vulnsev  vulnsev:low  cvss:0.00  fail:N  comment:"CVSS below 4.0"
+dev.vulnsev  vulnsev:medium  cvss:4.00  fail:N  comment:"CVSS 4.0 to 6.9"
+dev.vulnsev  vulnsev:unscored  cvss:0.00  fail:N  comment:"No CVSS score yet; an advisory is often published before it is scored"

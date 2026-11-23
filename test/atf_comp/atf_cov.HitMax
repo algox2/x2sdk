@@ -1,0 +1,5 @@
+# start atf_cov cmd:"PATH=$tempdir/bin:$$PATH $bindir/atf_cov -covdir:$tempdir/cov -logfile:$tempdir/atf_cov.log -mergepath:$tempdir/cov.d -gcov:Y -ssim:Y -summary:N 2> $tempdir/stderr.txt"
+# eof atf_cov
+# exit atf_cov code:0
+# check covline:dev.covline  covline:cpp/atf_cov/atf_cov.cpp:1  flag:E  hit:4294967295  text:"// Copyright (C) 2026 AlgoX2 Corp"
+# check covline:dev.covline  covline:cpp/atf_cov/atf_cov.cpp:2  flag:E  hit:0  text://

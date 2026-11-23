@@ -1,0 +1,6 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:checkorigin.ssim -origin:% -check:'(encoding|baddecl)'"
+# eof src_ed
+src_ed -> a/x.cpp:2: suspicious multi-line function declaration void xx::Split(int a,
+src_ed -> gen/z.cpp:1: src_ed.encoding  comment:"invalid UTF-8 sequence"
+src_ed -> a/x.cpp:1: src_ed.encoding  comment:"invalid UTF-8 sequence"
+# exit src_ed code:3

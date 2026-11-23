@@ -1,0 +1,7 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:template.ssim -check:iffy"
+# eof src_ed
+src_ed -> src/y.cpp:1: where:retval  error:bigret  comment:"return tempstr instead; to ignore, add ignore:bigret anywhere in function comment"
+src_ed -> src/y.cpp:9: where:retval  error:bigret  comment:"return tempstr instead; to ignore, add ignore:bigret anywhere in function comment"
+src_ed -> src/y.cpp:11: where:retval  error:bigret  comment:"return tempstr instead; to ignore, add ignore:bigret anywhere in function comment"
+src_ed -> src/y.cpp:15: where:retval  error:bigret  comment:"return tempstr instead; to ignore, add ignore:bigret anywhere in function comment"
+# exit src_ed code:4

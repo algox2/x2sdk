@@ -1,0 +1,70 @@
+# start bash cmd:'bash -c \'cat test/amc/bootstrap.ssim - > $tempdir/armed.ssim && $bindir/amc -in_dir:- -report:N "func:(algo_lib.FDb.zd_ready.(Arm|Disarm|FirstChanged)|yyy.FDb.zd_ready.Call)" < $tempdir/armed.ssim && echo && $bindir/amc -in_dir:- -report:N func:yyy.FDb._db.InitReflection < $tempdir/armed.ssim | sed -n "/fstep:/,/^}/p"\''
+bash <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+bash <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+bash <- dmmeta.pack  ctype:u32  comment:''
+bash <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+bash <- dmmeta.listtype  listtype:zd  circular:N  haveprev:Y  instail:Y  comment:''
+bash <- amcdb.tcurs  tfunc:Llist.curs  dflt:Y  comment:''
+bash <- dmmeta.steptype  steptype:Inline  comment:''
+bash <- dmmeta.steptype  steptype:TimeHookOnce  comment:''
+bash <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+bash <- dmmeta.ctype  ctype:algo_lib.FRow  comment:''
+bash <- dmmeta.field  field:algo_lib.FRow.rowid  arg:u64  reftype:Val  dflt:''  comment:''
+bash <- dmmeta.field  field:algo_lib.FDb.row  arg:algo_lib.FRow  reftype:Tpool  dflt:''  comment:''
+bash <- dmmeta.field  field:algo_lib.FDb.zd_ready  arg:algo_lib.FRow  reftype:Llist  dflt:''  comment:''
+bash <- dmmeta.llist  field:algo_lib.FDb.zd_ready  havetail:Y  havecount:N  comment:''
+bash <- dmmeta.xref  field:algo_lib.FDb.zd_ready  inscond:false  via:''
+bash <- dmmeta.nstype  nstype:exe  comment:''
+bash <- dmmeta.ns  ns:yyy  nstype:exe  license:GPL  comment:''
+bash <- dmmeta.nscpp  ns:yyy  comment:''
+bash <- dmmeta.nsx  ns:yyy  genthrow:Y  pool:algo_lib.FDb.malloc
+bash <- dmmeta.main  ns:yyy  ismodule:N
+bash <- dmmeta.ctype  ctype:yyy.FDb  comment:''
+bash <- dmmeta.field  field:yyy.FDb._db  arg:yyy.FDb  reftype:Global  dflt:''  comment:''
+bash <- dmmeta.steptype  steptype:Armed  comment:''
+bash <- dmmeta.fstep  fstep:algo_lib.FDb.zd_ready  steptype:Armed  comment:''
+bash <- dmmeta.field  field:yyy.FDb.zd_ready  arg:algo_lib.FRow  reftype:Alias  dflt:''  comment:''
+bash <- dmmeta.falias  field:yyy.FDb.zd_ready  srcfield:algo_lib.FDb.zd_ready  comment:''
+bash <- dmmeta.fstep  fstep:yyy.FDb.zd_ready  steptype:Armed  comment:''
+bash <- dev.target  target:algo_lib
+bash <- dev.target  target:yyy
+bash <- dev.targdep  targdep:yyy.algo_lib  comment:''
+# eof bash
+bash -> // --- algo_lib.FDb.zd_ready.FirstChanged
+bash -> // First element of index changed.
+bash -> // Arm the step when index zd_ready fills, and disarm it when the index empties.
+bash -> static void algo_lib::zd_ready_FirstChanged() {
+bash ->     FRow* row = zd_ready_First();
+bash ->     if (row) {
+bash ->         zd_ready_Arm(); // (algo_lib.FDb.zd_ready) Armed
+bash ->     } else {
+bash ->         zd_ready_Disarm();
+bash ->     }
+bash -> }
+bash -> // --- algo_lib.FDb.zd_ready.Arm
+bash -> // Arm the step: the walk of its band calls it in every pass until it is disarmed.
+bash -> // The loop does not sleep in the pass that arms it.
+bash -> inline void algo_lib::zd_ready_Arm() {
+bash ->     algo_lib::_db.step_armed |= u64(1) << 63; // armbit
+bash ->     algo_lib::_db.next_loop = algo_lib::_db.clock;
+bash -> }
+bash -> // --- algo_lib.FDb.zd_ready.Disarm
+bash -> // Disarm the step: the walk of its band stops calling it until it is armed.
+bash -> inline void algo_lib::zd_ready_Disarm() {
+bash ->     algo_lib::_db.step_armed &= ~(u64(1) << 63); // armbit
+bash -> }
+bash -> // --- yyy.FDb.zd_ready.Call
+bash -> static void yyy::zd_ready_Call() {
+bash ->     if (!algo_lib::zd_ready_EmptyQ()) { // fstep:yyy.FDb.zd_ready
+bash ->         yyy::zd_ready_Step(); // steptype:Armed: called while armed
+bash ->         u64 cur_cycles = algo::get_cycles();
+bash ->         ++yyy::_db.trace.step_zd_ready;
+bash ->         yyy::_db.trace.step_zd_ready_cycles += cur_cycles - algo_lib::_db.clock.value;
+bash ->         algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+bash ->     } else {
+bash ->         algo_lib::zd_ready_Disarm();
+bash ->     }
+bash -> }
+bash ->     algo_lib::step_call_qFind(63) = yyy::zd_ready_Call; // fstep:yyy.FDb.zd_ready  overrides:algo_lib.FDb.zd_ready
+bash -> }
+# exit bash code:0

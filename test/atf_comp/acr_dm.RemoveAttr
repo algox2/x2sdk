@@ -1,0 +1,10 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/removeattr1.ssim test/acr_dm/removeattr2.ssim test/acr_dm/removeattr3.ssim"
+# eof acr_dm
+acr_dm -> a.b  key:1  comment:one
+acr_dm -> <<<<<<< test/acr_dm/removeattr2.ssim
+acr_dm -> a.b  key:2  comment:two
+acr_dm -> =======
+acr_dm -> a.b  key:2  x:22  comment:two
+acr_dm -> >>>>>>> test/acr_dm/removeattr3.ssim
+acr_dm -> a.b  key:3  comment:THREE
+# exit acr_dm code:1

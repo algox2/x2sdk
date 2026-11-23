@@ -1,0 +1,40 @@
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Target: rslib_x2cli (custom) -- The Rust client of X2: the x2cli library, its loop, its tools and its tests
+# Source: rs/x2/Cargo.toml
+#
+
+[package]
+name = "x2"
+description = "Native X2 client: dial a gateway, publish records to a stream, read them back"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+x2gen = { path = "../gen" }
+lib_ams = { path = "../lib_ams" }
+algo_lib = { path = "../algo_lib" }
+lib_x2prot = { path = "../lib_x2prot" }
+
+[features]
+# x2::tokio::run: the loop as a future, for an app that runs on tokio.
+tokio = ["dep:tokio"]
+
+[dependencies.tokio]
+version = "1"
+optional = true
+default-features = false
+features = ["rt", "sync", "time", "macros"]

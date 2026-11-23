@@ -1,0 +1,40 @@
+# One EC2 r8g.4xlarge host (Graviton) with three ENIs and two EBS volumes, and one c8g.large host for
+# x2ui: the smallest cluster, for a first deploy.  x2sdk/conf/terraform makes it.
+# Every address is private in the VPC.  Each host's public address, which AWS
+# translates to its ctrl address, is where ssh and x2cli reach it from home.
+# The p in the name marks a performance cluster: perf:Y makes
+# every module process spin on a core of its own, so each host needs more
+# cores than its node takes, and memory for its memmb.  The deploy checks both.
+# Check it with: x2topo -cfg:aws-arm64-1p -check > /dev/null
+name: aws-arm64-1p
+hostsize: r8g.4xlarge
+devtype: ec2
+# The deploy runs the node and the console as docker containers.
+runtime: docker
+cmtpernode: 2
+txnpernode: 2
+gwpernode: 4
+ncmt: 1
+portbase: 21000
+npart: 2
+perf: Y
+rxcachemb: 12256
+cmtcachemb: 4000
+boardmb: 12000
+cmtackus: 1000
+ucdelayus: 25
+sockbuf: 8388608
+# The benchtests that run their workers as userprocs on a node, over shared
+# memory, need unconfined userprocs, as CI's clusters run them.
+confine: unconfined
+networks:
+  ctrl: {cidr: 10.21.1.0/24}
+  int: {cidr: 10.21.3.0/24}
+  ext: {cidr: 10.21.2.0/24}
+disks:
+  commit: [aws-arm64-1p.x2.data1, aws-arm64-1p.x2.data2]
+hosts:
+  - {name: h1, ctrl: 10.21.1.11, int: 10.21.3.11, ext: 10.21.2.11, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: ui1, hostsize: c8g.large, ctrl: 10.21.1.30, ext: 10.21.2.30}
+nodes: [h1]
+ui: [ui1]

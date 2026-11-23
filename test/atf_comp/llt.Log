@@ -1,0 +1,94 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
+# quiet credd on
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# eof credd-2
+credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
+# exit credd-2 code:0
+# start llt cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/eval.json -port:0 -v"
+# quiet llt on
+# start llt-2 cmd:"$topdir/$bindir/llt -i -ref:demo -repo:$tempdir/repo -n < $tempdir/lines"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# check i.rows:3
+# check ref:c
+# start llt-3 cmd:"$topdir/$bindir/llt -log -n -f:ssim demo -repo:$tempdir/repo"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check log demo:report.llt_log  segment:c  parent:b  from:""  model:claude-opus-5-5  usd:0.0002  text:'> three -> Hello, "world".'
+# check log demo:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> two -> Hello, "world".'
+# check log demo:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-4 cmd:"$topdir/$bindir/llt -log -n -f:ssim demo^ -repo:$tempdir/repo"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check log demo^:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> two -> Hello, "world".'
+# check log demo^:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-5 cmd:"$topdir/$bindir/llt -log -n -f:ssim demo~2 -repo:$tempdir/repo"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# check log demo~2:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-6 cmd:"$topdir/$bindir/llt -log -n -f:ssim demo^0 -repo:$tempdir/repo"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# check log demo^0:report.llt_log  segment:c  parent:b  from:""  model:claude-opus-5-5  usd:0.0002  text:'> three -> Hello, "world".'
+# check log demo^0:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> two -> Hello, "world".'
+# check log demo^0:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-7 cmd:"$topdir/$bindir/llt -log -n -f:ssim $prefix_b -repo:$tempdir/repo"
+# quiet llt-7 on
+# eof llt-7
+# exit llt-7 code:0
+# check log $prefix_b:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> two -> Hello, "world".'
+# check log $prefix_b:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-8 cmd:"$topdir/$bindir/llt -eval:four demo^+demo -repo:$tempdir/repo -n"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check d.parent:p
+# check d.expr:demo^+demo
+# check d.sent:user(one) assistant user(two) assistant user(three) assistant user(four) 
+# start llt-9 cmd:"$topdir/$bindir/llt -log -n -f:ssim $prefix_d -repo:$tempdir/repo"
+# quiet llt-9 on
+# eof llt-9
+# exit llt-9 code:0
+# check log $prefix_d:report.llt_log  segment:d  parent:p  from:""  model:claude-opus-5-5  usd:0.0002  text:'> four -> Hello, "world".'
+# check log $prefix_d:report.llt_log  segment:p  parent:b  from:c  model:claude-opus-5-5  usd:""  text:'> three -> Hello, "world".'
+# check log $prefix_d:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> two -> Hello, "world".'
+# check log $prefix_d:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-10 cmd:"$topdir/$bindir/llt -log -n -f:ssim $prefix_d^ -repo:$tempdir/repo"
+# quiet llt-10 on
+# eof llt-10
+# exit llt-10 code:0
+# check log $prefix_d^:report.llt_log  segment:p  parent:b  from:c  model:claude-opus-5-5  usd:""  text:'> three -> Hello, "world".'
+# check log $prefix_d^:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> two -> Hello, "world".'
+# check log $prefix_d^:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-11 cmd:"$topdir/$bindir/llt -log demo~2^ -repo:$tempdir/repo"
+# eof llt-11
+llt-11 -> llt.error  llt.rev  rev:"demo~2^"  segment:4bf779833f2a4f6c040fc0986043ddd08b659c8c  comment:"the segment has no parent"
+# exit llt-11 code:1
+# start llt-12 cmd:"$topdir/$bindir/llt -log demo^2 -repo:$tempdir/repo"
+# eof llt-12
+llt-12 -> llt.error  llt.rev  rev:demo^2  comment:"a segment has at most one parent, so ^N takes N of 0 or 1"
+# exit llt-12 code:1
+# kill llt signal:SIGTERM
+# eof llt
+# exit llt code:-1
+# kill credd signal:SIGTERM
+# eof credd
+# exit credd code:-1
+# clearenv

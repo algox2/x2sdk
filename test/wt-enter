@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Move a model session into a branch worktree with wt -enter -llp from each place its shell can
+# stand, playing the session: run each continuation where the move it asked for puts the shell.
+# Usage: test/wt-enter <wt-binary>
+#
+# 1. In the main checkout, enter wt/a with a task that holds quotes, $ and backticks; check that
+#    wt asks for EnterWorktree name:a and continues with the same command plus -resume.
+# 2. Run that continuation in wt/a; check that it tells the user the /rename and hands over the
+#    task, text intact.
+# 3. In wt/b, enter wt/a; check that wt asks for ExitWorktree action:keep.
+# 4. Run that continuation in the main checkout; check that it asks for EnterWorktree name:a,
+#    then run its continuation in wt/a and check that the task arrives.
+# 5. Run the same -resume command in wt/b, where a failed move leaves the shell; check that wt
+#    refuses with wt.enter and exits 1.
+# 6. In wt/a, with no -resume and no task; check that wt prints nothing.
+# 7. In the main checkout, enter a--origin/x; check that EnterWorktree receives the whole name.
+# 8. Check that wt refuses -enter without -llp, with -del -b, with a pattern, with a name holding
+#    a space, which the session would read as two attributes, and outside a git checkout.
+#
+# The checkout lives in a temporary directory outside the repo's tree, so its worktrees are the
+# only ones wt sees; its path prints as CO, the binary's as WT and the repo's data/ as DATA.
+set -eo pipefail
+wt="$PWD/$1"
+exe=$(readlink -f "$wt")
+ssimfilt="$PWD/bin/ssimfilt"
+data="$PWD/data"
+export GIT_AUTHOR_NAME=wt GIT_AUTHOR_EMAIL=wt@scratch GIT_COMMITTER_NAME=wt GIT_COMMITTER_EMAIL=wt@scratch
+dir=$(mktemp -d "${TMPDIR:-/tmp}/wt_enter.XXXXXX")
+trap 'rm -rf "$dir"' EXIT
+co="$dir/co"
+mkdir -p "$co" "$dir/nogit"
+cd "$co"
+git init -q
+git symbolic-ref HEAD refs/heads/master
+echo base > file
+git add file
+git commit -qm base
+git worktree add -q wt/a -b a
+git worktree add -q wt/b -b b
+co=$(git rev-parse --show-toplevel)
+
+# Print OUT with the temporary paths masked, and RC when nonzero
+show() {
+    if [ -n "$out" ]; then
+        printf '%s\n' "$out" | sed -e "s|$exe|WT|g" -e "s|$data|DATA|g" -e "s|$co|CO|g" -e "s|$dir|DIR|g"
+    fi
+    if [ "$rc" != 0 ]; then
+        echo "exit:$rc"
+    fi
+}
+
+# Run wt in directory $1 (relative to the checkout) with the remaining arguments
+wtin() {
+    local where=$1
+    shift
+    echo "$where: wt $*"
+    out=$(cd "$co/$where" && "$wt" -in:"$data" "$@" 2>&1) && rc=0 || rc=$?
+    show
+}
+
+# Run the continuation of the last llp.invoke in directory $1, with the tool's result on stdin
+resume() {
+    local where=$1
+    local cont
+    cont=$(printf '%s\n' "$out" | "$ssimfilt" -in:"$data" llp.invoke -f:continuation)
+    echo "$where: continuation"
+    out=$(cd "$co/$where" && echo "the tool's result" | eval "$cont" 2>&1) && rc=0 || rc=$?
+    show
+}
+
+wtin . a -enter -llp -task:'fix the "x" bug; $HOME `id`'
+resume wt/a
+wtin wt/b a -enter -llp -task:t
+resume .
+resume wt/a
+wtin wt/b a -enter -llp -task:t -resume
+wtin wt/a a -enter -llp
+wtin . a--origin/x -enter -llp
+wtin . a -enter
+wtin . a -enter -llp -del -b
+wtin . 'a%' -enter -llp
+wtin . 'a b' -enter -llp
+wtin ../nogit a -enter -llp

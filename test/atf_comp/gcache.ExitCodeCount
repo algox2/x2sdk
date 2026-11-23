@@ -1,0 +1,41 @@
+# stage install
+# start gcache cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache"
+gcache -> setting up gcache...
+gcache -> done
+# eof gcache
+# exit gcache code:0
+# stage clean
+# start gcache-2 cmd:"cd $tempdir && $topdir/$bindir/gcache -- g++ --coverage -c x.cpp -o x.o"
+# eof gcache-2
+# exit gcache-2 code:0
+# stage marker
+# start gcache-3 cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache -- true"
+gcache-3 -> setting up gcache...
+gcache-3 -> gcache.error  file:cache/.keep  err:***  comment:"cache directory marker could not be written"
+# eof gcache-3
+# exit gcache-3 code:1
+# stage marker_cmd
+# start gcache-4 cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache -- false"
+gcache-4 -> setting up gcache...
+gcache-4 -> gcache.error  file:cache/.keep  err:***  comment:"cache directory marker could not be written"
+# eof gcache-4
+# exit gcache-4 code:2
+# stage marker_restore
+# start gcache-5 cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache -- g++ --coverage -c x.cpp -o x.o"
+gcache-5 -> setting up gcache...
+gcache-5 -> gcache.error  file:cache/.keep  err:***  comment:"cache directory marker could not be written"
+gcache-5 -> gcache.error  file:x.o  err:***  comment:"cached object file could not be restored"
+# eof gcache-5
+# exit gcache-5 code:2
+# stage cmd
+# start gcache-6 cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache -- false"
+gcache-6 -> setting up gcache...
+gcache-6 -> done
+# eof gcache-6
+# exit gcache-6 code:1
+# stage hit
+# start gcache-7 cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache -- g++ --coverage -c x.cpp -o x.o"
+gcache-7 -> setting up gcache...
+gcache-7 -> done
+# eof gcache-7
+# exit gcache-7 code:0

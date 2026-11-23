@@ -1,0 +1,19 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/file1.ssim test/acr_dm/file2.ssim test/acr_dm/file4.ssim"
+# eof acr_dm
+acr_dm -> acr_dm.moveconflict  row:"garden.flower  flower:lily"  follows:"garden.flower  flower:iris"  wanted:"garden.flower  flower:orchid"  cycle:N  source:2
+acr_dm -> garden.flower  flower:rose  color:yellow  language:romance  leaf:compound
+acr_dm -> garden.flower  flower:tulip  color:red  language:friendship  leaf:strap
+acr_dm -> garden.flower  flower:orchid  color:white  language:happiness  leaf:oblong
+acr_dm -> garden.flower  flower:iris  color:blue  language:luck  leaf:sword
+acr_dm -> # acr_dm.missingcolumn  row:"garden.flower  flower:daisy"  attr:language  remedy:"bin/acr  -query:garden.flower:% -write:Y"  comment:"keep the row, then run the remedy once data/dmmeta/field.ssim holds the field"
+acr_dm -> <<<<<<< test/acr_dm/file2.ssim
+acr_dm -> =======
+acr_dm -> garden.flower  flower:daisy  color:orange  leaf:spatula
+acr_dm -> >>>>>>> test/acr_dm/file4.ssim
+acr_dm -> # acr_dm.moveconflict  row:"garden.flower  flower:lily"  follows:"garden.flower  flower:iris"  wanted:"garden.flower  flower:orchid"
+acr_dm -> <<<<<<< test/acr_dm/file2.ssim
+acr_dm -> garden.flower  flower:lily  color:white  language:sweet
+acr_dm -> =======
+acr_dm -> garden.flower  flower:lily  color:pink  leaf:bowl
+acr_dm -> >>>>>>> test/acr_dm/file4.ssim
+# exit acr_dm code:1

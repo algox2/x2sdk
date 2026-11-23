@@ -1,0 +1,126 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
+# quiet credd on
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# eof credd-2
+credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
+# exit credd-2 code:0
+# start llt cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/eval.json -port:0 -v"
+# quiet llt on
+# start llt-2 cmd:"$topdir/$bindir/llt -eval:'Say hello' -repo:$tempdir/repo -n"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check layout:fanned
+# start llt-3 cmd:"$topdir/$bindir/llt -eval:@$tempdir/turn $head -repo:$tempdir/repo -n"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check parent:first
+# check roles:user assistant user 
+# check signature:kept
+# check key:stripped
+# start llt-4 cmd:"$topdir/$bindir/llt -i -ref:main -repo:$tempdir/repo -n < $tempdir/lines"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check i.rows:2
+# check i.first_parent:HEAD
+# check i.second_parent:first
+# check i.ref:second
+# start llt-5 cmd:"$topdir/$bindir/llt -eval:more -ref:main -repo:$tempdir/repo -n"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check ref.parent:ref
+# check ref.moved:yes
+# start llt-6 cmd:"$topdir/$bindir/llt -eval:fork main -repo:$tempdir/repo -n"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check head.parent:ref
+# check head.moved:no
+# start llt-7 cmd:"$topdir/$bindir/llt -eval:hi ffff -repo:$tempdir/repo -n"
+# eof llt-7
+llt-7 -> llt.error  llt.rev  rev:ffff  comment:"no ref or segment has this name"
+# exit llt-7 code:1
+# start llt-8 cmd:"$topdir/$bindir/llt -eval:again -repo:$tempdir/repo -n"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check HEAD.parent:step 8
+# check HEAD.moved:yes
+# start llt-9 cmd:"$topdir/$bindir/llt -log -n -f:ssim -repo:$tempdir/repo | head -1"
+# quiet llt-9 on
+# eof llt-9
+# exit llt-9 code:0
+# check log:HEAD
+# start llt-10 cmd:"$topdir/$bindir/llt -evallog -repo:$tempdir/repo | wc -l"
+# quiet llt-10 on
+# eof llt-10
+# exit llt-10 code:0
+# start llt-11 cmd:"$topdir/$bindir/llt HEAD -evallog -repo:$tempdir/repo | grep -c 'ref:HEAD'"
+# quiet llt-11 on
+# eof llt-11
+# exit llt-11 code:0
+# start llt-12 cmd:"$topdir/$bindir/llt main -evallog -repo:$tempdir/repo | wc -l"
+# quiet llt-12 on
+# eof llt-12
+# exit llt-12 code:0
+# check evallog:all:7 HEAD:4 main:3
+# start llt-13 cmd:"$topdir/$bindir/llt -config -repo:$tempdir/repo | sed 's/^evallog_mb: 10$$/evallog_mb: 1/' > $tempdir/config && mv $tempdir/config $tempdir/repo/config"
+# quiet llt-13 on
+# eof llt-13
+# exit llt-13 code:0
+# start yes cmd:"yes 'report.llt_eval  model:filler' | head -n 40000 >> $tempdir/repo/evallog"
+# quiet yes on
+# eof yes
+# exit yes code:0
+# start llt-14 cmd:"$topdir/$bindir/llt -eval:last -repo:$tempdir/repo -n"
+# quiet llt-14 on
+# eof llt-14
+# exit llt-14 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check trim:under_1mb:Y first:report.llt_eval  model:filler last:new turn
+# kill llt signal:SIGTERM
+# eof llt
+# exit llt code:-1
+# kill credd signal:SIGTERM
+# eof credd
+# exit credd code:-1
+# clearenv

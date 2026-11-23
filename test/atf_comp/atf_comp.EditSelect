@@ -1,0 +1,13 @@
+# copy data $tempdir/data
+# start bash cmd:"bash -c 'set -o pipefail; cd $tempdir && mkdir -p temp && ln -sfn $topdir/bin bin && EDITOR=\"sh ed\" $topdir/$bindir/atf_comp amc_BadCascdelXref -e 2>&1 | grep -v ^report.'"
+# eof bash
+bash -> atfdb.comptest  comptest:amc.BadCascdelXref
+# exit bash code:0
+# start bash-2 cmd:"bash -c 'set -o pipefail; cd $tempdir && mkdir -p temp && ln -sfn $topdir/bin bin && EDITOR=\"sh ed\" $topdir/$bindir/atf_comp acr.EditFile% -cijob:none -e 2>&1 | grep -v ^report.'"
+# eof bash-2
+bash-2 -> atf_comp.error  atf_comp.edit_select  comment:"-e and -ee open the selected comptests, and the selection names none or forms no valid pattern; change the pattern or -cijob"
+# exit bash-2 code:1
+# start bash-3 cmd:"bash -c 'set -o pipefail; cd $tempdir && mkdir -p temp && ln -sfn $topdir/bin bin && EDITOR=\"sh edall\" $topdir/$bindir/atf_comp % -e 2>&1 | grep -v ^report.'"
+# eof bash-3
+bash-3 -> opened every comptest a cijob runs
+# exit bash-3 code:0

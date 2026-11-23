@@ -1,0 +1,22 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:sectionns.ssim -proto -write"
+# eof src_ed
+src_ed -> src_ed.unnamed_section  file:hdr/x.h  comment:"update-hdr marker line names no namespace; file not rewritten"
+# exit src_ed code:1
+# check anon:unchanged
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:sectionns.ssim -proto -write"
+# eof src_ed-2
+src_ed-2 -> dev.srcblock  srcblock:hdr/x.h:1  srcblocktype:protosect  name:named  target:xx
+# exit src_ed-2 code:0
+# check named:rewritten
+hdr/x.h: namespace named { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h:
+hdr/x.h:     // -------------------------------------------------------------------
+hdr/x.h:     // src/y.cpp
+hdr/x.h:     //
+hdr/x.h:     void Named();
+hdr/x.h: }

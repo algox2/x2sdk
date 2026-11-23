@@ -1,0 +1,210 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:sectionclose.ssim -proto -write"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:hdr/x.h:4  srcblocktype:protosect  name:one  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:12  srcblocktype:protosect  name:two  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:20  srcblocktype:protosect  name:three  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:28  srcblocktype:protosect  name:four  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:36  srcblocktype:protosect  name:five  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:44  srcblocktype:protosect  name:six  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:52  srcblocktype:protosect  name:seven  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:60  srcblocktype:protosect  name:eight  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:68  srcblocktype:protosect  name:nine  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:76  srcblocktype:protosect  name:ten  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:85  srcblocktype:protosect  name:inner  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:94  srcblocktype:protosect  name:inner2  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:102  srcblocktype:protosect  name:thirteen  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:110  srcblocktype:protosect  name:fourteen  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:118  srcblocktype:protosect  name:inner3  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:130  srcblocktype:protosect  name:inner5  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:143  srcblocktype:protosect  name:seventeen  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:151  srcblocktype:protosect  name:eighteen  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:159  srcblocktype:protosect  name:nineteen  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:167  srcblocktype:protosect  name:twenty  target:xx
+src_ed -> dev.srcblock  srcblock:hdr/x.h:175  srcblocktype:protosect  name:twentyone  target:xx
+# exit src_ed code:0
+hdr/x.h: // A header whose update-hdr sections cover every shape the section-close rule
+hdr/x.h: // has to place: the lines that close a section, the lines that look like a
+hdr/x.h: // close and are not, and the braces that nest no C++ at all.
+hdr/x.h: namespace one { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace two { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: } // a trailing line comment is part of the closing line
+hdr/x.h:
+hdr/x.h: namespace three { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: } /* a trailing block comment is part of the closing line too */
+hdr/x.h:
+hdr/x.h: namespace four { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: 	}
+hdr/x.h:
+hdr/x.h: namespace five { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace six { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace seven { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace eight { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace nine { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace ten // update-hdr
+hdr/x.h: {
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace eleven { namespace inner { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace twelve { namespace inner2 { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }}
+hdr/x.h:
+hdr/x.h: namespace thirteen { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace fourteen { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: };
+hdr/x.h:
+hdr/x.h: namespace fifteen { namespace inner3 { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h: struct Between {
+hdr/x.h:     int a;
+hdr/x.h: };
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace sixteen { namespace inner4 { namespace inner5 { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h: void KeptBetween();
+hdr/x.h: struct Between2 {
+hdr/x.h:     int b;
+hdr/x.h: };
+hdr/x.h: }}
+hdr/x.h:
+hdr/x.h: namespace seventeen { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace eighteen { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace nineteen { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace twenty { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: namespace twentyone { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h:
+hdr/x.h: struct Below {
+hdr/x.h:     int b;
+hdr/x.h: };
+hdr/x.h: void KeptBelow();

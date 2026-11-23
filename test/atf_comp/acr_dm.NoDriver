@@ -1,0 +1,44 @@
+# start acr_dm-nodriver cmd:"test/acr_dm-nodriver $bindir/acr_dm"
+# eof acr_dm-nodriver
+acr_dm-nodriver -> == with acr_dm
+acr_dm-nodriver -> rebase: done
+acr_dm-nodriver -> row a
+acr_dm-nodriver -> row b
+acr_dm-nodriver -> row c
+acr_dm-nodriver -> row d
+acr_dm-nodriver -> row e
+acr_dm-nodriver -> == without acr_dm
+acr_dm-nodriver -> acr_dm-merge.missing  path:t.ssim  comment:"acr_dm is not built, so the ssimfile is merged as text; build acr_dm with: ai acr_dm, then git rebase --abort (or git merge --abort) and redo the merge"
+acr_dm-nodriver -> CONFLICT (content): Merge conflict in t.ssim
+acr_dm-nodriver -> UU t.ssim
+acr_dm-nodriver -> row a
+acr_dm-nodriver -> row b
+acr_dm-nodriver -> row c
+acr_dm-nodriver -> row d
+acr_dm-nodriver -> row e
+acr_dm-nodriver -> == with an acr_dm that fails
+acr_dm-nodriver -> acr_dm.badflag  flag:-path
+acr_dm-nodriver -> acr_dm-merge.textmerge  path:t.ssim  comment:"acr_dm exited 1 and left no conflict marker of its own, so the ssimfile is merged as text; read acr_dm's error above and fix its cause (build acr_dm with: ai acr_dm when it predates this driver), then git rebase --abort (or git merge --abort) and redo the merge"
+acr_dm-nodriver -> CONFLICT (content): Merge conflict in t.ssim
+acr_dm-nodriver -> UU t.ssim
+acr_dm-nodriver -> row a
+acr_dm-nodriver -> row b
+acr_dm-nodriver -> row c
+acr_dm-nodriver -> row d
+acr_dm-nodriver -> row e
+acr_dm-nodriver -> == without bin/acr_dm-merge
+acr_dm-nodriver -> row a
+acr_dm-nodriver -> row b
+acr_dm-nodriver -> row c
+acr_dm-nodriver -> row d
+acr_dm-nodriver -> row e
+acr_dm-nodriver -> == without bin/acr_dm-merge or acr_dm
+acr_dm-nodriver -> acr_dm-merge.missing  comment:"acr_dm is not built, so the ssimfile is merged as text; build it with ai and redo the merge"
+acr_dm-nodriver -> CONFLICT (content): Merge conflict in t.ssim
+acr_dm-nodriver -> UU t.ssim
+acr_dm-nodriver -> row a
+acr_dm-nodriver -> row b
+acr_dm-nodriver -> row c
+acr_dm-nodriver -> row d
+acr_dm-nodriver -> row e
+# exit acr_dm-nodriver code:0

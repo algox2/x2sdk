@@ -1,0 +1,1 @@
+atfdb.benchratio  benchtest:ci-pub_cmt_128  denom:ci-pub_txn_128  side:pub  minratio:0.08  comment:"what committing costs, on PUB because neither test has a reader; under the lowest captured env (lt2-1, 0.283) and over a broken build (0.054)"

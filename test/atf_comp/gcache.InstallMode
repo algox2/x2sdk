@@ -1,0 +1,24 @@
+# stage install
+# start gcache cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache"
+gcache -> setting up gcache...
+gcache -> done
+# eof gcache
+# exit gcache code:0
+# check cache:2775
+# check ab:2775
+# check cd:2775
+# check private:0664
+# check exec:0664
+# check wonly:0664
+# check gone:link
+# check outside:0700
+# check outside_key:0600
+# stage linkdir
+# start gcache-2 cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:linked"
+gcache-2 -> setting up gcache...
+gcache-2 -> gcache.error  file:linked  err:***  comment:"cache directory could not be opened; a -dir that is a link is refused"
+# eof gcache-2
+# exit gcache-2 code:1
+# check linked_outside:0700
+# check linked_keep:absent
+# check kept_link:cache

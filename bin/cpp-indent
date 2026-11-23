@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Copyright (C) 2025-2026 AlgoX2 Corp
+# Copyright (C) 2023-2024 AlgoRND
+# Copyright (C) 2013-2016 NYSE | Intercontinental Exchange
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Contacting ICE: <https://www.theice.com/contact>
+# Apply indentation policy to specified source files.
+# Usage:
+# emacs-indent cpp/algo/*.cpp
+# The emacs program goes in a file of this process's own, so several runs can
+# indent at once.
+
+script=temp/cpp-indent.$$
+(
+    for X in $*; do
+        echo "(print \"Processing $X\")"
+        echo "(find-file \"$X\")"
+        echo "(setq c-basic-offset 4)"
+        echo "(setq indent-tabs-mode nil)"
+        echo "(setq tab-stop-list (number-sequence 4 200 4))"
+        echo "(setq tab-width 4)"
+        echo "(untabify (point-min) (point-max))" # get rid of pesky tabs
+        echo "(indent-region (point-min) (point-max))" # indent it
+        echo "(delete-trailing-whitespace)"
+        echo "(basic-save-buffer)"
+        echo "(kill-buffer)"
+        echo ""
+    done
+    echo "(save-buffers-kill-terminal t)"
+) > "$script"
+
+# The indenter is an emacs, and an emacs given no bound is one that outlives
+# every way this script can end: when the calling process tree died, the wrapper
+# and its emacs were reparented to init and kept spinning at 100% of a core --
+# one was found with fifteen minutes of accumulated CPU time and no live parent.
+# On a shared CI runner that is a core taken from every other job on the host
+# until somebody notices by hand.  So the run is bounded, and the child is killed
+# on every signal this script can receive.  The bound is deliberately larger than
+# a slow file needs (one large hand-written header runs about a minute, and the
+# dominant cost is per-invocation rather than per-line) and smaller than the
+# citest budget it runs inside, so a file that cannot be finished is named here
+# rather than ending the whole indent step on its alarm with nothing to read.
+indent_timeout=${CPP_INDENT_TIMEOUT:-120}
+emacs_pid=""
+kill_emacs() {
+    if [ -n "$emacs_pid" ]; then
+        kill -TERM "$emacs_pid" 2>/dev/null || true
+    fi
+    rm -f "$script"
+}
+trap kill_emacs EXIT HUP INT TERM
+timeout -k 5 "$indent_timeout" emacs -nw --batch --load "$script" &
+emacs_pid=$!
+wait "$emacs_pid"
+status=$?
+emacs_pid=""
+if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+    echo "cpp-indent.skip  file:\"$*\"  timeout:$indent_timeout  comment:\"indenter did not finish; file left as it was\""
+    status=0
+fi
+exit "$status"

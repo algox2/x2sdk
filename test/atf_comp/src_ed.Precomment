@@ -1,0 +1,62 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:precomment.ssim -proto -write"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:src/x.h:1  srcblocktype:protosect  name:xx  target:xx
+# exit src_ed code:0
+src/x.h: namespace xx { // update-hdr
+src/x.h:     // Dear human:
+src/x.h:     //     Text from here to the closing curly brace was produced by scanning
+src/x.h:     //     source files. Editing this text is futile.
+src/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+src/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+src/x.h:
+src/x.h:     // -------------------------------------------------------------------
+src/x.h:     // src/y.cpp
+src/x.h:     //
+src/x.h:
+src/x.h:     // plain leading comment
+src/x.h:     void Plain();
+src/x.h:
+src/x.h:     // below the divider
+src/x.h:     void Divider();
+src/x.h:
+src/x.h:     // below the banner
+src/x.h:     void Banner();
+src/x.h:
+src/x.h:     // below the comment banner
+src/x.h:     void CommentBanner();
+src/x.h:
+src/x.h:     // above the short slash run
+src/x.h:     // //////////
+src/x.h:     // below the short slash run
+src/x.h:     void ShortSlashRun();
+src/x.h:
+src/x.h:     // above the slash title
+src/x.h:     // //////// Section ////////////////////
+src/x.h:     // below the slash title
+src/x.h:     void SlashTitle();
+src/x.h:
+src/x.h:     // what TableRule does
+src/x.h:     //
+src/x.h:     // shape                  | expected
+src/x.h:     // ---------------------- ----------
+src/x.h:     // a row                  | a result
+src/x.h:     void TableRule();
+src/x.h:
+src/x.h:     // above the section marker
+src/x.h:     // ---- Section ------------------------
+src/x.h:     // below the section marker
+src/x.h:     void Section();
+src/x.h:
+src/x.h:     // above the short run
+src/x.h:     // ----------
+src/x.h:     // below the short run
+src/x.h:     void ShortRun();
+src/x.h:
+src/x.h:     // above the pipe rule
+src/x.h:     // ----------------------|----------------------
+src/x.h:     // below the pipe rule
+src/x.h:     void PipeRule();
+src/x.h:
+src/x.h:     // below the bare rule
+src/x.h:     void BareRule();
+src/x.h: }

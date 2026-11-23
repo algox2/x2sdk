@@ -1,0 +1,38 @@
+# Four EC2 c7a.xlarge hosts (x86) with three ENIs and two EBS volumes each, and
+# one host for x2ui, as x2sdk/conf/terraform makes them.  The cluster has the
+# shape of the AWS cluster that CI runs its benchtests on.
+# Every address is private in the VPC.  Each host's public address, which AWS
+# translates to its ctrl address, is where ssh and x2cli reach it from home.
+# The name has no p: perf stays N, so the module processes sleep when idle and
+# share the host's four cores, and their heaps take memory as they grow.  The
+# p clusters, such as aws-amd64-4p, spin on 16-core hosts instead.
+# Check it with: x2topo -cfg:aws-amd64-4 -check > /dev/null
+name: aws-amd64-4
+hostsize: c7a.xlarge
+devtype: ec2
+cmtpernode: 4
+txnpernode: 4
+ncmt: 2
+npart: 16
+portbase: 21000
+rxcachemb: 1400
+retmb: 4000
+ucdelayus: 25
+sockbuf: 8388608
+# The benchtests that run their workers as userprocs on a node, over shared
+# memory, need unconfined userprocs, as CI's clusters run them.
+confine: unconfined
+networks:
+  ctrl: {cidr: 10.20.1.0/24}
+  int: {cidr: 10.20.3.0/24}
+  ext: {cidr: 10.20.2.0/24}
+disks:
+  commit: [aws-amd64-4.x2.data1, aws-amd64-4.x2.data2]
+hosts:
+  - {name: h1, ctrl: 10.20.1.11, int: 10.20.3.11, ext: 10.20.2.11, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: h2, ctrl: 10.20.1.12, int: 10.20.3.12, ext: 10.20.2.12, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: h3, ctrl: 10.20.1.13, int: 10.20.3.13, ext: 10.20.2.13, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: h4, ctrl: 10.20.1.14, int: 10.20.3.14, ext: 10.20.2.14, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: ui1, ctrl: 10.20.1.30, ext: 10.20.2.30}
+nodes: [h1, h2, h3, h4]
+ui: [ui1]

@@ -1,0 +1,99 @@
+//
+// License: Apache
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Target: samp_hello (exe)
+// Exceptions: yes
+// Source: cpp/samp_hello/samp_hello.cpp
+//
+// samp_hello writes one message to a stream and then reads the whole stream
+// back, printing every message it holds.  It is the program of SDK tutorial 3.
+
+#include "include/algo.h"
+#include "include/samp_hello.h"
+#include "include/lib_ams.h"
+#include "include/lib_x2cli.h"
+
+// Return a request id that no earlier request of this client used: the
+// client's proc id, and a count that grows by one with each call.
+static x2::RequestId NextRequestId() {
+    x2::RequestId ret = samp_hello::_db.next_request_id;
+    samp_hello::_db.next_request_id.value++;
+    return ret;
+}
+
+// Hand MSG, a message from the gateway, to the generated dispatch.  The
+// dispatch calls the In_ function of the message's type.
+static void OnMsg(int &/*ctx*/, ams::MsgHeader &msg) {
+    samp_hello::In_DispatchVoid(msg);
+}
+
+// The gateway accepted the client.  Ask it to open the stream for append.
+static void OnAuthOk() {
+    lib_x2cli::OpenStream(NextRequestId(), x2::Openmode(x2_Openmode_append), 'A', samp_hello::_db.cmdline.stream);
+}
+
+// The gateway opened the stream, and MSG says where the stream ends.  Write
+// -msg at that end, then read the stream from its first message through the
+// one just written.
+void samp_hello::In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg) {
+    algo::ByteAry payload;
+    x2::RawMsg_FmtAlloc(ary_GetAlloc(payload), algo::strptr_ToMemptr(samp_hello::_db.cmdline.msg));
+    algo::ByteAry seqbuf;
+    lib_x2cli::FConn *conn = lib_x2cli::StreamConn(msg.stream_id);
+    lib_x2cli::PublishSeqmsg(*conn, seqbuf, x2::SeqmsgId(msg.stream_id, algo::SeqType(msg.end_seq)), (ams::MsgHeader*)payload.ary_elems);
+    samp_hello::_db.fetch_request_id = NextRequestId();
+    x2::FetchFlags flags;
+    x2::acklevel_Set(flags, 1);
+    lib_x2cli::Fetch(samp_hello::_db.fetch_request_id, msg.stream_id, 0, msg.end_seq + 1, flags);
+}
+
+// A record of the stream arrived.  Print each text message in it.
+void samp_hello::In_Txnmsg(x2::Txnmsg &msg) {
+    ind_beg(x2::Txnmsg_payload_curs, payload, msg) {
+        if (x2::RawMsg *raw = x2::RawMsg_Castdown(payload)) {
+            prlog(algo::memptr_ToStrptr(x2::data_Getary(*raw)));
+        }
+    }ind_end;
+}
+
+// The gateway ended a request.  The end of the read means that every message
+// has been printed, so the program exits.
+void samp_hello::In_GUEndRequestMsg(x2::GUEndRequestMsg &msg) {
+    if (msg.request_id == samp_hello::_db.fetch_request_id) {
+        algo_lib::ReqExitMainLoop();
+    }
+}
+
+// The gateway refused a write.  Print the reason and exit.
+void samp_hello::In_GUAckMsg(x2::GUAckMsg &msg) {
+    if (msg.reason.value != x2_Reason_Success) {
+        prerr("samp_hello.refused" << Keyval("reason", msg.reason));
+        algo_lib::ReqExitMainLoop();
+    }
+}
+
+// Connect to the gateway of the local instance, and run until the read ends.
+void samp_hello::Main() {
+    lib_x2cli::Init();
+    lib_x2cli::_db.cmdline.procname = "samp_hello";
+    lib_x2cli::_db.cmdline.quiet = true;
+    static int ctx;
+    lib_x2cli::h_msg_Set2(ctx, OnMsg);
+    lib_x2cli::h_auth_ok_Set0(OnAuthOk);
+    // an empty list names every gateway of the instance that temp/x2dir points at
+    lib_x2cli::InstallGwList("", false, "0-0", "ext");
+    lib_x2cli::BeginConnect();
+    samp_hello::_db.next_request_id = x2::RequestId(lib_ams::_db.proc_id, 1);
+    samp_hello::MainLoop();
+}

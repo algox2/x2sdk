@@ -1,0 +1,4 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:createmissing_origin.ssim -origin:gen -createmissing -write"
+# eof src_ed
+# exit src_ed code:0
+# check source:unchanged

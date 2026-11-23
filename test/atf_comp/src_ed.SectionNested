@@ -1,0 +1,45 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed
+src_ed -> src_ed.handwritten_section  file:hdr/x.h  ns:xx  comment:"update-hdr section body carries a brace, which no prototype does; file not rewritten"
+# exit src_ed code:1
+# check oneline:unchanged
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-2
+src_ed-2 -> src_ed.handwritten_section  file:hdr/x.h  ns:xx  comment:"update-hdr section body carries a brace, which no prototype does; file not rewritten"
+# exit src_ed-2 code:1
+# check threeline:unchanged
+# start src_ed-3 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-3
+src_ed-3 -> src_ed.handwritten_section  file:hdr/x.h  ns:xx  comment:"update-hdr section body carries a brace, which no prototype does; file not rewritten"
+# exit src_ed-3 code:1
+# check struct:unchanged
+# start src_ed-4 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-4
+src_ed-4 -> src_ed.handwritten_section  file:hdr/x.h  ns:xx  comment:"update-hdr section body carries a brace, which no prototype does; file not rewritten"
+# exit src_ed-4 code:1
+# check macro:unchanged
+# start src_ed-5 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-5
+src_ed-5 -> src_ed.handwritten_section  file:hdr/x.h  ns:xx  comment:"update-hdr section body carries a brace, which no prototype does; file not rewritten"
+# exit src_ed-5 code:1
+# check namespace:unchanged
+# start src_ed-6 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-6
+src_ed-6 -> src_ed.handwritten_section  file:hdr/x.h  ns:xx  comment:"update-hdr section body carries a brace, which no prototype does; file not rewritten"
+# exit src_ed-6 code:1
+# check reopen:unchanged
+# start src_ed-7 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-7
+src_ed-7 -> dev.srcblock  srcblock:hdr/x.h:1  srcblocktype:protosect  name:xx  target:xx
+# exit src_ed-7 code:0
+# check control:rewritten
+hdr/x.h: namespace xx { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h: namespace xx {
+hdr/x.h: inline int Bar() { return 1; }
+hdr/x.h: }

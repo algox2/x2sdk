@@ -1,0 +1,6 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_onescript.ssim -where:srcblocktype:srccomment -text -field:comment"
+# eof src_ed
+src_ed -> Run x.
+src_ed ->   x.sh run    start it
+# exit src_ed code:0
+# check script:unchanged

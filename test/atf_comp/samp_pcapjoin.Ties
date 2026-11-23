@@ -1,0 +1,7 @@
+# start bash cmd:'bash -c \'G="-seed:11 -nreq:200 -rate:2000000 -drop_pct:3 -t0_ms:1000"; $bindir/samp_pcapgen -side:client $$G -out:$tempdir/client.pcap; $bindir/samp_pcapgen -side:gateway $$G -offset_ns:25000000 -out:$tempdir/gateway.pcap; J="$bindir/samp_pcapjoin -a:$tempdir/client.pcap -b:$tempdir/gateway.pcap -block:1000"; $$J > $tempdir/whole; for n in 23 60 150 300; do $$J -resume_at:$$n > $tempdir/resumed; grep -q samp_pcapjoin.resume $tempdir/resumed && grep -v samp_pcapjoin.resume $tempdir/resumed | cmp - $tempdir/whole && echo resume_at:$$n identical; done\''
+# eof bash
+bash -> resume_at:23 identical
+bash -> resume_at:60 identical
+bash -> resume_at:150 identical
+bash -> resume_at:300 identical
+# exit bash code:0

@@ -1,0 +1,8 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_onescript.ssim -hdr -write"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:ro/x.sh:1  srcblocktype:plaintext
+# exit src_ed code:0
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_onescript.ssim -hdr -write"
+# eof src_ed-2
+# exit src_ed-2 code:0
+# check second_run:unchanged

@@ -1,0 +1,2 @@
+x2db.ctlctype  ctype:x2rest.Cmdstat  comment:"The status footer that ends every command reply"
+x2db.ctlctype  ctype:x2rest.Cwd  comment:"The session cwd, restated after cd"

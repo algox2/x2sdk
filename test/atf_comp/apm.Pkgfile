@@ -1,0 +1,18 @@
+apm.pkgfile_push  n:1  exit:0
+apm.pkgfile_origin  file:AGENTS.md  text:"## Package guidance for agents"
+apm.pkgfile_origin  file:txt/README.md  text:"## Base"
+apm.pkgfile_origin  file:txt/pkg/AGENTS.md  text:"## Package guidance for agents"
+apm.pkgfile_origin  file:txt/pkg/README.md  text:"## Package front page"
+apm.pkgfile_package  package:base  current:N
+apm.pkgfile_package  package:pkg  current:Y
+apm.pkgfile_push  n:2  exit:0
+apm.pkgfile_origin  file:README.md  text:"## Package front page"
+apm.pkgfile_origin  file:txt/README.md  text:"## Base"
+apm.pkgfile_origin  file:txt/pkg/AGENTS.md  text:"## Package guidance for agents"
+apm.pkgfile_origin  file:txt/pkg/README.md  text:"## Package front page"
+D  AGENTS.md
+ M data/dev/gitfile.ssim
+apm.pkgfile_check  exit:1
+apm.pkgfile_nosrc  pkgfile:pkg/llms.txt  gitfile:txt/pkg/llms.txt  comment:"the file the package maps is not in this tree"
+apm.pkgfile_ambiguous  pkgfile:pkg/txt/pkg/AGENTS.md  gitfile:txt/pkg/README.md  comment:"the package also carries the mapped path from its own keys; drop the key or the mapping"
+apm.pkgfile_conflict  dest:AGENTS.md  pkgfile:base/AGENTS.md  other:pkg/AGENTS.md  comment:"two packages map different files to one path of the projection"

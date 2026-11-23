@@ -1,0 +1,45 @@
+# setenv HOME:$HOMEDIR
+# setenv CREDD_PASSWORD:pw
+# start credd cmd:"$bindir/credd -add:gl -kind:gitlab -server:https://gitlab.example.com -account:me -perm:api -src:@$tempdir/tok"
+# eof credd
+credd -> credd.newstore  dir:temp/atf_comp/credd.Race/home/.ssh/credd  comment:"no master password yet; choose one"
+credd -> credd.master  dir:temp/atf_comp/credd.Race/home/.ssh/credd  comment:"master password set"
+credd -> credd.add  cred:gl  kind:gitlab  linkto:""  perm:api
+# exit credd code:0
+# start bash cmd:"bash -c $$'perl $tempdir/lock.pl $STORE $bindir/credd -start'"
+# eof bash
+bash -> store free
+bash -> credd.starting  dir:temp/atf_comp/credd.Race/home/.ssh/credd  comment:"another credd holds the store: a daemon runs or is starting"
+# exit bash code:0
+# unsetenv CREDD_PASSWORD
+# start credd-2 cmd:"$bindir/credd -status"
+# eof credd-2
+credd-2 -> credd.down  dir:temp/atf_comp/credd.Race/home/.ssh/credd  comment:"no daemon answers; credd -start"
+# exit credd-2 code:0
+# setenv CREDD_PASSWORD:pw
+# start bash-2 cmd:"bash -c $$'(for i in 1 2 3; do $bindir/credd -start & done; wait) | cut -d\\' \\' -f1 | sed s/credd.running/credd.starting/ | sort'"
+# eof bash-2
+bash-2 -> credd.starting
+bash-2 -> credd.starting
+bash-2 -> lib_cred.Status
+# exit bash-2 code:0
+# start credd-3 cmd:"$bindir/credd -daemon"
+# eof credd-3
+credd-3 -> credd.starting  dir:temp/atf_comp/credd.Race/home/.ssh/credd  comment:"another credd holds the store: a daemon runs or is starting"
+# exit credd-3 code:1
+# unsetenv CREDD_PASSWORD
+# start credd-4 cmd:"$bindir/credd -show:gl"
+# eof credd-4
+credd-4 -> glpat-atfcomp-token
+# exit credd-4 code:0
+# start credd-5 cmd:"$bindir/credd -stop"
+# eof credd-5
+credd-5 -> lib_cred.Done  req:lib_cred.StopReq
+# exit credd-5 code:0
+# start bash-3 cmd:"bash -c $$'perl $tempdir/lock.pl $STORE; test -e $HOMEDIR/.ssh/ssh_auth_sock || echo agent socket gone; test -e $STORE/credd.sock || echo daemon socket gone'"
+# eof bash-3
+bash-3 -> store free
+bash-3 -> agent socket gone
+bash-3 -> daemon socket gone
+# exit bash-3 code:0
+# clearenv

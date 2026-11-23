@@ -1,0 +1,5 @@
+lltdb.inject  inject:bracket  text:"\\[%"  wrap:N  comment:"A notice in brackets, such as [SYSTEM NOTIFICATION]"
+lltdb.inject  inject:midturn  text:"The user sent a new message while you were working:"  wrap:Y  comment:"A message the user sent mid-turn, after Claude Code's lead line"
+lltdb.inject  inject:skill  text:"Base directory for this skill:%"  wrap:N  comment:"The text of a skill the session loads"
+lltdb.inject  inject:tag  text:"<%"  wrap:N  comment:"Text in a tag, such as <system-reminder>"
+lltdb.inject  inject:toolsearch  text:"Tool loaded."  wrap:N  comment:"The notice that a tool search loaded a tool"

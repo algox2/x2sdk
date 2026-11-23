@@ -1,0 +1,10 @@
+# start src_ed cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -write"
+# eof src_ed
+# exit src_ed code:0
+# start src_ed-2 cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -proto -write"
+# eof src_ed-2
+src_ed-2 -> dev.srcblock  srcblock:temp/atf_comp/src_ed.WriteDirty/x.h:2  srcblocktype:protosect  name:xx  target:xx
+# exit src_ed-2 code:0
+# start src_ed-3 cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -proto -write"
+# eof src_ed-3
+# exit src_ed-3 code:0

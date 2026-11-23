@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 AlgoX2 Corp
+# Copyright (C) 2024 AlgoRND
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Install the repo's git settings in the current clone.  This is a script
+# because it runs in a fresh clone, before any C++ tool is built.
+#
+# .gitattributes routes every *.ssim file through the merge driver acr_dm.
+# The installed line calls bin/acr_dm-merge, which runs acr_dm and merges the
+# file as text with markers when acr_dm is missing or fails; its header says
+# why.  The line holds no logic of its own, so it stays the same when the
+# driver changes, and a clone with an older line picks up the current one the
+# next time this script runs: every rebase gli makes runs it first.  A tree
+# that lacks bin/acr_dm-merge (one that predates it, or a rebase replaying the
+# commit that adds it) gets the line's own fallback, the driver before the
+# wrapper: acr_dm when PATH finds it, else a text merge with markers and a
+# conflict.  So a clone that takes the line early merges as before.
+#
+# Every worktree shares one config file, and git config takes its lock on each
+# write, so a key is written only when its value differs: a babysit loop in
+# another worktree that sets its own key at that moment would fail on the lock.
+
+setkey() {
+    [ "$(git config --get "$1")" = "$2" ] || git config "$1" "$2"
+}
+
+setkey merge.acr_dm.driver 'if [ -x bin/acr_dm-merge ]; then exec bin/acr_dm-merge %O %A %B %L %P; elif command -v acr_dm >/dev/null 2>&1; then acr_dm -write_ours -msize %L -- %O %A %B; else echo "acr_dm-merge.missing  comment:\"acr_dm is not built, so the ssimfile is merged as text; build it with ai and redo the merge\"" >&2; git merge-file -L ours -L base -L theirs %A %O %B; false; fi'
+setkey merge.acr_dm.name "Resolve conflicts in ssim files"

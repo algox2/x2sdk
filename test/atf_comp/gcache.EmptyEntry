@@ -1,0 +1,105 @@
+# stage install
+# start gcache cmd:"cd $tempdir && $topdir/$bindir/gcache -install -dir:cache"
+gcache -> setting up gcache...
+gcache -> done
+# eof gcache
+# exit gcache code:0
+# stage recreate_publish
+# start gcache-2 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-2 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-2
+# exit gcache-2 code:0
+# stage recreate_gc
+# start gcache-3 cmd:"cd $tempdir && $topdir/$bindir/gcache -gc"
+gcache-3 -> gcache.cleanreport  n_cachefile:1  n_cachefile_del:0  n_cachefile_recent:1  n_cachefile_evict:0  n_logline:1  n_logline_del:0  new_cachesize_mb:0
+# eof gcache-3
+# exit gcache-3 code:0
+# check recreate:absent
+# stage refresh_publish
+# start gcache-4 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-4 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-4
+# exit gcache-4 code:0
+# stage refresh_gc
+# start gcache-5 cmd:"cd $tempdir && $topdir/$bindir/gcache -gc"
+gcache-5 -> gcache.cleanreport  n_cachefile:2  n_cachefile_del:0  n_cachefile_recent:2  n_cachefile_evict:0  n_logline:2  n_logline_del:0  new_cachesize_mb:0
+# eof gcache-5
+# exit gcache-5 code:0
+# check refresh:fresh
+# stage pchrefresh_gc
+# start gcache-6 cmd:"cd $tempdir && $topdir/$bindir/gcache -gc"
+gcache-6 -> gcache.cleanreport  n_cachefile:3  n_cachefile_del:0  n_cachefile_recent:3  n_cachefile_evict:0  n_logline:2  n_logline_del:0  new_cachesize_mb:0
+# eof gcache-6
+# exit gcache-6 code:0
+# check pchrefresh:fresh
+# stage emptyhit_publish
+# start gcache-7 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-7 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:Y  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-7
+# exit gcache-7 code:0
+# stage emptyhit
+# start gcache-8 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-8 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-8
+# exit gcache-8 code:0
+# check emptyhit_o:present
+# check emptyhit_entry:present
+# stage emptycov_publish
+# start gcache-9 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ --coverage -c x.cpp -o x.o"
+gcache-9 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-9
+# exit gcache-9 code:0
+# stage emptycov
+# start gcache-10 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ --coverage -c x.cpp -o x.o"
+gcache-10 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-10
+# exit gcache-10 code:0
+# check emptycov_o:present
+# check emptycov_gcno:present
+# stage dirbare_publish
+# start gcache-11 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-11 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:Y  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-11
+# exit gcache-11 code:0
+# stage dirbare
+# start gcache-12 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-12 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-12
+# exit gcache-12 code:0
+# check dirbare_o:present
+# check dirbare_entry:present
+# stage dirbare_again
+# start gcache-13 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-13 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:Y  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-13
+# exit gcache-13 code:0
+# stage dircov_publish
+# start gcache-14 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ --coverage -c x.cpp -o x.o"
+gcache-14 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:Y  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-14
+# exit gcache-14 code:0
+# stage dircov
+# start gcache-15 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ --coverage -c x.cpp -o x.o"
+gcache-15 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-15
+# exit gcache-15 code:0
+# check dircov_gcno:present
+# check dircov_entry:present
+# stage nopublish
+# start gcache-16 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o e.o"
+gcache-16 -> gcache.warning  o_file:e.o  comment:"cache entry not published: an object file of no bytes"
+gcache-16 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:N  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-16
+# exit gcache-16 code:0
+# check nopublish_entry:absent
+# stage control_publish
+# start gcache-17 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-17 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:Y  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-17
+# exit gcache-17 code:0
+# stage control
+# start gcache-18 cmd:"cd $tempdir && $topdir/$bindir/gcache -report -- g++ -c x.cpp -o x.o"
+gcache-18 -> report.gcache  starttime:***  elapsed_sec:***  preproc_size:***  hit:Y  cached_file:***  copy_file_range:***  pch_hit:N  pch_file:***  source:x.cpp  pch_source:""
+# eof gcache-18
+# exit gcache-18 code:0
+# check control_o:present

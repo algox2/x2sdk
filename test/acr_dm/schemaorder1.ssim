@@ -1,0 +1,9 @@
+dmmeta.field  field:ns.Topo.topo  arg:algo.Smallstr50
+dmmeta.field  field:ns.Topo.dedupmb  arg:u32
+dmmeta.field  field:ns.Topo.maxdecodemb  arg:u32
+dmmeta.field  field:ns.Node.node  arg:algo.Smallstr50
+dmmeta.field  field:ns.Node.k  arg:u32
+ns.topo  topo:t1  dedupmb:0  maxdecodemb:64
+ns.topo  topo:t2  dedupmb:1  maxdecodemb:64
+ns.node  node:n1  k:1
+ns.node  node:n2  k:2

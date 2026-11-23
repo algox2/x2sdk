@@ -1,0 +1,11 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdrproto.ssim -hdr -proto -write"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:x.h:1  srcblocktype:tag  target:xx
+src_ed -> dev.srcblock  srcblock:x.h:5  srcblocktype:protosect  name:xx  target:xx
+src_ed -> dev.srcblock  srcblock:y.cpp:1  srcblocktype:tag  target:xx
+# exit src_ed code:0
+# check proto:written
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdrproto.ssim -hdr -proto -write"
+# eof src_ed-2
+# exit src_ed-2 code:0
+# check second_run:unchanged

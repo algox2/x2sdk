@@ -1,0 +1,1 @@
+dev.vendorlib  vendorlib:sqlite  gitfile:extern/sqlite-3500400/sqlite3.h  version:3.50.4  cpe:cpe:2.3:a:sqlite:sqlite  comment:"Amalgamation compiled into lib_sqlite"

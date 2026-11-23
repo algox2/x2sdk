@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Start the x2sdk image in docker or podman with the settings X2 needs
+
+set -u
+
+# This is the SDK quick start in one command.  Run it as
+#
+#     bash <(curl -fsSL https://raw.githubusercontent.com/algox2/x2sdk/main/x2sdk/bin/x2sdk-start)
+#
+# and it starts the x2sdk image and leaves you in a shell inside it, where
+# `x2sup -temp -daemon -ui` starts a one-node X2.  Run it with bash <(...), not
+# with a pipe into bash: a pipe gives bash the script on stdin, and the container
+# then has no terminal.
+#
+# It does four things, and prints the run line before it runs it:
+# - It picks docker, or podman when there is no docker.
+# - It reads the CPU's TSC rate.  An X2 server schedules on the cycle counter, and
+#   a VM's kernel often exports no rate, so the rate the kernel stated at boot is
+#   passed in.  That read can need sudo.
+# - Under docker it starts the container with the SDK's seccomp profile.  X2 runs
+#   each userproc in a user and pid namespace of its own, and docker's default
+#   profile refuses to create one.  The SDK's profile is docker's default with one
+#   more rule: unshare(CLONE_NEWUSER|CLONE_NEWPID) is allowed.  Podman's default
+#   profile allows it already.
+# - It runs the image interactively, with the shared memory, the console port and
+#   the TSC rate.  The console port is published on the host's loopback alone.
+#
+# The environment chooses what it starts:
+#   X2SDK_IMAGE    the image (ghcr.io/algox2/x2sdk:latest)
+#   X2SDK_REF      the branch or tag of algox2/x2sdk that the profile is read from (main)
+#   X2SDK_PROFILE  the seccomp profile file, read in place of the SDK's
+#   X2SDK_RUNTIME  docker or podman (whichever is installed, docker first)
+#   X2SDK_NAME     run the container detached under this name, with no shell
+# Arguments after the script's name go to the container as its command.
+#
+# The image is on ghcr.io, so log in to it first, as the SDK README says.
+
+image="${X2SDK_IMAGE:-ghcr.io/algox2/x2sdk:latest}"
+ref="${X2SDK_REF:-main}"
+runtime="${X2SDK_RUNTIME:-}"
+if [ -z "$runtime" ]; then
+    if command -v docker > /dev/null; then
+        runtime=docker
+    elif command -v podman > /dev/null; then
+        runtime=podman
+    fi
+fi
+if [ -z "$runtime" ]; then
+    echo "x2sdk-start: neither docker nor podman is installed" >&2
+    exit 1
+fi
+
+# Linux states the rate in sysfs or in the boot log, and an Intel Mac in
+# sysctl.  An arm64 machine needs no rate.
+tsc=""
+if [ "$(uname -s)" = Linux ]; then
+    tsc=$(cat /sys/devices/system/cpu/cpu0/tsc_freq_khz 2>/dev/null ||
+              sudo journalctl -k -b 0 --no-pager 2>/dev/null | grep -oP 'tsc: (Refined TSC clocksource calibration|Detected) \K[0-9.]+(?= MHz)' |
+                  tail -1 | awk '{printf "%d", $1*1000}')
+elif [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = x86_64 ]; then
+    tsc=$(( $(sysctl -n machdep.tsc.frequency) / 1000 ))
+fi
+
+# The console port is published on the host's loopback, so the host's own
+# processes alone reach it.  The container publishes no gateway port, so the
+# console's relay is the one way in, and a client with no token is anon there.
+opts=(--rm --shm-size=4g -p 127.0.0.1:3000:3000)
+if [ -n "$tsc" ]; then
+    opts+=(-e "X2TSCFREQKHZ=$tsc")
+fi
+if [ "$(basename "$runtime")" = docker ]; then
+    # the profile named, the one beside this script in an unpacked SDK, or the one
+    # of the same ref on GitHub
+    here=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)
+    profile="${X2SDK_PROFILE:-$here/../conf/x2-seccomp.json}"
+    if [ -n "${X2SDK_PROFILE:-}" ] && [ ! -f "$profile" ]; then
+        echo "x2sdk-start: X2SDK_PROFILE names no file: $profile" >&2
+        exit 1
+    elif [ ! -f "$profile" ]; then
+        profile=$(mktemp "${TMPDIR:-/tmp}/x2-seccomp.XXXXXX")
+        trap 'rm -f "$profile"' EXIT
+        if ! curl -fsSL "https://raw.githubusercontent.com/algox2/x2sdk/$ref/x2sdk/conf/x2-seccomp.json" -o "$profile"; then
+            echo "x2sdk-start: cannot fetch the seccomp profile of algox2/x2sdk $ref" >&2
+            exit 1
+        fi
+    fi
+    opts+=(--security-opt "seccomp=$profile")
+fi
+if [ -n "${X2SDK_NAME:-}" ]; then
+    opts+=(-dt --name "$X2SDK_NAME")
+else
+    opts+=(-it)
+fi
+
+echo "$runtime run ${opts[*]} $image $*" >&2
+"$runtime" run "${opts[@]}" "$image" "$@"

@@ -1,0 +1,23 @@
+# start src_ed cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -where:srcblocktype:func"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:temp/atf_comp/src_ed.FieldRegx/y.cpp:1  protoline:1  srcblocktype:func  name:xx.First  target:xx  proto:"void xx::First() {"  args:") {"
+src_ed -> dev.srcblock  srcblock:temp/atf_comp/src_ed.FieldRegx/y.cpp:3  protoline:3  srcblocktype:func  name:xx.Second  target:xx  proto:"void xx::Second() {"  args:") {"
+# exit src_ed code:0
+# start src_ed-2 cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -where:srcblocktype:func -field:srcblock,body"
+# eof src_ed-2
+src_ed-2 -> dev.srcblock  srcblock:temp/atf_comp/src_ed.FieldRegx/y.cpp:1  body:"void xx::First() {\n}\n"
+src_ed-2 -> dev.srcblock  srcblock:temp/atf_comp/src_ed.FieldRegx/y.cpp:3  body:"void xx::Second() {\n}\n"
+# exit src_ed-2 code:0
+# start src_ed-3 cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -where:line:3 -field:gitfile,line,name"
+# eof src_ed-3
+src_ed-3 -> dev.srcblock  gitfile:temp/atf_comp/src_ed.FieldRegx/y.cpp  line:3  name:xx.Second
+# exit src_ed-3 code:0
+# start src_ed-4 cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -where:srcblocktype:func -field:%line,srcblock"
+# eof src_ed-4
+src_ed-4 -> dev.srcblock  line:1  protoline:1  isinline:N  srcblock:temp/atf_comp/src_ed.FieldRegx/y.cpp:1
+src_ed-4 -> dev.srcblock  line:3  protoline:3  isinline:N  srcblock:temp/atf_comp/src_ed.FieldRegx/y.cpp:3
+# exit src_ed-4 code:0
+# start src_ed-5 cmd:"$bindir/src_ed -in:$tempdir/fx.ssim -field:nosuch"
+# eof src_ed-5
+src_ed-5 -> src_ed.error  src_ed.bad_field  field:nosuch  comment:"name fields of the printed tuple: sql regx, comma-separated"
+# exit src_ed-5 code:1

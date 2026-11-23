@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Reclaim the merged branch worktrees of a scratch checkout with wt -reclaim, once from inside one
+# of its worktrees with -llp and once from the checkout, and check each report.
+# Usage: test/wt-reclaim <wt-binary>
+#
+# 1. Build a checkout with no .branch whose worktrees cover each verdict: done and here merged,
+#    live unmerged, dirty merged with an untracked file, and busy merged with a sleep running
+#    inside.  wt/done holds a .branch directory of its own with its branch file.
+# 2. From a shell in wt/here, run wt -reclaim -llp; check that it prints one llp.tell whose
+#    report marks done removed:Y and keeps here busy, since the shell that started wt works
+#    there, live unmerged, dirty dirty and busy busy, and names the sleep and the shell under
+#    wt.busy, and that the tell names the checkout that wt % -clean runs in.
+# 3. Check that wt/done is gone, the branch done stays, and the checkout's .branch holds the
+#    branch file wt/done held.
+# 4. Add merged worktree clash, whose own .branch holds a done.md that differs from the
+#    checkout's.  From the checkout, run wt -reclaim without -llp; check that it refuses clash
+#    with wt.branchfile and keeps it, prints the report as plain lines, and still removes here,
+#    which no shell holds now.
+# 5. Check that wt refuses -reclaim with -list, and keeps every worktree.
+#
+# The report drops the sizes, which depend on the filesystem.  The sleep's pid prints as
+# sleeper, the shell's as shell, their parent pid, this script's, as test, with no age or
+# command line, and the repo's data/ as DATA.  The checkout lives in a temporary directory
+# outside the repo's tree, so its worktrees are the only ones wt sees.
+set -eo pipefail
+wt="$PWD/$1"
+data="$PWD/data"
+ssimfilt="$PWD/bin/ssimfilt"
+export GIT_AUTHOR_NAME=wt GIT_AUTHOR_EMAIL=wt@scratch GIT_COMMITTER_NAME=wt GIT_COMMITTER_EMAIL=wt@scratch
+dir=$(mktemp -d "${TMPDIR:-/tmp}/wt_reclaim.XXXXXX")
+sleeper=
+trap 'rm -rf "$dir"; [ -z "$sleeper" ] || kill $sleeper' EXIT
+mkdir -p "$dir/co"
+cd "$dir"
+git init -q --bare origin.git
+cd co
+git init -q
+git symbolic-ref HEAD refs/heads/master
+echo base > file
+printf 'wt/\n.branch\n' > .gitignore
+git add file .gitignore
+git commit -qm base
+for b in done here dirty busy clash; do
+    git checkout -q -b $b master
+    echo $b >> file
+    git commit -qam "finish $b" -m "closes #1 ($b)"
+    git checkout -q master
+    git merge -q --ff-only $b
+done
+git checkout -q -b live
+echo live >> file
+git commit -qam "start live" -m "closes #2 (live)"
+git checkout -q master
+git remote add origin ../origin.git
+git push -q origin master
+for b in busy dirty done here live; do
+    git worktree add -q wt/$b $b
+done
+touch wt/dirty/untracked
+mkdir wt/done/.branch
+echo "done's notes" > wt/done/.branch/done.md
+(cd wt/busy && exec sleep 60) &
+sleeper=$!
+for i in $(seq 50); do
+    case "$(ps -o comm= -p $sleeper)" in *sleep) break;; esac
+    sleep 0.1
+done
+
+# Print stdin with the sizes, pids, ages and command lines masked
+mask() {
+    sed -E -e 's/size:[^ ]+/size:-/' \
+        -e "s/pid:$sleeper  ppid:$$  age:[0-9:-]+  cmd:.*/pid:sleeper  ppid:test  age:-  cmd:-/" \
+        -e "s/pid:${shell:-none}  ppid:$$  age:[0-9:-]+  cmd:.*/pid:shell  ppid:test  age:-  cmd:-/" \
+        -e "s|$dir/co|CO|g"
+}
+
+echo "wt/here: wt -reclaim -llp"
+out=$(cd wt/here && echo $BASHPID > "$dir/shell" && "$wt" -in:"$data" -reclaim -llp; :)
+shell=$(cat "$dir/shell")
+printf '%s\n' "$out" | awk '{print $1}'
+printf '%s\n' "$out" | "$ssimfilt" -in:"$data" llp.tell -f:text | mask
+ls wt
+git branch --list done
+cat .branch/done.md
+
+git worktree add -q wt/clash clash
+mkdir wt/clash/.branch
+echo "clash's notes" > wt/clash/.branch/done.md
+echo "CO: wt -reclaim"
+{ "$wt" -in:"$data" -reclaim 2>&1 || echo "exit:$?"; } | mask
+ls wt
+
+echo "CO: wt -reclaim -list"
+{ "$wt" -in:"$data" -reclaim -list 2>&1 || echo "exit:$?"; } | sed "s|$data|DATA|"
+ls wt

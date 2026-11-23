@@ -1,0 +1,423 @@
+# start amc cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc <- dmmeta.pack  ctype:u32  comment:''
+amc <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc <- dmmeta.field  field:algo_lib.Disp.type  arg:u16  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg2  comment:''
+# eof amc
+amc -> amc.error  amc.dispatch_type  dispatch:algo_lib.Disp  arg:u16  expect:u32  comment:"The members share a header: the type field's arg must be the arg of the header's typefld"
+# exit amc code:1
+# start amc-2 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc-2 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-2 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-2 <- dmmeta.pack  ctype:u32  comment:''
+amc-2 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-2 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-2 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-2 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-2 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-2 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-2 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-2 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-2 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-2 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-2 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-2 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-2 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-2 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-2 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-2 <- dmmeta.field  field:algo_lib.Disp.type  arg:algo_lib.Pair  reftype:Val  dflt:''  comment:''
+amc-2 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-2 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-2 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-2 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Pair  comment:''
+# eof amc-2
+amc-2 -> amc.error  amc.dispatch_type  dispatch:algo_lib.Disp  arg:algo_lib.Pair  comment:"The members share no header: the type field's arg must be an integer"
+# exit amc-2 code:1
+# start amc-3 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc-3 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-3 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-3 <- dmmeta.pack  ctype:u32  comment:''
+amc-3 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-3 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-3 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-3 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-3 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-3 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-3 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-3 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-3 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-3 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-3 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-3 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-3 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-3 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-3 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-3 <- dmmeta.field  field:algo_lib.Disp.kind  arg:u32  reftype:Val  dflt:''  comment:''
+amc-3 <- dmmeta.anonfld  field:algo_lib.Disp.kind  comment:''
+amc-3 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-3 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+# eof amc-3
+amc-3 -> amc.error  amc.dispatch_type  dispatch:algo_lib.Disp  comment:"A dispatch ctype has exactly one field, the anonfld type"
+# exit amc-3 code:1
+# start amc-4 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc-4 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-4 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-4 <- dmmeta.pack  ctype:u32  comment:''
+amc-4 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-4 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-4 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-4 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-4 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-4 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-4 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-4 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-4 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.Disp.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-4 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-4 <- dmmeta.ctype  ctype:algo_lib.Msg1b  comment:''
+amc-4 <- dmmeta.field  field:algo_lib.Msg1b.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-4 <- dmmeta.msgtype  ctype:algo_lib.Msg1b  type:5
+amc-4 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-4 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-4 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1b  comment:''
+# eof amc-4
+amc-4 -> amc.error  amc.dispatch_dupcase  dispatch:algo_lib.Disp  member:algo_lib.Msg1b  other:algo_lib.Msg1  case:5  comment:"Two members of a dispatch have one case"
+# exit amc-4 code:1
+# start amc-5 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N algo_lib.Disp.type.DispatchRaw < <(cat test/amc/bootstrap.ssim -)"
+amc-5 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-5 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-5 <- dmmeta.pack  ctype:u32  comment:''
+amc-5 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-5 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-5 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-5 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-5 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-5 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-5 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-5 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-5 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-5 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-5 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-5 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-5 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-5 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-5 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-5 <- dmmeta.field  field:algo_lib.Disp.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-5 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-5 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:Y  strict:N  comment:''
+amc-5 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-5 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg2  comment:''
+# eof amc-5
+amc-5 -> // --- algo_lib.Disp.type.DispatchRaw
+amc-5 -> int algo_lib::Disp_DispatchRaw(algo_lib::Disp d, u32 len) {
+amc-5 ->     int ret = 0;
+amc-5 ->     u8 *msg = d.ptr;
+amc-5 ->     switch(d.type) {
+amc-5 ->         case 5: if (sizeof(algo_lib::Msg1) <= len) {
+amc-5 ->             algo_lib::Disp_Msg1((algo_lib::Msg1&)*msg);
+amc-5 ->             ret = (int)sizeof(algo_lib::Msg1);
+amc-5 ->         } break;
+amc-5 ->         case 7: if (sizeof(algo_lib::Msg2) <= len) {
+amc-5 ->             algo_lib::Disp_Msg2((algo_lib::Msg2&)*msg);
+amc-5 ->             ret = (int)sizeof(algo_lib::Msg2);
+amc-5 ->         } break;
+amc-5 ->         default:
+amc-5 ->         break;
+amc-5 ->     }
+amc-5 ->     return ret;
+amc-5 -> }
+# exit amc-5 code:0
+# start amc-6 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N algo_lib.Disp.type.DispatchRaw < <(cat test/amc/bootstrap.ssim -)"
+amc-6 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-6 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-6 <- dmmeta.pack  ctype:u32  comment:''
+amc-6 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-6 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-6 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-6 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-6 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-6 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-6 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-6 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-6 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-6 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-6 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-6 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-6 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-6 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-6 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-6 <- dmmeta.field  field:algo_lib.Disp.type  arg:u8  reftype:Val  dflt:''  comment:''
+amc-6 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-6 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:Y  strict:N  comment:''
+amc-6 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-6 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Pair  comment:''
+# eof amc-6
+amc-6 -> // --- algo_lib.Disp.type.DispatchRaw
+amc-6 -> int algo_lib::Disp_DispatchRaw(algo_lib::Disp d, u32 len) {
+amc-6 ->     int ret = 0;
+amc-6 ->     u8 *msg = d.ptr;
+amc-6 ->     switch(d.type) {
+amc-6 ->         case 1: if (sizeof(algo_lib::Msg1) <= len) {
+amc-6 ->             algo_lib::Disp_Msg1((algo_lib::Msg1&)*msg);
+amc-6 ->             ret = (int)sizeof(algo_lib::Msg1);
+amc-6 ->         } break;
+amc-6 ->         case 2: if (sizeof(algo_lib::Pair) <= len) {
+amc-6 ->             algo_lib::Disp_Pair((algo_lib::Pair&)*msg);
+amc-6 ->             ret = (int)sizeof(algo_lib::Pair);
+amc-6 ->         } break;
+amc-6 ->         default:
+amc-6 ->         break;
+amc-6 ->     }
+amc-6 ->     return ret;
+amc-6 -> }
+# exit amc-6 code:0
+# start amc-7 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc-7 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-7 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-7 <- dmmeta.pack  ctype:u32  comment:''
+amc-7 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-7 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-7 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-7 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-7 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-7 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-7 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-7 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-7 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Disp.type  arg:u8  reftype:Val  dflt:''  comment:''
+amc-7 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-7 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-7 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-7 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Pair  comment:''
+amc-7 <- dmmeta.ctype  ctype:algo_lib.Own  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Own.disp  arg:algo_lib.Disp  reftype:Val  dflt:''  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.Pair.p_own  arg:algo_lib.Own  reftype:Upptr  dflt:''  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.FDb.msg1  arg:algo_lib.Msg1  reftype:Tpool  dflt:''  comment:''
+amc-7 <- dmmeta.field  field:algo_lib.FDb.pair  arg:algo_lib.Pair  reftype:Tpool  dflt:''  comment:''
+amc-7 <- dmmeta.xref  field:algo_lib.Own.disp  inscond:true  via:algo_lib.Pair.p_own
+# eof amc-7
+amc-7 -> amc.dispref_via  xref:algo_lib.Own.disp  via:algo_lib.Pair.p_own  comment:"Each member reaches the parent through its own Upptr; leave via empty"
+amc-7 -> amc.no_output  comment:"no files were modified"
+# exit amc-7 code:1
+# start amc-8 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc-8 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-8 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-8 <- dmmeta.pack  ctype:u32  comment:''
+amc-8 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-8 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-8 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-8 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-8 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-8 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-8 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-8 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-8 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Disp.type  arg:u8  reftype:Val  dflt:''  comment:''
+amc-8 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-8 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-8 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-8 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Pair  comment:''
+amc-8 <- dmmeta.ctype  ctype:algo_lib.Own  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Own.disp  arg:algo_lib.Disp  reftype:Val  dflt:''  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.Pair.p_own  arg:algo_lib.Own  reftype:Upptr  dflt:''  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.FDb.msg1  arg:algo_lib.Msg1  reftype:Tpool  dflt:''  comment:''
+amc-8 <- dmmeta.field  field:algo_lib.FDb.pair  arg:algo_lib.Pair  reftype:Tpool  dflt:''  comment:''
+amc-8 <- dmmeta.xref  field:algo_lib.Own.disp  inscond:true  via:''
+# eof amc-8
+amc-8 -> amc.dispref_via  xref:algo_lib.Own.disp  member:algo_lib.Msg1  parent:algo_lib.Own  comment:"A member needs exactly one Upptr to the parent, its via"
+amc-8 -> amc.no_output  comment:"no files were modified"
+# exit amc-8 code:1
+# start amc-9 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc-9 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-9 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-9 <- dmmeta.pack  ctype:u32  comment:''
+amc-9 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-9 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-9 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-9 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-9 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-9 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-9 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-9 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-9 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Disp.type  arg:u8  reftype:Val  dflt:''  comment:''
+amc-9 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-9 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-9 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-9 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Pair  comment:''
+amc-9 <- dmmeta.ctype  ctype:algo_lib.Own  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Own.disp  arg:algo_lib.Disp  reftype:Val  dflt:''  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Pair.p_own  arg:algo_lib.Own  reftype:Upptr  dflt:''  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.FDb.msg1  arg:algo_lib.Msg1  reftype:Tpool  dflt:''  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.FDb.pair  arg:algo_lib.Pair  reftype:Tpool  dflt:''  comment:''
+amc-9 <- dmmeta.field  field:algo_lib.Pair.c_disp  arg:algo_lib.Disp  reftype:Ptr  dflt:''  comment:''
+# eof amc-9
+amc-9 -> amc.dispref_reftype  field:algo_lib.Pair.c_disp  reftype:Ptr  comment:"A dispatch value holds the case and the pointer: make the field a Val"
+amc-9 -> amc.no_output  comment:"no files were modified"
+# exit amc-9 code:1
+# start amc-10 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N algo_lib.Own.disp.% < <(cat test/amc/bootstrap.ssim -)"
+amc-10 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-10 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-10 <- dmmeta.pack  ctype:u32  comment:''
+amc-10 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-10 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-10 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-10 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-10 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-10 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-10 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-10 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-10 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Disp.type  arg:u8  reftype:Val  dflt:''  comment:''
+amc-10 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-10 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-10 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-10 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Pair  comment:''
+amc-10 <- dmmeta.ctype  ctype:algo_lib.Own  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Own.disp  arg:algo_lib.Disp  reftype:Val  dflt:''  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Msg1.p_own  arg:algo_lib.Own  reftype:Upptr  dflt:''  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.Pair.p_own  arg:algo_lib.Own  reftype:Upptr  dflt:''  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.FDb.msg1  arg:algo_lib.Msg1  reftype:Tpool  dflt:''  comment:''
+amc-10 <- dmmeta.field  field:algo_lib.FDb.pair  arg:algo_lib.Pair  reftype:Tpool  dflt:''  comment:''
+amc-10 <- dmmeta.xref  field:algo_lib.Own.disp  inscond:true  via:''
+# eof amc-10
+amc-10 -> // --- algo_lib.Own.disp.EmptyQ
+amc-10 -> // Return true when disp holds no member.
+amc-10 -> inline bool algo_lib::disp_EmptyQ(const algo_lib::Own& parent) {
+amc-10 ->     return parent.disp.ptr == NULL;
+amc-10 -> }
+amc-10 -> // --- algo_lib.Own.disp.GetMsg1
+amc-10 -> // Return the Msg1 that disp holds, or NULL when it holds another member or none.
+amc-10 -> inline algo_lib::Msg1* algo_lib::disp_GetMsg1(const algo_lib::Own& parent) {
+amc-10 ->     return parent.disp.type == 1 ? (algo_lib::Msg1*)parent.disp.ptr : NULL;
+amc-10 -> }
+amc-10 -> // --- algo_lib.Own.disp.GetPair
+amc-10 -> // Return the Pair that disp holds, or NULL when it holds another member or none.
+amc-10 -> inline algo_lib::Pair* algo_lib::disp_GetPair(const algo_lib::Own& parent) {
+amc-10 ->     return parent.disp.type == 2 ? (algo_lib::Pair*)parent.disp.ptr : NULL;
+amc-10 -> }
+amc-10 -> // --- algo_lib.Own.disp.RemoveMsg1
+amc-10 -> // Make disp hold nothing when it holds ROW, a Msg1.
+amc-10 -> inline void algo_lib::disp_Remove(algo_lib::Own& parent, algo_lib::Msg1& row) {
+amc-10 ->     if (parent.disp.ptr == (u8*)&row) {
+amc-10 ->         parent.disp = algo_lib::Disp();
+amc-10 ->     }
+amc-10 -> }
+amc-10 -> // --- algo_lib.Own.disp.RemovePair
+amc-10 -> // Make disp hold nothing when it holds ROW, a Pair.
+amc-10 -> inline void algo_lib::disp_Remove(algo_lib::Own& parent, algo_lib::Pair& row) {
+amc-10 ->     if (parent.disp.ptr == (u8*)&row) {
+amc-10 ->         parent.disp = algo_lib::Disp();
+amc-10 ->     }
+amc-10 -> }
+amc-10 -> // --- algo_lib.Own.disp.InsertMaybeMsg1
+amc-10 -> // Make disp hold ROW, a Msg1, unless it holds another row.  Return final membership status.
+amc-10 -> inline bool algo_lib::disp_InsertMaybe(algo_lib::Own& parent, algo_lib::Msg1& row) {
+amc-10 ->     u8 *ptr = parent.disp.ptr;
+amc-10 ->     bool retval = (ptr == NULL) | (ptr == (u8*)&row);
+amc-10 ->     if (retval) {
+amc-10 ->         parent.disp = algo_lib::Disp(u8(1), (u8*)&row);
+amc-10 ->     }
+amc-10 ->     return retval;
+amc-10 -> }
+amc-10 -> // --- algo_lib.Own.disp.InsertMaybePair
+amc-10 -> // Make disp hold ROW, a Pair, unless it holds another row.  Return final membership status.
+amc-10 -> inline bool algo_lib::disp_InsertMaybe(algo_lib::Own& parent, algo_lib::Pair& row) {
+amc-10 ->     u8 *ptr = parent.disp.ptr;
+amc-10 ->     bool retval = (ptr == NULL) | (ptr == (u8*)&row);
+amc-10 ->     if (retval) {
+amc-10 ->         parent.disp = algo_lib::Disp(u8(2), (u8*)&row);
+amc-10 ->     }
+amc-10 ->     return retval;
+amc-10 -> }
+# exit amc-10 code:0
+# start amc-11 cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc-11 <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc-11 <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc-11 <- dmmeta.pack  ctype:u32  comment:''
+amc-11 <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc-11 <- dmmeta.ctype  ctype:algo_lib.Hdr  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Hdr.type  arg:u32  reftype:Val  dflt:''  comment:''
+amc-11 <- dmmeta.typefld  field:algo_lib.Hdr.type  comment:''
+amc-11 <- dmmeta.ctype  ctype:algo_lib.Msg1  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Msg1.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-11 <- dmmeta.msgtype  ctype:algo_lib.Msg1  type:5
+amc-11 <- dmmeta.ctype  ctype:algo_lib.Msg2  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Msg2.base  arg:algo_lib.Hdr  reftype:Base  dflt:''  comment:''
+amc-11 <- dmmeta.msgtype  ctype:algo_lib.Msg2  type:7
+amc-11 <- dmmeta.ctype  ctype:algo_lib.Pair  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Pair.a  arg:u32  reftype:Val  dflt:''  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Pair.b  arg:u32  reftype:Val  dflt:''  comment:''
+amc-11 <- dmmeta.ctype  ctype:algo_lib.Disp  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Disp.type  arg:u8  reftype:Val  dflt:''  comment:''
+amc-11 <- dmmeta.anonfld  field:algo_lib.Disp.type  comment:''
+amc-11 <- dmmeta.dispatch  dispatch:algo_lib.Disp  unk:N  read:N  print:N  haslen:N  call:N  strict:N  comment:''
+amc-11 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Msg1  comment:''
+amc-11 <- dmmeta.dispatch_msg  dispatch_msg:algo_lib.Disp/algo_lib.Pair  comment:''
+amc-11 <- dmmeta.listtype  listtype:zd  circular:N  haveprev:Y  instail:Y  comment:''
+amc-11 <- dmmeta.ctype  ctype:algo_lib.Query  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Query.disp  arg:algo_lib.Disp  reftype:Val  dflt:''  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.Msg1.zd_query  arg:algo_lib.Query  reftype:Llist  dflt:''  comment:''
+amc-11 <- dmmeta.llist  field:algo_lib.Msg1.zd_query  havetail:Y  havecount:Y  comment:''
+amc-11 <- dmmeta.xref  field:algo_lib.Msg1.zd_query  inscond:true  via:algo_lib.Query.disp
+amc-11 <- dmmeta.field  field:algo_lib.Pair.zd_query  arg:algo_lib.Query  reftype:Llist  dflt:''  comment:''
+amc-11 <- dmmeta.llist  field:algo_lib.Pair.zd_query  havetail:Y  havecount:Y  comment:''
+amc-11 <- dmmeta.xref  field:algo_lib.Pair.zd_query  inscond:true  via:algo_lib.Query.disp
+amc-11 <- dmmeta.cascdel  field:algo_lib.Pair.zd_query  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.FDb.query  arg:algo_lib.Query  reftype:Tpool  dflt:''  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.FDb.msg1  arg:algo_lib.Msg1  reftype:Tpool  dflt:''  comment:''
+amc-11 <- dmmeta.field  field:algo_lib.FDb.pair  arg:algo_lib.Pair  reftype:Tpool  dflt:''  comment:''
+# eof amc-11
+amc-11 -> amc.need_cascdel  xref:algo_lib.Msg1.zd_query  comment:"An xref needs a dmmeta.cascdel row; delchild:N keeps the rows when the parent goes"
+amc-11 -> amc.no_output  comment:"no files were modified"
+# exit amc-11 code:1

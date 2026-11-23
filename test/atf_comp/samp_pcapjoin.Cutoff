@@ -1,0 +1,64 @@
+# start bash cmd:"bash -c 'head -c 12000 test/samp_pcapjoin/gateway.pcap > $tempdir/gateway.pcap; $bindir/samp_pcapjoin -a:test/samp_pcapjoin/client.pcap -b:$tempdir/gateway.pcap'"
+# eof bash
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:1  t1:1791806400000000000  t2:1791806400002540000  t3:1791806400003329000  t4:1791806400000869000  rtt_ns:869000  svc_ns:789000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:2  t1:1791806400001000000  t2:1791806400003540000  t3:1791806400003875000  t4:1791806400001415000  rtt_ns:415000  svc_ns:335000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:3  t1:1791806400002000000  t2:1791806400004540000  t3:1791806400004620000  t4:1791806400002160000  rtt_ns:160000  svc_ns:80000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:4  t1:1791806400003000000  t2:1791806400005540000  t3:1791806400006127000  t4:1791806400003667000  rtt_ns:667000  svc_ns:587000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:5  t1:1791806400004000000  t2:1791806400006540000  t3:1791806400006688000  t4:1791806400004228000  rtt_ns:228000  svc_ns:148000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:6  t1:1791806400005000000  t2:1791806400007540000  t3:1791806400007776000  t4:1791806400005316000  rtt_ns:316000  svc_ns:236000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:7  t1:1791806400006000000  t2:1791806400008540000  t3:1791806400009330000  t4:1791806400006870000  rtt_ns:870000  svc_ns:790000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:8  t1:1791806400007000000  t2:1791806400009540000  t3:1791806400009887000  t4:1791806400007427000  rtt_ns:427000  svc_ns:347000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:9  t1:1791806400008000000  t2:1791806400010540000  t3:1791806400011442000  t4:1791806400008982000  rtt_ns:982000  svc_ns:902000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:10  t1:1791806400009000000  t2:1791806400011540000  t3:1791806400012369000  t4:1791806400009909000  rtt_ns:909000  svc_ns:829000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:12  t1:1791806400011000000  t2:1791806400013540000  t3:1791806400013931000  t4:1791806400011471000  rtt_ns:471000  svc_ns:391000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:13  t1:1791806400012000000  t2:1791806400014540000  t3:1791806400015139000  t4:1791806400012679000  rtt_ns:679000  svc_ns:599000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:14  t1:1791806400013000000  t2:1791806400015540000  t3:1791806400016065000  t4:1791806400013605000  rtt_ns:605000  svc_ns:525000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:15  t1:1791806400014000000  t2:1791806400016540000  t3:1791806400017249000  t4:1791806400014789000  rtt_ns:789000  svc_ns:709000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:16  t1:1791806400015000000  t2:1791806400017540000  t3:1791806400018004000  t4:1791806400015544000  rtt_ns:544000  svc_ns:464000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:17  t1:1791806400016000000  t2:1791806400018540000  t3:1791806400019167000  t4:1791806400016707000  rtt_ns:707000  svc_ns:627000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:18  t1:1791806400017000000  t2:1791806400019540000  t3:1791806400020366000  t4:1791806400017906000  rtt_ns:906000  svc_ns:826000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:19  t1:1791806400018000000  t2:1791806400020540000  t3:1791806400021251000  t4:1791806400018791000  rtt_ns:791000  svc_ns:711000  offset_ns:2500000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:11  t1:1791806400010000000  t2:0  t3:0  t4:0
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:21  t1:1791806400020000000  t2:1791806400022540000  t3:1791806400022917000  t4:1791806400020457000  rtt_ns:457000  svc_ns:377000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:22  t1:1791806400021000000  t2:1791806400023540000  t3:1791806400023716000  t4:1791806400021256000  rtt_ns:256000  svc_ns:176000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:23  t1:1791806400022000000  t2:1791806400024540000  t3:1791806400025273000  t4:1791806400022813000  rtt_ns:813000  svc_ns:733000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:24  t1:1791806400023000000  t2:1791806400025540000  t3:1791806400025720000  t4:1791806400023260000  rtt_ns:260000  svc_ns:180000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:25  t1:1791806400024000000  t2:1791806400026540000  t3:1791806400027328000  t4:1791806400024868000  rtt_ns:868000  svc_ns:788000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:26  t1:1791806400025000000  t2:1791806400027540000  t3:1791806400027825000  t4:1791806400025365000  rtt_ns:365000  svc_ns:285000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:27  t1:1791806400026000000  t2:1791806400028540000  t3:1791806400029364000  t4:1791806400026904000  rtt_ns:904000  svc_ns:824000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:28  t1:1791806400027000000  t2:1791806400029540000  t3:1791806400030049000  t4:1791806400027589000  rtt_ns:589000  svc_ns:509000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:29  t1:1791806400028000000  t2:1791806400030540000  t3:1791806400031212000  t4:1791806400028752000  rtt_ns:752000  svc_ns:672000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:30  t1:1791806400029000000  t2:1791806400031540000  t3:1791806400031887000  t4:1791806400029427000  rtt_ns:427000  svc_ns:347000  offset_ns:2500000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:20  t1:1791806400019000000  t2:0  t3:0  t4:0
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:31  t1:1791806400030000000  t2:1791806400032540000  t3:1791806400033165000  t4:1791806400030705000  rtt_ns:705000  svc_ns:625000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:32  t1:1791806400031000000  t2:1791806400033540000  t3:1791806400033942000  t4:1791806400031482000  rtt_ns:482000  svc_ns:402000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:33  t1:1791806400032000000  t2:1791806400034540000  t3:1791806400035080000  t4:1791806400032620000  rtt_ns:620000  svc_ns:540000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:34  t1:1791806400033000000  t2:1791806400035540000  t3:1791806400036483000  t4:1791806400034023000  rtt_ns:1023000  svc_ns:943000  offset_ns:2500000
+bash -> ams.SampPcapjoinMatchMsg  client:***  gateway:10.0.0.9:8850  request_id:35  t1:1791806400034000000  t2:1791806400036540000  t3:1791806400037040000  t4:1791806400034580000  rtt_ns:580000  svc_ns:500000  offset_ns:2500000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:36  t1:1791806400035000000  t2:0  t3:0  t4:1791806400035242000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:37  t1:1791806400036000000  t2:0  t3:0  t4:1791806400036618000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:38  t1:1791806400037000000  t2:0  t3:0  t4:1791806400037849000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:39  t1:1791806400038000000  t2:0  t3:0  t4:1791806400038620000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:40  t1:1791806400039000000  t2:0  t3:0  t4:1791806400039629000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:41  t1:1791806400040000000  t2:0  t3:0  t4:1791806400040358000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:42  t1:1791806400041000000  t2:0  t3:0  t4:1791806400041258000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:43  t1:1791806400042000000  t2:0  t3:0  t4:1791806400042465000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:44  t1:1791806400043000000  t2:0  t3:0  t4:1791806400043373000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:45  t1:1791806400044000000  t2:0  t3:0  t4:1791806400044956000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:46  t1:1791806400045000000  t2:0  t3:0  t4:1791806400045727000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:47  t1:1791806400046000000  t2:0  t3:0  t4:1791806400046526000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:48  t1:1791806400047000000  t2:0  t3:0  t4:1791806400047230000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:49  t1:1791806400048000000  t2:0  t3:0  t4:1791806400048364000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:50  t1:1791806400049000000  t2:0  t3:0  t4:1791806400050004000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:51  t1:1791806400050000000  t2:0  t3:0  t4:0
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:52  t1:1791806400051000000  t2:0  t3:0  t4:1791806400051354000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:53  t1:1791806400052000000  t2:0  t3:0  t4:1791806400052769000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:54  t1:1791806400053000000  t2:0  t3:0  t4:1791806400054006000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:55  t1:1791806400054000000  t2:0  t3:0  t4:1791806400054360000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:56  t1:1791806400055000000  t2:0  t3:0  t4:1791806400055308000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:57  t1:1791806400056000000  t2:0  t3:0  t4:1791806400056315000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:58  t1:1791806400057000000  t2:0  t3:0  t4:1791806400057567000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:59  t1:1791806400058000000  t2:0  t3:0  t4:1791806400058832000
+bash -> ams.SampPcapjoinMissMsg  client:***  gateway:10.0.0.9:8850  request_id:60  t1:1791806400059000000  t2:0  t3:0  t4:1791806400059384000
+bash -> samp_pcapjoin.trace  n_match:33  n_miss:27
+# exit bash code:0

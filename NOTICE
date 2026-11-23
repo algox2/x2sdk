@@ -1,0 +1,11 @@
+X2 SDK: client tools, protocol, samples and docs
+Copyright 2024-2026 AlgoX2 Corp
+Copyright 2008-2013 AlgoEngineering LLC
+Copyright 2023-2026 AlgoRND
+Copyright 2020-2024 Astra
+Copyright 2013-2019 NYSE | Intercontinental Exchange
+
+Third-party code that keeps the license its own files state:
+  extern/gnumake
+  extern/sqlite-3500400
+  extern/tsc_freq_khz

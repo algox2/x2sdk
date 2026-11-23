@@ -1,0 +1,4 @@
+# start bash cmd:"bash -c 'cd $tempdir && mkdir -p bed/rose bed/1511-userproc-pidns bed/.pidns && $topdir/$bindir/acr_compl -schema:$topdir/test/acr_compl.schema.ssim -data:$topdir/test/acr_compl.schema.ssim -line:\"atf_cmdline -dflower:pid%ns\"'"
+# eof bash
+bash -> 1511-userproc-pidns 
+# exit bash code:0

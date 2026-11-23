@@ -1,0 +1,29 @@
+# Install podman on a machine of the deploy, log in to the image's registry and
+# pull the machine's image.  machine.yml includes it when host_runtime is podman.
+
+- name: Install podman
+  ansible.builtin.apt:
+    name: [podman]
+  register: aptrun
+  until: aptrun is succeeded
+  retries: 5
+  delay: 15
+
+# podman-restart starts each container whose restart policy is always, which
+# every container of the deploy has.
+- name: Restart the containers that ask for it when the machine boots
+  ansible.builtin.systemd_service:
+    name: podman-restart.service
+    enabled: true
+
+- name: Log in to the image's registry
+  containers.podman.podman_login:
+    registry: "{{ registry }}"
+    username: AWS
+    password: "{{ registry_password }}"
+  no_log: true
+  when: registry_password != ''
+
+- name: Pull the machine's image
+  containers.podman.podman_image:
+    name: "{{ host_image | default(x2_image) }}"

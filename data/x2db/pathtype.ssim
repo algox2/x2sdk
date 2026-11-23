@@ -1,0 +1,4 @@
+x2db.pathtype  pathtype:cap  comment:"Capability target; no stream, ACL rwc reused as command verbs"
+x2db.pathtype  pathtype:dir  comment:"Container; has child paths"
+x2db.pathtype  pathtype:link  comment:"Alias for another path"
+x2db.pathtype  pathtype:stream  comment:"Backed by a stream id"

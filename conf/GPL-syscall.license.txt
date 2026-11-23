@@ -1,0 +1,5 @@
+Licensed under the GNU General Public License, version 2, with the
+Linux syscall note (SPDX: GPL-2.0 WITH Linux-syscall-note), which states
+that the license does not cover user programs that use kernel services
+by normal system calls.
+See https://spdx.org/licenses/Linux-syscall-note.html

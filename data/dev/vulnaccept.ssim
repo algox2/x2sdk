@@ -1,0 +1,3 @@
+dev.vulnaccept  vulnaccept:CVE-2025-70873  until:"2027-04-15 00:00:00"  comment:"sqlite zipfile extension lives in shell.c, which no target compiles"
+dev.vulnaccept  vulnaccept:CVE-2026-11822  until:"2027-04-15 00:00:00"  comment:"sqlite FTS5 bug; lib_sqlite does not define SQLITE_ENABLE_FTS5"
+dev.vulnaccept  vulnaccept:CVE-2026-11824  until:"2027-04-15 00:00:00"  comment:"sqlite FTS5 bug; lib_sqlite does not define SQLITE_ENABLE_FTS5"

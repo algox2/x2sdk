@@ -1,0 +1,3 @@
+# what a local pip install of py/ leaves behind
+build/
+*.egg-info/

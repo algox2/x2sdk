@@ -1,0 +1,8 @@
+# a cluster's lease file holds the addresses one deploy was given; it is state, not config
+cluster/*.lease.yaml
+bench/*.lease.yaml
+# Terraform keeps its providers and state beside the config; the state is one
+# deploy's, not config
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate*

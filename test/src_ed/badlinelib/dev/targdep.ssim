@@ -1,0 +1,2 @@
+dev.targdep  targdep:a.libx  comment:"a links libx"
+dev.targdep  targdep:b.a  comment:"b links libx through a"

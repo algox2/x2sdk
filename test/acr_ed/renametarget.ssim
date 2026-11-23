@@ -1,0 +1,11 @@
+dmmeta.ns  ns:goxyz  nstype:custom  license:""  comment:""
+dmmeta.ns  ns:xyz  nstype:exe  license:""  comment:""
+
+dev.target  target:goxyz
+dev.target  target:xyz
+
+dev.targsrc  targsrc:goxyz/go/xyz/go.mod  comment:""
+dev.targsrc  targsrc:goxyz/go/xyz/xyz.go  comment:""
+dev.targsrc  targsrc:xyz/cpp/xyz/main.cpp  comment:""
+dev.targsrc  targsrc:xyz/include/xyz.h  comment:""
+dev.targsrc  targsrc:xyz/py/xyz.py  comment:""

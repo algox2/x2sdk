@@ -1,0 +1,5 @@
+# start bash cmd:"bash -c '$bindir/samp_pcapjoin -a:test/samp_pcapjoin/client.pcap -b:test/samp_pcapjoin/gateway_skew.pcap | cut -d\" \" -f1 | sort | uniq -c'"
+# eof bash
+bash ->     117 ams.SampPcapjoinMissMsg
+bash ->       1 samp_pcapjoin.trace
+# exit bash code:0

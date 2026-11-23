@@ -1,0 +1,4 @@
+# start src_ed cmd:"$bindir/src_ed -in:test/src_ed/hdr_readfail.ssim -proto -write"
+# eof src_ed
+src_ed -> src_ed.file_read  file:missing_dir/x.h  err:"No such file or directory"  comment:"source file could not be read"
+# exit src_ed code:1

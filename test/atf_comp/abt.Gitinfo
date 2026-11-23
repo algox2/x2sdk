@@ -1,0 +1,15 @@
+# copy data $tempdir/d
+# start acr cmd:"$bindir/acr -insert -write -print:N -report:N -in:$tempdir/d"
+acr <- dev.gitinfo  gitinfo:2026-01-02.0123456789  gitref:0123456789abcdef0123456789abcdef01234567  commitdate:2026-01-02T03:04:05
+# eof acr
+# exit acr code:0
+# start abt cmd:"$bindir/abt -gitinfo -report:N -in:$tempdir/d"
+# quiet abt on
+# eof abt
+# exit abt code:0
+# check row:stamped
+# start abt-2 cmd:"$bindir/abt -gitinfo -report:N"
+# quiet abt-2 on
+# eof abt-2
+# exit abt-2 code:0
+# check git:stamped

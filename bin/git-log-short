@@ -1,0 +1,6 @@
+# 
+# Copyright (C) 2013-2014 NYSE | Intercontinental Exchange
+#
+# format git log using colors
+#
+git log --pretty=format:'%Cred%ad.%C(yellow)%h %Cblue%an%Cgreen%d %Creset%s' --date=short $*

@@ -1,0 +1,9 @@
+dev.license  license:""  comment:""
+dev.target  target:xx
+dmmeta.ns  ns:xx  nstype:exe  license:""  comment:""
+dev.ext  ext:h  cmtstring:"//"  code:Y  comment:""
+dev.ext  ext:cpp  cmtstring:"//"  code:Y  comment:""
+dev.gitfile  gitfile:x.h
+dev.targsrc  targsrc:xx/x.h  comment:""
+dev.gitfile  gitfile:y.cpp
+dev.targsrc  targsrc:xx/y.cpp  comment:""

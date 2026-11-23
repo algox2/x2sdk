@@ -1,0 +1,4 @@
+lltdb.mult  mult:inference_geo/global  factor:1.0000  comment:""
+lltdb.mult  mult:inference_geo/us  factor:1.1000  comment:"US-only inference, on Claude 4.6 and later"
+lltdb.mult  mult:service_tier/batch  factor:0.5000  comment:"The Batch API halves every rate"
+lltdb.mult  mult:service_tier/standard  factor:1.0000  comment:""

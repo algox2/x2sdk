@@ -1,0 +1,147 @@
+# Install containerd and a kubelet that runs alone on a machine of the deploy,
+# and pull the machine's image.  machine.yml includes it when host_runtime is
+# kubelet.
+#
+# The kubelet reads its pods from /etc/kubernetes/manifests, which makes them
+# static pods: it starts each one at boot and again when it exits, and no API
+# server is involved.  Every pod of the deploy uses the host's network, so the
+# kubelet needs no CNI.  crictl reads the pods' state.  A static pod reads no
+# pull secret, so the kubelet pulls with the registry login in its own
+# config.json, which only root reads.  The login passes through no command line.
+
+- name: Install containerd
+  ansible.builtin.apt:
+    name: [containerd, gpg]
+  register: aptrun
+  until: aptrun is succeeded
+  retries: 5
+  delay: 15
+
+- name: Fetch the key of the Kubernetes package repository
+  ansible.builtin.get_url:
+    url: https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key
+    dest: /etc/apt/keyrings/kubernetes-apt-keyring.asc
+    mode: "0644"
+
+- name: Add the Kubernetes package repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/kubernetes.list
+    mode: "0644"
+    content: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.asc] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /\n"
+
+- name: Install the kubelet and crictl
+  ansible.builtin.apt:
+    name: [kubelet, cri-tools]
+    update_cache: true
+  register: aptrun
+  until: aptrun is succeeded
+  retries: 5
+  delay: 15
+
+- name: Make the directories of the static pods and of the units' settings
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/kubernetes/manifests
+    - /var/lib/kubelet
+    - /etc/systemd/system/containerd.service.d
+    - /etc/systemd/system/kubelet.service.d
+
+# The kubelet below puts each pod's cgroup under systemd, and containerd has
+# to agree, or the kubelet stops and recreates every pod without end.  The
+# config moves into place only once it states the systemd driver.
+- name: Write containerd's config with the systemd cgroup driver
+  ansible.builtin.shell:
+    cmd: >-
+      mkdir -p /etc/containerd
+      && containerd config default > /etc/containerd/config.toml.new
+      && sed -i 's/SystemdCgroup *= *false/SystemdCgroup = true/' /etc/containerd/config.toml.new
+      && grep -q '^[[:space:]]*SystemdCgroup = true' /etc/containerd/config.toml.new
+      && mv /etc/containerd/config.toml.new /etc/containerd/config.toml
+    creates: /etc/containerd/config.toml
+  register: containerdconf
+
+# A pod states no ulimit.  Its processes take containerd's limits, so the node
+# may lock its memory as it does under podman's memlock=-1.
+- name: Let containerd's containers lock their memory
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/containerd.service.d/60-x2.conf
+    mode: "0644"
+    content: |
+      [Service]
+      LimitMEMLOCK=infinity
+  register: containerdlimit
+
+- name: Point crictl at containerd
+  ansible.builtin.copy:
+    dest: /etc/crictl.yaml
+    mode: "0644"
+    content: |
+      runtime-endpoint: unix:///run/containerd/containerd.sock
+      image-endpoint: unix:///run/containerd/containerd.sock
+      timeout: 10
+
+# The kubelet API runs commands in containers, and nothing of the deploy calls
+# it, so it listens on loopback alone, with no read-only port and no anonymous
+# access.  A kubelet takes only the AlwaysAllow or Webhook mode, and with both
+# authenticators off it refuses every request before the mode applies.
+- name: Configure the kubelet to run alone
+  ansible.builtin.copy:
+    dest: /var/lib/kubelet/config.yaml
+    mode: "0644"
+    content: |
+      apiVersion: kubelet.config.k8s.io/v1beta1
+      kind: KubeletConfiguration
+      staticPodPath: /etc/kubernetes/manifests
+      containerRuntimeEndpoint: unix:///run/containerd/containerd.sock
+      cgroupDriver: systemd
+      failSwapOn: false
+      address: 127.0.0.1
+      readOnlyPort: 0
+      authentication:
+        anonymous:
+          enabled: false
+        webhook:
+          enabled: false
+      authorization:
+        mode: AlwaysAllow
+  register: kubeletconf
+
+- name: Start the kubelet with its config alone
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/kubelet.service.d/20-standalone.conf
+    mode: "0644"
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/kubelet --config=/var/lib/kubelet/config.yaml
+  register: kubeletunit
+
+# The kubelet reads the file when it pulls, so the login is in place before
+# the kubelet starts.  An ECR token lasts 12 hours, which covers the pulls of
+# the deploy; a host that boots later finds its images in containerd.
+- name: Give the kubelet the registry login
+  ansible.builtin.copy:
+    dest: /var/lib/kubelet/config.json
+    mode: "0600"
+    content: "{{ {'auths': {registry: {'auth': ('AWS:' ~ registry_password) | b64encode}}} | to_json }}\n"
+  no_log: true
+  when: registry_password != ''
+
+- name: Restart containerd with its config
+  ansible.builtin.systemd_service:
+    name: containerd.service
+    daemon_reload: true
+    enabled: true
+    state: restarted
+  when: containerdconf is changed or containerdlimit is changed
+
+- name: Start the kubelet when the machine boots
+  ansible.builtin.systemd_service:
+    name: kubelet.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if (kubeletconf is changed or kubeletunit is changed or containerdconf is changed) else 'started' }}"
+

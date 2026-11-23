@@ -1,0 +1,38 @@
+# The parameters of a deploy.  Give cluster and x2_image on the command line,
+# and bench for bench.yml:
+#   ansible-playbook deploy.yml -e cluster=aws-amd64-4p -e x2_image=<registry>/x2-server:<tag>
+#   ansible-playbook bench.yml -e cluster=aws-amd64-4p -e bench=aws-amd64-4p-pub -e x2_image=...
+
+# The top of the SDK clone (or the x2 tree) that holds x2sdk/conf/cluster and bin.
+tree: "{{ playbook_dir | dirname | dirname | dirname }}"
+# The instance directory that x2fs makes where Ansible runs.  Delete it to
+# start the cluster again from its genesis.
+instdir: "{{ tree }}/temp/deploy/{{ cluster }}"
+# The Terraform output, written with: terraform output -json > <tfout>
+tfout: "{{ instdir }}.tf.json"
+# The password of the image's registry.  An image in ECR, the release's
+# registry, takes a token that the AWS CLI makes here with your credentials.
+registry: "{{ x2_image.split('/')[0] }}"
+
+# The x2-ui image of the same release as x2_image; give -e x2ui_image to name
+# another.
+x2ui_image: "{{ x2_image | regex_replace('/x2-server:', '/x2-ui:') }}"
+# The port that x2ui's nginx serves the page on, at each UI host's address.
+# Terraform's output console names the port that its variable ui_port names, so
+# a change of the port changes both.
+x2ui_port: 3000
+# The user the x2-ui image runs as, x2usr.
+x2ui_uid: 1000
+registry_password: >-
+  {{ lookup('pipe', 'aws ecr get-login-password --region ' ~ registry.split('.')[3])
+     if '.dkr.ecr.' in registry else '' }}
+# The container runtime of the node and UI hosts: kubelet (a static pod),
+# docker or podman.  The cluster file's runtime sets it, and kubelet is the
+# default.  Give -e runtime=<runtime> to override the file.  A host that states
+# its own runtime keeps it.  The bench workers always run podman.
+runtime: "{{ cfg.runtime | default('kubelet') }}"
+# Where each machine keeps its copy of the instance directory.
+hostdir: "/srv/x2/{{ cluster }}"
+# The capabilities a node's container needs: privileged ports, raw sockets,
+# locked memory and network administration.
+x2_caps: [NET_RAW, NET_BIND_SERVICE, IPC_LOCK, NET_ADMIN]

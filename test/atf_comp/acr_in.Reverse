@@ -1,0 +1,11 @@
+# start acr_in cmd:"$bindir/acr_in -r dev.targsrc"
+# eof acr_in
+acr_in -> acr_in.nsssimfile  ns:abt  ssimfile:dev.targsrc
+acr_in -> acr_in.nsssimfile  ns:abt_md  ssimfile:dev.targsrc
+acr_in -> acr_in.nsssimfile  ns:acr_ed  ssimfile:dev.targsrc
+acr_in -> acr_in.nsssimfile  ns:atf_ci  ssimfile:dev.targsrc
+acr_in -> acr_in.nsssimfile  ns:atf_cov  ssimfile:dev.targsrc
+acr_in -> acr_in.nsssimfile  ns:doc  ssimfile:dev.targsrc
+acr_in -> acr_in.nsssimfile  ns:llrule  ssimfile:dev.targsrc
+acr_in -> acr_in.nsssimfile  ns:src_ed  ssimfile:dev.targsrc
+# exit acr_in code:0

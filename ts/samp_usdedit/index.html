@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>samp_usdedit: a factory on X2</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1d1f22; color: #e8e2d4;
+                   font: 13px/1.4 system-ui, sans-serif; }
+      #view { position: absolute; inset: 0; }
+      .panel { position: absolute; padding: 8px 10px; background: #2a2d31e6; border-radius: 6px;
+               font-family: ui-monospace, monospace; font-size: 12px; white-space: pre; }
+      #status { top: 8px; left: 8px; min-width: 260px; white-space: normal; }
+      #stattext { white-space: pre; }
+      #activity { top: 8px; right: 8px; min-width: 160px; }
+      #timeline { left: 8px; right: 8px; bottom: 8px; display: flex; gap: 8px; align-items: center; }
+      #slider { flex: 1; }
+      #when { min-width: 150px; text-align: right; }
+      #quake.on { background: #c0392b; color: #fff; }
+      #forcev { min-width: 40px; }
+      .controls { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+      #force { width: 90px; }
+      #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+      .label { position: absolute; transform: translate(-50%, -130%); padding: 1px 6px; border: 2px solid; border-radius: 4px;
+               background: #1d1f22cc; font-family: ui-monospace, monospace; font-size: 12px; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="labels"></div>
+    <div id="status" class="panel">
+      <div id="stattext"></div>
+      <div class="controls">
+        <button id="reset">reset</button>
+        <button id="map">map</button>
+      </div>
+      <div class="controls">
+        <button id="quake">earthquake: off</button>
+        <input id="force" type="range" min="0.2" max="1.5" step="0.1" value="0.8" />
+        <span id="forcev">0.8 g</span>
+      </div>
+    </div>
+    <div id="activity" class="panel"></div>
+    <div id="timeline" class="panel">
+      <button id="play">pause</button>
+      <input id="slider" type="range" min="0" max="0" step="1" value="0" />
+      <span id="when"></span>
+      <button id="live">live</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

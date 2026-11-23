@@ -1,0 +1,4 @@
+dev.package  package:regen  comment:""
+dev.pkgkey  pkgkey:regen/dev.gitfile:%/doc.md  up:N  down:N  ref:N  exclude:N  comment:""
+dev.pkgkey  pkgkey:regen/dev.mdsection:Commands  up:N  down:N  ref:N  exclude:N  comment:""
+dev.mdsection  mdsection:Commands  match:"### Commands"  path:%/doc.md  genlist:""  gen:Y  comment:""

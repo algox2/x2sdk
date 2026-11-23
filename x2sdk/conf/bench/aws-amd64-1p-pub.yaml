@@ -1,0 +1,23 @@
+# The CI benchmark against the cluster aws-amd64-1p: one worker host beside it,
+# running x2bench workers in an x2-server container.  The workers are no
+# part of the cluster.  They sit on its ctrl and ext networks and read its
+# gateways and token from its instance directory.  Destroying the benchmark
+# leaves aws-amd64-1p as it was.
+#
+# The bench play writes one atfdb.benchhost row per worker into the cluster's
+# instance, as data/atfdb/benchhost.ssim, with
+# benchhost:<user>@<public address>.
+# Each worker host runs the stock x2-server container.  The play gives the
+# host's <user> the ssh key of x2bench with a forced command,
+# `podman exec -i -w /home/x2usr/release <container> bash`.  So the login of
+# x2bench lands in the container's release, and the worker runs there.
+cluster: aws-amd64-1p
+# The same network as a node (7.5 Gbit/s, bursts to 15), on hardware with the
+# PTP clock that the placement group asks for.
+hostsize: c8a.4xlarge
+devtype: ec2
+user: x2usr
+hosts:
+  - {name: w1, ctrl: 10.20.1.21, ext: 10.20.2.21}
+workers: [w1]
+benchtest: ci-%

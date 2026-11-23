@@ -1,0 +1,38 @@
+# Four Latitude f4.metal.small hosts.  ext is the public port nic1, whose
+# address Latitude gives when the lease is done: write it to
+# lat-amd64-4p.lease.yaml beside this file, by hand.  ctrl and int are virtual functions of
+# nic2 on private VLANs, with multicast on int.  The data is on two
+# partitions of the second NVMe drive.  ui1 serves x2ui for the cluster.
+# The p in the name marks a performance cluster: perf:Y makes
+# every module process spin on a core of its own, so each host needs more
+# cores than its node takes, and memory for its memmb.  The deploy checks both.
+# Check it with: x2topo -cfg:lat-amd64-4p -check > /dev/null
+name: lat-amd64-4p
+hostsize: f4.metal.small
+devtype: lbm
+perf: Y
+cmtpernode: 4
+txnpernode: 4
+gwpernode: 2
+npart: 16
+rxcachemb: 18000
+cmtcachemb: 4000
+boardmb: 1024
+sockbuf: 67108864
+# The benchtests that run their workers as userprocs on a node, over shared
+# memory, need unconfined userprocs, as CI's clusters run them.
+confine: unconfined
+networks:
+  ctrl: {cidr: 10.8.0.0/24, pf: nic2}
+  int: {cidr: 10.8.2.0/24, pf: nic2, kind: eth_mcast}
+  ext: {cidr: lease, nic: nic1}
+disks:
+  commit: [lat-amd64-4p.x2.data1, lat-amd64-4p.x2.data2]
+hosts:
+  - {name: h1, ctrl: 10.8.0.11, int: 10.8.2.11, ext: lease, drives: [{device: nvme1n1p1, size: 447G, mount: /mnt/data-1, label: x2.data1}, {device: nvme1n1p2, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: h2, ctrl: 10.8.0.12, int: 10.8.2.12, ext: lease, drives: [{device: nvme1n1p1, size: 447G, mount: /mnt/data-1, label: x2.data1}, {device: nvme1n1p2, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: h3, ctrl: 10.8.0.13, int: 10.8.2.13, ext: lease, drives: [{device: nvme1n1p1, size: 447G, mount: /mnt/data-1, label: x2.data1}, {device: nvme1n1p2, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: h4, ctrl: 10.8.0.14, int: 10.8.2.14, ext: lease, drives: [{device: nvme1n1p1, size: 447G, mount: /mnt/data-1, label: x2.data1}, {device: nvme1n1p2, mount: /mnt/data-2, label: x2.data2}]}
+  - {name: ui1, ctrl: 10.8.0.30, ext: lease}
+nodes: [h1, h2, h3, h4]
+ui: [ui1]

@@ -1,0 +1,5 @@
+# start bash cmd:'bash -c \'G="-seed:7 -nreq:300 -rate:20 -drop_pct:3 -t0_ms:1000"; $bindir/samp_pcapgen -side:client $$G -out:$tempdir/client.pcap; $bindir/samp_pcapgen -side:gateway $$G -out:$tempdir/gateway.pcap; $bindir/samp_pcapjoin -a:$tempdir/client.pcap -b:$tempdir/gateway.pcap > $tempdir/out; grep samp_pcapjoin.trace $tempdir/out; echo nrepeat:$$(grep -o "request_id:[0-9]*" $tempdir/out | sort | uniq -d | wc -l)\''
+# eof bash
+bash -> samp_pcapjoin.trace  n_match:289  n_miss:11
+bash -> nrepeat:0
+# exit bash code:0

@@ -1,0 +1,62 @@
+#!/bin/sh
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Compile the Java client (the x2cli library and the loop), with the ports of
+# algo_lib and lib_x2prot, and the Java impl's tools into directory OUT, with
+# the sources of each further directory DIR.  Run it from the top of the tree.  The classes run
+# on Java 17.  The x2cli library compiles first, with the generated codecs
+# alone, so a library that reaches for the loop or the tools does not compile.
+#
+#   java/build OUT [DIR...]
+#   java/build -check
+#
+# The compiler is $JAVAC, else the javac on PATH, else the compiler module of
+# the java on PATH, which a runtime may carry without a javac binary.  -check
+# prints the compiler and compiles nothing.  Either form exits with code 2 when
+# the host has no compiler.
+
+javac=""
+if [ -n "$JAVAC" ] && "$JAVAC" -version >/dev/null 2>&1; then
+    javac="$JAVAC --release 17"
+elif javac -version >/dev/null 2>&1; then
+    javac="javac --release 17"
+elif java -m jdk.compiler/com.sun.tools.javac.Main -version >/dev/null 2>&1; then
+    # a runtime lacks the signatures of each release (lib/ct.sym) that
+    # --release reads, so the target is named outright
+    javac="java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -Xlint:-options"
+fi
+if [ -z "$javac" ]; then
+    echo "java/build: no Java compiler: \$JAVAC, javac and the jdk.compiler module of java all fail" >&2
+    exit 2
+fi
+# The sources are UTF-8.  javac reads a source in the encoding of the host's
+# locale, so a host in the C locale reads a non-ASCII literal as an
+# unmappable character and refuses the file.
+javac="$javac -encoding UTF-8"
+if [ "$1" = "-check" ]; then
+    echo "$javac"
+    exit 0
+fi
+out=$1
+shift
+# shellcheck disable=SC2086
+$javac -d "$out" java/gen/*.java java/port/*.java java/x2/x2cli/*.java || exit
+src=""
+for dir in java/x2 java/x2tool "$@"; do
+    src="$src $dir/*.java"
+done
+# shellcheck disable=SC2086
+exec $javac -d "$out" -cp "$out" $src

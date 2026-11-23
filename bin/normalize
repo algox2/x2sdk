@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Copyright (C) 2025-2026 AlgoX2 Corp
+# Copyright (C) 2023-2024 AlgoRND
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Build the tree and run the citests of a cijob (normalize by default).  A run loads every CPU of
+# the host for minutes, so the runs on one host take turns: each holds the host-wide lock file
+# $lock below, which a hand-run build takes too (flock -o $lock <command>).  A run whose ancestor
+# process already holds the lock, as in the hand form flock -o $lock bin/normalize, goes on under
+# it; any other run waits for the lock.  A run in a GitLab CI job (GITLAB_CI set) takes no lock:
+# the jobs of one runner host share the runner account's HOME, so the lock would queue one
+# pipeline's normalize behind another's, and the runner and the keeper already decide what a host
+# runs at once.  A run whose HOME is missing or unwritable says so and runs without the lock.
+
+set -o pipefail
+set -e
+
+lock="${HOME:-}/.x2-heavy.lock"  # ignore:pkgkeyword: the file every heavy job of this host locks
+
+# Exit 0 when an ancestor of this shell holds the flock on $lock: /proc/locks names the holder's
+# pid and the file's device and inode, and the walk up the parent pids looks for that pid.
+HeldByAncestor() {
+    local dev ino key holders pid
+    dev=$(stat -c %d "$lock" 2>/dev/null) || return 1
+    ino=$(stat -c %i "$lock")
+    key=$(printf '%02x:%02x:%s' $(( (dev >> 8) & 0xfff )) $(( (dev & 0xff) | ((dev >> 12) & 0xfff00) )) "$ino")
+    holders=" $(awk -v key="$key" '$2 == "FLOCK" && $6 == key { printf "%s ", $5 }' /proc/locks)"
+    pid=$PPID
+    while [ "$pid" -gt 1 ] && [[ "$holders" != *" $pid "* ]]; do
+        pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+        pid=${pid:-1}
+    done
+    [ "$pid" -gt 1 ]
+}
+
+if [ -n "${GITLAB_CI:-}" ]; then
+    :
+elif [ -z "${HOME:-}" ] || ! touch "$lock" 2>/dev/null; then
+    echo "normalize.nolock  home:${HOME:-}  comment:\"HOME is missing or unwritable; this run takes no host-wide lock\"" >&2
+elif ! HeldByAncestor; then
+    exec flock -o "$lock" "$0" "$@"
+fi
+job="${1:-normalize}"
+echo "# Running tests: $(acr atfdb.citest.cijob:$job -field citest | tr '\n' ',')"
+(ai && atf_ci -maxerr:1000 -cijob:"${job}") 2>&1 | hilite -e

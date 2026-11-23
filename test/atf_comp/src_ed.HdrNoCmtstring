@@ -1,0 +1,5 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_nocmt.ssim -hdr -write"
+# eof src_ed
+src_ed -> src_ed.no_cmtstring  file:ro/x.json  comment:"no comment syntax known for this file; cannot maintain a header"
+# exit src_ed code:1
+# check file:unchanged

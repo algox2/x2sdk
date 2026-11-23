@@ -1,0 +1,372 @@
+// Copyright (C) 2026 AlgoX2 Corp
+// Copyright (C) 2023-2024 AlgoRND
+// Copyright (C) 2020-2023 Astra
+// Copyright (C) 2013-2019 NYSE | Intercontinental Exchange
+//
+// License: Apache
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Contacting ICE: <https://www.theice.com/contact>
+// Target: acr_ed (exe) -- Script generator for common dev tasks
+// Exceptions: yes
+// Source: cpp/acr_ed/main.cpp
+//
+// ACR editor.  Without -write, print commands to stdout.  With -write, pipe them to
+// acr, then use amc and abt.  See tex/acr/acr_ed.tex.
+
+#include "include/acr_ed.h"
+#include "include/gen/dev_gen.h"
+#include "include/gen/dev_gen.inl.h"
+
+// Request that amc runs after the current script
+void acr_ed::NeedAmc() {
+    acr_ed::_db.need_amc = true;
+}
+
+// -----------------------------------------------------------------------------
+
+void acr_ed::RegisterFile(algo::strptr fname, algo::strptr comment) {
+    acr_ed::_db.script << "mkdir -p "<<GetDirName(fname)<<eol;
+    acr_ed::_db.script << "touch "<<fname << eol;
+    if (StartsWithQ(fname, "bin/")) {
+        acr_ed::_db.script << "chmod +x "<<fname << eol;
+    }
+    acr_ed::_db.script << "git add "<<fname << eol;
+
+    dev::Gitfile gitfile;
+    gitfile.gitfile = fname;
+    acr_ed::_db.out_ssim << gitfile << eol;
+
+    if (StartsWithQ(fname, "txt/") && EndsWithQ(fname, ".md")) {
+        dev::Readmefile readmefile;
+        readmefile.gitfile = gitfile.gitfile;
+        readmefile.comment.value = comment;
+        acr_ed::_db.out_ssim << readmefile << eol;
+    }
+    if (StartsWithQ(fname, "bin/")) {
+        dev::Scriptfile scriptfile;
+        scriptfile.gitfile = gitfile.gitfile;
+        scriptfile.license = acr_ed::_db.cmdline.license != ""
+            ? algo::strptr(acr_ed::_db.cmdline.license)
+            : algo::strptr(dev_License_Apache);
+        scriptfile.comment.value = comment;
+        acr_ed::_db.out_ssim << scriptfile << eol;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Retrieve BASE type for CTYPE
+acr_ed::FCtype *acr_ed::Basetype(acr_ed::FCtype &ctype) {
+    acr_ed::FCtype *retval = &ctype;
+    ind_beg(acr_ed::ctype_c_field_curs,field,ctype) {
+        if (field.reftype == dmmeta_Reftype_reftype_Base) {
+            retval = field.p_arg;
+        }
+    }ind_end;
+    return retval;
+}
+
+// -----------------------------------------------------------------------------
+
+// Retrieve the pkey field of ctype CTYPE, or throw if CTYPE has no fields.
+acr_ed::FField *acr_ed::PkeyField(algo::strptr pkey) {
+    acr_ed::FCtype &ctype = ind_ctype_FindX(pkey);
+    acr_ed::FCtype *basetype = acr_ed::Basetype(ctype);
+    vrfy(c_field_N(*basetype) > 0, tempstr() << "no fields in "<<ctype.ctype);
+    return c_field_Find(*basetype, 0);
+}
+
+// -----------------------------------------------------------------------------
+
+// Convert string to lower_under format: SomeString -> some_String
+tempstr acr_ed::ToLowerUnder(strptr str) {
+    tempstr lower;
+    algo::strptr_PrintLowerUnder(str,lower);
+    return lower;
+}
+
+// -----------------------------------------------------------------------------
+
+// Convert string to CamelCase format: some_string -> SomeString
+tempstr acr_ed::ToCamelCase(strptr str) {
+    tempstr lower;
+    algo::strptr_PrintCamel(str,lower);
+    return lower;
+}
+
+// -----------------------------------------------------------------------------
+
+void acr_ed::InsertSrcfileInclude(algo_lib::Replscope &R, bool mainheader) {
+    if (mainheader) {
+        Ins(&R, acr_ed::_db.script, "#include \"include/gen/$target_gen.h\"");
+        Ins(&R, acr_ed::_db.script, "#include \"include/gen/$target_gen.inl.h\"");
+    } else {
+        Ins(&R, acr_ed::_db.script, "#include \"include/algo.h\"");
+        Ins(&R, acr_ed::_db.script, "#include \"include/$target.h\"");
+    }
+    Ins(&R, acr_ed::_db.script, "");
+    if (GetFileExt(acr_ed::_db.cmdline.srcfile) == ".h") {
+        Ins(&R, acr_ed::_db.script, "namespace $target { // update-hdr");
+        Ins(&R, acr_ed::_db.script, "}");
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Draw the ctypes that the action registered with vis_Alloc, with amc_vis over the
+// existing dataset plus the proposed records, and append the drawing to out_ssim as
+// comment lines.  The reader of the script then sees the structure before the edit runs.
+static void Main_Vis() {
+    algo::ListSep ls("|");
+    // Command for acr_in: feed both the existing data and our proposed output to amc_vis.
+    tempstr cmd;
+    verblog(acr_ed::_db.out_ssim);
+    StringToFile(acr_ed::_db.out_ssim, "temp/acr_ed.ssim");
+    // combine amc_vis's expected input with newly proposed changes from acr_ed
+    cmd << "(acr_in -data amc_vis -sigcheck:N; cat temp/acr_ed.ssim) | amc_vis -xref:N -in:- '(";
+    ind_beg(acr_ed::_db_vis_curs, vis, acr_ed::_db) {
+        cmd << ls << vis;
+    }ind_end;
+    cmd << ")'";
+
+    // total output
+    tempstr out;
+    out << "#  Proposed change" << eol;
+    tempstr text(SysEval(cmd, FailokQ(false)));
+    ind_beg(Line_curs, line, text) {
+        out << "# "<<line<<eol;
+    }ind_end;
+    // prepend
+    acr_ed::_db.out_ssim << out;
+}
+
+// -----------------------------------------------------------------------------
+
+static void SelectCreate() {
+    if (ch_N(acr_ed::_db.cmdline.key)) {
+        acr_ed_edaction_Create_Key.select=true;
+    }
+    if (acr_ed::_db.cmdline.finput || acr_ed::_db.cmdline.gstatic) {
+        acr_ed_edaction_Create_Finput.select=true;
+    } else if (ch_N(acr_ed::_db.cmdline.ssimfile) > 0) {
+        acr_ed_edaction_Create_Ssimfile.select=true;
+    } else if (ch_N(acr_ed::_db.cmdline.srcfile) > 0) {
+        acr_ed_edaction_Create_Srcfile.select=true;
+    } else if (ch_N(acr_ed::_db.cmdline.target) > 0) {
+        acr_ed_edaction_Create_Target.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.ctype) > 0) {
+        acr_ed_edaction_Create_Ctype.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.field) > 0 && acr_ed::_db.cmdline.gfunc) {
+        acr_ed_edaction_Create_Gfunc.select=true;
+    } else if (ch_N(acr_ed::_db.cmdline.field) > 0) {
+        acr_ed_edaction_Create_Field.select=true;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+static void SelectDelete() {
+    if (ch_N(acr_ed::_db.cmdline.field) > 0) {
+        acr_ed_edaction_Delete_Field.select=true;
+    }
+    // if -del -ctype is specified, delete associated ssimfile (if exists)
+    if (ch_N(acr_ed::_db.cmdline.ctype) > 0) {
+        if (acr_ed::FCtype *ctype = acr_ed::ind_ctype_Find(acr_ed::_db.cmdline.ctype)) {
+            if (ctype->c_ssimfile) {
+                acr_ed::_db.cmdline.ssimfile = ctype->c_ssimfile->ssimfile;
+                acr_ed::_db.cmdline.ctype = "";// will be handled
+            }
+        }
+    }
+    if (ch_N(acr_ed::_db.cmdline.ctype) > 0) {
+        acr_ed_edaction_Delete_Ctype.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.ssimfile) > 0) {
+        acr_ed_edaction_Delete_Ssimfile.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.srcfile) > 0) {
+        acr_ed_edaction_Delete_Srcfile.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.target) > 0) {
+        acr_ed_edaction_Delete_Target.select=true;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+static void SelectRename() {
+    if (ch_N(acr_ed::_db.cmdline.ctype) > 0) {
+        acr_ed_edaction_Rename_Ctype.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.srcfile) > 0) {
+        acr_ed_edaction_Rename_Srcfile.select=true;
+    } else if (ch_N(acr_ed::_db.cmdline.target) > 0) {
+        acr_ed_edaction_Rename_Target.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.ssimfile) > 0) {
+        acr_ed_edaction_Rename_Ssimfile.select=true;
+    }
+    if (ch_N(acr_ed::_db.cmdline.field) > 0) {
+        acr_ed_edaction_Rename_Field.select=true;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Build the action's bash script and print it, or with -write run it.  The script is
+// acr -replace -check -write -t with out_ssim on a heredoc, then the commands the action
+// added to script, then bin/amc when need_amc is set.  set -e stops the script at its
+// first failure, and no command is rolled back, so read the script before -write.
+// Every action stays expressible as acr commands; none writes a file from C++.
+static void ExecuteTransaction() {
+    cstring final_script;
+    if (algo_lib::_db.cmdline.verbose > 0) {
+        final_script << "set -x" << eol;// echo all output
+    }
+    final_script << "set -e" << eol;
+    {
+        command::acr acr;
+        acr.t       = true;
+        acr.replace = true;
+        acr.print   = true;
+        acr.report  = true;
+        acr.check  = true;
+        acr.selerr  = false;// do not select error records
+        acr.write   = true;
+        final_script << acr_ToCmdline(acr) << " << EOF" << eol;
+        final_script << acr_ed::_db.out_ssim;
+        final_script << "EOF" << eol;
+        final_script << eol;
+    }
+    // append accumulated script to 'script'
+    final_script << acr_ed::_db.script;
+    if (acr_ed::_db.need_amc) {
+        final_script <<  "bin/amc" << eol;
+    }
+    algo_lib::FTempfile tempfile;
+    // highlight proposed change
+    if (!acr_ed::_db.cmdline.write) {
+        TempfileInitX(tempfile,"acr_ed");
+        StringToFile(final_script, tempfile.filename, algo_FileFlags__throw);
+        final_script = tempstr() << "cat "<<tempfile.filename;
+        if (algo::SaneTerminalQ()) {
+            algo_lib::Replscope R;
+            Set(R, "$field" , dmmeta::Field_name_Get(acr_ed::_db.cmdline.field));
+            Set(R, "$arg"   , acr_ed::_db.cmdline.arg);
+            Set(R, "$target", acr_ed::_db.cmdline.target);
+            final_script << Subst(R," | hilite acr.insert $arg $field $target");
+        }
+    }
+    // perform transaction
+    int rc=SysCmd(final_script, FailokQ(true));
+    if (rc!=0) {
+        algo_lib::_db.exit_code++;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+void acr_ed::ScriptEditFile(algo_lib::Replscope &R, strptr fname) {
+    tempstr test_file = FileToString(Subst(R,fname),algo::FileFlags());
+    int nline=0;
+    ind_beg(Line_curs,line,test_file) {
+        nline++;
+        (void)line;
+    }ind_end;
+    Set(R, "$prefix", acr_ed::_db.cmdline.e ? "" : "# ");
+    Set(R, "$EDITOR", "$EDITOR", false);
+    Ins(&R, acr_ed::_db.script, tempstr()<<"$prefix $EDITOR +"<<nline+4<<" "<<fname);
+}
+
+// -----------------------------------------------------------------------------
+
+// Run the one selected dev.edaction, and refuse zero or several selected actions, with
+// the table of actions.  A new action is a dev.edaction row with needamc and a one-line
+// usage comment, a case in the matching Select* function, and its edaction_ handler.
+void acr_ed::ProcessAction() {
+    int nsel=0;
+    ind_beg(_db_edaction_curs,edaction,_db) {
+        if (edaction.select) {
+            nsel++;
+        }
+    }ind_end;
+    if (nsel==0) {
+        prerr("acr_ed: No action selected");
+        algo_lib::_db.exit_code=1;
+    } else if (nsel>1) {
+        prerr("acr_ed: More than one action selected:");
+        ind_beg(_db_edaction_curs,edaction,_db) {
+            if (edaction.select) {
+                prerr("    "<<edaction.edaction);
+            }
+        }ind_end;
+        algo_lib::_db.exit_code=1;
+    }
+    if (algo_lib::_db.exit_code==0) {
+        ind_beg(_db_edaction_curs,edaction,_db) {
+            if (edaction.select) {
+                edaction.step();
+                if (edaction.needamc) {
+                    NeedAmc();
+                }
+            }
+        }ind_end;
+    } else {
+        tempstr rows;
+        ind_beg(acr_ed::_db_edaction_curs,edaction,acr_ed::_db) {
+            rows << "dev.edaction" << Keyval("edaction",edaction.edaction) << Keyval("comment",edaction.comment) << eol;
+        }ind_end;
+        tempstr table;
+        algo_lib::SsimToTable(rows, "", table);
+        prlog_(table);
+        prerr("see 'acr_ed -h' for more help");
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+void acr_ed::Main() {
+    algo_lib::FLockfile lockfile;
+    if (_db.cmdline.write) {
+        LockFileInit(lockfile, "lock/acr_ed");
+    }
+
+    if (acr_ed::_db.cmdline.create) {
+        SelectCreate();
+    }
+
+    if (acr_ed::_db.cmdline.del) {
+        SelectDelete();
+    }
+
+    if (ch_N(acr_ed::_db.cmdline.rename) > 0) {
+        SelectRename();
+    }
+
+    // execute selected action
+    ProcessAction();
+
+    if (algo_lib::_db.exit_code==0) {
+        // Run amc_vis on the old dataset plus the proposed changes to produce a
+        // visualization.
+        if (acr_ed::vis_N() > 0) {
+            Main_Vis();
+        }
+
+        // execute/show proposed transaction
+        ExecuteTransaction();
+    }
+}

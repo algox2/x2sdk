@@ -1,0 +1,65 @@
+#!/usr/bin/env perl
+# Copyright (C) 2026 AlgoX2 Corp
+# Copyright (C) 2023-2024 AlgoRND
+# Copyright (C) 2022 Astra
+# Copyright (C) 2013-2019 NYSE | Intercontinental Exchange
+# Copyright (C) 2008-2013 AlgoEngineering LLC
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Contacting ICE: <https://www.theice.com/contact>
+# Pick the bootstrap file bin/bootstrap/<uname>-<compiler>.release-<arch> from uname -s and
+# uname -m, so a dev.arch key is the word uname -m prints (aarch64 on Linux, arm64 on Darwin);
+# no other spelling is found.  atf_ci bootstrap writes one bootstrap file per release row of
+# dev.builddir on any host: generate a new platform's file on x86 and commit it with its rows.
+
+use strict;
+# on cygwin, uname -s returns CYGWIN_NT-10.0
+# so we need to strip out the version number from it
+# on other platforms, uname -s returns Linux, Darwin, FreeBSD
+my $uname=`uname -s | sed 's/-.*//'`;
+chomp $uname;
+my $arch=`uname -m`;
+chomp $arch;
+my $cfg="release";
+my $rc=0;
+my $found=0;
+my $builddir;
+for my $compiler ('clang++', 'g++') {
+    $builddir = "$uname-$compiler.$cfg-$arch";
+    print "#   considering $builddir\n";
+    my $bsfile = "bin/bootstrap/$builddir";
+    if (system("$compiler --version >/dev/null 2>/dev/null") == 0 && -f $bsfile) {
+        $found=1;
+        print "# make-bootstrap: running $bsfile\n";
+        $rc=system($bsfile);
+        print "# ------------------------------------------------------------------\n";
+        print "# \n";
+        last;
+    }
+}
+if (!$found) {
+    print "# No available bootstrap file matched your configuration uname:$uname cfg:$cfg arch:$arch\n";
+    print "# The list of all available bootstraps is in bin/bootstrap\n";
+    print "# New ones can be created either manually or from an existing installation\n";
+    $rc=1;
+}
+if ($rc==0) {
+    print "# bootstrap successful!\n";
+    print "# the configuration $builddir is now your default\n";
+    print "# based on the soft links that were created under build/.\n";
+    print "# to change the default, re-run another bootstrap file, or specify\n";
+    print "# options -uname,-compiler,-arch explicitly when invoking abt.\n";
+}
+exit $rc;

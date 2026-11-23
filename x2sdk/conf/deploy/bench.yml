@@ -1,0 +1,246 @@
+# Run a benchmark, x2sdk/conf/bench/<bench>.yaml, against a cluster that deploy.yml
+# started.  The workers are machines beside the cluster: on AWS, the ones
+# `terraform apply -var bench=<bench>` made.
+#
+#   ansible-playbook bench.yml -e cluster=aws-amd64-4p -e bench=aws-amd64-4p-pub -e x2_image=<registry>/x2-server:<tag>
+#
+# x2bench runs where Ansible runs.  It reads the worker hosts from the
+# instance's data/atfdb/benchhost.ssim, and starts each worker with
+# `ssh <user>@<host> bash`, writing the worker's command to its stdin.
+#
+# 1. Locally: write benchhost.ssim, one row per worker, and
+#    make the ssh key x2bench logs in with.
+# 2. On each worker: podman, the interfaces, and the stock x2-server image run
+#    as a container of the bench file's user, with the instance mounted.  The
+#    user's login with x2bench's key is forced into that container, so the
+#    worker's command runs in the container's release.
+# 3. Locally: run the bench file's benchtests.
+
+- name: Write the worker hosts into the instance
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: Read the deploy's files
+      ansible.builtin.include_tasks: inventory.yml
+
+    - name: Write benchhost.ssim
+      ansible.builtin.copy:
+        dest: "{{ instdir }}/data/atfdb/benchhost.ssim"
+        mode: "0644"
+        content: |
+          {% for w in benchcfg.workers %}
+          atfdb.benchhost  benchhost:{{ benchcfg.user }}@{{ hostvars[w].ansible_host }}  dir:""  comment:""
+          {% endfor %}
+
+    # x2bench's ssh uses this key, or the ssh agent when the key has a
+    # passphrase.  An existing key stays as it is, and the play reads only its
+    # public half.
+    - name: Make the ssh key that x2bench logs in with, when there is none
+      ansible.builtin.command:
+        cmd: ssh-keygen -q -t ed25519 -N "" -f {{ lookup('env', 'HOME') }}/.ssh/id_ed25519
+        creates: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519"
+
+- name: Prepare each worker
+  hosts: x2worker
+  become: true
+  vars_files: [vars.yml]
+  vars:
+    cfg: "{{ hostvars['localhost'].cfg }}"
+    x2_user: "{{ hostvars['localhost'].benchcfg.user }}"
+    # A worker is the bench's client, and runs the image in the user's podman
+    # whatever the cluster's runtime.
+    host_runtime: podman
+    pubkey: "{{ lookup('file', lookup('env', 'HOME') ~ '/.ssh/id_ed25519.pub') }}"
+    # The user's podman needs the runtime directory of the user's session.
+    podman_env:
+      XDG_RUNTIME_DIR: "/run/user/{{ account.uid }}"
+  tasks:
+    - name: Prepare the machine
+      ansible.builtin.include_tasks: machine.yml
+
+    - name: Make the user the workers log in as
+      ansible.builtin.user:
+        name: "{{ x2_user }}"
+        shell: /bin/bash
+      register: account
+
+    # x2bench logs in once per worker, all at the same time.  sshd's default
+    # MaxStartups 10:30:100 resets logins past ten that are still in their
+    # handshake, and a reset worker never joins the test.
+    - name: Let sshd take x2bench's logins at once
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/60-x2bench.conf
+        content: "MaxStartups 200:30:400\n"
+        mode: "0644"
+      register: sshdconf
+
+    - name: Restart sshd with the new limit
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: restarted
+      when: sshdconf.changed
+
+    # The user's containers outlive the user's sessions.
+    - name: Keep the user's session for good
+      ansible.builtin.command: loginctl enable-linger {{ x2_user }}
+      args:
+        creates: /var/lib/systemd/linger/{{ x2_user }}
+
+    - name: Copy the instance directory to the worker
+      ansible.builtin.copy:
+        src: "{{ instdir }}/"
+        dest: "{{ hostdir }}/"
+        owner: "{{ x2_user }}"
+        mode: preserve
+
+    - name: Log in to the image's registry for the user
+      containers.podman.podman_login:
+        registry: "{{ registry }}"
+        username: AWS
+        password: "{{ registry_password }}"
+      no_log: true
+      become_user: "{{ x2_user }}"
+      environment: "{{ podman_env }}"
+      when: registry_password != ''
+
+    - name: Pull the x2-server image for the user
+      containers.podman.podman_image:
+        name: "{{ x2_image }}"
+      become_user: "{{ x2_user }}"
+      environment: "{{ podman_env }}"
+
+    # A sleeping container that the workers run in.  The worker reads the
+    # cluster's gateways and token from the instance that X2INITDIR names.
+    # The user's own podman-restart starts the user's containers at boot.
+    - name: Restart the user's containers when the machine boots
+      ansible.builtin.systemd_service:
+        name: podman-restart.service
+        scope: user
+        enabled: true
+      become_user: "{{ x2_user }}"
+      environment: "{{ podman_env }}"
+
+    - name: Run the worker container
+      containers.podman.podman_container:
+        name: x2-bench
+        image: "{{ x2_image }}"
+        network: host
+        env:
+          X2INITDIR: /instance
+        volumes: ["{{ hostdir }}:/instance", "/etc/x2.d:/etc/x2.d:ro"]
+        command: sleep infinity
+        restart_policy: always
+        state: started
+      become_user: "{{ x2_user }}"
+      environment: "{{ podman_env }}"
+
+    # The login of x2bench's key runs bash in the container, as the container's
+    # root, which owns the files the user owns on the host.
+    - name: Force the login of x2bench's key into the container
+      ansible.posix.authorized_key:
+        user: "{{ x2_user }}"
+        key: "{{ pubkey }}"
+        key_options: >-
+          command="podman exec -i --user root -w /home/x2usr/release x2-bench bash",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty
+        exclusive: true
+
+- name: Run the benchmark
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: Trust each worker's host key for x2bench's ssh
+      ansible.builtin.known_hosts:
+        name: "{{ hostvars[item].ansible_host }}"
+        key: "{{ lookup('pipe', 'ssh-keyscan -t ed25519 ' ~ hostvars[item].ansible_host) }}"
+      loop: "{{ benchcfg.workers }}"
+
+    # The instance gives the gateway's private ctrl address, which the workers
+    # in the VPC dial.  From here x2bench and x2cli reach the first node's
+    # gateway through an ssh tunnel, on the port of its x2-ctrl gwport row.  A
+    # node with several gateways serves ctrl from one of them, whichever it is.
+    - name: Read the port of the first node's gateway
+      ansible.builtin.shell:
+        cmd: >-
+          grep -E '^x2db.gwport  gwport:{{ cluster }}.x2gw-0-[0-9]+/x2-ctrl-0 ' {{ instdir }}/topo.ssim
+          | head -1 | grep -o ' port:[0-9]*' | cut -d: -f2
+      register: gwport
+      failed_when: gwport.stdout == ''
+      changed_when: false
+
+    # A client that dials a gateway by address sends a stored token only to the
+    # cluster -env names, so both dials below name the instance's own cluster.
+    - name: Read the instance's cluster name
+      ansible.builtin.shell:
+        cmd: >-
+          grep -E '^atfdb.var  var:x2env  value:' {{ instdir }}/data/atfdb/var.ssim
+          | head -1 | grep -o ' value:[^ ]*' | cut -d: -f2
+      register: x2env
+      failed_when: x2env.stdout == ''
+      changed_when: false
+
+    # A client sends a token in cleartext only to its own host, and the cluster
+    # serves no TLS.  So x2cli and x2bench dial 127.0.0.1, and ssh carries the
+    # connection, encrypted, to the node, which hands it to its own gateway at
+    # its ctrl address: the root and bench tokens cross no network in cleartext.
+    # The tunnel logs in as Ansible does, as ubuntu with the deploy's key.
+    - name: Open an ssh tunnel to the first node's gateway
+      ansible.builtin.command:
+        argv:
+          - ssh
+          - -f
+          - -N
+          - -M
+          - -S
+          - "{{ instdir }}/bench.tunnel"
+          - -o
+          - BatchMode=yes
+          - -o
+          - ExitOnForwardFailure=yes
+          - -o
+          - StrictHostKeyChecking=accept-new
+          - -L
+          - "127.0.0.1:{{ gwport.stdout }}:{{ hostvars[cfg.nodes[0]].x2_host.ctrl }}:{{ gwport.stdout }}"
+          - "ubuntu@{{ hostvars[cfg.nodes[0]].ansible_host }}"
+      changed_when: true
+
+    - name: Run the benchmark through the tunnel
+      block:
+        # x2bench logs in as the user bench, which a new instance holds disabled.
+        # Root enables it, with the root token from the instance.
+        - name: Enable the user bench
+          ansible.builtin.shell:
+            cmd: >-
+              echo 'user bench -update -enable:Y'
+              | bin/x2cli -gw:127.0.0.1:{{ gwport.stdout }} -env:{{ x2env.stdout }} -r
+            chdir: "{{ tree }}"
+          environment:
+            X2INITDIR: "{{ instdir }}"
+          changed_when: true
+
+        # Ansible prints a command's output when the command ends, so x2bench
+        # also writes it to bench.log, which shows each test as it finishes.
+        - name: "Run the benchtests; follow them with: tail -f {{ instdir }}/bench.log"
+          ansible.builtin.shell:
+            cmd: >-
+              bin/x2bench -benchtest:{{ benchcfg.benchtest | quote }} -gw:127.0.0.1:{{ gwport.stdout }}
+              -env:{{ x2env.stdout }} 2>&1 | tee {{ instdir }}/bench.log; exit ${PIPESTATUS[0]}
+            chdir: "{{ tree }}"
+            executable: /bin/bash
+          environment:
+            X2INITDIR: "{{ instdir }}"
+          register: run
+          changed_when: true
+
+        - name: Print the report
+          ansible.builtin.debug:
+            var: run.stdout_lines
+      always:
+        - name: Close the ssh tunnel
+          ansible.builtin.command:
+            argv: [ssh, -S, "{{ instdir }}/bench.tunnel", -O, exit, "ubuntu@{{ hostvars[cfg.nodes[0]].ansible_host }}"]
+          failed_when: false
+          changed_when: true

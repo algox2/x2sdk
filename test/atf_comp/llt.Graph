@@ -1,0 +1,90 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
+# quiet credd on
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# eof credd-2
+credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
+# exit credd-2 code:0
+# start llt cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/eval.json -port:0 -v"
+# quiet llt on
+# start llt-2 cmd:"$topdir/$bindir/llt -i -ref:demo -repo:$tempdir/repo -n < $tempdir/lines"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# start llt-3 cmd:"$topdir/$bindir/llt -eval:five demo~2 -repo:$tempdir/repo -n"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# start llt-4 cmd:"$topdir/$bindir/llt -set:fork HEAD -repo:$tempdir/repo"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# start llt-5 cmd:"$topdir/$bindir/llt -eval:four demo^+demo -repo:$tempdir/repo -n"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# start llt-6 cmd:"$topdir/$bindir/llt -set:pick HEAD -repo:$tempdir/repo"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# start llt-7 cmd:"$topdir/$bindir/llt -repo:$tempdir/repo"
+# eof llt-7
+llt-7 -> SEGMENT    PARENT     FROM       MODEL            USD     TEXT
+llt-7 -> 87603571%  dac44a80%  -          claude-opus-5-5  0.0002  > four -> Hello, "world".
+llt-7 -> dac44a80%  eabe3199%  3ae39298%  claude-opus-5-5  -       > three -> Hello, "world".
+llt-7 -> eabe3199%  4bf77983%  -          claude-opus-5-5  0.0002  > two -> Hello, "world".
+llt-7 -> 4bf77983%  -          -          claude-opus-5-5  0.0002  > one -> Hello, "world".
+# exit llt-7 code:0
+# start llt-8 cmd:"$topdir/$bindir/llt pick demo fork -graph -repo:$tempdir/repo"
+# eof llt-8
+llt-8 ->       SEGMENT    PARENT     FROM       MODEL            USD     TEXT
+llt-8 -> *     87603571%  dac44a80%  -          claude-opus-5-5  0.0002  > four -> Hello, "world".
+llt-8 -> *     dac44a80%  eabe3199%  3ae39298%  claude-opus-5-5  -       > three -> Hello, "world".
+llt-8 -> | *   09a9d958%  4bf77983%  -          claude-opus-5-5  0.0002  > five -> Hello, "world".
+llt-8 -> | | * 3ae39298%  eabe3199%  -          claude-opus-5-5  0.0002  > three -> Hello, "world".
+llt-8 -> | |/
+llt-8 -> |/|
+llt-8 -> * |   eabe3199%  4bf77983%  -          claude-opus-5-5  0.0002  > two -> Hello, "world".
+llt-8 -> |/
+llt-8 -> *     4bf77983%  -          -          claude-opus-5-5  0.0002  > one -> Hello, "world".
+# exit llt-8 code:0
+# start llt-9 cmd:"$topdir/$bindir/llt demo~2+demo demo -graph -repo:$tempdir/repo | sed 's/[0-9a-f]\\{40\\}/copy/'"
+# eof llt-9
+llt-9 ->     SEGMENT                                   PARENT     FROM       MODEL            USD     TEXT
+llt-9 -> *   copy  4bf77983%  3ae39298%  claude-opus-5-5  -       > three -> Hello, "world".
+llt-9 -> | * 3ae39298%                                 eabe3199%  -          claude-opus-5-5  0.0002  > three -> Hello, "world".
+llt-9 -> | * eabe3199%                                 4bf77983%  -          claude-opus-5-5  0.0002  > two -> Hello, "world".
+llt-9 -> |/
+llt-9 -> *   4bf77983%                                 -          -          claude-opus-5-5  0.0002  > one -> Hello, "world".
+# exit llt-9 code:0
+# start llt-10 cmd:"$topdir/$bindir/llt -dump -graph -repo:$tempdir/repo"
+# eof llt-10
+llt-10 -> llt.error  llt.graph: -graph draws beside the rows of -log, and needs it
+# exit llt-10 code:1
+# start llt-11 cmd:"$topdir/$bindir/llt -show demo fork -repo:$tempdir/repo"
+# eof llt-11
+llt-11 -> llt.error  llt.expr: -log takes several expressions; every other action one
+# exit llt-11 code:1
+# kill llt signal:SIGTERM
+# eof llt
+# exit llt code:-1
+# kill credd signal:SIGTERM
+# eof credd
+# exit credd code:-1
+# clearenv

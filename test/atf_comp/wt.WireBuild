@@ -1,0 +1,10 @@
+# start wt-wirebuild cmd:"test/wt-wirebuild $bindir/wt"
+# eof wt-wirebuild
+wt-wirebuild -> release -> Linux-x
+wt-wirebuild -> abt -> CO/build/Linux-x/abt
+wt-wirebuild -> acr_dm -> CO/build/Linux-x/acr_dm
+wt-wirebuild -> gcache -> CO/build/Linux-x/gcache
+wt-wirebuild -> llt -> CO/build/Linux-x/llt
+wt-wirebuild -> wt -> CO/build/Linux-x/wt
+wt-wirebuild -> .llt -> DIR/llt
+# exit wt-wirebuild code:0

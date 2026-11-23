@@ -1,0 +1,10 @@
+# start amc cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < test/amc/gconst_missing.ssim"
+amc -> amc.load  file:data/testdb/color.ssim  err:"No such file or directory"  comment:"gconst value table could not be read"
+amc -> amc.no_output  comment:"no files were modified"
+# eof amc
+# exit amc code:1
+# start amc-2 cmd:"$bindir/amc -in_dir:test/amc/gconst_missing.ssim -out_dir: -report:N zzz"
+amc-2 -> amc.load  file:test/amc/gconst_missing.ssim  err:"the file holds no row of testdb.color"  comment:"gconst value table could not be read"
+amc-2 -> amc.no_output  comment:"no files were modified"
+# eof amc-2
+# exit amc-2 code:1

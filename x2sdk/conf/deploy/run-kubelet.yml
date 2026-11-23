@@ -1,0 +1,134 @@
+# Run the container that ctr states, as a static pod of the kubelet.
+# run-podman.yml lists the keys of ctr.  The pod is named after the container,
+# and the kubelet names it <name>-<host>.
+#
+# - The pod uses the host's network.  An unconfined container runs without a
+#   seccomp profile (a nested x2 supervisor makes a user namespace, which the
+#   default profile refuses), and every other container takes the runtime's
+#   default profile, which the kubelet leaves off unless the pod names it.  The kubelet pulls its image with the registry
+#   login that host-kubelet.yml wrote.
+# - A container of a pod maps no huge page beyond what it asks for, and the
+#   kubelet grants what the host's pool held when the kubelet started.  So a
+#   container that maps huge pages asks for the whole pool, and the kubelet
+#   restarts first when the pool differs from the one it started with, which
+#   /var/lib/kubelet/x2-poolkb records.
+# - A once container runs in a pod that is never restarted.  The play waits for
+#   it to exit, removes the pod, and fails when its exit code is not 0.
+# - Else the play waits for the container to run.  When the pod file changed, the
+#   old container runs on through the kubelet's grace period under the same
+#   name, so the play waits for a running container that was not there before.
+
+- name: Read the host's huge-page pool
+  ansible.builtin.shell:
+    cmd: awk '/^HugePages_Total:/ {n=$2} /^Hugepagesize:/ {kb=$2} END {print n * kb}' /proc/meminfo
+  register: poolkb
+  changed_when: false
+
+- name: Read the pool that the kubelet started with
+  ansible.builtin.command:
+    cmd: cat /var/lib/kubelet/x2-poolkb
+  register: kubeletpool
+  failed_when: false
+  changed_when: false
+  when: ctr.hugepages | default(false)
+
+- name: Restart the kubelet, so it grants the pool as it stands
+  ansible.builtin.systemd_service:
+    name: kubelet.service
+    state: restarted
+  when: ctr.hugepages | default(false) and kubeletpool.stdout != poolkb.stdout
+
+- name: Record the pool that the kubelet started with
+  ansible.builtin.copy:
+    dest: /var/lib/kubelet/x2-poolkb
+    mode: "0644"
+    content: "{{ poolkb.stdout }}\n"
+  when: ctr.hugepages | default(false)
+
+- name: Remove a pod that an earlier run of {{ ctr.name }} left
+  ansible.builtin.file:
+    path: /etc/kubernetes/manifests/{{ ctr.name }}.yaml
+    state: absent
+  when: ctr.once | default(false)
+
+- name: Wait for the kubelet to remove that pod
+  ansible.builtin.command:
+    cmd: crictl pods --name '^{{ ctr.name }}-' -q
+  register: oldpod
+  until: oldpod.stdout == ''
+  retries: 30
+  delay: 2
+  changed_when: false
+  when: ctr.once | default(false)
+
+- name: Read the containers of {{ ctr.name }} that run now
+  ansible.builtin.command:
+    cmd: crictl ps --name '^{{ ctr.name }}$' --state Running -q
+  register: oldrun
+  changed_when: false
+  when: not ctr.once | default(false)
+
+- name: Write the pod of {{ ctr.name }}
+  register: podfile
+  ansible.builtin.template:
+    src: pod.yaml.j2
+    dest: /etc/kubernetes/manifests/{{ ctr.name }}.yaml
+    mode: "0644"
+
+- name: Run {{ ctr.name }} to completion
+  when: ctr.once | default(false)
+  block:
+    - name: Wait for {{ ctr.name }} to exit
+      ansible.builtin.command:
+        cmd: crictl ps -a --name '^{{ ctr.name }}$' --state Exited -q
+      register: exited
+      until: exited.stdout != ''
+      retries: 300
+      delay: 2
+      changed_when: false
+
+    - name: Read the exit code of {{ ctr.name }}
+      ansible.builtin.command:
+        cmd: crictl inspect -o json {{ exited.stdout_lines | first }}
+      register: inspect
+      changed_when: false
+
+    - name: Read the output of {{ ctr.name }}
+      ansible.builtin.command:
+        cmd: crictl logs {{ exited.stdout_lines | first }}
+      register: output
+      changed_when: false
+      when: (inspect.stdout | from_json).status.exitCode != 0
+
+    - name: Check that {{ ctr.name }} succeeded
+      ansible.builtin.assert:
+        that: (inspect.stdout | from_json).status.exitCode == 0
+        fail_msg: "{{ ctr.name }} exited with {{ (inspect.stdout | from_json).status.exitCode }}: {{ output.stdout | default('') }} {{ output.stderr | default('') }}"
+        quiet: true
+  always:
+    - name: Remove the pod of {{ ctr.name }}
+      ansible.builtin.file:
+        path: /etc/kubernetes/manifests/{{ ctr.name }}.yaml
+        state: absent
+
+- name: Wait for {{ ctr.name }} to run
+  when: not ctr.once | default(false)
+  block:
+    - name: Wait for {{ ctr.name }} to run
+      ansible.builtin.command:
+        cmd: crictl ps --name '^{{ ctr.name }}$' --state Running -q
+      register: running
+      until: (running.stdout_lines | difference(oldrun.stdout_lines if podfile is changed else [])) | length > 0
+      retries: 300
+      delay: 2
+      changed_when: false
+  rescue:
+    - name: Read the pod's containers and the kubelet's log
+      ansible.builtin.shell:
+        cmd: crictl ps -a --name '^{{ ctr.name }}$'; journalctl -u kubelet -n 40 --no-pager
+      register: why
+      changed_when: false
+
+    - name: Fail with the reason
+      ansible.builtin.fail:
+        msg: "{{ ctr.name }} does not run under the kubelet: {{ why.stdout }}"

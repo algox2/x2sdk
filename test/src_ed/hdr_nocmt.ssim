@@ -1,0 +1,6 @@
+dev.gitfile  gitfile:ro/x.json
+
+dev.license  license:""  comment:""
+dev.ext  ext:json  cmtstring:""  code:N  comment:"JSON data, which has no comment syntax"
+dev.scriptfile  gitfile:ro/x.json  license:""  comment:""
+

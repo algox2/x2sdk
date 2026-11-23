@@ -1,0 +1,85 @@
+# setenv HOME:$tempdir/a
+# start llt cmd:"$topdir/$bindir/llt -install -proxy -port:9000 -repo:$tempdir/repo | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof llt
+llt -> llt.prior  url:https://gw.example  comment:"-proxy reaches this server once llt -config -e gives each model this url"
+llt -> llt.settings  path:TEMPDIR/a/.claude/settings.json  url:http://127.0.0.1:9000  changed:Y
+llt -> llt.hook  event:UserPromptSubmit  command:"BINDIR/llt -snapshot -repo:TEMPDIR/repo"  changed:Y
+llt -> llt.uninstall  comment:"in TEMPDIR/a/.claude/settings.json, set env.ANTHROPIC_BASE_URL back to env.ANTHROPIC_BASE_URL_orig, or delete it when _orig is empty, delete the _orig line and the -snapshot hook"
+llt -> llt.install  repo:TEMPDIR/repo  comment:"start the proxy with llt -proxy; each Claude Code session started afterwards sends its calls to it"
+# exit llt code:0
+# start llt-2 cmd:"$topdir/$bindir/llt -install -proxy -port:9000 -repo:$tempdir/repo | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof llt-2
+llt-2 -> llt.prior  url:https://gw.example  comment:"-proxy reaches this server once llt -config -e gives each model this url"
+llt-2 -> llt.settings  path:TEMPDIR/a/.claude/settings.json  url:http://127.0.0.1:9000  changed:N
+llt-2 -> llt.hook  event:UserPromptSubmit  command:"BINDIR/llt -snapshot -repo:TEMPDIR/repo"  changed:N
+llt-2 -> llt.uninstall  comment:"in TEMPDIR/a/.claude/settings.json, set env.ANTHROPIC_BASE_URL back to env.ANTHROPIC_BASE_URL_orig, or delete it when _orig is empty, delete the _orig line and the -snapshot hook"
+llt-2 -> llt.install  repo:TEMPDIR/repo  comment:"start the proxy with llt -proxy; each Claude Code session started afterwards sends its calls to it"
+# exit llt-2 code:0
+# setenv HOME:$tempdir/b
+# start set cmd:"set -o pipefail; $topdir/$bindir/llt -install -proxy -port:9000 -repo:$tempdir/repo 2>&1 | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof set
+set -> llt.error  llt.install: not a json object, left unchanged  path:TEMPDIR/b/.claude/settings.json  error:"value expected"  offset:54
+# exit set code:1
+# setenv HOME:$tempdir/c
+# start llt-3 cmd:"$topdir/$bindir/llt -install -proxy -port:9000 -repo:$tempdir/repo | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof llt-3
+llt-3 -> llt.settings  path:TEMPDIR/c/.claude/settings.json  url:http://127.0.0.1:9000  changed:Y
+llt-3 -> llt.hook  event:UserPromptSubmit  command:"BINDIR/llt -snapshot -repo:TEMPDIR/repo"  changed:Y
+llt-3 -> llt.uninstall  comment:"in TEMPDIR/c/.claude/settings.json, set env.ANTHROPIC_BASE_URL back to env.ANTHROPIC_BASE_URL_orig, or delete it when _orig is empty, delete the _orig line and the -snapshot hook"
+llt-3 -> llt.install  repo:TEMPDIR/repo  comment:"start the proxy with llt -proxy; each Claude Code session started afterwards sends its calls to it"
+# exit llt-3 code:0
+# start llt-4 cmd:"$topdir/$bindir/llt -install -proxy -port:9001 -repo:$tempdir/repo | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof llt-4
+llt-4 -> llt.settings  path:TEMPDIR/c/.claude/settings.json  url:http://127.0.0.1:9001  changed:Y
+llt-4 -> llt.hook  event:UserPromptSubmit  command:"BINDIR/llt -snapshot -repo:TEMPDIR/repo"  changed:N
+llt-4 -> llt.uninstall  comment:"in TEMPDIR/c/.claude/settings.json, set env.ANTHROPIC_BASE_URL back to env.ANTHROPIC_BASE_URL_orig, or delete it when _orig is empty, delete the _orig line and the -snapshot hook"
+llt-4 -> llt.install  repo:TEMPDIR/repo  comment:"start the proxy with llt -proxy; each Claude Code session started afterwards sends its calls to it"
+# exit llt-4 code:0
+# check ANTHROPIC_BASE_URL:http://127.0.0.1:9000
+# check ANTHROPIC_BASE_URL_orig:https://gw.example
+# check a:{
+  "hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "BINDIR/llt -snapshot -repo:TEMPDIR/repo"}]}]},"model":"opus","env":{"FOO":"1","ANTHROPIC_BASE_URL_orig": "https://gw.example", "ANTHROPIC_BASE_URL":"http://127.0.0.1:9000"},"permissions":{"allow":["Bash(ls:*)"]}}
+# check b:unchanged
+# check c.ANTHROPIC_BASE_URL:http://127.0.0.1:9001
+# check c.ANTHROPIC_BASE_URL_orig:
+# setenv HOME:$tempdir/d
+# start llt-5 cmd:"$topdir/$bindir/llt -install -proxy -port:9000 -repo:$tempdir/repo | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof llt-5
+llt-5 -> llt.settings  path:TEMPDIR/d/.claude/settings.json  url:http://127.0.0.1:9000  changed:Y
+llt-5 -> llt.hook  event:UserPromptSubmit  command:"BINDIR/llt -snapshot -repo:TEMPDIR/repo"  changed:Y
+llt-5 -> llt.uninstall  comment:"in TEMPDIR/d/.claude/settings.json, set env.ANTHROPIC_BASE_URL back to env.ANTHROPIC_BASE_URL_orig, or delete it when _orig is empty, delete the _orig line and the -snapshot hook"
+llt-5 -> llt.install  repo:TEMPDIR/repo  comment:"start the proxy with llt -proxy; each Claude Code session started afterwards sends its calls to it"
+# exit llt-5 code:0
+# setenv HOME:$tempdir/e
+# start llt-6 cmd:"$topdir/$bindir/llt -install -proxy -port:9000 -repo:$tempdir/repo | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof llt-6
+llt-6 -> llt.settings  path:TEMPDIR/e/.claude/settings.json  url:http://127.0.0.1:9000  changed:Y
+llt-6 -> llt.hook  event:UserPromptSubmit  command:"BINDIR/llt -snapshot -repo:TEMPDIR/repo"  changed:Y
+llt-6 -> llt.uninstall  comment:"in TEMPDIR/e/.claude/settings.json, set env.ANTHROPIC_BASE_URL back to env.ANTHROPIC_BASE_URL_orig, or delete it when _orig is empty, delete the _orig line and the -snapshot hook"
+llt-6 -> llt.install  repo:TEMPDIR/repo  comment:"start the proxy with llt -proxy; each Claude Code session started afterwards sends its calls to it"
+# exit llt-6 code:0
+# start jq cmd:"jq -c .hooks $tempdir/d/.claude/settings.json | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# quiet jq on
+# eof jq
+# exit jq code:0
+# check d:{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"BINDIR/llt -snapshot -repo:TEMPDIR/repo"}]}],"Stop":[{"hooks":[{"type":"command","command":"x"}]}]}
+# start jq-2 cmd:"jq -c .hooks $tempdir/e/.claude/settings.json | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# quiet jq-2 on
+# eof jq-2
+# exit jq-2 code:0
+# check e:{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"BINDIR/llt -snapshot -repo:TEMPDIR/repo"}]},{"hooks":[{"type":"command","command":"y"}]}]}
+# setenv HOME:$tempdir/a
+# start llt-7 cmd:"$topdir/$bindir/llt -install -proxy -port:9000 -repo:$tempdir/repo2 | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# eof llt-7
+llt-7 -> llt.prior  url:https://gw.example  comment:"-proxy reaches this server once llt -config -e gives each model this url"
+llt-7 -> llt.settings  path:TEMPDIR/a/.claude/settings.json  url:http://127.0.0.1:9000  changed:N
+llt-7 -> llt.hook  event:UserPromptSubmit  command:"BINDIR/llt -snapshot -repo:TEMPDIR/repo2"  changed:Y
+llt-7 -> llt.uninstall  comment:"in TEMPDIR/a/.claude/settings.json, set env.ANTHROPIC_BASE_URL back to env.ANTHROPIC_BASE_URL_orig, or delete it when _orig is empty, delete the _orig line and the -snapshot hook"
+llt-7 -> llt.install  repo:TEMPDIR/repo2  comment:"start the proxy with llt -proxy; each Claude Code session started afterwards sends its calls to it"
+# exit llt-7 code:0
+# start jq-3 cmd:"jq -c .hooks.UserPromptSubmit $tempdir/a/.claude/settings.json | sed -e s,$topdir/$bindir/,BINDIR/, -e s,$topdir/,, -e s,$tempdir,TEMPDIR,"
+# quiet jq-3 on
+# eof jq-3
+# exit jq-3 code:0
+# check a.rerepo:[{"hooks":[{"type":"command","command":"BINDIR/llt -snapshot -repo:TEMPDIR/repo2"}]}]
+# clearenv

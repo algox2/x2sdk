@@ -1,0 +1,25 @@
+# start amc cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc <- dmmeta.pack  ctype:u32  comment:''
+amc <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc <- dmmeta.fbuftype  fbuftype:Bytebuf  skipbytes:Y  comment:''
+amc <- dmmeta.fbufdir  fbufdir:in  read:Y  comment:''
+amc <- dmmeta.fbufdir  fbufdir:out  read:N  comment:''
+amc <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u64  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.ctype  ctype:algo_lib.FConn  comment:''
+amc <- dmmeta.field  field:algo_lib.FConn.in_ceil  arg:u8  reftype:Fbuf  dflt:''  comment:''
+amc <- dmmeta.fbuf  field:algo_lib.FConn.in_ceil  reserve:64  ceiling:128  fbuftype:Bytebuf  iotype:nofd  comment:''
+amc <- dmmeta.field  field:algo_lib.FConn.out_low  arg:u8  reftype:Fbuf  dflt:''  comment:''
+amc <- dmmeta.fbuf  field:algo_lib.FConn.out_low  reserve:64  ceiling:32  fbuftype:Bytebuf  iotype:nofd  comment:''
+amc <- dmmeta.field  field:algo_lib.FConn.out_big  arg:u8  reftype:Fbuf  dflt:''  comment:''
+amc <- dmmeta.fbuf  field:algo_lib.FConn.out_big  reserve:64  ceiling:3000000000  fbuftype:Bytebuf  iotype:nofd  comment:''
+amc <- dmmeta.field  field:algo_lib.FConn.out_noarm  arg:u8  reftype:Fbuf  dflt:''  comment:''
+amc <- dmmeta.fbuf  field:algo_lib.FConn.out_noarm  reserve:64  ceiling:128  fbuftype:Bytebuf  iotype:nofd  comment:''
+# eof amc
+amc -> amc.fbuf_ceiling  fbuf:algo_lib.FConn.in_ceil  reserve:64  ceiling:128  comment:"a ceiling belongs on a write buffer"
+amc -> amc.fbuf_ceiling  fbuf:algo_lib.FConn.out_low  reserve:64  ceiling:32  comment:"a ceiling is at least the reserve"
+amc -> amc.fbuf_ceiling  fbuf:algo_lib.FConn.out_big  reserve:64  ceiling:3000000000  comment:"a ceiling is at most INT32_MAX, since an i32 addresses the buffer"
+amc -> amc.fbuf_ceiling  fbuf:algo_lib.FConn.out_noarm  reserve:64  ceiling:128  comment:"the close at the ceiling arms nothing: give the buffer an eof condition, or a ready condition and a descriptor"
+amc -> amc.no_output  comment:"no files were modified"
+# exit amc code:4

@@ -1,0 +1,7 @@
+dev.tuplefile  gitfile:test/amc/bad_gconst_ctype.ssim  comment:""
+dev.tuplefile  gitfile:test/amc/bad_gconst_ctype_char.ssim  comment:""
+dev.tuplefile  gitfile:test/amc/bad_gconst_idfld.ssim  comment:""
+dev.tuplefile  gitfile:test/amc/bootstrap.ssim  comment:""
+dev.tuplefile  gitfile:test/amc/gconst_missing.ssim  comment:""
+dev.tuplefile  gitfile:test/amc/gstatic_missing.ssim  comment:""
+dev.tuplefile  gitfile:test/amc/gsymbol_missing.ssim  comment:""

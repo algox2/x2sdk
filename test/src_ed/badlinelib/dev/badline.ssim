@@ -1,0 +1,1 @@
+dev.badline  badline:child  expr:".*SysCmd\\(.*"  gitfile_regx:test/src_ed/badlinelib/%  exempt_regx:""  comment:"Run a child with ChildRun"  lib:libx

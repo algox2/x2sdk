@@ -1,0 +1,36 @@
+# Run the container that ctr states, with podman.  The plays state each
+# container once, and run-<runtime>.yml runs it under the host's runtime:
+#
+# - name, image, command: the container, its image and its command;
+# - user: the user it runs as, else the image's;
+# - privileged, ipc_host: a privileged container, the host's IPC namespace;
+# - caps: the capabilities it adds;
+# - unconfined: under docker and the kubelet, it runs without a seccomp profile,
+#   as a node must, whose nested supervisor makes a user namespace; podman's
+#   default profile allows that namespace, so podman leaves its profile on;
+# - memlock: it may lock all of its memory;
+# - hugepages: it maps the host's huge pages;
+# - volumes: host:container[:ro] mounts;
+# - once: it runs to completion, and the play fails when it fails.  Else it
+#   runs for good: the runtime starts it at boot and again when it exits.
+#
+# podman needs no grant for huge pages.
+
+- name: Run {{ ctr.name }}
+  containers.podman.podman_container:
+    name: "{{ ctr.name }}"
+    image: "{{ ctr.image }}"
+    user: "{{ ctr.user | default(omit) }}"
+    privileged: "{{ ctr.privileged | default(false) }}"
+    network: host
+    ipc: "{{ 'host' if ctr.ipc_host | default(false) else omit }}"
+    cap_add: "{{ ctr.caps | default(omit) }}"
+    ulimits: "{{ ['memlock=-1:-1'] if ctr.memlock | default(false) else omit }}"
+    restart_policy: "{{ omit if ctr.once | default(false) else 'always' }}"
+    rm: "{{ ctr.once | default(false) }}"
+    detach: "{{ not ctr.once | default(false) }}"
+    volumes: "{{ ctr.volumes }}"
+    command: "{{ ctr.command }}"
+    state: started
+  register: run
+  changed_when: run.changed and not ctr.once | default(false)

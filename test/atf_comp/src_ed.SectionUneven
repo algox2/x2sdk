@@ -1,0 +1,23 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed
+src_ed -> src_ed.unbraced_close  file:hdr/x.h  ns:foo  comment:"update-hdr section ends on a line that does not begin with a closing brace; file not rewritten"
+# exit src_ed code:1
+# check sharedline:unchanged
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-2
+src_ed-2 -> src_ed.unbalanced_file  file:hdr/x.h  depth:1  comment:"brace count does not return to zero at end of file; file not rewritten"
+# exit src_ed-2 code:1
+# check strayafter:unchanged
+# start src_ed-3 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unterminated.ssim -proto -write"
+# eof src_ed-3
+src_ed-3 -> dev.srcblock  srcblock:hdr/x.h:1  srcblocktype:protosect  name:foo  target:xx
+# exit src_ed-3 code:0
+# check control:rewritten
+hdr/x.h: namespace foo { // update-hdr
+hdr/x.h:     // Dear human:
+hdr/x.h:     //     Text from here to the closing curly brace was produced by scanning
+hdr/x.h:     //     source files. Editing this text is futile.
+hdr/x.h:     //     To refresh the contents of this section, run 'update-hdr'.
+hdr/x.h:     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+hdr/x.h: }
+hdr/x.h: void KeepMe();

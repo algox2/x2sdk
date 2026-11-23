@@ -1,0 +1,5 @@
+# start orgfile cmd:orgfile
+orgfile <- orgfile.move pathname:xxx/yyy tgtfile:y
+# eof orgfile
+orgfile -> orgfile.move  pathname:xxx/yyy  tgtfile:y  comment:"original not found"
+# exit orgfile code:0

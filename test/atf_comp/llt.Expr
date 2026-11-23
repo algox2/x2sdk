@@ -1,0 +1,159 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
+# quiet credd on
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# eof credd-2
+credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
+# exit credd-2 code:0
+# start llt cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/eval.json -port:0 -v"
+# quiet llt on
+# start llt-2 cmd:"$topdir/$bindir/llt -i -ref:demo -repo:$tempdir/repo -n < $tempdir/lines"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# start llt-3 cmd:"$topdir/$bindir/llt -context demo^+demo -repo:$tempdir/repo"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check context demo^+demo:user(one) assistant user(two) assistant user(three) assistant 
+# start llt-4 cmd:"$topdir/$bindir/llt -context demo~2+demo~1..demo -repo:$tempdir/repo"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check context demo~2+demo~1..demo:user(one) assistant user(three) assistant 
+# start llt-5 cmd:"$topdir/$bindir/llt -context demo~2+demo+demo -repo:$tempdir/repo"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# check context demo~2+demo+demo:user(one) assistant user(three) assistant user(three) assistant 
+# start llt-6 cmd:"$topdir/$bindir/llt -show demo~2+demo -repo:$tempdir/repo | jq -c '[.type, .parents, .from]'"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# check show pick:["turn",["a"],"c"]
+# start llt-7 cmd:"$topdir/$bindir/llt -name demo~2+demo -repo:$tempdir/repo"
+# quiet llt-7 on
+# eof llt-7
+# exit llt-7 code:0
+# check pick stored:N
+# start llt-8 cmd:"$topdir/$bindir/llt -set:x demo~2+demo -repo:$tempdir/repo"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:0
+# start llt-9 cmd:"$topdir/$bindir/llt -set:y demo~2+demo -repo:$tempdir/repo"
+# quiet llt-9 on
+# eof llt-9
+# exit llt-9 code:0
+# check set pick:same
+# check pick stored:Y
+# start llt-10 cmd:"$topdir/$bindir/llt -show x -repo:$tempdir/repo | jq -c '[.type, .parents, .from]'"
+# quiet llt-10 on
+# eof llt-10
+# exit llt-10 code:0
+# check show x:["turn",["a"],"c"]
+# start llt-11 cmd:"$topdir/$bindir/llt -name demo~2+demo -repo:$tempdir/repo"
+# quiet llt-11 on
+# eof llt-11
+# exit llt-11 code:0
+# check name pick:x
+# start llt-12 cmd:"$topdir/$bindir/llt -set:goal/x @$tempdir/goal.md -repo:$tempdir/repo"
+# quiet llt-12 on
+# eof llt-12
+# exit llt-12 code:0
+# start llt-13 cmd:"$topdir/$bindir/llt -set:goal/y @$tempdir/goal.md -repo:$tempdir/repo"
+# quiet llt-13 on
+# eof llt-13
+# exit llt-13 code:0
+# check set x:report.llt_ref  ref:goal/x  segment:goal  user:"Reach the goal"  reply:""
+# check set y:report.llt_ref  ref:goal/y  segment:goal  user:"Reach the goal"  reply:""
+# check set same:Y
+# start llt-14 cmd:"$topdir/$bindir/llt -show goal/x -repo:$tempdir/repo | jq -c '[.type, .parents, .messages]'"
+# quiet llt-14 on
+# eof llt-14
+# exit llt-14 code:0
+# check show goal/x:["text",[],[{"role":"user","content":[{"type":"text","text":"Reach the goal"}]}]]
+# start llt-15 cmd:"$topdir/$bindir/llt -show @$tempdir/sub/../goal.md -repo:$tempdir/repo | jq -c '[.type, .messages]'"
+# quiet llt-15 on
+# eof llt-15
+# exit llt-15 code:0
+# check show dotdot:["text",[{"role":"user","content":[{"type":"text","text":"Reach the goal"}]}]]
+# start llt-16 cmd:"$topdir/$bindir/llt -context @$tempdir/sub/../goal.md -repo:$tempdir/repo"
+# quiet llt-16 on
+# eof llt-16
+# exit llt-16 code:0
+# check context @$tempdir/sub/../goal.md:user(Reach the goal) 
+# start llt-17 cmd:"$topdir/$bindir/llt -context demo~2+goal/x -repo:$tempdir/repo"
+# quiet llt-17 on
+# eof llt-17
+# exit llt-17 code:0
+# check context demo~2+goal/x:user(one) assistant user(Reach the goal) 
+# start llt-18 cmd:"$topdir/$bindir/llt -eval:start demo~2+goal/x -repo:$tempdir/repo -n"
+# quiet llt-18 on
+# eof llt-18
+# exit llt-18 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check e.expr:demo~2+goal/x
+# start llt-19 cmd:"$topdir/$bindir/llt -show 4083d7c65d3a201d6d82474280a34daf3d7bc192 -repo:$tempdir/repo | jq -c '[.type, .parents, .from]'"
+# quiet llt-19 on
+# eof llt-19
+# exit llt-19 code:0
+# check e.parent:["text",["a"],"goal"]
+# check e.sent:user(one) assistant user(Reach the goal) user(start) 
+# start llt-20 cmd:"$topdir/$bindir/llt HEAD -log -f:ssim -repo:$tempdir/repo | head -1"
+# quiet llt-20 on
+# eof llt-20
+# exit llt-20 code:0
+# check e.log:segment:e2dcb0b6% parent:4083d7c6%
+# start llt-21 cmd:"$topdir/$bindir/llt -context $seg_z -repo:$tempdir/repo"
+# quiet llt-21 on
+# eof llt-21
+# exit llt-21 code:0
+# check context $seg_z:user(one) assistant user(two) assistant user(join) 
+# start llt-22 cmd:"$topdir/$bindir/llt $seg_z -log -n -f:ssim -repo:$tempdir/repo"
+# quiet llt-22 on
+# eof llt-22
+# exit llt-22 code:0
+# check log z:report.llt_log  segment:z  parent:b  from:""  model:m  usd:""  text:"> join"
+# check log z:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> two -> Hello, "world".'
+# check log z:report.llt_log  segment:a  parent:""  from:""  model:claude-opus-5-5  usd:0.0002  text:'> one -> Hello, "world".'
+# start llt-23 cmd:"$topdir/$bindir/llt -context demo+$seg_root -repo:$tempdir/repo"
+# eof llt-23
+llt-23 -> llt.error  llt.expr: the segment holds no messages, as a root or a snapshot; + picks messages  segment:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+# exit llt-23 code:1
+# start llt-24 cmd:"$topdir/$bindir/llt -set:z ..demo -repo:$tempdir/repo"
+# eof llt-24
+llt-24 -> llt.error  llt.expr: the first operand is the start and names one segment; a range names several  expr:..demo
+# exit llt-24 code:1
+# start llt-25 cmd:"$topdir/$bindir/llt -set:a+b demo -repo:$tempdir/repo"
+# eof llt-25
+llt-25 -> llt.error  llt.ref: a ref name is path components separated by /, each non-empty, starting with no dot or @, holding no ^, ~, .. or +, and other than nil  ref:a+b
+# exit llt-25 code:1
+# start llt-26 cmd:"$topdir/$bindir/llt -context ..demo+demo -repo:$tempdir/repo"
+# eof llt-26
+llt-26 -> llt.error  llt.expr: the first operand is the start and names one segment; a range names several  expr:..demo+demo
+# exit llt-26 code:1
+# start llt-27 cmd:"$topdir/$bindir/llt -evallog demo+demo -repo:$tempdir/repo"
+# eof llt-27
+llt-27 -> llt.error  llt.ref: -evallog takes a ref name  ref:demo+demo
+# exit llt-27 code:1
+# start set cmd:"set -o pipefail; $topdir/$bindir/llt -context nil+@$tempdir/missing.md -repo:$tempdir/repo 2>&1 | sed s,$tempdir,TEMPDIR,"
+# eof set
+set -> llt.error  llt.expr: no file has this path  path:TEMPDIR/missing.md  expr:nil+@temp/atf_comp/llt.Expr/missing.md
+# exit set code:1
+# kill llt signal:SIGTERM
+# eof llt
+# exit llt code:-1
+# kill credd signal:SIGTERM
+# eof credd
+# exit credd code:-1
+# clearenv

@@ -1,0 +1,109 @@
+# Prepare a machine of the deploy, node or worker: the interfaces, the TSC rate,
+# the container runtime that host_runtime names, and the machine's image.
+
+# Ansible gives its temporary files to an unprivileged user, the bench
+# play's worker user, with setfacl, which the acl package installs.
+#
+# A region's Ubuntu mirror sometimes fails one fetch of the many, so the install
+# tries again.
+- name: Install acl
+  ansible.builtin.apt:
+    name: [acl]
+    update_cache: true
+  register: aptrun
+  until: aptrun is succeeded
+  retries: 5
+  delay: 15
+
+# On AWS, Ansible finds each interface by the MAC that Terraform reports, and
+# names it after its network, as the x2 rows name it, with a jumbo MTU.  ctrl is
+# the primary interface: it takes the file's address and the default route
+# from DHCP.  int and ext get the file's addresses.  cloud-init stops
+# configuring the network, and an interface takes its new name when the machine
+# boots again.
+- name: Leave the network to the x2 netplan
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-x2-network.cfg
+    mode: "0644"
+    content: "network: {config: disabled}\n"
+  when: x2_tf.mac is defined
+
+- name: Name each interface after its network
+  ansible.builtin.copy:
+    dest: /etc/netplan/60-x2.yaml
+    mode: "0600"
+    content: |
+      network:
+        version: 2
+        ethernets:
+      {% for net, mac in x2_tf.mac.items() %}
+          {{ net }}:
+            match: {macaddress: "{{ mac }}"}
+            set-name: {{ net }}
+      {% if net == 'ctrl' %}
+            dhcp4: true
+      {% else %}
+            dhcp4: false
+            addresses: ["{{ x2_host[net] }}/{{ cfg.networks[net].cidr.split('/')[1] }}"]
+      {% endif %}
+            mtu: 9000
+      {% endfor %}
+  register: netplan
+  when: x2_tf.mac is defined
+
+- name: Remove the netplan of cloud-init
+  ansible.builtin.file:
+    path: /etc/netplan/50-cloud-init.yaml
+    state: absent
+  when: x2_tf.mac is defined
+
+# Ansible comes back at the same public address, which AWS routes to ctrl.
+- name: Boot the machine with the new interface names
+  ansible.builtin.reboot:
+  when: netplan is changed
+
+# On x86, x2 reads the rate of the CPU's time stamp counter from the kernel.
+# A VM's kernel, as on EC2, offers no tsc_freq_khz, so the rate that the kernel
+# measured at boot goes to /etc/x2.d/tscfreq_khz, which the containers mount.
+# On ARM, x2 reads the counter's rate from the cntfrq_el0 register, and the
+# host needs no such file.
+- name: Look for the kernel's TSC rate
+  ansible.builtin.stat:
+    path: /sys/devices/system/cpu/cpu0/tsc_freq_khz
+  register: tscsys
+  when: ansible_architecture == 'x86_64'
+
+- name: Read the TSC rate that the kernel measured at boot
+  ansible.builtin.shell:
+    cmd: >-
+      journalctl -k -b 0 --no-pager |
+      grep -oP 'tsc: (Refined TSC clocksource calibration|Detected) \K[0-9.]+(?= MHz)' | tail -1
+  register: tscmhz
+  changed_when: false
+  failed_when: tscmhz.stdout == ''
+  when: ansible_architecture == 'x86_64' and not tscsys.stat.exists
+
+- name: Make the directory of x2's host settings
+  ansible.builtin.file:
+    path: /etc/x2.d
+    state: directory
+    mode: "0755"
+
+- name: State the TSC rate for x2
+  ansible.builtin.copy:
+    dest: /etc/x2.d/tscfreq_khz
+    mode: "0644"
+    content: "{{ (tscmhz.stdout | float * 1000) | int }}\n"
+  when: ansible_architecture == 'x86_64' and not tscsys.stat.exists
+
+# A node's host runs the x2-server image, a UI host the x2-ui image.  The
+# runtime's own file installs the runtime and logs in to the image's registry.
+# podman and docker pull the image there, and the kubelet when it starts a pod.
+- name: Check the host's container runtime
+  ansible.builtin.assert:
+    that: host_runtime in ['kubelet', 'docker', 'podman']
+    fail_msg: "runtime:{{ host_runtime }} of {{ inventory_hostname }}: the runtime is kubelet, docker or podman"
+    quiet: true
+
+- name: Install the container runtime
+  ansible.builtin.include_tasks: host-{{ host_runtime }}.yml

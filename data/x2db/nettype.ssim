@@ -1,0 +1,5 @@
+x2db.nettype  nettype:ctrl  comment:"Control plane"
+x2db.nettype  nettype:ext  comment:"Client-facing data"
+x2db.nettype  nettype:ib  comment:"InfiniBand between the cluster's nodes"
+x2db.nettype  nettype:int  comment:"Ethernet between the cluster's nodes"
+x2db.nettype  nettype:loop  comment:Loopback

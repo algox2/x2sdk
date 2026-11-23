@@ -1,0 +1,22 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/inserttwice1.ssim test/acr_dm/inserttwice2.ssim test/acr_dm/inserttwice3.ssim"
+# eof acr_dm
+acr_dm -> acr_dm.moveconflict  row:"a.b  key:2"  follows:"a.b  key:1"  wanted:"a.b  key:3"  cycle:N  source:2
+acr_dm -> a.b  key:1
+acr_dm -> # acr_dm.moveconflict  row:"a.b  key:2"  follows:"a.b  key:1"  wanted:"a.b  key:3"
+acr_dm -> <<<<<<< test/acr_dm/inserttwice2.ssim
+acr_dm -> a.b  key:2
+acr_dm -> =======
+acr_dm -> a.b  key:2
+acr_dm -> >>>>>>> test/acr_dm/inserttwice3.ssim
+acr_dm -> a.b  key:2a
+acr_dm -> a.b  key:2b
+acr_dm -> a.b  key:3
+acr_dm -> a.b  key:5
+acr_dm -> a.b  key:5.5
+acr_dm -> a.b  key:6
+# exit acr_dm code:1
+# start acr_dm-2 cmd:"$bindir/acr_dm test/acr_dm/inserttwice1.ssim test/acr_dm/inserttwice3.ssim test/acr_dm/inserttwice2.ssim"
+# quiet acr_dm-2 on
+# eof acr_dm-2
+# exit acr_dm-2 code:1
+# check rebase_same:Y

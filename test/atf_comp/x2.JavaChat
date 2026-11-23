@@ -1,0 +1,10 @@
+# start x2sup cmd:"$bindir/x2sup -i -initdir:$tempdir -bindir:$bindir -temp"
+x2sup -> x2act: x2sup.initdir  initdir:temp/atf_comp/x2.JavaChat
+x2sup -> x2fs.done  path:temp/atf_comp/x2.JavaChat  fsid:***
+x2sup -> READY_FOR_TEST
+# eof x2sup
+x2sup -> x2sup.proc  proc:x2gw-0-0  status:Exited  code:0
+x2sup -> x2sup.proc  proc:x2txn-0-0  status:Exited  code:0
+x2sup -> x2sup.proc  proc:x2mon-0-0  status:Exited  code:0
+x2sup -> x2sup.proc  proc:x2cmt-0-0  status:Exited  code:0
+# exit x2sup code:0

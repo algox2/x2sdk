@@ -1,0 +1,2 @@
+atfdb.benchside  benchside:pub  comment:"What the test's writers published, in MB/s"
+atfdb.benchside  benchside:sub  comment:"What the test's readers read, in MB/s summed over every reader"

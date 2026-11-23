@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Deploy a cluster file from the x2sdk image on a host, bench it, destroy it
+
+set -u
+
+# Usage: x2sdk-deploy <version> <cluster> <env file>
+#
+# Deploy the cluster file x2sdk/conf/cluster/<cluster>.yaml from the x2sdk image
+# of the SDK release <version>, with the x2-server image of the same release,
+# run the benchtests of its bench file <cluster>-pub, and destroy the machines.
+# The images come from the registry X2SDK_REGISTRY, by default ghcr.io/algox2,
+# where the SDK releases are published:
+#   <registry>/x2sdk:<version>      the container the script runs the deploy in
+#   <registry>/x2-server:<version>  the image of the cluster's nodes
+#   <registry>/x2-ui:<version>      the console, on a cluster with a ui host
+#
+# Prerequisites.  The script holds no credential, so the caller provides these:
+# 1. A Linux host with docker or podman, and a user who may run it with sudo
+#    and no password.  The script takes podman when the host has it, docker
+#    otherwise, or the tool that X2SDK_RUNTIME names.  The host reaches the
+#    internet.
+# 2. For a private registry, the host's sudo docker or podman logged in to it.
+#    ghcr.io/algox2 is public and needs no login.  For ECR, with the key of 3:
+#      aws ecr get-login-password --region <region> |
+#        sudo docker login --username AWS --password-stdin <registry>
+#    The cluster's hosts log in to an ECR registry themselves, with a token that
+#    the deploy makes from the key.
+# 3. An AWS access key in the env file, which only its owner may read:
+#      AWS_ACCESS_KEY_ID=<key id>
+#      AWS_SECRET_ACCESS_KEY=<secret>
+#      AWS_DEFAULT_REGION=us-east-1
+#    The script passes the file to the container and deletes it.  The key needs:
+#    - every EC2 Describe action;
+#    - the creates of the cluster's resources: VPC, subnet, internet gateway,
+#      route table, security group, network interface, volume, placement group,
+#      capacity reservation, key pair and RunInstances, with CreateTags in them;
+#    - the changes and deletes of those resources.  Every resource the deploy
+#      makes has a Name tag that starts with the cluster's name, so a policy can
+#      limit these actions to resources named after the sample clusters, aws-*;
+#    - for an ECR registry, ecr:GetAuthorizationToken and image pull from its
+#      x2sdk, x2-server and x2-ui repositories.
+usage="usage: [X2SDK_REGISTRY=<registry>] x2sdk-deploy <version> <cluster> <env file>"
+version=${1:?$usage}
+cluster=${2:?$usage}
+envfile=${3:?$usage}
+registry=${X2SDK_REGISTRY:-ghcr.io/algox2}
+image=$registry/x2sdk:$version
+server=$registry/x2-server:$version
+ui=$registry/x2-ui:$version
+bench=$cluster-pub
+# a container of its own per run, so a second run leaves the first one's state alone
+ctr=x2sdk-deploy-$cluster-$$
+# the container tool: X2SDK_RUNTIME, else podman when the host has it, else docker
+tool=${X2SDK_RUNTIME:-}
+if [ -z "$tool" ]; then
+    tool=docker
+    if command -v podman > /dev/null; then
+        tool=podman
+    fi
+fi
+nfail=0
+
+# Print the row of step $1, which ended with code $2, and count a failure.
+report() {
+    if [ "$2" = 0 ]; then
+        echo "x2sdk-deploy.step  step:$1  ok:Y"
+    else
+        nfail=$((nfail + 1))
+        echo "x2sdk-deploy.step  step:$1  ok:N  rc:$2"
+    fi
+}
+
+# The lines of the deploy guide, txt/x2sdk/guides/deploy.md, one here-document
+# per step, so the script runs each step exactly as the guide tells a user to.
+# The comptest x2sdk.DeployGuide fails when a block here differs from the guide's.
+read -r -d '' line_start <<'X2SDK_EOS'
+docker run -d --name x2sdk-deploy --network host --env-file <env file> <registry>/x2sdk:<version> sleep infinity
+X2SDK_EOS
+read -r -d '' line_key <<'X2SDK_EOS'
+test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519
+X2SDK_EOS
+read -r -d '' line_capacity <<'X2SDK_EOS'
+x2sdk/conf/terraform/capacity.sh $cluster $bench | tee /tmp/capacity.out
+sed -n 's/^zones that can start every machine: *//p' /tmp/capacity.out | awk '{print $1}' | grep -v '^none$' > /tmp/az
+X2SDK_EOS
+read -r -d '' line_apply <<'X2SDK_EOS'
+terraform -chdir=x2sdk/conf/terraform init
+terraform -chdir=x2sdk/conf/terraform apply -var cluster=$cluster -var bench=$bench -var az=$(cat /tmp/az) \
+    -var admin_cidr=$(curl -sf https://checkip.amazonaws.com)/32
+X2SDK_EOS
+read -r -d '' line_output <<'X2SDK_EOS'
+mkdir -p temp/deploy
+terraform -chdir=x2sdk/conf/terraform output -json > temp/deploy/$cluster.tf.json
+X2SDK_EOS
+read -r -d '' line_deploy <<'X2SDK_EOS'
+(cd x2sdk/conf/deploy && ansible-playbook deploy.yml -e cluster=$cluster -e x2_image=$server -e x2ui_image=$ui)
+X2SDK_EOS
+read -r -d '' line_bench <<'X2SDK_EOS'
+(cd x2sdk/conf/deploy && ansible-playbook bench.yml -e cluster=$cluster -e bench=$bench -e x2_image=$server)
+X2SDK_EOS
+read -r -d '' line_destroy <<'X2SDK_EOS'
+terraform -chdir=x2sdk/conf/terraform destroy -var cluster=$cluster -var bench=$bench -var admin_cidr=0.0.0.0/32
+test -z "$(terraform -chdir=x2sdk/conf/terraform state list)"
+X2SDK_EOS
+
+# Run the guide's lines $2 as step $1, in the container in /x2sdk, unless a step
+# failed, and print the step's row.  The lines read the guide's four variables,
+# and the environment answers Terraform's questions, as a user at a terminal
+# answers them: no input, and yes to apply and destroy.  A line that fails ends
+# the step.
+step() {
+    if [ $nfail = 0 ]; then
+        sudo $tool exec -w /x2sdk -e cluster="$cluster" -e bench="$bench" -e server="$server" -e ui="$ui" \
+             -e TF_INPUT=0 -e TF_IN_AUTOMATION=1 -e TF_CLI_ARGS_apply=-auto-approve -e TF_CLI_ARGS_destroy=-auto-approve \
+             "$ctr" bash -c "set -e -o pipefail; $2"
+        report "$1" $?
+    fi
+}
+
+# Destroy the machines with the guide's lines and remove the container, then
+# print the summary row.  The destroy runs whatever failed before it, and on an
+# empty state it does nothing.  The container holds the only Terraform state, so
+# a destroy that fails leaves the container, stopped, and prints how to destroy
+# the machines from it.
+finish() {
+    trap - EXIT
+    rm -f "$envfile"
+    if sudo $tool container inspect "$ctr" > /dev/null 2>&1; then
+        nfail_before=$nfail
+        nfail=0
+        step destroy "$line_destroy"
+        if [ $nfail = 0 ]; then
+            sudo $tool rm -f "$ctr" > /dev/null
+            report remove $?
+        else
+            sudo $tool stop "$ctr" > /dev/null 2>&1
+            echo "x2sdk-deploy.kept  container:$ctr  comment:\"the container holds the Terraform state of machines that may run;"\
+                 " sudo $tool start $ctr, run the guide's destroy in it, then sudo $tool rm -f $ctr\""
+        fi
+        nfail=$((nfail + nfail_before))
+    fi
+    ok=Y
+    if [ $nfail != 0 ]; then
+        ok=N
+    fi
+    echo "x2sdk-deploy.summary  cluster:$cluster  image:$image  ok:$ok  nfail:$nfail"
+    exit $((nfail > 0))
+}
+trap finish EXIT
+trap 'exit 130' INT TERM
+# a closed ssh session still destroys the machines
+trap 'exec > /dev/null 2>&1; exit 129' HUP PIPE
+
+# the guide starts the container with docker, a container named x2sdk-deploy,
+# and placeholders for the env file and the image; the script runs that line
+# with its own tool, container, env file and image
+start=${line_start//docker /sudo $tool }
+start=${start//x2sdk-deploy/$ctr}
+start=${start//<env file>/$envfile}
+start=${start//<registry>\/x2sdk:<version>/$image}
+sudo $tool pull -q "$image" > /dev/null
+report pull $?
+if [ $nfail = 0 ]; then
+    eval "$start" > /dev/null
+    report start $?
+    rm -f "$envfile"
+fi
+step key "$line_key"
+step capacity "$line_capacity"
+step apply "$line_apply"
+step output "$line_output"
+step deploy "$line_deploy"
+step bench "$line_bench"
+# the bench's log holds each test's report; print it whether the bench passed
+sudo $tool exec -w /x2sdk "$ctr" cat "temp/deploy/$cluster/bench.log" 2>/dev/null

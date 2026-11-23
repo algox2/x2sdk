@@ -1,0 +1,2 @@
+dev.package  package:openacr  opensource:Y  extended:Y  readmefile:txt/openacr/README.md  current:N  notice:""  comment:"OpenACR distribution (includes other packages)"
+dev.package  package:x2sdk  opensource:Y  extended:N  readmefile:txt/x2sdk/README.md  current:Y  notice:NOTICE  comment:"X2 SDK: client tools, protocol, samples and docs"

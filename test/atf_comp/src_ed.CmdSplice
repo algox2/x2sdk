@@ -1,0 +1,11 @@
+# start acr cmd:"$bindir/acr dev.badline:cmd_splice -report:N"
+# quiet acr on
+# eof acr
+# exit acr code:0
+# start src_ed cmd:"$bindir/src_ed -in:$tempdir/d -check:badline -badline:cmd_splice"
+# eof src_ed
+src_ed -> temp/atf_comp/src_ed.CmdSplice/src.cpp:1:     ret << "userproc " << name << " -create";
+src_ed ->   temp/atf_comp/src_ed.CmdSplice/src.cpp:1: : src_ed.badline  badline:cmd_splice  comment:"a name spliced raw into a command line; quote it with strptr_ToSsimWord"
+src_ed -> temp/atf_comp/src_ed.CmdSplice/src.cpp:2:     ret << "userproc " << name
+src_ed ->   temp/atf_comp/src_ed.CmdSplice/src.cpp:2: : src_ed.badline  badline:cmd_splice  comment:"a name spliced raw into a command line; quote it with strptr_ToSsimWord"
+# exit src_ed code:2

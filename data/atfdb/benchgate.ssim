@@ -1,0 +1,2 @@
+atfdb.benchgate  benchgate:latency  comment:"Capture reader p50 and p99 latency; gate p50 as a ceiling"
+atfdb.benchgate  benchgate:throughput  comment:"Capture and gate MB/s as floors; a paced stage is refused"

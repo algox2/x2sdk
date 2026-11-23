@@ -1,0 +1,2 @@
+lltdb.tooluse  tooluse:web_fetch_requests  usd:0.0000  comment:"Web fetch costs only the tokens it adds"
+lltdb.tooluse  tooluse:web_search_requests  usd:0.0100  comment:"Ten dollars per thousand searches"

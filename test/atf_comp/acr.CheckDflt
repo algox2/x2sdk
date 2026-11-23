@@ -1,0 +1,6 @@
+# start acr cmd:"$bindir/acr -insert -check"
+acr <- atfdb.citest citest:checkdflt
+# eof acr
+acr -> report.acr_check  records:1  n_err:0
+acr -> report.acr  n_select:0  n_insert:1  n_delete:0  n_ignore:0  n_update:0  n_file_mod:0  n_badline:0
+# exit acr code:0

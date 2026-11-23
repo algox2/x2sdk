@@ -1,0 +1,4 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_onescript.ssim -hdr -write"
+# eof src_ed
+src_ed -> src_ed.file_read  file:ro/x.sh  err:"No such file or directory"  comment:"source file could not be read"
+# exit src_ed code:1

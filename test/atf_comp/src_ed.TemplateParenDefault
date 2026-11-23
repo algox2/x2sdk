@@ -1,0 +1,5 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:template.ssim -where:srcblocktype:func"
+# eof src_ed
+src_ed -> dev.srcblock  srcblock:src/y.cpp:1  protoline:1  srcblocktype:func  name:xx.Paren  target:xx  proto:"template<bool B = (4 > 2), void (*F)(int)> inline void xx::Paren(int a) {"  args:"int a) {"  isinline:Y
+src_ed -> dev.srcblock  srcblock:src/y.cpp:3  protoline:3  srcblocktype:func  name:xx.Fnptr  target:xx  proto:"template<typename T, void (*F)(T)> inline void xx::Fnptr(T t) {"  args:"T t) {"  isinline:Y
+# exit src_ed code:0

@@ -1,0 +1,165 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
+# quiet credd on
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# eof credd-2
+credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
+# exit credd-2 code:0
+# setenv HOME:$abstemp/home
+# setenv GIT_DIR:$abstemp/wt/.git
+# setenv GIT_WORK_TREE:$abstemp/wt
+# start llt cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/eval.json -port:0 -v"
+# quiet llt on
+# start llt-2 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool start' -answer:$abstemp/answer"
+# quiet llt-2 on
+# eof llt-2
+# exit llt-2 code:0
+# check script:tool step:start dir:wt stdin:
+# check script:llt.run_step  step:1  kind:llp.aieval  rc:0  nbyte:5
+# check script:tool step:enter dir:wt stdin:hello
+# check script:llt.run_step  step:2  kind:llp.invoke  rc:0
+# check script:tool step:ask dir:feature stdin:path:feature
+# check script:llt.run_step  step:3  kind:llp.ask  rc:0  nbyte:3
+# check script:tool step:agent dir:feature stdin:yes
+# check script:llt.run_step  step:4  kind:llp.agent  rc:0  nbyte:7
+# check script:tool step:exit dir:feature stdin:{"n":3}
+# check script:llt.run_step  step:5  kind:llp.invoke  rc:0
+# check script:tool step:end dir:wt stdin:path:wt
+# check script:the procedure ends
+# check script:report.llt_run  n_step:5  rc:0  ref:""  usd:0
+# start llt-3 cmd:"cd $tempdir/wt && PATH=$topdir/test/llt/stub:$$PATH $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool agent'"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check agent:tool step:agent dir:wt stdin:
+# check agent:llt.run_step  step:1  kind:llp.agent  rc:0  nbyte:7
+# check agent:tool step:exit dir:wt stdin:{"n":3}
+# check agent:llt.run_step  step:2  kind:llp.invoke  rc:0
+# check agent:tool step:end dir:wt stdin:path:wt
+# check agent:the procedure ends
+# check agent:report.llt_run  n_step:2  rc:0  ref:""  usd:0
+# start llt-4 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool judge' -ref:judge"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check judge:tool step:judge dir:wt stdin:
+# check judge:llt.run_step  step:1  kind:llp.aieval  rc:0  nbyte:15
+# check judge:tool step:judged dir:wt stdin:Hello, "world".
+# check judge:llt.run_step  step:2  kind:llp.aieval  rc:0  nbyte:15
+# check judge:tool step:end dir:wt stdin:Hello, "world".
+# check judge:the procedure ends
+# check judge:report.llt_run  n_step:2  rc:0  ref:judge  usd:0.000456
+# start llt-5 cmd:"$topdir/$bindir/llt judge -log -f:ssim -repo:$tempdir/repo | grep -c llt_log"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# check judge.chain:2
+# check judge.HEAD:absent
+# start llt-6 cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/tooluse.json -port:0 -v"
+# quiet llt-6 on
+# start llt-7 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo2 -ref:judge -run:'$topdir/test/llt/stub/tool judge'"
+# quiet llt-7 on
+# eof llt-7
+# exit llt-7 code:1
+# check tooluse:tool step:judge dir:wt stdin:
+# check tooluse:llt.run_tooluse  ref:judge  comment:"the reply stopped for a tool call; a question that needs tools is an llp.agent"
+# check tooluse:report.llt_run  n_step:1  rc:1  ref:judge  usd:0.000228
+# start llt-8 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool start' -answer:$abstemp/answer -maxstep:1"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:1
+# check maxstep:tool step:start dir:wt stdin:
+# check maxstep:llt.run_step  step:1  kind:llp.aieval  rc:0  nbyte:5
+# check maxstep:tool step:enter dir:wt stdin:hello
+# check maxstep:llt.run_maxstep  maxstep:1  request:"llp.invoke  tool:EnterWorktree  args:'name:feature'  continuation:'$topdir/test/llt/stub/tool ask'"  comment:"raise -maxstep, or end the procedure that keeps asking"
+# check maxstep:report.llt_run  n_step:1  rc:1  ref:""  usd:0
+# start llt-9 cmd:"cd $tempdir/wt && GITLAB_API_TOKEN=hello $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool start' -answer:$abstemp/answer"
+# quiet llt-9 on
+# eof llt-9
+# exit llt-9 code:1
+# check secret:tool step:start dir:wt stdin:
+# check secret:llt.run_secret  envvar:GITLAB_API_TOKEN  comment:"the answer holds the value of this variable"
+# check secret:report.llt_run  n_step:1  rc:1  ref:""  usd:0
+# start llt-10 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool ask' -answer:$abstemp/badschema"
+# quiet llt-10 on
+# eof llt-10
+# exit llt-10 code:1
+# check schema:tool step:ask dir:wt stdin:
+# check schema:llt.run_step  step:1  kind:llp.ask  rc:0  nbyte:3
+# check schema:tool step:agent dir:wt stdin:yes
+# check schema:llt.run_schema  at:$  missing:n
+# check schema:report.llt_run  n_step:2  rc:1  ref:""  usd:0
+# start llt-11 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool start' -answer:$abstemp/wrongkind"
+# quiet llt-11 on
+# eof llt-11
+# exit llt-11 code:1
+# check answerkind:tool step:start dir:wt stdin:
+# check answerkind:llt.run_answerkind  kind:llp.aieval  row:llp.ask  index:0  file:$tempdir/wrongkind
+# check answerkind:report.llt_run  n_step:1  rc:1  ref:""  usd:0
+# start llt-12 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool start' -answer:$abstemp/extra"
+# quiet llt-12 on
+# eof llt-12
+# exit llt-12 code:1
+# check unused:tool step:start dir:wt stdin:
+# check unused:llt.run_step  step:1  kind:llp.aieval  rc:0  nbyte:5
+# check unused:tool step:enter dir:wt stdin:hello
+# check unused:llt.run_step  step:2  kind:llp.invoke  rc:0
+# check unused:tool step:ask dir:feature stdin:path:feature
+# check unused:llt.run_step  step:3  kind:llp.ask  rc:0  nbyte:3
+# check unused:tool step:agent dir:feature stdin:yes
+# check unused:llt.run_step  step:4  kind:llp.agent  rc:0  nbyte:7
+# check unused:tool step:exit dir:feature stdin:{"n":3}
+# check unused:llt.run_step  step:5  kind:llp.invoke  rc:0
+# check unused:tool step:end dir:wt stdin:path:wt
+# check unused:the procedure ends
+# check unused:llt.run_unused  n_unused:1  file:$tempdir/extra  comment:"the procedure ended before it asked for each scripted answer"
+# check unused:report.llt_run  n_step:5  rc:1  ref:""  usd:0
+# start setsid cmd:"cd $tempdir/wt && setsid -w $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool ask'"
+# quiet setsid on
+# eof setsid
+# exit setsid code:1
+# check noterminal:tool step:ask dir:wt stdin:
+# check noterminal:llt.run_noterminal  comment:"llp.ask reads the user's answer at a terminal; run llt there, or give -answer"
+# check noterminal:report.llt_run  n_step:1  rc:1  ref:""  usd:0
+# start llt-13 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool send'"
+# quiet llt-13 on
+# eof llt-13
+# exit llt-13 code:1
+# check send:tool step:send dir:wt stdin:
+# check send:llt.run_tool  tool:SendMessage  args:to:main  comment:"a run with no session calls EnterWorktree name:<name> and ExitWorktree action:keep|remove"
+# check send:report.llt_run  n_step:1  rc:1  ref:""  usd:0
+# start llt-14 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool two'"
+# quiet llt-14 on
+# eof llt-14
+# exit llt-14 code:1
+# check two:tool step:two dir:wt stdin:
+# check two:llt.run_tworequest  first:"llp.ask  question:one  continuation:'$topdir/test/llt/stub/tool end'"  second:"llp.ask  question:two  continuation:'$topdir/test/llt/stub/tool end'"  comment:"a run prints at most one request besides llp.tell"
+# check two:report.llt_run  n_step:0  rc:1  ref:""  usd:0
+# start llt-15 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool bad'"
+# quiet llt-15 on
+# eof llt-15
+# exit llt-15 code:1
+# check bad:tool step:bad dir:wt stdin:
+# check bad:llt.run_badline  line:"llp.bogus  x:1"  comment:"a line that begins with llp. reads as no request"
+# check bad:report.llt_run  n_step:0  rc:1  ref:""  usd:0
+# start llt-16 cmd:"cd $tempdir/wt && $topdir/$bindir/llt -repo:$abstemp/repo -answer:$abstemp/answer"
+# quiet llt-16 on
+# eof llt-16
+# exit llt-16 code:1
+# check norun:llt.error  llt.run: -answer, -maxstep and -timeout shape the procedure of -run, and need it
+# kill llt-6 signal:SIGTERM
+# eof llt-6
+# exit llt-6 code:-1
+# kill llt signal:SIGTERM
+# eof llt
+# exit llt code:-1
+# kill credd signal:SIGTERM
+# eof credd
+# exit credd code:-1
+# clearenv

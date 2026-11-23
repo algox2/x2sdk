@@ -1,0 +1,97 @@
+# setenv HOME:$tempdir/home
+# start git cmd:"git init -q $tempdir/wt"
+# quiet git on
+# eof git
+# exit git code:0
+# setenv GIT_DIR:$tempdir/wt/.git
+# setenv GIT_WORK_TREE:$tempdir/wt
+# start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
+# quiet credd on
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# eof credd-2
+credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
+# exit credd-2 code:0
+# start llt cmd:"$topdir/$bindir/llt -replay:$topdir/test/llt/eval.json -port:0 -v"
+# quiet llt on
+# start llt-2 cmd:"$topdir/$bindir/llt -proxy -repo:$tempdir/repo -port:0 -v"
+# quiet llt-2 on
+# start curl cmd:"curl -sN -o /dev/null -H 'x-api-key: sk-test' -H 'content-type: application/json' -H 'X-Claude-Code-Session-Id: sid1' -d @$topdir/test/llt/session1.json http://127.0.0.1:$proxy_port/v1/messages"
+# eof curl
+# exit curl code:0
+# check segment root:parent: system:Y tools:Y messages:
+# check segment a:parent:root system:N tools:N messages: user(Say hello) assistant(Hello, "world".)
+# start curl-2 cmd:"curl -sN -o /dev/null -H 'x-api-key: sk-test' -H 'content-type: application/json' -H 'X-Claude-Code-Session-Id: sid1' -d @$topdir/test/llt/session2.json http://127.0.0.1:$proxy_port/v1/messages"
+# eof curl-2
+# exit curl-2 code:0
+# check segment b:parent:a system:N tools:N messages: user(And again) assistant(Hello, "world".)
+# start llt-3 cmd:"$topdir/$bindir/llt -log -n -f:ssim cc/sid1 -repo:$tempdir/repo"
+# quiet llt-3 on
+# eof llt-3
+# exit llt-3 code:0
+# check log cc/sid1:report.llt_log  segment:b  parent:a  from:""  model:claude-opus-5-5  usd:0.0002  text:'> And again -> Hello, "world".'
+# check log cc/sid1:report.llt_log  segment:a  parent:root  from:""  model:claude-opus-5-5  usd:0.0002  text:'> Say hello -> Hello, "world".'
+# check log cc/sid1:report.llt_log  segment:root  parent:""  from:""  model:""  usd:""  text:""
+# start curl-3 cmd:"curl -sN -o /dev/null -H 'x-api-key: sk-test' -H 'content-type: application/json' -H 'X-Claude-Code-Session-Id: sid1' -d @$topdir/test/llt/session3.json http://127.0.0.1:$proxy_port/v1/messages"
+# eof curl-3
+# exit curl-3 code:0
+# check segment c:parent:root system:N tools:N messages: user(Say hello, please) assistant(Hello, "world".)
+# start llt-4 cmd:"$topdir/$bindir/llt -log -n -f:ssim cc/sid1 -repo:$tempdir/repo"
+# quiet llt-4 on
+# eof llt-4
+# exit llt-4 code:0
+# check log cc/sid1:report.llt_log  segment:c  parent:root  from:""  model:claude-opus-5-5  usd:0.0002  text:'> Say hello, please -> Hello, "world".'
+# check log cc/sid1:report.llt_log  segment:root  parent:""  from:""  model:""  usd:""  text:""
+# start llt-5 cmd:"$topdir/$bindir/llt -import:$tempdir/repo/journal -repo:$tempdir/repo2"
+# quiet llt-5 on
+# eof llt-5
+# exit llt-5 code:0
+# check import:report.llt_import  ncall:3  nskip:0  nfail:0  nfork:1
+# start find cmd:"cd $tempdir/repo/segment && find . -type f | sort"
+# quiet find on
+# eof find
+# exit find code:0
+# start find-2 cmd:"cd $tempdir/repo2/segment && find . -type f | sort"
+# quiet find-2 on
+# eof find-2
+# exit find-2 code:0
+# check import.segments:same
+# check import.ref:c
+# start llt-6 cmd:"$topdir/$bindir/llt -eval:'Go on' cc/sid1 -repo:$tempdir/repo -n"
+# quiet llt-6 on
+# eof llt-6
+# exit llt-6 code:0
+# check text:Hello, "world".
+# check segment:40 hex chars
+# check stop_reason:end_turn
+# check tokens:input:12 output:9
+# check usd:0.000228
+# check eval.parent:c
+# check eval.root:[{"type":"text","text":"You are terse."}] [{"name":"Read","description":"Read a file","input_schema":{"type":"object","properties":{"path":{"type":"string"}}}}]
+# check eval.roles:user assistant user 
+# start curl-4 cmd:"curl -sN -o /dev/null -H 'x-api-key: sk-test' -H 'content-type: application/json' -H 'X-Claude-Code-Session-Id: sid1' -d @$topdir/test/llt/session4.json http://127.0.0.1:$proxy_port/v1/messages"
+# eof curl-4
+# exit curl-4 code:0
+# check segment e:parent:d system:N tools:N messages: user(Next) assistant(Hello, "world".)
+# start llt-7 cmd:"$topdir/$bindir/llt cc/sid1 -evallog -n -repo:$tempdir/repo"
+# quiet llt-7 on
+# eof llt-7
+# exit llt-7 code:0
+# check evallog:segment:a ref:cc/sid1 dir:none
+# check evallog:segment:b ref:cc/sid1 dir:none
+# check evallog:segment:c ref:cc/sid1 dir:none
+# check evallog:segment:e ref:cc/sid1 dir:none
+# start llt-8 cmd:"$topdir/$bindir/llt -evallog -repo:$tempdir/repo2 | wc -l"
+# quiet llt-8 on
+# eof llt-8
+# exit llt-8 code:0
+# check evallog.import:0
+# kill llt-2 signal:SIGTERM
+# eof llt-2
+# exit llt-2 code:-1
+# kill llt signal:SIGTERM
+# eof llt
+# exit llt code:-1
+# kill credd signal:SIGTERM
+# eof credd
+# exit credd code:-1
+# clearenv

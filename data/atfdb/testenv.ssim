@@ -1,0 +1,8 @@
+atfdb.testenv  testenv:GIT_CONFIG_COUNT  value:1  slowonly:N  vardir:N  comment:"one git setting comes from the environment: the next two rows"
+atfdb.testenv  testenv:GIT_CONFIG_KEY_0  value:init.defaultBranch  slowonly:N  vardir:N  comment:"the branch a test's git init starts on, whatever the user's git config says"
+atfdb.testenv  testenv:GIT_CONFIG_VALUE_0  value:master  slowonly:N  vardir:N  comment:"master, the branch every fixture pushes to"
+atfdb.testenv  testenv:LC_ALL  value:C  slowonly:N  vardir:N  comment:"the locale every test process sorts and lists in: bytewise, as on the CI runners"
+atfdb.testenv  testenv:TZ  value:America/New_York  slowonly:N  vardir:N  comment:"the zone every golden prints local time in"
+atfdb.testenv  testenv:X2IMDS  value:""  slowonly:N  vardir:N  comment:"no test supervisor asks the host's cloud metadata service, which answers on an EC2 runner"
+atfdb.testenv  testenv:X2INITDIR  value:$tempdir  slowonly:N  vardir:Y  comment:"the instance directory a test cluster puts itself in"
+atfdb.testenv  testenv:X2STARTUPGRACE  value:60  slowonly:Y  vardir:N  comment:"seconds a supervisor stays quiet about not-yet-ready nodes"

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Build the two process shapes the reap has to tell apart, and report how it
+# classified each one.
+# Usage: test/reap-scenario <reap command>
+#
+# The reaper's whole job is one distinction: a process the running job started
+# stays, a process left by an earlier job goes.  A test that only checked the
+# second half would pass on a script that reaped everything, which is the one
+# outcome that must never happen, so both shapes are built and both verdicts
+# are reported.
+#
+# The shapes are the two ends of the ancestry walk.  A plain background child
+# of this script descends from it, so its walk meets this script's own chain.
+# A child of a subshell that has already exited lost its parent at that exit
+# and was reparented to init, so its walk reaches PID 1 -- which is what every process an earlier
+# job left behind looks like.
+#
+# Only -dry_run is ever exercised: a real sweep in a CI job would reap that
+# job's genuine leftovers, and the counts it reported would then depend on what
+# the runner happened to be carrying.
+set -u
+reap="$*"
+pidfile=temp/reap-scenario.pid
+mkdir -p temp
+rm -f "$pidfile"
+
+sleep 60 &
+child=$!
+# the subshell starts the sleeper and exits at once, so the sleeper's parent is
+# gone and the system reparents it, which is what makes it an orphan.  It
+# carries a CI job id of its own among its other variables, which the reap
+# should name as the job that left it.
+( env REAP_SCENARIO=Y CI_JOB_ID=4242 bash -c "echo \$\$ > $pidfile; exec sleep 60" >/dev/null 2>&1 & )
+orphan=""
+for _ in $(seq 100); do
+    orphan=$(cat "$pidfile" 2>/dev/null)
+    if [ -n "$orphan" ] && ps -p "$orphan" >/dev/null 2>&1; then
+        break
+    fi
+    sleep 0.1
+done
+
+out=$($reap -dry_run)
+
+case "$out" in
+    *"pid:$child "*) echo 'reap_scenario.child  listed:Y  comment:"started by the running job"';;
+    *)               echo 'reap_scenario.child  listed:N  comment:"started by the running job"';;
+esac
+case "$out" in
+    *"pid:$orphan "*) echo 'reap_scenario.orphan  listed:Y  comment:"reparented to init"';;
+    *)                echo 'reap_scenario.orphan  listed:N  comment:"reparented to init"';;
+esac
+# The reap reads a process's job from /proc/<pid>/environ.  macOS shows no
+# other process's environment, so there the reap names no job, and the check
+# stands only where /proc shows one.
+named=Y
+if [ -r /proc/self/environ ]; then
+    case "$out" in
+        *"pid:$orphan  job:4242 "*) named=Y;;
+        *)                          named=N;;
+    esac
+fi
+echo "reap_scenario.orphan_job  named:$named  comment:\"the job its environment names, where the platform shows it\""
+
+# waiting reaps the child, so the shell reports no termination of it
+kill "$child" 2>/dev/null
+wait "$child" 2>/dev/null
+if [ -n "$orphan" ]; then
+    kill "$orphan" 2>/dev/null
+fi
+rm -f "$pidfile"

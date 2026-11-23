@@ -1,0 +1,21 @@
+# start atf_comp cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.Subject% -cijob:none -maxerr:1"
+# quiet atf_comp on
+# eof atf_comp
+# exit atf_comp code:1
+# check fail:atf_comp.unrun  comptest:atf_comp.SubjectNext
+# check fail:atf_comp.maxerr  nerr:1  maxerr:1  nunrun:1  comment:"the run stopped early and checked none of the atf_comp.unrun tests; raise -maxerr to run them"
+# check fail:atf_comp.fail  comptest:atf_comp.Subject  reason:"output mismatch"  evidence:***
+# check fail:atf_comp.mismatch  comptest:atf_comp.Subject  nline:4  nshown:4  file:***
+# check fail:report.atf_comp  nrun:1  npass:0  nerr:1  nskip:0  nunrun:1
+# start atf_comp-2 cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.Subject% -cijob:none -maxerr:0"
+# quiet atf_comp-2 on
+# eof atf_comp-2
+# exit atf_comp-2 code:1
+# check maxerr0:atf_comp.unrun  comptest:atf_comp.SubjectNext
+# check maxerr0:atf_comp.maxerr  nerr:0  maxerr:0  nunrun:1  comment:"the run stopped early and checked none of the atf_comp.unrun tests; raise -maxerr to run them"
+# check maxerr0:report.atf_comp  nrun:1  npass:1  nerr:0  nskip:0  nunrun:1
+# start atf_comp-3 cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.Subject% -cijob:none"
+# quiet atf_comp-3 on
+# eof atf_comp-3
+# exit atf_comp-3 code:0
+# check all:report.atf_comp  nrun:2  npass:2  nerr:0  nskip:0  nunrun:0

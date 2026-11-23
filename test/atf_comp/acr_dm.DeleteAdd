@@ -1,0 +1,10 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/deleteadd1.ssim test/acr_dm/deleteadd2.ssim test/acr_dm/deleteadd3.ssim"
+# eof acr_dm
+acr_dm -> a.b  key:1  x:1  y:10  comment:one
+acr_dm -> a.b  key:3  x:3  y:30  comment:three
+# exit acr_dm code:0
+# start acr_dm-2 cmd:"$bindir/acr_dm test/acr_dm/deleteadd1.ssim test/acr_dm/deleteadd3.ssim test/acr_dm/deleteadd2.ssim"
+# quiet acr_dm-2 on
+# eof acr_dm-2
+# exit acr_dm-2 code:0
+# check rebase_same:Y

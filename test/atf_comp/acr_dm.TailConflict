@@ -1,0 +1,9 @@
+# start acr_dm cmd:"$bindir/acr_dm test/acr_dm/tail1.ssim test/acr_dm/tail2.ssim test/acr_dm/tail3.ssim"
+# eof acr_dm
+acr_dm -> dev.gitfile  gitfile:cpp/one.cpp
+acr_dm -> dev.gitfile  gitfile:cpp/two.cpp
+acr_dm -> <<<<<<< test/acr_dm/tail2.ssim
+acr_dm -> =======
+acr_dm -> # end of the manifest
+acr_dm -> >>>>>>> test/acr_dm/tail3.ssim
+# exit acr_dm code:1

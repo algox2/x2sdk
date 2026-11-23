@@ -1,0 +1,5 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:unfinished.ssim -proto -write"
+# eof src_ed
+src_ed -> src_ed.unfinished_func  file:src/y.cpp  func:"void xx::Foo() {"  comment:"file ends inside a function body; scan is incomplete"
+# exit src_ed code:1
+# check header:unchanged

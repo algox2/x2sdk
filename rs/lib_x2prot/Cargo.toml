@@ -1,0 +1,28 @@
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Target: rslib_x2prot (custom) -- The Rust port of lib_x2prot: schema ids, openacr layouts, stream addresses and key parts
+# Source: rs/lib_x2prot/Cargo.toml
+#
+
+[package]
+name = "lib_x2prot"
+description = "The part of the C++ lib_x2prot that the Rust client and its tools share: schema ids, openacr layouts, bounds-checked field reads, and the stream address split into its path, position range and key part"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+x2gen = { path = "../gen" }
+algo_lib = { path = "../algo_lib" }

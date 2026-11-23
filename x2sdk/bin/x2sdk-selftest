@@ -1,0 +1,391 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Check each gateway protocol of a running X2 with its stock client
+
+set -u
+
+# An X2 gateway speaks several protocols besides X2's own: Kafka, NATS, MQTT,
+# Redis (RESP), HTTP and the Postgres replication protocol.  An app that already
+# uses one of those clients can talk to X2 with no X2 library at all.  This script
+# is a working example of each: for every protocol it writes one record with the
+# stock client and reads it back with the same client, and it prints one row per
+# protocol saying whether that worked.
+#
+# Read it as a cookbook as much as a test.  Each check_<proto> function below is
+# the smallest command line that reaches that protocol, with a comment on what
+# the client does and where the record lands in X2.
+#
+# What you need:
+# - a running X2.  The quickest is a one-node instance on this machine:
+#       x2sup -temp -daemon </dev/null
+#   x2sup points temp/x2dir at it, and every tool below finds it from there.
+#   For another instance, set X2INITDIR to its directory.
+# - the stock clients you want to check: x2write and x2read (in the SDK's bin),
+#   kcat, nats, mosquitto_pub and mosquitto_sub, redis-cli, curl and psql.
+#   A protocol whose client is missing is reported as skipped, not failed.
+#
+# Usage:
+#   x2sdk-selftest                 check every protocol
+#   x2sdk-selftest kafka nats      check only these
+#   x2sdk-selftest -temp           start a two-node X2 of its own, check it, stop it
+#
+# With -temp the script needs no running X2.  It starts x2sup -temp -ui on the
+# two-node dev2 topology, so the second node's supervisor runs too, in a
+# directory of its own under temp/, waits up to five minutes for the instance to
+# serve, runs the checks against it and its console, then stops it and deletes
+# the directory.  An instance that temp/x2dir points at is left alone.  The
+# container images run this as their test.
+#
+# Output: one row per protocol, then a summary row.
+#   x2sdk-selftest  proto:kafka  gw:127.0.0.1:9092  ok:Y  comment:"..."
+# The exit status is 0 when every checked protocol works, 1 otherwise.
+#
+# What it does not check: ordering, offsets, consumer groups, ACLs and TLS.
+# The checks are round trips with the default anonymous access an instance gives
+# to /public; the comptests of the X2 tree cover the rest.
+
+# Every record this run writes carries the same unique text, so a reader can
+# tell its own record from one an earlier run left on the same stream.
+MARK="x2sdk-selftest-$$-$(date +%s)"
+# How long, in seconds, any one client call may take.  A client that cannot reach
+# its gateway often retries for minutes (kcat, for one), so every call below runs
+# under timeout, and a call that runs out counts as a failure of its check.
+WAIT=10
+NFAIL=0
+
+# Print one result row.  Usage: report <proto> <gw> <Y|N|skip> <comment>
+report() {
+    printf 'x2sdk-selftest  proto:%s  gw:%s  ok:%s  comment:"%s"\n' "$1" "$2" "$3" "$4"
+    if [ "$3" = N ]; then
+        NFAIL=$((NFAIL + 1))
+    fi
+}
+
+# The host:port of an instance's gateway for protocol $1.  x2cfg reads the
+# instance's port layout, so nothing here hard-codes a port.
+gateway() {
+    x2cfg -gw:"$1"-0 2>/dev/null
+}
+
+# True when every command named in the arguments is on PATH.
+have() {
+    local cmd
+    for cmd in "$@"; do
+        command -v "$cmd" >/dev/null 2>&1 || return 1
+    done
+}
+
+# Create the stream at path $1, the way an app's operator does before the app
+# writes.  Every record in X2 lives on a stream, and a stream is a path such as
+# /public/orders.  An MQTT or Redis client cannot create one, so each check
+# writes to a stream this makes first.  Creating a stream that exists is harmless.
+create_stream() {
+    echo "path $1 -create" | timeout "$WAIT" x2cli >/dev/null 2>&1
+}
+
+# -----------------------------------------------------------------------------
+# X2's own protocol.  x2write sends each line of its input to a stream as one
+# record, and x2read prints a range of a stream's records.  This is what every
+# X2 client library speaks.
+check_x2() {
+    local gw stream got
+    gw=$(gateway x2)
+    stream=/public/x2sdk-selftest-x2
+    create_stream "$stream"
+    echo "$MARK" | timeout "$WAIT" x2write "$stream" >/dev/null 2>&1
+    # @0.. reads from the first record and then follows the stream; grep -m1
+    # stops at this run's record, and timeout ends a read that never finds it
+    got=$(timeout "$WAIT" x2read "$stream@0.." 2>/dev/null | grep -m1 -F "$MARK")
+    if [ "$got" = "$MARK" ]; then
+        report x2 "$gw" Y "x2write then x2read on $stream"
+    else
+        report x2 "$gw" N "x2read did not return the record from $stream"
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# Kafka.  The gateway is a Kafka broker to the client.  A topic lives under
+# /topic, so topic x2sdk-selftest-kafka is the stream /topic/x2sdk-selftest-kafka,
+# and the gateway creates it on the first produce.  kcat -P produces each input
+# line as one message.  kcat -C consumes: -o -1 starts at the last message, -c 1
+# stops after one, and -e exits at the end of the topic.
+check_kafka() {
+    local gw topic got
+    gw=$(gateway kafka)
+    topic=x2sdk-selftest-kafka
+    if ! have kcat; then
+        report kafka "$gw" skip "kcat is not installed"
+    else
+        echo "$MARK" | timeout "$WAIT" kcat -b "$gw" -P -t "$topic" 2>/dev/null
+        got=$(timeout "$WAIT" kcat -b "$gw" -C -t "$topic" -o -1 -c 1 -e -q 2>/dev/null)
+        if [ "$got" = "$MARK" ]; then
+            report kafka "$gw" Y "kcat produce then consume on topic $topic"
+        else
+            report kafka "$gw" N "kcat read back '$got' from topic $topic"
+        fi
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# NATS.  The gateway is a NATS server.  A subject is a stream path with its
+# slashes turned to dots and the leading one dropped, so subject
+# public.x2sdk-selftest-nats is the stream /public/x2sdk-selftest-nats.  Core NATS delivers a message only to a subscriber that is
+# already listening, so the subscriber starts first, in the background, and the
+# publish follows once it has had a moment to subscribe.
+check_nats() {
+    local gw subject out pid
+    gw=$(gateway nats)
+    subject=public.x2sdk-selftest-nats
+    if ! have nats; then
+        report nats "$gw" skip "the nats cli is not installed"
+    else
+        create_stream /public/x2sdk-selftest-nats
+        out=$(mktemp)
+        timeout "$WAIT" nats -s "nats://$gw" subscribe "$subject" --count 1 --raw >"$out" 2>/dev/null &
+        pid=$!
+        sleep 1
+        timeout "$WAIT" nats -s "nats://$gw" publish "$subject" "$MARK" >/dev/null 2>&1
+        wait "$pid"
+        if grep -qF "$MARK" "$out"; then
+            report nats "$gw" Y "nats subscribe then publish on subject $subject"
+        else
+            report nats "$gw" N "the subscriber got no message on subject $subject"
+        fi
+        rm -f "$out"
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# MQTT.  The gateway is an MQTT broker.  An MQTT topic uses slashes, like a path
+# without its leading slash.  As with NATS, the subscriber starts first;
+# mosquitto_sub -C 1 exits after one message, -W gives up after WAIT seconds.
+check_mqtt() {
+    local gw host port topic out pid
+    gw=$(gateway mqtt)
+    host=${gw%:*}
+    port=${gw##*:}
+    topic=public/x2sdk-selftest-mqtt
+    if ! have mosquitto_pub mosquitto_sub; then
+        report mqtt "$gw" skip "mosquitto_pub or mosquitto_sub is not installed"
+    else
+        create_stream /public/x2sdk-selftest-mqtt
+        out=$(mktemp)
+        timeout "$WAIT" mosquitto_sub -h "$host" -p "$port" -t "$topic" -C 1 -W "$WAIT" >"$out" 2>/dev/null &
+        pid=$!
+        sleep 1
+        timeout "$WAIT" mosquitto_pub -h "$host" -p "$port" -t "$topic" -m "$MARK" 2>/dev/null
+        wait "$pid"
+        if grep -qF "$MARK" "$out"; then
+            report mqtt "$gw" Y "mosquitto_sub then mosquitto_pub on topic $topic"
+        else
+            report mqtt "$gw" N "the subscriber got no message on topic $topic"
+        fi
+        rm -f "$out"
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# Redis.  The gateway speaks RESP, the Redis protocol.  PUBLISH appends to the
+# stream its channel names, and SUBSCRIBE delivers what is appended after it.
+# redis-cli in subscribe mode never exits by itself, so timeout ends it and the
+# check reads what it printed.
+check_resp() {
+    local gw host port channel out pid
+    gw=$(gateway resp)
+    host=${gw%:*}
+    port=${gw##*:}
+    channel=/public/x2sdk-selftest-resp
+    if ! have redis-cli; then
+        report resp "$gw" skip "redis-cli is not installed"
+    else
+        create_stream "$channel"
+        out=$(mktemp)
+        timeout "$WAIT" redis-cli -h "$host" -p "$port" SUBSCRIBE "$channel" >"$out" 2>/dev/null &
+        pid=$!
+        sleep 1
+        timeout "$WAIT" redis-cli -h "$host" -p "$port" PUBLISH "$channel" "$MARK" >/dev/null 2>&1
+        sleep 1
+        kill "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+        if grep -qF "$MARK" "$out"; then
+            report resp "$gw" Y "redis-cli SUBSCRIBE then PUBLISH on channel $channel"
+        else
+            report resp "$gw" N "the subscriber got no message on channel $channel"
+        fi
+        rm -f "$out"
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# HTTP.  The gateway serves X2's REST API under /api/v1.  GET /api/v1/node lists
+# the cluster's nodes as JSON, which is the simplest call that needs a live
+# cluster behind it.  This check reads; it writes nothing.
+check_http() {
+    local gw got
+    gw=$(gateway http)
+    if ! have curl; then
+        report http "$gw" skip "curl is not installed"
+    else
+        got=$(curl --fail -s -m "$WAIT" "http://$gw/api/v1/node")
+        if [ -n "$got" ]; then
+            report http "$gw" Y "curl GET /api/v1/node"
+        else
+            report http "$gw" N "GET /api/v1/node returned nothing"
+        fi
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# Postgres.  The gateway plays a Postgres primary to a Postgres subscriber: a
+# stock CREATE SUBSCRIPTION on your own Postgres copies an X2 stream that x2cdc
+# wrote into your tables.  The samp_cdc sample walks through a full one:
+#     CREATE SUBSCRIPTION x2 CONNECTION
+#         'host=<host> port=<port> user=<user> password=<password> dbname=/public/cdc'
+#         PUBLICATION x2cdc WITH (create_slot = false, slot_name = x2, copy_data = false);
+# The database name is the stream path, and the login is an X2 user with a
+# password, which a temporary instance does not have.  So this check stops at the
+# login: it offers a wrong password and expects the refusal a Postgres server
+# sends, which shows that the gateway speaks the protocol.
+check_pg() {
+    local gw host port got
+    gw=$(gateway pg)
+    host=${gw%:*}
+    port=${gw##*:}
+    if ! have psql; then
+        report pg "$gw" skip "psql is not installed"
+    else
+        got=$(PGPASSWORD=x2sdk-selftest-wrong PGCONNECT_TIMEOUT=$WAIT timeout "$WAIT" psql -w \
+                                              "host=$host port=$port user=x2sdk-selftest dbname=/public/x2sdk-selftest-pg replication=database" \
+                                              -qAt -c IDENTIFY_SYSTEM 2>&1)
+        if echo "$got" | grep -q "password authentication failed"; then
+            report pg "$gw" Y "psql login answered in the Postgres protocol"
+        else
+            report pg "$gw" N "$(echo "$got" | head -1)"
+        fi
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# The console.  x2sup -ui serves x2ui, the web console, on port 3000 once the
+# cluster is ready, and -temp starts its instance that way.  This check fetches
+# the page and looks for its title, for up to a minute, since the console starts
+# after the cluster.  A console that never answers is most often one x2sup
+# could not start; its reason is in the supervisor's log.
+check_ui() {
+    local url got why i
+    url=http://127.0.0.1:${X2UI_PORT:-3000}/
+    if ! have curl; then
+        report ui "$url" skip "curl is not installed"
+    else
+        for i in $(seq 60); do
+            got=$(curl -s -m 5 "$url")
+            case "$got" in *"<title>x2ui</title>"*) break;; esac
+            sleep 1
+        done
+        if echo "$got" | grep -q "<title>x2ui</title>"; then
+            report ui "$url" Y "x2ui served the console page"
+        else
+            why=$(grep -h "reaper_namespace\|userproc_exit" "${X2INITDIR:-/dev/null}.log" 2>/dev/null | head -1 | tr -d '"')
+            report ui "$url" N "no console page${why:+; x2sup: $why}"
+        fi
+    fi
+}
+
+# -----------------------------------------------------------------------------
+TEMP=N
+if [ "${1:-}" = -temp ]; then
+    TEMP=Y
+    shift
+fi
+# -temp starts the console with the instance, so the console is checked too
+DFLT="x2 kafka nats mqtt resp http pg"
+if [ $TEMP = Y ]; then
+    DFLT="$DFLT ui"
+fi
+PROTOS="${*:-$DFLT}"
+for proto in $PROTOS; do
+    if ! declare -F "check_$proto" >/dev/null; then
+        echo "x2sdk-selftest: unknown protocol $proto; known: x2 kafka nats mqtt resp http pg ui" >&2
+        exit 1
+    fi
+done
+if ! have x2cfg x2cli timeout; then
+    echo "x2sdk-selftest: x2cfg, x2cli and timeout must be on PATH; run from the SDK with its bin on PATH" >&2
+    exit 1
+fi
+# Stop the instance that -temp started: SIGTERM asks x2sup to shut the instance
+# down, and a minute later SIGKILL ends whatever of its process group is left.
+# The log of x2sup stays when the run failed.
+stop_temp() {
+    local rc=$? i
+    kill -TERM "$X2PID" 2>/dev/null
+    for i in $(seq 60); do
+        kill -0 "$X2PID" 2>/dev/null || break
+        sleep 1
+    done
+    kill -KILL -- "-$X2PID" 2>/dev/null
+    wait "$X2PID" 2>/dev/null
+    rm -rf "$X2INITDIR"
+    if [ $rc = 0 ]; then
+        rm -f "$X2INITDIR.log"
+    fi
+}
+# With -temp, start x2sup in a process group and a directory of its own.  Every
+# tool below finds the instance through X2INITDIR, and x2sup leaves temp/x2dir
+# alone for an X2INITDIR run.  The wait ends at the first runlevel answer, or
+# once x2sup exits, or after five minutes.
+if [ $TEMP = Y ]; then
+    if ! have x2sup; then
+        echo "x2sdk-selftest: -temp needs x2sup on PATH" >&2
+        exit 1
+    fi
+    export X2INITDIR=temp/x2sdk-selftest-$$
+    mkdir -p temp
+    # job control gives x2sup a process group of its own, as setsid does on
+    # Linux, and macOS has no setsid
+    set -m
+    x2sup -temp -ui -proc:dev2.x2sup-0-0 </dev/null >"$X2INITDIR.log" 2>&1 &
+    X2PID=$!
+    set +m
+    trap stop_temp EXIT
+    echo "x2sdk-selftest  comment:\"wait up to five minutes for the instance in $X2INITDIR to serve, log in $X2INITDIR.log\"" >&2
+    # runlevel answers a table whose second column is the level the cluster has
+    # reached; the third, its target, reads service from the start
+    deadline=$((SECONDS + 300))
+    while [ $SECONDS -lt $deadline ] && kill -0 "$X2PID" 2>/dev/null \
+              && ! echo runlevel | timeout 5 x2cli 2>/dev/null | awk '$2 == "service" {ok=1} END {exit !ok}'; do
+        sleep 1
+    done
+    if ! kill -0 "$X2PID" 2>/dev/null; then
+        echo "x2sdk-selftest: x2sup -temp exited before the instance served; see $X2INITDIR.log" >&2
+        exit 1
+    fi
+fi
+# An instance that is not running still has a port layout, so every check would
+# fail one by one, each after its timeout.  One question to the instance tells
+# that case apart at once: a running instance answers x2cli's runlevel.
+if ! echo runlevel | timeout "$WAIT" x2cli 2>/dev/null | grep -q .; then
+    echo "x2sdk-selftest: no running X2 answers at $(gateway x2); start one with: x2sup -temp -daemon </dev/null" >&2
+    exit 1
+fi
+NPROTO=0
+for proto in $PROTOS; do
+    "check_$proto"
+    NPROTO=$((NPROTO + 1))
+done
+printf 'x2sdk-selftest.summary  nproto:%s  nfail:%s\n' "$NPROTO" "$NFAIL"
+[ "$NFAIL" = 0 ]

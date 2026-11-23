@@ -1,0 +1,15 @@
+# start bash cmd:"bash -c '$bindir/acr_ed -srcfile:include/acr_ed.h -rename:include/acr_ed2.h ; $bindir/acr_ed -srcfile:cpp/acr_ed/srcfile.cpp -rename:bin/srcfile.cpp'"
+# eof bash
+bash -> set -e
+bash -> bin/acr  -query:'' -replace:Y -check:Y -selerr:N -write:Y -t:Y << EOF
+bash -> EOF
+bash -> acr targsrc:%/include/acr_ed.h -rename acr_ed/include/acr_ed2.h -write
+bash -> acr gitfile:include/acr_ed.h -rename:include/acr_ed2.h -write -print:N -g
+bash -> bin/src_ed -hdr -proto -write
+bash -> set -e
+bash -> bin/acr  -query:'' -replace:Y -check:Y -selerr:N -write:Y -t:Y << EOF
+bash -> EOF
+bash -> acr targsrc:%/cpp/acr_ed/srcfile.cpp -rename acr_ed/bin/srcfile.cpp -write
+bash -> acr gitfile:cpp/acr_ed/srcfile.cpp -rename:bin/srcfile.cpp -write -print:N -g
+bash -> bin/src_ed -hdr -proto -write
+# exit bash code:0

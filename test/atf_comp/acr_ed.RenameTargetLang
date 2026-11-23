@@ -1,0 +1,38 @@
+# start bash cmd:"bash -c '$bindir/acr_ed -in:test/acr_ed/renametarget.ssim -target xyz -rename xyzw && $bindir/acr_ed -in:test/acr_ed/renametarget.ssim -target goxyz -rename goxyzw'"
+# eof bash
+bash -> acr_ed.rename_target  target:xyz  rename:xyzw
+bash -> set -e
+bash -> bin/acr  -query:'' -replace:Y -check:Y -selerr:N -write:Y -t:Y << EOF
+bash -> EOF
+bash -> bin/acr  -query:ns:xyz -write:Y -rename:xyzw -x:Y -report:N
+bash -> mkdir -p cpp/xyzw
+bash -> # rename targsrc records
+bash -> perl -pi -e $'s!#include "include/xyz.h"!#include "include/xyzw.h"!g' cpp/xyz/main.cpp
+bash -> perl -pi -e $'s!#include "include/xyz.h"!#include "include/xyzw.h"!g' include/xyz.h
+bash -> bin/acr targsrc:xyzw/cpp/xyz/main.cpp -rename xyzw/cpp/xyzw/main.cpp -write -report:N
+bash -> git mv cpp/xyz/main.cpp cpp/xyzw/main.cpp
+bash -> perl -pi -e 's/xyz::/xyzw::/g' cpp/xyzw/main.cpp
+bash -> perl -pi -e 's/namespace xyz/namespace xyzw/g' cpp/xyzw/main.cpp
+bash -> bin/acr targsrc:xyzw/include/xyz.h -rename xyzw/include/xyzw.h -write -report:N
+bash -> git mv include/xyz.h include/xyzw.h
+bash -> perl -pi -e 's/xyz::/xyzw::/g' include/xyzw.h
+bash -> perl -pi -e 's/namespace xyz/namespace xyzw/g' include/xyzw.h
+bash -> ln -sf ../build/release/xyzw bin/xyz
+bash -> git mv bin/xyz bin/xyzw
+bash -> # update remaining gitfile records
+bash -> bin/update-gitfile
+bash -> bin/update-hdr
+bash -> echo 'please execute $(acr_compl -install) to update completions support for renamed target'
+bash -> bin/amc
+bash -> acr_ed.rename_target  target:goxyz  rename:goxyzw
+bash -> set -e
+bash -> bin/acr  -query:'' -replace:Y -check:Y -selerr:N -write:Y -t:Y << EOF
+bash -> EOF
+bash -> bin/acr  -query:ns:goxyz -write:Y -rename:goxyzw -x:Y -report:N
+bash -> # rename targsrc records
+bash -> # update remaining gitfile records
+bash -> bin/update-gitfile
+bash -> bin/update-hdr
+bash -> echo 'please execute $(acr_compl -install) to update completions support for renamed target'
+bash -> bin/amc
+# exit bash code:0

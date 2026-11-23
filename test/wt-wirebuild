@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Make a branch worktree in a scratch checkout, and check which tools of the
+# checkout's build the new worktree's build links to, and its llt repo link.
+# Usage: test/wt-wirebuild <wt-binary>
+#
+# 1. Make a scratch checkout whose build/release links to build/Linux-x, a
+#    directory that holds an executable abt, gcache, llt, wt, acr_dm and
+#    amc, and a .llt that links to a directory outside the checkout.
+# 2. Run `wt x -create -b` in the checkout.
+# 3. Check that wt/x/build/release links to Linux-x, and that
+#    wt/x/build/Linux-x holds a link to the checkout's abt, gcache, llt,
+#    wt and acr_dm, and no amc.
+# 4. Check that wt/x/.llt links to the directory the checkout's .llt names.
+#
+# The checkout lives in a temporary directory outside the repo's tree, since
+# wt refuses to make a branch worktree from inside a worktree.  It ignores
+# .branch, scratch and build, as the repo does, and holds a copy of data/,
+# which wt reads.
+set -eo pipefail
+repo="$PWD"
+wt="$repo/$1"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=wt GIT_AUTHOR_EMAIL=wt@scratch GIT_COMMITTER_NAME=wt GIT_COMMITTER_EMAIL=wt@scratch
+dir=$(mktemp -d "${TMPDIR:-/tmp}/wt_wirebuild.XXXXXX")
+trap 'rm -rf "$dir"' EXIT
+mkdir -p "$dir/co"
+cd "$dir/co"
+git init -q
+git symbolic-ref HEAD refs/heads/master
+cp -r "$repo/data" .
+echo base > file
+printf '.branch\nscratch\nbuild\nwt\n.llt\n' > .gitignore
+git add file .gitignore data
+git commit -qm base
+mkdir -p .branch scratch build/Linux-x
+for tool in abt gcache llt wt acr_dm amc; do
+  printf '#!/bin/sh\n' > build/Linux-x/$tool
+  chmod +x build/Linux-x/$tool
+done
+ln -s Linux-x build/release
+mkdir -p "$dir/llt"
+ln -s "$dir/llt" .llt
+co=$(pwd -P)
+"$wt" x -create -b -q >/dev/null
+echo "release -> $(readlink wt/x/build/release)"
+for link in wt/x/build/Linux-x/*; do
+  target=$(readlink "$link")
+  echo "$(basename "$link") -> ${target/#$co/CO}"
+done
+target=$(readlink wt/x/.llt)
+echo ".llt -> ${target/#$(cd "$dir" && pwd -P)/DIR}"

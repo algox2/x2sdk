@@ -1,0 +1,2 @@
+x2db.metric_type  metric_type:counter  id:0  comment:""
+x2db.metric_type  metric_type:gauge  id:1  comment:""

@@ -1,0 +1,454 @@
+/* A mobile banking app: white rounded panels on a light grey page, a large
+   balance, and round action buttons.  A narrow tile shows one column, as a
+   phone does; a wide one puts the transactions in a second column. */
+:root {
+  --bg: #f2f2f6;
+  --panel: #ffffff;
+  --ink: #191c1f;
+  --ink2: #717173;
+  --ink3: #a0a0a6;
+  --line: #ececf0;
+  --blue: #0666eb;
+  --blue2: #e6effd;
+  --green: #00a16f;
+  --red: #e23b3b;
+  --radius: 20px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.app {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 14px 16px 24px;
+}
+
+.top {
+  margin: 4px 2px 14px;
+}
+.top h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.banner {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fff3e0;
+  color: #6b3e00;
+  font-size: 14px;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.panelhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.panelhead h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+.hint {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.empty {
+  margin: 8px 0;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+/* the balance */
+
+.balancecard {
+  text-align: center;
+  padding: 22px 18px 24px;
+}
+.acctrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.acctrow input {
+  width: 72px;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #fff;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+}
+.big {
+  display: flex;
+  width: fit-content;
+  align-items: flex-start;
+  margin: 18px auto 0;
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 12px;
+  border-radius: 14px;
+}
+.big .sym {
+  font-size: 30px;
+  margin: 5px 3px 0 0;
+}
+.big .unknown {
+  color: var(--ink3);
+}
+.moved {
+  animation: flashok 1.4s ease-out;
+}
+.refused {
+  animation:
+    flashno 1.4s ease-out,
+    shake 0.35s;
+}
+@keyframes flashok {
+  from {
+    background: #cdeedf;
+  }
+}
+@keyframes flashno {
+  from {
+    background: #fbd3d3;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+.balsub {
+  margin-top: 8px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+/* the payments */
+
+.paycard {
+  text-align: center;
+}
+.paycard .panelhead {
+  text-align: left;
+}
+.call {
+  margin-top: 6px;
+}
+.result {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.result:empty {
+  display: none;
+}
+.result.ok {
+  background: #e3f6ee;
+  color: #04694a;
+}
+.result.no {
+  background: #fde8e8;
+  color: #a32020;
+}
+.result.wait {
+  background: var(--bg);
+  color: var(--ink2);
+}
+.amountrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.amountrow .cur {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.amountrow input {
+  width: 130px;
+  border: 0;
+  background: none;
+  font-size: 26px;
+  font-weight: 700;
+  text-align: left;
+  outline: none;
+}
+.chips {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.chip {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--blue2);
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+  margin-top: 16px;
+}
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.disc {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue2);
+  color: var(--blue);
+  transition: transform 0.1s;
+}
+.action.deposit .disc {
+  background: var(--blue);
+  color: #fff;
+}
+.action:active .disc {
+  transform: scale(0.92);
+}
+.cap {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ico {
+  display: flex;
+}
+
+/* the accounts */
+
+.cards {
+  display: flex;
+  flex-direction: column;
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.card:hover {
+  background: var(--bg);
+}
+.card.picked {
+  background: var(--blue2);
+}
+.tile {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2f80ff, #0047c2);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+.card .text,
+.tx .text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.card .text b,
+.tx .text b {
+  font-weight: 600;
+}
+.card .text span,
+.tx .text span {
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.money {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the transactions */
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tx {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.tx + .tx {
+  border-top: 1px solid var(--line);
+}
+.tx .avatar {
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef0f4;
+  color: var(--ink);
+  width: 40px;
+  height: 40px;
+}
+.tx .avatar.in {
+  background: #e3f6ee;
+  color: var(--green);
+}
+.tx .avatar.out {
+  background: var(--blue2);
+  color: var(--blue);
+}
+.tx .avatar.no {
+  background: #fde8e8;
+  color: var(--red);
+}
+.tx .avatar.spin {
+  background: #fff3e0;
+  color: #b06d00;
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+.tx.mine .text b::after {
+  content: 'You';
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--blue2);
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+.amtcol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.amt {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tx.ok .avatar.in + .text + .amtcol .amt {
+  color: var(--green);
+}
+.tx.no .amt {
+  color: var(--ink3);
+  text-decoration: line-through;
+}
+.after {
+  font-size: 12px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.tx.no .after {
+  color: var(--red);
+}
+.tx.waiting .amt {
+  color: var(--ink2);
+}
+
+@media (max-width: 760px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app {
+    max-width: 480px;
+  }
+}

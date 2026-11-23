@@ -1,0 +1,35 @@
+# setenv HOME:$topdir/$tempdir/h
+# start llt cmd:"cd $tempdir/w && $topdir/$bindir/llt -install 2>&1 | sed -e s,$topdir/$tempdir,TEMPDIR,g -e s,$tempdir,TEMPDIR,g"
+# eof llt
+llt -> llt.repo  repo:.llt  target:TEMPDIR/h/llt  prior:""  comment:"linked the default repo"
+llt -> llt.install  repo:TEMPDIR/h/llt  comment:"llt -install -proxy also points Claude Code at llt -proxy"
+# exit llt code:0
+# start readlink cmd:"readlink $tempdir/w/.llt | sed -e s,$topdir/$tempdir,TEMPDIR,g -e s,$tempdir,TEMPDIR,g"
+# quiet readlink on
+# eof readlink
+# exit readlink code:0
+# check link:TEMPDIR/h/llt
+# start ls cmd:"ls $tempdir/h/llt | tr '\\n' ' '"
+# quiet ls on
+# eof ls
+# exit ls code:0
+# check folders:index ref segment
+# check settings:none
+# start ln cmd:"ln -sfn $topdir/$tempdir/gone $tempdir/w/.llt"
+# eof ln
+# exit ln code:0
+# start set cmd:"set -o pipefail; cd $tempdir/w && $topdir/$bindir/llt -list 2>&1 | sed -e s,$topdir/$tempdir,TEMPDIR,g -e s,$tempdir,TEMPDIR,g"
+# eof set
+set -> llt.error  llt.repo: .llt links to no directory; llt -install links it to ~/llt again  target:TEMPDIR/gone
+# exit set code:1
+# start llt-2 cmd:"cd $tempdir/w && $topdir/$bindir/llt -install 2>&1 | sed -e s,$topdir/$tempdir,TEMPDIR,g -e s,$tempdir,TEMPDIR,g"
+# eof llt-2
+llt-2 -> llt.repo  repo:.llt  target:TEMPDIR/h/llt  prior:TEMPDIR/gone  comment:"linked the default repo"
+llt-2 -> llt.install  repo:TEMPDIR/h/llt  comment:"llt -install -proxy also points Claude Code at llt -proxy"
+# exit llt-2 code:0
+# start readlink-2 cmd:"readlink $tempdir/w/.llt | sed -e s,$topdir/$tempdir,TEMPDIR,g -e s,$tempdir,TEMPDIR,g"
+# quiet readlink-2 on
+# eof readlink-2
+# exit readlink-2 code:0
+# check relink:TEMPDIR/h/llt
+# clearenv

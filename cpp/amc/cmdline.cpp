@@ -1,0 +1,233 @@
+// Copyright (C) 2026 AlgoX2 Corp
+//
+// License: Apache
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// Target: amc (exe) -- Algo Model Compiler: generate code under include/gen and cpp/gen
+// Exceptions: yes
+// Source: cpp/amc/cmdline.cpp
+//
+
+#include "include/algo.h"
+#include "include/amc.h"
+
+// -----------------------------------------------------------------------------
+
+// Pick the field to extract enums from, handling a single-field ctype with enums in it.
+static amc::FField *GetEnumField(amc::FField &field) {
+    return c_field_N(*field.p_arg)==1
+        && c_fconst_N(*c_field_Find(*field.p_arg,0))
+        ? c_field_Find(*field.p_arg,0)
+        : &field;
+}
+
+// -----------------------------------------------------------------------------
+
+static tempstr CmdargName(amc::FField *fld) {
+    tempstr ret;
+    algo::Smallstr100 name = name_Get(*fld);
+    if (fld->c_anonfld) ret << "[";
+    ret << name;
+    if (fld->c_anonfld) ret << "]";
+    if (fld->reftype == dmmeta_Reftype_reftype_Tary) {
+        ret << "...";
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+static tempstr GetCmdArgType(amc::FField& field) {
+    tempstr ret("string");// default
+    amc::FArgvtype *argvtype = field.p_arg->c_argvtype;
+    // amc rewrites all pkey fields to Vals, so this first line never executes.
+    if (c_fconst_N(*GetEnumField(field))) {
+        ret = "enum";
+    } else if (field.c_fflag) {
+        ret = "flag";
+    } else if (field.reftype == dmmeta_Reftype_reftype_Pkey) {
+        ret = "pkey";
+    } else if (field.reftype == dmmeta_Reftype_reftype_Regx) {
+        ret = "regx";
+    } else {
+        if (!argvtype && c_field_N(*field.p_arg) == 1) {
+            argvtype = c_field_Find(*field.p_arg,0)->p_ctype->c_argvtype;
+        }
+        if (argvtype) {
+            ret=argvtype->argvtype;
+        }
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return TRUE if FIELD (in command line context) requires no argument: a bool field or one
+// with "emptyval" provided.
+bool amc::CmdArgValueRequiredQ(amc::FField &field) {
+    return !(field.p_arg->ctype == "bool" || (field.c_fflag && field.c_fflag->emptyval != "\"\""));
+}
+
+// -----------------------------------------------------------------------------
+
+// True if field is a required command-line argument
+bool amc::CmdArgRequiredQ(amc::FField &field) {
+    return field.dflt.value=="" // no default provided...
+        && !(field.arg == "algo.UnTime" || field.arg == "algo.UnDiff") // these can't be mandatory
+        && !field.c_tary // not an array
+        && !c_fconst_N(*GetEnumField(field)) // not an enum (these are always initialized)
+        && CmdArgValueRequiredQ(field); // does require an arg
+}
+
+// -----------------------------------------------------------------------------
+
+// Adjust the displayed default: translate true/false into "Y"/<empty string>.
+static tempstr GetCmdArgDflt(amc::FField &field) {
+    tempstr ret(field.dflt.value);
+    if (field.c_fflag) {
+        // no default for flags (even if they can take a value)
+        ret="";
+    } else if (field.c_tary) {
+        // no default for arrays -- since they can be empty
+        ret="";
+    } else if (field.arg=="bool") {
+        if (field.dflt.value=="true") {
+            ret="Y";
+        } else if (field.dflt.value=="false") {
+            ret="";// do not show
+        }
+    } else {
+        // Translate the numeric default back to its symbolic enum.  An empty dflt means the value
+        // field's own default, which need not be zero (a state enum defaults to 255/unknown).
+        amc::FField *enumfield = GetEnumField(field);
+        tempstr dflt(field.dflt.value);
+        if (!ch_N(dflt) && enumfield != &field) {
+            dflt = enumfield->dflt.value;
+        }
+        tempstr enum_dflt;
+        ind_beg(amc::field_c_fconst_curs,fconst,*enumfield) {
+            if ((fconst.value.value == dflt
+                 || (!ch_N(dflt) && (fconst.value.value=="0" || fconst.value.value=="'\\0'")))
+                && name_Get(fconst) != "\"\"") {
+                enum_dflt = name_Get(fconst);
+            }
+        }ind_end;
+        if (ch_N(enum_dflt)) {
+            ret = enum_dflt;
+        }
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Generate a usage string for CTYPE as a command line description.  Example: Usage:
+// dmsess [sess] [options]
+static tempstr GenUsageString(amc::FCtype &ctype, strptr comment) {
+    tempstr cmd_format(name_Get(ctype));
+    bool has_opts = false;
+    ind_beg(amc::ctype_c_field_curs, field, ctype) {
+        if (field.reftype == dmmeta_Reftype_reftype_Base) {
+            // already expanded into fields
+        } else if (field.c_falias) {
+            // ignore
+        } else if (CmdArgRequiredQ(field)) {
+            if (CmdArgValueRequiredQ(field)) {
+                if (field.c_anonfld) {
+                    // [-str:]<string>   -- CmdArgRequired, anon, value required
+                    cmd_format << " [-"<<name_Get(field)<<":]<"<<GetCmdArgType(field)<<">";
+                } else {
+                    // -astr:<string>    -- CmdArgRequired, named, value required
+                    cmd_format << " -"<<name_Get(field)<<":<"<<GetCmdArgType(field)<<">";
+                }
+            }
+        } else {
+            if (CmdArgValueRequiredQ(field)) {
+                if (field.c_anonfld) {
+                    // [[-str:]<string>] -- !CmdArgRequired, anon, value required
+                    cmd_format << " [[-"<<name_Get(field)<<":]<"<<GetCmdArgType(field)<<">]";
+                } else {
+                    //                   -- !CmdArgRequired, named, value not required -- skipped
+                    has_opts = true;
+                }
+            }
+        }
+    }ind_end;
+    if (has_opts) {
+        cmd_format << " [options]";
+    }
+    tempstr ret;
+    if (ch_N(comment)) {
+        ret << name_Get(ctype) << ": "<<comment<<eol;
+    }
+    ret << "Usage: "<< cmd_format<<eol;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Generate the help string for CTYPE as a command line description, including BASE, the
+// base command line, when provided.  Example output:
+// Usage: dmsess [sess] [options]
+//   sess          session name
+//   -list         list processes in session
+//   -cfg:string   (with -create) debug or release. default: debug
+algo::tempstr amc::GenHelpString(amc::FCtype &ctype, amc::FCtype *base, strptr comment) {
+    tempstr name(name_Get(ctype));
+    tempstr table;
+    tempstr usage = GenUsageString(ctype, comment);
+    table << "    OPTION\tTYPE\tDFLT\tCOMMENT\n";
+    // loop over fields of this command line, and its base command line
+    int niter = base==NULL ? 1:2;
+    for (int i=0; i<niter; i++) {
+        amc::FCtype *thisctype=i==0 ? &ctype : base;
+        ind_beg(amc::ctype_c_field_curs, field, *thisctype) {
+            if (field.c_falias) {
+                // don't show help
+            } else if (field.reftype == dmmeta_Reftype_reftype_Base) {
+            } else {
+                table << "    ";
+                table << (field.c_anonfld ? "" : "-");
+                table << CmdargName(&field);
+                table << "\t";
+                table << GetCmdArgType(field);
+                table << "\t";
+                table << GetCmdArgDflt(field);
+                table << "\t";
+                table << field.comment;
+                // list aliases
+                ind_beg(amc::ctype_c_field_curs, aliasfield, *thisctype) {
+                    if (aliasfield.c_falias && aliasfield.c_falias->p_srcfield == &field) {
+                        table << "; alias -"<<name_Get(aliasfield);
+                    }
+                }ind_end;
+                // explain cumulative flag
+                if (field.c_fflag && field.c_fflag->cumulative) {
+                    table << "; cumulative";
+                }
+                // enum values rendered inline, pipe-separated
+                tempstr fconst_choice;
+                algo::ListSep ls("|");
+                ind_beg(amc::field_c_fconst_curs,fconst,*GetEnumField(field)) {
+                    fconst_choice << ls << name_Get(fconst);
+                }ind_end;
+                if (ch_N(fconst_choice)) {
+                    table << " (" << fconst_choice << ")";
+                }
+                table << eol;
+            }
+        }ind_end;
+    }
+    usage << Tabulated(table, "\t", "lll",2);
+    return usage;
+}

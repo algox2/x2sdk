@@ -1,0 +1,426 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 AlgoX2 Corp
+#
+# License: Apache
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Walk a newcomer through X2 in the terminal, step by step, from the SDK tutorials
+
+set -u
+
+# The tour reads its text from SDK tutorials 1 and 2, so the tour and the pages
+# say the same thing.  Each "###" section of a tutorial is one step.  The tour
+# prints the section's prose, shows each command of the section, runs it against
+# a local instance and prints what the command printed.  The prose after a
+# command explains that output, so the tour reads like a person showing the
+# system at a terminal.  abt_md -tut runs the same commands when the pages are
+# rebuilt, and CI fails when their output moves.
+#
+# Every tutorial starts an instance and stops it again.  The tour starts one
+# instance at its first step and stops it at its last, so it runs the start
+# section of the first tutorial and the stop section of the last tutorial alone.
+# When an instance already answers, the tour uses it, skips the start command,
+# and leaves the instance running at the end.
+#
+# Usage:
+#   x2tour              walk the tour; it asks to resume where you quit last time
+#   x2tour -step:N      start at step N
+#   x2tour -list        print the steps and exit
+#   x2tour -batch       run every step with no key presses, for a test
+#
+# Keys: Enter runs the command shown or goes to the next step, s opens a shell
+# where you can try commands yourself (exit returns to the tour), and q quits.
+# The tour writes where you quit to temp/x2tour.step, and the next run offers
+# to resume there.  A resumed tour skips the commands of the step that already
+# ran.  -batch leaves the file alone.
+#
+# The tour writes x2tour.own into the x2fs/ directory of an instance it starts.
+# At the last step it stops an instance that holds the file, however the run
+# began, and removes the file.  A fresh x2sup -temp empties x2fs/, so an
+# instance started that way carries no mark.  A restart that keeps x2fs/, with
+# -reusefs or without -temp, keeps the mark too.  Such a restart runs on the
+# filesystem that the tour created, so the tour stops it as its own.  The tour
+# leaves alone an instance that ran before the tour.
+#
+# The tour runs in the top directory of the SDK tree, where the tools find their
+# data and the instance under temp/.  It exits 0 when every command it ran
+# succeeded and 1 otherwise.
+
+TOP=$(cd "$(dirname "$0")/.." && pwd)
+TUTDIR=txt/x2sdk/tutorials
+TUTS="$TUTDIR/tut01.md $TUTDIR/tut02.md"
+STATEFILE=temp/x2tour.step
+# The separator of the tagged lines that the tutorials turn into
+TAB=$(printf '\t')
+BATCH=N
+LIST=N
+FIRST=""
+# The number of commands of the first step that ran before the reader quit
+DONE=0
+NFAIL=0
+
+for arg in "$@"; do
+    case "$arg" in
+        -batch) BATCH=Y ;;
+        -list) LIST=Y ;;
+        -step:*) FIRST=${arg#-step:} ;;
+        -h|-help|--help)
+            sed -n '/^# Usage:/,/^# succeeded/p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            echo "x2tour: unknown option $arg; see x2tour -help" >&2
+            exit 1
+            ;;
+    esac
+done
+
+cd "$TOP" || exit 1
+for tut in $TUTS; do
+    if [ ! -f "$tut" ]; then
+        echo "x2tour: $TOP/$tut is missing; run x2tour from an SDK tree" >&2
+        exit 1
+    fi
+done
+
+# A running instance answers within seconds.  An x2cli that finds no instance
+# retries for half a minute, so the timeout keeps the question short.
+TIMEOUT=timeout
+if ! command -v timeout >/dev/null 2>&1; then
+    TIMEOUT=gtimeout
+fi
+
+# Styles for a terminal; a log or a pipe gets plain text.
+if [ -t 1 ] && [ "$BATCH" = N ]; then
+    BOLD=$(printf '\033[1m')
+    CMDSTYLE=$(printf '\033[1;36m')
+    DIM=$(printf '\033[2m')
+    OFF=$(printf '\033[0m')
+else
+    BOLD=""
+    CMDSTYLE=""
+    DIM=""
+    OFF=""
+fi
+
+# The first section of the first tutorial starts the instance, and the last
+# section of the last tutorial stops it.  Their titles name the sections that the
+# other tutorials repeat, and the tour drops those repeats.
+FIRSTTUT=${TUTS%% *}
+LASTTUT=${TUTS##* }
+STARTTITLE=$(grep -m1 '^### ' "$FIRSTTUT" | sed 's/^### //')
+STOPTITLE=$(grep '^### ' "$LASTTUT" | tail -1 | sed 's/^### //')
+
+# Turn the tutorials into one list of tagged lines:
+#   S<TAB>title   a step begins
+#   T<TAB>text    a line of prose
+#   C<TAB>cmd     a command to run
+# A tutorial's own title and first paragraph make a step of their own.  The
+# output that a page shows under a command is left out, since the tour runs the
+# command and prints its live output.
+STEPS=$(awk -v first="$FIRSTTUT" -v last="$LASTTUT" -v starttitle="$STARTTITLE" -v stoptitle="$STOPTITLE" '
+    FNR == 1 { intro = 0; said = 0; skip = 0; fence = 0; cmd = 0 }
+    /^<a href=/ { next }
+    /^## / && FNR == 1 {
+        print "S\t" substr($0, 4)
+        intro = 1
+        next
+    }
+    intro == 1 && /^$/ { if (said) { intro = 2 } ; next }
+    intro == 1 { print "T\t" $0; said = 1; next }
+    /^### / {
+        title = substr($0, 5)
+        skip = (FILENAME != first && title == starttitle) || (FILENAME != last && title == stoptitle)
+        intro = 3
+        said = 0
+        if (!skip) { print "S\t" title }
+        next
+    }
+    intro != 3 || skip { next }
+    /^```/ {
+        fence = !fence
+        cmd = 0
+        next
+    }
+    fence && /^inline-command: / {
+        print "C\t" substr($0, 17)
+        cmd = 1
+        next
+    }
+    fence && cmd { next }
+    fence { print "T\t    " $0; next }
+    { print "T\t" $0 }
+' $TUTS)
+
+NSTEP=$(printf '%s\n' "$STEPS" | grep -c '^S')
+# The step that starts the instance, and the place of the x2sup command in it
+STARTSTEP=$(printf '%s\n' "$STEPS" | awk -F '\t' '$1 == "S" { i++; c = 0 } $1 == "C" { c++ } $1 == "C" && $2 ~ /^x2sup / { print i; exit }')
+STARTCMD=$(printf '%s\n' "$STEPS" | awk -F '\t' '$1 == "S" { c = 0 } $1 == "C" { c++ } $1 == "C" && $2 ~ /^x2sup / { print c; exit }')
+
+# The title of step $1, counting from 1.
+step_title() {
+    printf '%s\n' "$STEPS" | awk -F '\t' -v n="$1" '$1 == "S" { i++ } $1 == "S" && i == n { print $2 }'
+}
+
+# The lines of step $1 after its title, with no blank line at either end and
+# no two blank lines in a row.
+step_body() {
+    printf '%s\n' "$STEPS" | awk -v n="$1" '
+        /^S\t/ { i++; next }
+        i != n { next }
+        /^T\t$/ { if (said) { blank = 1 } ; next }
+        { if (blank) { print "T\t" } ; blank = 0; said = 1; print }
+    '
+}
+
+# Print one line of prose: a link keeps its text, and code turns bold.
+say() {
+    printf '%s\n' "$1" | sed -e 's/\[\([^]]*\)\]([^)]*)/\1/g' -e "s/\`\\([^\`]*\\)\`/${BOLD}\\1${OFF}/g" -e 's/`//g'
+}
+
+# Wait for a key.  Prints the prompt $1 and sets KEY to the key pressed, or to
+# an empty string for Enter.  In batch mode it returns at once.
+ask() {
+    KEY=""
+    if [ "$BATCH" = Y ]; then
+        return
+    fi
+    printf '%s%s%s' "$DIM" "$1" "$OFF"
+    IFS= read -rsn1 KEY </dev/tty
+    printf '\n'
+}
+
+# Save where to resume and exit: step $1, of which $2 commands ran.
+quit() {
+    mkdir -p temp
+    echo "$1 $2" >"$STATEFILE"
+    echo "The tour stops here.  Run x2tour again to resume at step $1."
+    exit 0
+}
+
+# Open a shell for the reader to try commands in, in the tour's directory.
+shell() {
+    echo "This shell runs in $TOP, where the tour runs.  Type exit to return to the tour."
+    PS1='(x2tour) $ ' bash --norc -i </dev/tty
+}
+
+# True when an instance answers.  With no X2INITDIR and no temp/x2dir there is
+# no instance to ask.
+instance_up() {
+    if [ -z "${X2INITDIR:-}" ] && [ ! -s temp/x2dir ]; then
+        return 1
+    fi
+    echo runlevel | "$TIMEOUT" 10 x2cli 2>/dev/null | grep -q .
+}
+
+# Print the directory of the instance that the tools find: $X2INITDIR, else the
+# path that x2sup -temp wrote to temp/x2dir, else nothing.
+instance_dir() {
+    if [ -n "${X2INITDIR:-}" ]; then
+        echo "$X2INITDIR"
+    elif [ -s temp/x2dir ]; then
+        cat temp/x2dir
+    fi
+}
+
+# Print the path of x2tour.own, the file that marks an instance the tour
+# started, in the x2fs/ directory of the instance that the tools find.  Print
+# nothing when that instance has no x2fs/ directory.
+mark_path() {
+    local dir
+    dir=$(instance_dir)
+    if [ -n "$dir" ] && [ -d "$dir/x2fs" ]; then
+        echo "$dir/x2fs/x2tour.own"
+    fi
+}
+
+# True when the instance that the tools find carries the tour's mark.
+ownq() {
+    local mark
+    mark=$(mark_path)
+    [ -n "$mark" ] && [ -f "$mark" ]
+}
+
+# Print command $1 as the reader would type it.
+show_cmd() {
+    printf '%s$ %s%s\n' "$CMDSTYLE" "$1" "$OFF"
+}
+
+# Run command $1 the way the page runs it, and report a failure.
+run() {
+    bash -c "$1" </dev/null
+    local code=$?
+    if [ "$code" != 0 ]; then
+        echo "(the command exited with code $code)"
+        NFAIL=$((NFAIL + 1))
+    fi
+}
+
+# Start the instance with command $1, and mark it as the tour's.
+start_instance() {
+    local mark
+    run "$1"
+    mark=$(mark_path)
+    if [ -n "$mark" ]; then
+        touch "$mark"
+    fi
+}
+
+# Stop the instance with command $1, and remove the tour's mark from it.
+stop_instance() {
+    local mark
+    mark=$(mark_path)
+    run "$1"
+    if [ -n "$mark" ]; then
+        rm -f "$mark"
+    fi
+}
+
+# Show command $1, the command number $2 of step $STEP, let the reader run it
+# or try something first, then run it.  A command that ran before the reader
+# quit is shown and skipped.  The command that starts the instance is skipped
+# when an instance answers, and the command that stops it is skipped when the
+# tour did not start the instance.
+command_step() {
+    local action=run
+    if [ "$STEP" = "$FIRST" ] && [ "$2" -le "$DONE" ]; then
+        show_cmd "$1"
+        echo "(this command ran before you quit the tour)"
+        return
+    fi
+    case "$1" in
+        x2sup\ *)
+            if instance_up && ownq; then
+                show_cmd "$1"
+                echo "(the instance that the tour started earlier still answers, so the tour uses it)"
+                return
+            fi
+            if instance_up; then
+                show_cmd "$1"
+                echo "(an instance already answers, so the tour uses it and skips this command)"
+                return
+            fi
+            action=start_instance
+            ;;
+        *runlevel\ -update\ -target:shutdown*)
+            if ! ownq; then
+                show_cmd "$1"
+                echo "(the tour did not start this instance, so it leaves the instance running)"
+                return
+            fi
+            action=stop_instance
+            ;;
+    esac
+    show_cmd "$1"
+    while :; do
+        ask "[Enter] run it   [s] try it yourself first   [q] quit "
+        case "$KEY" in
+            s)
+                shell
+                show_cmd "$1"
+                ;;
+            q) quit "$STEP" $(($2 - 1)) ;;
+            *) break ;;
+        esac
+    done
+    "$action" "$1"
+}
+
+# Print step $1: its title, then its prose and commands in page order.
+show_step() {
+    local tag line ncmd=0
+    printf '\n%s== Step %s of %s: %s ==%s\n\n' "$BOLD" "$1" "$NSTEP" "$(step_title "$1")" "$OFF"
+    while IFS= read -r line <&3; do
+        tag=${line%%"$TAB"*}
+        line=${line#*"$TAB"}
+        case "$tag" in
+            T) say "$line" ;;
+            C)
+                ncmd=$((ncmd + 1))
+                command_step "$line" "$ncmd"
+                ;;
+        esac
+    done 3< <(step_body "$1")
+}
+
+if [ "$LIST" = Y ]; then
+    i=1
+    while [ "$i" -le "$NSTEP" ]; do
+        printf '%3s  %s\n' "$i" "$(step_title "$i")"
+        i=$((i + 1))
+    done
+    exit 0
+fi
+
+# True when $1 is a step of this tour.
+stepq() {
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    [ "$1" -ge 1 ] && [ "$1" -le "$NSTEP" ]
+}
+
+# Pick the first step: the one given, or the one saved when the reader quit.
+# A saved line that names no step of this tour is dropped.
+if [ -z "$FIRST" ] && [ "$BATCH" = N ] && [ -s "$STATEFILE" ]; then
+    read -r saved_step saved_done <"$STATEFILE"
+    case "${saved_done:-}" in
+        ''|*[!0-9]*) saved_step="" ;;
+    esac
+    if stepq "$saved_step"; then
+        ask "Resume the tour at step $saved_step, $(step_title "$saved_step")?  [Enter] yes   [n] start over "
+        if [ "$KEY" != n ]; then
+            FIRST=$saved_step
+            DONE=$saved_done
+        fi
+    else
+        echo "temp/x2tour.step names no step of this tour, so the tour starts at step 1."
+        rm -f "$STATEFILE"
+    fi
+fi
+FIRST=${FIRST:-1}
+if ! stepq "$FIRST"; then
+    echo "x2tour: -step takes a number from 1 to $NSTEP" >&2
+    exit 1
+fi
+
+# A tour that starts past the x2sup command still needs an instance.
+if [ "$FIRST" -gt "$STARTSTEP" ] || { [ "$FIRST" = "$STARTSTEP" ] && [ "$DONE" -ge "$STARTCMD" ]; }; then
+    if ! instance_up; then
+        startcmd=$(printf '%s\n' "$STEPS" | awk -F '\t' '$1 == "C" && $2 ~ /^x2sup / { print $2; exit }')
+        echo "No instance answers, so the tour starts one first."
+        show_cmd "$startcmd"
+        start_instance "$startcmd"
+    fi
+fi
+
+STEP=$FIRST
+while [ "$STEP" -le "$NSTEP" ]; do
+    show_step "$STEP"
+    STEP=$((STEP + 1))
+    if [ "$STEP" -le "$NSTEP" ] && [ "$BATCH" = N ]; then
+        ask "[Enter] next step   [s] open a shell   [q] quit "
+        case "$KEY" in
+            s) shell ;;
+            q) quit "$STEP" 0 ;;
+        esac
+    fi
+done
+if [ "$BATCH" = N ]; then
+    rm -f "$STATEFILE"
+fi
+
+printf '\n%sThe tour is over.%s  txt/x2sdk/getting-started.md lists the tutorials\nthat go on from here, with one for each client language.\n' "$BOLD" "$OFF"
+printf '\nTo see a cluster in the browser, start it with x2sup -temp -daemon -ui,\nas the README Quick Start shows, and open port 3000.\n'
+
+[ "$NFAIL" = 0 ]
