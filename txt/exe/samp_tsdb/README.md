@@ -2,7 +2,7 @@
 <a href="#samp_tsdb"></a>
 samp_tsdb is a time-series database built from X2 streams and indexes.  A
 reader (`-in`) turns named points into one-second bars.  The multires indexes
-on the bar stream keep 10-second to daily bars, each for a retention of its
+on the bar stream keep one-second to daily bars, each for a retention of its
 own.  With `-event`, the reader runs an alert rule over the points.
 `-gbgrid` prints Great Britain's electricity grid as points.
 
@@ -86,14 +86,15 @@ x2read -bars '/public/tsdb/bar-1s[gb.freq]@-2..'
 
 ### Resolutions
 <a href="#resolutions"></a>
-| resolution              | bars to a block | block spans | kept for |
-| ----------------------- | --------------- | ----------- | -------- |
-| `1s`, the stream itself | up to 600       | 10 minutes  | the partition's retention |
-| `10s`                   | 360             | 1 hour      | 3 years |
-| `1m`                    | 1440            | 1 day       | 3 years |
-| `10m`                   | 1008            | 7 days      | 3 years |
-| `1h`                    | 720             | 30 days     | 5 years |
-| `1d`                    | 366             | 1 year      | 50 years |
+| resolution        | bars to a block | block spans | kept for |
+| ----------------- | --------------- | ----------- | -------- |
+| the stream itself | up to 600       | 10 minutes  | the partition's retention |
+| `1s`              | 600             | 10 minutes  | 3 years |
+| `10s`             | 360             | 1 hour      | 3 years |
+| `1m`              | 1440            | 1 day       | 3 years |
+| `10m`             | 1008            | 7 days      | 3 years |
+| `1h`              | 720             | 30 days     | 5 years |
+| `1d`              | 366             | 1 year      | 50 years |
 
 Read a resolution as `<path>:<resolution>[<series>]@<window>`, where the window
 counts blocks back from the newest or names two times:
@@ -143,7 +144,7 @@ multires index that is still opening misses the bars committed meanwhile.
 ### Caveats
 <a href="#caveats"></a>
 - A series that stops for good never shows its last second.
-- The one-second bars keep the partition's retention, unlimited by default.
+- The demo declares `1s` only on a new bar stream.
 - Starting the reader again with another `-stale` needs a fresh cut entry.
 
 ### Options

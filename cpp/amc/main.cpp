@@ -430,7 +430,6 @@ tempstr amc::ConstStringToCaseLabel(strptr rhs) {
 // NAME          variable name
 // LEN           length of string (1..8 chars)
 // RETURN        variable string converted to switch value
-
 tempstr amc::VarStringToInteger(strptr name, i32 len) {
     vrfy_(len >  0);
     vrfy_(len <= 8);
@@ -1689,7 +1688,6 @@ bool amc::DetectSourceMove(strptr gitref) {
 
 // ----------------------------------------------------------------------------
 // OUTPUT        Generate files for the namespace(s)
-
 void amc::Main() {
     _db.genctx.R.strict=2;
     // open in editor before loading data

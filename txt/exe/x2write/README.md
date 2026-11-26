@@ -29,13 +29,14 @@ Usage: x2write [[-stream:]<string>] [options]
     -test_sig        string  ""                (test only) override X2 protocol signature
     -del                                       (with -payload:ssim) publish each row as a delete
     -q                                         Quiet mode (don't print 'connected', 'disconnected' etc)
-    -hb                      Y                 Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
-    -hbtimeout       int     0                 Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    -hb                      Y                 Ask for heartbeats and an idle deadline; -hb:N: none
+    -hbtimeout       int     0                 Idle-drop deadline sec to ask for with -hb; 0 = framing default
     -token           string  ""                Present this token outright, instead of finding one for -user
     -user            string  ""                Authenticate as this principal, using a stored token
     -r                                         Authenticate as root; shorthand for -user:root
     -avsc            string  ""                With -payload:avro, the .avsc file holding the schema that encodes each record
     -layout          string  ""                File of gendb.msg and gendb.msgfield rows: the layouts of app messages
+    -env             string  ""                Cluster an address -gw reaches; picks the stored token
     -verbose         flag                      Verbosity level (0..255); alias -v; cumulative
     -debug           flag                      Debug level (0..255); alias -d; cumulative
     -trace           string  ""                Trace expression: log categories to enable, as category[:filter],...
@@ -211,10 +212,10 @@ echo 'ams.SampMengNewOrderReqMsg  qty:5  user:9' | x2write -payload:openacr -lay
 #### -q -- Quiet mode (don't print 'connected', 'disconnected' etc)
 <a href="#-q"></a>
 
-#### -hb -- Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
+#### -hb -- Ask for heartbeats and an idle deadline; -hb:N: none
 <a href="#-hb"></a>
 
-#### -hbtimeout -- Gateway idle-drop deadline sec to ask for; 0 = gateway default
+#### -hbtimeout -- Idle-drop deadline sec to ask for with -hb; 0 = framing default
 <a href="#-hbtimeout"></a>
 
 #### -token -- Present this token outright, instead of finding one for -user
@@ -231,3 +232,6 @@ echo 'ams.SampMengNewOrderReqMsg  qty:5  user:9' | x2write -payload:openacr -lay
 
 #### -layout -- File of gendb.msg and gendb.msgfield rows: the layouts of app messages
 <a href="#-layout"></a>
+
+#### -env -- Cluster an address -gw reaches; picks the stored token
+<a href="#-env"></a>

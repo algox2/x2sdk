@@ -90,6 +90,21 @@ fn refused(verb: &str, r: Refusal) -> String {
     )
 }
 
+/// DATA, a record's bytes, as a terminal shows it and acts on none of it: a
+/// control character other than tab, DEL and a C1 control are written as \xHH,
+/// and a byte of no UTF-8 character reads as U+FFFD.
+fn shown(data: &[u8]) -> String {
+    let mut ret = String::new();
+    for c in String::from_utf8_lossy(data).chars() {
+        if c != '\t' && (c < ' ' || ('\u{7f}'..'\u{a0}').contains(&c)) {
+            ret.push_str(&format!("\\x{:02x}", c as u32));
+        } else {
+            ret.push(c);
+        }
+    }
+    ret
+}
+
 /// The chat's state.
 #[derive(Default)]
 struct Chat {
@@ -231,7 +246,7 @@ impl Handler for Chat {
                     return;
                 };
                 for rec in x2::messages(&r, sid) {
-                    println!("{}", String::from_utf8_lossy(rec.data));
+                    println!("{}", shown(rec.data));
                     if rec.seq >= self.history
                         && self.pending.front().map(Vec::as_slice) == Some(rec.data)
                     {

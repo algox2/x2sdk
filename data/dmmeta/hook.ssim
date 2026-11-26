@@ -38,4 +38,6 @@ dmmeta.hook  field:lib_x2cli.FDb.h_ckpt_state  parent:N
 dmmeta.hook  field:lib_x2cli.FDb.h_disconnect  parent:N
 dmmeta.hook  field:lib_x2cli.FDb.h_msg  parent:N
 dmmeta.hook  field:lib_x2cli.FDb.h_outflow  parent:N
+dmmeta.hook  field:lib_x2cli.FDb.h_settle  parent:N
+dmmeta.hook  field:lib_x2cli.FDb.h_wake  parent:N
 dmmeta.hook  field:x2cli.FCmd.step  parent:N

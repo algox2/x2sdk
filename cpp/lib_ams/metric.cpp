@@ -28,6 +28,12 @@
 // PubMetricMsg, and the first update goes in DefMetricMsg.  UndefMetric retires a
 // metric whose subject went away: it deletes the row and, if a DefMetricMsg was
 // sent, queues an UndefMetricMsg so a subscriber drops the name.
+//
+// Public metric API for X2 modules and external userprocs.  lib_ams::Init opens
+// the prmon ring.  A server module switches publication on when it applies the end
+// of the bootstrap on /sys/cmd; a client or userproc applies no /sys/cmd and opts
+// in through these calls.
+//
 
 #include "include/algo.h"
 #include "include/lib_ams_metric.h"
@@ -602,10 +608,6 @@ void lib_ams::InitMetric() {
 }
 
 // -----------------------------------------------------------------------------
-// Public metric API for X2 modules and external userprocs.  lib_ams::Init opens
-// the prmon ring.  A server module switches publication on when it applies the end
-// of the bootstrap on /sys/cmd; a client or userproc applies no /sys/cmd and opts
-// in through these calls.
 
 // Turn metric publication on or off for this process, as ENABLE says.  A metric
 // created or sampled while publication was off left the queue unsent, and one

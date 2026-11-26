@@ -219,7 +219,9 @@ void atf_comp::comptest_acr_dm_TailConflict() {
 //    remedy, the rebase stops on the file, and the file still holds b and d.
 // 4. Rebase it again with an acr_dm that refuses its command line and writes
 //    nothing, and check the same.
-// 5. Rebase it again in a tree without bin/acr_dm-merge, once with acr_dm on PATH,
+// 5. Rebase it again with that acr_dm and a bin/abt that builds acr_dm, and check
+//    that the driver builds it and the rebase ends with every row.
+// 6. Rebase it again in a tree without bin/acr_dm-merge, once with acr_dm on PATH,
 //    which merges every row, and once without it, which stops with b and d kept.
 // test/acr_dm-nodriver carries the steps.
 void atf_comp::comptest_acr_dm_NoDriver() {

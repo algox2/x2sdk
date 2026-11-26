@@ -29,6 +29,7 @@ dmmeta.ssimfile  ssimfile:atfdb.benchgate  ctype:atfdb.Benchgate
 dmmeta.ssimfile  ssimfile:atfdb.benchhost  ctype:atfdb.Benchhost
 dmmeta.ssimfile  ssimfile:atfdb.benchprofile  ctype:atfdb.Benchprofile
 dmmeta.ssimfile  ssimfile:atfdb.benchratio  ctype:atfdb.Benchratio
+dmmeta.ssimfile  ssimfile:atfdb.benchrun  ctype:atfdb.Benchrun
 dmmeta.ssimfile  ssimfile:atfdb.benchside  ctype:atfdb.Benchside
 dmmeta.ssimfile  ssimfile:atfdb.benchtest  ctype:atfdb.Benchtest
 dmmeta.ssimfile  ssimfile:atfdb.benchtopo  ctype:atfdb.Benchtopo
@@ -106,6 +107,7 @@ dmmeta.ssimfile  ssimfile:dev.llrulesetdep  ctype:dev.Llrulesetdep
 dmmeta.ssimfile  ssimfile:dev.llruletarget  ctype:dev.Llruletarget
 dmmeta.ssimfile  ssimfile:dev.mdsection  ctype:dev.Mdsection
 dmmeta.ssimfile  ssimfile:dev.netproto  ctype:dev.Netproto
+dmmeta.ssimfile  ssimfile:dev.netprotocarrier  ctype:dev.Netprotocarrier
 dmmeta.ssimfile  ssimfile:dev.noindent  ctype:dev.Noindent
 dmmeta.ssimfile  ssimfile:dev.opt_type  ctype:dev.OptType
 dmmeta.ssimfile  ssimfile:dev.package  ctype:dev.Package
@@ -336,7 +338,9 @@ dmmeta.ssimfile  ssimfile:x2db.intkind  ctype:x2db.Intkind
 dmmeta.ssimfile  ssimfile:x2db.labelkey  ctype:x2db.LabelKey
 dmmeta.ssimfile  ssimfile:x2db.metric_type  ctype:x2db.MetricType
 dmmeta.ssimfile  ssimfile:x2db.netstack  ctype:x2db.Netstack
+dmmeta.ssimfile  ssimfile:x2db.netstackvar  ctype:x2db.Netstackvar
 dmmeta.ssimfile  ssimfile:x2db.nettype  ctype:x2db.Nettype
+dmmeta.ssimfile  ssimfile:x2db.otlpsink  ctype:x2db.Otlpsink
 dmmeta.ssimfile  ssimfile:x2db.path  ctype:x2db.Path
 dmmeta.ssimfile  ssimfile:x2db.pathtype  ctype:x2db.Pathtype
 dmmeta.ssimfile  ssimfile:x2db.principal  ctype:x2db.Principal
@@ -351,6 +355,7 @@ dmmeta.ssimfile  ssimfile:x2db.tlsconf  ctype:x2db.Tlsconf
 dmmeta.ssimfile  ssimfile:x2db.tlsverify  ctype:x2db.Tlsverify
 dmmeta.ssimfile  ssimfile:x2db.topo  ctype:x2db.Topo
 dmmeta.ssimfile  ssimfile:x2db.topoattr  ctype:x2db.Topoattr
+dmmeta.ssimfile  ssimfile:x2db.toponetstackvar  ctype:x2db.Toponetstackvar
 dmmeta.ssimfile  ssimfile:x2db.unit  ctype:x2db.Unit
 dmmeta.ssimfile  ssimfile:x2db.user  ctype:x2db.User
 dmmeta.ssimfile  ssimfile:x2db.x2node  ctype:x2db.X2node

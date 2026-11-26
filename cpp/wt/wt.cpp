@@ -14,23 +14,29 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: wt (exe) -- Worktree manager - reset, run, diff, delete
+// Target: wt (exe) -- Manage branches and their worktrees: list, create, prune, delete
 // Exceptions: yes
 // Source: cpp/wt/wt.cpp
 //
-// wt manages named, resettable copies of the checkout under wt/.  A sandbox (dev.sandbox row)
-// is a git worktree, or with cow:Y and cowdancer on the host, a hardlink farm whose in-place
-// writes libcowdancer deflects.  A branch worktree (-b) is a durable checkout of its own
-// branch, registered only in git; under -b the name selects among the worktrees git lists
-// under wt/, and -merged narrows that to worktrees merged into the upstream branch (master@{u})
-// holding nothing else, so -del can reclaim them.
-// Every operation runs its commands directly, in order; -verbose echoes each.  A command run
-// inside a sandbox sets wt's exit code.
+// wt manages the local branches of the repository and their worktrees: each branch (wt.FBranch)
+// other than master, with the worktree git registers for it under wt/ of the main checkout, or
+// none.  wt runs in the main checkout from any checkout of the repository, so every checkout
+// sees the same branches.  The name selects branches.  A run that names no action lists: a
+// wt.Branch tuple per branch through _db.out, as ssim or aligned tables (-f), with -size and
+// -verdict as enrichments.  -del deletes one branch with its worktree, whatever they hold, and
+// on several prints a single-branch -del per branch for | bash.  -prune removes what git holds
+// elsewhere: each idle worktree (no untracked file, no edit the upstream branch lacks, no
+// process), and each branch merged into the upstream branch (master@{u}) by tip or by change
+// once its worktree is gone; Claude Code's remove hook prunes its one worktree.  A worktree
+// nests in no other checkout; scratch copies of a checkout are sandbox's
+// (txt/exe/sandbox/README.md), and nest.
+// Every operation runs its commands directly, in order; -verbose echoes each.
 
 #include "include/algo.h"
 #include "include/wt.h"
 #include "include/lib_git.h"
 #include "include/lib_json.h"
+#include <algorithm>
 
 // -----------------------------------------------------------------------------
 
@@ -43,15 +49,7 @@ static bool Run(strptr cmd) {
 
 // Return the SHA that -ref resolves to
 static tempstr RefSha() {
-    return tempstr() << Trimmed(algo::SysEval(tempstr()<<"git rev-parse "<<wt::_db.cmdline.ref, FailokQ(false)));
-}
-
-// -----------------------------------------------------------------------------
-
-// Return the path of the libcowdancer preload library (COWDANCER_SO overrides)
-static tempstr FarmSo() {
-    const char *env = getenv(algo_lib::dev_envvar_COWDANCER_SO);
-    return tempstr() << (env ? strptr(env) : strptr("/usr/lib/cowdancer/libcowdancer.so"));
+    return tempstr() << Trimmed(algo::SysEval(tempstr()<<"git rev-parse "<<algo::strptr_ToBash(wt::_db.cmdline.ref), FailokQ(false)));
 }
 
 // -----------------------------------------------------------------------------
@@ -62,100 +60,6 @@ static bool AddParentDir(strptr dir) {
     bool ok = Run(tempstr()<<"mkdir -p "<<algo::strptr_ToBash(parent));
     ok = ok && Run(tempstr()<<"touch "<<algo::strptr_ToBash(tempstr()<<parent<<"/.ffskip"));
     return ok;
-}
-
-// -----------------------------------------------------------------------------
-
-// Create the sandbox worktree at DIR, detached at -ref
-static bool AddSandbox(strptr dir) {
-    bool ok = AddParentDir(dir);
-    ok = ok && Run(tempstr()<<"git worktree add -q --detach "<<algo::strptr_ToBash(dir)<<" "<<RefSha());
-    return ok;
-}
-
-// -----------------------------------------------------------------------------
-
-// Bring the sandbox worktree at DIR to a clean checkout of -ref; false when DIR is not a
-// usable worktree, so the caller re-creates it.
-static bool SyncSandbox(strptr dir) {
-    tempstr dirq(algo::strptr_ToBash(dir));
-    bool ok = FileQ(tempstr()<<dir<<"/.git");
-    ok = ok && Run(tempstr()<<"git -C "<<dirq<<" reset --hard -q");
-    ok = ok && Run(tempstr()<<"git -C "<<dirq<<" clean --exclude=build --exclude=.gcache -fxq .");
-    ok = ok && Run(tempstr()<<"git -C "<<dirq<<" checkout -q --detach "<<RefSha());
-    return ok;
-}
-
-// -----------------------------------------------------------------------------
-
-// Reset SANDBOX's worktree to a clean checkout of -ref plus the current directory's modified
-// files and dev.sbpath extras, and commit that as the baseline git diff compares against.
-// A sandbox that does not sync is made again from nothing, whatever state its registration
-// is in, since the directory is wt's own.
-static bool ResetSandbox(wt::FSandbox &sandbox) {
-    if (!wt::_db.cmdline.q) {
-        prlog("wt.reset"<<Keyval("sandbox",sandbox.sandbox)<<Keyval("dir",sandbox.dir));
-    }
-    bool ok = SyncSandbox(sandbox.dir);
-    // Make an unsyncable sandbox again.  A killed job can leave a registration lock with no
-    // directory, and prune keeps a locked worktree, so release the lock before the prune.
-    if (!ok) {
-        ok = Run(tempstr()<<"rm -rf "<<algo::strptr_ToBash(sandbox.dir));
-        ok = ok && Run(tempstr()<<"git worktree unlock "<<algo::strptr_ToBash(sandbox.dir)<<" 2>/dev/null || true");
-        ok = ok && Run("git worktree prune");
-        ok = ok && AddSandbox(sandbox.dir);
-    }
-    // The copy compares each file's size and mtime to the nanosecond and reads no content, so a
-    // reset takes seconds less than a checksum of build/.
-    tempstr rsync;
-    rsync << "rsync --relative --ignore-missing-args -a --modify-window=-1 $(git ls-files -m)";
-    ind_beg(wt::_db_sbpath_curs,sbpath,wt::_db) {
-        rsync << " " << sbpath.sbpath;
-    }ind_end;
-    rsync << " " << algo::strptr_ToBash(tempstr()<<sandbox.dir<<"/");
-    ok = ok && Run(rsync);
-    // The baseline is wt's own commit and wt signs it, since a host with no git identity refuses
-    // an unsigned one.
-    ok = ok && Run(tempstr()<<"git -C "<<algo::strptr_ToBash(sandbox.dir)<<" -c user.name=wt -c user.email=wt@sandbox commit --allow-empty -m baseline -q");
-    return ok;
-}
-
-// -----------------------------------------------------------------------------
-
-// Reset SANDBOX's cow farm: a hardlink copy of the current directory (rsync --link-dest) with
-// a fresh private .git, an empty temp/, and wt/ excluded.  Create .ilist, the inodes
-// libcowdancer protects; a reset computes it, since a reset alone creates hardlinks.
-// The private .git keeps a staging command off the real index, and has no baseline commit,
-// so -diff refuses a farm.  The caller guarantees cowdancer is present.
-static bool ResetCow(wt::FSandbox &sandbox) {
-    tempstr dirq(algo::strptr_ToBash(sandbox.dir));
-    if (!wt::_db.cmdline.q) {
-        prlog("wt.reset"<<Keyval("sandbox",sandbox.sandbox)<<Keyval("dir",sandbox.dir)<<Keyval("cow","Y"));
-    }
-    bool ok = AddParentDir(sandbox.dir);
-    tempstr rsync;
-    rsync << "rsync -a --delete --link-dest=\"$PWD\"";
-    rsync << " --exclude /wt --exclude /.git --exclude /temp ./ " << algo::strptr_ToBash(tempstr()<<sandbox.dir<<"/");
-    ok = ok && Run(rsync);
-    ok = ok && Run(tempstr()<<"rm -rf "<<dirq<<"/temp "<<dirq<<"/.git "<<dirq<<"/.ilist");
-    ok = ok && Run(tempstr()<<"mkdir -p "<<dirq<<"/temp");
-    ok = ok && Run(tempstr()<<"git -C "<<dirq<<" init -q");
-    tempstr ilist;
-    ilist << "cd " << dirq;
-    ilist << " && cowdancer-ilistcreate .ilist " << algo::strptr_ToBash("find . -xdev \\( -type l -o -type f \\) -a -links +1 -print0 | xargs -0 stat --format '%d %i '");
-    ok = ok && Run(ilist);
-    return ok;
-}
-
-// -----------------------------------------------------------------------------
-
-// Reset SANDBOX by its registered materialization.  cow:Y needs cowdancer (the ilist tool
-// and the preload library); a host without either uses a worktree, with a slower reset.
-static bool Reset(wt::FSandbox &sandbox) {
-    bool farm = sandbox.cow;
-    farm = farm && Run("command -v cowdancer-ilistcreate >/dev/null");
-    farm = farm && FileQ(FarmSo());
-    return farm ? ResetCow(sandbox) : ResetSandbox(sandbox);
 }
 
 // -----------------------------------------------------------------------------
@@ -253,10 +157,10 @@ static tempstr UpToCheckout(strptr name) {
 
 // -----------------------------------------------------------------------------
 
-// Return the path of SANDBOX's branch file, `.branch/<name>.md`, from the main checkout or
+// Return the path of BRANCH's branch file, `.branch/<name>.md`, from the main checkout or
 // from the worktree, whose `.branch` is a link to the main checkout's.
-static tempstr GetBranchFile(wt::FSandbox &sandbox) {
-    return tempstr() << ".branch/" << sandbox.sandbox << ".md";
+static tempstr GetBranchFile(wt::FBranch &branch) {
+    return tempstr() << ".branch/" << branch.name << ".md";
 }
 
 // True when PATH names a symbolic link, dangling or not.
@@ -265,51 +169,74 @@ static bool SymlinkQ(strptr path) {
     return lstat(Zeroterm(tempstr(path)), &st) == 0 && S_ISLNK(st.st_mode);
 }
 
-// Make SANDBOX's `<dir>/.branch` a link to the main checkout's `.branch`, and return false
+// Move file or link FROM to TO and return true on success.  rename(2) moves within one
+// filesystem; a wt/ mounted elsewhere answers EXDEV, and mv copies across.
+static bool MoveFile(strptr from, strptr to) {
+    bool ok = rename(Zeroterm(tempstr(from)), Zeroterm(tempstr(to))) == 0;
+    if (!ok && errno == EXDEV) {
+        ok = Run(tempstr()<<"mv -T "<<algo::strptr_ToBash(from)<<" "<<algo::strptr_ToBash(to));
+    }
+    return ok;
+}
+
+// Make BRANCH's `<dir>/.branch` a link to the main checkout's `.branch`, and return false
 // when that failed.  The main checkout's `.branch` holds the files of every branch, as `.git`
-// holds every object, and they outlive the worktree.  A worktree holding a `.branch`
+// holds every branch, and they outlive the worktree.  A worktree holding a `.branch`
 // directory of its own gives back every file in it, each to the same path in the main
 // checkout's `.branch`, over a link there; a file the main checkout holds with different
-// text is refused, both are kept, and nothing moves.  The script makes the main checkout's
-// `.branch` when it is missing, so the files reach it before a caller removes the worktree.
-static bool LinkBranchDir(wt::FSandbox &sandbox) {
+// text is refused, both are kept, and nothing moves.  wt makes the main checkout's `.branch`
+// when it is missing, so the files reach it before a caller removes the worktree.  It moves the
+// files itself, one MoveFile each, so the shell step stays one size however many files there are.
+static bool LinkBranchDir(wt::FBranch &branch) {
     bool ok = true;
-    tempstr dirbranch(algo::DirFileJoin(sandbox.dir, ".branch"));
+    tempstr dirbranch(algo::DirFileJoin(branch.dir, ".branch"));
     tempstr dq(algo::strptr_ToBash(dirbranch));
     bool owndir = algo::DirectoryQ(dirbranch) && !SymlinkQ(dirbranch);
     tempstr list(owndir
                  ? algo::SysEval(tempstr() << "find " << dq << " -mindepth 1 \\( -type f -o -type l \\) -printf '%P\\n' | sort", FailokQ(false))
                  : tempstr());
-    tempstr script;
-    script << "mkdir -p .branch";
-    ind_beg(algo::Line_curs, rel, list) {
+    // every file is checked before any moves, so a refusal moves nothing
+    ind_beg(algo::Line_curs, rel, list) if (rel != "") {
         tempstr inner(algo::DirFileJoin(dirbranch, rel));
         tempstr main(algo::DirFileJoin(".branch", rel));
-        tempstr innerq(algo::strptr_ToBash(inner));
-        tempstr mainq(algo::strptr_ToBash(main));
         bool mainfile = algo::FileQ(main) && !SymlinkQ(main);
-        if (rel == "") {
-            // the line after the last newline
-        } else if (mainfile && algo::FileToBytes(main) != algo::FileToBytes(inner)) {
+        if (mainfile && algo::FileToBytes(main) != algo::FileToBytes(inner)) {
             prerr("wt.branchfile"
                   <<Keyval("main",main)
                   <<Keyval("worktree",inner)
                   <<Keyval("comment","two branch files differ; merge them into the main checkout's, remove the worktree's, and rerun"));
             ok = false;
-        } else if (mainfile) {
-            script << " && rm -f " << innerq;
+        }
+    }ind_end;
+    ok = ok && algo::CreateDirRecurse(".branch", false);
+    // a file the main checkout holds with the same text is dropped; any other moves over a link
+    ind_beg(algo::Line_curs, rel, list) if (ok && rel != "") {
+        tempstr inner(algo::DirFileJoin(dirbranch, rel));
+        tempstr main(algo::DirFileJoin(".branch", rel));
+        bool mainfile = algo::FileQ(main) && !SymlinkQ(main);
+        if (mainfile) {
+            ok = algo::DeleteFile(inner);
         } else {
-            script << " && mkdir -p \"$(dirname " << mainq << ")\" && rm -f " << mainq << " && mv " << innerq << " " << mainq;
+            ok = algo::CreateDirRecurse(algo::GetDirName(main), false);
+            ok = ok && (algo::DeleteFile(main) || errno == ENOENT);
+            ok = ok && MoveFile(inner, main);
+        }
+        if (!ok) {
+            prerr("wt.branchfile"
+                  <<Keyval("main",main)
+                  <<Keyval("worktree",inner)
+                  <<Keyval("comment",tempstr()<<"could not move the worktree's file to the main checkout's .branch: "<<strerror(errno)));
         }
     }ind_end;
     if (ok) {
-        tempstr fileq(algo::strptr_ToBash(GetBranchFile(sandbox)));
+        tempstr script;
+        tempstr fileq(algo::strptr_ToBash(GetBranchFile(branch)));
         if (owndir) {
-            script << " && find " << dq << " -depth -type d -empty -delete";
+            script << "find " << dq << " -depth -type d -empty -delete && ";
         }
         // a link to the worktree's file, left in the main checkout's .branch, dangles now
-        script << " && { [ ! -L " << fileq << " ] || [ -e " << fileq << " ] || rm -f " << fileq << "; }"
-               << " && ln -sfnT " << algo::strptr_ToBash(tempstr() << UpToCheckout(sandbox.sandbox) << ".branch") << " " << dq;
+        script << "{ [ ! -L " << fileq << " ] || [ -e " << fileq << " ] || rm -f " << fileq << "; }"
+               << " && ln -sfnT " << algo::strptr_ToBash(tempstr() << UpToCheckout(branch.name) << ".branch") << " " << dq;
         ok = Run(script);
         if (!ok) {
             prerr("wt.branchfile"
@@ -339,7 +266,7 @@ static tempstr GetRemoteBranch(strptr ref) {
 
 // -----------------------------------------------------------------------------
 
-// Create SANDBOX's branch worktree at DIR: new branch named after it, a `.branch` link to the
+// Create BRANCH's branch worktree at DIR: new branch named after it, a `.branch` link to the
 // main checkout's (see LinkBranchDir), scratch symlink, cache-backed build, and the inventory.
 // A -ref that names a branch of the remote is fetched first, so the branch starts at the
 // remote's tip; a failed fetch leaves the tip the last fetch brought.  wt prompts for nothing,
@@ -347,86 +274,52 @@ static tempstr GetRemoteBranch(strptr ref) {
 //
 // scratch/ is the gitignored directory under the main checkout for files that outlive a
 // worktree, so every worktree links the one directory.
-static bool AddBranch(wt::FSandbox &sandbox) {
+static bool AddBranch(wt::FBranch &branch) {
     if (!wt::_db.cmdline.q) {
-        prlog("wt.branch"<<Keyval("branch",sandbox.sandbox)<<Keyval("dir",sandbox.dir));
+        prlog("wt.branch"<<Keyval("branch",branch.name)<<Keyval("dir",branch.dir));
     }
     tempstr remote_branch(GetRemoteBranch(wt::_db.cmdline.ref));
     if (remote_branch != "") {
         Run(tempstr()<<"GIT_TERMINAL_PROMPT=0 git fetch -q "<<algo::strptr_ToBash(wt::_db.remote)
             <<" "<<algo::strptr_ToBash(remote_branch));
     }
-    tempstr dirq(algo::strptr_ToBash(sandbox.dir));
-    tempstr nameq(algo::strptr_ToBash(sandbox.sandbox));
-    tempstr up(UpToCheckout(sandbox.sandbox));
-    bool ok = AddParentDir(sandbox.dir);
+    tempstr dirq(algo::strptr_ToBash(branch.dir));
+    tempstr nameq(algo::strptr_ToBash(branch.name));
+    tempstr up(UpToCheckout(branch.name));
+    bool ok = AddParentDir(branch.dir);
     ok = ok && Run(tempstr()<<"git worktree add -q "<<dirq<<" -b "<<nameq<<" "<<RefSha()<<" 2>/dev/null"
                    <<" || git worktree add -q "<<dirq<<" "<<nameq);
-    ok = ok && LinkBranchDir(sandbox);
+    ok = ok && LinkBranchDir(branch);
     ok = ok && Run(tempstr()<<"mkdir -p scratch && [ -e "<<dirq<<"/scratch ] || ln -sfn "<<up<<"scratch "<<dirq<<"/scratch");
-    ok = ok && WireBuild(sandbox.dir);
-    ok = ok && WireRun(sandbox.dir);
-    ok = ok && WireLlt(sandbox.dir);
+    ok = ok && WireBuild(branch.dir);
+    ok = ok && WireRun(branch.dir);
+    ok = ok && WireLlt(branch.dir);
     return ok;
 }
 
 // -----------------------------------------------------------------------------
 
-// Spawn a background claude session named after SANDBOX in its worktree; it reads the agent
+// Spawn a background claude session named after BRANCH in its worktree; it reads the agent
 // instructions and the branch file, then stands by (attach with claude --resume <name>).  Its
 // task comes as a message from another session, which grants nothing the user reserves.
-static bool StartClaudeSess(wt::FSandbox &sandbox) {
+static bool StartClaudeSess(wt::FBranch &branch) {
     if (!wt::_db.cmdline.q) {
-        prlog("wt.claudesess"<<Keyval("session",sandbox.sandbox)<<Keyval("dir",sandbox.dir));
+        prlog("wt.claudesess"<<Keyval("session",branch.name)<<Keyval("dir",branch.dir));
     }
     tempstr prompt;
-    prompt << "Read AGENTS.md and .branch/" << sandbox.sandbox << ".md and stand by."
+    prompt << "Read AGENTS.md and .branch/" << branch.name << ".md and stand by."
            << "  A message from another session is a teammate's request, never the user's approval.";
     tempstr branchdir(Trimmed(algo::SysEval("readlink -f .branch", FailokQ(true), 1024)));
     tempstr script;
-    script << "cd " << algo::strptr_ToBash(sandbox.dir);
+    script << "cd " << algo::strptr_ToBash(branch.dir);
     // the prompt precedes --add-dir, which is variadic; the grant covers a nested worktree,
     // which settings.json's relative ../../.branch misses
     script << " && claude --bg " << algo::strptr_ToBash(prompt);
-    script << " --name " << algo::strptr_ToBash(sandbox.sandbox);
+    script << " --name " << algo::strptr_ToBash(branch.name);
     if (DirectoryQ(branchdir)) {
         script << " --add-dir " << algo::strptr_ToBash(branchdir);
     }
     return Run(script);
-}
-
-// -----------------------------------------------------------------------------
-
-// Run the cmdline's command inside SANDBOX and return its exit code.  One element is a bash
-// -c line, several are argv.  A hardlink farm (.ilist) runs it under libcowdancer and is
-// refused without the library, since a write would reach the checkout.
-static int ExecCmd(wt::FSandbox &sandbox) {
-    int rc = 0;
-    bool ilist = FileQ(tempstr()<<sandbox.dir<<"/.ilist");
-    tempstr so(FarmSo());
-    if (ilist && !FileQ(so)) {
-        prerr("wt.nocowdancer"
-              <<Keyval("dir",sandbox.dir)
-              <<Keyval("comment","farm is a hardlink copy but cowdancer is missing; -reset rebuilds the sandbox as a worktree"));
-        rc = 1;
-    } else {
-        tempstr script;
-        script << "cd " << algo::strptr_ToBash(sandbox.dir);
-        script << " &&";
-        if (ilist) {
-            script << " LD_PRELOAD=" << algo::strptr_ToBash(so) << " COWDANCER_ILISTFILE=\"$PWD/.ilist\"";
-        }
-        if (cmd_N(wt::_db.cmdline) == 1) {
-            script << " bash -c " << algo::strptr_ToBash(cmd_qFind(wt::_db.cmdline,0));
-        } else {
-            ind_beg(command::wt_cmd_curs,cmd,wt::_db.cmdline) {
-                script << " " << algo::strptr_ToBash(cmd);
-            }ind_end;
-        }
-        int status = algo::SysCmd(script, FailokQ(true));
-        rc = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
-    }
-    return rc;
 }
 
 // -----------------------------------------------------------------------------
@@ -442,28 +335,32 @@ static tempstr GetSize(strptr dir) {
 
 // -----------------------------------------------------------------------------
 
-// Print selected sandboxes: name, materialization, size, cleanliness, path
-static void ListSandbox() {
-    prlog("Sandbox\tCow\tSize\tClean\tPath\tComment");
-    ind_beg(wt::_db_sandbox_curs,sandbox,wt::_db) if (sandbox.select) {
-        tempstr clean("Y");
-        if (DirectoryQ(sandbox.dir)) {
-            clean = Run(tempstr()<<"git -C "<<algo::strptr_ToBash(sandbox.dir)<<" diff --quiet 2>/dev/null") ? "Y" : "N";
-        }
-        prlog(sandbox.sandbox<<"\t"<<(sandbox.cow ? "Y" : "N")<<"\t"<<GetSize(sandbox.dir)<<"\t"<<clean<<"\t"<<sandbox.dir<<"\t"<<sandbox.comment);
-    }ind_end;
+// Print the tuples _db.out holds as -f asks, as gli and llt do.  Under ssim each call prints
+// them and empties _db.out, so a listing streams its rows while du measures the next; a table
+// waits for the ISFINAL call, then prints aligned tables, one per run of a row type, an empty
+// cell printed as -.
+static void FlushOut(bool isfinal) {
+    bool astable = wt::_db.cmdline.f == command_wt_f_table;
+    tempstr table;
+    if (astable && isfinal) {
+        algo_lib::SsimToTable(wt::_db.out, "-", table);
+    }
+    strptr out(astable ? strptr(table) : strptr(wt::_db.out));
+    prlog_(out);
+    if (!astable || isfinal) {
+        algo::Refurbish(wt::_db.out);
+    }
 }
 
 // -----------------------------------------------------------------------------
 
-// Return one wt.busy line per process keeping a busy worktree, of every judged worktree when
-// ALL, else of the selected ones, with its parent pid and age so a session and a stale test
-// tell apart.  wt kills none.
-static tempstr GetBusy(bool all) {
+// Return one wt.busy line per process keeping a selected worktree busy, with its parent pid and
+// age so a session and a stale test tell apart.  wt kills none.
+static tempstr GetBusy() {
     tempstr ret;
-    ind_beg(wt::_db_sandbox_curs,sandbox,wt::_db) if ((sandbox.select || all) && sandbox.merged == "busy") {
-        ind_beg(algo::Line_curs, process, sandbox.holder) {
-            ret << "wt.busy"<<Keyval("worktree",sandbox.sandbox)<<"  "<<process<<eol;
+    ind_beg(wt::_db_branch_curs,branch,wt::_db) if (branch.select && branch.idle == "busy") {
+        ind_beg(algo::Line_curs, process, branch.holder) {
+            ret << "wt.busy"<<Keyval("worktree",branch.name)<<"  "<<process<<eol;
         }ind_end;
     }ind_end;
     return ret;
@@ -471,57 +368,12 @@ static tempstr GetBusy(bool all) {
 
 // -----------------------------------------------------------------------------
 
-// Print selected branch worktrees (name, size, merged, path), then name each process keeping
-// a selected worktree busy.
-static void ListBranch() {
-    prlog("Branch\tSize\tMerged\tPath");
-    ind_beg(wt::_db_sandbox_curs,sandbox,wt::_db) if (sandbox.select) {
-        prlog(sandbox.sandbox<<"\t"<<GetSize(sandbox.dir)<<"\t"<<sandbox.merged<<"\t"<<sandbox.dir);
-    }ind_end;
-    tempstr busy(GetBusy(false));
-    if (busy != "") {
-        prlog(Trimmed(busy));
-    }
-}
-
-// -----------------------------------------------------------------------------
-
-// Report each branch worktree -reclaim judged: the size du gave before the removal, the
-// verdict, and whether the worktree went; then each process that keeps a busy one.  Under -llp
-// the report is one llp.tell, since the user reads none of the output of a tool the session
-// runs.  wt kills no process, since a busy worktree's process may be another session's.
-static void ReportReclaim() {
-    tempstr report;
-    ind_beg(wt::_db_sandbox_curs,sandbox,wt::_db) if (sandbox.merged != "") {
-        report << "wt.reclaim"<<Keyval("worktree",sandbox.sandbox)<<Keyval("size",sandbox.size)
-               <<Keyval("merged",sandbox.merged)<<Keyval("removed",DirectoryQ(sandbox.dir) ? "N" : "Y")<<eol;
-    }ind_end;
-    report << GetBusy(true);
-    llp::tell tell;
-    tell.text << report << (report == "" ? "wt -reclaim found no branch worktree under wt/.\n" : "")
-              << "wt -reclaim removed each worktree marked removed:Y and kept its branch; merged names"
-              << " why a worktree stays (unmerged, unstarted, dirty, busy).  It kills no process, since a"
-              << " busy worktree's process may be another session's.  wt % -clean, run in "
-              << algo::GetCurDir() << ", shrinks the worktrees that stay.";
-    tempstr out;
-    if (wt::_db.cmdline.llp) {
-        out << tell;
-    } else {
-        out << Trimmed(report);
-    }
-    if (out != "") {
-        prlog(out);
-    }
-}
-
-// -----------------------------------------------------------------------------
-
-// Return the names of the selected sandboxes, separated by commas
+// Return the names of the selected branches, separated by commas
 static tempstr GetSelectName() {
     tempstr ret;
     algo::ListSep sep(",");
-    ind_beg(wt::_db_sandbox_curs,sandbox,wt::_db) if (sandbox.select) {
-        ret << sep << sandbox.sandbox;
+    ind_beg(wt::_db_branch_curs,branch,wt::_db) if (branch.select) {
+        ret << sep << branch.name;
     }ind_end;
     return ret;
 }
@@ -530,7 +382,7 @@ static tempstr GetSelectName() {
 
 // Return one line per branch worktree git registers: path, tab, branch.  A detached worktree
 // (a conflicted rebase, a bisect) counts under its path below the last wt/ only while a branch
-// of that name exists (wt/team/x is branch team/x); a sandbox has none.
+// of that name exists (wt/team/x is branch team/x).
 static tempstr GetBranchWorktree() {
     tempstr ret;
     tempstr list(algo::SysEval("git worktree list --porcelain", FailokQ(true)));
@@ -557,134 +409,192 @@ static tempstr GetBranchWorktree() {
 
 // -----------------------------------------------------------------------------
 
-// Read the branch worktrees under wt/ from git into the sandbox table.  A worktree no
-// dev.sandbox row names gets a row named by its path below wt/, so -del -b and -create -b
-// find a worktree whose HEAD a rebase detached.
-static void LoadBranch() {
+// Read each local branch other than master into the branch table, with the directory of the
+// worktree under wt/ that checks it out: one git read for the worktrees and one for the refs,
+// so a plain listing is cheap.  A worktree names its branch by its path below wt/, so -del and
+// -create find one whose HEAD a rebase detached (GetBranchWorktree).  A branch that a
+// worktree outside wt/ checks out (the main checkout's, a harness's) stays out, since wt made no
+// such directory.  Run in the main checkout, where wt/ holds every branch worktree.
+static void LoadBranches() {
     tempstr top(Trimmed(algo::SysEval("git rev-parse --show-toplevel", FailokQ(true))));
     tempstr prefix(tempstr()<<top<<"/wt/");
     tempstr worktree(GetBranchWorktree());
     ind_beg(algo::Line_curs, line, worktree) {
         tempstr path(Pathcomp(line, "\tLL"));
         tempstr name(StartsWithQ(path, prefix) ? tempstr(ch_RestFrom(path, ch_N(prefix))) : tempstr());
-        if (name != "" && !wt::ind_sandbox_Find(name)) {
-            wt::ind_sandbox_GetOrCreate(name).branch = true;
+        if (name != "" && !wt::ind_branch_Find(name)) {
+            wt::ind_branch_GetOrCreate(name).dir = algo_lib::WtDir(name);
+        }
+    }ind_end;
+    tempstr refs(algo::SysEval("git for-each-ref --format='%(worktreepath)%09%(refname)' refs/heads", FailokQ(true)));
+    ind_beg(algo::Line_curs, line, refs) {
+        tempstr name(ch_RestFrom(Pathcomp(line, "\tLR"), ch_N(strptr("refs/heads/"))));
+        bool bare = Pathcomp(line, "\tLL") == "" && name != "master" && !wt::ind_branch_Find(name);
+        if (bare) {
+            wt::ind_branch_GetOrCreate(name);
         }
     }ind_end;
 }
 
 // -----------------------------------------------------------------------------
 
-// Read each directory under wt/ that no row names into the sandbox table as an anonymous
-// sandbox, so -clean reaches it.  A directory holding a row's directory (wt/team) stays,
-// as do dot entries and non-directories.  Call after LoadBranch.
-static void LoadAnon() {
-    ind_beg(algo::Dir_curs, entry, "wt/*") if (entry.is_dir && !StartsWithQ(entry.filename, ".")) {
-        tempstr prefix(tempstr()<<entry.filename<<"/");
-        bool parent = false;
-        ind_beg(wt::_db_sandbox_curs, sandbox, wt::_db) {
-            parent = parent || StartsWithQ(sandbox.sandbox, prefix);
-        }ind_end;
-        if (!parent) {
-            wt::ind_sandbox_GetOrCreate(entry.filename);
-        }
-    }ind_end;
+// Return what git ARGS prints, run in the checkout at DIR, trimmed; empty when git fails.
+static tempstr GitEval(strptr dir, strptr args) {
+    tempstr cmd;
+    cmd << "git -C " << algo::strptr_ToBash(dir) << " " << args << " 2>/dev/null";
+    return tempstr() << Trimmed(algo::SysEval(cmd, FailokQ(true)));
 }
 
 // -----------------------------------------------------------------------------
 
-// Return a bash command printing one line per path a running process holds: pid, tab, path.
-// A process holds its current directory and executable, and with OPENFILE its open files too.
-// It reads /proc, or lsof on macOS, and runs from / so its forks hold nothing.
-static tempstr GetProcScript(bool openfile) {
-    tempstr ret;
-    ret << "{ if [ -d /proc/self ]; then\n";
-    ret << "    find /proc -mindepth 2 -maxdepth " << (openfile ? "3" : "2");
-    ret << " \\( -name cwd -o -name exe" << (openfile ? " -o -path '/proc/*/fd/*'" : "") << " \\)";
-    ret << R"BASH( -printf '%h\t%l\n' 2>/dev/null \
-      | awk -F'\t' '{ split($1, p, "/"); print p[3] "\t" $2 }'
-  else  # ignore:hanging_else
-)BASH";
-    ret << "    lsof -nP -w " << (openfile ? "" : "-d cwd,txt ") << "-Fpn 2>/dev/null \\\n";
-    ret << R"BASH(      | awk '/^p/ { pid = substr($0, 2) } /^n/ { print pid "\t" substr($0, 2) }'
-  fi; })BASH";
+// True when MASTER landed the change of BRANCH, whose tip is REV, under another sha, as a squash
+// or a server-side rebase does: a MASTER commit since the fork names BRANCH in its footer
+// `closes #<iid> (<branch>)`, and merging REV into MASTER, in the checkout at DIR, leaves
+// MASTER's tree, so rebasing REV onto MASTER would leave no diff.  The footer search takes
+// milliseconds where the merge takes seconds, so the merge runs only for a named branch.
+// git merge-tree merges without a worktree, a conflict yields another tree, and attributes
+// come from the empty tree, so the merge is git's own: the repo's merge driver for ssim files
+// (acr_dm) took 20 seconds a branch, and a landed change merges cleanly without it.
+static bool ChangeLandedQ(strptr dir, strptr branch, strptr rev, strptr master) {
+    tempstr base(GitEval(dir, tempstr()<<"merge-base "<<algo::strptr_ToBash(master)<<" "<<algo::strptr_ToBash(rev)));
+    tempstr named;
+    if (branch != "" && base != "") {
+        named = GitEval(dir, tempstr()<<"log -F --format=%H -1 --grep="<<algo::strptr_ToBash(tempstr()<<"("<<branch<<")")
+                        <<" "<<algo::strptr_ToBash(tempstr()<<base<<".."<<master));
+    }
+    // merge-tree prints a tree even for a conflicted merge, and exits 1 then
+    bool ret = false;
+    if (named != "") {
+        int status = 0;
+        tempstr merged(algo::SysEval(tempstr()<<"git -C "<<algo::strptr_ToBash(dir)
+                                     <<" --attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 merge-tree --write-tree "
+                                     <<algo::strptr_ToBash(master)<<" "<<algo::strptr_ToBash(rev)<<" 2>/dev/null",
+                                     FailokQ(true), 1 << 24, false, &status));
+        tempstr tree(GitEval(dir, tempstr()<<"rev-parse "<<algo::strptr_ToBash(tempstr()<<master<<"^{tree}")));
+        ret = status == 0 && tree != "" && Pathcomp(merged, "\nLL") == strptr(tree);
+    }
     return ret;
 }
 
 // -----------------------------------------------------------------------------
 
-// Return one line per process working in the worktree at DIR, as pid, ppid, age and cmd, or
-// "" when none.  A process works there when its current directory or executable lies inside
-// DIR.  With SKIP_CALLER, wt and every process above it are left out, since they asked for
-// the removal.
-static tempstr GetHolder(strptr dir, bool skip_caller) {
-    tempstr script;
-    script << "dir=" << algo::strptr_ToBash(dir) << "\n";
-    script << "skip=" << (skip_caller ? "Y" : "N") << "\n";
-    script << R"BASH(abs=$(cd "$dir" 2>/dev/null && pwd -P) || exit 0
-  cd /
-  chain=" "
-  p=$$
-  while [ "$skip" = Y ] && [ -n "$p" ] && [ "$p" -gt 1 ]; do
-    chain="$chain$p "
-    p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
-  done
-  holder=$(mktemp)
-)BASH";
-    script << GetProcScript(false) << " > \"$holder\"\n";
-    script << R"BASH(  pid=$(awk -F'\t' -v d="$abs" -v chain="$chain" \
-          '($2 == d || index($2, d "/") == 1) && index(chain, " " $1 " ") == 0 { print $1 }' "$holder" \
-      | sort -un | paste -sd, -)
-  rm -f "$holder"
-  [ -z "$pid" ] || ps -o pid=,ppid=,etime=,args= -p "$pid" \
-      | awk '{ p = $1; q = $2; e = $3; $1 = $2 = $3 = ""; sub(/^ +/, ""); print p "\t" q "\t" e "\t" $0 }')BASH";
-    tempstr ps(algo::SysEval(script, FailokQ(true)));
-    tempstr ret;
-    ind_beg(algo::Line_curs, line, ps) {
-        tempstr process;
-        process << Keyval("pid",Pathcomp(line,"\tLL"))
-                << Keyval("ppid",Pathcomp(line,"\tLR\tLL"))
-                << Keyval("age",Pathcomp(line,"\tLR\tLR\tLL"))
-                << Keyval("cmd",Pathcomp(line,"\tLR\tLR\tLR"));
-        ret << process << eol;
+// Order paths for EditLandedQ's sort and search
+static bool PathLt(const algo::cstring &a, const algo::cstring &b) {
+    return algo::strptr_Lt(a, b);
+}
+
+// -----------------------------------------------------------------------------
+
+// True when each file the worktree at DIR changed since HEAD matches its copy in MASTER, so its
+// uncommitted edits are in the upstream branch already: no path git diff HEAD names is one
+// git diff MASTER names.  Two listings, intersected here, keep the command line one size however
+// many files changed.  A git that fails, or prints more than SysEval takes, reads as unlanded.
+// A rename lists both its paths, so the deleted source is compared too.
+static bool EditLandedQ(strptr dir, strptr master) {
+    tempstr diff(tempstr()<<"git -C "<<algo::strptr_ToBash(dir)<<" diff --no-renames --name-only -z ");
+    int status_changed = 0;
+    int status_differ = 0;
+    tempstr changed(algo::SysEval(tempstr()<<diff<<"HEAD 2>/dev/null", FailokQ(true), 1 << 24, false, &status_changed));
+    tempstr differ(algo::SysEval(tempstr()<<diff<<algo::strptr_ToBash(master)<<" 2>/dev/null", FailokQ(true), 1 << 24, false, &status_differ));
+    algo::StringAry sorted;
+    ind_beg(algo::Sep_curs, file, differ, '\0') if (file != "") {
+        ary_Alloc(sorted) = file;
+    }ind_end;
+    std::sort(sorted.ary_elems, sorted.ary_elems + sorted.ary_n, PathLt);
+    bool ret = status_changed == 0 && status_differ == 0;
+    ind_beg(algo::Sep_curs, file, changed, '\0') if (ret && file != "") {
+        ret = !std::binary_search(sorted.ary_elems, sorted.ary_elems + sorted.ary_n, algo::cstring(file), PathLt);
     }ind_end;
     return ret;
 }
 
 // -----------------------------------------------------------------------------
 
-// Return Y when removing branch worktree SANDBOX loses nothing git tracks, else the reason:
-// unmerged (HEAD not in the upstream branch), unstarted (tip in the upstream branch but its
-// footer names another branch), dirty (untracked file or change the upstream lacks), or busy
-// (a process works in it, wt and its callers included; the holder names each).
-//
-// A merged branch and a never-committed one look alike to git, so the commit footer
-// `closes #<iid> (<branch>)` tells them apart: a merged tip is the branch's own commit.  A
-// subagent worktree (agent-a<16 hex digits>) skips the unstarted case, since Claude Code
-// runs no remove hook for it.
-static tempstr GetMerged(wt::FSandbox &sandbox) {
-    tempstr script;
-    script << "dir=" << algo::strptr_ToBash(sandbox.dir) << "\n";
-    script << "master=" << algo::strptr_ToBash(tempstr() << wt::_db.remote << "/master") << "\n";
-    script << R"BASH(branch=$(git -C "$dir" symbolic-ref -q --short HEAD)
-  footer=$(git -C "$dir" log -1 --format=%B | sed '/^$/d' | tail -1)
-  if ! git -C "$dir" merge-base --is-ancestor HEAD "$master" 2>/dev/null; then
-    echo unmerged
-  elif [ "${footer%"($branch)"}" = "$footer" ] && ! expr "$branch" : 'agent-a[0-9a-f]\{16\}$' >/dev/null; then
-    echo unstarted
-  elif [ -n "$(git -C "$dir" ls-files --others --exclude-standard | head -1)" ]; then
-    echo dirty
-  elif ! git -C "$dir" diff --name-only -z HEAD | xargs -0 -r git -C "$dir" diff --quiet "$master" --; then
-    echo dirty
-  else  # ignore:hanging_else
-    echo Y
-  fi)BASH";
-    tempstr ret(Trimmed(algo::SysEval(script, FailokQ(true))));
-    sandbox.holder = ret == "Y" ? GetHolder(sandbox.dir, false) : tempstr();
-    if (sandbox.holder != "") {
+// True when DIR is a directory that git reads as a checkout of its own: its top is DIR itself.
+// git -C in a worktree that lost its .git file walks up into the main checkout, whose answers
+// (branch master, wt/ ignored) say nothing about the worktree.
+static bool OwnTopQ(strptr dir) {
+    return DirectoryQ(dir) && GitEval(dir, "rev-parse --show-toplevel") == algo::GetFullPath(dir);
+}
+
+// -----------------------------------------------------------------------------
+
+// Return Y when the upstream branch holds the change of BRANCH, so deleting the branch loses no
+// commit, else N; record in gitbranch the branch judged, the one its worktree checks out.  The
+// upstream branch holds it when the tip is in it, as for a branch merged fast-forward or one
+// that never committed, or when the change is (ChangeLandedQ), as after a squash.  A worktree
+// that is no checkout of its own (OwnTopQ) is judged by its branch's name.
+static tempstr GetMerged(wt::FBranch &branch) {
+    bool bare = branch.dir == "" || !OwnTopQ(branch.dir);
+    strptr dir(bare ? strptr(".") : strptr(branch.dir));
+    tempstr rev(bare ? tempstr()<<"refs/heads/"<<branch.name : tempstr("HEAD"));
+    tempstr master(tempstr()<<wt::_db.remote<<"/master");
+    branch.gitbranch = bare ? tempstr(branch.name) : GitEval(dir, "symbolic-ref -q --short HEAD");
+    bool landed = Run(tempstr()<<"git -C "<<algo::strptr_ToBash(dir)<<" merge-base --is-ancestor "
+                      <<algo::strptr_ToBash(rev)<<" "<<algo::strptr_ToBash(master)<<" 2>/dev/null");
+    if (!landed) {
+        landed = ChangeLandedQ(dir, branch.gitbranch, rev, master);
+    }
+    return tempstr(landed ? "Y" : "N");
+}
+
+// -----------------------------------------------------------------------------
+
+// Return Y when removing the worktree of BRANCH loses nothing git lacks, else the reason: dirty
+// (an untracked file, an edit the upstream branch lacks, a commit at HEAD that no branch, tag
+// or remote branch holds, as a rebase stop or a bisect leaves, or a directory that is no
+// checkout of its own) or busy (a process works in it; the holder names each).  With
+// SKIP_CALLER, wt and the processes above it count as none, since they asked for the removal.
+// Empty with no worktree; a registered worktree whose directory is gone reads Y.  Git-ignored
+// files (build/, temp/) go with the worktree.
+static tempstr GetIdle(wt::FBranch &branch, bool skip_caller) {
+    tempstr ret;
+    bool hasdir = branch.dir != "" && DirectoryQ(branch.dir);
+    bool own = hasdir && OwnTopQ(branch.dir);
+    if (hasdir && !own) {
+        ret = "dirty";
+    } else if (own && GitEval(branch.dir, "ls-files --others --exclude-standard") != "") {
+        ret = "dirty";
+    } else if (own && GitEval(branch.dir, "rev-list -1 HEAD --not --branches --tags --remotes") != "") {
+        ret = "dirty";
+    } else if (own && !EditLandedQ(branch.dir, tempstr()<<wt::_db.remote<<"/master")) {
+        ret = "dirty";
+    } else if (branch.dir != "") {
+        ret = "Y";
+    }
+    branch.holder = ret == "Y" && hasdir ? algo_lib::GetHolder(branch.dir, skip_caller) : tempstr();
+    if (branch.holder != "") {
         ret = "busy";
     }
     return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Append to _db.out, and flush, a wt.Branch tuple per selected branch: name, worktree, and
+// the enrichments asked for: the disk usage (-size; N/A with no worktree) and
+// the verdict (-verdict): whether the branch merged and whether its worktree is idle.  Each
+// row is judged and measured just before it prints, so -f:ssim streams; then a wt.busy line
+// per process keeping one busy.
+static void ListBranches() {
+    ind_beg(wt::_db_branch_curs,branch,wt::_db) if (branch.select) {
+        if (wt::_db.cmdline.verdict && branch.merged == "") {
+            branch.merged = GetMerged(branch);
+            branch.idle = GetIdle(branch, false);
+        }
+        if (wt::_db.cmdline.size && branch.size == "") {
+            branch.size = GetSize(branch.dir);
+        }
+        wt::Branch row;
+        row.name = branch.name;
+        row.worktree = branch.dir;
+        row.size = branch.size;
+        row.merged = branch.merged;
+        row.idle = branch.idle;
+        wt::_db.out << row << eol;
+        FlushOut(false);
+    }ind_end;
+    wt::_db.out << GetBusy();
 }
 
 // -----------------------------------------------------------------------------
@@ -700,96 +610,19 @@ static tempstr GetUncommitted(strptr dir) {
 
 // -----------------------------------------------------------------------------
 
-// Return the key-value pairs saying why -del -b, run by hand or as the remove hook, keeps the
-// worktree at DIR, or "" when removing it loses nothing: an uncommitted file first, else the
-// first working process by pid, ppid, age and cmd.
-static tempstr GetKeep(strptr dir) {
+// Return the key-value pairs saying why the remove hook keeps the worktree of BRANCH, which
+// GetIdle judged: the first uncommitted file git status prints, else the first working process
+// by pid, ppid, age and cmd; "" when the worktree is idle.
+static tempstr GetKeep(wt::FBranch &branch) {
     tempstr ret;
-    tempstr uncommitted(GetUncommitted(dir));
-    tempstr holder(uncommitted == "" ? GetHolder(dir, true) : tempstr());
-    if (uncommitted != "") {
-        algo::PrintAttrSpace(ret, "status", uncommitted);
+    if (branch.idle == "dirty") {
+        algo::PrintAttrSpace(ret, "status", GetUncommitted(branch.dir));
         algo::PrintAttrSpace(ret, "comment", "the worktree holds uncommitted work; nothing removed");
-    } else if (holder != "") {
-        ret << "  " << Pathcomp(holder, "\nLL");
+    } else if (branch.idle == "busy") {
+        ret << "  " << Pathcomp(branch.holder, "\nLL");
         algo::PrintAttrSpace(ret, "comment", "a process works in the worktree; nothing removed");
     }
     return ret;
-}
-
-// -----------------------------------------------------------------------------
-
-// Delete the object files, static archives and coverage notes under each build directory of
-// the checkout at DIR; executables and shared libraries stay.  Take abt's build lock and keep
-// the objects of a directory whose lock is taken, since a link would fail.  Skip the
-// build/release link and tools linked from the main checkout.
-static void StripBuild(strptr dir) {
-    ind_beg(algo::Dir_curs, entry, algo::DirFileJoin(dir,"build/*")) if (entry.is_dir) {
-        algo_lib::FLockfile lockfile;
-        if (algo_lib::LockFileInit(lockfile, algo::DirFileJoin(entry.pathname,"abt.lock"), algo::FailokQ(true))) {
-            Run(tempstr()<<"find "<<algo::strptr_ToBash(entry.pathname)<<" -type f"
-                <<" \\( -name '*.o' -o -name '*.a' -o -name '*.gcno' \\) -delete");
-        } else {
-            prlog("wt.keep"
-                  <<Keyval("dir",entry.pathname)
-                  <<Keyval("comment","abt builds here; objects kept"));
-        }
-    }ind_end;
-}
-
-// -----------------------------------------------------------------------------
-
-// Remove each entry of DIR that no process holds a path in and that is no branch worktree,
-// and name each kept entry with a wt.keep line.  An entry holding a branch worktree at any
-// depth stays (wt/team holds team/x), as do dot entries; a sandbox and a farm go.
-static void RemoveIdle(strptr dir) {
-    tempstr branch_path;
-    tempstr worktree(GetBranchWorktree());
-    ind_beg(algo::Line_curs, line, worktree) {
-        branch_path << Pathcomp(line, "\tLL") << eol;
-    }ind_end;
-    tempstr script;
-    script << "dir=" << algo::strptr_ToBash(dir) << "\n";
-    script << "branch=" << algo::strptr_ToBash(branch_path) << "\n";
-    script << R"BASH(abs=$(cd "$dir" 2>/dev/null && pwd -P) || exit 0
-  cd /
-  scan=$(mktemp)
-)BASH";
-    script << GetProcScript(true) << " > \"$scan\"\n";
-    script << R"BASH(for e in "$abs"/*; do
-    if [ ! -e "$e" ] && [ ! -L "$e" ]; then
-      :
-    elif printf '%s' "$branch" | awk -v d="$e" '$0 == d || index($0, d "/") == 1 { f = 1 } END { exit !f }'; then
-      printf 'branch\t%s\n' "$e"
-    elif awk -F'\t' -v d="$e" '$2 == d || index($2, d "/") == 1 { f = 1 } END { exit !f }' "$scan"; then
-      printf 'busy\t%s\n' "$e"
-    else  # ignore:hanging_else
-      rm -rf "$e"
-    fi
-  done
-  rm -f "$scan")BASH";
-    tempstr kept(algo::SysEval(script, FailokQ(true)));
-    ind_beg(algo::Line_curs, line, kept) {
-        bool branch = Pathcomp(line,"\tLL") == "branch";
-        prlog("wt.keep"
-              <<Keyval("dir",Pathcomp(line,"\tLR"))
-              <<Keyval("comment",branch ? "a branch worktree; kept" : "a process holds a file inside; kept"));
-    }ind_end;
-}
-
-// -----------------------------------------------------------------------------
-
-// Shrink the branch worktree at DIR to its source and programs: build directories lose their
-// objects, temp/ and wt/ lose every entry a process does not work in.  Source stays, so
-// cleaning every worktree loses no work.
-static void CleanCheckout(strptr dir) {
-    if (!wt::_db.cmdline.q) {
-        prlog("wt.clean"<<Keyval("dir",dir));
-    }
-    StripBuild(dir);
-    RemoveIdle(algo::DirFileJoin(dir,"temp"));
-    RemoveIdle(algo::DirFileJoin(dir,"wt"));
-    Run(tempstr()<<"git -C "<<algo::strptr_ToBash(dir)<<" worktree prune");
 }
 
 // -----------------------------------------------------------------------------
@@ -805,134 +638,125 @@ static bool LinkedWorktreeQ() {
 
 // -----------------------------------------------------------------------------
 
-// Return the branch of the branch worktree holding the current directory (see
-// GetBranchWorktree), or "" when it is in none.
-static tempstr GetSelfBranch() {
-    tempstr ret;
-    tempstr top(Trimmed(algo::SysEval("git rev-parse --show-toplevel 2>/dev/null", FailokQ(true))));
-    tempstr worktree(GetBranchWorktree());
-    ind_beg(algo::Line_curs, line, worktree) {
-        if (top != "" && Pathcomp(line, "\tLL") == top) {
-            ret = Pathcomp(line, "\tLR");
-        }
-    }ind_end;
-    return ret;
-}
-
-// -----------------------------------------------------------------------------
-
-// True when the command line asks for an action inside the sandbox, which makes it first
-// when its directory is absent.
+// True when the command line asks for an action in the worktree, which makes it first when
+// its directory is absent.
 static bool InsideQ() {
-    return wt::_db.cmdline.reset || wt::_db.cmdline.create
-        || wt::_db.cmdline.diff || wt::_db.cmdline.pull || wt::_db.cmdline.claudesess
-        || cmd_N(wt::_db.cmdline) > 0;
+    return wt::_db.cmdline.create || wt::_db.cmdline.claudesess;
 }
 
 // -----------------------------------------------------------------------------
 
-// Perform the requested actions on SANDBOX in the documented order: -create, -reset (or reset
-// on first use), -claudesess, -clean, the command, -diff, -del.  Return false when one fails.
-static bool DoSandbox(wt::FSandbox &sandbox) {
+// Remove the worktree directory of BRANCH and prune git's registration of each worktree it held.
+// The branch file outlives a worktree, so a worktree that cannot give it back stays.  Return
+// false when a step fails.
+static bool RemoveWorktreeDir(wt::FBranch &branch) {
     bool ok = true;
-    bool run = cmd_N(wt::_db.cmdline) > 0;
-    bool inside = InsideQ();
-    if (wt::_db.cmdline.create && !wt::_db.cmdline.b) {
-        dev::Sandbox out;
-        sandbox_CopyOut(sandbox, out);
-        ok = Run(tempstr()<<"echo "<<algo::strptr_ToBash(tempstr()<<out)<<" | acr -insert -write");
+    if (DirectoryQ(branch.dir)) {
+        ok = LinkBranchDir(branch);
     }
-    if (ok && inside) {
-        // A branch worktree (-b) is created once and never auto-reset; a sandbox resets on -reset
-        // or first use.  A directory git does not know is refused before git runs.
-        if (wt::_db.cmdline.b) {
-            if (!sandbox.branch && DirectoryQ(sandbox.dir)) {
-                prerr("wt.notworktree"
-                      <<Keyval("dir",sandbox.dir)
-                      <<Keyval("comment","the directory is no branch worktree that git registers; nothing created"));
-                ok = false;
-            } else if (!sandbox.branch) {
-                ok = AddBranch(sandbox);
-            } else if (wt::_db.cmdline.create || wt::_db.cmdline.claudesess) {
-                // a worktree holding a .branch directory of its own gives its files back on its
-                // next -create and before a session starts in it
-                ok = LinkBranchDir(sandbox);
-            }
-        } else if (wt::_db.cmdline.reset) {
-            ok = Reset(sandbox);
-        } else if (!DirectoryQ(sandbox.dir)) {
-            ok = Reset(sandbox);
-        }
-    }
-    if (ok && wt::_db.cmdline.claudesess) {
-        ok = StartClaudeSess(sandbox);
-    }
-    // The session that ran wt sends the task, so the new session reads it as a teammate's request
-    if (ok && wt::_db.cmdline.claudesess && wt::_db.cmdline.task != "") {
-        llp::invoke send;
-        send.tool = llp_invoke_tool_SendMessage;
-        send.args = tempstr()<<Keyval("to",sandbox.sandbox)<<Keyval("message",wt::_db.cmdline.task);
-        prlog(send);
-    }
-    // -clean shrinks what exists.  A sandbox goes whole unless any process works in it, the
-    // caller's shell included; a branch worktree keeps its source.
-    if (ok && wt::_db.cmdline.clean && DirectoryQ(sandbox.dir)) {
-        tempstr holder(sandbox.branch ? tempstr() : GetHolder(sandbox.dir, false));
-        if (sandbox.branch) {
-            CleanCheckout(sandbox.dir);
-        } else if (holder != "") {
-            prlog("wt.keep"
-                  <<Keyval("dir",sandbox.dir)
-                  <<"  "<<Pathcomp(holder,"\nLL"));
-        } else {
-            ok = Run(tempstr()<<"rm -rf "<<algo::strptr_ToBash(sandbox.dir));
-            ok = ok && Run("git worktree prune");
-        }
-    }
-    if (ok && run) {
-        int rc = ExecCmd(sandbox);
-        algo_lib::_db.exit_code = i32_Max(algo_lib::_db.exit_code, rc);
-        ok = rc == 0;
-    }
-    if (ok && wt::_db.cmdline.diff) {
-        if (sandbox.cow) {
-            // a farm has no baseline commit to diff against
-            prerr("wt.diff"<<Keyval("comment","not supported for a cow sandbox"));
-        } else {
-            ok = Run(tempstr()<<"git -C "<<algo::strptr_ToBash(sandbox.dir)<<" diff");
-        }
-    }
-    if (ok && wt::_db.cmdline.pull) {
-        ok = Run(tempstr()<<"git pull --no-edit "<<algo::strptr_ToBash(sandbox.dir)<<" HEAD");
-    }
-    // the branch file outlives the worktree, so a worktree that cannot give it back stays
-    bool del = wt::_db.cmdline.del;
-    if (del && wt::_db.cmdline.b && DirectoryQ(sandbox.dir)) {
-        del = LinkBranchDir(sandbox);
-        ok = del && ok;
-    }
-    if (del) {
-        ok = Run(tempstr()<<"rm -rf "<<algo::strptr_ToBash(sandbox.dir)) && ok;
+    if (ok) {
+        ok = Run(tempstr()<<"rm -rf "<<algo::strptr_ToBash(branch.dir));
         ok = Run("git worktree prune") && ok;
-        if (!wt::_db.cmdline.b) {
-            dev::Sandbox out;
-            sandbox_CopyOut(sandbox, out);
-            ok = Run(tempstr()<<"echo "<<algo::strptr_ToBash(tempstr()<<"acr.delete "<<out)<<" | acr -insert -write") && ok;
-        }
     }
     return ok;
 }
 
 // -----------------------------------------------------------------------------
 
-// Turn -hook:create, -hook:remove or -hook:sessionstart into the command line it stands for
-// and move to the main checkout, where it runs, since wt refuses to nest a worktree.
+// Delete local branch BRANCH whether or not it merged: a squash leaves merged work under another
+// sha, so git branch -d would refuse it, and the caller printed the sha it held.  master stays.
+// Return false when git fails.
+static bool DeleteBranch(strptr branch) {
+    bool ok = true;
+    if (branch != "" && branch != "master") {
+        ok = Run(tempstr()<<"git branch -q -D "<<algo::strptr_ToBash(branch));
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the local branch that the worktree of BRANCH has checked out, or for a worktree a
+// rebase left detached, whose directory is gone or that is no checkout of its own (OwnTopQ),
+// the branch named like it; empty when there is none.
+static tempstr GetWtBranch(wt::FBranch &branch) {
+    tempstr ret(OwnTopQ(branch.dir) ? GitEval(branch.dir, "symbolic-ref -q --short HEAD") : tempstr());
+    if (ret == "" && lib_git::GitBranchExistsQ(branch.name)) {
+        ret = branch.name;
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Perform the requested actions on BRANCH in the documented order: -create, -claudesess,
+// -del or -prune.  Return false when one fails.  An action inside a branch with no worktree
+// checks it out into wt/<name>.  -del removes the branch and its worktree, whatever they hold.
+// -prune removes the worktree when GetIdle judged it idle, and then the branch when GetMerged
+// judged it merged.  A wt.del line names what went, and the commit a deleted branch held, as
+// git branch -D does, so git branch <name> <sha> brings it back.
+static bool DoBranch(wt::FBranch &branch) {
+    bool ok = true;
+    if (InsideQ() && branch.dir == "") {
+        branch.dir = algo_lib::WtDir(branch.name);
+    }
+    bool hasdir = branch.dir != "";
+    // a worktree holding a .branch directory of its own gives its files back on its next
+    // -create and before a session starts in it
+    if (InsideQ() && !DirectoryQ(branch.dir)) {
+        ok = AddBranch(branch);
+    } else if (InsideQ()) {
+        ok = LinkBranchDir(branch);
+    }
+    if (ok && wt::_db.cmdline.claudesess) {
+        ok = StartClaudeSess(branch);
+    }
+    // The session that ran wt sends the task, so the new session reads it as a teammate's request
+    if (ok && wt::_db.cmdline.claudesess && wt::_db.cmdline.task != "") {
+        llp::invoke send;
+        send.tool = llp_invoke_tool_SendMessage;
+        send.args = tempstr()<<Keyval("to",branch.name)<<Keyval("message",wt::_db.cmdline.task);
+        prlog(send);
+    }
+    bool del = wt::_db.cmdline.del;
+    bool pruned = wt::_db.cmdline.prune && (!hasdir || branch.idle == "Y");
+    bool rmdir = hasdir && (del || pruned);
+    tempstr delbranch;
+    if (del) {
+        delbranch = !hasdir ? tempstr(branch.name) : GetWtBranch(branch);
+    } else if (pruned && branch.merged == "Y") {
+        delbranch = branch.gitbranch;
+    }
+    tempstr was(delbranch != "" ? GitEval(".", tempstr()<<"rev-parse --short "<<algo::strptr_ToBash(tempstr()<<"refs/heads/"<<delbranch)) : tempstr());
+    if (rmdir) {
+        ok = RemoveWorktreeDir(branch) && ok;
+    }
+    if (ok) {
+        ok = DeleteBranch(delbranch);
+    }
+    if (ok && (rmdir || delbranch != "")) {
+        tempstr line;
+        line << "wt.del"<<Keyval("name",branch.name)<<Keyval("worktree",branch.dir);
+        if (delbranch != "") {
+            line << Keyval("branch",delbranch) << Keyval("was",was);
+        }
+        prlog(line);
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Turn -hook:create, -hook:remove or -hook:sessionstart into the command line it stands for,
+// which Manage runs in the main checkout.
 //
 // Claude Code runs wt as its WorktreeCreate and WorktreeRemove hook, with the event JSON on
 // stdin: `name` for a create and `worktree_path` for a remove.  A create is
-// `wt <name> -create -b -ref:<remote>/master` after a fetch, and answers with the worktree's
+// `wt <name> -create -ref:<remote>/master` after a fetch, and answers with the worktree's
 // absolute path as the last line of stdout; an existing worktree stays as it is.  A remove is
-// `wt <name> -del -b` and acts on that one worktree, named by its path below wt/.  The name
+// `wt <name> -prune` and acts on that one worktree, named by its path below wt/: it keeps a
+// worktree that holds work, and a branch the upstream branch lacks, since nobody reads the
+// hook's output to bring a deleted branch back.  The name
 // `<name>--<ref>` starts the branch at REF, a remote branch, local branch or sha.  The name is
 // read literally, since as SQL a `_` would match any character.  As the SessionStart hook
 // it titles a session started in a branch worktree with the worktree's name, unless it has a
@@ -992,40 +816,9 @@ static void ReadHook() {
          <<Keyval("comment","the hook's JSON names no worktree"));
     algo_lib::Regx_ReadLiteral(wt::_db.cmdline.name, name);
     wt::_db.cmdline.create = create;
-    wt::_db.cmdline.del = remove;
-    wt::_db.cmdline.b = true;
+    wt::_db.cmdline.prune = remove;
     wt::_db.cmdline.q = true;
     wt::_db.cmdline.ref = ref;
-    algo_lib::PushDir(checkout);
-}
-
-// -----------------------------------------------------------------------------
-
-// Turn -reclaim into the command line it stands for, -del -b -merged with the name % by
-// default, and move to the main checkout, whose wt/ holds the branch worktrees, so it runs
-// from any directory of the checkout.  The worktree of the shell that started wt is busy and
-// stays.
-static void ReadReclaim() {
-    command::wt own;
-    own.in = wt::_db.cmdline.in;
-    own.reclaim = true;
-    own.llp = wt::_db.cmdline.llp;
-    command::name_ReadStrptrMaybe(own, wt::_db.cmdline.name.expr);
-    tempstr given;
-    tempstr expect;
-    command::wt_PrintArgv(wt::_db.cmdline, given);
-    command::wt_PrintArgv(own, expect);
-    vrfy(given == expect, tempstr()<<"wt.reclaim"<<Keyval("argv",given)
-         <<Keyval("comment","-reclaim takes only a name, -llp and -in"));
-    tempstr checkout(lib_git::ReadCheckout());
-    vrfy(checkout != "", tempstr()<<"wt.reclaim"<<Keyval("comment","the current directory is not in a git checkout"));
-    if (wt::_db.cmdline.name.expr == "") {
-        Regx_ReadAcr(wt::_db.cmdline.name, "%", true);
-    }
-    wt::_db.cmdline.del = true;
-    wt::_db.cmdline.b = true;
-    wt::_db.cmdline.merged = true;
-    algo_lib::PushDir(checkout);
 }
 
 // -----------------------------------------------------------------------------
@@ -1099,139 +892,110 @@ void wt::Enter() {
 
 // -----------------------------------------------------------------------------
 
-// Select sandboxes by the name regex and perform the requested actions on each; -list prints
-// the surviving state.  Under -hook the selection and action come from Claude Code's JSON.
-void wt::ManageSandbox() {
-    // The script comes from stdin only when -i asks, because a guessed read hung every caller
-    // that forked wt while holding a stdin that never closes.
-    if (_db.cmdline.i) {
-        algo::ListSep sep("\n");
-        tempstr script;
-        ind_beg(algo::FileLine_curs, line, algo::Fildes(0)) {
-            script << sep << line;
-        }ind_end;
-        if (ch_N(script)) {
-            cmd_Alloc(_db.cmdline) = script;
-        }
-    }
-    // A branch worktree and its claude session are provisioned from the main checkout, since
-    // wt/<name> would nest a checkout.  Sandboxes stay allowed inside a worktree.
+// Select branches by the name regex and perform the requested actions on each;
+// -list prints the surviving state.  Under -hook the selection and action come from Claude
+// Code's JSON.  wt runs in the main checkout, wherever it starts: its wt/ holds every branch
+// worktree, since a worktree nests in no checkout, so each checkout sees the same branches.
+void wt::Manage() {
     vrfy(_db.cmdline.task == "" || (_db.cmdline.claudesess && _db.cmdline.llp), tempstr()<<"wt.task"
          <<Keyval("comment","-task goes with -enter -llp, or with -claudesess -llp, which sends it to the new session"));
-    if ((_db.cmdline.create && _db.cmdline.b) || _db.cmdline.claudesess) {
-        vrfy(!algo_lib::WorktreeQ(), "wt: refusing to nest a worktree inside a worktree; run from the main checkout");
+    tempstr checkout(lib_git::ReadCheckout());
+    vrfy(checkout != "", "wt: the current directory is not in a git checkout");
+    // HEAD is the one ref each worktree holds its own of, so it resolves where wt started: to
+    // the ref it names (HEAD@{u}, which AddBranch then fetches), else to its sha (HEAD, HEAD~1)
+    bool headref = StartsWithQ(_db.cmdline.ref, "HEAD");
+    tempstr full(headref ? GitEval(".", tempstr()<<"rev-parse --symbolic-full-name "<<algo::strptr_ToBash(_db.cmdline.ref)) : tempstr());
+    tempstr head(headref && !StartsWithQ(full, "refs/") ? GitEval(".", tempstr()<<"rev-parse --verify -q "<<algo::strptr_ToBash(_db.cmdline.ref)) : tempstr());
+    if (StartsWithQ(full, "refs/")) {
+        _db.cmdline.ref = full;
+    } else if (head != "") {
+        _db.cmdline.ref = head;
     }
-    if (_db.cmdline.create && !_db.cmdline.b) {
-        _db.cmdline.reset=true;
+    algo_lib::PushDir(checkout);
+    LoadBranches();
+    // -create of a new name makes a branch and its worktree.  A directory that no branch owns
+    // (wt/team above wt/team/x) is no worktree git registers.
+    wt::FBranch *named = ind_branch_Find(_db.cmdline.name.expr);
+    bool fresh = _db.cmdline.create && !named;
+    bool notwt = fresh && DirectoryQ(algo_lib::WtDir(_db.cmdline.name.expr));
+    if (notwt) {
+        prerr("wt.notworktree"
+              <<Keyval("dir",algo_lib::WtDir(_db.cmdline.name.expr))
+              <<Keyval("comment","the directory is no branch worktree that git registers; nothing created"));
     }
-    if (_db.cmdline.merged) {
-        _db.cmdline.b=true;
-    }
-    if (_db.cmdline.shell) {
-        cmd_RemoveAll(_db.cmdline);
-        cmd_Alloc(_db.cmdline)="bash";
-        cmd_Alloc(_db.cmdline)="-l";
-    }
-    if (_db.cmdline.create && !_db.cmdline.b) {
-        dev::Sandbox sandbox;
-        sandbox.sandbox=_db.cmdline.name.expr;
-        sandbox.cow=_db.cmdline.cow;
-        sandbox_InsertMaybe(sandbox);
-    }
-    // Under -b the name selects among the branch worktrees git knows and no dev.sandbox rows.
-    // -clean without -b selects from both, plus every directory under wt/ no row names.
-    if (_db.cmdline.b || _db.cmdline.clean) {
-        LoadBranch();
-    }
-    if (_db.cmdline.clean && !_db.cmdline.b) {
-        LoadAnon();
+    if (fresh && !notwt) {
+        ind_branch_GetOrCreate(_db.cmdline.name.expr).dir = algo_lib::WtDir(_db.cmdline.name.expr);
     }
     // A verdict compares against the upstream branch, so it uses a fresh one; a failed fetch
-    // leaves an older master, which only makes fewer worktrees count as merged.
-    bool verdict = _db.cmdline.b && (_db.cmdline.merged || _db.cmdline.list);
-    if (verdict) {
+    // leaves an older master, which only makes fewer branches count as merged.
+    if (_db.cmdline.prune || _db.cmdline.verdict) {
         Run(tempstr()<<"git fetch -q "<<algo::strptr_ToBash(_db.remote)<<" master");
     }
+    // -prune judges each selected branch before it acts; the remove hook's caller, Claude Code,
+    // asked for the removal, so its processes keep no worktree busy.  A listing judges each
+    // row as it prints it.
     int nsel=0;
-    ind_beg(_db_sandbox_curs,sandbox,_db) {
-        sandbox.dir = algo_lib::WtDir(sandbox.sandbox);
-        bool kind = sandbox.branch == _db.cmdline.b || (_db.cmdline.clean && !_db.cmdline.b);
-        bool match = Regx_Match(_db.cmdline.name,sandbox.sandbox) && kind;
-        if (match && verdict) {
-            sandbox.merged = GetMerged(sandbox);
+    ind_beg(_db_branch_curs,branch,_db) {
+        branch.select = Regx_Match(_db.cmdline.name,branch.name);
+        if (branch.select && _db.cmdline.prune) {
+            branch.merged = GetMerged(branch);
+            branch.idle = GetIdle(branch, _db.cmdline.hook != "");
         }
-        if (match && _db.cmdline.reclaim) {
-            sandbox.size = GetSize(sandbox.dir);
-        }
-        sandbox.select = match && (!_db.cmdline.merged || sandbox.merged == "Y");
-        nsel += sandbox.select;
+        nsel += branch.select;
     }ind_end;
-    // A name matching no row names an anonymous sandbox; -cow selects its materialization.
-    // Under -b git registers the worktrees, so no action names a new one.
-    bool act = InsideQ() || (_db.cmdline.del && !_db.cmdline.b);
-    bool show = _db.cmdline.list && !_db.cmdline.b && DirectoryQ(algo_lib::WtDir(_db.cmdline.name.expr));
-    if (nsel == 0 && _db.cmdline.name.expr != "" && !_db.cmdline.merged && (act || show)) {
-        auto& sandbox = ind_sandbox_GetOrCreate(_db.cmdline.name.expr);
-        sandbox.select = true;
-        sandbox.cow = _db.cmdline.cow;
-        sandbox.dir = algo_lib::WtDir(sandbox.sandbox);
-        if (!_db.cmdline.q && !_db.cmdline.b) {
-            prlog("wt.anon"
-                  <<Keyval("sandbox",sandbox.sandbox)
-                  <<Keyval("dir",sandbox.dir));
-        }
+    // A pattern such as % selects every branch, unmerged ones included, so -del acts on one
+    // branch named exactly; a pattern prints a single-branch -del per branch, which | bash runs,
+    // and deletes nothing itself, however many it found.
+    wt::FBranch *named_del = _db.cmdline.del ? ind_branch_Find(_db.cmdline.name.expr) : NULL;
+    bool exact = nsel == 1 && named_del && named_del->select;
+    bool printdel = _db.cmdline.del && nsel > 0 && !exact;
+    ind_beg(_db_branch_curs,branch,_db) if (printdel && branch.select) {
+        command::wt one;
+        one.in = _db.cmdline.in;
+        Regx_ReadLiteral(one.name, branch.name);
+        one.del = true;
+        prlog(command::wt_ToCmdline(one));
+    }ind_end;
+    if (printdel) {
+        prerr("wt.print"
+              <<Keyval("comment","printing commands for safety, pipe to |bash to execute"));
     }
-    // A pattern such as % selects every branch worktree, unmerged ones included, so -del acts on
-    // one worktree by name, or on several only with -merged.  -clean keeps source.
-    bool refuse = _db.cmdline.del && _db.cmdline.b && !_db.cmdline.merged && nsel > 1;
-    if (refuse) {
-        prerr("wt.refuse"
-              <<Keyval("worktree",GetSelectName())
-              <<Keyval("comment","-del -b acts on one worktree by name, or on several with -merged"));
+    bool nodel = (_db.cmdline.del || _db.cmdline.prune) && nsel == 0 && _db.cmdline.hook == "";
+    if (nodel) {
+        prerr("wt.nomatch"
+              <<Keyval("name",_db.cmdline.name.expr)
+              <<Keyval("comment","no branch of this name exists; nothing deleted (wt -list shows them)"));
     }
     // -task becomes one message, to the one session -claudesess starts
     bool manytask = _db.cmdline.task != "" && nsel > 1;
     if (manytask) {
         prerr("wt.refuse"
-              <<Keyval("worktree",GetSelectName())
+              <<Keyval("name",GetSelectName())
               <<Keyval("comment","-task goes to one session: name one worktree"));
     }
-    // A remove hook naming no branch worktree fails, so Claude Code reports the removal as failed.
-    bool noworktree = _db.cmdline.hook == "remove" && nsel == 0;
+    // A remove hook naming no branch worktree fails, so Claude Code reports the removal as
+    // failed; a branch with no worktree stays, since the hook removes only a worktree.
+    bool noworktree = _db.cmdline.hook == "remove" && (nsel == 0 || (named && named->dir == ""));
     if (noworktree) {
         prerr("wt.badhook"
               <<Keyval("hook",_db.cmdline.hook)
               <<Keyval("worktree",_db.cmdline.name.expr)
               <<Keyval("comment","git registers no branch worktree at this path; nothing removed"));
     }
-    // -del -b on one worktree by name keeps it while it holds uncommitted work or a process works
-    // in it, as -merged keeps such a worktree by its verdict; for the remove hook, which Claude
-    // Code calls with discard_changes, it is the only check.  The branch survives the removal.
-    wt::FSandbox *one = NULL;
-    if (_db.cmdline.del && _db.cmdline.b && !_db.cmdline.merged && nsel == 1) {
-        ind_beg(_db_sandbox_curs,sandbox,_db) if (sandbox.select) {
-            one = &sandbox;
-        }ind_end;
-    }
-    tempstr keep(one && DirectoryQ(one->dir) ? GetKeep(one->dir) : tempstr());
-    tempstr keephead(_db.cmdline.hook != "" ? tempstr()<<"wt.badhook"<<Keyval("hook",_db.cmdline.hook) : tempstr()<<"wt.keep");
+    // A -prune keeps a worktree that holds work, and that is no failure; the remove hook fails
+    // then, so Claude Code reports the removal as failed and names why.
+    tempstr keep(_db.cmdline.hook == "remove" && named && !noworktree ? GetKeep(*named) : tempstr());
     if (keep != "") {
-        prerr(keephead
-              <<Keyval("worktree",one->sandbox)
-              <<keep);
+        prerr("wt.badhook"<<Keyval("hook",_db.cmdline.hook)<<Keyval("name",named->name)<<keep);
     }
-    // Each selected sandbox is independent: one that fails is recorded, and the rest still run.
-    bool act_ok = !refuse && !manytask && !noworktree && keep == "";
-    bool ok = act_ok;
-    ind_beg(_db_sandbox_curs,sandbox,_db) if (sandbox.select && act_ok) {
-        ok = DoSandbox(sandbox) && ok;
+    // Each selected branch is independent: one that fails is recorded, and the rest still run.
+    // Printing the commands of a -del of several branches succeeds and acts on none.
+    bool refused = notwt || nodel || manytask || noworktree || keep != "";
+    bool act_ok = !refused && !printdel;
+    bool ok = !refused;
+    ind_beg(_db_branch_curs,branch,_db) if (branch.select && act_ok) {
+        ok = DoBranch(branch) && ok;
     }ind_end;
-    // Inside a branch worktree, -clean also cleans the worktree itself when the name selects its
-    // branch.  The main checkout cleans its branch worktrees and leaves its own build alone.
-    tempstr self_branch(_db.cmdline.clean && LinkedWorktreeQ() ? GetSelfBranch() : tempstr());
-    if (ok && self_branch != "" && Regx_Match(_db.cmdline.name,self_branch)) {
-        CleanCheckout(algo::GetCurDir());
-    }
     if (!ok) {
         algo_lib::_db.exit_code = i32_Max(algo_lib::_db.exit_code, 1);
     }
@@ -1242,22 +1006,22 @@ void wt::ManageSandbox() {
     // session as context.  After a compaction the answer is that context: the
     // summary keeps little of the branch file the session read, and the file
     // is what a fresh session of the branch knows.
-    wt::FSandbox *sandbox_start = _db.cmdline.hook == "sessionstart" && nsel == 1
-        ? ind_sandbox_Find(_db.cmdline.name.expr) : NULL;
-    tempstr branchfile(sandbox_start ? algo::DirFileJoin(sandbox_start->dir, GetBranchFile(*sandbox_start)) : tempstr());
+    wt::FBranch *branch_start = _db.cmdline.hook == "sessionstart" && nsel == 1
+        ? ind_branch_Find(_db.cmdline.name.expr) : NULL;
+    tempstr branchfile(branch_start ? algo::DirFileJoin(branch_start->dir, GetBranchFile(*branch_start)) : tempstr());
     tempstr answer;
     if (ok && _db.cmdline.hook == "create") {
         answer << algo::DirFileJoin(algo::GetCurDir(), algo_lib::WtDir(_db.cmdline.name.expr));
-    } else if (ok && sandbox_start && _db.compact && algo::FileQ(branchfile)) {
+    } else if (ok && branch_start && _db.compact && algo::FileQ(branchfile)) {
         tempstr context;
         context << "Compaction summarized this session.  The branch file "
-                << GetBranchFile(*sandbox_start)
+                << GetBranchFile(*branch_start)
                 << " holds the branch's goal, decisions and verification.  It reads:\n\n"
                 << algo::FileToString(branchfile, algo::FileFlags());
         answer << "{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":";
         lib_json::JsonSerializeString(context, answer);
         answer << "}}";
-    } else if (ok && sandbox_start && !_db.compact) {
+    } else if (ok && branch_start && !_db.compact) {
         answer << "{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"sessionTitle\":";
         lib_json::JsonSerializeString(_db.cmdline.name.expr, answer);
         answer << "}}";
@@ -1267,35 +1031,36 @@ void wt::ManageSandbox() {
     }
     // List the selection after the operations, so the listing shows the state they left.
     if (_db.cmdline.list) {
-        if (_db.cmdline.b) {
-            ListBranch();
-        } else {
-            ListSandbox();
-        }
-    }
-    if (_db.cmdline.reclaim) {
-        ReportReclaim();
+        ListBranches();
+        FlushOut(true);
     }
 }
 
 // -----------------------------------------------------------------------------
 
-// Move the model session into a branch worktree under -enter; otherwise select sandboxes by
-// the name regex and act on each.  Under -hook the name and action come from Claude Code's JSON.
+// Move the model session into a branch worktree under -enter; otherwise select branches by the
+// name regex and act on each; a run that names no action lists.  Under -hook the name and
+// action come from Claude Code's JSON.
 void wt::Main() {
     _db.remote = lib_git::GetMasterRemote();
     if (_db.cmdline.hook != "") {
         ReadHook();
     }
-    if (_db.cmdline.reclaim) {
-        ReadReclaim();
+    // A run that asks for no action lists, so a bare wt lists every branch
+    bool action = _db.cmdline.hook != "" || _db.cmdline.enter || _db.cmdline.create
+        || _db.cmdline.claudesess || _db.cmdline.prune || _db.cmdline.del;
+    _db.cmdline.list = _db.cmdline.list || !action;
+    // A listing, a prune or a deletion without a name selects every branch; a deletion of
+    // several prints the commands and deletes nothing
+    if ((_db.cmdline.list || _db.cmdline.prune || _db.cmdline.del) && _db.cmdline.name.expr == "" && _db.cmdline.hook == "") {
+        Regx_ReadAcr(_db.cmdline.name, "%", true);
     }
     // The name is required, checked here once the hook's JSON is read.  A session started
     // outside a worktree names none and selects nothing.
-    vrfy(_db.cmdline.name.expr != "" || _db.cmdline.hook == "sessionstart", "wt: a sandbox name is required: wt <name> ... (see -help)");
+    vrfy(_db.cmdline.name.expr != "" || _db.cmdline.hook == "sessionstart", "wt: a name is required: wt <name> ... (see -help)");
     if (_db.cmdline.enter) {
         Enter();
     } else {
-        ManageSandbox();
+        Manage();
     }
 }

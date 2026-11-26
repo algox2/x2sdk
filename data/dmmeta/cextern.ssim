@@ -52,6 +52,10 @@ dmmeta.cextern  ctype:ibv_recv_wr  initmemset:N  isstruct:N  plaindata:N
 dmmeta.cextern  ctype:ibv_sge  initmemset:N  isstruct:N  plaindata:N
 dmmeta.cextern  ctype:ibv_srq  initmemset:N  isstruct:N  plaindata:N
 dmmeta.cextern  ctype:iconv_t  initmemset:N  isstruct:N  plaindata:Y
+dmmeta.cextern  ctype:napi_async_context__  initmemset:N  isstruct:Y  plaindata:Y
+dmmeta.cextern  ctype:napi_deferred__  initmemset:N  isstruct:Y  plaindata:Y
+dmmeta.cextern  ctype:napi_env__  initmemset:N  isstruct:Y  plaindata:Y
+dmmeta.cextern  ctype:napi_ref__  initmemset:N  isstruct:Y  plaindata:Y
 dmmeta.cextern  ctype:pid_t  initmemset:N  isstruct:N  plaindata:Y
 dmmeta.cextern  ctype:rdma_cm_id  initmemset:N  isstruct:N  plaindata:N
 dmmeta.cextern  ctype:rdma_event_channel  initmemset:N  isstruct:N  plaindata:N
@@ -81,3 +85,5 @@ dmmeta.cextern  ctype:u16  initmemset:N  isstruct:N  plaindata:Y
 dmmeta.cextern  ctype:u32  initmemset:N  isstruct:N  plaindata:Y
 dmmeta.cextern  ctype:u64  initmemset:N  isstruct:N  plaindata:Y
 dmmeta.cextern  ctype:u8  initmemset:N  isstruct:N  plaindata:Y
+dmmeta.cextern  ctype:uv_poll_s  initmemset:N  isstruct:Y  plaindata:Y
+dmmeta.cextern  ctype:uv_timer_s  initmemset:N  isstruct:Y  plaindata:Y

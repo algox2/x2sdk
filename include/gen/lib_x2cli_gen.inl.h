@@ -94,8 +94,21 @@ inline  lib_x2cli::Absent::Absent(lib_x2cli_AbsentEnum arg) {
     this->value = u8(arg);
 }
 
+// --- lib_x2cli.Ckptcomp..Init
+// Set all fields to initial values.
+inline void lib_x2cli::Ckptcomp_Init(lib_x2cli::Ckptcomp& parent) {
+    parent.ind_ckptcomp_next = (lib_x2cli::Ckptcomp*)-1; // (lib_x2cli.FDb.ind_ckptcomp) not-in-hash
+    parent.ind_ckptcomp_hashval = 0; // stored hash value
+}
+
 // --- lib_x2cli.Ckptcomp..Ctor
 inline  lib_x2cli::Ckptcomp::Ckptcomp() {
+    lib_x2cli::Ckptcomp_Init(*this);
+}
+
+// --- lib_x2cli.Ckptcomp..Dtor
+inline  lib_x2cli::Ckptcomp::~Ckptcomp() {
+    lib_x2cli::Ckptcomp_Uninit(*this);
 }
 
 // --- lib_x2cli.Ckptphase.value.GetEnum
@@ -357,16 +370,42 @@ inline  lib_x2cli::Cmdline::Cmdline() {
     lib_x2cli::Cmdline_Init(*this);
 }
 
+// --- lib_x2cli.Entry..Init
+// Set all fields to initial values.
+inline void lib_x2cli::Entry_Init(lib_x2cli::Entry& parent) {
+    parent.seq = u64(0);
+    parent.part_seq = u64(0);
+    parent.msglen = u32(0);
+    parent.nmsg = u32(0);
+}
+
+// --- lib_x2cli.Entry..Ctor
+inline  lib_x2cli::Entry::Entry() {
+    lib_x2cli::Entry_Init(*this);
+}
+
 // --- lib_x2cli.FAbort..Init
 // Set all fields to initial values.
 inline void lib_x2cli::FAbort_Init(lib_x2cli::FAbort& parent) {
     parent.p_gw = NULL;
     parent.own = bool(false);
+    parent.abort_next = (lib_x2cli::FAbort*)-1; // (lib_x2cli.FDb.abort) not-in-tpool's freelist
+    parent.ind_abort_stream_next = (lib_x2cli::FAbort*)-1; // (lib_x2cli.FDb.ind_abort_stream) not-in-hash
+    parent.ind_abort_stream_hashval = 0; // stored hash value
+    parent.gw_ind_abort_next = (lib_x2cli::FAbort*)-1; // (lib_x2cli.FGw.ind_abort) not-in-hash
+    parent.gw_ind_abort_hashval = 0; // stored hash value
+    parent.gw_zd_abort_next = (lib_x2cli::FAbort*)-1; // (lib_x2cli.FGw.zd_abort) not-in-list
+    parent.gw_zd_abort_prev = NULL; // (lib_x2cli.FGw.zd_abort)
 }
 
 // --- lib_x2cli.FAbort..Ctor
 inline  lib_x2cli::FAbort::FAbort() {
     lib_x2cli::FAbort_Init(*this);
+}
+
+// --- lib_x2cli.FAbort..Dtor
+inline  lib_x2cli::FAbort::~FAbort() {
+    lib_x2cli::FAbort_Uninit(*this);
 }
 
 // --- lib_x2cli.FAppmsg..Init
@@ -380,6 +419,8 @@ inline void lib_x2cli::FAppmsg_Init(lib_x2cli::FAppmsg& parent) {
     parent.ind_appmsg_local_hashval = 0; // stored hash value
     parent.ind_appmsg_type_next = (lib_x2cli::FAppmsg*)-1; // (lib_x2cli.FDb.ind_appmsg_type) not-in-hash
     parent.ind_appmsg_type_hashval = 0; // stored hash value
+    parent.ind_appmsg_req_next = (lib_x2cli::FAppmsg*)-1; // (lib_x2cli.FDb.ind_appmsg_req) not-in-hash
+    parent.ind_appmsg_req_hashval = 0; // stored hash value
 }
 
 // --- lib_x2cli.FAppmsg..Ctor
@@ -390,6 +431,123 @@ inline  lib_x2cli::FAppmsg::FAppmsg() {
 // --- lib_x2cli.FAppmsg..Dtor
 inline  lib_x2cli::FAppmsg::~FAppmsg() {
     lib_x2cli::FAppmsg_Uninit(*this);
+}
+
+// --- lib_x2cli.FBatch.off.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::off_EmptyQ(lib_x2cli::FBatch& parent) {
+    return parent.off_n == 0;
+}
+
+// --- lib_x2cli.FBatch.off.Find
+// Look up row by row id. Return NULL if out of range
+inline u32* lib_x2cli::off_Find(lib_x2cli::FBatch& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.off_n;
+    if (idx >= lim) return NULL;
+    return parent.off_elems + idx;
+}
+
+// --- lib_x2cli.FBatch.off.Getary
+// Return array pointer by value
+inline algo::aryptr<u32> lib_x2cli::off_Getary(const lib_x2cli::FBatch& parent) {
+    return algo::aryptr<u32>(parent.off_elems, parent.off_n);
+}
+
+// --- lib_x2cli.FBatch.off.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline u32* lib_x2cli::off_Last(lib_x2cli::FBatch& parent) {
+    return off_Find(parent, u64(parent.off_n-1));
+}
+
+// --- lib_x2cli.FBatch.off.Max
+// Return max. number of items in the array
+inline i64 lib_x2cli::off_Max(lib_x2cli::FBatch& parent) {
+    (void)parent;
+    return parent.off_max;
+}
+
+// --- lib_x2cli.FBatch.off.N
+// Return number of items in the array
+inline i64 lib_x2cli::off_N(const lib_x2cli::FBatch& parent) {
+    return parent.off_n;
+}
+
+// --- lib_x2cli.FBatch.off.RemoveAll
+inline void lib_x2cli::off_RemoveAll(lib_x2cli::FBatch& parent) {
+    parent.off_n = 0;
+}
+
+// --- lib_x2cli.FBatch.off.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void lib_x2cli::off_Reserve(lib_x2cli::FBatch& parent, i64 n) {
+    u64 new_n = parent.off_n + n;
+    if (UNLIKELY(new_n > parent.off_max)) {
+        off_AbsReserve(parent, new_n);
+    }
+}
+
+// --- lib_x2cli.FBatch.off.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline u32& lib_x2cli::off_qFind(lib_x2cli::FBatch& parent, u64 t) {
+    return parent.off_elems[t];
+}
+
+// --- lib_x2cli.FBatch.off.qLast
+// Return reference to last element of array. No bounds checking
+inline u32& lib_x2cli::off_qLast(lib_x2cli::FBatch& parent) {
+    return off_qFind(parent, u64(parent.off_n-1));
+}
+
+// --- lib_x2cli.FBatch.off.rowid_Get
+// Return row id of specified element
+inline u64 lib_x2cli::off_rowid_Get(lib_x2cli::FBatch& parent, u32 &elem) {
+    u64 id = &elem - parent.off_elems;
+    return u64(id);
+}
+
+// --- lib_x2cli.FBatch.off_curs.Next
+// proceed to next item
+inline void lib_x2cli::batch_off_curs_Next(batch_off_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_x2cli.FBatch.off_curs.Reset
+inline void lib_x2cli::batch_off_curs_Reset(batch_off_curs &curs, lib_x2cli::FBatch &parent) {
+    curs.elems = parent.off_elems;
+    curs.n_elems = parent.off_n;
+    curs.index = 0;
+}
+
+// --- lib_x2cli.FBatch.off_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::batch_off_curs_ValidQ(batch_off_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_x2cli.FBatch.off_curs.Access
+// item access
+inline u32& lib_x2cli::batch_off_curs_Access(batch_off_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- lib_x2cli.FBatch..Init
+// Set all fields to initial values.
+inline void lib_x2cli::FBatch_Init(lib_x2cli::FBatch& parent) {
+    parent.off_elems 	= 0; // (lib_x2cli.FBatch.off)
+    parent.off_n     	= 0; // (lib_x2cli.FBatch.off)
+    parent.off_max   	= 0; // (lib_x2cli.FBatch.off)
+    parent.batch_next = (lib_x2cli::FBatch*)-1; // (lib_x2cli.FDb.batch) not-in-tpool's freelist
+}
+
+// --- lib_x2cli.FBatch..Ctor
+inline  lib_x2cli::FBatch::FBatch() {
+    lib_x2cli::FBatch_Init(*this);
+}
+
+// --- lib_x2cli.FBatch..Dtor
+inline  lib_x2cli::FBatch::~FBatch() {
+    lib_x2cli::FBatch_Uninit(*this);
 }
 
 // --- lib_x2cli.FCkpt.stream.EmptyQ
@@ -591,6 +749,96 @@ inline lib_x2cli::Ckptcomp& lib_x2cli::snapout_qFind(lib_x2cli::FCkpt& parent, u
     return parent.snapout_lary[bsr][index];
 }
 
+// --- lib_x2cli.FCkpt.log.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::log_EmptyQ(lib_x2cli::FCkpt& parent) {
+    return parent.log_n == 0;
+}
+
+// --- lib_x2cli.FCkpt.log.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_x2cli::FCkptlog* lib_x2cli::log_Find(lib_x2cli::FCkpt& parent, u64 t) {
+    lib_x2cli::FCkptlog *retval = NULL;
+    if (LIKELY(u64(t) < u64(parent.log_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &parent.log_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FCkpt.log.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_x2cli::FCkptlog* lib_x2cli::log_Last(lib_x2cli::FCkpt& parent) {
+    return log_Find(parent, u64(parent.log_n-1));
+}
+
+// --- lib_x2cli.FCkpt.log.N
+// Return number of items in the pool
+inline i64 lib_x2cli::log_N(const lib_x2cli::FCkpt& parent) {
+    return parent.log_n;
+}
+
+// --- lib_x2cli.FCkpt.log.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_x2cli::FCkptlog& lib_x2cli::log_qFind(lib_x2cli::FCkpt& parent, u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return parent.log_lary[bsr][index];
+}
+
+// --- lib_x2cli.FCkpt.c_member.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::c_member_EmptyQ(lib_x2cli::FCkpt& parent) {
+    return parent.c_member_n == 0;
+}
+
+// --- lib_x2cli.FCkpt.c_member.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_x2cli::FCkptstream* lib_x2cli::c_member_Find(lib_x2cli::FCkpt& parent, u64 t) {
+    lib_x2cli::FCkptstream *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_member_n;
+    if (idx < lim) {
+        retval = parent.c_member_elems[idx];
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FCkpt.c_member.Getary
+// Return array of pointers
+inline algo::aryptr<lib_x2cli::FCkptstream*> lib_x2cli::c_member_Getary(lib_x2cli::FCkpt& parent) {
+    return algo::aryptr<lib_x2cli::FCkptstream*>(parent.c_member_elems, parent.c_member_n);
+}
+
+// --- lib_x2cli.FCkpt.c_member.N
+// Return number of items in the pointer array
+inline i64 lib_x2cli::c_member_N(const lib_x2cli::FCkpt& parent) {
+    return parent.c_member_n;
+}
+
+// --- lib_x2cli.FCkpt.c_member.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void lib_x2cli::c_member_RemoveAll(lib_x2cli::FCkpt& parent) {
+    parent.c_member_n = 0;
+}
+
+// --- lib_x2cli.FCkpt.c_member.qFind
+// Return reference without bounds checking
+inline lib_x2cli::FCkptstream& lib_x2cli::c_member_qFind(lib_x2cli::FCkpt& parent, u64 idx) {
+    return *parent.c_member_elems[idx];
+}
+
+// --- lib_x2cli.FCkpt.c_member.qLast
+// Reference to last element without bounds checking
+inline lib_x2cli::FCkptstream& lib_x2cli::c_member_qLast(lib_x2cli::FCkpt& parent) {
+    return *parent.c_member_elems[parent.c_member_n-1];
+}
+
 // --- lib_x2cli.FCkpt.zd_in.EmptyQ
 // Return true if index is empty
 inline bool lib_x2cli::zd_in_EmptyQ(lib_x2cli::FCkpt& parent) {
@@ -703,6 +951,118 @@ inline lib_x2cli::FCkptstream& lib_x2cli::zd_out_qLast(lib_x2cli::FCkpt& parent)
     return *row;
 }
 
+// --- lib_x2cli.FCkpt.zd_in_short.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_in_short_EmptyQ(lib_x2cli::FCkpt& parent) {
+    return parent.zd_in_short_head == NULL;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FCkptstream* lib_x2cli::zd_in_short_First(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_in_short_head;
+    return row;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::ckpt_zd_in_short_InLlistQ(lib_x2cli::FCkptstream& row) {
+    bool result = false;
+    result = !(row.ckpt_zd_in_short_next == (lib_x2cli::FCkptstream*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FCkptstream* lib_x2cli::zd_in_short_Last(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_in_short_tail;
+    return row;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_in_short_N(const lib_x2cli::FCkpt& parent) {
+    return parent.zd_in_short_n;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FCkptstream* lib_x2cli::ckpt_zd_in_short_Next(lib_x2cli::FCkptstream &row) {
+    return row.ckpt_zd_in_short_next;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FCkptstream* lib_x2cli::ckpt_zd_in_short_Prev(lib_x2cli::FCkptstream &row) {
+    return row.ckpt_zd_in_short_prev;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FCkptstream& lib_x2cli::zd_in_short_qLast(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_in_short_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_unsynced_EmptyQ(lib_x2cli::FCkpt& parent) {
+    return parent.zd_unsynced_head == NULL;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FCkptstream* lib_x2cli::zd_unsynced_First(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_unsynced_head;
+    return row;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::ckpt_zd_unsynced_InLlistQ(lib_x2cli::FCkptstream& row) {
+    bool result = false;
+    result = !(row.ckpt_zd_unsynced_next == (lib_x2cli::FCkptstream*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FCkptstream* lib_x2cli::zd_unsynced_Last(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_unsynced_tail;
+    return row;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_unsynced_N(const lib_x2cli::FCkpt& parent) {
+    return parent.zd_unsynced_n;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FCkptstream* lib_x2cli::ckpt_zd_unsynced_Next(lib_x2cli::FCkptstream &row) {
+    return row.ckpt_zd_unsynced_next;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FCkptstream* lib_x2cli::ckpt_zd_unsynced_Prev(lib_x2cli::FCkptstream &row) {
+    return row.ckpt_zd_unsynced_prev;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FCkptstream& lib_x2cli::zd_unsynced_qLast(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_unsynced_tail;
+    return *row;
+}
+
 // --- lib_x2cli.FCkpt.stream_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::c_ckpt_stream_curs_Reset(c_ckpt_stream_curs &curs, lib_x2cli::FCkpt &parent) {
@@ -803,6 +1163,56 @@ inline lib_x2cli::Ckptcomp& lib_x2cli::c_ckpt_snapout_curs_Access(c_ckpt_snapout
     return snapout_qFind((*curs.parent), u64(curs.index));
 }
 
+// --- lib_x2cli.FCkpt.log_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::c_ckpt_log_curs_Reset(c_ckpt_log_curs &curs, lib_x2cli::FCkpt &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_x2cli.FCkpt.log_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::c_ckpt_log_curs_ValidQ(c_ckpt_log_curs &curs) {
+    return curs.index < (*curs.parent).log_n;
+}
+
+// --- lib_x2cli.FCkpt.log_curs.Next
+// proceed to next item
+inline void lib_x2cli::c_ckpt_log_curs_Next(c_ckpt_log_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_x2cli.FCkpt.log_curs.Access
+// item access
+inline lib_x2cli::FCkptlog& lib_x2cli::c_ckpt_log_curs_Access(c_ckpt_log_curs &curs) {
+    return log_qFind((*curs.parent), u64(curs.index));
+}
+
+// --- lib_x2cli.FCkpt.c_member_curs.Reset
+inline void lib_x2cli::c_ckpt_c_member_curs_Reset(c_ckpt_c_member_curs &curs, lib_x2cli::FCkpt &parent) {
+    curs.elems = parent.c_member_elems;
+    curs.n_elems = parent.c_member_n;
+    curs.index = 0;
+}
+
+// --- lib_x2cli.FCkpt.c_member_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::c_ckpt_c_member_curs_ValidQ(c_ckpt_c_member_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_x2cli.FCkpt.c_member_curs.Next
+// proceed to next item
+inline void lib_x2cli::c_ckpt_c_member_curs_Next(c_ckpt_c_member_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_x2cli.FCkpt.c_member_curs.Access
+// item access
+inline lib_x2cli::FCkptstream& lib_x2cli::c_ckpt_c_member_curs_Access(c_ckpt_c_member_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
 // --- lib_x2cli.FCkpt.zd_in_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::c_ckpt_zd_in_curs_Reset(c_ckpt_zd_in_curs &curs, lib_x2cli::FCkpt &parent) {
@@ -853,6 +1263,56 @@ inline lib_x2cli::FCkptstream& lib_x2cli::c_ckpt_zd_out_curs_Access(c_ckpt_zd_ou
     return *curs.row;
 }
 
+// --- lib_x2cli.FCkpt.zd_in_short_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::c_ckpt_zd_in_short_curs_Reset(c_ckpt_zd_in_short_curs &curs, lib_x2cli::FCkpt &parent) {
+    curs.row = parent.zd_in_short_head;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::c_ckpt_zd_in_short_curs_ValidQ(c_ckpt_zd_in_short_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short_curs.Next
+// proceed to next item
+inline void lib_x2cli::c_ckpt_zd_in_short_curs_Next(c_ckpt_zd_in_short_curs &curs) {
+    lib_x2cli::FCkptstream *next = (*curs.row).ckpt_zd_in_short_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short_curs.Access
+// item access
+inline lib_x2cli::FCkptstream& lib_x2cli::c_ckpt_zd_in_short_curs_Access(c_ckpt_zd_in_short_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::c_ckpt_zd_unsynced_curs_Reset(c_ckpt_zd_unsynced_curs &curs, lib_x2cli::FCkpt &parent) {
+    curs.row = parent.zd_unsynced_head;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::c_ckpt_zd_unsynced_curs_ValidQ(c_ckpt_zd_unsynced_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced_curs.Next
+// proceed to next item
+inline void lib_x2cli::c_ckpt_zd_unsynced_curs_Next(c_ckpt_zd_unsynced_curs &curs) {
+    lib_x2cli::FCkptstream *next = (*curs.row).ckpt_zd_unsynced_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced_curs.Access
+// item access
+inline lib_x2cli::FCkptstream& lib_x2cli::c_ckpt_zd_unsynced_curs_Access(c_ckpt_zd_unsynced_curs &curs) {
+    return *curs.row;
+}
+
 // --- lib_x2cli.FCkpt..Ctor
 inline  lib_x2cli::FCkpt::FCkpt() {
     lib_x2cli::FCkpt_Init(*this);
@@ -863,9 +1323,76 @@ inline  lib_x2cli::FCkpt::~FCkpt() {
     lib_x2cli::FCkpt_Uninit(*this);
 }
 
+// --- lib_x2cli.FCkptlog..Init
+// Set all fields to initial values.
+inline void lib_x2cli::FCkptlog_Init(lib_x2cli::FCkptlog& parent) {
+    parent.ind_ckptlog_next = (lib_x2cli::FCkptlog*)-1; // (lib_x2cli.FDb.ind_ckptlog) not-in-hash
+    parent.ind_ckptlog_hashval = 0; // stored hash value
+}
+
+// --- lib_x2cli.FCkptlog..Ctor
+inline  lib_x2cli::FCkptlog::FCkptlog() {
+    lib_x2cli::FCkptlog_Init(*this);
+}
+
+// --- lib_x2cli.FCkptlog..Dtor
+inline  lib_x2cli::FCkptlog::~FCkptlog() {
+    lib_x2cli::FCkptlog_Uninit(*this);
+}
+
 // --- lib_x2cli.FCkptstream..Ctor
 inline  lib_x2cli::FCkptstream::FCkptstream() {
     lib_x2cli::FCkptstream_Init(*this);
+}
+
+// --- lib_x2cli.FCkptstream..Dtor
+inline  lib_x2cli::FCkptstream::~FCkptstream() {
+    lib_x2cli::FCkptstream_Uninit(*this);
+}
+
+// --- lib_x2cli.FCmd.c_wait.InsertMaybe
+// Insert row into pointer index. Return final membership status.
+inline bool lib_x2cli::c_wait_InsertMaybe(lib_x2cli::FCmd& parent, lib_x2cli::FWait& row) {
+    lib_x2cli::FWait* ptr = parent.c_wait;
+    bool retval = (ptr == NULL) | (ptr == &row);
+    if (retval) {
+        parent.c_wait = &row;
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FCmd.c_wait.Remove
+// Remove element from index. If element is not in index, do nothing.
+inline void lib_x2cli::c_wait_Remove(lib_x2cli::FCmd& parent, lib_x2cli::FWait& row) {
+    lib_x2cli::FWait *ptr = parent.c_wait;
+    if (LIKELY(ptr == &row)) {
+        parent.c_wait = NULL;
+    }
+}
+
+// --- lib_x2cli.FCmd..Init
+// Set all fields to initial values.
+inline void lib_x2cli::FCmd_Init(lib_x2cli::FCmd& parent) {
+    parent.p_conn = NULL;
+    parent.c_wait = NULL;
+    parent.status = i32(0);
+    parent.done = bool(false);
+    parent.lost = bool(false);
+    parent.conn_zd_cmd_next = (lib_x2cli::FCmd*)-1; // (lib_x2cli.FConn.zd_cmd) not-in-list
+    parent.conn_zd_cmd_prev = NULL; // (lib_x2cli.FConn.zd_cmd)
+    parent.ind_cmd_next = (lib_x2cli::FCmd*)-1; // (lib_x2cli.FDb.ind_cmd) not-in-hash
+    parent.ind_cmd_hashval = 0; // stored hash value
+    parent.cmd_next = (lib_x2cli::FCmd*)-1; // (lib_x2cli.FDb.cmd) not-in-tpool's freelist
+}
+
+// --- lib_x2cli.FCmd..Ctor
+inline  lib_x2cli::FCmd::FCmd() {
+    lib_x2cli::FCmd_Init(*this);
+}
+
+// --- lib_x2cli.FCmd..Dtor
+inline  lib_x2cli::FCmd::~FCmd() {
+    lib_x2cli::FCmd_Uninit(*this);
 }
 
 // --- lib_x2cli.ReadState.value.GetEnum
@@ -1063,6 +1590,168 @@ inline i32 lib_x2cli::out_Reserve(lib_x2cli::FConn& parent) {
     return 1048576;
 }
 
+// --- lib_x2cli.FConn.zd_cmd.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_cmd_EmptyQ(lib_x2cli::FConn& parent) {
+    return parent.zd_cmd_head == NULL;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FCmd* lib_x2cli::zd_cmd_First(lib_x2cli::FConn& parent) {
+    lib_x2cli::FCmd *row = NULL;
+    row = parent.zd_cmd_head;
+    return row;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::conn_zd_cmd_InLlistQ(lib_x2cli::FCmd& row) {
+    bool result = false;
+    result = !(row.conn_zd_cmd_next == (lib_x2cli::FCmd*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FCmd* lib_x2cli::zd_cmd_Last(lib_x2cli::FConn& parent) {
+    lib_x2cli::FCmd *row = NULL;
+    row = parent.zd_cmd_tail;
+    return row;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_cmd_N(const lib_x2cli::FConn& parent) {
+    return parent.zd_cmd_n;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FCmd* lib_x2cli::conn_zd_cmd_Next(lib_x2cli::FCmd &row) {
+    return row.conn_zd_cmd_next;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FCmd* lib_x2cli::conn_zd_cmd_Prev(lib_x2cli::FCmd &row) {
+    return row.conn_zd_cmd_prev;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FCmd& lib_x2cli::zd_cmd_qLast(lib_x2cli::FConn& parent) {
+    lib_x2cli::FCmd *row = NULL;
+    row = parent.zd_cmd_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_pubcredit_EmptyQ(lib_x2cli::FConn& parent) {
+    return parent.zd_pubcredit_head == NULL;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FPubcredit* lib_x2cli::zd_pubcredit_First(lib_x2cli::FConn& parent) {
+    lib_x2cli::FPubcredit *row = NULL;
+    row = parent.zd_pubcredit_head;
+    return row;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::conn_zd_pubcredit_InLlistQ(lib_x2cli::FPubcredit& row) {
+    bool result = false;
+    result = !(row.conn_zd_pubcredit_next == (lib_x2cli::FPubcredit*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FPubcredit* lib_x2cli::zd_pubcredit_Last(lib_x2cli::FConn& parent) {
+    lib_x2cli::FPubcredit *row = NULL;
+    row = parent.zd_pubcredit_tail;
+    return row;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_pubcredit_N(const lib_x2cli::FConn& parent) {
+    return parent.zd_pubcredit_n;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FPubcredit* lib_x2cli::conn_zd_pubcredit_Next(lib_x2cli::FPubcredit &row) {
+    return row.conn_zd_pubcredit_next;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FPubcredit* lib_x2cli::conn_zd_pubcredit_Prev(lib_x2cli::FPubcredit &row) {
+    return row.conn_zd_pubcredit_prev;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FPubcredit& lib_x2cli::zd_pubcredit_qLast(lib_x2cli::FConn& parent) {
+    lib_x2cli::FPubcredit *row = NULL;
+    row = parent.zd_pubcredit_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FConn.zd_cmd_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::conn_zd_cmd_curs_Reset(conn_zd_cmd_curs &curs, lib_x2cli::FConn &parent) {
+    curs.row = parent.zd_cmd_head;
+}
+
+// --- lib_x2cli.FConn.zd_cmd_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::conn_zd_cmd_curs_ValidQ(conn_zd_cmd_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FConn.zd_cmd_curs.Next
+// proceed to next item
+inline void lib_x2cli::conn_zd_cmd_curs_Next(conn_zd_cmd_curs &curs) {
+    lib_x2cli::FCmd *next = (*curs.row).conn_zd_cmd_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FConn.zd_cmd_curs.Access
+// item access
+inline lib_x2cli::FCmd& lib_x2cli::conn_zd_cmd_curs_Access(conn_zd_cmd_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::conn_zd_pubcredit_curs_Reset(conn_zd_pubcredit_curs &curs, lib_x2cli::FConn &parent) {
+    curs.row = parent.zd_pubcredit_head;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::conn_zd_pubcredit_curs_ValidQ(conn_zd_pubcredit_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit_curs.Next
+// proceed to next item
+inline void lib_x2cli::conn_zd_pubcredit_curs_Next(conn_zd_pubcredit_curs &curs) {
+    lib_x2cli::FPubcredit *next = (*curs.row).conn_zd_pubcredit_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit_curs.Access
+// item access
+inline lib_x2cli::FPubcredit& lib_x2cli::conn_zd_pubcredit_curs_Access(conn_zd_pubcredit_curs &curs) {
+    return *curs.row;
+}
+
 // --- lib_x2cli.FConn..Ctor
 inline  lib_x2cli::FConn::FConn() {
     lib_x2cli::FConn_Init(*this);
@@ -1089,6 +1778,196 @@ inline  lib_x2cli::Msub::Msub() {
 // --- lib_x2cli.trace..Ctor
 inline  lib_x2cli::trace::trace() {
     lib_x2cli::trace_Init(*this);
+}
+
+// --- lib_x2cli.FDb.h_settle.Call
+// Invoke function by pointer
+inline void lib_x2cli::h_settle_Call(lib_x2cli::FWait& arg) {
+    if (_db.h_settle) {
+        _db.h_settle((void*)_db.h_settle_ctx, arg);
+    }
+}
+
+// --- lib_x2cli.FDb.h_settle.Set0
+// Assign 0-argument hook with no context pointer
+inline void lib_x2cli::h_settle_Set0(void (*fcn)() ) {
+    _db.h_settle_ctx = 0;
+    _db.h_settle = (lib_x2cli::_db_h_settle_hook)fcn;
+}
+
+// --- lib_x2cli.FDb.h_settle.Set1
+// Assign 1-argument hook with context pointer
+template<class T> inline void lib_x2cli::h_settle_Set1(T& ctx, void (*fcn)(T&) ) {
+    _db.h_settle_ctx = (u64)&ctx;
+    _db.h_settle = (lib_x2cli::_db_h_settle_hook)fcn;
+}
+
+// --- lib_x2cli.FDb.h_settle.Set2
+// Assign 2-argument hook with context pointer
+template<class T> inline void lib_x2cli::h_settle_Set2(T& ctx, void (*fcn)(T&, lib_x2cli::FWait& arg) ) {
+    _db.h_settle_ctx = (u64)&ctx;
+    _db.h_settle = (lib_x2cli::_db_h_settle_hook)fcn;
+}
+
+// --- lib_x2cli.FDb.h_wake.Call
+// Invoke function by pointer
+inline void lib_x2cli::h_wake_Call() {
+    if (_db.h_wake) {
+        _db.h_wake((void*)_db.h_wake_ctx);
+    }
+}
+
+// --- lib_x2cli.FDb.h_wake.Set0
+// Assign 0-argument hook with no context pointer
+inline void lib_x2cli::h_wake_Set0(void (*fcn)() ) {
+    _db.h_wake_ctx = 0;
+    _db.h_wake = (lib_x2cli::_db_h_wake_hook)fcn;
+}
+
+// --- lib_x2cli.FDb.h_wake.Set1
+// Assign 1-argument hook with context pointer
+template<class T> inline void lib_x2cli::h_wake_Set1(T& ctx, void (*fcn)(T&) ) {
+    _db.h_wake_ctx = (u64)&ctx;
+    _db.h_wake = (lib_x2cli::_db_h_wake_hook)fcn;
+}
+
+// --- lib_x2cli.FDb.h_wake.Set2
+// Assign 2-argument hook with context pointer
+template<class T> inline void lib_x2cli::h_wake_Set2(T& ctx, void (*fcn)(T&) ) {
+    _db.h_wake_ctx = (u64)&ctx;
+    _db.h_wake = (lib_x2cli::_db_h_wake_hook)fcn;
+}
+
+// --- lib_x2cli.FDb.ind_cmd.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_cmd_EmptyQ() {
+    return _db.ind_cmd_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_cmd.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_cmd_N() {
+    return _db.ind_cmd_n;
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_write_stream_EmptyQ() {
+    return _db.ind_write_stream_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_write_stream_N() {
+    return _db.ind_write_stream_n;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::c_ckptout_EmptyQ() {
+    return _db.c_ckptout_n == 0;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_x2cli::FCkptstream* lib_x2cli::c_ckptout_Find(u64 t) {
+    lib_x2cli::FCkptstream *retval = NULL;
+    u64 idx = t;
+    u64 lim = _db.c_ckptout_n;
+    if (idx < lim) {
+        retval = _db.c_ckptout_elems[idx];
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.Getary
+// Return array of pointers
+inline algo::aryptr<lib_x2cli::FCkptstream*> lib_x2cli::c_ckptout_Getary() {
+    return algo::aryptr<lib_x2cli::FCkptstream*>(_db.c_ckptout_elems, _db.c_ckptout_n);
+}
+
+// --- lib_x2cli.FDb.c_ckptout.N
+// Return number of items in the pointer array
+inline i64 lib_x2cli::c_ckptout_N() {
+    return _db.c_ckptout_n;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void lib_x2cli::c_ckptout_RemoveAll() {
+    _db.c_ckptout_n = 0;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.qFind
+// Return reference without bounds checking
+inline lib_x2cli::FCkptstream& lib_x2cli::c_ckptout_qFind(u64 idx) {
+    return *_db.c_ckptout_elems[idx];
+}
+
+// --- lib_x2cli.FDb.c_ckptout.qLast
+// Reference to last element without bounds checking
+inline lib_x2cli::FCkptstream& lib_x2cli::c_ckptout_qLast() {
+    return *_db.c_ckptout_elems[_db.c_ckptout_n-1];
+}
+
+// --- lib_x2cli.FDb.ind_stream.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_stream_EmptyQ() {
+    return _db.ind_stream_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_stream.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_stream_N() {
+    return _db.ind_stream_n;
+}
+
+// --- lib_x2cli.FDb.ind_write.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_write_EmptyQ() {
+    return _db.ind_write_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_write.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_write_N() {
+    return _db.ind_write_n;
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_readstream_req_EmptyQ() {
+    return _db.ind_readstream_req_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_readstream_req_N() {
+    return _db.ind_readstream_req_n;
+}
+
+// --- lib_x2cli.FDb.ind_readstream.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_readstream_EmptyQ() {
+    return _db.ind_readstream_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_readstream.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_readstream_N() {
+    return _db.ind_readstream_n;
+}
+
+// --- lib_x2cli.FDb.ind_read.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_read_EmptyQ() {
+    return _db.ind_read_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_read.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_read_N() {
+    return _db.ind_read_n;
 }
 
 // --- lib_x2cli.FDb.h_msg.Call
@@ -1611,73 +2490,6 @@ inline u64 lib_x2cli::refuse_req_rowid_Get(x2::RequestId &elem) {
     return u64(id);
 }
 
-// --- lib_x2cli.FDb.abort.EmptyQ
-// Return true if index is empty
-inline bool lib_x2cli::abort_EmptyQ() {
-    return _db.abort_n == 0;
-}
-
-// --- lib_x2cli.FDb.abort.Find
-// Look up row by row id. Return NULL if out of range
-inline lib_x2cli::FAbort* lib_x2cli::abort_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.abort_n;
-    if (idx >= lim) return NULL;
-    return _db.abort_elems + idx;
-}
-
-// --- lib_x2cli.FDb.abort.Getary
-// Return array pointer by value
-inline algo::aryptr<lib_x2cli::FAbort> lib_x2cli::abort_Getary() {
-    return algo::aryptr<lib_x2cli::FAbort>(_db.abort_elems, _db.abort_n);
-}
-
-// --- lib_x2cli.FDb.abort.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline lib_x2cli::FAbort* lib_x2cli::abort_Last() {
-    return abort_Find(u64(_db.abort_n-1));
-}
-
-// --- lib_x2cli.FDb.abort.Max
-// Return max. number of items in the array
-inline i64 lib_x2cli::abort_Max() {
-    return _db.abort_max;
-}
-
-// --- lib_x2cli.FDb.abort.N
-// Return number of items in the array
-inline i64 lib_x2cli::abort_N() {
-    return _db.abort_n;
-}
-
-// --- lib_x2cli.FDb.abort.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void lib_x2cli::abort_Reserve(i64 n) {
-    u64 new_n = _db.abort_n + n;
-    if (UNLIKELY(new_n > _db.abort_max)) {
-        abort_AbsReserve(new_n);
-    }
-}
-
-// --- lib_x2cli.FDb.abort.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline lib_x2cli::FAbort& lib_x2cli::abort_qFind(u64 t) {
-    return _db.abort_elems[t];
-}
-
-// --- lib_x2cli.FDb.abort.qLast
-// Return reference to last element of array. No bounds checking
-inline lib_x2cli::FAbort& lib_x2cli::abort_qLast() {
-    return abort_qFind(u64(_db.abort_n-1));
-}
-
-// --- lib_x2cli.FDb.abort.rowid_Get
-// Return row id of specified element
-inline u64 lib_x2cli::abort_rowid_Get(lib_x2cli::FAbort &elem) {
-    u64 id = &elem - _db.abort_elems;
-    return u64(id);
-}
-
 // --- lib_x2cli.FDb.ind_reopen.EmptyQ
 // Return true if hash is empty
 inline bool lib_x2cli::ind_reopen_EmptyQ() {
@@ -1831,6 +2643,560 @@ template<class T> inline void lib_x2cli::h_appmsg_Set1(T& ctx, void (*fcn)(T&) )
 template<class T> inline void lib_x2cli::h_appmsg_Set2(T& ctx, void (*fcn)(T&, lib_x2cli::FAppmsg& arg) ) {
     _db.h_appmsg_ctx = (u64)&ctx;
     _db.h_appmsg = (lib_x2cli::_db_h_appmsg_hook)fcn;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::bh_wait_due_EmptyQ() {
+    return _db.bh_wait_due_n == 0;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::bh_wait_due_First() {
+    lib_x2cli::FWait *row = NULL;
+    if (_db.bh_wait_due_n > 0) {
+        row = _db.bh_wait_due_elems[0];
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.InBheapQ
+// Return true if row is in index, false otherwise
+inline bool lib_x2cli::bh_wait_due_InBheapQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = row.bh_wait_due_idx != -1;
+    return result;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.N
+// Return number of items in the heap
+inline i32 lib_x2cli::bh_wait_due_N() {
+    return _db.bh_wait_due_n;
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_abort_stream_EmptyQ() {
+    return _db.ind_abort_stream_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_abort_stream_N() {
+    return _db.ind_abort_stream_n;
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_openstream_fetch_EmptyQ() {
+    return _db.ind_openstream_fetch_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_openstream_fetch_N() {
+    return _db.ind_openstream_fetch_n;
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_ckptlog_EmptyQ() {
+    return _db.ind_ckptlog_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_ckptlog_N() {
+    return _db.ind_ckptlog_n;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_ckptstream_EmptyQ() {
+    return _db.ind_ckptstream_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_ckptstream_N() {
+    return _db.ind_ckptstream_n;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_ckptstream_fetch_EmptyQ() {
+    return _db.ind_ckptstream_fetch_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_ckptstream_fetch_N() {
+    return _db.ind_ckptstream_fetch_n;
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_ckptcomp_EmptyQ() {
+    return _db.ind_ckptcomp_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_ckptcomp_N() {
+    return _db.ind_ckptcomp_n;
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_schema_req_EmptyQ() {
+    return _db.ind_schema_req_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_schema_req_N() {
+    return _db.ind_schema_req_n;
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_appmsg_req_EmptyQ() {
+    return _db.ind_appmsg_req_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_appmsg_req_N() {
+    return _db.ind_appmsg_req_n;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_write_drop_EmptyQ() {
+    return _db.zd_write_drop_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_drop_First() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_drop_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_write_drop_InLlistQ(lib_x2cli::FWrite& row) {
+    bool result = false;
+    result = !(row.zd_write_drop_next == (lib_x2cli::FWrite*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_drop_Last() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_drop_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_write_drop_N() {
+    return _db.zd_write_drop_n;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_drop_Next(lib_x2cli::FWrite &row) {
+    return row.zd_write_drop_next;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_drop_Prev(lib_x2cli::FWrite &row) {
+    return row.zd_write_drop_prev;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWrite& lib_x2cli::zd_write_drop_qLast() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_drop_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.Call
+inline void lib_x2cli::zd_write_drop_Call() {
+    if (!lib_x2cli::zd_write_drop_EmptyQ()) { // fstep:lib_x2cli.FDb.zd_write_drop
+        lib_x2cli::zd_write_drop_Step(); // steptype:Inline: call function on every step
+        u64 cur_cycles = algo::get_cycles();
+        ++lib_x2cli::_db.trace.step_zd_write_drop;
+        lib_x2cli::_db.trace.step_zd_write_drop_cycles += cur_cycles - algo_lib::_db.clock.value;
+        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        algo_lib::_db.next_loop = algo_lib::_db.clock;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_read_drop_EmptyQ() {
+    return _db.zd_read_drop_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FRead* lib_x2cli::zd_read_drop_First() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_drop_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_read_drop_InLlistQ(lib_x2cli::FRead& row) {
+    bool result = false;
+    result = !(row.zd_read_drop_next == (lib_x2cli::FRead*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FRead* lib_x2cli::zd_read_drop_Last() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_drop_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_read_drop_N() {
+    return _db.zd_read_drop_n;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FRead* lib_x2cli::zd_read_drop_Next(lib_x2cli::FRead &row) {
+    return row.zd_read_drop_next;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FRead* lib_x2cli::zd_read_drop_Prev(lib_x2cli::FRead &row) {
+    return row.zd_read_drop_prev;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FRead& lib_x2cli::zd_read_drop_qLast() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_drop_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.Call
+inline void lib_x2cli::zd_read_drop_Call() {
+    if (!lib_x2cli::zd_read_drop_EmptyQ()) { // fstep:lib_x2cli.FDb.zd_read_drop
+        lib_x2cli::zd_read_drop_Step(); // steptype:Inline: call function on every step
+        u64 cur_cycles = algo::get_cycles();
+        ++lib_x2cli::_db.trace.step_zd_read_drop;
+        lib_x2cli::_db.trace.step_zd_read_drop_cycles += cur_cycles - algo_lib::_db.clock.value;
+        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        algo_lib::_db.next_loop = algo_lib::_db.clock;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_write_stalled_EmptyQ() {
+    return _db.zd_write_stalled_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_stalled_First() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_stalled_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_write_stalled_InLlistQ(lib_x2cli::FWrite& row) {
+    bool result = false;
+    result = !(row.zd_write_stalled_next == (lib_x2cli::FWrite*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_stalled_Last() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_stalled_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_write_stalled_N() {
+    return _db.zd_write_stalled_n;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_stalled_Next(lib_x2cli::FWrite &row) {
+    return row.zd_write_stalled_next;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_stalled_Prev(lib_x2cli::FWrite &row) {
+    return row.zd_write_stalled_prev;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWrite& lib_x2cli::zd_write_stalled_qLast() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_stalled_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_write_held_EmptyQ() {
+    return _db.zd_write_held_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_held_First() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_held_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_write_held_InLlistQ(lib_x2cli::FWrite& row) {
+    bool result = false;
+    result = !(row.zd_write_held_next == (lib_x2cli::FWrite*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_held_Last() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_held_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_write_held_N() {
+    return _db.zd_write_held_n;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_held_Next(lib_x2cli::FWrite &row) {
+    return row.zd_write_held_next;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_held_Prev(lib_x2cli::FWrite &row) {
+    return row.zd_write_held_prev;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWrite& lib_x2cli::zd_write_held_qLast() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_held_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.Call
+inline void lib_x2cli::zd_write_held_Call() {
+    if (!lib_x2cli::zd_write_held_EmptyQ()) { // fstep:lib_x2cli.FDb.zd_write_held
+        lib_x2cli::zd_write_held_Step(); // steptype:Inline: call function on every step
+        u64 cur_cycles = algo::get_cycles();
+        ++lib_x2cli::_db.trace.step_zd_write_held;
+        lib_x2cli::_db.trace.step_zd_write_held_cycles += cur_cycles - algo_lib::_db.clock.value;
+        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        algo_lib::_db.next_loop = algo_lib::_db.clock;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_wait_EmptyQ() {
+    return _db.zd_wait_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_First() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_wait_InLlistQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = !(row.zd_wait_next == (lib_x2cli::FWait*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_wait.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_Last() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_wait_N() {
+    return _db.zd_wait_n;
+}
+
+// --- lib_x2cli.FDb.zd_wait.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_Next(lib_x2cli::FWait &row) {
+    return row.zd_wait_next;
+}
+
+// --- lib_x2cli.FDb.zd_wait.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_Prev(lib_x2cli::FWait &row) {
+    return row.zd_wait_prev;
+}
+
+// --- lib_x2cli.FDb.zd_wait.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWait& lib_x2cli::zd_wait_qLast() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_read.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_read_EmptyQ() {
+    return _db.zd_read_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_read.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FRead* lib_x2cli::zd_read_First() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_read_InLlistQ(lib_x2cli::FRead& row) {
+    bool result = false;
+    result = !(row.zd_read_next == (lib_x2cli::FRead*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_read.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FRead* lib_x2cli::zd_read_Last() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_read_N() {
+    return _db.zd_read_n;
+}
+
+// --- lib_x2cli.FDb.zd_read.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FRead* lib_x2cli::zd_read_Next(lib_x2cli::FRead &row) {
+    return row.zd_read_next;
+}
+
+// --- lib_x2cli.FDb.zd_read.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FRead* lib_x2cli::zd_read_Prev(lib_x2cli::FRead &row) {
+    return row.zd_read_prev;
+}
+
+// --- lib_x2cli.FDb.zd_read.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FRead& lib_x2cli::zd_read_qLast() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_write_ack_EmptyQ() {
+    return _db.zd_write_ack_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_ack_First() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_ack_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_write_ack_InLlistQ(lib_x2cli::FWrite& row) {
+    bool result = false;
+    result = !(row.zd_write_ack_next == (lib_x2cli::FWrite*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_ack_Last() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_ack_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_write_ack_N() {
+    return _db.zd_write_ack_n;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_ack_Next(lib_x2cli::FWrite &row) {
+    return row.zd_write_ack_next;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_ack_Prev(lib_x2cli::FWrite &row) {
+    return row.zd_write_ack_prev;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWrite& lib_x2cli::zd_write_ack_qLast() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_ack_tail;
+    return *row;
 }
 
 // --- lib_x2cli.FDb.cd_conn_read.EmptyQ
@@ -3144,6 +4510,522 @@ inline lib_x2cli::FSchema& lib_x2cli::zd_schema_unknown_qLast() {
     return *row;
 }
 
+// --- lib_x2cli.FDb.zd_wait_cmdheld.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_wait_cmdheld_EmptyQ() {
+    return _db.zd_wait_cmdheld_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_cmdheld_First() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_cmdheld_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_wait_cmdheld_InLlistQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = !(row.zd_wait_cmdheld_next == (lib_x2cli::FWait*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_cmdheld_Last() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_cmdheld_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_wait_cmdheld_N() {
+    return _db.zd_wait_cmdheld_n;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_cmdheld_Next(lib_x2cli::FWait &row) {
+    return row.zd_wait_cmdheld_next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_cmdheld_Prev(lib_x2cli::FWait &row) {
+    return row.zd_wait_cmdheld_prev;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWait& lib_x2cli::zd_wait_cmdheld_qLast() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_cmdheld_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_wait_round_EmptyQ() {
+    return _db.zd_wait_round_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_round_First() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_round_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_wait_round_InLlistQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = !(row.zd_wait_round_next == (lib_x2cli::FWait*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_round_Last() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_round_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_wait_round_N() {
+    return _db.zd_wait_round_n;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_round_Next(lib_x2cli::FWait &row) {
+    return row.zd_wait_round_next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_round_Prev(lib_x2cli::FWait &row) {
+    return row.zd_wait_round_prev;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWait& lib_x2cli::zd_wait_round_qLast() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_round_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_wait_proc_EmptyQ() {
+    return _db.zd_wait_proc_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_proc_First() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_proc_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_wait_proc_InLlistQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = !(row.zd_wait_proc_next == (lib_x2cli::FWait*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_proc_Last() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_proc_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_wait_proc_N() {
+    return _db.zd_wait_proc_n;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_proc_Next(lib_x2cli::FWait &row) {
+    return row.zd_wait_proc_next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_proc_Prev(lib_x2cli::FWait &row) {
+    return row.zd_wait_proc_prev;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWait& lib_x2cli::zd_wait_proc_qLast() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_proc_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_wait_room_EmptyQ() {
+    return _db.zd_wait_room_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_room_First() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_room_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_wait_room_InLlistQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = !(row.zd_wait_room_next == (lib_x2cli::FWait*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_room_Last() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_room_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_wait_room_N() {
+    return _db.zd_wait_room_n;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_room_Next(lib_x2cli::FWait &row) {
+    return row.zd_wait_room_next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_room_Prev(lib_x2cli::FWait &row) {
+    return row.zd_wait_room_prev;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWait& lib_x2cli::zd_wait_room_qLast() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_room_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_write_room_EmptyQ() {
+    return _db.zd_write_room_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_room_First() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_room_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_write_room_InLlistQ(lib_x2cli::FWrite& row) {
+    bool result = false;
+    result = !(row.zd_write_room_next == (lib_x2cli::FWrite*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_room_Last() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_room_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_write_room_N() {
+    return _db.zd_write_room_n;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_room_Next(lib_x2cli::FWrite &row) {
+    return row.zd_write_room_next;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_room_Prev(lib_x2cli::FWrite &row) {
+    return row.zd_write_room_prev;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWrite& lib_x2cli::zd_write_room_qLast() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_room_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_write_noconn_EmptyQ() {
+    return _db.zd_write_noconn_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_noconn_First() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_noconn_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_write_noconn_InLlistQ(lib_x2cli::FWrite& row) {
+    bool result = false;
+    result = !(row.zd_write_noconn_next == (lib_x2cli::FWrite*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_noconn_Last() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_noconn_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_write_noconn_N() {
+    return _db.zd_write_noconn_n;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_noconn_Next(lib_x2cli::FWrite &row) {
+    return row.zd_write_noconn_next;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_noconn_Prev(lib_x2cli::FWrite &row) {
+    return row.zd_write_noconn_prev;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWrite& lib_x2cli::zd_write_noconn_qLast() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_noconn_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_unready.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_unready_EmptyQ() {
+    return _db.zd_unready_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_unready.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FOpenstream* lib_x2cli::zd_unready_First() {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = _db.zd_unready_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_unready.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_unready_InLlistQ(lib_x2cli::FOpenstream& row) {
+    bool result = false;
+    result = !(row.zd_unready_next == (lib_x2cli::FOpenstream*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_unready.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FOpenstream* lib_x2cli::zd_unready_Last() {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = _db.zd_unready_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_unready.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_unready_N() {
+    return _db.zd_unready_n;
+}
+
+// --- lib_x2cli.FDb.zd_unready.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FOpenstream* lib_x2cli::zd_unready_Next(lib_x2cli::FOpenstream &row) {
+    return row.zd_unready_next;
+}
+
+// --- lib_x2cli.FDb.zd_unready.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FOpenstream* lib_x2cli::zd_unready_Prev(lib_x2cli::FOpenstream &row) {
+    return row.zd_unready_prev;
+}
+
+// --- lib_x2cli.FDb.zd_unready.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FOpenstream& lib_x2cli::zd_unready_qLast() {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = _db.zd_unready_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_conn_full_EmptyQ() {
+    return _db.zd_conn_full_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FConn* lib_x2cli::zd_conn_full_First() {
+    lib_x2cli::FConn *row = NULL;
+    row = _db.zd_conn_full_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_conn_full_InLlistQ(lib_x2cli::FConn& row) {
+    bool result = false;
+    result = !(row.zd_conn_full_next == (lib_x2cli::FConn*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FConn* lib_x2cli::zd_conn_full_Last() {
+    lib_x2cli::FConn *row = NULL;
+    row = _db.zd_conn_full_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_conn_full_N() {
+    return _db.zd_conn_full_n;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FConn* lib_x2cli::zd_conn_full_Next(lib_x2cli::FConn &row) {
+    return row.zd_conn_full_next;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FConn* lib_x2cli::zd_conn_full_Prev(lib_x2cli::FConn &row) {
+    return row.zd_conn_full_prev;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FConn& lib_x2cli::zd_conn_full_qLast() {
+    lib_x2cli::FConn *row = NULL;
+    row = _db.zd_conn_full_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_read_end_EmptyQ() {
+    return _db.zd_read_end_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FRead* lib_x2cli::zd_read_end_First() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_end_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_read_end_InLlistQ(lib_x2cli::FRead& row) {
+    bool result = false;
+    result = !(row.zd_read_end_next == (lib_x2cli::FRead*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FRead* lib_x2cli::zd_read_end_Last() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_end_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_read_end_N() {
+    return _db.zd_read_end_n;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FRead* lib_x2cli::zd_read_end_Next(lib_x2cli::FRead &row) {
+    return row.zd_read_end_next;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FRead* lib_x2cli::zd_read_end_Prev(lib_x2cli::FRead &row) {
+    return row.zd_read_end_prev;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FRead& lib_x2cli::zd_read_end_qLast() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_end_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.Call
+inline void lib_x2cli::zd_read_end_Call() {
+    if (!lib_x2cli::zd_read_end_EmptyQ()) { // fstep:lib_x2cli.FDb.zd_read_end
+        lib_x2cli::zd_read_end_Step(); // steptype:Inline: call function on every step
+        u64 cur_cycles = algo::get_cycles();
+        ++lib_x2cli::_db.trace.step_zd_read_end;
+        lib_x2cli::_db.trace.step_zd_read_end_cycles += cur_cycles - algo_lib::_db.clock.value;
+        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        algo_lib::_db.next_loop = algo_lib::_db.clock;
+    }
+}
+
 // --- lib_x2cli.FDb.ckpt_sig_check.Call
 inline void lib_x2cli::ckpt_sig_check_Call() {
     if (lib_x2cli::_db.ckpt_sig_check) { // fstep:lib_x2cli.FDb.ckpt_sig_check
@@ -3157,6 +5039,31 @@ inline void lib_x2cli::ckpt_sig_check_Call() {
         }
         algo_lib::_db.next_loop.value = u64_Min(lib_x2cli::_db.ckpt_sig_check_next, algo_lib::_db.next_loop);
     }
+}
+
+// --- lib_x2cli.FDb.c_ckptout_curs.Reset
+inline void lib_x2cli::_db_c_ckptout_curs_Reset(_db_c_ckptout_curs &curs, lib_x2cli::FDb &parent) {
+    curs.elems = parent.c_ckptout_elems;
+    curs.n_elems = parent.c_ckptout_n;
+    curs.index = 0;
+}
+
+// --- lib_x2cli.FDb.c_ckptout_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_c_ckptout_curs_ValidQ(_db_c_ckptout_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_x2cli.FDb.c_ckptout_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_c_ckptout_curs_Next(_db_c_ckptout_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_x2cli.FDb.c_ckptout_curs.Access
+// item access
+inline lib_x2cli::FCkptstream& lib_x2cli::_db_c_ckptout_curs_Access(_db_c_ckptout_curs &curs) {
+    return *curs.elems[curs.index];
 }
 
 // --- lib_x2cli.FDb.tlsconf_curs.Reset
@@ -3259,31 +5166,6 @@ inline x2::RequestId& lib_x2cli::_db_refuse_req_curs_Access(_db_refuse_req_curs 
     return curs.elems[curs.index];
 }
 
-// --- lib_x2cli.FDb.abort_curs.Next
-// proceed to next item
-inline void lib_x2cli::_db_abort_curs_Next(_db_abort_curs &curs) {
-    curs.index++;
-}
-
-// --- lib_x2cli.FDb.abort_curs.Reset
-inline void lib_x2cli::_db_abort_curs_Reset(_db_abort_curs &curs, lib_x2cli::FDb &parent) {
-    curs.elems = parent.abort_elems;
-    curs.n_elems = parent.abort_n;
-    curs.index = 0;
-}
-
-// --- lib_x2cli.FDb.abort_curs.ValidQ
-// cursor points to valid item
-inline bool lib_x2cli::_db_abort_curs_ValidQ(_db_abort_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- lib_x2cli.FDb.abort_curs.Access
-// item access
-inline lib_x2cli::FAbort& lib_x2cli::_db_abort_curs_Access(_db_abort_curs &curs) {
-    return curs.elems[curs.index];
-}
-
 // --- lib_x2cli.FDb.appmsg_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::_db_appmsg_curs_Reset(_db_appmsg_curs &curs, lib_x2cli::FDb &parent) {
@@ -3307,6 +5189,193 @@ inline void lib_x2cli::_db_appmsg_curs_Next(_db_appmsg_curs &curs) {
 // item access
 inline lib_x2cli::FAppmsg& lib_x2cli::_db_appmsg_curs_Access(_db_appmsg_curs &curs) {
     return appmsg_qFind(u64(curs.index));
+}
+
+// --- lib_x2cli.FDb.bh_wait_due_curs.Access
+// Access current element. If not more elements, return NULL
+inline lib_x2cli::FWait& lib_x2cli::_db_bh_wait_due_curs_Access(_db_bh_wait_due_curs &curs) {
+    return *curs.temp_elems[0];
+}
+
+// --- lib_x2cli.FDb.bh_wait_due_curs.ValidQ
+// Return true if Access() will return non-NULL.
+inline bool lib_x2cli::_db_bh_wait_due_curs_ValidQ(_db_bh_wait_due_curs &curs) {
+    return curs.temp_n > 0;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_write_drop_curs_Reset(_db_zd_write_drop_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_write_drop_head;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_write_drop_curs_ValidQ(_db_zd_write_drop_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_write_drop_curs_Next(_db_zd_write_drop_curs &curs) {
+    lib_x2cli::FWrite *next = (*curs.row).zd_write_drop_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop_curs.Access
+// item access
+inline lib_x2cli::FWrite& lib_x2cli::_db_zd_write_drop_curs_Access(_db_zd_write_drop_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_read_drop_curs_Reset(_db_zd_read_drop_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_read_drop_head;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_read_drop_curs_ValidQ(_db_zd_read_drop_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_read_drop_curs_Next(_db_zd_read_drop_curs &curs) {
+    lib_x2cli::FRead *next = (*curs.row).zd_read_drop_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop_curs.Access
+// item access
+inline lib_x2cli::FRead& lib_x2cli::_db_zd_read_drop_curs_Access(_db_zd_read_drop_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_write_stalled_curs_Reset(_db_zd_write_stalled_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_write_stalled_head;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_write_stalled_curs_ValidQ(_db_zd_write_stalled_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_write_stalled_curs_Next(_db_zd_write_stalled_curs &curs) {
+    lib_x2cli::FWrite *next = (*curs.row).zd_write_stalled_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled_curs.Access
+// item access
+inline lib_x2cli::FWrite& lib_x2cli::_db_zd_write_stalled_curs_Access(_db_zd_write_stalled_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_write_held_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_write_held_curs_Reset(_db_zd_write_held_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_write_held_head;
+}
+
+// --- lib_x2cli.FDb.zd_write_held_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_write_held_curs_ValidQ(_db_zd_write_held_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_held_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_write_held_curs_Next(_db_zd_write_held_curs &curs) {
+    lib_x2cli::FWrite *next = (*curs.row).zd_write_held_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_write_held_curs.Access
+// item access
+inline lib_x2cli::FWrite& lib_x2cli::_db_zd_write_held_curs_Access(_db_zd_write_held_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_wait_curs_Reset(_db_zd_wait_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_wait_head;
+}
+
+// --- lib_x2cli.FDb.zd_wait_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_wait_curs_ValidQ(_db_zd_wait_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_wait_curs_Next(_db_zd_wait_curs &curs) {
+    lib_x2cli::FWait *next = (*curs.row).zd_wait_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_curs.Access
+// item access
+inline lib_x2cli::FWait& lib_x2cli::_db_zd_wait_curs_Access(_db_zd_wait_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_read_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_read_curs_Reset(_db_zd_read_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_read_head;
+}
+
+// --- lib_x2cli.FDb.zd_read_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_read_curs_ValidQ(_db_zd_read_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_read_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_read_curs_Next(_db_zd_read_curs &curs) {
+    lib_x2cli::FRead *next = (*curs.row).zd_read_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_read_curs.Access
+// item access
+inline lib_x2cli::FRead& lib_x2cli::_db_zd_read_curs_Access(_db_zd_read_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_write_ack_curs_Reset(_db_zd_write_ack_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_write_ack_head;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_write_ack_curs_ValidQ(_db_zd_write_ack_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_write_ack_curs_Next(_db_zd_write_ack_curs &curs) {
+    lib_x2cli::FWrite *next = (*curs.row).zd_write_ack_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack_curs.Access
+// item access
+inline lib_x2cli::FWrite& lib_x2cli::_db_zd_write_ack_curs_Access(_db_zd_write_ack_curs &curs) {
+    return *curs.row;
 }
 
 // --- lib_x2cli.FDb.cd_conn_read_curs.Reset
@@ -3745,6 +5814,37 @@ inline lib_x2cli::FSchema& lib_x2cli::_db_zd_schema_asked_curs_Access(_db_zd_sch
     return *curs.row;
 }
 
+// --- lib_x2cli.FDb.zd_schema_asked_delcurs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_schema_asked_delcurs_Reset(_db_zd_schema_asked_delcurs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_schema_asked_head;
+    if (curs.row) {
+        curs.next = (*curs.row).zd_schema_asked_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_schema_asked_delcurs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_schema_asked_delcurs_ValidQ(_db_zd_schema_asked_delcurs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_schema_asked_delcurs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_schema_asked_delcurs_Next(_db_zd_schema_asked_delcurs &curs) {
+    lib_x2cli::FSchema *next = curs.next;
+    curs.row = next;
+    if (curs.row) {
+        curs.next = (*curs.row).zd_schema_asked_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_schema_asked_delcurs.Access
+// item access
+inline lib_x2cli::FSchema& lib_x2cli::_db_zd_schema_asked_delcurs_Access(_db_zd_schema_asked_delcurs &curs) {
+    return *curs.row;
+}
+
 // --- lib_x2cli.FDb.zd_open_pattern_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::_db_zd_open_pattern_curs_Reset(_db_zd_open_pattern_curs &curs, lib_x2cli::FDb &parent) {
@@ -3874,6 +5974,231 @@ inline lib_x2cli::FSchema& lib_x2cli::_db_zd_schema_unknown_curs_Access(_db_zd_s
     return *curs.row;
 }
 
+// --- lib_x2cli.FDb.zd_wait_cmdheld_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_wait_cmdheld_curs_Reset(_db_zd_wait_cmdheld_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_wait_cmdheld_head;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_wait_cmdheld_curs_ValidQ(_db_zd_wait_cmdheld_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_wait_cmdheld_curs_Next(_db_zd_wait_cmdheld_curs &curs) {
+    lib_x2cli::FWait *next = (*curs.row).zd_wait_cmdheld_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld_curs.Access
+// item access
+inline lib_x2cli::FWait& lib_x2cli::_db_zd_wait_cmdheld_curs_Access(_db_zd_wait_cmdheld_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_wait_round_curs_Reset(_db_zd_wait_round_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_wait_round_head;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_wait_round_curs_ValidQ(_db_zd_wait_round_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_wait_round_curs_Next(_db_zd_wait_round_curs &curs) {
+    lib_x2cli::FWait *next = (*curs.row).zd_wait_round_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round_curs.Access
+// item access
+inline lib_x2cli::FWait& lib_x2cli::_db_zd_wait_round_curs_Access(_db_zd_wait_round_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_wait_proc_curs_Reset(_db_zd_wait_proc_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_wait_proc_head;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_wait_proc_curs_ValidQ(_db_zd_wait_proc_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_wait_proc_curs_Next(_db_zd_wait_proc_curs &curs) {
+    lib_x2cli::FWait *next = (*curs.row).zd_wait_proc_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc_curs.Access
+// item access
+inline lib_x2cli::FWait& lib_x2cli::_db_zd_wait_proc_curs_Access(_db_zd_wait_proc_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_wait_room_curs_Reset(_db_zd_wait_room_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_wait_room_head;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_wait_room_curs_ValidQ(_db_zd_wait_room_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_wait_room_curs_Next(_db_zd_wait_room_curs &curs) {
+    lib_x2cli::FWait *next = (*curs.row).zd_wait_room_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room_curs.Access
+// item access
+inline lib_x2cli::FWait& lib_x2cli::_db_zd_wait_room_curs_Access(_db_zd_wait_room_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_write_room_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_write_room_curs_Reset(_db_zd_write_room_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_write_room_head;
+}
+
+// --- lib_x2cli.FDb.zd_write_room_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_write_room_curs_ValidQ(_db_zd_write_room_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_room_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_write_room_curs_Next(_db_zd_write_room_curs &curs) {
+    lib_x2cli::FWrite *next = (*curs.row).zd_write_room_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_write_room_curs.Access
+// item access
+inline lib_x2cli::FWrite& lib_x2cli::_db_zd_write_room_curs_Access(_db_zd_write_room_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_write_noconn_curs_Reset(_db_zd_write_noconn_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_write_noconn_head;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_write_noconn_curs_ValidQ(_db_zd_write_noconn_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_write_noconn_curs_Next(_db_zd_write_noconn_curs &curs) {
+    lib_x2cli::FWrite *next = (*curs.row).zd_write_noconn_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn_curs.Access
+// item access
+inline lib_x2cli::FWrite& lib_x2cli::_db_zd_write_noconn_curs_Access(_db_zd_write_noconn_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_unready_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_unready_curs_Reset(_db_zd_unready_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_unready_head;
+}
+
+// --- lib_x2cli.FDb.zd_unready_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_unready_curs_ValidQ(_db_zd_unready_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_unready_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_unready_curs_Next(_db_zd_unready_curs &curs) {
+    lib_x2cli::FOpenstream *next = (*curs.row).zd_unready_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_unready_curs.Access
+// item access
+inline lib_x2cli::FOpenstream& lib_x2cli::_db_zd_unready_curs_Access(_db_zd_unready_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_conn_full_curs_Reset(_db_zd_conn_full_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_conn_full_head;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_conn_full_curs_ValidQ(_db_zd_conn_full_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_conn_full_curs_Next(_db_zd_conn_full_curs &curs) {
+    lib_x2cli::FConn *next = (*curs.row).zd_conn_full_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full_curs.Access
+// item access
+inline lib_x2cli::FConn& lib_x2cli::_db_zd_conn_full_curs_Access(_db_zd_conn_full_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_read_end_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_read_end_curs_Reset(_db_zd_read_end_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_read_end_head;
+}
+
+// --- lib_x2cli.FDb.zd_read_end_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_read_end_curs_ValidQ(_db_zd_read_end_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_read_end_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_read_end_curs_Next(_db_zd_read_end_curs &curs) {
+    lib_x2cli::FRead *next = (*curs.row).zd_read_end_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_read_end_curs.Access
+// item access
+inline lib_x2cli::FRead& lib_x2cli::_db_zd_read_end_curs_Access(_db_zd_read_end_curs &curs) {
+    return *curs.row;
+}
+
 // --- lib_x2cli.FDirread..Ctor
 inline  lib_x2cli::FDirread::FDirread() {
     lib_x2cli::FDirread_Init(*this);
@@ -3901,6 +6226,18 @@ inline  lib_x2cli::FFetchend::FFetchend() {
 // --- lib_x2cli.FFetchend..Dtor
 inline  lib_x2cli::FFetchend::~FFetchend() {
     lib_x2cli::FFetchend_Uninit(*this);
+}
+
+// --- lib_x2cli.FGw.ind_abort.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_abort_EmptyQ(lib_x2cli::FGw& parent) {
+    return parent.ind_abort_n == 0;
+}
+
+// --- lib_x2cli.FGw.ind_abort.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_abort_N(const lib_x2cli::FGw& parent) {
+    return parent.ind_abort_n;
 }
 
 // --- lib_x2cli.FGw.zd_openstream.EmptyQ
@@ -4463,6 +6800,118 @@ inline lib_x2cli::FOpenstream& lib_x2cli::zd_touch_wait_qLast(lib_x2cli::FGw& pa
     return *row;
 }
 
+// --- lib_x2cli.FGw.zd_abort.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_abort_EmptyQ(lib_x2cli::FGw& parent) {
+    return parent.zd_abort_head == NULL;
+}
+
+// --- lib_x2cli.FGw.zd_abort.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FAbort* lib_x2cli::zd_abort_First(lib_x2cli::FGw& parent) {
+    lib_x2cli::FAbort *row = NULL;
+    row = parent.zd_abort_head;
+    return row;
+}
+
+// --- lib_x2cli.FGw.zd_abort.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::gw_zd_abort_InLlistQ(lib_x2cli::FAbort& row) {
+    bool result = false;
+    result = !(row.gw_zd_abort_next == (lib_x2cli::FAbort*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FGw.zd_abort.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FAbort* lib_x2cli::zd_abort_Last(lib_x2cli::FGw& parent) {
+    lib_x2cli::FAbort *row = NULL;
+    row = parent.zd_abort_tail;
+    return row;
+}
+
+// --- lib_x2cli.FGw.zd_abort.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_abort_N(const lib_x2cli::FGw& parent) {
+    return parent.zd_abort_n;
+}
+
+// --- lib_x2cli.FGw.zd_abort.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FAbort* lib_x2cli::gw_zd_abort_Next(lib_x2cli::FAbort &row) {
+    return row.gw_zd_abort_next;
+}
+
+// --- lib_x2cli.FGw.zd_abort.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FAbort* lib_x2cli::gw_zd_abort_Prev(lib_x2cli::FAbort &row) {
+    return row.gw_zd_abort_prev;
+}
+
+// --- lib_x2cli.FGw.zd_abort.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FAbort& lib_x2cli::zd_abort_qLast(lib_x2cli::FGw& parent) {
+    lib_x2cli::FAbort *row = NULL;
+    row = parent.zd_abort_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FGw.zd_away.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_away_EmptyQ(lib_x2cli::FGw& parent) {
+    return parent.zd_away_head == NULL;
+}
+
+// --- lib_x2cli.FGw.zd_away.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FOpenstream* lib_x2cli::zd_away_First(lib_x2cli::FGw& parent) {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = parent.zd_away_head;
+    return row;
+}
+
+// --- lib_x2cli.FGw.zd_away.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::gw_zd_away_InLlistQ(lib_x2cli::FOpenstream& row) {
+    bool result = false;
+    result = !(row.gw_zd_away_next == (lib_x2cli::FOpenstream*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FGw.zd_away.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FOpenstream* lib_x2cli::zd_away_Last(lib_x2cli::FGw& parent) {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = parent.zd_away_tail;
+    return row;
+}
+
+// --- lib_x2cli.FGw.zd_away.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_away_N(const lib_x2cli::FGw& parent) {
+    return parent.zd_away_n;
+}
+
+// --- lib_x2cli.FGw.zd_away.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FOpenstream* lib_x2cli::gw_zd_away_Next(lib_x2cli::FOpenstream &row) {
+    return row.gw_zd_away_next;
+}
+
+// --- lib_x2cli.FGw.zd_away.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FOpenstream* lib_x2cli::gw_zd_away_Prev(lib_x2cli::FOpenstream &row) {
+    return row.gw_zd_away_prev;
+}
+
+// --- lib_x2cli.FGw.zd_away.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FOpenstream& lib_x2cli::zd_away_qLast(lib_x2cli::FGw& parent) {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = parent.zd_away_tail;
+    return *row;
+}
+
 // --- lib_x2cli.FGw.zd_openstream_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::gw_zd_openstream_curs_Reset(gw_zd_openstream_curs &curs, lib_x2cli::FGw &parent) {
@@ -4806,6 +7255,56 @@ inline lib_x2cli::FOpenstream& lib_x2cli::gw_zd_touch_wait_curs_Access(gw_zd_tou
     return *curs.row;
 }
 
+// --- lib_x2cli.FGw.zd_abort_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::gw_zd_abort_curs_Reset(gw_zd_abort_curs &curs, lib_x2cli::FGw &parent) {
+    curs.row = parent.zd_abort_head;
+}
+
+// --- lib_x2cli.FGw.zd_abort_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::gw_zd_abort_curs_ValidQ(gw_zd_abort_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FGw.zd_abort_curs.Next
+// proceed to next item
+inline void lib_x2cli::gw_zd_abort_curs_Next(gw_zd_abort_curs &curs) {
+    lib_x2cli::FAbort *next = (*curs.row).gw_zd_abort_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FGw.zd_abort_curs.Access
+// item access
+inline lib_x2cli::FAbort& lib_x2cli::gw_zd_abort_curs_Access(gw_zd_abort_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FGw.zd_away_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::gw_zd_away_curs_Reset(gw_zd_away_curs &curs, lib_x2cli::FGw &parent) {
+    curs.row = parent.zd_away_head;
+}
+
+// --- lib_x2cli.FGw.zd_away_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::gw_zd_away_curs_ValidQ(gw_zd_away_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FGw.zd_away_curs.Next
+// proceed to next item
+inline void lib_x2cli::gw_zd_away_curs_Next(gw_zd_away_curs &curs) {
+    lib_x2cli::FOpenstream *next = (*curs.row).gw_zd_away_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FGw.zd_away_curs.Access
+// item access
+inline lib_x2cli::FOpenstream& lib_x2cli::gw_zd_away_curs_Access(gw_zd_away_curs &curs) {
+    return *curs.row;
+}
+
 // --- lib_x2cli.FGw..Ctor
 inline  lib_x2cli::FGw::FGw() {
     lib_x2cli::FGw_Init(*this);
@@ -4851,6 +7350,8 @@ inline void lib_x2cli::FHold_Init(lib_x2cli::FHold& parent) {
     parent.hold_next = (lib_x2cli::FHold*)-1; // (lib_x2cli.FDb.hold) not-in-tpool's freelist
     parent.open_zd_hold_next = (lib_x2cli::FHold*)-1; // (lib_x2cli.FOpen.zd_hold) not-in-list
     parent.open_zd_hold_prev = NULL; // (lib_x2cli.FOpen.zd_hold)
+    parent.open_zd_hold_relocate_next = (lib_x2cli::FHold*)-1; // (lib_x2cli.FOpen.zd_hold_relocate) not-in-list
+    parent.open_zd_hold_relocate_prev = NULL; // (lib_x2cli.FOpen.zd_hold_relocate)
     parent.openstream_zd_hold_next = (lib_x2cli::FHold*)-1; // (lib_x2cli.FOpenstream.zd_hold) not-in-list
     parent.openstream_zd_hold_prev = NULL; // (lib_x2cli.FOpenstream.zd_hold)
 }
@@ -5009,6 +7510,62 @@ inline lib_x2cli::FLostwrite& lib_x2cli::zd_lostwrite_qLast(lib_x2cli::FOpen& pa
     return *row;
 }
 
+// --- lib_x2cli.FOpen.zd_hold_relocate.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_hold_relocate_EmptyQ(lib_x2cli::FOpen& parent) {
+    return parent.zd_hold_relocate_head == NULL;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FHold* lib_x2cli::zd_hold_relocate_First(lib_x2cli::FOpen& parent) {
+    lib_x2cli::FHold *row = NULL;
+    row = parent.zd_hold_relocate_head;
+    return row;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::open_zd_hold_relocate_InLlistQ(lib_x2cli::FHold& row) {
+    bool result = false;
+    result = !(row.open_zd_hold_relocate_next == (lib_x2cli::FHold*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FHold* lib_x2cli::zd_hold_relocate_Last(lib_x2cli::FOpen& parent) {
+    lib_x2cli::FHold *row = NULL;
+    row = parent.zd_hold_relocate_tail;
+    return row;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_hold_relocate_N(const lib_x2cli::FOpen& parent) {
+    return parent.zd_hold_relocate_n;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FHold* lib_x2cli::open_zd_hold_relocate_Next(lib_x2cli::FHold &row) {
+    return row.open_zd_hold_relocate_next;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FHold* lib_x2cli::open_zd_hold_relocate_Prev(lib_x2cli::FHold &row) {
+    return row.open_zd_hold_relocate_prev;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FHold& lib_x2cli::zd_hold_relocate_qLast(lib_x2cli::FOpen& parent) {
+    lib_x2cli::FHold *row = NULL;
+    row = parent.zd_hold_relocate_tail;
+    return *row;
+}
+
 // --- lib_x2cli.FOpen.zd_hold_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::open_zd_hold_curs_Reset(open_zd_hold_curs &curs, lib_x2cli::FOpen &parent) {
@@ -5056,6 +7613,31 @@ inline void lib_x2cli::open_zd_lostwrite_curs_Next(open_zd_lostwrite_curs &curs)
 // --- lib_x2cli.FOpen.zd_lostwrite_curs.Access
 // item access
 inline lib_x2cli::FLostwrite& lib_x2cli::open_zd_lostwrite_curs_Access(open_zd_lostwrite_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::open_zd_hold_relocate_curs_Reset(open_zd_hold_relocate_curs &curs, lib_x2cli::FOpen &parent) {
+    curs.row = parent.zd_hold_relocate_head;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::open_zd_hold_relocate_curs_ValidQ(open_zd_hold_relocate_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate_curs.Next
+// proceed to next item
+inline void lib_x2cli::open_zd_hold_relocate_curs_Next(open_zd_hold_relocate_curs &curs) {
+    lib_x2cli::FHold *next = (*curs.row).open_zd_hold_relocate_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate_curs.Access
+// item access
+inline lib_x2cli::FHold& lib_x2cli::open_zd_hold_relocate_curs_Access(open_zd_hold_relocate_curs &curs) {
     return *curs.row;
 }
 
@@ -5715,6 +8297,62 @@ inline  lib_x2cli::FParked::~FParked() {
     lib_x2cli::FParked_Uninit(*this);
 }
 
+// --- lib_x2cli.FPubcredit.zd_write_credit.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_write_credit_EmptyQ(lib_x2cli::FPubcredit& parent) {
+    return parent.zd_write_credit_head == NULL;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_credit_First(lib_x2cli::FPubcredit& parent) {
+    lib_x2cli::FWrite *row = NULL;
+    row = parent.zd_write_credit_head;
+    return row;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::pubcredit_zd_write_credit_InLlistQ(lib_x2cli::FWrite& row) {
+    bool result = false;
+    result = !(row.pubcredit_zd_write_credit_next == (lib_x2cli::FWrite*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWrite* lib_x2cli::zd_write_credit_Last(lib_x2cli::FPubcredit& parent) {
+    lib_x2cli::FWrite *row = NULL;
+    row = parent.zd_write_credit_tail;
+    return row;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_write_credit_N(const lib_x2cli::FPubcredit& parent) {
+    return parent.zd_write_credit_n;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWrite* lib_x2cli::pubcredit_zd_write_credit_Next(lib_x2cli::FWrite &row) {
+    return row.pubcredit_zd_write_credit_next;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWrite* lib_x2cli::pubcredit_zd_write_credit_Prev(lib_x2cli::FWrite &row) {
+    return row.pubcredit_zd_write_credit_prev;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWrite& lib_x2cli::zd_write_credit_qLast(lib_x2cli::FPubcredit& parent) {
+    lib_x2cli::FWrite *row = NULL;
+    row = parent.zd_write_credit_tail;
+    return *row;
+}
+
 // --- lib_x2cli.FPubcredit..Init
 // Set all fields to initial values.
 inline void lib_x2cli::FPubcredit_Init(lib_x2cli::FPubcredit& parent) {
@@ -5723,9 +8361,39 @@ inline void lib_x2cli::FPubcredit_Init(lib_x2cli::FPubcredit& parent) {
     parent.maxbyte = u64(0);
     parent.askbyte = u64(0);
     parent.window = u64(0);
+    parent.zd_write_credit_head = NULL; // (lib_x2cli.FPubcredit.zd_write_credit)
+    parent.zd_write_credit_n = 0; // (lib_x2cli.FPubcredit.zd_write_credit)
+    parent.zd_write_credit_tail = NULL; // (lib_x2cli.FPubcredit.zd_write_credit)
     parent.conn_ind_pubcredit_next = (lib_x2cli::FPubcredit*)-1; // (lib_x2cli.FConn.ind_pubcredit) not-in-hash
     parent.conn_ind_pubcredit_hashval = 0; // stored hash value
+    parent.conn_zd_pubcredit_next = (lib_x2cli::FPubcredit*)-1; // (lib_x2cli.FConn.zd_pubcredit) not-in-list
+    parent.conn_zd_pubcredit_prev = NULL; // (lib_x2cli.FConn.zd_pubcredit)
     parent.pubcredit_next = (lib_x2cli::FPubcredit*)-1; // (lib_x2cli.FDb.pubcredit) not-in-tpool's freelist
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::pubcredit_zd_write_credit_curs_Reset(pubcredit_zd_write_credit_curs &curs, lib_x2cli::FPubcredit &parent) {
+    curs.row = parent.zd_write_credit_head;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::pubcredit_zd_write_credit_curs_ValidQ(pubcredit_zd_write_credit_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit_curs.Next
+// proceed to next item
+inline void lib_x2cli::pubcredit_zd_write_credit_curs_Next(pubcredit_zd_write_credit_curs &curs) {
+    lib_x2cli::FWrite *next = (*curs.row).pubcredit_zd_write_credit_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit_curs.Access
+// item access
+inline lib_x2cli::FWrite& lib_x2cli::pubcredit_zd_write_credit_curs_Access(pubcredit_zd_write_credit_curs &curs) {
+    return *curs.row;
 }
 
 // --- lib_x2cli.FPubcredit..Ctor
@@ -5736,6 +8404,362 @@ inline  lib_x2cli::FPubcredit::FPubcredit() {
 // --- lib_x2cli.FPubcredit..Dtor
 inline  lib_x2cli::FPubcredit::~FPubcredit() {
     lib_x2cli::FPubcredit_Uninit(*this);
+}
+
+// --- lib_x2cli.ReadStage.value.GetEnum
+// Get value of field as enum type
+inline lib_x2cli_ReadStageEnum lib_x2cli::value_GetEnum(const lib_x2cli::ReadStage& parent) {
+    return lib_x2cli_ReadStageEnum(parent.value);
+}
+
+// --- lib_x2cli.ReadStage.value.SetEnum
+// Set value of field from enum type.
+inline void lib_x2cli::value_SetEnum(lib_x2cli::ReadStage& parent, lib_x2cli_ReadStageEnum rhs) {
+    parent.value = u8(rhs);
+}
+
+// --- lib_x2cli.ReadStage..EqOp
+inline bool lib_x2cli::ReadStage::operator ==(const lib_x2cli::ReadStage &rhs) const {
+    return lib_x2cli::ReadStage_Eq(const_cast<lib_x2cli::ReadStage&>(*this),const_cast<lib_x2cli::ReadStage&>(rhs));
+}
+
+// --- lib_x2cli.ReadStage..NeOp
+inline bool lib_x2cli::ReadStage::operator !=(const lib_x2cli::ReadStage &rhs) const {
+    return !lib_x2cli::ReadStage_Eq(const_cast<lib_x2cli::ReadStage&>(*this),const_cast<lib_x2cli::ReadStage&>(rhs));
+}
+
+// --- lib_x2cli.ReadStage..LtOp
+inline bool lib_x2cli::ReadStage::operator <(const lib_x2cli::ReadStage &rhs) const {
+    return lib_x2cli::ReadStage_Lt(const_cast<lib_x2cli::ReadStage&>(*this),const_cast<lib_x2cli::ReadStage&>(rhs));
+}
+
+// --- lib_x2cli.ReadStage..GtOp
+inline bool lib_x2cli::ReadStage::operator >(const lib_x2cli::ReadStage &rhs) const {
+    return lib_x2cli::ReadStage_Lt(const_cast<lib_x2cli::ReadStage&>(rhs),const_cast<lib_x2cli::ReadStage&>(*this));
+}
+
+// --- lib_x2cli.ReadStage..LeOp
+inline bool lib_x2cli::ReadStage::operator <=(const lib_x2cli::ReadStage &rhs) const {
+    return !lib_x2cli::ReadStage_Lt(const_cast<lib_x2cli::ReadStage&>(rhs),const_cast<lib_x2cli::ReadStage&>(*this));
+}
+
+// --- lib_x2cli.ReadStage..GeOp
+inline bool lib_x2cli::ReadStage::operator >=(const lib_x2cli::ReadStage &rhs) const {
+    return !lib_x2cli::ReadStage_Lt(const_cast<lib_x2cli::ReadStage&>(*this),const_cast<lib_x2cli::ReadStage&>(rhs));
+}
+
+// --- lib_x2cli.ReadStage..Lt
+inline bool lib_x2cli::ReadStage_Lt(lib_x2cli::ReadStage lhs, lib_x2cli::ReadStage rhs) {
+    return u8_Lt(lhs.value, rhs.value);
+}
+
+// --- lib_x2cli.ReadStage..Cmp
+inline i32 lib_x2cli::ReadStage_Cmp(lib_x2cli::ReadStage lhs, lib_x2cli::ReadStage rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.ReadStage..Init
+// Set all fields to initial values.
+inline void lib_x2cli::ReadStage_Init(lib_x2cli::ReadStage& parent) {
+    parent.value = u8(0);
+}
+
+// --- lib_x2cli.ReadStage..Eq
+inline bool lib_x2cli::ReadStage_Eq(lib_x2cli::ReadStage lhs, lib_x2cli::ReadStage rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.ReadStage..Update
+// Set value. Return true if new value is different from old value.
+inline bool lib_x2cli::ReadStage_Update(lib_x2cli::ReadStage &lhs, lib_x2cli::ReadStage rhs) {
+    bool ret = !ReadStage_Eq(lhs, rhs); // compare values
+    if (ret) {
+        lhs = rhs; // update
+    }
+    return ret;
+}
+
+// --- lib_x2cli.ReadStage..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool lib_x2cli::ReadStage::operator ==(lib_x2cli_ReadStageEnum rhs) const {
+    return lib_x2cli_ReadStageEnum(value) == rhs;
+}
+
+// --- lib_x2cli.ReadStage..Ctor
+inline  lib_x2cli::ReadStage::ReadStage() {
+    lib_x2cli::ReadStage_Init(*this);
+}
+
+// --- lib_x2cli.ReadStage..EnumCtor
+inline  lib_x2cli::ReadStage::ReadStage(lib_x2cli_ReadStageEnum arg) {
+    this->value = u8(arg);
+}
+
+// --- lib_x2cli.FRead.zd_readstream.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_readstream_EmptyQ(lib_x2cli::FRead& parent) {
+    return parent.zd_readstream_head == NULL;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FReadstream* lib_x2cli::zd_readstream_First(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_readstream_head;
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::read_zd_readstream_InLlistQ(lib_x2cli::FReadstream& row) {
+    bool result = false;
+    result = !(row.read_zd_readstream_next == (lib_x2cli::FReadstream*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FReadstream* lib_x2cli::zd_readstream_Last(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_readstream_tail;
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_readstream_N(const lib_x2cli::FRead& parent) {
+    return parent.zd_readstream_n;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FReadstream* lib_x2cli::read_zd_readstream_Next(lib_x2cli::FReadstream &row) {
+    return row.read_zd_readstream_next;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FReadstream* lib_x2cli::read_zd_readstream_Prev(lib_x2cli::FReadstream &row) {
+    return row.read_zd_readstream_prev;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FReadstream& lib_x2cli::zd_readstream_qLast(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_readstream_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FRead.zd_live.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_live_EmptyQ(lib_x2cli::FRead& parent) {
+    return parent.zd_live_head == NULL;
+}
+
+// --- lib_x2cli.FRead.zd_live.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FReadstream* lib_x2cli::zd_live_First(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_live_head;
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_live.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::read_zd_live_InLlistQ(lib_x2cli::FReadstream& row) {
+    bool result = false;
+    result = !(row.read_zd_live_next == (lib_x2cli::FReadstream*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FRead.zd_live.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FReadstream* lib_x2cli::zd_live_Last(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_live_tail;
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_live.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_live_N(const lib_x2cli::FRead& parent) {
+    return parent.zd_live_n;
+}
+
+// --- lib_x2cli.FRead.zd_live.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FReadstream* lib_x2cli::read_zd_live_Next(lib_x2cli::FReadstream &row) {
+    return row.read_zd_live_next;
+}
+
+// --- lib_x2cli.FRead.zd_live.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FReadstream* lib_x2cli::read_zd_live_Prev(lib_x2cli::FReadstream &row) {
+    return row.read_zd_live_prev;
+}
+
+// --- lib_x2cli.FRead.zd_live.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FReadstream& lib_x2cli::zd_live_qLast(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_live_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FRead.zd_wait.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_wait_EmptyQ(lib_x2cli::FRead& parent) {
+    return parent.zd_wait_head == NULL;
+}
+
+// --- lib_x2cli.FRead.zd_wait.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_First(lib_x2cli::FRead& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_head;
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_wait.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::read_zd_wait_InLlistQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = !(row.read_zd_wait_next == (lib_x2cli::FWait*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FRead.zd_wait.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_Last(lib_x2cli::FRead& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_tail;
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_wait.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_wait_N(const lib_x2cli::FRead& parent) {
+    return parent.zd_wait_n;
+}
+
+// --- lib_x2cli.FRead.zd_wait.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWait* lib_x2cli::read_zd_wait_Next(lib_x2cli::FWait &row) {
+    return row.read_zd_wait_next;
+}
+
+// --- lib_x2cli.FRead.zd_wait.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWait* lib_x2cli::read_zd_wait_Prev(lib_x2cli::FWait &row) {
+    return row.read_zd_wait_prev;
+}
+
+// --- lib_x2cli.FRead.zd_wait.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWait& lib_x2cli::zd_wait_qLast(lib_x2cli::FRead& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FRead.zd_readstream_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::read_zd_readstream_curs_Reset(read_zd_readstream_curs &curs, lib_x2cli::FRead &parent) {
+    curs.row = parent.zd_readstream_head;
+}
+
+// --- lib_x2cli.FRead.zd_readstream_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::read_zd_readstream_curs_ValidQ(read_zd_readstream_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FRead.zd_readstream_curs.Next
+// proceed to next item
+inline void lib_x2cli::read_zd_readstream_curs_Next(read_zd_readstream_curs &curs) {
+    lib_x2cli::FReadstream *next = (*curs.row).read_zd_readstream_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FRead.zd_readstream_curs.Access
+// item access
+inline lib_x2cli::FReadstream& lib_x2cli::read_zd_readstream_curs_Access(read_zd_readstream_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FRead.zd_live_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::read_zd_live_curs_Reset(read_zd_live_curs &curs, lib_x2cli::FRead &parent) {
+    curs.row = parent.zd_live_head;
+}
+
+// --- lib_x2cli.FRead.zd_live_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::read_zd_live_curs_ValidQ(read_zd_live_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FRead.zd_live_curs.Next
+// proceed to next item
+inline void lib_x2cli::read_zd_live_curs_Next(read_zd_live_curs &curs) {
+    lib_x2cli::FReadstream *next = (*curs.row).read_zd_live_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FRead.zd_live_curs.Access
+// item access
+inline lib_x2cli::FReadstream& lib_x2cli::read_zd_live_curs_Access(read_zd_live_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FRead.zd_wait_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::read_zd_wait_curs_Reset(read_zd_wait_curs &curs, lib_x2cli::FRead &parent) {
+    curs.row = parent.zd_wait_head;
+}
+
+// --- lib_x2cli.FRead.zd_wait_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::read_zd_wait_curs_ValidQ(read_zd_wait_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FRead.zd_wait_curs.Next
+// proceed to next item
+inline void lib_x2cli::read_zd_wait_curs_Next(read_zd_wait_curs &curs) {
+    lib_x2cli::FWait *next = (*curs.row).read_zd_wait_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FRead.zd_wait_curs.Access
+// item access
+inline lib_x2cli::FWait& lib_x2cli::read_zd_wait_curs_Access(read_zd_wait_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FRead..Ctor
+inline  lib_x2cli::FRead::FRead() {
+    lib_x2cli::FRead_Init(*this);
+}
+
+// --- lib_x2cli.FRead..Dtor
+inline  lib_x2cli::FRead::~FRead() {
+    lib_x2cli::FRead_Uninit(*this);
+}
+
+// --- lib_x2cli.FReadstream..Ctor
+inline  lib_x2cli::FReadstream::FReadstream() {
+    lib_x2cli::FReadstream_Init(*this);
+}
+
+// --- lib_x2cli.FReadstream..Dtor
+inline  lib_x2cli::FReadstream::~FReadstream() {
+    lib_x2cli::FReadstream_Uninit(*this);
 }
 
 // --- lib_x2cli.FReopen..Init
@@ -5827,6 +8851,18 @@ inline  lib_x2cli::Schemastate::Schemastate(u8 in_value)
 // --- lib_x2cli.Schemastate..EnumCtor
 inline  lib_x2cli::Schemastate::Schemastate(lib_x2cli_SchemastateEnum arg) {
     this->value = u8(arg);
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_layoutfld_EmptyQ(lib_x2cli::FSchema& parent) {
+    return parent.ind_layoutfld_n == 0;
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_layoutfld_N(const lib_x2cli::FSchema& parent) {
+    return parent.ind_layoutfld_n;
 }
 
 // --- lib_x2cli.FSchema.zd_wait.EmptyQ
@@ -6023,6 +9059,24 @@ inline  lib_x2cli::FStray::~FStray() {
     lib_x2cli::FStray_Uninit(*this);
 }
 
+// --- lib_x2cli.FStream..Init
+// Set all fields to initial values.
+inline void lib_x2cli::FStream_Init(lib_x2cli::FStream& parent) {
+    parent.stream_next = (lib_x2cli::FStream*)-1; // (lib_x2cli.FDb.stream) not-in-tpool's freelist
+    parent.ind_stream_next = (lib_x2cli::FStream*)-1; // (lib_x2cli.FDb.ind_stream) not-in-hash
+    parent.ind_stream_hashval = 0; // stored hash value
+}
+
+// --- lib_x2cli.FStream..Ctor
+inline  lib_x2cli::FStream::FStream() {
+    lib_x2cli::FStream_Init(*this);
+}
+
+// --- lib_x2cli.FStream..Dtor
+inline  lib_x2cli::FStream::~FStream() {
+    lib_x2cli::FStream_Uninit(*this);
+}
+
 // --- lib_x2cli.FStreameof..Init
 // Set all fields to initial values.
 inline void lib_x2cli::FStreameof_Init(lib_x2cli::FStreameof& parent) {
@@ -6077,6 +9131,386 @@ inline  lib_x2cli::FVar::FVar() {
 // --- lib_x2cli.FVar..Dtor
 inline  lib_x2cli::FVar::~FVar() {
     lib_x2cli::FVar_Uninit(*this);
+}
+
+// --- lib_x2cli.WaitKind.value.GetEnum
+// Get value of field as enum type
+inline lib_x2cli_WaitKindEnum lib_x2cli::value_GetEnum(const lib_x2cli::WaitKind& parent) {
+    return lib_x2cli_WaitKindEnum(parent.value);
+}
+
+// --- lib_x2cli.WaitKind.value.SetEnum
+// Set value of field from enum type.
+inline void lib_x2cli::value_SetEnum(lib_x2cli::WaitKind& parent, lib_x2cli_WaitKindEnum rhs) {
+    parent.value = u8(rhs);
+}
+
+// --- lib_x2cli.WaitKind..EqOp
+inline bool lib_x2cli::WaitKind::operator ==(const lib_x2cli::WaitKind &rhs) const {
+    return lib_x2cli::WaitKind_Eq(const_cast<lib_x2cli::WaitKind&>(*this),const_cast<lib_x2cli::WaitKind&>(rhs));
+}
+
+// --- lib_x2cli.WaitKind..NeOp
+inline bool lib_x2cli::WaitKind::operator !=(const lib_x2cli::WaitKind &rhs) const {
+    return !lib_x2cli::WaitKind_Eq(const_cast<lib_x2cli::WaitKind&>(*this),const_cast<lib_x2cli::WaitKind&>(rhs));
+}
+
+// --- lib_x2cli.WaitKind..LtOp
+inline bool lib_x2cli::WaitKind::operator <(const lib_x2cli::WaitKind &rhs) const {
+    return lib_x2cli::WaitKind_Lt(const_cast<lib_x2cli::WaitKind&>(*this),const_cast<lib_x2cli::WaitKind&>(rhs));
+}
+
+// --- lib_x2cli.WaitKind..GtOp
+inline bool lib_x2cli::WaitKind::operator >(const lib_x2cli::WaitKind &rhs) const {
+    return lib_x2cli::WaitKind_Lt(const_cast<lib_x2cli::WaitKind&>(rhs),const_cast<lib_x2cli::WaitKind&>(*this));
+}
+
+// --- lib_x2cli.WaitKind..LeOp
+inline bool lib_x2cli::WaitKind::operator <=(const lib_x2cli::WaitKind &rhs) const {
+    return !lib_x2cli::WaitKind_Lt(const_cast<lib_x2cli::WaitKind&>(rhs),const_cast<lib_x2cli::WaitKind&>(*this));
+}
+
+// --- lib_x2cli.WaitKind..GeOp
+inline bool lib_x2cli::WaitKind::operator >=(const lib_x2cli::WaitKind &rhs) const {
+    return !lib_x2cli::WaitKind_Lt(const_cast<lib_x2cli::WaitKind&>(*this),const_cast<lib_x2cli::WaitKind&>(rhs));
+}
+
+// --- lib_x2cli.WaitKind..Lt
+inline bool lib_x2cli::WaitKind_Lt(lib_x2cli::WaitKind lhs, lib_x2cli::WaitKind rhs) {
+    return u8_Lt(lhs.value, rhs.value);
+}
+
+// --- lib_x2cli.WaitKind..Cmp
+inline i32 lib_x2cli::WaitKind_Cmp(lib_x2cli::WaitKind lhs, lib_x2cli::WaitKind rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.WaitKind..Init
+// Set all fields to initial values.
+inline void lib_x2cli::WaitKind_Init(lib_x2cli::WaitKind& parent) {
+    parent.value = u8(0);
+}
+
+// --- lib_x2cli.WaitKind..Eq
+inline bool lib_x2cli::WaitKind_Eq(lib_x2cli::WaitKind lhs, lib_x2cli::WaitKind rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.WaitKind..Update
+// Set value. Return true if new value is different from old value.
+inline bool lib_x2cli::WaitKind_Update(lib_x2cli::WaitKind &lhs, lib_x2cli::WaitKind rhs) {
+    bool ret = !WaitKind_Eq(lhs, rhs); // compare values
+    if (ret) {
+        lhs = rhs; // update
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WaitKind..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool lib_x2cli::WaitKind::operator ==(lib_x2cli_WaitKindEnum rhs) const {
+    return lib_x2cli_WaitKindEnum(value) == rhs;
+}
+
+// --- lib_x2cli.WaitKind..Ctor
+inline  lib_x2cli::WaitKind::WaitKind() {
+    lib_x2cli::WaitKind_Init(*this);
+}
+
+// --- lib_x2cli.WaitKind..EnumCtor
+inline  lib_x2cli::WaitKind::WaitKind(lib_x2cli_WaitKindEnum arg) {
+    this->value = u8(arg);
+}
+
+// --- lib_x2cli.WaitResult.value.GetEnum
+// Get value of field as enum type
+inline lib_x2cli_WaitResultEnum lib_x2cli::value_GetEnum(const lib_x2cli::WaitResult& parent) {
+    return lib_x2cli_WaitResultEnum(parent.value);
+}
+
+// --- lib_x2cli.WaitResult.value.SetEnum
+// Set value of field from enum type.
+inline void lib_x2cli::value_SetEnum(lib_x2cli::WaitResult& parent, lib_x2cli_WaitResultEnum rhs) {
+    parent.value = u8(rhs);
+}
+
+// --- lib_x2cli.WaitResult..EqOp
+inline bool lib_x2cli::WaitResult::operator ==(const lib_x2cli::WaitResult &rhs) const {
+    return lib_x2cli::WaitResult_Eq(const_cast<lib_x2cli::WaitResult&>(*this),const_cast<lib_x2cli::WaitResult&>(rhs));
+}
+
+// --- lib_x2cli.WaitResult..NeOp
+inline bool lib_x2cli::WaitResult::operator !=(const lib_x2cli::WaitResult &rhs) const {
+    return !lib_x2cli::WaitResult_Eq(const_cast<lib_x2cli::WaitResult&>(*this),const_cast<lib_x2cli::WaitResult&>(rhs));
+}
+
+// --- lib_x2cli.WaitResult..LtOp
+inline bool lib_x2cli::WaitResult::operator <(const lib_x2cli::WaitResult &rhs) const {
+    return lib_x2cli::WaitResult_Lt(const_cast<lib_x2cli::WaitResult&>(*this),const_cast<lib_x2cli::WaitResult&>(rhs));
+}
+
+// --- lib_x2cli.WaitResult..GtOp
+inline bool lib_x2cli::WaitResult::operator >(const lib_x2cli::WaitResult &rhs) const {
+    return lib_x2cli::WaitResult_Lt(const_cast<lib_x2cli::WaitResult&>(rhs),const_cast<lib_x2cli::WaitResult&>(*this));
+}
+
+// --- lib_x2cli.WaitResult..LeOp
+inline bool lib_x2cli::WaitResult::operator <=(const lib_x2cli::WaitResult &rhs) const {
+    return !lib_x2cli::WaitResult_Lt(const_cast<lib_x2cli::WaitResult&>(rhs),const_cast<lib_x2cli::WaitResult&>(*this));
+}
+
+// --- lib_x2cli.WaitResult..GeOp
+inline bool lib_x2cli::WaitResult::operator >=(const lib_x2cli::WaitResult &rhs) const {
+    return !lib_x2cli::WaitResult_Lt(const_cast<lib_x2cli::WaitResult&>(*this),const_cast<lib_x2cli::WaitResult&>(rhs));
+}
+
+// --- lib_x2cli.WaitResult..Lt
+inline bool lib_x2cli::WaitResult_Lt(lib_x2cli::WaitResult lhs, lib_x2cli::WaitResult rhs) {
+    return u8_Lt(lhs.value, rhs.value);
+}
+
+// --- lib_x2cli.WaitResult..Cmp
+inline i32 lib_x2cli::WaitResult_Cmp(lib_x2cli::WaitResult lhs, lib_x2cli::WaitResult rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.WaitResult..Init
+// Set all fields to initial values.
+inline void lib_x2cli::WaitResult_Init(lib_x2cli::WaitResult& parent) {
+    parent.value = u8(0);
+}
+
+// --- lib_x2cli.WaitResult..Eq
+inline bool lib_x2cli::WaitResult_Eq(lib_x2cli::WaitResult lhs, lib_x2cli::WaitResult rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.WaitResult..Update
+// Set value. Return true if new value is different from old value.
+inline bool lib_x2cli::WaitResult_Update(lib_x2cli::WaitResult &lhs, lib_x2cli::WaitResult rhs) {
+    bool ret = !WaitResult_Eq(lhs, rhs); // compare values
+    if (ret) {
+        lhs = rhs; // update
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WaitResult..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool lib_x2cli::WaitResult::operator ==(lib_x2cli_WaitResultEnum rhs) const {
+    return lib_x2cli_WaitResultEnum(value) == rhs;
+}
+
+// --- lib_x2cli.WaitResult..Ctor
+inline  lib_x2cli::WaitResult::WaitResult() {
+    lib_x2cli::WaitResult_Init(*this);
+}
+
+// --- lib_x2cli.WaitResult..EnumCtor
+inline  lib_x2cli::WaitResult::WaitResult(lib_x2cli_WaitResultEnum arg) {
+    this->value = u8(arg);
+}
+
+// --- lib_x2cli.FWait..Ctor
+inline  lib_x2cli::FWait::FWait() {
+    lib_x2cli::FWait_Init(*this);
+}
+
+// --- lib_x2cli.FWait..Dtor
+inline  lib_x2cli::FWait::~FWait() {
+    lib_x2cli::FWait_Uninit(*this);
+}
+
+// --- lib_x2cli.WriteStage.value.GetEnum
+// Get value of field as enum type
+inline lib_x2cli_WriteStageEnum lib_x2cli::value_GetEnum(const lib_x2cli::WriteStage& parent) {
+    return lib_x2cli_WriteStageEnum(parent.value);
+}
+
+// --- lib_x2cli.WriteStage.value.SetEnum
+// Set value of field from enum type.
+inline void lib_x2cli::value_SetEnum(lib_x2cli::WriteStage& parent, lib_x2cli_WriteStageEnum rhs) {
+    parent.value = u8(rhs);
+}
+
+// --- lib_x2cli.WriteStage..EqOp
+inline bool lib_x2cli::WriteStage::operator ==(const lib_x2cli::WriteStage &rhs) const {
+    return lib_x2cli::WriteStage_Eq(const_cast<lib_x2cli::WriteStage&>(*this),const_cast<lib_x2cli::WriteStage&>(rhs));
+}
+
+// --- lib_x2cli.WriteStage..NeOp
+inline bool lib_x2cli::WriteStage::operator !=(const lib_x2cli::WriteStage &rhs) const {
+    return !lib_x2cli::WriteStage_Eq(const_cast<lib_x2cli::WriteStage&>(*this),const_cast<lib_x2cli::WriteStage&>(rhs));
+}
+
+// --- lib_x2cli.WriteStage..LtOp
+inline bool lib_x2cli::WriteStage::operator <(const lib_x2cli::WriteStage &rhs) const {
+    return lib_x2cli::WriteStage_Lt(const_cast<lib_x2cli::WriteStage&>(*this),const_cast<lib_x2cli::WriteStage&>(rhs));
+}
+
+// --- lib_x2cli.WriteStage..GtOp
+inline bool lib_x2cli::WriteStage::operator >(const lib_x2cli::WriteStage &rhs) const {
+    return lib_x2cli::WriteStage_Lt(const_cast<lib_x2cli::WriteStage&>(rhs),const_cast<lib_x2cli::WriteStage&>(*this));
+}
+
+// --- lib_x2cli.WriteStage..LeOp
+inline bool lib_x2cli::WriteStage::operator <=(const lib_x2cli::WriteStage &rhs) const {
+    return !lib_x2cli::WriteStage_Lt(const_cast<lib_x2cli::WriteStage&>(rhs),const_cast<lib_x2cli::WriteStage&>(*this));
+}
+
+// --- lib_x2cli.WriteStage..GeOp
+inline bool lib_x2cli::WriteStage::operator >=(const lib_x2cli::WriteStage &rhs) const {
+    return !lib_x2cli::WriteStage_Lt(const_cast<lib_x2cli::WriteStage&>(*this),const_cast<lib_x2cli::WriteStage&>(rhs));
+}
+
+// --- lib_x2cli.WriteStage..Lt
+inline bool lib_x2cli::WriteStage_Lt(lib_x2cli::WriteStage lhs, lib_x2cli::WriteStage rhs) {
+    return u8_Lt(lhs.value, rhs.value);
+}
+
+// --- lib_x2cli.WriteStage..Cmp
+inline i32 lib_x2cli::WriteStage_Cmp(lib_x2cli::WriteStage lhs, lib_x2cli::WriteStage rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.WriteStage..Init
+// Set all fields to initial values.
+inline void lib_x2cli::WriteStage_Init(lib_x2cli::WriteStage& parent) {
+    parent.value = u8(0);
+}
+
+// --- lib_x2cli.WriteStage..Eq
+inline bool lib_x2cli::WriteStage_Eq(lib_x2cli::WriteStage lhs, lib_x2cli::WriteStage rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2cli.WriteStage..Update
+// Set value. Return true if new value is different from old value.
+inline bool lib_x2cli::WriteStage_Update(lib_x2cli::WriteStage &lhs, lib_x2cli::WriteStage rhs) {
+    bool ret = !WriteStage_Eq(lhs, rhs); // compare values
+    if (ret) {
+        lhs = rhs; // update
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WriteStage..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool lib_x2cli::WriteStage::operator ==(lib_x2cli_WriteStageEnum rhs) const {
+    return lib_x2cli_WriteStageEnum(value) == rhs;
+}
+
+// --- lib_x2cli.WriteStage..Ctor
+inline  lib_x2cli::WriteStage::WriteStage() {
+    lib_x2cli::WriteStage_Init(*this);
+}
+
+// --- lib_x2cli.WriteStage..EnumCtor
+inline  lib_x2cli::WriteStage::WriteStage(lib_x2cli_WriteStageEnum arg) {
+    this->value = u8(arg);
+}
+
+// --- lib_x2cli.FWrite.zd_wait.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_wait_EmptyQ(lib_x2cli::FWrite& parent) {
+    return parent.zd_wait_head == NULL;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_First(lib_x2cli::FWrite& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_head;
+    return row;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::write_zd_wait_InLlistQ(lib_x2cli::FWait& row) {
+    bool result = false;
+    result = !(row.write_zd_wait_next == (lib_x2cli::FWait*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FWait* lib_x2cli::zd_wait_Last(lib_x2cli::FWrite& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_tail;
+    return row;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_wait_N(const lib_x2cli::FWrite& parent) {
+    return parent.zd_wait_n;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FWait* lib_x2cli::write_zd_wait_Next(lib_x2cli::FWait &row) {
+    return row.write_zd_wait_next;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FWait* lib_x2cli::write_zd_wait_Prev(lib_x2cli::FWait &row) {
+    return row.write_zd_wait_prev;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FWait& lib_x2cli::zd_wait_qLast(lib_x2cli::FWrite& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FWrite.zd_wait_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::write_zd_wait_curs_Reset(write_zd_wait_curs &curs, lib_x2cli::FWrite &parent) {
+    curs.row = parent.zd_wait_head;
+}
+
+// --- lib_x2cli.FWrite.zd_wait_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::write_zd_wait_curs_ValidQ(write_zd_wait_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FWrite.zd_wait_curs.Next
+// proceed to next item
+inline void lib_x2cli::write_zd_wait_curs_Next(write_zd_wait_curs &curs) {
+    lib_x2cli::FWait *next = (*curs.row).write_zd_wait_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FWrite.zd_wait_curs.Access
+// item access
+inline lib_x2cli::FWait& lib_x2cli::write_zd_wait_curs_Access(write_zd_wait_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FWrite..Ctor
+inline  lib_x2cli::FWrite::FWrite() {
+    lib_x2cli::FWrite_Init(*this);
+}
+
+// --- lib_x2cli.FWrite..Dtor
+inline  lib_x2cli::FWrite::~FWrite() {
+    lib_x2cli::FWrite_Uninit(*this);
 }
 
 // --- lib_x2cli.FieldId.value.GetEnum
@@ -6225,6 +9659,42 @@ inline  lib_x2cli::In::In() {
 
 // --- lib_x2cli.In..FieldwiseCtor
 inline  lib_x2cli::In::In(u32 in_type, u8* in_ptr)
+    : type(in_type)
+    , ptr(in_ptr)
+ {
+}
+
+// --- lib_x2cli.ReqIn.type.GetEnum
+// Get value of field as enum type
+inline lib_x2cli_ReqInEnum lib_x2cli::type_GetEnum(const lib_x2cli::ReqIn& parent) {
+    return lib_x2cli_ReqInEnum(parent.type);
+}
+
+// --- lib_x2cli.ReqIn.type.SetEnum
+// Set value of field from enum type.
+inline void lib_x2cli::type_SetEnum(lib_x2cli::ReqIn& parent, lib_x2cli_ReqInEnum rhs) {
+    parent.type = u32(rhs);
+}
+
+// --- lib_x2cli.ReqIn.type.Cast
+inline  lib_x2cli::ReqIn::operator lib_x2cli_ReqInEnum() const {
+    return lib_x2cli_ReqInEnum((*this).type);
+}
+
+// --- lib_x2cli.ReqIn..Init
+// Set all fields to initial values.
+inline void lib_x2cli::ReqIn_Init(lib_x2cli::ReqIn& parent) {
+    parent.type = u32(0);
+    parent.ptr = NULL;
+}
+
+// --- lib_x2cli.ReqIn..Ctor
+inline  lib_x2cli::ReqIn::ReqIn() {
+    lib_x2cli::ReqIn_Init(*this);
+}
+
+// --- lib_x2cli.ReqIn..FieldwiseCtor
+inline  lib_x2cli::ReqIn::ReqIn(u32 in_type, u8* in_ptr)
     : type(in_type)
     , ptr(in_ptr)
  {

@@ -2080,7 +2080,7 @@ const GUConnectMsg_Type uint32 = 560
 // GUConnectMsg is x2.GUConnectMsg: X2 Connect
 type GUConnectMsg struct {
 	Heartbeat   uint8          // 1 = heartbeats enabled by gateway
-	Hbtimeout   uint32         // Idle-drop deadline sec the gateway granted this connection
+	Hbtimeout   uint32         // Idle-drop deadline sec in force; 0 = none (no heartbeats)
 	Signature   algo.Signature // Protocol signature
 	Protover    Protover       // Protocol version the gateway speaks
 	Fsid        algo.Uuid      // Filesystem GUID
@@ -7930,7 +7930,7 @@ const UAAuthOkMsg_Openacr = "gendb.msg  ctype:x2.UAAuthOkMsg  payloadhdr:ams.Msg
 // UAAuthOkMsg is x2.UAAuthOkMsg: The connection logged in; sent on every login, the first and each after a loss
 type UAAuthOkMsg struct {
 	Acklevel    uint8  // Acklevel the cluster promises: 2 across nodes, 1 on one node
-	Hbtimeout   uint32 // Idle-drop deadline the gateway granted, sec
+	Hbtimeout   uint32 // Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
 	User        []byte // Principal the gateway names
 	Clustername []byte // Cluster nickname
 }
@@ -9304,7 +9304,7 @@ const UGConnectMsg_Type uint32 = 559
 // UGConnectMsg is x2.UGConnectMsg: X2 Connect
 type UGConnectMsg struct {
 	Heartbeat uint8          // 1 = request heartbeats on this connection
-	Hbtimeout uint32         // Idle-drop deadline sec the client asks for; 0 = gateway default
+	Hbtimeout uint32         // Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
 	Signature algo.Signature // Protocol signature
 	Protover  Protover       // Protocol version the client speaks
 	Fsid      algo.Uuid      // Filesystem GUID

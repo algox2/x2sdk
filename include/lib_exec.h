@@ -42,9 +42,20 @@ namespace lib_exec { // update-hdr
     // looked up in ind_running, and the command is added to zd_started list.
     void StartCmd(lib_exec::FSyscmd &cmd);
 
-    // Run the command graph and return the number of failed commands (0 on success).
-    // Each command's status code stays readable.  To reset the graph, call
-    // syscmd_RemoveAll().  The children inherit an absolute SHELL (AbsoluteShell).
+    // Execute all commands in lib_exec::syscmd by fork/exec, in the order of
+    // lib_exec::cmddep, keeping MAX_JOBS running at a time.  Return the number of
+    // failed commands (0 on success).  Each command's status code stays readable.
+    //
+    // Each command's stdout/stderr goes to temporary files.  A command that fails or
+    // writes stderr has its output printed, and output appears in spawning order, so
+    // it is free of races between commands.
+    // A command whose prerequisite failed fails too, with fail_prereq set.  A
+    // dependency loop, or a child that never exits, throws.
+    //
+    // The children inherit an absolute SHELL (AbsoluteShell).
+    // Limitation: runs the entire syscmd table.  To reset it before the next use, call
+    // syscmd_RemoveAll(), which cleans the table and its indices (ind_running,
+    // ind_syscmd, cmddep, bh_syscmd).
     int SyscmdExecute();
 
     // Return a new command record that starts after START and exits before END.

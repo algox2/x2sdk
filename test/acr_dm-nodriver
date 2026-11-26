@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Rebase a branch's ssim row over a master that changed the same file, with
-# acr_dm on PATH, without it, with an acr_dm that fails, and in a tree that
-# lacks bin/acr_dm-merge with and without acr_dm, and check that no rebase
-# loses the branch's row.
+# acr_dm on PATH, without it, with an acr_dm that fails, with one that fails
+# and a bin/abt that builds it, and in a tree that lacks bin/acr_dm-merge with
+# and without acr_dm, and check that no rebase loses the branch's row.
 # Usage: test/acr_dm-nodriver <acr_dm-binary>
 #
 # 1. Make a scratch clone whose .gitattributes routes *.ssim through acr_dm,
@@ -19,10 +19,14 @@
 #    writes nothing, as a build that predates a flag of the driver line does.
 #    Check that the driver names the remedy, the rebase stops on t.ssim, and
 #    the file still holds both b and d.
-# 6. Remove bin/acr_dm-merge, as a tree that predates it lacks it, and rebase
-#    br again with acr_dm on PATH.  Check that the line runs acr_dm, the
-#    rebase ends, and the file holds a, b, c, d and e.
-# 7. Rebase br again in that tree with no acr_dm on PATH.  Check that the line
+# 6. Add a bin/abt that builds acr_dm, as the tree's abt does, and rebase br
+#    again with the refusing acr_dm on PATH.  Check that the driver runs
+#    bin/abt acr_dm -build -install, the rebase ends, and the file holds a, b,
+#    c, d and e.
+# 7. Remove bin/abt, bin/acr_dm and bin/acr_dm-merge, as a tree that predates
+#    the script lacks it, and rebase br again with acr_dm on PATH.  Check that
+#    the line runs acr_dm, the rebase ends, and the file holds a, b, c, d and e.
+# 8. Rebase br again in that tree with no acr_dm on PATH.  Check that the line
 #    names the remedy, the rebase stops on t.ssim, and the file still holds
 #    both b and d.
 #
@@ -92,8 +96,12 @@ rebase_with() {
 }
 echo "== with an acr_dm that fails"
 rebase_with "$dir/stale"
+echo "== with an acr_dm that fails and a bin/abt"
+printf '%s\n' '#!/bin/sh' 'echo "abt $*"' "ln -sf $acr_dm bin/acr_dm" > bin/abt
+chmod +x bin/abt
+rebase_with "$dir/stale"
 echo "== without bin/acr_dm-merge"
-rm bin/acr_dm-merge
+rm -f bin/abt bin/acr_dm bin/acr_dm-merge
 rebase_with "$dir/bin"
 echo "== without bin/acr_dm-merge or acr_dm"
 rebase_with "$dir/none"

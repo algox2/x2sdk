@@ -26,29 +26,15 @@
 // to wait for the gateway runs the library's main loop in slices of at most a
 // tenth of a second, with the GIL released, so other Python threads run while it
 // waits and a KeyboardInterrupt ends the wait at the next slice.  The handlers
-// the loop dispatches to (read.cpp, write.cpp) touch only the in-memory database
-// and never Python, and each one that changes what a Python call waits on ends
-// the slice (Wake).  So the loop never runs while Python holds the data, and the
+// the loop dispatches to (lib_x2cli.ReqIn) touch only the in-memory database and never
+// Python, and each one that changes what a Python call waits on ends the slice
+// (lib_x2cli's h_wake, set to WakeCb).  So the loop never runs while Python holds the data, and the
 // data never changes under Python.
 
 #include "include/algo.h"
 #include "include/pyx2.h"
 
 // -----------------------------------------------------------------------------
-
-// Return the request id of the app's next request.
-x2::RequestId pyx2::NextRequestId() {
-    x2::RequestId ret = pyx2::_db.next_request_id;
-    pyx2::_db.next_request_id.value++;
-    return ret;
-}
-
-// End the slice of the main loop that is running, so the Python call waiting in
-// it tests its condition.  A handler calls it when it has changed what a call may
-// be waiting on.
-void pyx2::Wake() {
-    algo_lib::ReqExitMainLoop();
-}
 
 // Raise pyx2.Error with TEXT, and return NULL, which a CPython function returns
 // to say that it raised.
@@ -60,13 +46,30 @@ PyObject *pyx2::RaiseError(algo::strptr text) {
 // Return true when the calling thread made the connector.  Otherwise raise
 // RuntimeError and return false.  The library is single-threaded and its loop
 // runs with the GIL released, so a second thread calling in would mutate the
-// database under the first.
-bool pyx2::CheckOwner() {
-    bool ret = pyx2::_db.made && u64(PyThread_get_thread_ident()) == pyx2::_db.owner;
-    if (!pyx2::_db.made) {
+// database under the first.  A checkpoint callback's own calls (emit and its forms,
+// publish_snap, checkpoint) check this alone.
+bool pyx2::CheckCbOwner() {
+    bool ret = lib_x2cli::_db.made && u64(PyThread_get_thread_ident()) == pyx2::_db.owner;
+    if (!lib_x2cli::_db.made) {
         PyErr_SetString(PyExc_RuntimeError, "pyx2: no Connector exists");
     } else if (!ret) {
         PyErr_SetString(PyExc_RuntimeError, "pyx2: the Connector belongs to the thread that made it");
+    }
+    return ret;
+}
+
+// Return true when the calling thread made the connector and no checkpoint
+// callback runs (CheckCbOwner, lib_x2cli::FDb.in_ckptcall).  Otherwise raise,
+// RuntimeError or pyx2.Error, and return false: a callback runs inside a step of
+// the main loop, so a call that opens, closes, publishes, waits or sends a command
+// would change the library's records in the middle of that step (rule agents.step).
+bool pyx2::CheckOwner() {
+    bool ret = pyx2::CheckCbOwner();
+    if (ret && lib_x2cli::_db.in_ckptcall) {
+        pyx2::RaiseError("a call other than emit, emit_json, emit_keyed, emit_msg, publish_snap and checkpoint"
+                         " is refused inside a checkpoint callback, which runs inside a step; "
+                         "a callback emits, publishes its snapshot and takes checkpoints");
+        ret = false;
     }
     return ret;
 }
@@ -77,7 +80,7 @@ bool pyx2::CheckOwner() {
 // that goes on after close or after the library gave up hears so at once.
 bool pyx2::CheckLive() {
     bool ret = pyx2::CheckOwner();
-    if (ret && pyx2::_db.ended) {
+    if (ret && lib_x2cli::_db.ended) {
         pyx2::RaiseError("the connection to X2 has ended");
         ret = false;
     }
@@ -101,75 +104,23 @@ bool pyx2::ReadDeadline(PyObject *timeout, algo::SchedTime &deadline) {
     return ret;
 }
 
-// Return the bytes the reads hold that no Reader has taken: the batch each read
-// is filling.  A batch Python took is Python's, and is not counted.
-u64 pyx2::UntakenBytes() {
-    u64 ret = 0;
-    ind_beg(pyx2::_db_zd_read_curs, read, pyx2::_db) {
-        if (read.p_batch) {
-            ret += u64(ary_N(read.p_batch->buf));
-        }
-    }ind_end;
-    return ret;
-}
-
-// Return true when the reads hold readbuf bytes or more untaken.
-bool pyx2::ReadFullQ() {
-    return pyx2::UntakenBytes() >= pyx2::_db.readbuf;
-}
-
 // Raise pyx2.Error saying which reads hold the bytes that stop a Reader from
 // waiting, and return NULL.
 PyObject *pyx2::RaiseReadFull() {
-    tempstr text;
-    text << "the reads of";
-    ind_beg(pyx2::_db_zd_read_curs, read, pyx2::_db) {
-        if (read.p_batch && ary_N(read.p_batch->buf) > 0) {
-            text << (read.metric ? algo::strptr(" (metrics)") : algo::strptr(""));
-            ind_beg(pyx2::read_zd_readstream_curs, readstream, read) {
-                text << " " << readstream.name;
-            }ind_end;
-        }
-    }ind_end;
-    text << " hold " << pyx2::UntakenBytes() << " bytes no Reader has taken, and readbuf is "
-         << pyx2::_db.readbuf << "; take their records or close them, or raise readbuf";
-    return pyx2::RaiseError(text);
+    return pyx2::RaiseError(lib_x2cli::GetReadFullText());
 }
 
-// Run one slice of a wait that ends at DEADLINE, and return true when the caller
-// may test its condition and wait again.  NEED_INPUT says whether what the caller
-// waits for arrives from the gateway: a record, pubcredit, an answer.  A wait that
-// needs only the out-buffers to drain, or the connections to close, runs its
-// slice with input held (lib_x2cli::ReadPause) while the reads hold readbuf bytes
-// untaken, so the bound holds through it.  A wait that needs input while the reads
-// hold readbuf bytes untaken raises pyx2.Error naming them (RaiseReadFull), since
-// reading on would grow the reads past readbuf and holding input would hold the
-// wait forever.  The slice runs the library's main loop
-// with the GIL released until a handler wakes it (Wake), a tenth of a second
-// passes, or DEADLINE comes.  A false return means DEADLINE has passed, or else a
-// Python exception is set: a pending signal raised its exception, the library
-// threw, or the connection ended for good.
-//
-// The connection ends for good when the library gives up on it, which it says
-// the way it says it to an executable: it sets the exit code and asks the main
-// loop to stop.  Its retry budget is spent, or the gateway refused this client in
-// a way no retry cures.  Every later call then raises at once.
-bool pyx2::WaitSlice(algo::SchedTime deadline, bool need_input) {
-    algo::SchedTime now = algo::CurrSchedTime();
-    bool full = pyx2::ReadFullQ();
-    bool ret = !pyx2::_db.ended && now < deadline;
-    if (ret && need_input && full) {
-        // a wait whose deadline passed is a timeout, and no refusal
+// Run the library's main loop until LIMIT, and at least one pass, with the
+// result WaitSlice gives.
+static bool RunLoop(algo::SchedTime limit, bool need_input) {
+    bool ret = !lib_x2cli::_db.ended;
+    if (ret && need_input && lib_x2cli::ReadFullQ()) {
         pyx2::RaiseReadFull();
         ret = false;
     }
     if (ret) {
-        bool hold = full;
-        if (hold != lib_x2cli::_db.read_held) {
-            lib_x2cli::ReadPause(hold);
-        }
-        u64 slice = now.value + algo::ToSchedTime(0.1).value;
-        algo_lib::_db.limit = algo::SchedTime(slice < deadline.value ? slice : deadline.value);
+        lib_x2cli::ReadHoldUpdate();
+        algo_lib::_db.limit = limit;
         tempstr err;
         // the slice keeps the thread state where a checkpoint hook can take the
         // GIL back for its callback (cpp/pyx2/ckpt.cpp)
@@ -181,24 +132,61 @@ bool pyx2::WaitSlice(algo::SchedTime deadline, bool need_input) {
         }
         PyEval_RestoreThread(pyx2::_db.tstate);
         pyx2::_db.tstate = NULL;
-        pyx2::_db.ended = algo_lib::_db.exit_code != 0;
+        lib_x2cli::ReqEndSet(algo_lib::_db.exit_code != 0);
         if (PyErr_Occurred()) {
             // a checkpoint reader callback raised, and its exception is the answer
             ret = false;
         } else if (ch_N(err) > 0) {
             pyx2::RaiseError(err);
             ret = false;
-        } else if (pyx2::_db.ended) {
+        } else if (lib_x2cli::_db.ended) {
             pyx2::RaiseError("the connection to X2 has ended; the library gave up reconnecting");
             ret = false;
         } else if (PyErr_CheckSignals() != 0) {
             ret = false;
         }
-    } else if (pyx2::_db.ended) {
+    } else if (lib_x2cli::_db.ended) {
         pyx2::RaiseError("the connection to X2 has ended; the library gave up reconnecting");
     }
     return ret;
 }
+
+// Run one slice of a wait that ends at DEADLINE, and return true when the caller
+// may test its condition and wait again.  NEED_INPUT says whether what the caller
+// waits for arrives from the gateway: a record, pubcredit, an answer.  A wait that
+// needs only the out-buffers to drain, or the connections to close, runs its
+// slice with input held (lib_x2cli::ReadPause) while the reads hold readbuf bytes
+// untaken, so the bound holds through it.  A wait that needs input while the reads
+// hold readbuf bytes untaken raises pyx2.Error naming them (RaiseReadFull), since
+// reading on would grow the reads past readbuf and holding input would hold the
+// wait forever.  The slice runs the library's main loop
+// with the GIL released until a handler wakes it (WakeCb), a tenth of a second
+// passes, or DEADLINE comes.  A false return means DEADLINE has passed, or else a
+// Python exception is set: a pending signal raised its exception, the library
+// threw, or the connection ended for good.
+//
+// The connection ends for good when the library gives up on it, which it says
+// the way it says it to an executable: it sets the exit code and asks the main
+// loop to stop.  Its retry budget is spent, or the gateway refused this client in
+// a way no retry cures.  Every later call then raises at once.
+bool pyx2::WaitSlice(algo::SchedTime deadline, bool need_input) {
+    algo::SchedTime now = algo::CurrSchedTime();
+    u64 slice = now.value + algo::ToSchedTime(0.1).value;
+    bool ret = now < deadline;
+    if (ret) {
+        ret = RunLoop(algo::SchedTime(slice < deadline.value ? slice : deadline.value), need_input);
+    } else if (lib_x2cli::_db.ended) {
+        pyx2::RaiseError("the connection to X2 has ended; the library gave up reconnecting");
+    }
+    return ret;
+}
+
+// Run one pass of the library's main loop, which waits for nothing, with the
+// result WaitSlice gives: a call that asks for I/O at timeout 0 runs it here.
+bool pyx2::PassOnce(bool need_input) {
+    return RunLoop(algo::CurrSchedTime(), need_input);
+}
+
 
 // Raise pyx2.Timeout with TEXT, which says what did not happen before the
 // timeout, unless another exception is already set, and return NULL.  A wait
@@ -213,43 +201,16 @@ PyObject *pyx2::RaiseTimeout(algo::strptr text) {
 
 // -----------------------------------------------------------------------------
 
-// Hand each message the gateway sends to this module's dispatch, after
-// lib_x2cli's own handlers have seen it.
-static void MsgCb(int &, ams::MsgHeader &msg) {
-    pyx2::In_DispatchVoid(msg);
-}
-
-// End the slice a Python call waits in.  lib_x2cli calls it when a connection
-// drains its out-buffer: a publish waits for it, and it reaches the app as no
-// message.
+// A handler changed what a Python call may wait on: end the slice of the main
+// loop the call waits in, so it tests its condition.
 static void WakeCb() {
-    pyx2::Wake();
+    algo_lib::ReqExitMainLoop();
 }
 
-// A connection logged in: end the slice, since a call may wait for the login,
-// and start the resume of a checkpoint reader, whose first request may go out
-// now and not before.
-static void AuthOkCb() {
-    pyx2::Wake();
-    if (lib_x2cli::_db.c_ckpt) {
-        lib_x2cli::CkptBegin();
-    }
-}
-
-// The connection CONN dropped: settle the acked publishes and end the commands
-// that went out on it.
-static void DisconnectCb(pyx2::FDb &db, lib_x2cli::FConn &conn) {
-    pyx2::WriteDisconnect(db, conn);
-    pyx2::CmdDisconnect(conn);
-}
-
-// Wire this module into lib_x2cli, which Load has initialized.  The connection
-// itself waits for a Connector.
+// Wire this module into lib_x2cli, which Load has initialized: a handler's wake
+// ends the slice.  The connection itself waits for a Connector.
 void pyx2::Main() {
-    lib_x2cli::h_msg_Set2(pyx2::_db.h_msg_ctx, MsgCb);
-    lib_x2cli::h_auth_ok_Set0(AuthOkCb);
-    lib_x2cli::h_outflow_Set0(WakeCb);
-    lib_x2cli::h_disconnect_Set2(pyx2::_db, DisconnectCb);
+    lib_x2cli::h_wake_Set0(WakeCb);
 }
 
 // -----------------------------------------------------------------------------
@@ -265,6 +226,7 @@ void pyx2::Main() {
 //   RETRY, BACKOFF, CONN_TIMEOUT  the reconnect budget, as -conn_max_retry,
 //             -conn_backoff and -conn_timeout
 //   HB        ask the gateway for heartbeats
+//   HBTIMEOUT the gateway's idle drop to ask for, in seconds, as -hbtimeout
 //   SCHEMA    how the payload schemas records name are loaded, as -schema
 //   QUIET     keep the library's connect and disconnect lines off stderr
 //   PUBCREDIT follow the gateway's pubcredit, as x2write does; False publishes
@@ -274,7 +236,9 @@ void pyx2::Main() {
 //             configurations among them, as an executable's -in; the generated
 //             Load of a shared object reads none
 //   CUT, STATE, INPUTS, OUTPUTS  make a checkpoint reader (CkptSetup)
-// A process holds one Connector, since lib_x2cli is one instance per process.
+// A process holds one Connector, since lib_x2cli is one instance per process.  A
+// make that failed part way leaves state that a second make would run on, so the
+// process makes no further Connector (lib_x2cli.FDb.make_failed).
 // The call returns at once.  Every request made before the login goes out with
 // it, so a program asks for its reads and writes and then waits on them.
 // wait_connected waits for the login itself.
@@ -298,18 +262,21 @@ static PyObject *Connector_New(PyTypeObject *type, PyObject *args, PyObject *kwd
     PyObject *inputs = NULL;
     PyObject *outputs = NULL;
     int pubcredit = 1;
-    const char *kwlist[] = {"gw", "user", "root", "token", "proc", "tls", "retry", "backoff", "conn_timeout", "hb", "schema", "quiet", "readbuf", "in_", "cut", "state", "inputs", "outputs", "pubcredit", NULL};
-    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "|sspsssIddpspKsssOOp", (char**)kwlist, &gw, &user, &root, &token, &proc, &tls, &retry, &backoff, &conn_timeout, &hb, &schema, &quiet, &readbuf, &in, &cut, &state, &inputs, &outputs, &pubcredit);
+    long long hbtimeout = 0;
+    const char *kwlist[] = {"gw", "user", "root", "token", "proc", "tls", "retry", "backoff", "conn_timeout", "hb", "schema", "quiet", "readbuf", "in_", "cut", "state", "inputs", "outputs", "pubcredit", "hbtimeout", NULL};
+    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "|sspsssIddpspKsssOOpL", (char**)kwlist, &gw, &user, &root, &token, &proc, &tls, &retry, &backoff, &conn_timeout, &hb, &schema, &quiet, &readbuf, &in, &cut, &state, &inputs, &outputs, &pubcredit, &hbtimeout);
     x2::Schemaload schemaload;
     PyObject *ret = NULL;
     if (!ok) {
         // the parser raised
-    } else if (pyx2::_db.made) {
+    } else if (lib_x2cli::_db.made) {
         pyx2::RaiseError("a process holds one Connector, and this one has made it");
-    } else if (readbuf > (2ull << 30)) {
-        // a batch indexes its records by u32 offset (FBatch.off), and one slice may
-        // read past readbuf, so readbuf stays at half the range
-        pyx2::RaiseError(tempstr() << "readbuf " << u64(readbuf) << " is above 2 GiB, the most a read may hold untaken");
+    } else if (lib_x2cli::_db.make_failed) {
+        pyx2::RaiseError("an earlier Connector of this process failed part way; restart the process");
+    } else if (hbtimeout < 0 || hbtimeout > 0xffffffffll) {
+        pyx2::RaiseError(tempstr() << "bad hbtimeout " << hbtimeout << "; it takes seconds, 0 to 4294967295");
+    } else if (lib_x2cli::GetReadbufError(readbuf) != "") {
+        pyx2::RaiseError(lib_x2cli::GetReadbufError(readbuf));
     } else if (!value_SetStrptrMaybe(schemaload, schema)) {
         pyx2::RaiseError(tempstr() << "bad schema " << schema << "; it takes what x2read -schema takes");
     } else if (ch_N(algo::strptr(cut)) > 0 && (!ch_N(algo::strptr(state)) || !inputs)) {
@@ -317,6 +284,7 @@ static PyObject *Connector_New(PyTypeObject *type, PyObject *args, PyObject *kwd
     } else if (ch_N(algo::strptr(cut)) > 0 && algo::strptr(schema) != "none") {
         pyx2::RaiseError("a checkpoint reader loads no schemas; leave schema at none");
     } else {
+        lib_x2cli::_db.make_failed = true;   // until the make below succeeds
         try {
             // the tables the libraries read, as an executable's -in loads them: the
             // TLS configurations among them
@@ -333,6 +301,7 @@ static PyObject *Connector_New(PyTypeObject *type, PyObject *args, PyObject *kwd
             lib_x2cli::_db.cmdline.conn_max_retry = retry;
             lib_x2cli::_db.cmdline.quiet          = quiet != 0;
             lib_x2cli::_db.cmdline.pubcredit      = pubcredit != 0;
+            lib_x2cli::_db.cmdline.hbtimeout      = u32(hbtimeout);
             lib_x2cli::_db.cmdline.procname       = "pyx2";
             // a refused open is the read's or the writer's to report, and the
             // session goes on serving the others
@@ -351,10 +320,9 @@ static PyObject *Connector_New(PyTypeObject *type, PyObject *args, PyObject *kwd
             if (!lib_x2cli::_db.c_ckpt) {
                 lib_x2cli::SchemaInit(schemaload);
             }
-            pyx2::_db.next_request_id = x2::RequestId(lib_ams::_db.proc_id, 1);
-            pyx2::_db.readbuf = readbuf;
+            lib_x2cli::ReqStart(readbuf);
+            lib_x2cli::_db.make_failed = false;
             pyx2::_db.owner = u64(PyThread_get_thread_ident());
-            pyx2::_db.made = true;
             ret = ((allocfunc)PyType_GetSlot(type, Py_tp_alloc))(type, 0);
         } catch (algo_lib::ErrorX &x) {
             pyx2::RaiseError(tempstr() << x);
@@ -395,13 +363,13 @@ static PyObject *Connector_Poll(PyObject *, PyObject *args) {
     } else if (ok) {
         ok = pyx2::ReadDeadline(timeout, deadline);
     }
-    if (ok && pyx2::ReadFullQ()) {
+    if (ok && lib_x2cli::ReadFullQ()) {
         // the reads hold readbuf bytes untaken: what is there to take is the answer
         ret = Py_NewRef(Py_None);
     } else if (ok) {
         // one slice, and at least one pass of the loop even at timeout 0
         algo::SchedTime now = algo::CurrSchedTime();
-        bool more = pyx2::WaitSlice(now < deadline ? deadline : algo::SchedTime(now.value + 1), true);
+        bool more = now < deadline ? pyx2::WaitSlice(deadline, true) : pyx2::PassOnce(true);
         if (more || !PyErr_Occurred()) {
             ret = Py_NewRef(Py_None);
         }
@@ -422,7 +390,7 @@ static PyObject *Connector_Fileno(PyObject *, PyObject *) {
 
 // Connector.connected: True while the client holds a logged-in session.
 static PyObject *Connector_GetConnected(PyObject *, void *) {
-    return PyBool_FromLong(pyx2::_db.made && lib_x2cli::MainConn() != NULL);
+    return PyBool_FromLong(lib_x2cli::_db.made && lib_x2cli::MainConn() != NULL);
 }
 
 // Connector.close(timeout=1): leave the cluster.  Every connection is closed and
@@ -437,12 +405,12 @@ static PyObject *Connector_Close(PyObject *, PyObject *args) {
         deadline = algo::SchedTime(algo::CurrSchedTime().value + algo::ToSchedTime(1.0).value);
     }
     if (ok) {
-        if (!pyx2::_db.ended) {
+        if (!lib_x2cli::_db.ended) {
             lib_x2cli::Leave();
             while (lib_x2cli::zd_conn_N() > 0 && pyx2::WaitSlice(deadline, false)) {
             }
             PyErr_Clear();
-            pyx2::_db.ended = true;
+            lib_x2cli::ReqEndSet(true);
         }
         ret = Py_NewRef(Py_None);
     }

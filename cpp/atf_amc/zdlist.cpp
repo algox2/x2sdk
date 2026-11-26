@@ -24,9 +24,6 @@
 
 #include "include/atf_amc.h"
 
-// =============================================================================
-// ZDLIST - TAIL INSERT
-
 //
 // create list item, check if it is not in list
 //
@@ -438,7 +435,6 @@ void atf_amc::amctest_ZdlistInsertMaybe() {
 }
 
 // -----------------------------------------------------------------------------
-// ZDLIST - HEAD INSERT
 
 //
 // Insert 1 element in the list, check if it is really in the list
@@ -540,7 +536,6 @@ void atf_amc::amctest_ZdlistInsertHead3() {
 }
 
 // -----------------------------------------------------------------------------
-// ZDLIST - HEAD INSERT - NO TAIL
 
 //
 // Insert 1 element in the list, check if it is really in the list

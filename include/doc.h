@@ -875,12 +875,6 @@ namespace doc { // update-hdr
     // holds.  The trailing slash is the test and is what a browser sends for a crumb.
     bool DirQ(algo::strptr loc);
 
-    // Append TEXT to OUT with the characters HTML reserves written as entities.
-    // Everything that reaches a page goes through here: a document's words, an acr
-    // record, a prototype, and the key a visitor typed.  A `<` that arrives as data and
-    // leaves as markup lets a page become something its author did not write.
-    void HtmlEsc(algo::cstring &out, algo::strptr text);
-
     // Append the markdown inline markup of IN to OUT as HTML, resolving every link
     // against the document at BASE.  The markup is read into spans first, so a span's
     // style is the tags around its text and a link is an anchor.  The text is escaped,

@@ -229,6 +229,18 @@ namespace x2bench { // update-hdr
     void AssignWork();
 
     // -------------------------------------------------------------------
+    // cpp/x2bench/launch.cpp
+    //
+
+    // Run the worker that -worker names in the container the -benchhost row of this release
+    // describes (see the file header).  The rows come from -in: data/atfdb/benchhost.ssim and
+    // the x2db netstack tables the release ships.  With -dry_run, print the command as
+    // x2bench.launch and return; else replace this process with it, so the ssh session's
+    // stdin reaches the worker.  A row the release lacks, a row naming no image and a failed
+    // exec stop the run with a named error.
+    void LaunchWorker();
+
+    // -------------------------------------------------------------------
     // cpp/x2bench/main.cpp
     //
 
@@ -297,6 +309,14 @@ namespace x2bench { // update-hdr
     // participant has reported (BatchDoneQ).
     void OrchestratorOnBusLine(algo::strptr line);
 
+    // Load FNAME's atfdb.benchhost rows into x2bench.FDb.benchhost, one per row.  The
+    // orchestrator reads <initdir>/data/atfdb/benchhost.ssim of the instance x2cfg
+    // describes (GuessGw has read it), and a container worker's launcher the file under
+    // its -in.  A missing file leaves the table empty, and every socket worker runs on
+    // this host.  A line that is not an atfdb.benchhost row stops the run, naming the
+    // file and the line.
+    void LoadBenchhost(algo::strptr fname);
+
     // Orchestrator (proc x2bench-0-0, runs on the dev box): connects once to the
     // control-plane gateway (GuessGw, as x2cli does), builds the test queue (every
     // matching benchtest, or one synthetic test from the cmdline), and drives
@@ -323,14 +343,17 @@ namespace x2bench { // update-hdr
     // them.
     bool PoolStoppingQ();
 
-    // The old pool is gone (or its deadline passed): drop what is left of it and spawn
-    // the new one, which must start from an empty child table.
+    // The old pool is gone (or its deadline passed): drop what is left of it, then spawn
+    // the new one, which must start from an empty child table, or, at the run's end
+    // (pool_state end), exit the main loop, so every worker that reported its departure
+    // is gone before the run ends; a worker that missed the deadline is left behind.
     void PoolStopDone();
 
     // The pool this teardown asked to stop did not all report gone in time.  A worker
     // still alive under a reused wname would answer its successor's directives, so
-    // print a line; the run goes on, because stopping here would turn a supervisor's
-    // silence into a hang.
+    // print a line and go on without it (PoolStopDone): between tests the run spawns
+    // the next pool, at the run's end it exits, because waiting here would turn a
+    // supervisor's silence into a hang.
     void PoolStopTimeout();
 
     // Tear down the worker pool (if any) and rebuild it placed as the current test's
@@ -345,17 +368,22 @@ namespace x2bench { // update-hdr
     // proceeds directly.
     void RebuildPool();
 
+    // Stop the worker pool (StopPool), enter POOL_STATE, teardown before a respawn or
+    // end at the run's end, and wait for every stopped worker's departure, which its
+    // supervisor reports (OrchestratorOnProcState), for up to 10 seconds
+    // (PoolStopTimeout); PoolStopDone then spawns or exits as POOL_STATE says.  A pool
+    // with no uproc worker has no departure to wait for: a TCP pool dies with the stdin
+    // pipes its child rows hold, and a startup has no pool at all.
+    void PoolStopWait(x2bench_PoolstateEnum pool_state);
+
     // Spawn the worker pool, once the orchestrator has subscribed cmd_stream.  A
     // worker with an shm twin is a uproc on its gateway's x2sup; any other is a socket
     // worker, dealt round-robin over the instance's worker hosts or run on this host,
     // and this process holds its stdin so it dies when the run ends.
     void SpawnPool();
 
-    // Role is implicit in the command line: the -benchtest driver and proc
-    // x2bench-0-0 are the orchestrator (dev box, connects to the control gateway and
-    // drives), and every other proc is a worker.  Both run the lib_x2cli MainLoop; a
-    // TCP worker exits on stdin EOF and a uproc worker is reaped by x2sup.
-    // -mode:list is local: print and exit.
+    // Run x2bench: with -benchhost, as the launcher of one container worker on a worker host
+    // (LaunchWorker); else in the role the command line names (MainRole).
     //     (user-implemented function, prototype is in amc-generated header)
     // void Main(); // dmmeta.main:x2bench
 
@@ -406,8 +434,24 @@ namespace x2bench { // update-hdr
     // places it from the group list.
     void DeriveTopo(x2bench::FBenchtest &test);
 
-    // twin's sibling TCP gw -- the roster is the same either way.
+    // TRUE when this run moves its measured traffic over a facade protocol (nats, otlp):
+    // any -netproto other than x2.  A facade worker's client moves its data, so it opens
+    // no native stream and holds no pace.
+    bool FacadeNetprotoQ();
+
+    // Return NETPROTO's carrier: the netproto whose gateway ports carry it, by its
+    // dev.netprotocarrier row (otlp rides http), else NETPROTO itself.
+    tempstr CarrierNetproto(algo::strptr netproto);
+
+    // Return the SQL regex of the gwports a worker of ATTACH speaking NETPROTO uses: a socket
+    // worker the ports of NETPROTO's carrier (CarrierNetproto), an shm worker the node's shm
+    // twin of its sibling TCP gateway, which gives the same roster either way.
     tempstr GwportRegxForNetproto(algo::strptr netproto, x2::Attach attach);
+
+    // Run TEXT, x2cli commands one to a line, against the bench's cluster as root, and return
+    // the exit status.  OUT, when given, takes what they printed, and their stderr too with
+    // ERR; without OUT, stderr goes to the bench's own.
+    int X2cliRun(algo::strptr text, algo::cstring *out, bool err);
 
     // Print, at a batch's first stall, the row of every gateway connection that holds a read or
     // whose session holds a produce (x2gw conn -stats: hold, hold age, rewake count, the gating
@@ -505,7 +549,8 @@ namespace x2bench { // update-hdr
     bool CtrlGwportQ(x2bench::FGwport &gwport);
 
     // Select the worker roster for a placement class: c_gwport receives every known
-    // native-x2 endpoint (gwproto x2 or the synthesized x2shm twin) matching GWPORT
+    // data endpoint (gwproto x2, the synthesized x2shm twin, or the carrier of the run's
+    // facade netproto: nats, or http for otlp) matching GWPORT
     // that is not on the control plane (CtrlGwportQ), and on the nodes NODES lists
     // alone when the list is not empty.  The gwport pool persists across pools and the
     // roster is rebuilt from it per class.  GWSET narrows it to the gateways its
@@ -568,31 +613,83 @@ namespace x2bench { // update-hdr
     void NatsCreateStreams();
 
     // -------------------------------------------------------------------
-    // cpp/x2bench/test.cpp
+    // cpp/x2bench/otlp.cpp
     //
 
-    // Resolve the benchcap env key: -name, defaulting to the name the addressed
-    // cluster gave itself on connect (ProbeCluster); -list has no such name.
-    // -mode:capture writes under <netproto>-<test>/<key>, -mode:cmp gates against it,
-    // -mode:list displays it.  An empty result leaves capture/cmp nothing to act on; warn.
-    // An env can be gated against another env's baselines: two CI clusters built alike
-    // on the same hosts share one set of numbers captured on a third cluster, which an
-    // atfdb.benchbasis row names.  So cmp and list read the basis's baselines, and an
-    // x2bench.basis line says so.  A capture under an env that has a basis would store
-    // numbers nothing reads, so it is refused.
-    // A capture is also refused when the cluster names another env or variant than its
-    // key: -name:dc1-1.eth against dc1-2 would file dc1-2's rows as dc1-1's, and
-    // -name:dc1-2 against its eth variant would file ethernet figures as the IB
-    // variant's.  The cluster names itself on connect (its x2env var), which a deploy
-    // with nickname:<variant> in its topo_opts sets to the variant (dc1-2.eth) and a
-    // plain deploy leaves at the bare env, so the key has to equal that name.  A cluster
-    // that names none is not checked.  Both refusals say which cluster the capture has
-    // to run on.
+    // TRUE when this process runs an otlp run: -netproto:otlp, which the orchestrator
+    // passes down on each worker's command line.
+    bool OtlpNetprotoQ();
+
+    // Make, for each stream of the test, the bench principal the OTLP route writes it as:
+    // the user (a second run finds it made, and its refusal is ignored), a write grant on
+    // the stream that leaves it open to the bench's readers (lib_otlp::AddSinkAcl), the
+    // x2db.otlpsink row (lib_otlp::GetSinkRow), written to /sys/req with x2write, and a
+    // write token that expires in a day, which the open directive hands the writers.  A
+    // principal takes one token per run (FDb.otlptoken), which OtlpRevoke revokes as the run
+    // ends, however the loop ends; only a run that a signal kills leaves its tokens to expire.  The first token user -create
+    // mints is revoked at once.  The users, grants and sink rows stay for the next run, since a
+    // principal's name derives from its stream's path.  A refused grant, or a stream with no token, stops the run, naming the stream,
+    // since its writers could not sign their exports.  Synthetic /dev/ streams have no sink
+    // and are skipped.
+    void OtlpProvision();
+
+    // Revoke each write token this run made for its otlp bench principals (FDb.otlptoken),
+    // as the orchestrator's run ends; a refusal is reported, and the token expires within a day.
+    void OtlpRevoke();
+
+    // Find the telemetrygen client of this worker: the release's own (usr/bin/telemetrygen,
+    // as x2rel stages an x2w package) when there is one, else the one on PATH.  A worker
+    // with neither stops, saying where the client comes from.
+    void OtlpInit();
+    void OtlpSpawnTraf(x2bench::FTraf &traf);
+
+    // Credit TRAF with the traces its telemetrygen run made: the traces of each "traces
+    // generated" line of its log.  Each "traces export:" line is a refused
+    // or failed export, and a nonzero exit is a reject with the log's last line.  The
+    // batch's time runs from its first run's spawn to now.  Return TRUE when the batch has
+    // traces left for another run and this one refused none.
+    bool OtlpCreditTraf(x2bench::FTraf &traf);
+
+    // The landing count.  x2otlp posts each span of a stream under the user id that is the
+    // stream's last component, with the start time telemetrygen gave it.  Every 250 ms the
+    // orchestrator asks Langfuse's ClickHouse how many distinct spans of the test's users
+    // each 10 ms bucket of start time holds (events_full keeps a resent span twice until a
+    // merge, so the count is uniqExact of span_id).  The spans a bucket gains since the last
+    // count landed at this count, measured from the bucket's middle.  After the last batch
+    // the next test waits until every sent span landed, or -lfdrain seconds.
+    //
+    // Start the landing count of the test that starts now, when -lfch names a ClickHouse
+    // and the run is an otlp one: the users are the last components of the test's
+    // streams.  The password is read from -lfchfile once per run.
+    void LfStart();
+
+    // Ask ClickHouse how many spans of the test each bucket holds, unless a count is in
+    // flight; its answer lands spans (LfCountDone).  Once the last batch ended, end the
+    // wait when every sent span landed or -lfdrain passed, and finish the test.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void lfcount_Step(); // dmmeta.fstep:x2bench.FDb.lfcount
+
+    // End the test's landing wait when it is over: every sent span landed, or -lfdrain seconds
+    // passed since the last batch.  Print the landing report then, set the exit code when spans
+    // were lost, and return true; else return false.
+    bool LfFinishMaybe();
+
+    // Mark the end of the last batch of the finished test; a second FinishTest of the test (a
+    // refused batch reported after its end) keeps the first mark.  The test waits
+    // then for its spans to land in Langfuse, and the count step goes to the next test when the
+    // wait ends (lfcount_Step).
+    void LfMarkEnd();
+
+    // -------------------------------------------------------------------
+    // cpp/x2bench/test.cpp
+    //
     void ResolveCapname();
 
     // The queue is empty: print the results table, stop the worker pool, and exit
-    // MainLoop.  A test that failed its gate exits non-zero (the CI gate).  Called from
-    // FinishTest when it exhausts the queue.  The exit holds until every verb in flight
+    // MainLoop once every worker has departed (PoolStopWait), so the run ends no later
+    // than its workers and a cluster stop that follows meets none of them.  A test that
+    // failed its gate exits non-zero (the CI gate).  Called from
+    // NextTest when it exhausts the queue.  The exit holds until every verb in flight
     // has ended (zd_verb; In_GUEndRequestMsg re-enters here), because exiting during a
     // failed pass's counter dump would drop its one diagnostic.  The failure is an
     // exit code and an error line, not a thrown exception: a held exit runs inside a
@@ -642,12 +739,17 @@ namespace x2bench { // update-hdr
     // what it measures could not be read as evidence about either.
     void VerbDone(x2bench::FVerb &verb);
 
+    // End the current test: stop the run when the cluster refused a publish, then wait for
+    // the test's spans to land in Langfuse when -lfch counts them (LfMarkEnd; the count step
+    // calls NextTest when the wait ends), or go to the next test at once (NextTest).
+    void FinishTest();
+
     // Finalize the current test: clear the per-test assignment so the next test
     // reassigns cleanly, then advance cur_benchtest to the next test in
     // zd_active_benchtest and start it, or end the run when there is none.
     // zd_active_benchtest is the persistent run set that PrintResults reports, so
     // advancing is a cursor step and not a pop.
-    void FinishTest();
+    void NextTest();
 
     // Pool barrier released (every worker hello'd, or a quorum at the deadline): the
     // pool is attached and the pending test may start, since cd_benchtest_start_Step
@@ -665,6 +767,11 @@ namespace x2bench { // update-hdr
     // each test alone.  With -flow, print the flows given on the command line, which
     // checks a flow list without a cluster.  No cluster contact; nothing runs.
     void ListTest();
+
+    // Rewrite each benchcap row of -name from its benchrun rows (-mode:baseline), with no
+    // cluster: the rows of several CI captures, loaded with acr, make one baseline.  A key
+    // gated against another env's baselines (atfdb.benchbasis) is refused, as for a capture.
+    void RunBaseline();
 
     // Build the test queue.  cmp mode queues one test per captured benchcap on this
     // env; the other driver modes queue every matching benchtest; an empty -benchtest

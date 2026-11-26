@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
-// Target: wt (exe) -- Worktree manager - reset, run, diff, delete
+// Target: wt (exe) -- Manage branches and their worktrees: list, create, prune, delete
 // Exceptions: yes
 // Header: include/wt.h
 //
@@ -47,12 +47,15 @@ namespace wt { // update-hdr
     // procedure makes two moves at most.
     void Enter();
 
-    // Select sandboxes by the name regex and perform the requested actions on each; -list prints
-    // the surviving state.  Under -hook the selection and action come from Claude Code's JSON.
-    void ManageSandbox();
+    // Select branches by the name regex and perform the requested actions on each;
+    // -list prints the surviving state.  Under -hook the selection and action come from Claude
+    // Code's JSON.  wt runs in the main checkout, wherever it starts: its wt/ holds every branch
+    // worktree, since a worktree nests in no checkout, so each checkout sees the same branches.
+    void Manage();
 
-    // Move the model session into a branch worktree under -enter; otherwise select sandboxes by
-    // the name regex and act on each.  Under -hook the name and action come from Claude Code's JSON.
+    // Move the model session into a branch worktree under -enter; otherwise select branches by the
+    // name regex and act on each; a run that names no action lists.  Under -hook the name and
+    // action come from Claude Code's JSON.
     //     (user-implemented function, prototype is in amc-generated header)
     // void Main(); // dmmeta.main:wt
 }

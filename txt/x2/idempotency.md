@@ -201,7 +201,7 @@ determinism alone:
    ([samp_exch](/txt/exe/samp_exch/README.md#the-matchers) does this).
    Equal snapshots do not compare emitted records;
    comparing those takes copies that do *not* co-append, one output
-   stream each, which is what the `mengkill` x2test does.
+   stream each, which is what step `userproc_app.outage/mengkill` does.
 
 2. **The open eof is ignored.**  A copy opens the output stream and
    writes from whatever position its own computation calls for, paying
@@ -246,11 +246,11 @@ The contract has three parts that fail independently — the platform's
 dedup, a producer's determinism, and a real pair's behavior when one
 half dies — and three tests, none of which subsumes another.
 
-| Test                        | The producers are                                                     | What it pins                                                                                                                                          | The failure it models |
-| --------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `hothot` x2test             | two `x2write` processes fed byte-identical canned tapes               | the platform's positional dedup exactly: the tape holds each position once, and the duplicate count advances by the precise number of twin copies fed | a producer that stops producing and exits cleanly |
-| `mengkill` x2test           | two matching engines over one order log, **one output stream each**   | that a real producer is deterministic across a resume: the two tapes are required equal byte for byte                                                 | repeated SIGKILL and supervisor restart |
-| `samp_exch.Hothot` comptest | two matching engines **co-appending one stream**, in a whole exchange | that a real pair converges on one stream without doubling it, and that the survivor carries it                                                        | `userproc -kill`, waited for on the fleet's notification channel |
+| Test                                | The producers are                                                     | What it pins                                                                                                                                          | The failure it models |
+| ----------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| step `part_appender.outage/hothot`  | two `x2write` processes fed byte-identical canned tapes               | the platform's positional dedup exactly: the tape holds each position once, and the duplicate count advances by the precise number of twin copies fed | a producer that stops producing and exits cleanly |
+| step `userproc_app.outage/mengkill` | two matching engines over one order log, **one output stream each**   | that a real producer is deterministic across a resume: the two tapes are required equal byte for byte                                                 | repeated SIGKILL and supervisor restart |
+| `samp_exch.Hothot` comptest         | two matching engines **co-appending one stream**, in a whole exchange | that a real pair converges on one stream without doubling it, and that the survivor carries it                                                        | `userproc -kill`, waited for on the fleet's notification channel |
 
 `hothot` assumes determinism rather than demonstrating it — both
 writers are handed the same bytes — and its stopped producer exits

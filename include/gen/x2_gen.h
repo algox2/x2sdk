@@ -2859,7 +2859,7 @@ struct GUConnectMsg { // x2.GUConnectMsg: X2 Connect
     u32               type;        //   560
     u32               length;      //   ssizeof(parent)
     u8                heartbeat;   //   0  1 = heartbeats enabled by gateway
-    u32               hbtimeout;   //   0  Idle-drop deadline sec the gateway granted this connection
+    u32               hbtimeout;   //   0  Idle-drop deadline sec in force; 0 = none (no heartbeats)
     algo::Signature   signature;   // Protocol signature
     x2::Protover      protover;    // Protocol version the gateway speaks
     algo::Uuid        fsid;        // Filesystem GUID
@@ -8245,7 +8245,7 @@ struct UAAuthOkMsg { // x2.UAAuthOkMsg: The connection logged in; sent on every 
     u32   type;        //   3212
     u32   length;      //   ssizeof(parent)
     u8    acklevel;    //   0  Acklevel the cluster promises: 2 across nodes, 1 on one node
-    u32   hbtimeout;   //   0  Idle-drop deadline the gateway granted, sec
+    u32   hbtimeout;   //   0  Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
     u32   user_end;    // end of user field
     // var-length field x2.UAAuthOkMsg.user starts here. access it with user_Addr
     // var-length field x2.UAAuthOkMsg.clustername starts here. access it with clustername_Addr
@@ -9582,7 +9582,7 @@ struct UGConnectMsg { // x2.UGConnectMsg: X2 Connect
     u32               type;        //   559
     u32               length;      //   ssizeof(parent)
     u8                heartbeat;   //   0  1 = request heartbeats on this connection
-    u32               hbtimeout;   //   0  Idle-drop deadline sec the client asks for; 0 = gateway default
+    u32               hbtimeout;   //   0  Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
     algo::Signature   signature;   // Protocol signature
     x2::Protover      protover;    // Protocol version the client speaks
     algo::Uuid        fsid;        // Filesystem GUID

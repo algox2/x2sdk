@@ -551,6 +551,21 @@ namespace lib_x2prot { // update-hdr
     bool KeyTimeWindowMaybe(algo::strptr range, algo::UnTime &tbeg, algo::UnTime &tend);
 
     // -------------------------------------------------------------------
+    // cpp/lib_x2prot/netstack.cpp
+    //
+
+    // Set NAME to VALUE in ENV, the environment of a process on a network stack, replacing an
+    // earlier value of the same name in place.  A caller sets the stack's x2db.netstackvar rows,
+    // then the topology's x2db.toponetstackvar rows for the stack, so a topology value wins.
+    void NetstackEnvSet(algo::Tuple &env, algo::strptr name, algo::strptr value);
+
+    // Begin ENV, the environment of a process on a network stack, with LD_PRELOAD as
+    // INHERITED_PRELOAD followed by PRELOAD, the stack's library (x2db.netstack preload).  A stack
+    // with no library sets nothing, and the process keeps the LD_PRELOAD it inherits.  Variables
+    // follow through NetstackEnvSet.
+    void NetstackEnvPreload(algo::Tuple &env, algo::strptr inherited_preload, algo::strptr preload);
+
+    // -------------------------------------------------------------------
     // cpp/lib_x2prot/schema.cpp -- Payload schemas: the schema id, and the fields of an openacr layout
     //
 

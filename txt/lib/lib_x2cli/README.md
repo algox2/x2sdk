@@ -74,3 +74,57 @@ the write role first, so a reader and a writer on one session both carry on.
 `CloseStream` still closes the stream for every open that holds it.
 
 NOTE: #1774; TBD if this is the final approach.
+
+### Requests
+<a href="#requests"></a>
+The library also holds the requests of an app: its reads, its writers and its
+cluster commands, and the handling of the gateway's answers to them.  The clients
+that load lib_x2cli into another language, [pyx2](/txt/so/pyx2/README.md) and
+[napix2](/txt/so/napix2/README.md), build their objects on these records.  Each
+client keeps its own objects, its argument reading and its way to wait.
+
+| Record   | What it is |
+| -------- | ---------- |
+| `FRead`  | A read: one open of a stream spec, and one fetch for each stream it answers with |
+| `FWrite` | A writer: one open of a stream for publishing |
+| `FCmd`   | A cluster command line, until its end-of-request |
+| `FWait`  | A caller that waits for something the main loop decides, until a deadline |
+
+- A read copies each message once, into its current batch.  The client takes the
+  batch whole, and the read starts a new one.  The reads hold at most `readbuf`
+  bytes that no caller has taken.
+- A writer formats each publish into the connection's out-buffer.  The client
+  waits for the open, the pubcredit and room in the out-buffers, in its own way.
+- A command's verdict is the status of the `x2rest.Cmdstat` line it prints.
+- Each message the library tells the app reaches the requests (`lib_x2cli.ReqIn`)
+  before `h_msg`; each login, outflow and lost connection reaches them before
+  `h_auth_ok`, `h_outflow` and `h_disconnect`.  With no request open, a program
+  that sets those hooks sees no change.
+- A checkpoint reader's sequence calls `h_ckpt_input`, `h_ckpt_state`,
+  `h_ckpt_snap` and `h_ckpt_reset`, which carry the message.  Each client sets the
+  four hooks itself and calls its program's callback from them, inside the pass.
+  It sets `in_ckptcall` for the length of the callback, so a read or writer that
+  the callback drops is released after the step.  A callback that failed calls
+  `CkptFail`, so no checkpoint counts the record it failed on.  A client sets
+  `h_ckpt_reset` only for a program that can empty its state.
+
+A client uses the requests in one of two ways:
+1. A client that waits inside the main loop sets `h_wake`, which a handler calls
+   when it changes what a caller may wait on.  pyx2 ends the slice of the main
+   loop that a Python call waits in.
+2. A client that runs the main loop from an outer event loop makes a wait for each
+   caller (`WaitMake`, with a token of its own), calls `WaitDecide` after each
+   pass, and settles each decided wait in `h_settle`.  napix2 does this: the token
+   is a promise.
+
+Caveats:
+- The waits cover the login, the close, a writer's room and flush, a read's open
+  and next batch, a checkpoint run, and a cluster command, which goes out at the
+  login when made before it.
+- A client whose caller never waits holds each publish in its writer
+  (`PublishHold`); a step of the main loop sends it once the stream is open, the
+  pubcredit admits it and the out-buffers hold under a megabyte.
+- An app's request ids carry the process's proc id and count from 2; the
+  library's own requests, the checkpoint reader's included, count from 2^40,
+  so the two sets never meet.  The proc id is the one a `-proc` attach names,
+  and 0 for a client over a socket.

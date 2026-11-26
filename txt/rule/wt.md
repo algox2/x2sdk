@@ -1,40 +1,14 @@
 ## wt: Rules
 <a href="#wt-rules"></a>
 
-wt makes, resets and removes the sandboxes and branch worktrees under `wt/`,
-and answers Claude Code's worktree and session hooks.  Its rules are
+wt lists, makes and removes the local branches and their worktrees under
+`wt/`, and answers Claude Code's worktree and session hooks.  Its rules are
 `dev.llrule` rows (`llrule wt`) and the comments of `cpp/wt/wt.cpp`; the usage
 is in [/txt/exe/wt/README.md](/txt/exe/wt/README.md).  What follows is the
 design decisions the source does not state.
 
 ### Decisions
 <a href="#decisions"></a>
-
-**A farm isolates writes with hardlinks and a preload.**  `abt_md` evaluates
-the inline commands of a tutorial in a sandbox, and those commands need a
-directory that looks exactly like the checkout and absorbs writes.  They need
-no git history.  A git worktree costs a checkout of the whole tree plus a copy
-of the build directory, which is over ten seconds per reset.  An overlayfs
-mount would isolate writes with no preload, but mounting one needs privileges
-the development containers do not grant.  A full physical copy also isolates
-writes, and copying every data block takes over half a minute on a CI runner.
-A hardlink farm built by `rsync --link-dest` costs directory entries and no
-data blocks, and resets in well under a second.  Its limit is the limit of
-`LD_PRELOAD`: only a dynamically linked program writing through libc is
-intercepted.  Every tool in the repo qualifies, and so do the compilers and
-linkers.
-
-**A host without cowdancer gets a worktree, and a farm without the preload is
-refused.**  A `cow:Y` sandbox falls back to an ordinary git worktree at the
-same path, so the caller sees the same name and directory with a slower reset.
-A directory holding `.ilist` is a hardlink farm, and wt refuses to run a
-command there without `libcowdancer`, since an in-place write would reach the
-checkout through the links.
-
-**A farm's `.git` is a fresh empty repository.**  A command that stages files,
-such as `acr_ed -create -target`, which runs `git add`, then works on a private
-index and never touches the real one.  The farm therefore has no baseline
-commit, so `-diff` is refused on it and `-clean` removes the farm.
 
 **A branch worktree reads the datasets its checkout reads.**  A checkout keeps
 each dataset it has attached under `run/`, which tools read by path.  `run/`
@@ -82,67 +56,89 @@ worktree named `agent-a<16 hex digits>` for a subagent that runs with
 `isolation: worktree`, and it keeps a hook-made one when the agent ends: it
 runs no `WorktreeRemove` for it, and its own sweep skips it.  The hook at the
 agent's end, `SubagentStop`, carries no worktree path, and a backgrounded
-agent may be resumed after it, so wt removes nothing there.  Instead the
-`-merged` verdict reads such a worktree like a merged branch's, so a clean one
-with no commit of its own is `Y` and `wt % -merged -del -b` takes it, where
-any other branch that never committed stays `unstarted`.
+agent may be resumed after it, so wt removes nothing there.  Instead `wt
+-prune` removes such a worktree once it is idle, and its branch with it, since
+a branch with no commit of its own sits on an upstream commit.
 
-**The remove hook keeps uncommitted work and a busy worktree.**  Say an
-agent edits a file in a worktree that the create hook made, then asks
-`ExitWorktree` to remove it.  Claude Code records no head commit for a
-hook-made worktree, so it cannot count the changes, and the remove needs
-`discard_changes:true`.  That flag skips Claude Code's own checks and runs the
-hook, so the hook is the only check.  The branch survives the remove, so only
-an edited or untracked file is at risk, and the hook refuses while the
-worktree holds one.  A build or a test the session left running there would
-lose its directory, so the hook refuses while a process works inside, as the
-`-merged` verdict does.
+**The remove hook prunes: it keeps uncommitted work, a busy worktree, and an
+unmerged branch.**  Say a person works in a worktree, commits, pushes nothing,
+closes the session and picks "remove the worktree".  The hook ran `wt <name>
+-del`, which deleted the branch too, and printed the sha that brings it back
+into the hook's output, which nobody reads; once `git gc` runs, the commits are
+gone.  So the hook runs `wt <name> -prune`: the worktree goes, and the branch
+goes only when the upstream branch holds its change.  An unmerged branch costs
+no disk and shows in `wt -list` with no worktree.  Claude Code records no head
+commit for a hook-made worktree, so it cannot count the changes, and the
+remove needs `discard_changes:true`, which skips Claude Code's own checks; so
+the hook refuses while the worktree holds an edited or untracked file, or while
+a process works inside, since a build or a test there would lose its directory.
 
-The scan for such a process leaves out wt and every process above it.
-Claude Code runs the hook in the session's current directory, which is the
-worktree itself, so the session and the hook's shell sit inside the worktree
-they remove.  A scan that counted them refused every remove.  A process above
-wt asked for the removal, so it has nothing there to lose.  The `-merged`
-verdict counts them.  A session that runs `wt -reclaim` from inside its own
-worktree asked to reclaim the merged worktrees, and its own directory is not
-one it meant to give up; `-reclaim` acts on the main checkout's `wt/` from any
-directory, so the session's worktree is the one it reads as busy.
+The scan for such a process leaves out wt and every process above it, under
+the hook alone.  Claude Code runs the hook in the session's current directory,
+which is the worktree itself, so the session and the hook's shell sit inside
+the worktree they remove.  A scan that counted them refused every remove.  A
+process above wt asked for the removal, so it has nothing there to lose.  A
+`-prune` from the command line and the verdict count them: a session that sits
+in its own worktree and runs `wt -prune` asked to reclaim the idle worktrees,
+and its own directory is not one it meant to give up.
 
 **The main checkout's `.branch` holds every branch's files, and each worktree links to it.**
 One directory lists the branches a person works on and outlives each worktree, as `.git`
-holds every object of every worktree.  `-create -b` makes `wt/<name>/.branch` a relative
-link to it, and `-del -b` leaves the files there.  A worktree holding a `.branch` directory
-of its own gives back every file in it on `-create`, `-claudesess` and `-del -b`, and a
+holds every object of every worktree.  `-create` makes `wt/<name>/.branch` a relative
+link to it, and `-del` leaves the files there.  A worktree holding a `.branch` directory
+of its own gives back every file in it on `-create`, `-claudesess` and `-del`, and a
 file whose text differs from the main checkout's is refused with both kept.  Claude Code
 refuses an isolated session's Edit and Write through the link; such a session writes the
 file with a shell command.
 
-**A merged worktree goes on request, and its tip's footer says it merged.**
+**-del is an unconditional remove; -prune is the heuristic.**
 One host held 22 branch worktrees, and 18 of them sat on a commit already in
 the upstream branch, with 42G of the host's 47G between them.  Removing each
 worktree the moment its merge request merges would have kept that space free,
 but work often continues in a worktree after the merge, and a session working
-there would lose its directory.  So wt removes a worktree only when `-del`
-names it, and `-merged` selects the worktrees whose removal loses nothing that
-git tracks.  The ignored `build/` and `temp/` go with them, and `-list -b` shows
-their size first.
+there would lose its directory.  So wt removes a worktree only on request, by
+one of two verbs.  `-del` names one branch and deletes it with its worktree,
+whatever they hold.  `-prune` removes only what git holds elsewhere: a worktree
+with nothing uncommitted and no process in it, and a branch whose change the
+upstream branch holds.  The ignored `build/` and `temp/` go with a worktree,
+and `-list -size` shows their size first.
 
-`%` under `-b` selects every branch worktree, and `-del` discards each one's
-uncommitted work.  So `-del -b` acts on several worktrees in one command only
-under `-merged`, and refuses a wider selection with `wt.refuse`.  A rule that
-refused any worktree with changes, as `git worktree remove` does, would also
-refuse the review daemon, which removes each review worktree it made with
-`wt <branch> -del -b`, and those worktrees would then pile up.
+`%` selects every branch, unmerged ones included.  So `-del` acts on one
+branch named exactly, and a pattern prints a single-branch `-del` per branch
+for a person or a session to read before `| bash` runs them.  `-prune` acts on
+a pattern, since each of its removals loses nothing git lacks.
 
-Git alone cannot tell a merged branch from one that never committed.  A branch
-that `-create -b` cut from master, or that somebody reset onto master, also has
-its HEAD in the upstream branch.  The project merges fast-forward, so a merged
-branch's tip is its own commit, whose footer ends in `(<branch>)`.  The tip of
-a branch that never committed is a master commit, and its footer names the
-branch that made it.  Three of the 18 worktrees were such branches, and one of
-them held the only copy of a benchmark's raw logs.  Whether the branch is still
-on the remote adds nothing: once its own commit is in the upstream branch, its
-work is there too.
+A branch that never committed sits on an upstream commit, so it reads merged,
+and `-prune` deletes it with its idle worktree.  An earlier verdict kept such a
+branch as `unstarted`, told apart by its tip's footer naming another branch,
+since one of three such worktrees on a host held the only copy of a
+benchmark's raw logs, git-ignored under `temp/`.  The verdict guarded nothing a
+strip of the worktrees did not take anyway, and 16 of 48 worktrees on one host
+sat as `unstarted`, some of 5G.  The imperfection: git-ignored files of an idle
+worktree go with it, the session's notes under `temp/` among them.  Whether a
+branch is still on the remote adds nothing: once its change is in the upstream
+branch, its work is there too, and an unmerged branch stays whether pushed or
+not.
+
+**A merged branch goes with its worktree, and its change proves the merge.**
+The checkout held about 480 local branches, 400 of them with no worktree, and a
+removal that kept each branch left them behind.  A branch that a squash or a
+rebase on the server landed has its tip outside the upstream branch, so the
+ancestry test alone calls it unmerged.  A branch merged when rebasing it onto
+the upstream branch would leave no diff, the test a deleted `git-branch-gc`
+script made by rebasing every branch in turn.  wt asks `git merge-tree` for the
+merge of the branch into the upstream branch, which needs no worktree, and
+compares its tree with the upstream branch's.  So a verdict judges the
+branches with no worktree too, and `-prune` deletes each merged branch with
+its idle worktree, with `git branch -D`, since `-d` refuses a branch that is no
+ancestor.  The merge reads its attributes from the empty tree: the repo's merge
+driver for ssim files took 20 seconds a branch, and a landed change merges
+cleanly with git's own.  Even so it takes one to three seconds on a branch
+forked hundreds of commits ago, so wt merges only a branch that an upstream
+commit since the fork names in its footer, a search of a few dozen
+milliseconds.  The imperfections: a change the upstream branch landed and later
+edited again yields another tree, and a change landed without the footer is
+never merged; either branch reads unmerged, which keeps it.
 
 The server is the remote that the local `master` tracks, and `origin` when
 `master` tracks none.  A clone may name its server otherwise, `upstream` for
@@ -150,57 +146,81 @@ example, and a verdict taken against a fixed `origin/master` then reads every
 worktree as unmerged.
 
 A worktree with a change that the upstream branch lacks, an untracked file, or a
-process working in it or running a binary built in it stays, and the `Merged`
+process working in it or running a binary built in it stays, and the `idle`
 column names which.
 
-**-clean frees space and keeps the source.**  The same host's 122 worktrees
-held most of their bytes in what a build or a test makes again: one worktree's
-`temp/` held 122G of a test's instance directory and its log, and a build
-directory holds about 400M of objects beside its programs.  Restoring a
-worktree to its last commit frees none of that, since `build/` and `temp/` are
-ignored, and it discards uncommitted work, so it cannot run over every worktree
-at once.  So `-clean` deletes what a later run recreates:
-each sandbox whole, registered or not, and in a branch worktree the objects under `build/` and
-every entry of `temp/` and `wt/`.  The executables stay, so `bin/wt` and the
-tools a session runs keep working, and the source stays, committed or not.
-Because it loses no work, `-clean` acts on any selection, and `wt % -clean` in
-the main checkout reaches every worktree.  The main checkout's own `build/` and
-`temp/` stay, since that is where the user builds.
-
-`-clean` makes nothing.  `%` selects every registered sandbox, and making a
-missing one copies the checkout's `build/` into it, so a clean that entered its
-selection would grow the tree it shrinks.  A selected sandbox with no directory
-stays absent.
-
-A directory under `wt/` that no row names is a sandbox too, made by a test
-that registered none, and `-clean` deletes it like one.  A directory with a
-row's directory below it stays, since it is the parent of a nested worktree,
-as `wt/team` holds the branch worktree `wt/team/x`.
+**An idle worktree goes whole, and its branch stays.**  The same host's 122
+worktrees held most of their bytes in what a build or a test makes again: one
+worktree's `temp/` held 122G of a test's instance directory and its log, and a
+build directory holds about 400M of objects beside its programs.  A strip that
+deleted the objects and `temp/` of every worktree, and kept the source, freed
+most of it; but a worktree that holds nothing uncommitted is a copy of its
+branch, and `wt <name> -create` makes it again, links and branch file
+included, for the same rebuild the strip left.  So `-prune` removes an idle
+worktree whole and keeps an unmerged branch, and no second verb strips.  A
+strip run from a merged branch's babysitter also stripped every worktree on the
+host, since wt runs in the main checkout.  The imperfection: a worktree that
+holds uncommitted work keeps its build; commit the work, and the branch keeps
+it.  A directory under `wt/` that git registers as no branch worktree belongs
+to no branch, as `wt/team` above the branch worktree `wt/team/x` belongs to
+none.
 
 **A busy worktree names its processes, and wt kills none of them.**  One merged
 worktree read `busy` because a comptest had left a `-watch` tool running in
 it for three hours, and another held an orphan for four days.  The session that
 met such a verdict had to read the source and scan `/proc` by hand to learn
 which process it was.  The scan that decides `busy` already finds
-each process, so `-list -b` prints it as a `wt.busy` line with its pid, parent
+each process, so `-list -verdict` prints it as a `wt.busy` line with its pid, parent
 pid, age and command line.  The remove hook's refusal names the first such
 process with the same fields, from the same scan.  A parent pid of 1 and a long
 age mark a process its shell left behind.  Killing it stays with a person,
 since the same verdict also covers a session somebody is working in.
 
 **A name is read in acr style, so `_` in it is itself.**  Every caller passes
-wt a branch or sandbox name: gli runs `wt <branch> -create -b`, the review daemon
-removes a review worktree with `wt <branch> -del -b`, and `atf_ci` resets the
-sandbox `atf_ci`.  Read as SQL, `_` matches any one character, so `wt a_b -del
--b` on a checkout that held only `wt/axb` removed `wt/axb` with its uncommitted
-file.  Ten branches on origin carry `_`, and so does nearly every sandbox name.
+wt a branch name, as gli runs `wt <branch> -create`, and sandbox reads its names
+the same way.  Read as SQL, `_` matches any one character, so `wt a_b
+-del` on a checkout that held only `wt/axb` removed `wt/axb` with its uncommitted
+file.  Ten branches on origin carry `_`.
 Nobody types `_` to mean any character, while `%` and `|` are the patterns
 people do type.  So the name's `dmmeta.fregx` row says `Acr`, which keeps `%`
 and `|` and reads `_` and `.` as themselves.  `(`, `)` and `]` stay regx
 characters, and git allows them in a branch name, but no branch here uses one.
 
-A name that selects nothing names a worktree of its own only for an action
-that enters or deletes it.  `-list` reports what exists, so it shows an
-anonymous sandbox whose directory is there and prints no row for one that is
-not.  Under `-b` git registers every branch worktree, so `-list -b` prints only
-the worktrees git lists.
+`-del` on a name that selects nothing refuses with `wt.nomatch`: every
+directory it may delete loads as a branch's worktree, and a directory that holds a nested
+worktree, as `wt/team` holds `wt/team/x`, is none, so a deletion by an unknown
+name would take what the directory holds.
+
+**Every row is a branch, and a worktree is an attribute of it.**  wt grew
+a flag, `-b`, that switched every verb between sandboxes and branch worktrees,
+and a verb, `-reclaim`, that removed the merged worktrees of the main checkout
+from any directory, while `-clean` acted on the checkout it ran in.  Removing
+merged worktrees took two verbs, a local branch with no worktree was no row at
+all, and `-list -b` judged every branch before it printed a row, about five
+minutes on a checkout of 480 branches.  A next design named each row an object
+of one of two types, a wt or a branch, selected with `-type`; but "object"
+already names what a build writes under `build/`, and a wt is a branch too.
+Every row holds one line of history, and a worktree is where that history is
+checked out, or nothing.  So a row is a local branch other than `master`, with
+its worktree under `wt/` or none; `-list` reads the set from one worktree
+listing and one ref listing, in milliseconds, and the verdict and the size are
+enrichments a run asks for.  The branches belong to the repository and every
+worktree lies under the main checkout's `wt/`, so wt runs in the main checkout
+from any checkout, and each lists the same branches.  `wt -prune` does what
+`-reclaim` did.  `-del` removes a branch with its worktree, and prints the sha
+the branch held, as `git branch -D` does.  The imperfection: a branch that a
+worktree outside `wt/` checks out, such as the main checkout's own, is no row,
+and `wt -prune` in a worktree prunes every worktree, its neighbors' included.
+
+**Sandboxes are a tool of their own.**  wt once managed sandboxes beside branch
+worktrees, both under `wt/`, as three types of one set.  Its users could
+not tell the two apart: one help screen mixed `-reset`, `-diff` and `-shell`,
+which act on a scratch copy, with `-create`, `-claudesess` and `-del`, which
+act on a line of history, and each verb refused half the rows with
+`wt.badtype`.  The two share almost nothing: a sandbox is a copy of the current
+tree that a tool reuses by name and resets at will, holds no work, and nests in
+any checkout; a worktree holds a branch's work, outlives sessions, and nests in
+none.  No caller used both: atf_ci, atf_fuzz, amc_gc, abt_md and apm reset
+sandboxes, and gli makes worktrees.  So [sandbox](/txt/rule/sandbox.md) manages
+sandboxes under `temp/sandbox/`, and wt keeps the worktrees and branches; the
+two share the process scan in algo_lib.

@@ -360,9 +360,14 @@ config x2 serves derives from the topology, so a declared value is honored when
 it equals the derived one and refused INVALID_CONFIG otherwise, with a message
 naming the topology attribute that sets it.  A config name x2 does not serve is
 refused the same way.
-`segment.bytes` is the exception: a create accepts any value and
-DescribeConfigs reports the topology's.  The value changes nothing a client
-reads, and Kafka Streams declares one on every repartition topic.  A topic's entries belong to the principal that
+`segment.bytes` and `segment.ms` are the exception: a create accepts any
+`segment.bytes` and a `segment.ms` of 1 or more, and DescribeConfigs reports the
+topology's.  A store closes its segment when it reaches `cmtsegmb`, or under an
+age budget at the first record an eighth of the budget after the segment began,
+so on a partition that keeps receiving records a record outlives `retention.ms`
+by about an eighth of it.  Neither value changes
+anything a client reads; Kafka Streams declares `segment.bytes` on every
+repartition topic, and OpenCue's Cuebot declares both on its monitoring topics.  A topic's entries belong to the principal that
 created them, and DeleteTopics removes a topic for that principal: the topic's
 name and the partition streams created with it go, the records stay until
 retention takes them, and the name is free for a new topic.  A topic another
@@ -375,17 +380,18 @@ that is not there UNKNOWN_TOPIC_OR_PARTITION, an unknown id UNKNOWN_TOPIC_ID.
 DescribeConfigs reports a topic's configs as x2 holds them, each read-only,
 with the `documentation` field naming where the value comes from:
 
-| config                   | value                                         | from |
-| ------------------------ | --------------------------------------------- | ---- |
-| `cleanup.policy`         | `compact` or `delete`                         | declared at CreateTopics |
-| `retention.bytes`        | `retmb` in bytes, `-1` when 0                 | `x2db.topo.retmb` |
-| `retention.ms`           | `retsec` in ms, `-1` when no age limit        | `x2db.part.retsec`, else `x2db.topo.retsec`, the smallest over the topic |
-| `segment.bytes`          | `cmtsegmb` in bytes                           | `x2db.topo.cmtsegmb` |
-| `min.insync.replicas`    | `ncmt`                                        | `x2db.topo.ncmt` |
-| `max.message.bytes`      | the record allowance the produce path applies | `x2db.topo.maxpayload` less the header reserve |
-| `compression.type`       | `uncompressed`                                | the gateway decodes a batch and stores its records plain |
-| `message.timestamp.type` | `LogAppendTime` or `CreateTime`               | declared at CreateTopics |
-| `min.compaction.lag.ms`  | the declared lag, `0` when none               | declared at CreateTopics |
+| config                   | value                                          | from |
+| ------------------------ | ---------------------------------------------- | ---- |
+| `cleanup.policy`         | `compact` or `delete`                          | declared at CreateTopics |
+| `retention.bytes`        | `retmb` in bytes, `-1` when 0                  | `x2db.topo.retmb` |
+| `retention.ms`           | `retsec` in ms, `-1` when no age limit         | `x2db.part.retsec`, else `x2db.topo.retsec`, the smallest over the topic |
+| `segment.bytes`          | `cmtsegmb` in bytes (MiB)                      | `x2db.topo.cmtsegmb` |
+| `segment.ms`             | `retention.ms` / 8, Long.MAX with no age limit | the store's age budget |
+| `min.insync.replicas`    | `ncmt`                                         | `x2db.topo.ncmt` |
+| `max.message.bytes`      | the record allowance the produce path applies  | `x2db.topo.maxpayload` less the header reserve |
+| `compression.type`       | `uncompressed`                                 | the gateway decodes a batch and stores its records plain |
+| `message.timestamp.type` | `LogAppendTime` or `CreateTime`                | declared at CreateTopics |
+| `min.compaction.lag.ms`  | the declared lag, `0` when none                | declared at CreateTopics |
 
 A request naming keys is narrowed to the keys x2 serves; one naming none lists
 them all.  Broker and cluster resources answer an empty set.  AlterConfigs and
@@ -660,7 +666,7 @@ Third-party tools: `mosquitto_sub`/`mosquitto_pub` cli tools - compliant.
 | AUTH                         | unsupported |  |
 | SUBSCRIBE/SUBACK             | supported   |  |
 | UNSUBSCRIBE/UNSUBACK         | supported   |  |
-| PUBLISH/PUBACK,PUBREC,PUBREL | supported   | both sides |
+| PUBLISH/PUBACK,PUBREC,PUBREL | supported   | both sides; PUBACKs and PUBRECs in PUBLISH order |
 | PINGREQ/PINGRESP             | supported   |  |
 | DISCONNECT                   | supported   |  |
 
@@ -705,6 +711,11 @@ row is deleted ([samp_geo](/txt/exe/samp_geo/README.md) writes one).
 
 Third-party tools: `redis-cli` - compliant.
 
+A client may pipeline: the replies come back in the order the commands were
+sent, whether the gateway knows a reply at once or waits for a write's ack or
+a key read.  A message a subscription delivers goes out as it arrives, and may
+pass a reply still owed.
+
 #### Redis Commands
 <a href="#redis-commands"></a>
 
@@ -713,6 +724,7 @@ Third-party tools: `redis-cli` - compliant.
 | HELLO             | supported |  |
 | COMMAND           | supported |  |
 | ECHO              | supported |  |
+| PING              | supported | PONG, or its one argument; a subscribed RESP2 connection gets the same, where Redis sends a pong array |
 | PUBLISH           | supported |  |
 | SUBSCRIBE         | supported | a durable subscription on the session; a channel subscribed before its stream exists delivers once the stream is created.  A channel that names a link reads the link's target, follows the link when it is moved, and delivers under the channel's own name; PUBLISH to it lands in the target.  A `+` or `#` level in the channel, literal in Redis, acts as an MQTT wildcard: `SUBSCRIBE /public/#` reaches every stream under /public, present and future |
 | UNSUBSCRIBE       | supported | with or without channels; replies per channel with the remaining count |
@@ -815,6 +827,18 @@ HTTP connection is upgradeable to WebSocket, which may be a transport layer of a
 Encapsulation of application protocol in WebSocket frames: binary frames with payload not greater than 125 octets, WebSocket framing does not apply to application messages, payload shall be considered as octet stream - WebSocket frame may contain any part of application message, or several messages as well. Continuation frames are not used.
 
 Potentially any protocol from `x2db.framing` table is available over WebSocket transport, but only NATS is tested.
+
+#### OTLP/HTTP
+<a href="#otlp-http"></a>
+
+x2gw relays OTLP/HTTP trace batches into a stream as received, without inflating or decoding
+them.  An exporter posts to `/v1/traces` on the HTTP port, over HTTP/1.1 or h2, with a protobuf
+or JSON body, gzip or identity, and a bearer token.  An operator's sink row names the stream of
+each principal, and each batch becomes one `x2.HeadersMsg` record: the headers x2gw keeps around
+the body as received.  The answer comes once the record commits, and follows the OTLP transport
+contract: a `google.rpc.Status` on each error the route answers, Retry-After on 429 and
+503.  [OTLP/HTTP trace ingest](/txt/x2/otlp.md)
+describes it in full.
 
 ### Gateway Flow Control
 <a href="#gateway-flow-control"></a>

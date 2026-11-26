@@ -37,7 +37,6 @@
 #include "include/lib_x2prot.h"
 
 // -----------------------------------------------------------------------------
-// bridge mode
 
 // True when MSG passes the -inc filter; with no -inc every message passes.  The regx
 // matches the message rendered as x2read prints it, and the message itself is copied.
@@ -112,7 +111,6 @@ void samp_cat::zd_flush_Step() {
 }
 
 // -----------------------------------------------------------------------------
-// native-api mode
 
 // Allocate the next request id for protocol messages.
 x2::RequestId samp_cat::NextRequestId() {
@@ -133,13 +131,24 @@ static void MsgCb(int &/*ctx*/, ams::MsgHeader &msg) {
     samp_cat::In_DispatchVoid(msg);
 }
 
-// h_auth_ok hook: open /out for sequenced append (one replica A, so a reopen preempts).
-// Its open response carries the committed eof, which seeds the publish cursor and the input
-// resume point; /in is opened from there.
+// h_auth_ok hook: on the first login open /out for sequenced append (one replica A, so a
+// reopen preempts).  Its open response carries the committed eof, which seeds the publish
+// cursor and the input resume point; /in is opened from there.  A later login follows a lost
+// connection, which took the fetch of /in and any publish in flight, and the open answers
+// would no longer arrive in the order the copy expects, so the run ends with an error and the
+// restart resumes from /out's committed eof.
 static void AuthOkCb() {
-    ary_RemoveAll(samp_cat::_db.msgbuf);
-    samp_cat::UGOpenStreamMsg_FmtByteAry(samp_cat::_db.msgbuf, samp_cat::NextRequestId(), x2::Openmode(x2_Openmode_append), 'A', samp_cat::_db.cmdline.out);
-    lib_x2cli::out_WriteReserve(*lib_x2cli::_db.cur_conn, samp_cat::_db.msgbuf.ary_elems, samp_cat::_db.msgbuf.ary_n);
+    if (samp_cat::_db.logged_in) {
+        prerr("samp_cat.reconnect"
+              << Keyval("comment", "the gateway connection was lost; a restart resumes from the output's eof"));
+        algo_lib::_db.exit_code = 1;
+        algo_lib::ReqExitMainLoop();
+    } else {
+        samp_cat::_db.logged_in = true;
+        ary_RemoveAll(samp_cat::_db.msgbuf);
+        samp_cat::UGOpenStreamMsg_FmtByteAry(samp_cat::_db.msgbuf, samp_cat::NextRequestId(), x2::Openmode(x2_Openmode_append), 'A', samp_cat::_db.cmdline.out);
+        lib_x2cli::SendMsg(*lib_x2cli::_db.cur_conn, ary_Getary(samp_cat::_db.msgbuf));
+    }
 }
 
 // Open-stream responses arrive in open order: /out first, then /in.  /out seeds the publish
@@ -161,7 +170,7 @@ void samp_cat::In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg) {
         samp_cat::_db.out_opened = true;
         ary_RemoveAll(samp_cat::_db.msgbuf);
         samp_cat::UGOpenStreamMsg_FmtByteAry(samp_cat::_db.msgbuf, samp_cat::NextRequestId(), x2::Openmode(x2_Openmode_read), 'A', samp_cat::_db.in_name);
-        lib_x2cli::out_WriteReserve(*lib_x2cli::_db.cur_conn, samp_cat::_db.msgbuf.ary_elems, samp_cat::_db.msgbuf.ary_n);
+        lib_x2cli::SendMsg(*lib_x2cli::_db.cur_conn, ary_Getary(samp_cat::_db.msgbuf));
     } else {
         samp_cat::_db.in_stream_id = msg.stream_id;
         i64 beg_seq = 0;

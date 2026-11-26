@@ -14,7 +14,7 @@
 #    refuses with wt.enter and exits 1.
 # 6. In wt/a, with no -resume and no task; check that wt prints nothing.
 # 7. In the main checkout, enter a--origin/x; check that EnterWorktree receives the whole name.
-# 8. Check that wt refuses -enter without -llp, with -del -b, with a pattern, with a name holding
+# 8. Check that wt refuses -enter without -llp, with -del, with a pattern, with a name holding
 #    a space, which the session would read as two attributes, and outside a git checkout.
 #
 # The checkout lives in a temporary directory outside the repo's tree, so its worktrees are the
@@ -77,7 +77,7 @@ wtin wt/b a -enter -llp -task:t -resume
 wtin wt/a a -enter -llp
 wtin . a--origin/x -enter -llp
 wtin . a -enter
-wtin . a -enter -llp -del -b
+wtin . a -enter -llp -del
 wtin . 'a%' -enter -llp
 wtin . 'a b' -enter -llp
 wtin ../nogit a -enter -llp

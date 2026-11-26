@@ -1,0 +1,1 @@
+{"model":"claude-opus-5-5","max_tokens":64,"stream":true,"system":[{"type":"text","text":"You are terse.","cache_control":{"type":"ephemeral","ttl":"1h"}}],"messages":[{"role":"user","content":"Say hello"}]}

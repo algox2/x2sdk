@@ -431,7 +431,6 @@ void doc::comptest_CopyOut(doc::FComptest &row, atfdb::Comptest &out) {
     out.memcheck = row.memcheck;
     out.coverage = row.coverage;
     out.stablefld = row.stablefld;
-    out.uname = row.uname;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -444,7 +443,6 @@ void doc::comptest_CopyIn(doc::FComptest &row, atfdb::Comptest &in) {
     row.memcheck = in.memcheck;
     row.coverage = in.coverage;
     row.stablefld = in.stablefld;
-    row.uname = in.uname;
     row.comment = in.comment;
 }
 
@@ -456,15 +454,6 @@ algo::strptr doc::target_Get(doc::FComptest& parent) {
 // --- doc.FComptest.testname.Get
 algo::strptr doc::testname_Get(doc::FComptest& parent) {
     return algo::Pathcomp(parent.comptest, ".LR");
-}
-
-// --- doc.FComptest..Init
-// Set all fields to initial values.
-void doc::FComptest_Init(doc::FComptest& parent) {
-    parent.timeout = i32(10);
-    parent.cijob = algo::strptr("comp-1");
-    parent.coverage = algo::strptr("coverage-0");
-    parent.stablefld = bool(false);
 }
 
 // --- doc.FCtype.base.CopyOut
@@ -567,7 +556,7 @@ static void doc::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'doc.Input'  signature:'6ba887dfe836feb41f408010f6d94aa9660e7e22'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'doc.Input'  signature:'90dc841e48ee0c931496f2ce0f562954640f1eeb'");
 }
 
 // --- doc.FDb._db.InsertStrptrMaybe

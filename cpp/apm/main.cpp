@@ -61,21 +61,21 @@ void apm::Main_SelectPackage() {
 // A failed checkout is reported naming the sandbox and ref, and the caller acts on it.
 int apm::CreatePackageSandbox(algo::strptr sandbox_name, algo::strptr baseref) {
     int rc=0;
-    command::wt_proc wt;
-    wt.cmd.create=true;
-    wt.cmd.q=true;
-    wt.cmd.name.expr=sandbox_name;
+    command::sandbox_proc sandbox;
+    sandbox.cmd.create=true;
+    sandbox.cmd.q=true;
+    sandbox.cmd.name.expr=sandbox_name;
     if (baseref == "") {
-        wt.cmd.reset=true;
+        sandbox.cmd.reset=true;
     } else {
         // the sandbox shares the repo's object store, so baseref resolves without a fetch
-        cmd_Alloc(wt.cmd) << "git";
-        cmd_Alloc(wt.cmd) << "reset";
-        cmd_Alloc(wt.cmd) << "-q";
-        cmd_Alloc(wt.cmd) << "--hard";
-        cmd_Alloc(wt.cmd) << baseref;
+        cmd_Alloc(sandbox.cmd) << "git";
+        cmd_Alloc(sandbox.cmd) << "reset";
+        cmd_Alloc(sandbox.cmd) << "-q";
+        cmd_Alloc(sandbox.cmd) << "--hard";
+        cmd_Alloc(sandbox.cmd) << baseref;
     }
-    rc= wt_Exec(wt);
+    rc= sandbox_Exec(sandbox);
     if (rc!=0) {
         prerr("apm.sandbox_create"
               <<Keyval("sandbox",sandbox_name)

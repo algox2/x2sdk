@@ -39,6 +39,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	x2gen "algox2/go/gen/x2"
@@ -52,6 +53,21 @@ const (
 	fetchValue  = 2
 	createValue = 3
 )
+
+// shown returns DATA, a record's bytes, as a terminal shows it and acts on none
+// of it: a control character other than tab, DEL and a C1 control are written as
+// \xHH, and a byte of no UTF-8 character reads as U+FFFD.
+func shown(data []byte) string {
+	var b strings.Builder
+	for _, r := range string(data) {
+		if r != '\t' && (r < 0x20 || (r >= 0x7f && r < 0xa0)) {
+			fmt.Fprintf(&b, "\\x%02x", r)
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
 
 // chat is the state of one member of the room.
 type chat struct {
@@ -121,7 +137,7 @@ func (ch *chat) event(c *x2.Client, ev x2.Event) {
 		ch.publish(c)
 	case x2.Records:
 		x2.EachMessage(e, ch.sid, func(rec *x2.Rec) bool {
-			fmt.Printf("%s\n", rec.Data)
+			fmt.Printf("%s\n", shown(rec.Data))
 			// a message at or past the history equal to the oldest pending one
 			// is this chat's own coming back
 			if rec.Seq >= ch.history && len(ch.pending) > 0 && bytes.Equal(ch.pending[0], rec.Data) {

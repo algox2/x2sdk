@@ -76,7 +76,7 @@ static void EmitBegin(x2bench::FChild &child, u32 batch_no, algo::UnTime start) 
     u64 hi = u64(i64_Max(0, i64_Min(wb + 1, i64(nbatch))));
     ind_beg(x2bench::child_c_istream_curs, stream, child) {
         bool offset = stage && stage->offset > 0;
-        bool source = !offset && stream.writer == "" && !x2bench::NatsNetprotoQ();
+        bool source = !offset && stream.writer == "" && !x2bench::FacadeNetprotoQ();
         u64 beg = 0;
         u64 nread = child.rquota;
         if (offset) {
@@ -161,7 +161,7 @@ void x2bench::ArmReadyDeadline() {
 }
 
 // TRUE while a batch is open: batch 0 has been published (the ready barrier is
-// down) and the test has not finished (FinishTest sets the batch number to its
+// down) and the test has not finished (NextTest sets the batch number to its
 // sentinel).
 static bool BatchOpenQ() {
     return !x2bench::_db.batch_pending && x2bench::_db.batch_no != u32(-1);
@@ -494,7 +494,8 @@ void x2bench::OrchestratorOnProcState(x2::ProcStateMsg &msg) {
     } else if (child->quit) {
         verblog("x2bench.worker_quit"<<Keyval("wname", child->wname)<<Keyval("uproc", child->uproc));
         child->quit = false;
-        if (x2bench::_db.pool_state == x2bench_Poolstate_teardown && !x2bench::PoolStoppingQ()) {
+        bool stopping = x2bench::_db.pool_state == x2bench_Poolstate_teardown || x2bench::_db.pool_state == x2bench_Poolstate_end;
+        if (stopping && !x2bench::PoolStoppingQ()) {
             x2bench::PoolStopDone();
         }
     } else {
@@ -581,7 +582,8 @@ void x2bench::OrchestratorOnBusLine(algo::strptr line) {
         if (rest == "claim") {
             x2bench::ClaimForeign(wname);
         } else {
-            verblog("x2bench.unknown_worker"<<Keyval("wname", wname)<<Keyval("rest", rest));
+            // the line can be an open directive, which holds tokens: log its verb alone
+            verblog("x2bench.unknown_worker"<<Keyval("wname", wname)<<Keyval("verb", algo::Pathcomp(rest, " LL")));
         }
     } else if (rest == "hello") {
         // Worker joined.  Membership in zd_child_joined is the join fact, so a re-hello is
@@ -676,40 +678,38 @@ void x2bench::OrchestratorOnBusLine(algo::strptr line) {
 
 
 // -----------------------------------------------------------------------------
-// Load the hosts the instance names for socket workers, one row of
-// x2bench.FDb.benchhost per row of <initdir>/data/atfdb/benchhost.ssim.  The
-// instance directory is the var initdir of the instance x2cfg describes, which
-// GuessGw has read.  An instance with no such file leaves the table empty, and
-// every socket worker runs on this host.  A line that is not an atfdb.benchhost
-// row stops the run, naming the file and the line.
-static void LoadBenchhost() {
-    lib_x2cli::FVar *initdir = lib_x2cli::ind_var_Find("initdir");
-    if (initdir) {
-        tempstr fname = algo::DirFileJoin(initdir->value, "data/atfdb/benchhost.ssim");
-        ind_beg(algo::FileLine_curs, line, fname) {
-            atfdb::Benchhost benchhost;
-            if (ch_N(Trimmed(line)) > 0) {
-                bool ok = atfdb::Benchhost_ReadStrptrMaybe(benchhost, line);
-                ok = ok && x2bench::benchhost_InsertMaybe(benchhost) != NULL;
-                vrfy(ok, tempstr()<<"x2bench.bad_benchhost"<<Keyval("file",fname)<<Keyval("line",line)
-                     <<Keyval("comment",algo_lib::_db.errtext));
-            }
-        }ind_end;
-    }
+// Load FNAME's atfdb.benchhost rows into x2bench.FDb.benchhost, one per row.  The
+// orchestrator reads <initdir>/data/atfdb/benchhost.ssim of the instance x2cfg
+// describes (GuessGw has read it), and a container worker's launcher the file under
+// its -in.  A missing file leaves the table empty, and every socket worker runs on
+// this host.  A line that is not an atfdb.benchhost row stops the run, naming the
+// file and the line.
+void x2bench::LoadBenchhost(algo::strptr fname) {
+    ind_beg(algo::FileLine_curs, line, fname) {
+        atfdb::Benchhost benchhost;
+        if (ch_N(Trimmed(line)) > 0) {
+            bool ok = atfdb::Benchhost_ReadStrptrMaybe(benchhost, line);
+            ok = ok && x2bench::benchhost_InsertMaybe(benchhost) != NULL;
+            vrfy(ok, tempstr()<<"x2bench.bad_benchhost"<<Keyval("file",fname)<<Keyval("line",line)
+                 <<Keyval("comment",algo_lib::_db.errtext));
+        }
+    }ind_end;
 }
 
 // Spawn a child x2bench in PROC over a stdin pipe the orchestrator holds open for
 // liveness.  On a BENCHHOST the argv is `ssh <user>@<host> bash`; with none it is
 // a local `bash`.  The x2bench command, prefixed `cd <dir> &&` when the host names
 // a directory, is written to the held-open stdin with `exec`, so x2bench owns
-// stdin.  When the orchestrator exits, proc.to_stdin closes, ssh forwards the EOF,
+// stdin.  A host whose row names an image gets instead the release's launcher,
+// `bin/x2bench -benchhost:<row> -wname:WNAME -worker:<command>` (LaunchWorker),
+// which execs the worker in a container that reads the same stdin.  When the orchestrator exits, proc.to_stdin closes, ssh forwards the EOF,
 // and the remote x2bench force-exits (lib_ams exit_on_fdin_eof).
 // ProcStart creates the pipes (fstdin/fstdout="|") without CLOEXEC on the parent
 // side, so mark them CLOEXEC; otherwise the next forked child inherits this
 // child's write end and pins its stdin open.  CAPTURE pipes the child's stdout
 // back (proc.from_stdout) for the caller; workers leave it inherited so the
 // orchestrator never drains an unread pipe.
-static void SpawnChild(algo_lib::FProc &proc, x2bench::FBenchhost *benchhost, algo::strptr cmdline, bool capture) {
+static void SpawnChild(algo_lib::FProc &proc, x2bench::FBenchhost *benchhost, algo::strptr wname, algo::strptr cmdline, bool capture) {
     if (benchhost) {
         // BatchMode makes a host that asks for a password fail at once, since nobody is
         // at the terminal to answer
@@ -732,7 +732,19 @@ static void SpawnChild(algo_lib::FProc &proc, x2bench::FBenchhost *benchhost, al
     if (benchhost && ch_N(benchhost->dir)) {
         cmd << "cd " << strptr_ToBash(benchhost->dir) << " && ";
     }
-    cmd << "exec " << cmdline << '\n';
+    // A host whose row names an image runs each worker in a container that the
+    // release's x2bench launches there (LaunchWorker), from the same row of its release
+    if (benchhost && ch_N(benchhost->imgtag)) {
+        command::x2bench launch;
+        launch.benchhost = benchhost->benchhost;
+        launch.wname     = wname;
+        launch.worker    = cmdline;
+        cmd << "exec bin/x2bench";
+        command::x2bench_PrintArgv(launch, cmd);
+    } else {
+        cmd << "exec " << cmdline;
+    }
+    cmd << '\n';
     int len = ch_N(cmd);
     ssize_t nw = write(proc.to_stdin.value, Zeroterm(cmd), len);
     (void)nw;
@@ -819,8 +831,11 @@ void x2bench::RunOrchestrator() {
     if (!_db.cmdline.local) {
         lib_x2cli::LoadLocalPortVar();
         lib_x2cli::FVar *local_env = lib_x2cli::ind_var_Find("x2env");
+        lib_x2cli::FVar *initdir = lib_x2cli::ind_var_Find("initdir");
         if (local_env && local_env->value == _db.clustername) {
-            LoadBenchhost();
+            if (initdir) {
+                x2bench::LoadBenchhost(algo::DirFileJoin(initdir->value, "data/atfdb/benchhost.ssim"));
+            }
         } else {
             prlog("x2bench.benchhost_foreign"<<Keyval("cluster",_db.clustername)
                   <<Keyval("local_env",local_env ? algo::strptr(local_env->value) : algo::strptr(""))
@@ -900,8 +915,10 @@ bool x2bench::PoolStoppingQ() {
     return ret;
 }
 
-// The old pool is gone (or its deadline passed): drop what is left of it and spawn
-// the new one, which must start from an empty child table.
+// The old pool is gone (or its deadline passed): drop what is left of it, then spawn
+// the new one, which must start from an empty child table, or, at the run's end
+// (pool_state end), exit the main loop, so every worker that reported its departure
+// is gone before the run ends; a worker that missed the deadline is left behind.
 void x2bench::PoolStopDone() {
     algo_lib::bh_timehook_Remove(x2bench::_db.stop_timeout);
     ind_beg(x2bench::_db_child_curs, child, x2bench::_db) {
@@ -909,19 +926,24 @@ void x2bench::PoolStopDone() {
         x2bench::c_istream_RemoveAll(child);
     }ind_end;
     x2bench::child_RemoveAll();
-    PoolSpawn();
+    if (x2bench::_db.pool_state == x2bench_Poolstate_end) {
+        algo_lib::ReqExitMainLoop();
+    } else {
+        PoolSpawn();
+    }
 }
 
 // The pool this teardown asked to stop did not all report gone in time.  A worker
 // still alive under a reused wname would answer its successor's directives, so
-// print a line; the run goes on, because stopping here would turn a supervisor's
-// silence into a hang.
+// print a line and go on without it (PoolStopDone): between tests the run spawns
+// the next pool, at the run's end it exits, because waiting here would turn a
+// supervisor's silence into a hang.
 void x2bench::PoolStopTimeout() {
     ind_beg(x2bench::_db_child_curs, child, x2bench::_db) {
         if (child.quit) {
             prlog("x2bench.worker_stop_late"<<Keyval("wname", child.wname)
                   <<Keyval("uproc", child.uproc)
-                  <<Keyval("comment","asked to stop, no departure reported; spawning the next pool anyway"));
+                  <<Keyval("comment","asked to stop, no departure reported; going on without it"));
         }
     }ind_end;
     x2bench::PoolStopDone();
@@ -938,20 +960,27 @@ void x2bench::PoolStopTimeout() {
 // releases the wait if a supervisor goes quiet.  With no pool yet the spawn
 // proceeds directly.
 void x2bench::RebuildPool() {
-    bool teardown = x2bench::child_N() > 0;
-    if (teardown) {
+    if (x2bench::child_N() > 0) {
         prlog("x2bench.pool"
               <<Keyval("comment","the pool does not cover the test's placement; tearing down the worker pool and respawning"));
-        x2bench::StopPool();
     }
     x2bench::c_roster_RemoveAll();
-    _db.pool_state  = x2bench_Poolstate_teardown;
+    x2bench::PoolStopWait(x2bench_Poolstate_teardown);
+}
+
+// Stop the worker pool (StopPool), enter POOL_STATE, teardown before a respawn or
+// end at the run's end, and wait for every stopped worker's departure, which its
+// supervisor reports (OrchestratorOnProcState), for up to 10 seconds
+// (PoolStopTimeout); PoolStopDone then spawns or exits as POOL_STATE says.  A pool
+// with no uproc worker has no departure to wait for: a TCP pool dies with the stdin
+// pipes its child rows hold, and a startup has no pool at all.
+void x2bench::PoolStopWait(x2bench_PoolstateEnum pool_state) {
+    x2bench::StopPool();
+    _db.pool_state = pool_state;
     if (x2bench::PoolStoppingQ()) {
         hook_Set0(x2bench::_db.stop_timeout, x2bench::PoolStopTimeout);
         algo_lib::ThScheduleIn(x2bench::_db.stop_timeout, algo::ToSchedTime(10.0));
     } else {
-        // no uproc worker to wait for: a TCP pool dies with the stdin pipes its
-        // child rows hold, and a startup has no pool at all
         x2bench::PoolStopDone();
     }
 }
@@ -969,7 +998,7 @@ void x2bench::SpawnPool() {
                 SpawnUproc(child);
             } else {
                 child.p_benchhost = n_host > 0 ? &x2bench::benchhost_qFind(worker_no % n_host) : NULL;
-                SpawnChild(child.proc, child.p_benchhost, child.spawn_cmd, false);
+                SpawnChild(child.proc, child.p_benchhost, child.wname, child.spawn_cmd, false);
                 verblog("x2bench.spawn_child"<<Keyval("wname", child.wname)<<Keyval("pid", child.proc.pid)
                         <<Keyval("host", child.p_benchhost ? strptr(child.p_benchhost->benchhost) : strptr()));
                 worker_no++;
@@ -983,20 +1012,22 @@ void x2bench::SpawnPool() {
 // x2bench-0-0 are the orchestrator (dev box, connects to the control gateway and
 // drives), and every other proc is a worker.  Both run the lib_x2cli MainLoop; a
 // TCP worker exits on stdin EOF and a uproc worker is reaped by x2sup.
-// -mode:list is local: print and exit.
-void x2bench::Main() {
-    algo_lib::DieWithParent();
-    vrfy(_db.cmdline.cmd_stream != "", "x2bench: -cmd_stream is required");
-    _db.ack_deadline = lib_x2prot::CmdDeadline();
+// -mode:list and -mode:baseline are local: they read the ssim database and exit.
+static void MainRole() {
+    vrfy(x2bench::_db.cmdline.cmd_stream != "", "x2bench: -cmd_stream is required");
+    x2bench::_db.ack_deadline = lib_x2prot::CmdDeadline();
     // Role and logical identity come from -wname (x2bench-0-0 orchestrator,
     // x2bench-1-N worker); -proc, when set, is the x2sup-injected shm bridge spec.
     ams::ProcId pid;
-    vrfy(ams::ProcId_ReadStrptrMaybe(pid, _db.cmdline.wname),
-         tempstr() << "x2bench: bad wname"<<Keyval("wname", _db.cmdline.wname));
-    bool list = _db.cmdline.mode == command_x2bench_mode_list;
-    bool orchestrator = _db.cmdline.benchtest.expr != "" || (nodeidx_Get(pid) == 0 && procidx_Get(pid) == 0);
+    vrfy(ams::ProcId_ReadStrptrMaybe(pid, x2bench::_db.cmdline.wname),
+         tempstr() << "x2bench: bad wname"<<Keyval("wname", x2bench::_db.cmdline.wname));
+    bool list = x2bench::_db.cmdline.mode == command_x2bench_mode_list;
+    bool baseline = x2bench::_db.cmdline.mode == command_x2bench_mode_baseline;
+    bool orchestrator = x2bench::_db.cmdline.benchtest.expr != "" || (nodeidx_Get(pid) == 0 && procidx_Get(pid) == 0);
     if (list) {
         x2bench::ListTest();
+    } else if (baseline) {
+        x2bench::RunBaseline();
     } else {
         if (orchestrator) {
             x2bench::RunOrchestrator();
@@ -1005,12 +1036,23 @@ void x2bench::Main() {
             // The orchestrator's stdin pipe holds a TCP worker alive: at its exit stdin EOFs and
             // lib_ams force-exits the worker.  A uproc worker (-proc set) has no such pipe,
             // because x2sup owns its lifetime.
-            if (_db.cmdline.proc == "") {
+            if (x2bench::_db.cmdline.proc == "") {
                 lib_ams::_db.exit_on_fdin_eof = true;
                 lib_ams::BeginReadStdin();
             }
         }
-        MainLoop();
+        // revoke the run's otlp write tokens however the loop ends, a vrfy throw included
+        try {
+            x2bench::MainLoop();
+        } catch (...) {
+            if (orchestrator) {
+                x2bench::OtlpRevoke();
+            }
+            throw;
+        }
+        if (orchestrator) {
+            x2bench::OtlpRevoke();
+        }
         // Say why the loop ended, since a worker that exits clean when the orchestrator
         // goes away looks like one that stopped reporting.  Omit wname, a per-run number a
         // golden cannot hold.  Reap the batch's clients as a process group, or an orphan
@@ -1022,7 +1064,7 @@ void x2bench::Main() {
         // An orchestrator with no connection ended because its gateway went away and its
         // retry budget is spent, which costs the whole run.  Keep `session_bound:N` in the
         // text, because `atfdb.stopclass orchconn` matches on it.
-        if (_db.orchestrator && !lib_x2cli::_db.cur_conn) {
+        if (x2bench::_db.orchestrator && !lib_x2cli::_db.cur_conn) {
             prlog("x2bench.exit_reason"
                   <<Keyval("gone","connection lost and the retry budget is spent")
                   <<Keyval("session_bound",false)
@@ -1030,5 +1072,22 @@ void x2bench::Main() {
                   <<Keyval("conn_max_retry",lib_x2cli::_db.cmdline.conn_max_retry)
                   <<Keyval("exit_code",algo_lib::_db.exit_code));
         }
+    }
+}
+
+// Run x2bench: with -benchhost, as the launcher of one container worker on a worker host
+// (LaunchWorker); else in the role the command line names (MainRole).
+void x2bench::Main() {
+    algo_lib::DieWithParent();
+    // the data plane speaks x2 natively, or a facade it has a client for
+    vrfy(_db.cmdline.netproto == dev_Netproto_netproto_x2 || _db.cmdline.netproto == dev_Netproto_netproto_nats
+         || _db.cmdline.netproto == dev_Netproto_netproto_otlp,
+         tempstr() << "x2bench.netproto" << Keyval("netproto", _db.cmdline.netproto)
+         << Keyval("comment", "x2bench drives x2, nats or otlp; another netproto has no data plane"));
+    if (_db.cmdline.benchhost != "") {
+        // a container worker's launcher, which connects to nothing
+        x2bench::LaunchWorker();
+    } else {
+        MainRole();
     }
 }

@@ -47,6 +47,12 @@ jobs:
         run: |
           git status --short
           test -z "$(git status --porcelain)"
+      # The reaper starts each command in a user and pid namespace of its own, and
+      # Ubuntu 24.04 refuses a user namespace to a program that no AppArmor profile
+      # allows, so atf_unit's reaper tests fail with algo_lib.reaper_namespace.  The
+      # sysctl is the remedy that message names.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Unit tests
         run: PATH=bin:$PATH atf_unit
       - name: Component tests

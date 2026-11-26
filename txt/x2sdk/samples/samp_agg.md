@@ -197,7 +197,7 @@ lands at the position it took the first time.  The gateway drops a publish below
 the output's end, so the output holds one copy of each window
 ([idempotency.md](/txt/x2/idempotency.md)).
 
-The `aggkill` x2test asserts this property.  It kills one reader after every
+The `userproc_app.outage` x2test (step aggkill) asserts this property.  It kills one reader after every
 chunk of input, leaves its twin alone, and requires the two outputs to match.
 
 ### A shadow compares a new build with production

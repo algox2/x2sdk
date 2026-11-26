@@ -523,7 +523,7 @@ static void RenderNav(algo::strptr loc) {
 
 // Lay the markdown document at PATH onto the page, naming the file on the first
 // row.  A README ends with the listing of its directory, read off dev.gitfile.
-
+//
 // The file name is there because a key does not say what it resolved to.  Other
 // documents the key matched are named at the foot, as links.
 static void RenderFile(algo::strptr path) {

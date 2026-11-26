@@ -26,7 +26,6 @@
 
 // Parse _db.line into args in _db.word, more accurately than COMP_WORD.  Remove redirects
 // ([n]<word, [n]>word, >>word, &>word, <<word, n>&word and the like) only after a space state.
-
 bool acr_compl::Main_SplitLineToArgv() {
     strptr buf = _db.line;
     i32 ind = 0;
@@ -170,7 +169,6 @@ bool acr_compl::Main_SplitLineToArgv() {
 
 // Perform single and double quote shell expansion.  QTYPE is the quote type active at the
 // end of the input; QPOINT is where that quote starts in the ___output___ string.
-
 tempstr acr_compl::Main_ShellExpand(strptr in, acr_compl::Shellqtype *qtype, i32 *qpoint) {
     tempstr out;
     acr_compl_ShellqtypeEnum state = acr_compl_Shellqtype_none;
@@ -261,7 +259,6 @@ tempstr acr_compl::Main_ShellExpand(strptr in, acr_compl::Shellqtype *qtype, i32
 }
 
 // properly escape the character for: 1) readline, 2) bash
-
 void acr_compl::char_PrintEscBash(char c, cstring &out, acr_compl_ShellqtypeEnum type) {
     switch (type) {
     case acr_compl_Shellqtype_none:

@@ -239,7 +239,9 @@ static tempstr ProcessEscapeSequences(strptr & line, BashState &bs) {
         return tempstr() << "ESC ";
     } else if (line[1] != '[') { // is not the Control string initiator
         line = RestFrom(line, 1);
-        return tempstr() << "ESC " << line[0];
+        tempstr ret("ESC ");
+        algo::char_PrintHtml(line[0], ret);
+        return ret;
     } else {
         const int m_pos = Find(line, 'm');
         if (m_pos == -1){
@@ -262,21 +264,6 @@ static void BashLineToHtml(strptr line, BashState &bs){
             //found bash escape code
             out << ProcessEscapeSequences(line, bs);
             break;
-        case '<':
-            out << "&lt;";
-            break;
-        case '>':
-            out << "&gt;";
-            break;
-        case '&':
-            out << "&amp;";
-            break;
-        case '"':
-            out << "&quot;";
-            break;
-        case '\'':
-            out << "&apos;";
-            break;
         case ' ':
             out << "&nbsp;";
             break;
@@ -287,7 +274,7 @@ static void BashLineToHtml(strptr line, BashState &bs){
             out << "<br>";
             break;
         default:
-            out << c;
+            algo::char_PrintHtml(c, out);
             break;
         }
 

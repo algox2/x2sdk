@@ -45,7 +45,6 @@ inline  ssim2mysql::FCmd::~FCmd() {
 // Set all fields to initial values.
 inline void ssim2mysql::FColumn_Init(ssim2mysql::FColumn& parent) {
     parent.p_field = NULL;
-    parent.is_int = bool(false);
     parent.is_pkey = bool(false);
     parent.ssimfile_c_column_in_ary = bool(false);
     parent.ind_column_next = (ssim2mysql::FColumn*)-1; // (ssim2mysql.FDb.ind_column) not-in-hash

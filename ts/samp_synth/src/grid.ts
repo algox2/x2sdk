@@ -57,7 +57,7 @@ export function El<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, t
 // Make an icon button under PARENT that shows ICON and is named TITLE.
 export function IconButton(parent: HTMLElement, icon: string, title: string, cls = 'key icon'): HTMLButtonElement {
   const ret = El(parent, 'button', cls)
-  ret.innerHTML = icon
+  ret.innerHTML = icon  // ignore:inner_html an ICON constant
   ret.title = title
   ret.setAttribute('aria-label', title)
   return ret
@@ -91,7 +91,7 @@ export class Grid {
       const tag = El(El(grid, 'div', 'slot label'), 'span', 'track', label.icon ? '' : label.name)
       tag.title = label.name
       if (label.icon) {
-        tag.innerHTML = label.icon
+        tag.innerHTML = label.icon  // ignore:inner_html an ICON constant
       }
       const row: HTMLButtonElement[] = []
       for (let s = 0; s < STEPS; s++) {

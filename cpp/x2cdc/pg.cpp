@@ -281,6 +281,23 @@ static x2cdc::FRel *PgChangeRel(algo::strptr &buf) {
     return ret;
 }
 
+// Return why the source table NSP.RELNAME may not reach the stream, or empty when it may.
+// The name heads each of the table's rows as ssim text, and the stream's control rows are
+// x2 ctypes.  So a name that ssim would quote or that holds `:` would read back as other
+// attributes, and a table in schema x2 would read back as a control row, such as the
+// x2.CdcSrcpos row that confirms the source position.
+static tempstr PgNameRefusal(algo::strptr nsp, algo::strptr relname) {
+    tempstr name;
+    name << nsp << "." << relname;
+    tempstr ret;
+    if (nsp == "x2") {
+        ret << "table " << name << " is in schema x2, the namespace of x2cdc's own rows; move it to another schema or drop it from the publication";
+    } else if (algo::PickSsimQuoteChar(name) != 0 || FindStr(name, ":") >= 0) {
+        ret << "table " << name << " has a name an ssim row cannot carry unquoted; rename it or drop it from the publication";
+    }
+    return ret;
+}
+
 // A Relation message in BUF: the source's description of a table.  When the columns
 // differ from what the stream last said, every old column row is deleted by name
 // and the table is described again, so the stream's schema rows read as the
@@ -293,49 +310,54 @@ static void PgRelation(algo::strptr buf) {
     algo::strptr relname = PgReadStr(buf);
     PgReadU8(buf);
     int ncol = int(PgReadInt(buf, 2));
-    x2cdc::FRel &rel = x2cdc::GetRel(tempstr() << nsp << "." << relname);
-    bool same = rel.relid == relid && ncol == zd_col_N(rel);
-    x2cdc::FCol *col = zd_col_First(rel);
-    algo::strptr rest = buf;
-    for (int i = 0; i < ncol; i++) {
-        bool key = (PgReadU8(rest) & 1) != 0;
-        algo::strptr name = PgReadStr(rest);
-        u32 typoid = u32(PgReadInt(rest, 4));
-        PgReadInt(rest, 4);
-        same = same && col && col->name == name && col->typoid == typoid && col->key == key && col->rank == i;
-        col = col ? rel_zd_col_Next(*col) : NULL;
-    }
-    if (!same) {
-        while (x2cdc::FCol *old = zd_col_First(rel)) {
-            x2cdc::PublishRow(x2::SsimVerb(x2_SsimVerb_del), PgColumnText(*old));
-            x2cdc::col_Delete(*old);
-        }
-        x2cdc::SetRelid(rel, relid);
+    tempstr refusal(PgNameRefusal(nsp, relname));
+    if (ch_N(refusal) > 0) {
+        x2cdc::Fail(refusal);
+    } else {
+        x2cdc::FRel &rel = x2cdc::GetRel(tempstr() << nsp << "." << relname);
+        bool same = rel.relid == relid && ncol == zd_col_N(rel);
+        x2cdc::FCol *col = zd_col_First(rel);
+        algo::strptr rest = buf;
         for (int i = 0; i < ncol; i++) {
-            x2cdc::FCol &newcol = x2cdc::col_Alloc();
-            newcol.key = (PgReadU8(buf) & 1) != 0;
-            newcol.name = PgReadStr(buf);
-            newcol.typoid = u32(PgReadInt(buf, 4));
-            PgReadInt(buf, 4);
-            newcol.rank = i;
-            newcol.column = tempstr() << rel.table << "/" << newcol.name;
-            newcol.p_rel = &rel;
-            vrfy_(col_XrefMaybe(newcol));
+            bool key = (PgReadU8(rest) & 1) != 0;
+            algo::strptr name = PgReadStr(rest);
+            u32 typoid = u32(PgReadInt(rest, 4));
+            PgReadInt(rest, 4);
+            same = same && col && col->name == name && col->typoid == typoid && col->key == key && col->rank == i;
+            col = col ? rel_zd_col_Next(*col) : NULL;
         }
-    }
-    rel.keyname = PgKeyName(rel);
-    bool haskey = false;
-    bool clash = false;
-    ind_beg(x2cdc::rel_zd_col_curs, relcol, rel) {
-        haskey = haskey || relcol.key;
-        clash = clash || (ch_N(rel.keyname) > 0 && relcol.name == rel.keyname);
-    }ind_end;
-    if (!haskey) {
-        x2cdc::Fail(tempstr() << "table " << rel.table << " has no replica identity, so its rows carry no key; give it a primary key or set REPLICA IDENTITY FULL on it");
-    } else if (clash) {
-        x2cdc::Fail(tempstr() << "table " << rel.table << " has a column named " << rel.keyname << ", the name its composite key takes in the stream");
-    } else if (!same) {
-        PgPublishSchema(rel);
+        if (!same) {
+            while (x2cdc::FCol *old = zd_col_First(rel)) {
+                x2cdc::PublishRow(x2::SsimVerb(x2_SsimVerb_del), PgColumnText(*old));
+                x2cdc::col_Delete(*old);
+            }
+            x2cdc::SetRelid(rel, relid);
+            for (int i = 0; i < ncol; i++) {
+                x2cdc::FCol &newcol = x2cdc::col_Alloc();
+                newcol.key = (PgReadU8(buf) & 1) != 0;
+                newcol.name = PgReadStr(buf);
+                newcol.typoid = u32(PgReadInt(buf, 4));
+                PgReadInt(buf, 4);
+                newcol.rank = i;
+                newcol.column = tempstr() << rel.table << "/" << newcol.name;
+                newcol.p_rel = &rel;
+                vrfy_(col_XrefMaybe(newcol));
+            }
+        }
+        rel.keyname = PgKeyName(rel);
+        bool haskey = false;
+        bool clash = false;
+        ind_beg(x2cdc::rel_zd_col_curs, relcol, rel) {
+            haskey = haskey || relcol.key;
+            clash = clash || (ch_N(rel.keyname) > 0 && relcol.name == rel.keyname);
+        }ind_end;
+        if (!haskey) {
+            x2cdc::Fail(tempstr() << "table " << rel.table << " has no replica identity, so its rows carry no key; give it a primary key or set REPLICA IDENTITY FULL on it");
+        } else if (clash) {
+            x2cdc::Fail(tempstr() << "table " << rel.table << " has a column named " << rel.keyname << ", the name its composite key takes in the stream");
+        } else if (!same) {
+            PgPublishSchema(rel);
+        }
     }
 }
 

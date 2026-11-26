@@ -266,13 +266,13 @@ void abt_md::EvalInlineCommand(abt_md::FFileSection &file_section) {
             int rc=0;
             algo::strptr tempfile("temp/abt_md.out");
             if (readmefile.sandbox) {
-                command::wt_proc wt;
-                wt.cmd.name.expr = dev_Sandbox_sandbox_abt_md;
-                wt.cmd.q = true;
-                cmd_Alloc(wt.cmd) << cmd;
-                wt.fstdout << ">" << tempfile;
-                wt.fstderr = ">&1";
-                rc = wt_Exec(wt);
+                command::sandbox_proc sandbox;
+                sandbox.cmd.name.expr = dev_Sandbox_sandbox_abt_md;
+                sandbox.cmd.q = true;
+                cmd_Alloc(sandbox.cmd) << cmd;
+                sandbox.fstdout << ">" << tempfile;
+                sandbox.fstderr = ">&1";
+                rc = sandbox_Exec(sandbox);
             } else {
                 command::bash_proc bash;
                 bash.cmd.c = cmd;

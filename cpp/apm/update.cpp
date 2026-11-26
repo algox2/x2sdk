@@ -234,7 +234,7 @@ void apm::Main_Update() {
         ok = CreatePackageSandbox(_db.base_sandbox,base_gitref)==0;
         if (ok) {
             // create file with original package records
-            ok = apm::CollectPkgrecFromDir(package.package,_db.base_recfile,algo_lib::WtDir(_db.base_sandbox));
+            ok = apm::CollectPkgrecFromDir(package.package,_db.base_recfile,algo_lib::SandboxDir(_db.base_sandbox));
         }
         if (ok) {
             // create file with current package records
@@ -245,7 +245,7 @@ void apm::Main_Update() {
             ok = CreatePackageSandbox(_db.theirs_sandbox,new_package_gitref)==0;
         }
         if (ok) {
-            ok = apm::CollectPkgrecFromDir(package.package,_db.theirs_recfile,algo_lib::WtDir(_db.theirs_sandbox));
+            ok = apm::CollectPkgrecFromDir(package.package,_db.theirs_recfile,algo_lib::SandboxDir(_db.theirs_sandbox));
         }
         if (ok) {
             // merge records
@@ -294,7 +294,7 @@ void apm::Main_Update() {
             SetCarrier(NULL);
         }
         if (ok) {
-            ok = CreateMergeFiles(package.package,algo_lib::WtDir(_db.base_sandbox),algo_lib::WtDir(_db.theirs_sandbox));
+            ok = CreateMergeFiles(package.package,algo_lib::SandboxDir(_db.base_sandbox),algo_lib::SandboxDir(_db.theirs_sandbox));
         }
         if (ok) {
             // log the entries

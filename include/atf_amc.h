@@ -366,7 +366,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_CdlistInsertMaybe(); // atfdb.amctest:CdlistInsertMaybe
 
-    // CDLIST - HEAD INSERT
     //
     // Insert 1 element in the list, check if it is really in the list
     //
@@ -381,8 +380,6 @@ namespace atf_amc { // update-hdr
     // Insert 3 elements in the list, check if it they are really in the list
     //
     // void amctest_CdlistInsertHead3(); // atfdb.amctest:CdlistInsertHead3
-
-    // CDLIST - ROTATE FIRST
     // void amctest_CdlistRotateFirst(); // atfdb.amctest:CdlistRotateFirst
 
     // -------------------------------------------------------------------
@@ -449,7 +446,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_CslistInsertHead3(); // atfdb.amctest:CslistInsertHead3
 
-    // CSLIST - TAIL INSERT
     //
     // Insert 1 element in the list, check if it is really in the list
     //
@@ -465,7 +461,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_CslistInsert3(); // atfdb.amctest:CslistInsert3
 
-    // CSLIST
     //
     // Insert 100 items to the list, remove first item 100 times
     // Then try on empty list
@@ -476,10 +471,6 @@ namespace atf_amc { // update-hdr
     // Insert 100 elements, Remove them in "random" order
     //
     // void amctest_CslistRemove(); // atfdb.amctest:CslistRemove
-
-    // CSLIST - TAIL INSERTION - FIRST CHANGED
-    //
-    // callback for trigger
     // void cs_t_typec_FirstChanged();
 
     //
@@ -509,16 +500,12 @@ namespace atf_amc { // update-hdr
     // Trigger fires once
     //
     // void amctest_CslistFirstChangedFlush(); // atfdb.amctest:CslistFirstChangedFlush
-
-    // CSLIST - HEAD INSERTION - FIRST CHANGED
     // void csl_h_typec_FirstChanged();
 
     //
     // Insert 3 items, check the trigger fires for each
     //
     // void amctest_CslistHeadFirstChangedInsert(); // atfdb.amctest:CslistHeadFirstChangedInsert
-
-    // CSLIST - ROTATE FIRST
     // void amctest_CslistRotateFirst(); // atfdb.amctest:CslistRotateFirst
 
     // -------------------------------------------------------------------
@@ -1284,8 +1271,6 @@ namespace atf_amc { // update-hdr
     // void amctest_ThashFindRemove(); // atfdb.amctest:ThashFindRemove
     // void amctest_ThashGetOrCreate(); // atfdb.amctest:ThashGetOrCreate
     // void amctest_ThashXref(); // atfdb.amctest:ThashXref
-
-    // THASH DLL
     // void amctest_PerfThashRemove(); // atfdb.amctest:PerfThashRemove
     // void amctest_ThashLinear(); // atfdb.amctest:ThashLinear
 
@@ -1558,7 +1543,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_ZdlistInsertMaybe(); // atfdb.amctest:ZdlistInsertMaybe
 
-    // ZDLIST - HEAD INSERT
     //
     // Insert 1 element in the list, check if it is really in the list
     //
@@ -1574,7 +1558,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_ZdlistInsertHead3(); // atfdb.amctest:ZdlistInsertHead3
 
-    // ZDLIST - HEAD INSERT - NO TAIL
     //
     // Insert 1 element in the list, check if it is really in the list
     //
@@ -1611,7 +1594,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_ZslistInsertHead3(); // atfdb.amctest:ZslistInsertHead3
 
-    // ZSLIST - TAIL INSERT
     //
     // Insert 1 element in the list, check if it is really in the list
     //
@@ -1627,7 +1609,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_ZslistInsert3(); // atfdb.amctest:ZslistInsert3
 
-    // ZSLIST
     //
     // Insert 100 items to the list, remove first item 100 times
     // Then try on empty list
@@ -1639,7 +1620,6 @@ namespace atf_amc { // update-hdr
     //
     // void amctest_ZslistRemove(); // atfdb.amctest:ZslistRemove
 
-    // ZSLISTMT
     //
     // check the newly created item is not in the list
     //
@@ -1664,10 +1644,6 @@ namespace atf_amc { // update-hdr
     // add 3 items, and then delete
     //
     // void amctest_Zslistmt3(); // atfdb.amctest:Zslistmt3
-
-    // ZSLIST - TAIL INSERTION - FIRST CHANGED
-    //
-    // callback for trigger
     // void zs_t_typec_FirstChanged();
 
     //
@@ -1697,8 +1673,6 @@ namespace atf_amc { // update-hdr
     // Trigger fires once
     //
     // void amctest_ZslistFirstChangedFlush(); // atfdb.amctest:ZslistFirstChangedFlush
-
-    // ZSLIST - HEAD INSERTION - FIRST CHANGED
     // void zsl_h_typec_FirstChanged();
 
     //

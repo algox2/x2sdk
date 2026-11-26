@@ -42,7 +42,7 @@ x2::RequestId x2cdc::NextRequestId() {
 // Put the request BUF holds on the current connection.  The out buffer grows to
 // take it, so the request is never dropped.
 static void WriteRequest(algo::ByteAry &buf) {
-    lib_x2cli::out_WriteReserve(*lib_x2cli::_db.cur_conn, buf.ary_elems, buf.ary_n);
+    lib_x2cli::SendMsg(*lib_x2cli::_db.cur_conn, ary_Getary(buf));
 }
 
 // Report COMMENT as the reason the run cannot continue, and leave the main loop
@@ -122,7 +122,7 @@ static x2cdc::FCol &GetCol(algo::strptr column) {
 }
 
 // Take the read-back message at stream position SEQ into the run's picture of the
-// stream.  A srcpos row is the newest transaction end.  A schema row below the
+// stream.  A srcpos row of this run's slot is the newest transaction end.  A schema row below the
 // open's eof updates its table; one past it was published from a Relation message
 // that already built the table, and replaying it would re-create the columns out
 // of order.
@@ -135,7 +135,7 @@ static void ReadbackMsg(ams::MsgHeader &payload, u64 seq) {
     x2::CdcColumn column;
     if (msg == NULL) {
         x2cdc::Fail("the stream holds a message that is not an x2.SsimMsg");
-    } else if (StartsWithQ(data, "x2.CdcSrcpos ") && x2::CdcSrcpos_ReadStrptrMaybe(srcpos, data)) {
+    } else if (StartsWithQ(data, "x2.CdcSrcpos ") && x2::CdcSrcpos_ReadStrptrMaybe(srcpos, data) && srcpos.srcpos == x2cdc::_db.cmdline.slot) {
         x2cdc::_db.srcpos = srcpos;
         x2cdc::_db.srcpos_end = seq + 1;
         x2cdc::PgConfirm();
@@ -181,7 +181,6 @@ void x2cdc::SetRelid(x2cdc::FRel &rel, u32 relid) {
 }
 
 // -----------------------------------------------------------------------------
-// Inbound dispatch
 
 // Output of the stream create.  The reply's status footer (x2rest.Cmdstat) says
 // whether it succeeded, and a refusal ends the run with its stderr text.
@@ -266,7 +265,6 @@ void x2cdc::In_GUCloseStreamMsg(x2::GUCloseStreamMsg &msg) {
 }
 
 // -----------------------------------------------------------------------------
-// lib_x2cli hooks
 
 // h_msg: route every inbound message through this client's dispatch.  Under -v
 // each protocol message is traced; a record is not.

@@ -17,10 +17,6 @@
 // Exceptions: yes
 // Source: cpp/amc/lang_rs.cpp
 //
-
-#include "include/algo.h"
-#include "include/amc.h"
-
 // A dmmeta.displang row whose language is rs names a dispatch whose messages a Rust
 // program speaks.  proj.cpp collects the projection; this file writes it into one
 // crate under rs/gen, a module file per namespace, rs/gen/src/<ns>_gen.rs.  The
@@ -31,6 +27,10 @@
 // A tail is a byte slice borrowed from the buffer, so decoding copies nothing and
 // the ctype carries lifetime 'a.  The text follows rustfmt, so `cargo fmt --check`
 // passes.
+//
+
+#include "include/algo.h"
+#include "include/amc.h"
 
 // -----------------------------------------------------------------------------
 

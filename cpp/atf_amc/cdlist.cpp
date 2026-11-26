@@ -24,9 +24,6 @@
 
 #include "include/atf_amc.h"
 
-// =============================================================================
-// CDLIST - TAIL INSERT
-
 //
 // create list item, check if it is not in list
 //
@@ -395,7 +392,6 @@ void atf_amc::amctest_CdlistInsertMaybe() {
 }
 
 // -----------------------------------------------------------------------------
-// CDLIST - HEAD INSERT
 
 //
 // Insert 1 element in the list, check if it is really in the list
@@ -497,7 +493,6 @@ void atf_amc::amctest_CdlistInsertHead3() {
 }
 
 // -----------------------------------------------------------------------------
-// CDLIST - ROTATE FIRST
 
 void atf_amc::amctest_CdlistRotateFirst() {
     // setup

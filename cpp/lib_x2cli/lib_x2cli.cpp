@@ -19,6 +19,15 @@
 //
 // per-connection state machine (request/openstream/fetch/publish),
 // heartbeat handshake, and the inbound message dispatch.
+//
+// Placement: every stream opened through the library is attached to one gateway
+// record, and that gateway's connection carries it.  A gateway record reconciles
+// itself toward what is attached to it (cd_gw_reconcile): it closes a stream open on
+// it that is attached elsewhere, opens an attached stream that is open nowhere, takes
+// back the streams placed on it once it answers, and is dialed while it carries
+// anything.  Moving a stream is attaching it to another gateway.  The attachment
+// outlives the connection, so a stream waits for an unreachable gateway.
+//
 
 #include "include/algo.h"
 #include "include/lib_x2cli.h"
@@ -33,7 +42,6 @@
 
 // -----------------------------------------------------------------------------
 // SSL error decoder; registered with algo_lib::errns for algo_Errns_ssl.
-
 static void ssl_DecodeErr(algo_lib::FErrns &errns, i32 &err) {
     errns.outstr = ERR_error_string(err,NULL);
 }
@@ -41,7 +49,7 @@ static void ssl_DecodeErr(algo_lib::FErrns &errns, i32 &err) {
 void lib_x2cli::Init() {
     algo_lib::FErrns &errns = *algo_lib::errns_Find(algo_Errns_ssl);
     decode_Set2(errns,errns,ssl_DecodeErr);
-    _db.next_request_id.value = u64(1) << 40;
+    _db.next_lib_request_id.value = u64(1) << 40;
 }
 
 void lib_x2cli::ssl_ctx_Cleanup() {
@@ -63,7 +71,6 @@ void lib_x2cli::ssl_Cleanup(lib_x2cli::FConn &conn) {
 // -----------------------------------------------------------------------------
 // Framing: locate one ams::MsgHeader at the head of conn.in.  Grow the buffer if
 // needed; mark EOF if the length goes wild.
-
 void lib_x2cli::in_ScanMsg(lib_x2cli::FConn &conn) {
     ams::MsgHeader *hdr = (ams::MsgHeader*)(conn.in_elems + conn.in_start);
     i32 avail = in_N(conn);
@@ -87,52 +94,84 @@ void lib_x2cli::in_ScanMsg(lib_x2cli::FConn &conn) {
 }
 
 // -----------------------------------------------------------------------------
-// Placement: every stream opened through the library is attached to one gateway
-// record, and that gateway's connection carries it.  A gateway record reconciles
-// itself toward what is attached to it (cd_gw_reconcile): it closes a stream open on
-// it that is attached elsewhere, opens an attached stream that is open nowhere, takes
-// back the streams placed on it once it answers, and is dialed while it carries
-// anything.  Moving a stream is attaching it to another gateway.  The attachment
-// outlives the connection, so a stream waits for an unreachable gateway.
-// -----------------------------------------------------------------------------
 
 // Return the next request id of the library's own, for the re-opens, closes and schema
 // lookups it sends; they count from a base far above the apps' so the two sets never
-// meet on one session.
+// meet on one session.  An id carries the process's proc id, as an app's does
+// (NextAppRequestId): a txn stamps a userproc's direct read with the writer of its lane and
+// answers under that id (lib_x2prot::UserprocReadreqStamp), so a read under an id of
+// another proc id never finds its answer.
 x2::RequestId lib_x2cli::NextLibRequestId() {
-    x2::RequestId ret = lib_x2cli::_db.next_request_id;
-    lib_x2cli::_db.next_request_id.value++;
+    x2::RequestId ret(lib_ams::_db.proc_id, lib_x2cli::_db.next_lib_request_id.value);
+    lib_x2cli::_db.next_lib_request_id.value++;
     return ret;
 }
 
-// Hand the app the gateway message MSG through h_msg, and print it under the x2cli
-// trace category.  Every message the app hears passes here, so -trace:x2cli lists in
-// order what lib_x2cli told its app, beside the login (lib_x2cli.auth_ok) and each lost
-// connection (lib_x2cli.disconnected).  A message the library keeps as its own business
+// Hand the gateway message MSG to the app: first to its requests (ReqIn), then, unless a
+// request keeps it (FDb.untold), through h_msg, printed under the x2cli trace category.
+// Every message the app hears passes here, so -trace:x2cli lists in order what lib_x2cli
+// told its app, beside the login (lib_x2cli.auth_ok) and each lost connection
+// (lib_x2cli.disconnected).  A message the library keeps as its own business
 // (FDb.withhold) is not printed.  A path to h_msg that bypasses this function leaves the
-// trace, and the comptest x2.X2cliTrace that reads it, blind to what the app was told.
+// trace, and the x2_client.func step trace that reads it, blind to what the app was told.
 void lib_x2cli::AppTell(ams::MsgHeader &msg) {
     // a record arrives with the app's own type numbers, on a copy (AppmsgIn)
     ams::MsgHeader &appmsg = lib_x2cli::AppmsgIn(msg);
-    if (algo_lib_logcat_x2cli.enabled) {
+    lib_x2cli::_db.untold = false;
+    lib_x2cli::ReqIn_DispatchVoid(appmsg);
+    bool told = !lib_x2cli::_db.untold;
+    lib_x2cli::_db.untold = false;
+    if (told && algo_lib_logcat_x2cli.enabled) {
         tempstr text;
         ams::MsgHeaderMsgs_PrintMsg(text, appmsg, appmsg.length);
         prcat(x2cli, text);
     }
-    lib_x2cli::h_msg_Call(appmsg);
+    if (told) {
+        lib_x2cli::h_msg_Call(appmsg);
+    }
+}
+
+// Send MSG, one framed request of the library's, on CONN: print it under the verbose log
+// category, then write it to the connection's outbound buffer.  Every request passes here
+// but two: the login (UGAuthMsg), which carries the token and so is never printed, and the
+// heartbeat, which would print once a second; an app's publish goes through PubWrite.
+void lib_x2cli::SendMsg(lib_x2cli::FConn &conn, algo::memptr msg) {
+    if (algo_lib_logcat_verbose.enabled) {
+        tempstr text;
+        ams::MsgHeaderMsgs_PrintMsg(text, *(ams::MsgHeader*)msg.elems, msg.n_elems);
+        prcat(verbose, "out " << text);
+    }
+    lib_x2cli::out_WriteReserve(conn, msg.elems, msg.n_elems);
+    lib_x2cli::ConnRoomSync(conn);
+}
+
+// Put CONN on FDb.zd_conn_full while its out-buffer holds the high-water mark or more
+// (GetHighWater), and take it off once it holds less.  Every write the library makes to
+// an out-buffer and every outflow calls this, so OutRoomQ reads one list.
+void lib_x2cli::ConnRoomSync(lib_x2cli::FConn &conn) {
+    if (i64(out_N(conn)) >= lib_x2cli::GetHighWater()) {
+        lib_x2cli::zd_conn_full_Insert(conn);
+    } else {
+        lib_x2cli::zd_conn_full_Remove(conn);
+    }
 }
 
 // The gateway CONN belongs to: the rotation entry that holds it.  NULL for a
-// connection no entry claims, which is one already retired.  The gateway points at its
-// connection and not back, so the record graph stays a tree.
+// connection no entry claims, which is one already retired.
 static lib_x2cli::FGw *ConnGw(lib_x2cli::FConn &conn) {
-    lib_x2cli::FGw *ret = NULL;
-    ind_beg(lib_x2cli::_db_zd_gw_curs, gw, lib_x2cli::_db) {
-        if (gw.p_conn == &conn) {
-            ret = &gw;
-        }
-    }ind_end;
-    return ret;
+    return conn.p_gw;
+}
+
+// Make REQUEST_ID the id of the app's read on stream OS, the null id when OS carries no
+// read.  This is the one place fetch_req changes, so FDb.ind_openstream_fetch holds each
+// stream that carries a read, under that read's id.  The app picks the id, so two streams
+// may share one.
+void lib_x2cli::OpenstreamFetchSet(lib_x2cli::FOpenstream &os, x2::RequestId request_id) {
+    ind_openstream_fetch_Remove(os);
+    os.fetch_req = request_id;
+    if (request_id != x2::RequestId()) {
+        (void)ind_openstream_fetch_InsertMaybe(os);
+    }
 }
 
 // The connection gateway GW is reachable on, or NULL while it has none that has
@@ -140,6 +179,63 @@ static lib_x2cli::FGw *ConnGw(lib_x2cli::FConn &conn) {
 static lib_x2cli::FConn *GwConn(lib_x2cli::FGw &gw) {
     lib_x2cli::FConn *conn = gw.p_conn;
     return conn && conn->connected && !conn->hangup ? conn : NULL;
+}
+
+// Put stream OS on the lists its attachment decides: its placement gateway's zd_away
+// while it is attached to another gateway (GwAwayQ), and FDb.zd_unready while it is
+// attached and the app may not publish on it: it is open on another gateway too
+// (StreamSettledQ), or its gateway has no connection up (PubReadyQ).  Every change to
+// p_gw, p_placement, a gateway's open of OS or its gateway's connection calls this.
+static void StreamSync(lib_x2cli::FOpenstream &os) {
+    bool away = os.p_placement && os.p_gw != os.p_placement;
+    bool unready = os.p_gw && !(lib_x2cli::StreamSettledQ(os) && GwConn(*os.p_gw));
+    if (away) {
+        lib_x2cli::zd_away_Insert(*os.p_placement, os);
+    } else if (os.p_placement) {
+        lib_x2cli::zd_away_Remove(*os.p_placement, os);
+    }
+    if (unready) {
+        lib_x2cli::zd_unready_Insert(os);
+    } else {
+        lib_x2cli::zd_unready_Remove(os);
+    }
+}
+
+// The connection of gateway GW came up or went down: sync each stream attached there
+// (StreamSync).  Cost: O(streams of GW), once per change of the connection.
+static void GwSync(lib_x2cli::FGw &gw) {
+    ind_beg(lib_x2cli::gw_zd_openstream_curs, os, gw) {
+        StreamSync(os);
+    }ind_end;
+}
+
+// Make CONN the connection of gateway GW, or give GW no connection when CONN is NULL.
+// This is the one place a gateway's connection changes, so FGw.p_conn and FConn.p_gw
+// always name each other, and the streams of both gateways are synced (GwSync).
+void lib_x2cli::GwConnSet(lib_x2cli::FGw &gw, lib_x2cli::FConn *conn) {
+    if (gw.p_conn) {
+        gw.p_conn->p_gw = NULL;
+    }
+    lib_x2cli::FGw *other = conn ? conn->p_gw : NULL;
+    if (other) {
+        other->p_conn = NULL;
+        GwSync(*other);
+    }
+    gw.p_conn = conn;
+    if (conn) {
+        conn->p_gw = &gw;
+    }
+    GwSync(gw);
+}
+
+// Hang up CONN: the client sends nothing more on it, and the eof step retires it.
+static void ConnHangup(lib_x2cli::FConn &conn) {
+    conn.hangup = true;
+    lib_x2cli::CmdHangup(conn);
+    lib_x2cli::cd_conn_eof_Insert(conn);
+    if (conn.p_gw) {
+        GwSync(*conn.p_gw);
+    }
 }
 
 // Return gateway GW's open of stream OS, or NULL when GW's connection does not hold OS
@@ -284,6 +380,9 @@ static void HoldAdd(lib_x2cli::FOpen &open, lib_x2cli::FOpenstream &os) {
         hold.p_open = &open;
         hold.p_openstream = &os;
         vrfy(lib_x2cli::hold_XrefMaybe(hold), algo_lib::_db.errtext);
+        if (os.p_relocate) {
+            lib_x2cli::zd_hold_relocate_Insert(open, hold);
+        }
     }
 }
 
@@ -371,6 +470,7 @@ static bool StreamOn(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw, x2::StreamI
         gwstream->p_openstream = &os;
         gwstream->p_gw = &gw;
         vrfy(lib_x2cli::gwstream_XrefMaybe(*gwstream), algo_lib::_db.errtext);
+        StreamSync(os);
     }
     if (ret || write) {
         gwstream->handle = handle;
@@ -389,6 +489,7 @@ static bool StreamOn(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw, x2::StreamI
         lib_x2cli::lostwrite_Delete(*lostwrite);
     }
     os.role_read = true;
+    lib_x2cli::WriteSettleWake(os);
     return ret;
 }
 
@@ -405,6 +506,24 @@ static void FetchEndTell(x2::RequestId request_id, x2::StreamId stream_id, i32 r
     lib_x2cli::AppTell(Castbase(end));
 }
 
+// Abort on gateway GW the read OS has out there, with TEXT: send the abort on GW's
+// connection, unless the app's own abort is out already (fetch_aborted), and drop that
+// gateway's records and end of the read from now on (FDb.abort) until the abort's answer
+// or the loss of the connection.  This is the one place the library aborts a read.
+static void AbortSend(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw, algo::strptr text) {
+    lib_x2cli::FConn *conn = GwConn(gw);
+    if (conn && !os.fetch_aborted) {
+        algo::ByteAry buf;
+        lib_x2cli::UGEndRequestMsg_FmtByteAry(buf, os.fetch_req, text);
+        lib_x2cli::SendMsg(*conn, ary_Getary(buf));
+    }
+    lib_x2cli::FAbort &abort = lib_x2cli::abort_Alloc();
+    abort.request_id = os.fetch_req;
+    abort.stream_id = os.stream_id;
+    abort.p_gw = &gw;
+    vrfy_(lib_x2cli::abort_XrefMaybe(abort));
+}
+
 // End the read the library carries for OS, whose read re-open the gateway refused
 // with no read open of OS left, or which the app aborts while it is out nowhere
 // (FetchAbortCarry).  A read already out is aborted on the gateway (fetch_out), and
@@ -415,21 +534,11 @@ static void FetchEndTell(x2::RequestId request_id, x2::StreamId stream_id, i32 r
 static void FetchEnd(lib_x2cli::FOpenstream &os, i32 retcode, algo::strptr text, bool now) {
     lib_x2cli::FConn *conn = os.p_gw ? GwConn(*os.p_gw) : NULL;
     bool out = conn && os.fetch_out;
-    // the app's own abort is out already, and the library drops what follows
-    bool sent = out && os.fetch_aborted;
-    if (out && !sent) {
-        algo::ByteAry abort;
-        lib_x2cli::UGEndRequestMsg_FmtByteAry(abort, os.fetch_req, algo::strptr("the read role was refused"));
-        lib_x2cli::out_WriteReserve(*conn, abort.ary_elems, abort.ary_n);
-    }
     if (out) {
-        lib_x2cli::FAbort &dead = lib_x2cli::abort_Alloc();
-        dead.request_id = os.fetch_req;
-        dead.stream_id = os.stream_id;
-        dead.p_gw = os.p_gw;
+        AbortSend(os, *os.p_gw, "the read role was refused");
     }
     x2::RequestId request_id = os.fetch_req;
-    os.fetch_req = x2::RequestId();
+    lib_x2cli::OpenstreamFetchSet(os, x2::RequestId());
     os.fetch_out = false;
     os.fetch_aborted = false;
     if (now) {
@@ -471,7 +580,7 @@ void lib_x2cli::FetchAbortCarry(lib_x2cli::FOpenstream &os, algo::strptr text) {
     if (conn) {
         algo::ByteAry buf;
         lib_x2cli::UGEndRequestMsg_FmtByteAry(buf, os.fetch_req, text);
-        lib_x2cli::out_WriteReserve(*conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::SendMsg(*conn, ary_Getary(buf));
         os.fetch_aborted = true;
         os.abort_text = text;
     } else {
@@ -507,6 +616,9 @@ static void ReopenSettle(lib_x2cli::FReopen &reopen) {
     bool unread = refused && !write && !LeadHold(os, false);
     if (unread && os.fetch_req != x2::RequestId()) {
         FetchEnd(os, 1, algo::strptr(), true);
+    }
+    if (unread) {
+        lib_x2cli::ReadStreamEnd(os.stream_id, "the read role was refused");
     }
     if (refused && write) {
         SyncDrop(os, *os.p_gw);
@@ -548,9 +660,12 @@ static bool ReadReopenOutQ(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw) {
 // the stream left is queued too, to hang up when it carries nothing more.
 static void StreamOff(lib_x2cli::FGwstream &gwstream) {
     lib_x2cli::FGw &left = *gwstream.p_gw;
-    GwTouch(*gwstream.p_openstream);
+    lib_x2cli::FOpenstream &os = *gwstream.p_openstream;
+    GwTouch(os);
     lib_x2cli::cd_gw_reconcile_Insert(left);
     lib_x2cli::gwstream_Delete(gwstream);
+    StreamSync(os);
+    lib_x2cli::WriteSettleWake(os);
 }
 
 // Ask the gateway on CONN to close the stream HANDLE names, the id that gateway
@@ -559,7 +674,7 @@ static void StreamOff(lib_x2cli::FGwstream &gwstream) {
 static void SendClose(lib_x2cli::FConn &conn, x2::StreamId handle) {
     algo::ByteAry buf;
     lib_x2cli::UGCloseStreamMsg_FmtByteAry(buf, lib_x2cli::NextLibRequestId(), handle);
-    lib_x2cli::out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+    lib_x2cli::SendMsg(conn, ary_Getary(buf));
 }
 
 // Attach OS to gateway GW, which then carries it, and queue GW and the gateway OS
@@ -588,13 +703,7 @@ static void GwAttach(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw) {
         FetchEnd(os, 0, algo::strptr(), false);
     }
     if (abort) {
-        algo::ByteAry buf;
-        lib_x2cli::UGEndRequestMsg_FmtByteAry(buf, os.fetch_req, algo::strptr("the stream moved to another gateway"));
-        lib_x2cli::out_WriteReserve(*conn, buf.ary_elems, buf.ary_n);
-        lib_x2cli::FAbort &dead = lib_x2cli::abort_Alloc();
-        dead.request_id = os.fetch_req;
-        dead.stream_id = os.stream_id;
-        dead.p_gw = from;
+        AbortSend(os, *from, algo::strptr("the stream moved to another gateway"));
     }
     if (from && os.fetch_aborted) {
         FetchEnd(os, 1, os.abort_text, true);
@@ -630,6 +739,7 @@ static void GwAttach(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw) {
     }
     os.p_gw = &gw;
     lib_x2cli::zd_openstream_Insert(gw, os);
+    StreamSync(os);
     GwTouchAll(gw);
     if (unheld) {
         UnheldDrop(os);
@@ -642,27 +752,38 @@ static void GwAttach(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw) {
 static void SendSync(lib_x2cli::FConn &conn, x2::StreamId handle) {
     algo::ByteAry buf;
     lib_x2cli::UGSyncMsg_FmtByteAry(buf, handle);
-    lib_x2cli::out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+    lib_x2cli::SendMsg(conn, ary_Getary(buf));
 }
 
 // Make GW the gateway OS returns to after a handover.
 static void GwPlacementSet(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw) {
     if (os.p_placement) {
         lib_x2cli::zd_placement_Remove(*os.p_placement, os);
+        lib_x2cli::zd_away_Remove(*os.p_placement, os);
     }
     os.p_placement = &gw;
     lib_x2cli::zd_placement_Insert(gw, os);
+    StreamSync(os);
 }
 
 // TRUE while any stream OPEN holds still has its first answer withheld because the
-// stream is being placed on another gateway.  The app reads the open's end-of-request
-// as "every stream is open", so the end waits on this.
+// stream is being placed on another gateway (FOpen.zd_hold_relocate).  The app reads
+// the open's end-of-request as "every stream is open", so the end waits on this.
 static bool RelocatePendingQ(lib_x2cli::FOpen &open) {
-    bool ret = false;
-    ind_beg(lib_x2cli::open_zd_hold_curs, hold, open) {
-        ret = ret || hold.p_openstream->p_relocate != NULL;
+    return !lib_x2cli::zd_hold_relocate_EmptyQ(open);
+}
+
+// Put each hold of stream OS on its open's zd_hold_relocate while OS is being placed on
+// another gateway (p_relocate), and take it off once OS is not.  Every change to
+// p_relocate, and a new hold, calls this.
+static void RelocateSync(lib_x2cli::FOpenstream &os) {
+    ind_beg(lib_x2cli::openstream_zd_hold_curs, hold, os) {
+        if (os.p_relocate) {
+            lib_x2cli::zd_hold_relocate_Insert(*hold.p_open, hold);
+        } else {
+            lib_x2cli::zd_hold_relocate_Remove(*hold.p_open, hold);
+        }
     }ind_end;
-    return ret;
 }
 
 // The app has had its first answer for OS, or will not get one.  Once the last stream
@@ -670,6 +791,7 @@ static bool RelocatePendingQ(lib_x2cli::FOpen &open) {
 // open meanwhile is owed to the app (zd_open_end).
 static void WithheldEnd(lib_x2cli::FOpenstream &os) {
     os.p_relocate = NULL;
+    RelocateSync(os);
     ind_beg(lib_x2cli::openstream_zd_hold_curs, hold, os) {
         lib_x2cli::FOpen &open = *hold.p_open;
         if (!RelocatePendingQ(open) && open.end_held) {
@@ -703,43 +825,19 @@ static bool SpareBetterQ(lib_x2cli::FGw &other, lib_x2cli::FGw *ret) {
     return !ret || (GwConn(other) && !GwConn(*ret));
 }
 
-// The gateway to attach GW's streams to when GW will not answer: another entry of the
-// rotation, the best by SpareBetterQ.  NULL when the set holds no other gateway, and
-// the streams then wait for GW.
-static lib_x2cli::FGw *GwSpare(lib_x2cli::FGw &gw) {
-    lib_x2cli::FGw *ret = NULL;
-    ind_beg(lib_x2cli::_db_zd_gw_curs, other, lib_x2cli::_db) {
-        bool better = &other != &gw && SpareBetterQ(other, ret);
-        if (better) {
-            ret = &other;
-        }
-    }ind_end;
-    return ret;
-}
-
 // Attach every stream FROM carries to TO.  Each stream answers to the app again with
 // TO's own write handle and the sequence number the cluster holds, so a producer goes
-// on publishing there.
+// on publishing there.  This is the one place a gateway's streams move to another.
 static void GwHandOver(lib_x2cli::FGw &from, lib_x2cli::FGw &to) {
-    if (!lib_x2cli::_db.cmdline.quiet) {
-        prerr(lib_x2cli::_db.cmdline.procname<<".gw_handover"
-              <<Keyval("from",from.proc_id)<<Keyval("to",to.proc_id)
-              <<Keyval("n_stream",lib_x2cli::zd_openstream_N(from))
-              <<Keyval("comment","the gateway did not answer; its streams move"));
-    }
     while (lib_x2cli::FOpenstream *os = lib_x2cli::zd_openstream_First(from)) {
         GwAttach(*os, to);
     }
 }
 
 // TRUE while a stream whose placement gateway is PLACEMENT is attached to another
-// gateway.
+// gateway (FGw.zd_away).
 static bool GwAwayQ(lib_x2cli::FGw &placement) {
-    bool ret = false;
-    ind_beg(lib_x2cli::gw_zd_placement_curs, os, placement) {
-        ret = ret || os.p_gw != &placement;
-    }ind_end;
-    return ret;
+    return !lib_x2cli::zd_away_EmptyQ(placement);
 }
 
 // TRUE while gateway GW is wanted: it is the control gateway, which carries the app's
@@ -774,6 +872,23 @@ static bool GwNodeQ(lib_x2cli::FGw &gw, u16 nodeidx) {
     return gw.proc_id.value != 0 && ams::nodeidx_Get(gw.proc_id) == nodeidx;
 }
 
+// The gateway to take over from GW when GW will not answer: another entry of the
+// rotation, the best by SpareBetterQ, and when NODE, one on GW's node.  NULL when the set
+// holds no such gateway, and the work then waits for GW.  The streams of GW go to any
+// spare; the metric subscription of GW's node goes to a spare on that node.
+static lib_x2cli::FGw *GwSpare(lib_x2cli::FGw &gw, bool node) {
+    lib_x2cli::FGw *ret = NULL;
+    u16 nodeidx = ams::nodeidx_Get(gw.proc_id);
+    ind_beg(lib_x2cli::_db_zd_gw_curs, other, lib_x2cli::_db) {
+        bool here = !node || GwNodeQ(other, nodeidx);
+        bool better = &other != &gw && here && SpareBetterQ(other, ret);
+        if (better) {
+            ret = &other;
+        }
+    }ind_end;
+    return ret;
+}
+
 // Return the gateway of the set that holds the metric subscription of node NODEIDX,
 // or NULL while none does.
 static lib_x2cli::FGw *MsubHolder(u16 nodeidx) {
@@ -781,22 +896,6 @@ static lib_x2cli::FGw *MsubHolder(u16 nodeidx) {
     ind_beg(lib_x2cli::_db_zd_gw_curs, gw, lib_x2cli::_db) {
         if (gw.msub && GwNodeQ(gw, nodeidx)) {
             ret = &gw;
-        }
-    }ind_end;
-    return ret;
-}
-
-// Return the gateway to hold the metric subscription of GW's node when GW will not
-// answer: another gateway of the set on the same node, the best by SpareBetterQ.
-// NULL when the set holds no other gateway on that node, and the subscription then
-// waits for GW.
-static lib_x2cli::FGw *MsubSpare(lib_x2cli::FGw &gw) {
-    lib_x2cli::FGw *ret = NULL;
-    u16 nodeidx = ams::nodeidx_Get(gw.proc_id);
-    ind_beg(lib_x2cli::_db_zd_gw_curs, other, lib_x2cli::_db) {
-        bool better = &other != &gw && GwNodeQ(other, nodeidx) && SpareBetterQ(other, ret);
-        if (better) {
-            ret = &other;
         }
     }ind_end;
     return ret;
@@ -832,9 +931,9 @@ static void MsubPlace(lib_x2cli::FGw &gw) {
 static void MsubSend(lib_x2cli::FConn &conn) {
     algo::ByteAry buf;
     lib_x2cli::UGSetWatchRateMsg_FmtByteAry(buf, lib_x2cli::_db.msub.rate);
-    lib_x2cli::out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+    lib_x2cli::SendMsg(conn, ary_Getary(buf));
     lib_x2cli::UGSubscribeMetricRegxMsg_FmtByteAry(buf, lib_x2cli::_db.msub.request_id, false, false, lib_x2cli::_db.msub.regx);
-    lib_x2cli::out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+    lib_x2cli::SendMsg(conn, ary_Getary(buf));
     conn.msub = true;
 }
 
@@ -857,7 +956,7 @@ static void SendReopen(lib_x2cli::FConn &conn, lib_x2cli::FGw &gw, lib_x2cli::FO
     vrfy(lib_x2cli::reopen_XrefMaybe(reopen), algo_lib::_db.errtext);
     algo::ByteAry buf;
     lib_x2cli::UGOpenStreamMsg_FmtByteAry(buf, reopen.request_id, mode, replica, os.name);
-    lib_x2cli::out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+    lib_x2cli::SendMsg(conn, ary_Getary(buf));
 }
 
 // Send on CONN, the connection of the control gateway GW, every open owed a send
@@ -878,7 +977,7 @@ static void OpenSendDrain(lib_x2cli::FConn &conn, lib_x2cli::FGw &gw) {
         lib_x2cli::zd_open_unfinished_Insert(gw, *open);
         algo::ByteAry buf;
         lib_x2cli::UGOpenStreamMsg_FmtByteAry(buf, open->request_id, open->mode, open->replica, open->name);
-        lib_x2cli::out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::SendMsg(conn, ary_Getary(buf));
     }
 }
 
@@ -912,15 +1011,13 @@ static bool RoleInFlightQ(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw, bool w
     }ind_end;
     ind_beg(lib_x2cli::_db_zd_open_pattern_curs, open, lib_x2cli::_db) {
         if (!ret && OpenInFlightQ(open, gw) && WriteOpenQ(open) == write) {
-            algo_lib::Regx regx;
-            algo_lib::Regx_ReadSql(regx, open.name, true);
-            ret = algo_lib::Regx_Match(regx, os.name);
+            ret = algo_lib::Regx_Match(open.regx, os.name);
         }
     }ind_end;
     return ret;
 }
 
-// R2(b): at the end of an open or a re-open on gateway GW, a role of stream OS attached
+// At the end of an open or a re-open on gateway GW, a role of stream OS attached
 // there that is not open on the connection lapses when no holder holds it and nothing
 // out could answer it.
 static void RoleSettle(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw) {
@@ -929,25 +1026,6 @@ static void RoleSettle(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &gw) {
     bool rlive = (here && here->read) || NeedQ(os, false) || RoleInFlightQ(os, gw, false) || ReopenFind(os, false);
     os.role_write = os.role_write && wlive;
     os.role_read = os.role_read && rlive;
-}
-
-// Settle the roles that the end of OPEN could leave unanswerable (RoleSettle): those of
-// the streams OPEN could select that are attached to its gateway.  A literal open
-// settles the streams of its name alone, and only a pattern walks the gateway's
-// streams.
-static void OpenRoleSettle(lib_x2cli::FOpen &open) {
-    lib_x2cli::FGw &gw = *open.p_gw;
-    if (lib_x2cli::zd_open_pattern_InLlistQ(open)) {
-        ind_beg(lib_x2cli::gw_zd_openstream_curs, os, gw) {
-            RoleSettle(os, gw);
-        }ind_end;
-    } else {
-        ind_beg(lib_x2cli::openname_zd_openstream_curs, os, *open.p_openname) {
-            if (os.p_gw == &gw) {
-                RoleSettle(os, gw);
-            }
-        }ind_end;
-    }
 }
 
 // Say which roles of stream OS gateway GW may re-open now: WDUE for the write role and
@@ -1024,6 +1102,7 @@ static void StreamDropMaybe(lib_x2cli::FOpenstream &os, bool unfinished) {
         if (os.fetch_req != x2::RequestId()) {
             FetchEnd(os, 1, algo::strptr(), false);
         }
+        lib_x2cli::ReadStreamEnd(os.stream_id, "the stream was dropped");
         OpenstreamDelete(os);
     }
 }
@@ -1215,8 +1294,7 @@ static void GwReconcile(lib_x2cli::FGw &gw) {
     lib_x2cli::FConn *live = hang ? NULL : conn;
     if (hang) {
         if (!gw.p_conn->hangup) {
-            gw.p_conn->hangup = true;
-            lib_x2cli::cd_conn_eof_Insert(*gw.p_conn);
+            ConnHangup(*gw.p_conn);
         }
     } else if (conn) {
         if (&gw == lib_x2cli::_db.c_main) {
@@ -1289,10 +1367,8 @@ void lib_x2cli::cd_gw_reconcile_Step() {
 // GW for a pattern.
 static void OpenSelectWalk(lib_x2cli::FOpen &open, lib_x2cli::FGw &gw, void (*fn)(lib_x2cli::FOpenstream &os, lib_x2cli::FOpen &open)) {
     if (lib_x2cli::zd_open_pattern_InLlistQ(open)) {
-        algo_lib::Regx regx;
-        algo_lib::Regx_ReadSql(regx, open.name, true);
         ind_beg(lib_x2cli::gw_zd_openstream_curs, os, gw) {
-            if (algo_lib::Regx_Match(regx, os.name)) {
+            if (algo_lib::Regx_Match(open.regx, os.name)) {
                 fn(os, open);
             }
         }ind_end;
@@ -1300,6 +1376,26 @@ static void OpenSelectWalk(lib_x2cli::FOpen &open, lib_x2cli::FGw &gw, void (*fn
         ind_beg(lib_x2cli::openname_zd_openstream_curs, os, *open.p_openname) {
             if (os.p_gw == &gw) {
                 fn(os, open);
+            }
+        }ind_end;
+    }
+}
+
+// Settle the roles that the end of OPEN could leave unanswerable (RoleSettle): those of
+// the streams attached to its gateway that its answer could name.  A literal open settles
+// the streams of its name alone.  A pattern settles every stream of the gateway, and not
+// only those its pattern matches, since the answer may name a stream of another name, a
+// container's child or a bookmark's target.
+static void OpenRoleSettle(lib_x2cli::FOpen &open) {
+    lib_x2cli::FGw &gw = *open.p_gw;
+    if (lib_x2cli::zd_open_pattern_InLlistQ(open)) {
+        ind_beg(lib_x2cli::gw_zd_openstream_curs, os, gw) {
+            RoleSettle(os, gw);
+        }ind_end;
+    } else {
+        ind_beg(lib_x2cli::openname_zd_openstream_curs, os, *open.p_openname) {
+            if (os.p_gw == &gw) {
+                RoleSettle(os, gw);
             }
         }ind_end;
     }
@@ -1375,14 +1471,19 @@ static void OpenEnd(lib_x2cli::FOpen &open) {
 // whether the link dropped or the client hung up, and settles the re-opens and the strays
 // the connection carried.
 static void ConnRetire(lib_x2cli::FConn &conn) {
+    lib_x2cli::CmdDisconnect(conn);
+    ind_beg(lib_x2cli::conn_zd_pubcredit_curs, pubcredit, conn) {
+        lib_x2cli::WriteWakeCredit(pubcredit);
+    }ind_end;
     if (lib_x2cli::FGw *gw = ConnGw(conn)) {
-        gw->p_conn = NULL;
+        GwConnSet(*gw, NULL);
+        // a key query out on the connection is lost with it, and goes out again where its
+        // stream is attached, once that gateway is connected
+        lib_x2cli::ReadConnLost(conn.conn);
         // the ends of the reads the library aborted on this gateway are lost with its
         // connection; one aborted on another gateway is kept
-        for (i64 i = lib_x2cli::abort_N() - 1; i >= 0; i--) {
-            if (lib_x2cli::abort_qFind(u64(i)).p_gw == gw) {
-                lib_x2cli::abort_Remove(u64(i));
-            }
+        while (lib_x2cli::FAbort *abort = lib_x2cli::zd_abort_First(*gw)) {
+            lib_x2cli::abort_Delete(*abort);
         }
         while (lib_x2cli::FGwstream *gwstream = lib_x2cli::zd_gwstream_First(*gw)) {
             // a close this connection carried is lost with it, so the stream is free to open where
@@ -1454,12 +1555,18 @@ static void ConnRetire(lib_x2cli::FConn &conn) {
             }
             bool spent = gw->n_retry > i32(lib_x2cli::_db.cmdline.conn_max_retry);
             if (spent && lib_x2cli::zd_openstream_N(*gw) > 0) {
-                spare = GwSpare(*gw);
+                spare = GwSpare(*gw, false);
             }
             if (spent && gw->msub) {
-                msub_spare = MsubSpare(*gw);
+                msub_spare = GwSpare(*gw, true);
             }
             if (spare) {
+                if (!lib_x2cli::_db.cmdline.quiet) {
+                    prerr(lib_x2cli::_db.cmdline.procname<<".gw_handover"
+                          <<Keyval("from",gw->proc_id)<<Keyval("to",spare->proc_id)
+                          <<Keyval("n_stream",lib_x2cli::zd_openstream_N(*gw))
+                          <<Keyval("comment","the gateway did not answer; its streams move"));
+                }
                 GwHandOver(*gw, *spare);
             }
             if (msub_spare) {
@@ -1483,16 +1590,19 @@ static void ConnRetire(lib_x2cli::FConn &conn) {
     }
     algo::Smallstr50 lost = conn.conn;
     lib_x2cli::conn_Delete(conn);
+    lib_x2cli::WaitDueProc();
+    lib_x2cli::WriteWakeRoom();
     lib_x2cli::SchemaConnLost(lost);
 }
 
 // -----------------------------------------------------------------------------
-// Connection setup.
 
-// Tell the app that the connection CONN was lost, through h_disconnect, and print the
-// loss under the x2cli trace category.
+// Tell the app that the connection CONN was lost, first its requests
+// (ReqDisconnect), then h_disconnect, and print the loss under the x2cli trace
+// category.
 static void AppDisconnect(lib_x2cli::FConn &conn) {
     prcat(x2cli, "lib_x2cli.disconnected" << Keyval("gw", conn.gw));
+    lib_x2cli::ReqDisconnect(conn);
     lib_x2cli::h_disconnect_Call(conn);
 }
 
@@ -2075,9 +2185,8 @@ algo::Signature lib_x2cli::ClientSignature() {
 // PubRoomQ answers from.  A null fsid makes no claim on the cluster's identity.
 static void SendConnectMsg(lib_x2cli::FConn &conn) {
     algo::ByteAry buf;
-    x2::UGConnectMsg &connect = *lib_x2cli::UGConnectMsg_FmtByteAry(buf,u8(lib_x2cli::_db.cmdline.hb),lib_x2cli::_db.cmdline.hbtimeout,lib_x2cli::ClientSignature(),lib_x2prot::GetProtover(),lib_x2cli::_db.cmdline.fsid,u8(lib_x2cli::_db.cmdline.pubcredit));
-    verblog(connect);
-    lib_x2cli::out_WriteReserve(conn,buf.ary_elems,buf.ary_n);
+    lib_x2cli::UGConnectMsg_FmtByteAry(buf,u8(lib_x2cli::_db.cmdline.hb),lib_x2cli::_db.cmdline.hbtimeout,lib_x2cli::ClientSignature(),lib_x2prot::GetProtover(),lib_x2cli::_db.cmdline.fsid,u8(lib_x2cli::_db.cmdline.pubcredit));
+    lib_x2cli::SendMsg(conn, ary_Getary(buf));
 }
 
 // Bind the name the client dialed to SSL, so the handshake fails unless the server's
@@ -2256,16 +2365,18 @@ static void DialGw(lib_x2cli::FConn &conn, lib_x2cli::FGw &gw) {
     conn.gw = gw.addr;
     conn.servername = gw.servername;
     conn.path = gw.path;
-    gw.p_conn = &conn;
+    GwConnSet(gw, &conn);
     DialSocket(conn);
 }
 
-// Tell the app that CONN has logged in, through h_auth_ok, with CONN as the current
-// connection while the hook runs, so the requests the app makes there go out on CONN.
+// Tell the app that CONN has logged in, first its requests (ReqAuthOk), then
+// h_auth_ok, with CONN as the current connection meanwhile, so the requests the
+// app makes there go out on CONN.
 static void AuthHookCall(lib_x2cli::FConn &conn) {
     lib_x2cli::FConn *saved = lib_x2cli::_db.cur_conn;
     lib_x2cli::_db.cur_conn = &conn;
     prcat(x2cli, "lib_x2cli.auth_ok" << Keyval("gw", conn.gw));
+    lib_x2cli::ReqAuthOk();
     lib_x2cli::h_auth_ok_Call(conn);
     lib_x2cli::_db.cur_conn = saved;
 }
@@ -2340,7 +2451,7 @@ void lib_x2cli::BeginConnect(algo::strptr proc DFLTVAL(algo::strptr())) {
         conn.shm = true;
         conn.c_out_shm = lib_ams::_db.c_shm_stdout;
         conn.dialed = true;
-        gw.p_conn = &conn;
+        GwConnSet(gw, &conn);
         _db.cur_conn = &conn;
         // a native-api client reads the node's txns on lanes of its own; open them now, so a
         // fetch after auth takes the direct path
@@ -2406,6 +2517,11 @@ void lib_x2cli::OpenStream(x2::RequestId request_id, x2::Openmode mode, char rep
     open.p_gw = _db.c_main;
     open.p_openname = &ind_openname_GetOrCreate(name);
     vrfy_(open_XrefMaybe(open));
+    // a pattern open is compared with streams on every end and reconcile, so its regx is
+    // compiled here, once
+    if (zd_open_pattern_InLlistQ(open)) {
+        algo_lib::Regx_ReadSql(open.regx, open.name, true);
+    }
     zd_open_send_Insert(open);
     if (FConn *conn = MainConn()) {
         OpenSendDrain(*conn, *_db.c_main);
@@ -2624,6 +2740,18 @@ void lib_x2cli::CloseStream(x2::StreamId stream_id) {
     }
 }
 
+// Return the connection a key query of stream STREAM_ID may go out on: that of the gateway
+// the stream is attached to, when that gateway's connection holds the stream open and no
+// read re-open of it is out there (the same test StreamFollow makes before ReadFollow).  NULL otherwise,
+// and the stream's next answer there sends the query.  A read needs no settled stream: a
+// close still draining on another gateway does not race a query.
+lib_x2cli::FConn *lib_x2cli::ReadConn(x2::StreamId stream_id) {
+    FOpenstream *os = ind_openstream_Find(HandleStream(stream_id));
+    FConn *conn = os && os->p_gw ? GwConn(*os->p_gw) : NULL;
+    FGwstream *here = conn ? GwstreamFind(*os, *os->p_gw) : NULL;
+    return here && !ReadReopenOutQ(*os, *os->p_gw) ? conn : NULL;
+}
+
 // Return the connection to publish stream STREAM_ID on: the one held by the gateway the
 // stream is assigned to, or by the gateway the app is connected to for a stream the
 // library knows nothing of.  NULL while that gateway has no authenticated connection or
@@ -2643,24 +2771,16 @@ lib_x2cli::FConn *lib_x2cli::StreamConn(x2::StreamId stream_id) {
 // authenticated connection and the stream is open on it.  A producer gates its input on
 // this, so a gateway that goes away pauses the run; the streams attached there are
 // opened again when it answers (GwReconcile), and the app is told each new handle.
+// Cost: O(1); FDb.zd_unready holds the streams that fail the test (StreamSync).
 bool lib_x2cli::PubReadyQ() {
-    bool ret = true;
-    ind_beg(lib_x2cli::_db_zd_gw_curs, gw, _db) {
-        ind_beg(lib_x2cli::gw_zd_openstream_curs, os, gw) {
-            ret = ret && StreamSettledQ(os) && GwConn(gw) != NULL;
-        }ind_end;
-    }ind_end;
-    return ret;
+    return zd_unready_EmptyQ();
 }
 
-// TRUE when there is a connection and every connection holds fewer than MAX unflushed
-// outbound bytes, so a producer on several connections pauses while any one is behind.
-bool lib_x2cli::OutRoomQ(i64 max) {
-    bool ret = zd_conn_N() > 0;
-    ind_beg(lib_x2cli::_db_zd_conn_curs, conn, _db) {
-        ret = ret && out_N(conn) < max;
-    }ind_end;
-    return ret;
+// TRUE when there is a connection and every connection holds fewer unflushed outbound
+// bytes than the high-water mark (GetHighWater), so a producer on several connections
+// pauses while any one is behind.  Cost: O(1); FDb.zd_conn_full holds the ones behind.
+bool lib_x2cli::OutRoomQ() {
+    return zd_conn_N() > 0 && zd_conn_full_EmptyQ();
 }
 
 // End the client for good for REASON, a cause that the gateway gave on the current
@@ -2673,7 +2793,6 @@ static void EndFor(x2::Reason reason) {
 }
 
 // -----------------------------------------------------------------------------
-// Inbound dispatch handlers.
 
 void lib_x2cli::In_GUConnectMsg(x2::GUConnectMsg &msg) {
     verblog(msg);
@@ -2743,6 +2862,7 @@ void lib_x2cli::In_GUConnectMsg(x2::GUConnectMsg &msg) {
             if (!out_WriteAll(*_db.cur_conn,buf.ary_elems,buf.ary_n)) {
                 vrfy(0,"lib_x2cli: failed to write UGAuthMsg");
             }
+            ConnRoomSync(*_db.cur_conn);
         } else {
             // No explicit credentials: send an empty UGAuthMsg.  The gateway replies with a GUAuthMsg
             // naming the principal we ended up as, so auth completes once via In_GUAuthMsg.
@@ -2752,6 +2872,7 @@ void lib_x2cli::In_GUConnectMsg(x2::GUConnectMsg &msg) {
             if (!out_WriteAll(*_db.cur_conn,buf.ary_elems,buf.ary_n)) {
                 vrfy(0,"lib_x2cli: failed to write UGAuthMsg");
             }
+            ConnRoomSync(*_db.cur_conn);
         }
     }
 }
@@ -2765,6 +2886,7 @@ static void FinishAuth(lib_x2cli::FConn &conn) {
     conn.connected = true;
     lib_x2cli::FGw *gw = ConnGw(conn);
     if (gw) {
+        GwSync(*gw);
         // login: a role that no holder holds lapses
         ind_beg(lib_x2cli::gw_zd_openstream_curs, os, *gw) {
             os.role_write = os.role_write && NeedQ(os, true);
@@ -2848,20 +2970,13 @@ void lib_x2cli::In_GUAuthMsg(x2::GUAuthMsg &msg) {
     }
 }
 
-// The index of REQUEST_ID among the reads the library aborted (FDb.abort) on the gateway
-// of the connection being read, or -1 when it is not there.  A read aborted on the gateway
-// its stream left goes on under the same request id where the stream opens next, so only
-// the answers of the gateway that carries the abort are the abort's.
-static i64 AbortFind(x2::RequestId request_id) {
+// The read REQUEST_ID the library aborted (FDb.abort) on the gateway of the connection
+// being read, or NULL when there is none.  A read aborted on the gateway its stream left
+// goes on under the same request id where the stream opens next, so only the answers of
+// the gateway that carries the abort are the abort's.  Cost: one hash lookup.
+lib_x2cli::FAbort *lib_x2cli::AbortFind(x2::RequestId request_id) {
     lib_x2cli::FGw *from = lib_x2cli::_db.cur_conn ? ConnGw(*lib_x2cli::_db.cur_conn) : NULL;
-    i64 ret = -1;
-    for (i64 i = 0; i < lib_x2cli::abort_N(); i++) {
-        lib_x2cli::FAbort &abort = lib_x2cli::abort_qFind(u64(i));
-        if (ret < 0 && abort.request_id == request_id && abort.p_gw == from) {
-            ret = i;
-        }
-    }
-    return ret;
+    return from ? lib_x2cli::ind_abort_Find(*from, request_id) : NULL;
 }
 
 // True when a read the library aborted was on one of the axes of record MSG and no read
@@ -2874,9 +2989,7 @@ static bool AbortRecordQ(x2::Txnmsg &msg) {
     for (int i = 0; i < 3; i++) {
         lib_x2cli::FOpenstream *os = lib_x2cli::ind_openstream_Find(axis[i]);
         taken = taken || (os && os->fetch_req != x2::RequestId());
-        for (i64 k = 0; k < lib_x2cli::abort_N(); k++) {
-            aborted = aborted || lib_x2cli::abort_qFind(u64(k)).stream_id == axis[i];
-        }
+        aborted = aborted || lib_x2cli::ind_abort_stream_Find(axis[i]) != NULL;
     }
     return aborted && !taken;
 }
@@ -2961,10 +3074,10 @@ void lib_x2cli::In_GUErrorMsg(x2::GUErrorMsg &msg) {
     bool released = open && open->released;
     bool retry = os && msg.reason == x2_Reason_Request_timeout;
     FHold *lead = os ? LeadHold(*os, reopen->write) : NULL;
-    i64 aborted = os ? -1 : AbortFind(msg.request_id);
-    if (aborted >= 0) {
+    FAbort *aborted = os ? NULL : AbortFind(msg.request_id);
+    if (aborted) {
         // the error is the aborted read's own end, which the app has heard
-        abort_qFind(u64(aborted)).own = true;
+        aborted->own = true;
     }
     if (reopen) {
         reopen->heard = true;
@@ -2983,7 +3096,7 @@ void lib_x2cli::In_GUErrorMsg(x2::GUErrorMsg &msg) {
     // told to the holders of its role alone, one that no holder holds any
     // more tells no one, and one that timed out tells no one either; and a
     // released open's error is withheld as a stray's is
-    _db.withhold = aborted >= 0 || os || stray || released;
+    _db.withhold = aborted || os || stray || released;
     bool schema = SchemaReqQ(msg.request_id);
     if (stray) {
         verblog(_db.cmdline.procname<<".sync_stray_refused"
@@ -3011,10 +3124,6 @@ void lib_x2cli::In_GUErrorMsg(x2::GUErrorMsg &msg) {
     }
 }
 
-// These three are protocol-routing stubs: the matching FOpenstream / FFetch / FPub
-// records have callbacks that the app sets, and these forward to them via on_msg.  A
-// client that took up checkpointing (CkptInit) is routed to the checkpoint sequence
-// (cpp/lib_x2cli/ckpt.cpp), which owns an open response and an end-of-request.
 // Return the rotation entry the hint in MSG sends a stream to under the policy in force,
 // or NULL when the stream stays: the policy names no move, the connection is a shm
 // bridge, the hint names this very gateway, or the gateway it names is outside the set
@@ -3058,11 +3167,8 @@ static void GwHintApply(x2::GUOpenStreamResponseMsg &msg) {
         lib_x2cli::zd_gw_Remove(*to);
         lib_x2cli::zd_gw_InsertBefore(*to, lib_x2cli::zd_gw_First());
         lib_x2cli::_db.c_main = to;
-        while (lib_x2cli::FOpenstream *os = lib_x2cli::zd_openstream_First(*from)) {
-            GwAttach(*os, *to);
-        }
-        conn->hangup = true;
-        lib_x2cli::cd_conn_eof_Insert(*conn);
+        GwHandOver(*from, *to);
+        ConnHangup(*conn);
         GwTouchAll(*to);
     }
 }
@@ -3154,13 +3260,17 @@ static void StreamAnswer(lib_x2cli::FOpenstream &os, lib_x2cli::FGw &answering, 
 
 // Send on CONN, after an answer from gateway ANSWERING has settled the roles of stream OS,
 // what waits for the stream to open there: its read, then its owed sync once the write
-// role is open, then the app's close (StreamReread, StreamResend).  Each goes out once per
-// connection, so every answer may call this.
+// role is open, then the app's close (StreamReread, StreamResend), and each key query of
+// a read of the stream owed a send (ReadFollow), once no read re-open is out there.  Each
+// goes out once per connection, so every answer may call this.
 static void StreamFollow(lib_x2cli::FConn &conn, lib_x2cli::FOpenstream &os, lib_x2cli::FGw &answering) {
     lib_x2cli::FGwstream *here = GwstreamFind(os, answering);
     if (here) {
         StreamReread(conn, os, &answering);
         StreamResend(conn, os, &answering, here->handle);
+    }
+    if (here && os.p_gw == &answering && !ReadReopenOutQ(os, answering)) {
+        lib_x2cli::ReadFollow(conn, os);
     }
 }
 
@@ -3324,6 +3434,7 @@ void lib_x2cli::In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg) {
                 // the target is where the stream belongs from here on, and where a handover returns it,
                 // so the answering gateway does not take it back
                 row.p_relocate = answering;
+                RelocateSync(row);
                 GwPlacementSet(row, *gw);
                 GwAttach(row, *gw);
                 _db.withhold = true;
@@ -3345,18 +3456,11 @@ void lib_x2cli::In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg) {
     }
 }
 
-// Return the stream whose read the app made under REQUEST_ID (Fetch), or NULL.  The walk
-// goes through the gateways' streams, which are few, and no index serves this one lookup.
-static lib_x2cli::FOpenstream *FetchStreamFind(x2::RequestId request_id) {
-    lib_x2cli::FOpenstream *ret = NULL;
-    ind_beg(lib_x2cli::_db_zd_gw_curs, gw, lib_x2cli::_db) {
-        ind_beg(lib_x2cli::gw_zd_openstream_curs, os, gw) {
-            if (!ret && os.fetch_req == request_id) {
-                ret = &os;
-            }
-        }ind_end;
-    }ind_end;
-    return ret;
+// Return the stream attached to a gateway that carries the read the app made under
+// REQUEST_ID (Fetch), or NULL.  Cost: one hash lookup.
+lib_x2cli::FOpenstream *lib_x2cli::FetchStreamFind(x2::RequestId request_id) {
+    lib_x2cli::FOpenstream *ret = ind_openstream_fetch_Find(request_id);
+    return ret && ret->p_gw ? ret : NULL;
 }
 
 // An end-of-request.  The end of a re-open the library sent is withheld.  When the gateway
@@ -3375,24 +3479,25 @@ void lib_x2cli::In_GUEndRequestMsg(x2::GUEndRequestMsg &msg) {
     if (lib_x2cli::AppmsgEnd(msg)) {
         _db.withhold = true;
     }
-    i64 aborted = AbortFind(msg.request_id);
+    FAbort *aborted = AbortFind(msg.request_id);
     // the gateway takes a read before its abort: an end with retcode 1 is the abort ending
     // the live read; the read's own end comes first, and the abort's answer second
-    bool last = aborted >= 0 && (msg.retcode == 1 || abort_qFind(u64(aborted)).own);
-    if (aborted >= 0) {
+    bool was_aborted = aborted != NULL;
+    bool last = aborted && (msg.retcode == 1 || aborted->own);
+    if (aborted) {
         _db.withhold = true;
-        abort_qFind(u64(aborted)).own = true;
+        aborted->own = true;
     }
     if (last) {
-        abort_Remove(u64(aborted));
+        abort_Delete(*aborted);
     }
-    FOpenstream *reader = aborted >= 0 ? NULL : ind_reopen_Find(msg.request_id) || ind_open_Find(msg.request_id) ? NULL : FetchStreamFind(msg.request_id);
+    FOpenstream *reader = was_aborted ? NULL : ind_reopen_Find(msg.request_id) || ind_open_Find(msg.request_id) ? NULL : FetchStreamFind(msg.request_id);
     FGw *from = _db.cur_conn ? ConnGw(*_db.cur_conn) : NULL;
     if (reader) {
         // the end of a read is the app's when it comes from the gateway the read is out on, where
         // the app's abort went (FetchAbortCarry); another gateway's end of that id is not
         if (from && from == reader->p_gw && (reader->fetch_aborted || reader->fetch_out || GwstreamFind(*reader, *from))) {
-            reader->fetch_req = x2::RequestId();
+            OpenstreamFetchSet(*reader, x2::RequestId());
             reader->fetch_out = false;
             reader->fetch_aborted = false;
             GwTouch(*reader);
@@ -3525,6 +3630,13 @@ void lib_x2cli::In_GUSyncMsg(x2::GUSyncMsg &msg) {
     }
 }
 
+// True when a close for REASON takes every role of the session on the stream, its read
+// role too: the app's own close (userreq) and a preempt.  A revoke, a delete or a
+// partclose takes the write role alone.
+bool lib_x2cli::CloseEveryQ(x2::Closereason reason) {
+    return reason.value == x2_Closereason_userreq || reason.value == x2_Closereason_preempted;
+}
+
 // The gateway closed a stream we held.  An involuntary close (preempted by an xwrite
 // open, ACL revoked, or the stream deleted) gets a normal log, so the app sees it without
 // -v.  A userreq close completes the app's own UGCloseStreamMsg and logs at -v level.
@@ -3557,7 +3669,7 @@ void lib_x2cli::In_GUCloseStreamMsg(x2::GUCloseStreamMsg &msg) {
     FGwstream *found = closing && closing->closing ? closing : NULL;
     FOpenstream *os = found ? NULL : named;
     FGwstream *here = os && gw ? GwstreamFind(*os, *gw) : NULL;
-    bool every = userreq || msg.reason.value == x2_Closereason_preempted;
+    bool every = lib_x2cli::CloseEveryQ(msg.reason);
     // the roles the client held when the gateway closed the stream, which decide whether the
     // app hears the close
     _db.closed_write = os && os->role_write;
@@ -3692,7 +3804,7 @@ void lib_x2cli::In_GapMsg(x2::GapMsg &msg) {
     if (os && os->fetch_req != x2::RequestId() && msg.beg <= os->fetch_next && os->fetch_next < msg.end) {
         os->fetch_next = msg.end;
     }
-    if (AbortFind(msg.request_id) >= 0) {
+    if (AbortFind(msg.request_id)) {
         _db.withhold = true;
     }
 }
@@ -3702,7 +3814,6 @@ void lib_x2cli::In_HbMsg(x2::HbMsg &) {
 }
 
 // -----------------------------------------------------------------------------
-// Main-loop steps.
 
 // Step on cd_conn_read: dispatch a bounded chunk of the conn's framed inbound messages,
 // then yield to the rest of the main loop.  A shm conn's transport hands over up to its
@@ -3913,6 +4024,8 @@ bool lib_x2cli::ConnOutflow(lib_x2cli::FConn &conn) {
         out_Outflow(conn);
     }
     bool moved = out_N(conn) < queued;
+    lib_x2cli::ConnRoomSync(conn);
+    lib_x2cli::ReqOutflow();
     h_outflow_Call(conn);
     return moved;
 }
@@ -3979,6 +4092,7 @@ void lib_x2cli::HeartbeatAll() {
     ind_beg(lib_x2cli::_db_cd_conn_hb_curs, conn, lib_x2cli::_db) {
         x2::HbMsg hb;
         (void)out_WriteAll(conn, (u8*)&hb, ssizeof(x2::HbMsg));
+        ConnRoomSync(conn);
         if (!conn.shm) {
             out_Outflow(conn);
         }
@@ -3998,6 +4112,11 @@ int lib_x2cli::ChildRun(command::bash_proc &bash, algo::cstring *out DFLTVAL(NUL
     if (out) {
         algo::CreateDirRecurse("temp/lib_x2cli");
         outfile << "temp/lib_x2cli/child." << getpid() << ".out";
+        // the output may hold a secret (a token that x2cli prints): make the file the owner's
+        // alone before the child writes it, since the redirect keeps the mode of a file there
+        int fd = open(Zeroterm(outfile), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+        vrfy(fd >= 0 && fchmod(fd, 0600) == 0, tempstr() << "lib_x2cli.childout" << Keyval("file", outfile) << Keyval("errno", strerror(errno)));
+        close(fd);
         bash.fstdout = tempstr() << ">" << outfile;
     }
     bash_Start(bash); // ignore:x2cli_child
@@ -4036,8 +4155,10 @@ int lib_x2cli::ChildRun(strptr cmd) {
 // the client survives.  Only a TCP connection judges its gateway's silence.  A
 // native-api userproc reaches its one gateway over the shm bridge, and a gateway that
 // stalls for twelve seconds behind an I/O storm would otherwise exit a client that has
-// no other gateway to rotate to and, with no restart budget, stays down.  A bridged
-// connection still sends the heartbeat, which the gateway judges the child by.
+// no other gateway to rotate to and, with no restart budget, stays down.  A connection is
+// on this step's list only when the gateway's connect reply grants heartbeats: a socket
+// client's -hb asks for them, and a bridged child has them only when its userproc
+// definition sets -hbtimeout, since its supervisor, as its parent, sees it end.
 // The silence counts only once the client itself has run for those ten seconds.  A step
 // or hook that stops the main loop stops the heartbeat with it, so a gap of more than
 // two seconds since this step's last run logs lib_x2cli.loop_stall to the slowness log
@@ -4047,6 +4168,7 @@ void lib_x2cli::cd_conn_hb_Step() {
     lib_x2cli::FConn &conn = *cd_conn_hb_RotateFirst();
     x2::HbMsg hb;
     out_WriteAll(conn, (u8*)&hb, ssizeof(x2::HbMsg));
+    ConnRoomSync(conn);
     // A wedged gateway holds a TCP conn open but goes silent; treat it as a disconnect so the
     // rotation moves on and the retry budget decides whether the client survives.
     // Silence counts only for time this client spent watching: a stalled main loop or an app

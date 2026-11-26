@@ -441,7 +441,6 @@ void abt_md::comptest_CopyOut(abt_md::FComptest &row, atfdb::Comptest &out) {
     out.memcheck = row.memcheck;
     out.coverage = row.coverage;
     out.stablefld = row.stablefld;
-    out.uname = row.uname;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -454,7 +453,6 @@ void abt_md::comptest_CopyIn(abt_md::FComptest &row, atfdb::Comptest &in) {
     row.memcheck = in.memcheck;
     row.coverage = in.coverage;
     row.stablefld = in.stablefld;
-    row.uname = in.uname;
     row.comment = in.comment;
 }
 
@@ -911,7 +909,7 @@ static void abt_md::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt_md.Input'  signature:'7157810cf7b8057631d1c38144e3fc74ef429f01'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt_md.Input'  signature:'968b7e4b577013552627353f5d60db1fed433fca'");
 }
 
 // --- abt_md.FDb._db.InsertStrptrMaybe

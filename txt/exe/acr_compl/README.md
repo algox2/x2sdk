@@ -45,7 +45,7 @@ When no key starts with what you typed, `acr_compl` tries the last word of the
 key, then any substring.  A tool that reads rows from a directory named on its
 command line, such as `-in:<dir>`, completes from that directory.  An option
 with a `dmmeta.fcompldir` row also completes to the names of the subdirectories
-of the directory that the row names, so `wt -del -b <Tab>` offers every
+of the directory that the row names, so `wt -del <Tab>` offers every
 worktree under `wt/`.  Press Tab
 twice to list the choices, where an option that needs a value shows its type.
 

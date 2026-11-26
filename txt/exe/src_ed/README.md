@@ -63,6 +63,7 @@ SRCBLOCKTYPE  COMMENT
 copyright     Copyright lines of the file header, one per company
 func          A function: the comment above it, its first line and its body
 license       License: line and license text of the file header
+loosecomment  Comment lines a blank line separates from the code below: they describe no code
 plaintext     Lines that src_ed reads as none of the other kinds, kept as they are
 protosect     An update-hdr namespace section, which src_ed -proto fills with prototypes
 shebang       The #! line of a script, and a Python coding line after it
@@ -79,11 +80,13 @@ line documents the code, as a Go package doc does, and stays in the body.  The c
 string of a file is the `cmtstring` of its extension's `dev.ext` row, or the one its `#!`
 line implies; a file with neither has no header.
 
-In a `.cpp` or `.inl.h` source of a target, a function runs from the comment lines above
-its first line to the `}` in column 0 that ends it.  Its first line starts in column 0,
-holds a paren, and ends in `{`.  In a source of a target outside `gen/`, an update-hdr
-section runs from its `namespace ... { // update-hdr` line to its closing brace.  Every
-other line is plaintext.
+In a `.cpp` or `.inl.h` source of a target, a function runs from the comment lines directly
+above its first line to the `}` in column 0 that ends it.  Its first line starts in column 0,
+holds a paren, and ends in `{`.  A blank line ends a function's comment: a run of comment
+lines with a blank line, a divider or the end of the file after it describes no code and is
+a loosecomment block, which `-check:loosecomment` reports.  In a source of a target outside
+`gen/`, an update-hdr section runs from its `namespace ... { // update-hdr` line to its
+closing brace.  Every other line is plaintext.
 
 #### Selecting blocks
 <a href="#selecting-blocks"></a>
@@ -201,6 +204,7 @@ badline              hand        No line matches a dev.badline rule that applies
 badperms             %           A source file is executable exactly when it opens with #!
 encoding             %           A C++ source holds only valid UTF-8
 iffy                 hand        A function signature avoids big by-value types and stray namespaces
+loosecomment         hand        Every comment block describes the code directly below it
 roundtrip            %           The blocks of a file, joined, give the file back byte for byte
 shebang              %           A script's #! line names /usr/bin/env or /bin/sh
 stray_include        (hand|gen)  Some source includes each tracked .h file outside extern/

@@ -314,7 +314,8 @@ static u64 GetWaitNsec(u64 wait_clocks) {
 // -----------------------------------------------------------------------------
 
 #if defined(__MACH__) || __FreeBSD__>0
-static inline void IohookWaitClocks_Kqueue(u64 wait_clocks) {
+// Return the number of events delivered.
+static inline int IohookWaitClocks_Kqueue(u64 wait_clocks) {
     struct kevent events[20];
     u64 wait_nano = GetWaitNsec(wait_clocks);
     const i64 billion = 1000000000;
@@ -351,13 +352,15 @@ static inline void IohookWaitClocks_Kqueue(u64 wait_clocks) {
             callback_Call(*iohook,*iohook);// immediate callback
         }
     }
+    return n > 0 ? n : 0;
 }
 #endif
 
 // -----------------------------------------------------------------------------
 
 #ifdef __linux__
-static inline void IohookWaitClocks_Epoll(u64 wait_clocks) {
+// Return the number of events delivered.
+static inline int IohookWaitClocks_Epoll(u64 wait_clocks) {
     epoll_event events[20];
     int n = 0;
     if (algo_lib::_db.use_epoll_pwait2) {
@@ -382,8 +385,25 @@ static inline void IohookWaitClocks_Epoll(u64 wait_clocks) {
         if (ev.events & EPOLLERR) err_Set(iohook->flags, true);
         callback_Call(*iohook,*iohook);// immediate callback
     }
+    return n > 0 ? n : 0;
 }
 #endif
+
+// -----------------------------------------------------------------------------
+
+// Wait for i/o up to WAIT_CLOCKS on the platform's queue, deliver the events, and
+// return how many were delivered.  Unsupported platforms deliver none.
+static int IohookWaitClocks_Platform(u64 wait_clocks) {
+    int n = 0;
+#if defined(__MACH__) || __FreeBSD__>0
+    n = IohookWaitClocks_Kqueue(wait_clocks);
+#elif defined(__linux__)
+    n = IohookWaitClocks_Epoll(wait_clocks);
+#else
+    (void)wait_clocks;
+#endif
+    return n;
+}
 
 // -----------------------------------------------------------------------------
 
@@ -391,16 +411,19 @@ static void _IohookWaitClocks(u64 wait_clocks) {
     // A heuristic: do not call epoll on every cycle.  An epoll costs 650 cycles/call
     // with vma_lib, a main step 200.
     if ((wait_clocks > 0) || (algo_lib::_db.giveup_count & 1) == 0) {
-#if defined(__MACH__) || __FreeBSD__>0
-        IohookWaitClocks_Kqueue(wait_clocks);
-#elif defined(__CYGWIN__)
-
-#elif defined(WIN32)
-        // use WaitForSingleObjectEx
-#else
-        IohookWaitClocks_Epoll(wait_clocks);
-#endif
+        (void)IohookWaitClocks_Platform(wait_clocks);
     }
+}
+
+// -----------------------------------------------------------------------------
+
+// Deliver the i/o events the platform's queue holds now, without waiting, and
+// return how many it delivered.  A process whose waiting an outer event loop owns
+// overrides the giveup_time step with a step of its own (an Alias field and an
+// fstep on it, rule cpp.hook) that polls here and reports when the loop next has
+// work; the count tells it whether to run another pass at once.
+int algo_lib::IohookPoll() {
+    return IohookWaitClocks_Platform(0);
 }
 
 // -----------------------------------------------------------------------------

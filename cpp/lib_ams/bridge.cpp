@@ -43,20 +43,22 @@ int lib_ams::NextBridgeSlot(ams::Proctype proctype, int nodeidx) {
     return slot;
 }
 
-// Allocate FProc and both shm files, writable, for a bridged user process at
-// GRPIDX (pick one with NextBridgeGrpidx).  On success the inbound and outbound
-// files exist on disk, so the forked child finds them by name.  The child is
-// pre-registered as a reader of shm_out.  READER_PROC_ID is pre-registered as a
-// reader of shm_in (the child->parent ring), so the ring is bounded from the
-// start and a child that writes before the real reader opens it blocks on
-// backpressure; the real reader's own AddReadShmember is then a no-op.  Pass
-// proctype_ (the null proctype) when there is no distinct parent reader.  SHM_IN
-// and SHM_OUT return the rings.  SIZE and MAXMSG state the geometry of both rings.
+// Create the ring pair a parent shares with a child process it spawns, and
+// return whether both shm files exist.  The parent reads GRP_IN, which the child
+// writes, and writes GRP_OUT, which the child reads; SHM_IN and SHM_OUT receive
+// the two rows.  CHILD_PROC_ID is registered as the reader of GRP_OUT, so its
+// ShmOpen(read) succeeds.  READER_PROC_ID, the parent, is registered as the
+// reader of GRP_IN, so the ring is bounded from the start: a child that writes
+// before the parent opens the ring blocks on backpressure.  The null proctype
+// skips this.  SIZE and MAXMSG give both rings' geometry; zero leaves the
+// process-wide default.  The caller opens the rings it uses itself.
 // ignore:ptr_byref
-bool lib_ams::CreateBridgeShms(ams::ProcId child_proc_id, int grpidx, ams::ProcId reader_proc_id, lib_ams::FShm *&shm_in, lib_ams::FShm *&shm_out, i64 size DFLTVAL(0), i32 maxmsg DFLTVAL(0)) {
-    ind_proc_GetOrCreate(child_proc_id);
-    shm_in  = ind_shm_GetOrCreate(BridgeInGrp(child_proc_id, grpidx));
-    shm_out = ind_shm_GetOrCreate(BridgeOutGrp(child_proc_id, grpidx));
+bool lib_ams::CreateShmPair(ams::GrpId grp_in, ams::GrpId grp_out, ams::ProcId child_proc_id, ams::ProcId reader_proc_id, lib_ams::FShm *&shm_in, lib_ams::FShm *&shm_out, i64 size DFLTVAL(0), i32 maxmsg DFLTVAL(0)) {
+    // an FShm's xref requires the FProc its group id names
+    ind_proc_GetOrCreate(grp_in.proc_id);
+    ind_proc_GetOrCreate(grp_out.proc_id);
+    shm_in  = ind_shm_GetOrCreate(grp_in);
+    shm_out = ind_shm_GetOrCreate(grp_out);
     bool ok = shm_in && shm_out;
     if (ok) {
         // Both halves of a pair take the geometry the caller states; zero leaves the
@@ -87,6 +89,32 @@ bool lib_ams::CreateBridgeShms(ams::ProcId child_proc_id, int grpidx, ams::ProcI
     return ok;
 }
 
+// Create the ring pair of a bridged user process CHILD_PROC_ID at GRPIDX (use
+// NextBridgeSlot to pick one), keyed by the child, and return whether both shm
+// files exist (CreateShmPair).  READER_PROC_ID is the parent that reads the
+// child's ring; the real reader's own AddReadShmember on open is then a dedup
+// no-op.  The caller opens the shms for its own reads and writes, or leaves
+// them for another process to open (e.g. lib_x2).
+// ignore:ptr_byref
+bool lib_ams::CreateBridgeShms(ams::ProcId child_proc_id, int grpidx, ams::ProcId reader_proc_id, lib_ams::FShm *&shm_in, lib_ams::FShm *&shm_out, i64 size DFLTVAL(0), i32 maxmsg DFLTVAL(0)) {
+    return lib_ams::CreateShmPair(BridgeInGrp(child_proc_id, grpidx), BridgeOutGrp(child_proc_id, grpidx), child_proc_id, reader_proc_id, shm_in, shm_out, size, maxmsg);
+}
+
+// Return the -proc spec that initializes child CHILD_PROC_ID on a ring pair
+// that this process created (CreateShmPair).  The rings are named from the
+// child's side: it reads GRP_IN and writes GRP_OUT.  NICKNAME prefixes the
+// child's published metrics in place of the proc id.  The prefix is a path, the
+// segment directory and then the file prefix, so a child finds its rings from
+// the spec alone.
+ams::Procspec lib_ams::PairProcspec(ams::ProcId child_proc_id, ams::GrpId grp_in, ams::GrpId grp_out, algo::strptr nickname DFLTVAL(algo::strptr())) {
+    ams::Procspec ret;
+    ret.id << child_proc_id;
+    ret.prefix = _db.file_prefix == "" ? tempstr() : ShmPath(_db.file_prefix);
+    ret.in = grp_in;
+    ret.out = grp_out;
+    ret.nick = nickname;
+    return ret;
+}
 
 // Return the -proc spec that initializes a bridged child with CHILD_PROC_ID at
 // GRPIDX.  The child's rings are named from its own side: it reads `in`, the
@@ -96,13 +124,7 @@ bool lib_ams::CreateBridgeShms(ams::ProcId child_proc_id, int grpidx, ams::ProcI
 // printing the spec.  The prefix is a path, so a child finds its rings from the
 // spec alone, as a Python or Rust child has no algo_lib::ShmDir to ask.
 ams::Procspec lib_ams::ChildProcspec(ams::ProcId child_proc_id, int grpidx, algo::strptr nickname DFLTVAL(algo::strptr())) {
-    ams::Procspec ret;
-    ret.id << child_proc_id;
-    ret.prefix = _db.file_prefix == "" ? tempstr() : ShmPath(_db.file_prefix);
-    ret.in = BridgeOutGrp(child_proc_id, grpidx);
-    ret.out = BridgeInGrp(child_proc_id, grpidx);
-    ret.nick = nickname;
-    return ret;
+    return lib_ams::PairProcspec(child_proc_id, BridgeOutGrp(child_proc_id, grpidx), BridgeInGrp(child_proc_id, grpidx), nickname);
 }
 
 // Format the value of a `-proc:` argument that initializes a bridged child with

@@ -264,6 +264,9 @@ namespace algo_lib { // gen:ns_gsymbol
     extern const char* dev_envvar_HTTPS_PROXY; // "HTTPS_PROXY"
     extern const char* dev_envvar_HTTP_PROXY; // "HTTP_PROXY"
     extern const char* dev_envvar_LD_PRELOAD; // "LD_PRELOAD"
+    extern const char* dev_envvar_OTEL_BSP_MAX_EXPORT_BATCH_SIZE; // "OTEL_BSP_MAX_EXPORT_BATCH_SIZE"
+    extern const char* dev_envvar_OTEL_BSP_MAX_QUEUE_SIZE; // "OTEL_BSP_MAX_QUEUE_SIZE"
+    extern const char* dev_envvar_OTEL_EXPORTER_OTLP_TRACES_HEADERS; // "OTEL_EXPORTER_OTLP_TRACES_HEADERS"
     extern const char* dev_envvar_PATH; // "PATH"
     extern const char* dev_envvar_PORT; // "PORT"
     extern const char* dev_envvar_SHELL; // "SHELL"
@@ -1495,6 +1498,8 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     i32                               payload_lim;                                   //   1000000000  Max payload bytes a trace line prints; set with -trace:payload_lim:N
     i32                               die_with;                                      //   0  On macOS, the pid whose exit kills this process (DieWithParent); 0 for none
     i32                               max_regx_len;                                  //   0  Longest pattern a regx compiles to states, 0 for any; a server sets it
+    bool                              escape_stdout;                                 //   false  Escape control bytes of each line to the stdout terminal
+    bool                              escape_stderr;                                 //   false  Escape control bytes of each line to the stderr terminal
     bool                              use_epoll_pwait2;                              //   false  Use epoll_pwait2 system call
     bool                              pending_eol;                                   //   false
     bool                              giveup_time;                                   //   true  Trigger for giveup_time loop

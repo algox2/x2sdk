@@ -4,3 +4,4 @@ dmmeta.fdelay  fstep:samp_pcapgen.FDb.pcapgen_write  delay:0.001000000  scale:N 
 dmmeta.fdelay  fstep:samp_tsdb.FDb.gb_step  delay:0.100000000  scale:N  comment:"A request goes out at most ten times a second"
 dmmeta.fdelay  fstep:samp_vod.FDb.ingest_scan  delay:0.250000000  scale:N  comment:"The ingest reads its playlist four times a second"
 dmmeta.fdelay  fstep:x2bench.FDb.cd_traf_reap  delay:0.020000000  scale:N  comment:""
+dmmeta.fdelay  fstep:x2bench.FDb.lfcount  delay:0.250000000  scale:N  comment:""

@@ -347,8 +347,8 @@ counts the seconds it covers and `vsum` adds up how far the value stood above
 `vmin` at each of them, so its mean is `vmin + vsum / nsec`.  The last bar of a
 read is the metric's open bar, which takes in only the bars the resolution
 below has closed.  A metric's bar closes when the metric's next block lands in a
-later period, or, for a metric that has fallen silent, once the stream's newer
-blocks have passed the bar's end by a full period.
+later period, or, for a metric that has fallen silent, once the log time (the
+sequencing time of the stream's newest record) passes the bar's end by a period.
 
 ### A cluster's own metric history
 <a href="#a-cluster-s-own-metric-history"></a>

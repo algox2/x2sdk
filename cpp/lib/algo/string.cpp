@@ -425,7 +425,6 @@ void algo::MakeUpper(strptr s) {
 // -----------------------------------------------------------------------------
 // two-pass: compute column widths on the first pass, print on the second; a line with
 // no separator prints as-is
-
 static void TabulateLine(algo_lib::Tabulate &frame,strptr line, strptr sep, strptr fmt, int colspace, int pass) {
     int start = 0;
     int pos   = 0;

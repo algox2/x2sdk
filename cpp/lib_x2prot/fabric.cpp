@@ -17,10 +17,6 @@
 // Exceptions: yes
 // Source: cpp/lib_x2prot/fabric.cpp
 //
-
-#include "include/algo.h"
-#include "include/lib_x2prot.h"
-
 // The fabric cookie: 8 random bytes per cluster that every fabric datagram carries
 // (DgMsg.cookie), so a receiver drops one from a sender that never read the cookie:
 // a jailed userproc or a byoj container on a node, or a process of another cluster
@@ -28,6 +24,10 @@
 // traffic learns it.  It lives in <initdir>/fabric.cookie, 16 hex digits, mode 0600,
 // readable by the cluster account alone.  The functions live here because x2fs and
 // x2ctl mint it, lib_x2net reads it, and atf_x2 stamps test datagrams with it.
+//
+
+#include "include/algo.h"
+#include "include/lib_x2prot.h"
 
 #include "include/lib_crypto.h"
 #include <sys/stat.h>

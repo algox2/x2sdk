@@ -17,11 +17,6 @@
 // Exceptions: yes
 // Source: cpp/lib_x2prot/schema.cpp -- Payload schemas: the schema id, and the fields of an openacr layout
 //
-
-#include "include/algo.h"
-#include "include/lib_x2prot.h"
-
-//
 // A payload schema is stored on /sys/schema under its schema id, the hash of its
 // format, its name and its text, so every process that meets a schema can check it
 // against its key.  The office checks the layout a client sends with an index
@@ -35,6 +30,10 @@
 // field of the message sits.  The office gives each layout a type number of the
 // cluster's own, from x2db_Appmsg_type_first up, and a record carries the message
 // with that number in place of the one the app's build gives it.
+//
+
+#include "include/algo.h"
+#include "include/lib_x2prot.h"
 
 #include "include/lib_crypto.h"
 

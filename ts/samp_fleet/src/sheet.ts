@@ -81,7 +81,7 @@ export class Sheet {
     const head = El('header', 'head')
     const brand = El('div', 'brand')
     const mark = El('span', 'mark')
-    mark.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 15.5l1.6-5.2A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.3L20 15.5V19a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>'
+    mark.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 15.5l1.6-5.2A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.3L20 15.5V19a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>'  // ignore:inner_html a constant
     brand.append(mark, El('span', 'word', 'fleet'), El('span', 'sub', 'dispatch'))
     this.#live = El('span', 'live', 'connecting')
     head.append(brand, this.#live)

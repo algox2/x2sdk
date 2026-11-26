@@ -53,7 +53,7 @@
     var mark = function () {
       var frag = window.location.hash;
       text.value = base + frag;
-      shown.innerHTML = basehtml + (frag ? '<span class="frag"></span>' : '');
+      shown.innerHTML = basehtml + (frag ? '<span class="frag"></span>' : '');  // ignore:inner_html the page's own markup and a constant
       if (frag) {
         shown.querySelector('.frag').textContent = frag;
       }

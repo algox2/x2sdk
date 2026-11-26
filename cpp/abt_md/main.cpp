@@ -243,11 +243,11 @@ void abt_md::UpdateReadme() {
               <<Keyval("readme",readmefile.gitfile));
     }
     if (readmefile.sandbox && readmefile.evalcmd) {
-        command::wt_proc wt;
-        wt.cmd.name.expr = dev_Sandbox_sandbox_abt_md;
-        wt.cmd.reset = true;
-        wt.cmd.q = true;
-        wt_ExecX(wt);
+        command::sandbox_proc sandbox;
+        sandbox.cmd.name.expr = dev_Sandbox_sandbox_abt_md;
+        sandbox.cmd.reset = true;
+        sandbox.cmd.q = true;
+        sandbox_ExecX(sandbox);
     }
 
     ind_beg(abt_md::_db_file_section_curs,file_section,_db) {

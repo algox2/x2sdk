@@ -21,12 +21,10 @@
 #include "include/algo.h"  // hard-coded include
 #include "include/gen/wt_gen.h"
 #include "include/gen/wt_gen.inl.h"
-#include "include/gen/command_gen.h"
-#include "include/gen/command_gen.inl.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
-#include "include/gen/dev_gen.h"
-#include "include/gen/dev_gen.inl.h"
+#include "include/gen/command_gen.h"
+#include "include/gen/command_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/lib_git_gen.h"
@@ -46,10 +44,6 @@ namespace wt { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:wt.FDb._db.InitReflection
     static void          InitReflection();
-    // func:wt.FDb.sandbox.InputMaybe
-    static bool          sandbox_InputMaybe(dev::Sandbox &elem) __attribute__((nothrow));
-    // func:wt.FDb.sbpath.InputMaybe
-    static bool          sbpath_InputMaybe(dev::Sbpath &elem) __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:wt.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -59,6 +53,80 @@ namespace wt { // gen:ns_print_proto
     // func:wt...SizeCheck
     inline static void   SizeCheck();
 } // gen:ns_print_proto
+
+// --- wt.Branch..ReadFieldMaybe
+bool wt::Branch_ReadFieldMaybe(wt::Branch& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    wt::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case wt_FieldId_name: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.name, strval);
+        } break;
+        case wt_FieldId_worktree: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.worktree, strval);
+        } break;
+        case wt_FieldId_size: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.size, strval);
+        } break;
+        case wt_FieldId_merged: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.merged, strval);
+        } break;
+        case wt_FieldId_idle: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.idle, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- wt.Branch..ReadStrptrMaybe
+// Read fields of wt::Branch from an ascii string.
+// The format of the string is an ssim Tuple
+bool wt::Branch_ReadStrptrMaybe(wt::Branch &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "wt.Branch");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Branch_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- wt.Branch..Print
+// print string representation of ROW to string STR
+// cfmt:wt.Branch.String  printfmt:Tuple
+void wt::Branch_Print(wt::Branch& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "wt.Branch";
+
+    algo::cstring_Print(row.name, temp);
+    PrintAttrSpaceReset(str,"name", temp);
+
+    algo::cstring_Print(row.worktree, temp);
+    PrintAttrSpaceReset(str,"worktree", temp);
+
+    algo::cstring_Print(row.size, temp);
+    PrintAttrSpaceReset(str,"size", temp);
+
+    algo::cstring_Print(row.merged, temp);
+    PrintAttrSpaceReset(str,"merged", temp);
+
+    algo::cstring_Print(row.idle, temp);
+    PrintAttrSpaceReset(str,"idle", temp);
+}
+
+// --- wt.FBranch..Uninit
+void wt::FBranch_Uninit(wt::FBranch& parent) {
+    ind_branch_Remove(parent); // remove branch from index ind_branch
+}
 
 // --- wt.trace..Print
 // print string representation of ROW to string STR
@@ -82,15 +150,6 @@ void wt::ReadArgv() {
     }
     command::wt_ReadArgv(cmd, args, err);
     bool run = algo_lib::cmdline_OnArgv(command::wt_help, err); // dmmeta.ffunc:algo_lib.FDb.cmdline.OnArgv
-    // dmmeta.floadtuples:command.wt.in
-    if (run) {
-        algo_lib::ResetErrtext();
-        if (!wt::LoadTuplesMaybe(cmd.in,true)) {
-            prerr("wt.load_input  "<<algo_lib::DetachBadTags());
-            algo_lib::_db.exit_code = 1;
-            run = false;
-        }
-    }
     if (!run) {
         _exit(algo_lib::_db.exit_code);
     }
@@ -113,8 +172,8 @@ void wt::MainLoop() {
 static void wt::InitReflection() {
     algo_lib::FImdb &row = algo_lib::imdb_Alloc();
     row.imdb               = "wt";
-    row.InsertStrptrMaybe  = wt::InsertStrptrMaybe;
-    row.RemoveStrptrMaybe  = wt::RemoveStrptrMaybe;
+    row.InsertStrptrMaybe  = NULL;
+    row.RemoveStrptrMaybe  = NULL;
     row.Step               = wt::Steps;
     row.MainLoop           = wt::MainLoop;
     algo_lib::imdb_XrefMaybe(row);
@@ -131,7 +190,6 @@ static void wt::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'wt.Input'  signature:'9bd40bb5681e63af3a3149828384d8516cb79b40'");
 }
 
 // --- wt.FDb._db.InsertStrptrMaybe
@@ -139,27 +197,7 @@ static void wt::InitReflection() {
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
 bool wt::InsertStrptrMaybe(algo::strptr str) {
     bool retval = true;
-    wt::TableId table_id(-1);
-    value_SetStrptrMaybe(table_id, algo::GetTypeTag(str));
-    switch (value_GetEnum(table_id)) {
-        case wt_TableId_dev_Sandbox: { // finput:wt.FDb.sandbox
-            dev::Sandbox elem;
-            retval = dev::Sandbox_ReadStrptrMaybe(elem, str);
-            retval = retval && sandbox_InputMaybe(elem);
-            break;
-        }
-        case wt_TableId_dev_Sbpath: { // finput:wt.FDb.sbpath
-            dev::Sbpath elem;
-            retval = dev::Sbpath_ReadStrptrMaybe(elem, str);
-            retval = retval && sbpath_InputMaybe(elem);
-            break;
-        }
-        default:
-        break;
-    } //switch
-    if (!retval) {
-        algo_lib::NoteInsertErr(str); // increment error counter
-    }
+    (void)str;//only to avoid -Wunused-parameter
     return retval;
 }
 
@@ -173,8 +211,6 @@ bool wt::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = wt::LoadTuplesFd(algo::Fildes(0),"(stdin)",recursive);
     } else if (DirectoryQ(root)) {
         retval = retval && wt::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
-        retval = retval && wt::LoadTuplesFile(algo::SsimFname(root,"dev.sbpath"),recursive);
-        retval = retval && wt::LoadTuplesFile(algo::SsimFname(root,"dev.sandbox"),recursive);
     } else {
         algo_lib::AppendErrtext("path", root);
         algo_lib::AppendErrtext("comment", "Wrong working directory?");
@@ -209,7 +245,6 @@ bool wt::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
         }
-        retval = retval && wt::InsertStrptrMaybe(line);
         if (!retval) {
             algo_lib::_db.errtext << eol
             << fname << ":"
@@ -246,25 +281,7 @@ void wt::Steps() {
 // Return value is true if the record was found and removed, false otherwise.
 bool wt::RemoveStrptrMaybe(algo::strptr str) {
     bool retval = true;
-    wt::TableId table_id(-1);
-    value_SetStrptrMaybe(table_id, algo::GetTypeTag(str));
-    switch (value_GetEnum(table_id)) {
-        case wt_TableId_dev_Sandbox: { // finput:wt.FDb.sandbox
-            // finput wt.FDb.sandbox: random delete unsupported
-            // (need reftype del:Y plus a Thash on the pkey)
-            retval = false;
-            break;
-        }
-        case wt_TableId_dev_Sbpath: { // finput:wt.FDb.sbpath
-            // finput wt.FDb.sbpath: random delete unsupported
-            // (need reftype del:Y plus a Thash on the pkey)
-            retval = false;
-            break;
-        }
-        default:
-        retval = false;
-        break;
-    } //switch
+    (void)str;//only to avoid -Wunused-parameter
     return retval;
 }
 
@@ -276,336 +293,214 @@ bool wt::_db_XrefMaybe() {
     return retval;
 }
 
-// --- wt.FDb.sandbox.Alloc
+// --- wt.FDb.branch.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
-wt::FSandbox& wt::sandbox_Alloc() {
-    wt::FSandbox* row = sandbox_AllocMaybe();
+wt::FBranch& wt::branch_Alloc() {
+    wt::FBranch* row = branch_AllocMaybe();
     if (UNLIKELY(row == NULL)) {
-        FatalErrorExit("wt.out_of_mem  field:wt.FDb.sandbox  comment:'Alloc failed'");
+        FatalErrorExit("wt.out_of_mem  field:wt.FDb.branch  comment:'Alloc failed'");
     }
     return *row;
 }
 
-// --- wt.FDb.sandbox.AllocMaybe
+// --- wt.FDb.branch.AllocMaybe
 // Allocate memory for new element. If out of memory, return NULL.
-wt::FSandbox* wt::sandbox_AllocMaybe() {
-    wt::FSandbox *row = (wt::FSandbox*)sandbox_AllocMem();
+wt::FBranch* wt::branch_AllocMaybe() {
+    wt::FBranch *row = (wt::FBranch*)branch_AllocMem();
     if (row) {
-        new (row) wt::FSandbox; // call constructor
+        new (row) wt::FBranch; // call constructor
     }
     return row;
 }
 
-// --- wt.FDb.sandbox.InsertMaybe
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-wt::FSandbox* wt::sandbox_InsertMaybe(const dev::Sandbox &value) {
-    wt::FSandbox *row = &sandbox_Alloc(); // if out of memory, process dies. if input error, return NULL.
-    sandbox_CopyIn(*row,const_cast<dev::Sandbox&>(value));
-    bool ok = sandbox_XrefMaybe(*row); // this may return false
-    if (!ok) {
-        sandbox_RemoveLast(); // delete offending row, any existing xrefs are cleared
-        row = NULL; // forget this ever happened
-    }
-    return row;
-}
-
-// --- wt.FDb.sandbox.AllocMem
+// --- wt.FDb.branch.AllocMem
 // Allocate space for one element. If no memory available, return NULL.
-void* wt::sandbox_AllocMem() {
-    u64 new_nelems     = _db.sandbox_n+1;
+void* wt::branch_AllocMem() {
+    u64 new_nelems     = _db.branch_n+1;
     // compute level and index on level
     u64 bsr   = algo::u64_BitScanReverse(new_nelems);
     u64 base  = u64(1)<<bsr;
     u64 index = new_nelems-base;
     void *ret = NULL;
     // if level doesn't exist yet, create it
-    wt::FSandbox*  lev   = NULL;
+    wt::FBranch*  lev   = NULL;
     if (bsr < 36) {
-        lev = _db.sandbox_lary[bsr];
+        lev = _db.branch_lary[bsr];
         if (!lev) {
-            lev=(wt::FSandbox*)algo_lib::malloc_AllocMem(sizeof(wt::FSandbox) * (u64(1)<<bsr));
-            _db.sandbox_lary[bsr] = lev;
+            lev=(wt::FBranch*)algo_lib::malloc_AllocMem(sizeof(wt::FBranch) * (u64(1)<<bsr));
+            _db.branch_lary[bsr] = lev;
         }
     }
     // allocate element from this level
     if (lev) {
-        _db.sandbox_n = i64(new_nelems);
+        _db.branch_n = i64(new_nelems);
         ret = lev + index;
     }
     return ret;
 }
 
-// --- wt.FDb.sandbox.RemoveAll
+// --- wt.FDb.branch.RemoveAll
 // Remove all elements from Lary
-void wt::sandbox_RemoveAll() {
-    for (u64 n = _db.sandbox_n; n>0; ) {
+void wt::branch_RemoveAll() {
+    for (u64 n = _db.branch_n; n>0; ) {
         n--;
-        sandbox_qFind(u64(n)).~FSandbox(); // destroy last element
-        _db.sandbox_n = i64(n);
+        branch_qFind(u64(n)).~FBranch(); // destroy last element
+        _db.branch_n = i64(n);
     }
 }
 
-// --- wt.FDb.sandbox.RemoveLast
+// --- wt.FDb.branch.RemoveLast
 // Delete last element of array. Do nothing if array is empty.
-void wt::sandbox_RemoveLast() {
-    u64 n = _db.sandbox_n;
+void wt::branch_RemoveLast() {
+    u64 n = _db.branch_n;
     if (n > 0) {
         n -= 1;
-        sandbox_qFind(u64(n)).~FSandbox();
-        _db.sandbox_n = i64(n);
+        branch_qFind(u64(n)).~FBranch();
+        _db.branch_n = i64(n);
     }
 }
 
-// --- wt.FDb.sandbox.InputMaybe
-static bool wt::sandbox_InputMaybe(dev::Sandbox &elem) {
-    bool retval = true;
-    retval = sandbox_InsertMaybe(elem) != nullptr;
-    return retval;
-}
-
-// --- wt.FDb.sandbox.XrefMaybe
+// --- wt.FDb.branch.XrefMaybe
 // Insert row into all appropriate indices. If error occurs, store error
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool wt::sandbox_XrefMaybe(wt::FSandbox &row) {
+bool wt::branch_XrefMaybe(wt::FBranch &row) {
     bool retval = true;
     (void)row;
-    // insert sandbox into index ind_sandbox
+    // insert branch into index ind_branch
     if (true) { // user-defined insert condition
-        bool success = ind_sandbox_InsertMaybe(row);
+        bool success = ind_branch_InsertMaybe(row);
         if (UNLIKELY(!success)) {
             ch_RemoveAll(algo_lib::_db.errtext);
-            algo_lib::_db.errtext << "wt.duplicate_key  xref:wt.FDb.ind_sandbox"; // check for duplicate key
+            algo_lib::_db.errtext << "wt.duplicate_key  xref:wt.FDb.ind_branch"; // check for duplicate key
             return false;
         }
     }
     return retval;
 }
 
-// --- wt.FDb.ind_sandbox.Find
+// --- wt.FDb.ind_branch.Find
 // Find row by key. Return NULL if not found.
-wt::FSandbox* wt::ind_sandbox_Find(const algo::strptr& key) {
-    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
-        return NULL;
-    }
-    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_sandbox_buckets_n - 1);
-    wt::FSandbox *ret = _db.ind_sandbox_buckets_elems[index];
-    for (; ret && !((*ret).sandbox == key); ret = ret->ind_sandbox_next) {
+wt::FBranch* wt::ind_branch_Find(const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (_db.ind_branch_buckets_n - 1);
+    wt::FBranch *ret = _db.ind_branch_buckets_elems[index];
+    for (; ret && !((*ret).name == key); ret = ret->ind_branch_next) {
     }
     return ret;
 }
 
-// --- wt.FDb.ind_sandbox.FindX
+// --- wt.FDb.ind_branch.FindX
 // Look up row by key and return reference. Throw exception if not found
-wt::FSandbox& wt::ind_sandbox_FindX(const algo::strptr& key) {
-    wt::FSandbox* ret = ind_sandbox_Find(key);
-    vrfy(ret, tempstr() << "wt.key_error  table:ind_sandbox  key:'"<<key<<"'  comment:'key not found'");
+wt::FBranch& wt::ind_branch_FindX(const algo::strptr& key) {
+    wt::FBranch* ret = ind_branch_Find(key);
+    vrfy(ret, tempstr() << "wt.key_error  table:ind_branch  key:'"<<key<<"'  comment:'key not found'");
     return *ret;
 }
 
-// --- wt.FDb.ind_sandbox.GetOrCreate
+// --- wt.FDb.ind_branch.GetOrCreate
 // Find row by key. If not found, create and x-reference a new row with with this key.
-wt::FSandbox& wt::ind_sandbox_GetOrCreate(const algo::strptr& key) {
-    wt::FSandbox* ret = ind_sandbox_Find(key);
-    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
-        ret         = &sandbox_Alloc();
-        (*ret).sandbox = key;
-        bool good = sandbox_XrefMaybe(*ret);
+wt::FBranch& wt::ind_branch_GetOrCreate(const algo::strptr& key) {
+    wt::FBranch* ret = ind_branch_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &branch_Alloc();
+        (*ret).name = key;
+        bool good = branch_XrefMaybe(*ret);
         if (!good) {
-            sandbox_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            branch_RemoveLast(); // delete offending row, any existing xrefs are cleared
             ret = NULL;
         }
     }
-    vrfy(ret, tempstr() << "wt.create_error  table:ind_sandbox  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    vrfy(ret, tempstr() << "wt.create_error  table:ind_branch  key:'"<<key<<"'  comment:'bad xref'");
     return *ret;
 }
 
-// --- wt.FDb.ind_sandbox.InsertMaybe
+// --- wt.FDb.ind_branch.InsertMaybe
 // Insert row into hash table. Return true if row is reachable through the hash after the function completes.
-bool wt::ind_sandbox_InsertMaybe(wt::FSandbox& row) {
+bool wt::ind_branch_InsertMaybe(wt::FBranch& row) {
     bool retval = true; // if already in hash, InsertMaybe returns true
-    if (LIKELY(row.ind_sandbox_next == (wt::FSandbox*)-1)) {// check if in hash already
-        row.ind_sandbox_hashval = algo::Smallstr50_Hash(0, row.sandbox);
-        ind_sandbox_Reserve(1);
-        u32 index = row.ind_sandbox_hashval & (_db.ind_sandbox_buckets_n - 1);
-        wt::FSandbox* *prev = &_db.ind_sandbox_buckets_elems[index];
+    if (LIKELY(row.ind_branch_next == (wt::FBranch*)-1)) {// check if in hash already
+        row.ind_branch_hashval = algo::cstring_Hash(0, row.name);
+        ind_branch_Reserve(1);
+        u32 index = row.ind_branch_hashval & (_db.ind_branch_buckets_n - 1);
+        wt::FBranch* *prev = &_db.ind_branch_buckets_elems[index];
         do {
-            wt::FSandbox* ret = *prev;
+            wt::FBranch* ret = *prev;
             if (!ret) { // exit condition 1: reached the end of the list
                 break;
             }
-            if ((*ret).sandbox == row.sandbox) { // exit condition 2: found matching key
+            if ((*ret).name == row.name) { // exit condition 2: found matching key
                 retval = false;
                 break;
             }
-            prev = &ret->ind_sandbox_next;
+            prev = &ret->ind_branch_next;
         } while (true);
         if (retval) {
-            row.ind_sandbox_next = *prev;
-            _db.ind_sandbox_n++;
+            row.ind_branch_next = *prev;
+            _db.ind_branch_n++;
             *prev = &row;
         }
     }
     return retval;
 }
 
-// --- wt.FDb.ind_sandbox.Remove
+// --- wt.FDb.ind_branch.Remove
 // Remove reference to element from hash index. If element is not in hash, do nothing
-void wt::ind_sandbox_Remove(wt::FSandbox& row) {
-    if (LIKELY(row.ind_sandbox_next != (wt::FSandbox*)-1)) {// check if in hash already
-        u32 index = row.ind_sandbox_hashval & (_db.ind_sandbox_buckets_n - 1);
-        wt::FSandbox* *prev = &_db.ind_sandbox_buckets_elems[index]; // addr of pointer to current element
-        while (wt::FSandbox *next = *prev) {                          // scan the collision chain for our element
+void wt::ind_branch_Remove(wt::FBranch& row) {
+    if (LIKELY(row.ind_branch_next != (wt::FBranch*)-1)) {// check if in hash already
+        u32 index = row.ind_branch_hashval & (_db.ind_branch_buckets_n - 1);
+        wt::FBranch* *prev = &_db.ind_branch_buckets_elems[index]; // addr of pointer to current element
+        while (wt::FBranch *next = *prev) {                          // scan the collision chain for our element
             if (next == &row) {        // found it?
-                *prev = next->ind_sandbox_next; // unlink (singly linked list)
-                _db.ind_sandbox_n--;
-                row.ind_sandbox_next = (wt::FSandbox*)-1;// not-in-hash
+                *prev = next->ind_branch_next; // unlink (singly linked list)
+                _db.ind_branch_n--;
+                row.ind_branch_next = (wt::FBranch*)-1;// not-in-hash
                 break;
             }
-            prev = &next->ind_sandbox_next;
+            prev = &next->ind_branch_next;
         }
     }
 }
 
-// --- wt.FDb.ind_sandbox.Reserve
+// --- wt.FDb.ind_branch.Reserve
 // Reserve enough room in the hash for N more elements. Return success code.
-void wt::ind_sandbox_Reserve(int n) {
-    ind_sandbox_AbsReserve(_db.ind_sandbox_n + n);
+void wt::ind_branch_Reserve(int n) {
+    ind_branch_AbsReserve(_db.ind_branch_n + n);
 }
 
-// --- wt.FDb.ind_sandbox.AbsReserve
+// --- wt.FDb.ind_branch.AbsReserve
 // Reserve enough room for exacty N elements. Return success code.
-void wt::ind_sandbox_AbsReserve(int n) {
-    u32 old_nbuckets = _db.ind_sandbox_buckets_n;
+void wt::ind_branch_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_branch_buckets_n;
     u32 new_nelems   = n;
     // # of elements has to be roughly equal to the number of buckets
     if (new_nelems > old_nbuckets) {
         int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
-        u32 old_size = old_nbuckets * sizeof(wt::FSandbox*);
-        u32 new_size = new_nbuckets * sizeof(wt::FSandbox*);
+        u32 old_size = old_nbuckets * sizeof(wt::FBranch*);
+        u32 new_size = new_nbuckets * sizeof(wt::FBranch*);
         // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
         // means new memory will have to be allocated anyway
-        wt::FSandbox* *new_buckets = (wt::FSandbox**)algo_lib::malloc_AllocMem(new_size);
+        wt::FBranch* *new_buckets = (wt::FBranch**)algo_lib::malloc_AllocMem(new_size);
         if (UNLIKELY(!new_buckets)) {
-            FatalErrorExit("wt.out_of_memory  field:wt.FDb.ind_sandbox");
+            FatalErrorExit("wt.out_of_memory  field:wt.FDb.ind_branch");
         }
         memset(new_buckets, 0, new_size); // clear pointers
         // rehash all entries
-        for (int i = 0; i < _db.ind_sandbox_buckets_n; i++) {
-            wt::FSandbox* elem = _db.ind_sandbox_buckets_elems[i];
+        for (int i = 0; i < _db.ind_branch_buckets_n; i++) {
+            wt::FBranch* elem = _db.ind_branch_buckets_elems[i];
             while (elem) {
-                wt::FSandbox &row        = *elem;
-                wt::FSandbox* next       = row.ind_sandbox_next;
-                u32 index          = row.ind_sandbox_hashval & (new_nbuckets-1);
-                row.ind_sandbox_next     = new_buckets[index];
+                wt::FBranch &row        = *elem;
+                wt::FBranch* next       = row.ind_branch_next;
+                u32 index          = row.ind_branch_hashval & (new_nbuckets-1);
+                row.ind_branch_next     = new_buckets[index];
                 new_buckets[index] = &row;
                 elem               = next;
             }
         }
         // free old array
-        algo_lib::malloc_FreeMem(_db.ind_sandbox_buckets_elems, old_size);
-        _db.ind_sandbox_buckets_elems = new_buckets;
-        _db.ind_sandbox_buckets_n = new_nbuckets;
+        algo_lib::malloc_FreeMem(_db.ind_branch_buckets_elems, old_size);
+        _db.ind_branch_buckets_elems = new_buckets;
+        _db.ind_branch_buckets_n = new_nbuckets;
     }
-}
-
-// --- wt.FDb.sbpath.Alloc
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-wt::FSbpath& wt::sbpath_Alloc() {
-    wt::FSbpath* row = sbpath_AllocMaybe();
-    if (UNLIKELY(row == NULL)) {
-        FatalErrorExit("wt.out_of_mem  field:wt.FDb.sbpath  comment:'Alloc failed'");
-    }
-    return *row;
-}
-
-// --- wt.FDb.sbpath.AllocMaybe
-// Allocate memory for new element. If out of memory, return NULL.
-wt::FSbpath* wt::sbpath_AllocMaybe() {
-    wt::FSbpath *row = (wt::FSbpath*)sbpath_AllocMem();
-    if (row) {
-        new (row) wt::FSbpath; // call constructor
-    }
-    return row;
-}
-
-// --- wt.FDb.sbpath.InsertMaybe
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-wt::FSbpath* wt::sbpath_InsertMaybe(const dev::Sbpath &value) {
-    wt::FSbpath *row = &sbpath_Alloc(); // if out of memory, process dies. if input error, return NULL.
-    sbpath_CopyIn(*row,const_cast<dev::Sbpath&>(value));
-    bool ok = sbpath_XrefMaybe(*row); // this may return false
-    if (!ok) {
-        sbpath_RemoveLast(); // delete offending row, any existing xrefs are cleared
-        row = NULL; // forget this ever happened
-    }
-    return row;
-}
-
-// --- wt.FDb.sbpath.AllocMem
-// Allocate space for one element. If no memory available, return NULL.
-void* wt::sbpath_AllocMem() {
-    u64 new_nelems     = _db.sbpath_n+1;
-    // compute level and index on level
-    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
-    u64 base  = u64(1)<<bsr;
-    u64 index = new_nelems-base;
-    void *ret = NULL;
-    // if level doesn't exist yet, create it
-    wt::FSbpath*  lev   = NULL;
-    if (bsr < 36) {
-        lev = _db.sbpath_lary[bsr];
-        if (!lev) {
-            lev=(wt::FSbpath*)algo_lib::malloc_AllocMem(sizeof(wt::FSbpath) * (u64(1)<<bsr));
-            _db.sbpath_lary[bsr] = lev;
-        }
-    }
-    // allocate element from this level
-    if (lev) {
-        _db.sbpath_n = i64(new_nelems);
-        ret = lev + index;
-    }
-    return ret;
-}
-
-// --- wt.FDb.sbpath.RemoveAll
-// Remove all elements from Lary
-void wt::sbpath_RemoveAll() {
-    for (u64 n = _db.sbpath_n; n>0; ) {
-        n--;
-        sbpath_qFind(u64(n)).~FSbpath(); // destroy last element
-        _db.sbpath_n = i64(n);
-    }
-}
-
-// --- wt.FDb.sbpath.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void wt::sbpath_RemoveLast() {
-    u64 n = _db.sbpath_n;
-    if (n > 0) {
-        n -= 1;
-        sbpath_qFind(u64(n)).~FSbpath();
-        _db.sbpath_n = i64(n);
-    }
-}
-
-// --- wt.FDb.sbpath.InputMaybe
-static bool wt::sbpath_InputMaybe(dev::Sbpath &elem) {
-    bool retval = true;
-    retval = sbpath_InsertMaybe(elem) != nullptr;
-    return retval;
-}
-
-// --- wt.FDb.sbpath.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool wt::sbpath_XrefMaybe(wt::FSbpath &row) {
-    bool retval = true;
-    (void)row;
-    return retval;
 }
 
 // --- wt.FDb.trace.RowidFind
@@ -623,36 +518,25 @@ inline static i32 wt::trace_N() {
 // --- wt.FDb..Init
 // Set all fields to initial values.
 void wt::FDb_Init() {
-    // initialize LAry sandbox (wt.FDb.sandbox)
-    _db.sandbox_n = 0;
-    memset(_db.sandbox_lary, 0, sizeof(_db.sandbox_lary)); // zero out all level pointers
-    wt::FSandbox* sandbox_first = (wt::FSandbox*)algo_lib::malloc_AllocMem(sizeof(wt::FSandbox) * (u64(1)<<4));
-    if (!sandbox_first) {
+    // initialize LAry branch (wt.FDb.branch)
+    _db.branch_n = 0;
+    memset(_db.branch_lary, 0, sizeof(_db.branch_lary)); // zero out all level pointers
+    wt::FBranch* branch_first = (wt::FBranch*)algo_lib::malloc_AllocMem(sizeof(wt::FBranch) * (u64(1)<<4));
+    if (!branch_first) {
         FatalErrorExit("out of memory");
     }
     for (int i = 0; i < 4; i++) {
-        _db.sandbox_lary[i]  = sandbox_first;
-        sandbox_first    += 1ULL<<i;
+        _db.branch_lary[i]  = branch_first;
+        branch_first    += 1ULL<<i;
     }
-    // initialize hash table for wt::FSandbox;
-    _db.ind_sandbox_n             	= 0; // (wt.FDb.ind_sandbox)
-    _db.ind_sandbox_buckets_n     	= 4; // (wt.FDb.ind_sandbox)
-    _db.ind_sandbox_buckets_elems 	= (wt::FSandbox**)algo_lib::malloc_AllocMem(sizeof(wt::FSandbox*)*_db.ind_sandbox_buckets_n); // initial buckets (wt.FDb.ind_sandbox)
-    if (!_db.ind_sandbox_buckets_elems) {
-        FatalErrorExit("out of memory"); // (wt.FDb.ind_sandbox)
+    // initialize hash table for wt::FBranch;
+    _db.ind_branch_n             	= 0; // (wt.FDb.ind_branch)
+    _db.ind_branch_buckets_n     	= 4; // (wt.FDb.ind_branch)
+    _db.ind_branch_buckets_elems 	= (wt::FBranch**)algo_lib::malloc_AllocMem(sizeof(wt::FBranch*)*_db.ind_branch_buckets_n); // initial buckets (wt.FDb.ind_branch)
+    if (!_db.ind_branch_buckets_elems) {
+        FatalErrorExit("out of memory"); // (wt.FDb.ind_branch)
     }
-    memset(_db.ind_sandbox_buckets_elems, 0, sizeof(wt::FSandbox*)*_db.ind_sandbox_buckets_n); // (wt.FDb.ind_sandbox)
-    // initialize LAry sbpath (wt.FDb.sbpath)
-    _db.sbpath_n = 0;
-    memset(_db.sbpath_lary, 0, sizeof(_db.sbpath_lary)); // zero out all level pointers
-    wt::FSbpath* sbpath_first = (wt::FSbpath*)algo_lib::malloc_AllocMem(sizeof(wt::FSbpath) * (u64(1)<<4));
-    if (!sbpath_first) {
-        FatalErrorExit("out of memory");
-    }
-    for (int i = 0; i < 4; i++) {
-        _db.sbpath_lary[i]  = sbpath_first;
-        sbpath_first    += 1ULL<<i;
-    }
+    memset(_db.ind_branch_buckets_elems, 0, sizeof(wt::FBranch*)*_db.ind_branch_buckets_n); // (wt.FDb.ind_branch)
     _db.compact = bool(false);
 
     wt::InitReflection();
@@ -661,49 +545,11 @@ void wt::FDb_Init() {
 // --- wt.FDb..Uninit
 void wt::FDb_Uninit() {
 
-    // wt.FDb.sbpath.Uninit (Lary)  //
+    // wt.FDb.ind_branch.Uninit (Thash)  //
+    // skip destruction of ind_branch in global scope
+
+    // wt.FDb.branch.Uninit (Lary)  //
     // skip destruction in global scope
-
-    // wt.FDb.ind_sandbox.Uninit (Thash)  //
-    // skip destruction of ind_sandbox in global scope
-
-    // wt.FDb.sandbox.Uninit (Lary)  //
-    // skip destruction in global scope
-}
-
-// --- wt.FSandbox.base.CopyOut
-// Copy fields out of row
-void wt::sandbox_CopyOut(wt::FSandbox &row, dev::Sandbox &out) {
-    out.sandbox = row.sandbox;
-    out.cow = row.cow;
-    out.comment = algo::Comment(row.comment);
-}
-
-// --- wt.FSandbox.base.CopyIn
-// Copy fields in to row
-void wt::sandbox_CopyIn(wt::FSandbox &row, dev::Sandbox &in) {
-    row.sandbox = in.sandbox;
-    row.cow = in.cow;
-    row.comment = in.comment;
-}
-
-// --- wt.FSandbox..Uninit
-void wt::FSandbox_Uninit(wt::FSandbox& parent) {
-    ind_sandbox_Remove(parent); // remove sandbox from index ind_sandbox
-}
-
-// --- wt.FSbpath.base.CopyOut
-// Copy fields out of row
-void wt::sbpath_CopyOut(wt::FSbpath &row, dev::Sbpath &out) {
-    out.sbpath = row.sbpath;
-    out.comment = algo::Comment(row.comment);
-}
-
-// --- wt.FSbpath.base.CopyIn
-// Copy fields in to row
-void wt::sbpath_CopyIn(wt::FSbpath &row, dev::Sbpath &in) {
-    row.sbpath = in.sbpath;
-    row.comment = in.comment;
 }
 
 // --- wt.FieldId.value.ToCstr
@@ -712,6 +558,11 @@ void wt::sbpath_CopyIn(wt::FSbpath &row, dev::Sbpath &in) {
 const char* wt::value_ToCstr(const wt::FieldId& parent) {
     const char *ret = NULL;
     switch(value_GetEnum(parent)) {
+        case wt_FieldId_name               : ret = "name";  break;
+        case wt_FieldId_worktree           : ret = "worktree";  break;
+        case wt_FieldId_size               : ret = "size";  break;
+        case wt_FieldId_merged             : ret = "merged";  break;
+        case wt_FieldId_idle               : ret = "idle";  break;
         case wt_FieldId_value              : ret = "value";  break;
     }
     return ret;
@@ -736,10 +587,40 @@ void wt::value_Print(const wt::FieldId& parent, algo::cstring &lhs) {
 bool wt::value_SetStrptrMaybe(wt::FieldId& parent, algo::strptr rhs) {
     bool ret = false;
     switch (elems_N(rhs)) {
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('i','d','l','e'): {
+                    value_SetEnum(parent,wt_FieldId_idle); ret = true; break;
+                }
+                case LE_STR4('n','a','m','e'): {
+                    value_SetEnum(parent,wt_FieldId_name); ret = true; break;
+                }
+                case LE_STR4('s','i','z','e'): {
+                    value_SetEnum(parent,wt_FieldId_size); ret = true; break;
+                }
+            }
+            break;
+        }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,wt_FieldId_value); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 6: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('m','e','r','g','e','d'): {
+                    value_SetEnum(parent,wt_FieldId_merged); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 8: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('w','o','r','k','t','r','e','e'): {
+                    value_SetEnum(parent,wt_FieldId_worktree); ret = true; break;
                 }
             }
             break;
@@ -779,101 +660,6 @@ bool wt::FieldId_ReadStrptrMaybe(wt::FieldId &parent, algo::strptr in_str) {
 // print string representation of ROW to string STR
 // cfmt:wt.FieldId.String  printfmt:Raw
 void wt::FieldId_Print(wt::FieldId row, algo::cstring& str) {
-    wt::value_Print(row, str);
-}
-
-// --- wt.TableId.value.ToCstr
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-const char* wt::value_ToCstr(const wt::TableId& parent) {
-    const char *ret = NULL;
-    switch(value_GetEnum(parent)) {
-        case wt_TableId_dev_Sandbox        : ret = "dev.Sandbox";  break;
-        case wt_TableId_dev_Sbpath         : ret = "dev.Sbpath";  break;
-    }
-    return ret;
-}
-
-// --- wt.TableId.value.Print
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-void wt::value_Print(const wt::TableId& parent, algo::cstring &lhs) {
-    const char *strval = value_ToCstr(parent);
-    if (strval) {
-        lhs << strval;
-    } else {
-        lhs << parent.value;
-    }
-}
-
-// --- wt.TableId.value.SetStrptrMaybe
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-bool wt::value_SetStrptrMaybe(wt::TableId& parent, algo::strptr rhs) {
-    bool ret = false;
-    switch (elems_N(rhs)) {
-        case 10: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('d','e','v','.','S','b','p','a'): {
-                    if (memcmp(rhs.elems+8,"th",2)==0) { value_SetEnum(parent,wt_TableId_dev_Sbpath); ret = true; break; }
-                    break;
-                }
-                case LE_STR8('d','e','v','.','s','b','p','a'): {
-                    if (memcmp(rhs.elems+8,"th",2)==0) { value_SetEnum(parent,wt_TableId_dev_sbpath); ret = true; break; }
-                    break;
-                }
-            }
-            break;
-        }
-        case 11: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('d','e','v','.','S','a','n','d'): {
-                    if (memcmp(rhs.elems+8,"box",3)==0) { value_SetEnum(parent,wt_TableId_dev_Sandbox); ret = true; break; }
-                    break;
-                }
-                case LE_STR8('d','e','v','.','s','a','n','d'): {
-                    if (memcmp(rhs.elems+8,"box",3)==0) { value_SetEnum(parent,wt_TableId_dev_sandbox); ret = true; break; }
-                    break;
-                }
-            }
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- wt.TableId.value.SetStrptr
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-void wt::value_SetStrptr(wt::TableId& parent, algo::strptr rhs, wt_TableIdEnum dflt) {
-    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
-}
-
-// --- wt.TableId.value.ReadStrptrMaybe
-// Convert string to field. Return success value
-bool wt::value_ReadStrptrMaybe(wt::TableId& parent, algo::strptr rhs) {
-    bool retval = false;
-    retval = value_SetStrptrMaybe(parent,rhs); // try symbol conversion
-    if (!retval) { // didn't work? try reading as underlying type
-        retval = i32_ReadStrptrMaybe(parent.value,rhs);
-    }
-    return retval;
-}
-
-// --- wt.TableId..ReadStrptrMaybe
-// Read fields of wt::TableId from an ascii string.
-// The format of the string is the format of the wt::TableId's only field
-bool wt::TableId_ReadStrptrMaybe(wt::TableId &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = retval && value_ReadStrptrMaybe(parent, in_str);
-    return retval;
-}
-
-// --- wt.TableId..Print
-// print string representation of ROW to string STR
-// cfmt:wt.TableId.String  printfmt:Raw
-void wt::TableId_Print(wt::TableId row, algo::cstring& str) {
     wt::value_Print(row, str);
 }
 

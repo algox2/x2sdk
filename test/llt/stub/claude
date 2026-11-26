@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# The claude of llt.Run: answer claude -p with a JSON report fenced in ``` lines, as a
+# model often writes one, after reading the brief on stdin.
+case " $* " in
+    *" -p "*) ;;
+    *)
+        echo "claude stub: llt -run runs only claude -p" >&2
+        exit 2
+        ;;
+esac
+cat >/dev/null
+printf '```json\n{"n":3}\n```\n'

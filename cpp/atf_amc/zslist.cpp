@@ -25,7 +25,6 @@
 #include "include/atf_amc.h"
 
 // -----------------------------------------------------------------------------
-// ZSLIST - HEAD INSERT
 
 //
 // Insert 1 element in the list, check if it is really in the list
@@ -123,7 +122,6 @@ void atf_amc::amctest_ZslistInsertHead3() {
 }
 
 // -----------------------------------------------------------------------------
-// ZSLIST - TAIL INSERT
 
 //
 // Insert 1 element in the list, check if it is really in the list
@@ -221,7 +219,6 @@ void atf_amc::amctest_ZslistInsert3() {
 }
 
 // -----------------------------------------------------------------------------
-// ZSLIST
 
 //
 // Insert 100 items to the list, remove first item 100 times
@@ -322,7 +319,6 @@ void atf_amc::amctest_ZslistRemove() {
 }
 
 // -----------------------------------------------------------------------------
-// ZSLISTMT
 
 //
 // check the newly created item is not in the list
@@ -417,10 +413,6 @@ void atf_amc::amctest_Zslistmt3() {
 }
 
 // -----------------------------------------------------------------------------
-// ZSLIST - TAIL INSERTION - FIRST CHANGED
-
-//
-// callback for trigger
 
 void atf_amc::zs_t_typec_FirstChanged() {
     ++atf_amc::_db.zs_t_count;
@@ -500,7 +492,6 @@ void atf_amc::amctest_ZslistFirstChangedRemove() {
 // Flush
 // Trigger fires once
 //
-
 void atf_amc::amctest_ZslistFirstChangedFlush() {
     // setup
     vrfy_(true == atf_amc::zs_t_typec_EmptyQ()); // check precondition
@@ -516,7 +507,6 @@ void atf_amc::amctest_ZslistFirstChangedFlush() {
 
 
 // -----------------------------------------------------------------------------
-// ZSLIST - HEAD INSERTION - FIRST CHANGED
 
 void atf_amc::zsl_h_typec_FirstChanged() {
     ++atf_amc::_db.zs_h_count;
@@ -525,7 +515,6 @@ void atf_amc::zsl_h_typec_FirstChanged() {
 //
 // Insert 3 items, check the trigger fires for each
 //
-
 void atf_amc::amctest_ZslistHeadFirstChangedInsert() {
     // setup
     vrfy_(true == atf_amc::zs_t_typec_EmptyQ());

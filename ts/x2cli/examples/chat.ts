@@ -39,6 +39,12 @@ import * as x2 from '../../gen/x2_gen';
 import { Admin, AdminLostError } from '../../lib_x2cli/admin';
 import { Client, MessagesOf, RawRecord, RawText, TAIL, type ClientEvent, type Refusal } from '../../lib_x2cli/client';
 
+// TEXT, a record's text, as a terminal shows it and acts on none of it: a control
+// character other than tab, DEL and a C1 control are written as \xHH.
+function Shown(text: string): string {
+  return text.replace(/[\u0000-\u0008\u000a-\u001f\u007f-\u009f]/g, (c) => '\\x' + c.charCodeAt(0).toString(16).padStart(2, '0'));
+}
+
 // One member of the room.
 class Chat {
   client: Client;
@@ -130,7 +136,7 @@ class Chat {
   records(ev: Extract<ClientEvent, { kind: 'records' }>) {
     for (const msg of MessagesOf(ev, this.sid)) {
       const text = RawText(msg.payload) ?? '';
-      console.log(text);
+      console.log(Shown(text));
       if (msg.pos >= this.history && this.pending[0] === text) {
         this.pending.shift();
       }

@@ -1,6 +1,7 @@
 dev.srcblocktype  srcblocktype:copyright  comment:"Copyright lines of the file header, one per company"
 dev.srcblocktype  srcblocktype:func  comment:"A function: the comment above it, its first line and its body"
 dev.srcblocktype  srcblocktype:license  comment:"License: line and license text of the file header"
+dev.srcblocktype  srcblocktype:loosecomment  comment:"Comment lines a blank line separates from the code below: they describe no code"
 dev.srcblocktype  srcblocktype:plaintext  comment:"Lines that src_ed reads as none of the other kinds, kept as they are"
 dev.srcblocktype  srcblocktype:protosect  comment:"An update-hdr namespace section, which src_ed -proto fills with prototypes"
 dev.srcblocktype  srcblocktype:shebang  comment:"The #! line of a script, and a Python coding line after it"

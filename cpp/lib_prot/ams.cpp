@@ -59,8 +59,6 @@ bool ams::I64Price8_ReadStrptrMaybe(ams::I64Price8 &row, algo::strptr str) {
     return ok;
 }
 
-// SampMengSymbol extern functions are not needed (Raw printfmt generates them)
-
 // Read IN_STR, the value of a process's -proc argument, into PARENT.  Return
 // whether every token parsed.  The value is a comma-separated list of key:value
 // tokens: id, prefix, in, out, nick, gw, shadow, cut, src, state, replica, ha and

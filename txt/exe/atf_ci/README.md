@@ -41,7 +41,8 @@ in seconds, and whether a failure ends the run (`failfast`).  The cijobs are
 the rows of `atfdb.cijob`: `normalize` is the fast pre-merge gate, `comp-0` to `comp-4` run
 the unit and component tests, and the `memcheck` shards run the comptests under
 valgrind.  `coverage-0` to `coverage-3` run the suites under gcov on
-four hosts, and `covfinal` merges their line counts.  On a CI env, the perf jobs run the
+four hosts, and `covfinal` merges their line counts; they run on master after the merge,
+since they rerun suites the merge request already ran.  On a CI env, the perf jobs run the
 benchmark gate against the env's baselines, apart from the deploy jobs, which run the functional
 env tests.  The CI envs share their servers with each other and with dev containers, so a perf
 verdict reads their load: one build's median p99 moved 2.7x between two deploys.  The perf jobs
@@ -124,7 +125,7 @@ job works: its citests regenerate files, formatting and generated code in
 place, and a citest that changes anything tells you the committed tree was not
 normalized.  Read the diff, commit the change if it is right, and run again.
 
-A citest marked `sandbox:Y` runs in the `atf_ci` sandbox, `wt/atf_ci`.  The
+A citest marked `sandbox:Y` runs in the `atf_ci` sandbox, `temp/sandbox/atf_ci`.  The
 first such test in a run resets the sandbox, the later
 ones clean it, and the clean check skips them.  A citest marked `gcov:Y` writes
 its gcov data to `temp/cov/<citest>.d`.

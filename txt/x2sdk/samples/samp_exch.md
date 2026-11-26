@@ -170,7 +170,7 @@ x2read -r /userproc/meng-0/state@0..12 -format:ssim -hdr:0 -q
 
 The `samp_exch.Hothot` comptest reads that snapshot, requires one copy of each
 record on the tape, and a survivor that keeps trading after the other matcher is
-killed.  The `mengkill` x2test compares what two matchers emit, on matchers given
+killed.  The `userproc_app.outage` x2test (step mengkill) compares what two matchers emit, on matchers given
 separate output streams for the purpose.  `samp_exch.Npart` runs four partitions
 and stops and starts the template, and every book resumes from `/cut/exch`.
 [idempotency.md](/txt/x2/idempotency.md#what-is-tested-and-by-which-test) sets

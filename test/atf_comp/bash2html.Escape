@@ -1,0 +1,4 @@
+# start printf cmd:"printf 'a\\033<img src=x onerror=alert(1)>\\n' | $bindir/bash2html | sed -n 2p"
+# eof printf
+printf -> aESC &lt;img&nbsp;src=x&nbsp;onerror=alert(1)&gt;
+# exit printf code:0

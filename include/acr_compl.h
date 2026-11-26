@@ -99,6 +99,9 @@ namespace acr_compl { // update-hdr
     // -------------------------------------------------------------------
     // cpp/acr_compl/shell.cpp
     //
+
+    // Parse _db.line into args in _db.word, more accurately than COMP_WORD.  Remove redirects
+    // ([n]<word, [n]>word, >>word, &>word, <<word, n>&word and the like) only after a space state.
     bool Main_SplitLineToArgv();
 
     // Perform single and double quote shell expansion.  QTYPE is the quote type active at the

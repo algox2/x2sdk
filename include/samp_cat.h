@@ -40,7 +40,6 @@ namespace samp_cat { // update-hdr
     //     (user-implemented function, prototype is in amc-generated header)
     // void zd_flush_Step(); // dmmeta.fstep:samp_cat.FDb.zd_flush
 
-    // native-api mode
     // Allocate the next request id for protocol messages.
     x2::RequestId NextRequestId();
 

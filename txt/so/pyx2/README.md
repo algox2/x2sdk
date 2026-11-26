@@ -37,6 +37,7 @@ names.
 | `retry`        | `-conn_max_retry` | passes over the gateway set per outage, default 6 |
 | `backoff`      | `-conn_backoff`   | least time between two dials of a gateway, default 10 s |
 | `hb`           | `-hb`             | ask the gateway for heartbeats |
+| `hbtimeout`    | `-hbtimeout`      | idle-drop deadline sec to ask for with `hb`; 0 keeps the gateway's |
 | `schema`       | `-schema`         | how payload schemas load: `none`, `lazy`, ... |
 | `quiet`        | `-q`              | keep connect and disconnect lines off stderr, default on |
 | `readbuf`      |                   | bytes the reads may hold untaken, default 256 MB |
@@ -53,7 +54,8 @@ Reader has taken, a Reader that waits for records of its own raises
 `pyx2.Error` naming the reads that hold them, and `poll` returns at once.  Take
 their records, close them, or raise `readbuf`.  A wait for a writer goes on, and
 the reads may grow past the bound while it does.  A process holds one
-`Connector`, because it holds one lib_x2cli.
+`Connector`, because it holds one lib_x2cli.  After a `Connector` that failed
+part way, a second one raises `pyx2.Error`; restart the process then.
 
 ### Reading
 <a href="#reading"></a>
@@ -123,7 +125,7 @@ repeat.
 | --------------------------- | --------- |
 | `publish(data)`             | bytes or str, as a raw message |
 | `publish_json(text)`        | one JSON value, whose members `Rec.field` reads |
-| `publish_keyed(key, value)` | a keyed record, as `x2write -payload:keyval` writes it |
+| `publish_keyed(key, value)` | a keyed record, as `x2write -payload:keyval` writes it; `None` deletes the key |
 | `publish_msg(msg)`          | one framed x2 message, e.g. a `py/gen` codec's output |
 | `flush(timeout)`            | waits until every record reached the cluster; returns the eof |
 
@@ -221,19 +223,22 @@ that a `Writer` publishes:
 | `emit_msg(msg, out=0)`          | one framed x2 message | `publish_msg` |
 
 So a reader whose output is a keyed view emits each row with `emit_keyed`, and a
-row's delete as a keyed message with `emit_msg`.  An emit places a record on an
+row's delete with `emit_keyed(key, None)`.  An emit places a record on an
 output by how many the reader has emitted there, so a restart that reads input
 again writes each record where it was, and the gateway drops the repeats.  An `x2.SnapReqMsg` in the input takes a checkpoint at its
 position, and SIGTERM ends `ckpt_run` without one.  A callback that raises ends `ckpt_run` with its exception, and
 the reader takes no further checkpoint, since the record it failed on was handed
 over.  Restart the program.  It resumes from the last checkpoint, and `close`
-sends what was published before the failure.
+sends what was published before the failure.  A callback runs inside a step of the
+main loop, so every other call of the Connector, a Writer or a Reader raises
+pyx2.Error there; the callback emits, publishes its snapshot and takes checkpoints.
 
 A reader that loses its connection dials again within its `retry` budget.  With
 `on_reset`, it resumes in place: `on_reset` empties the state, and the resume
 restores the last checkpoint and reads on from it.  Without `on_reset`, the
 reader cannot drop the state it already holds, so `ckpt_run` raises
 `pyx2.Error`.  Restart the program to resume from the last checkpoint.
+A Connector runs its reader once, so a second `ckpt_run` raises `pyx2.Error`.
 
 ```python
 c = pyx2.Connector(root=True, cut='/cut/count', state='/x/count_state',

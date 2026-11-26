@@ -29,6 +29,7 @@ x2db.topoattr  topoattr:isolpart  update:N  min:0  max:0  comment:"acr-style reg
 x2db.topoattr  topoattr:jailfsizemb  update:N  min:0  max:0  comment:"Largest file a confined userproc writes, in MB (0=unbounded)"
 x2db.topoattr  topoattr:jailnproc  update:N  min:0  max:0  comment:"Processes per userproc slot uid under a private uid (0=unbounded)"
 x2db.topoattr  topoattr:jsmaxchild  update:Y  min:1  max:0  comment:"Most subject streams one JetStream stream holds, per gateway; a publish past it is refused"
+x2db.topoattr  topoattr:jsusesec  update:Y  min:1  max:0  comment:"Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer"
 x2db.topoattr  topoattr:kafkahbms  update:Y  min:1000  max:0  comment:"Interval, ms, a Kafka consumer-protocol member heartbeats at; the coordinator says it in every answer"
 x2db.topoattr  topoattr:kafkasessionms  update:Y  min:1000  max:0  comment:"Session timeout, ms, of a Kafka consumer-protocol member; one silent that long is removed"
 x2db.topoattr  topoattr:maxconn  update:Y  min:1  max:0  comment:"Connections one gateway may hold, clients and bridges alike; an accept past it is closed (x2gw.conn_refused).  At least 1; 2 MiB each of memory term"

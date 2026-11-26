@@ -573,15 +573,19 @@ def main():
     """Connect, say hello, and run the worker until it is stopped.  Return the
     exit code."""
     cmd = x2tool.parse(sys.argv[1:], ['wname', 'cmd_stream', 'gw', 'datagw', 'attach', 'pubcredit', 'ack',
-                                      'acklevel', 'netproto', 'proc'])
+                                      'acklevel', 'netproto', 'proc', 'user', 'r', 'hbtimeout'])
     if cmd.str('netproto', 'x2') != 'x2':
         print('pyx2bench: only the C++ x2bench speaks a facade protocol', file=sys.stderr)
         return 1
     # the roster and its policy, as the C++ worker takes them, so under home each
     # stream goes through the gateway on the node that appends it
     proc = cmd.str('proc', '')
-    c = pyx2.Connector(gw=cmd.str('gw', '') or cmd.str('datagw', ''), proc=proc, retry=3,
-                       pubcredit=cmd.bool_or('pubcredit', True))
+    # a local worker logs in as the orchestrator's principal, from -user or -r
+    gw = cmd.str('gw', '') or cmd.str('datagw', '')
+    cred = x2tool.token(cmd, gw)
+    c = pyx2.Connector(gw=gw, token=cred.token, proc=proc, retry=3,
+                       pubcredit=cmd.bool_or('pubcredit', True), hb=True,
+                       hbtimeout=cmd.int('hbtimeout', 0))
     w = Worker(cmd, c)
     w.bus('%s hello' % w.wname)
     stdin = [] if proc else [sys.stdin.fileno()]

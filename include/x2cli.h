@@ -92,10 +92,15 @@ namespace x2cli { // update-hdr
     // cpp/x2cli/fetch.cpp
     //
 
-    // Begin a read of SPEC (stream name, @range and key part): park the parsed range on
-    // an "opening" placeholder FFetch keyed by the open request_id and send the
-    // UGOpenStreamMsg.  BG marks a background read.  Return true if the open was sent,
-    // false on a parse error.
+    // Begin a read of SPEC (stream name, @range and key part).  A range read parks the
+    // parsed range on an "opening" placeholder FFetch keyed by the open request_id and sends
+    // the UGOpenStreamMsg.  A key address opens the library's read of it, which the FFetch
+    // holds under the read's open_req; the library refuses what it would not read
+    // (lib_x2cli::KeyAddrRefusal), and the refusal prints as bad_addr with its reason.  BG
+    // marks a background read.  Return true when the prompt waits for the read: a foreground
+    // read that was sent, or a background range read until its open ends.  A background key
+    // read returns the prompt at once, since its one end comes only when the read is done,
+    // which a follow never is.
     bool ReadBegin(algo::strptr spec, bool quiet, bool bg);
 
     // Turn one matched stream of a read's open-ack into a queued fetch with its own
@@ -109,9 +114,9 @@ namespace x2cli { // update-hdr
     // background fetch moves to zd_bgfetch on start, so every one drains.
     void FetchAdvance();
 
-    // One record of a key range answer MSG, stamped with the read it answers: it
-    // prints as a fetched record, and an x2.Key closing a full page is where the next
-    // page resumes.
+    // One answer MSG of a key read, stamped with a query of the library's read
+    // (lib_x2cli::ReadOpenList): each record prints as a fetched record.  A key's miss
+    // and an x2.Key closing a full page are the library's.
     //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUQueryRecMsg(x2::GUQueryRecMsg &msg); // dmmeta.dispatch_msg:x2cli.In/x2.GUQueryRecMsg
 
@@ -119,13 +124,14 @@ namespace x2cli { // update-hdr
     // to a matching background fetch.  Return true if it belonged to a read.
     bool FetchRecvData(x2::Txnmsg &msg);
 
-    // A request ended for one fetch record: a placeholder's open-ack, a bounded
-    // range draining (or, foreground, our cancel acked), or a key range page, which
-    // asks for the next page when it ended full and otherwise ends the read (FetchEnd).
+    // A request ended for one fetch record: a placeholder's open-ack, a bounded range
+    // draining (or, foreground, our cancel acked), or the one end of a key read.
     void FetchComplete(x2cli::FFetch &fetch);
 
-    // Report FETCH unless it is the placeholder, drop the record, then advance the
-    // foreground queue and resume the prompt.  Both are no-ops for a background fetch.
+    // Report FETCH unless it is the placeholder, release its key read, drop the record, then
+    // advance the foreground queue and resume the prompt.  The end of a background read leaves
+    // both alone, since the prompt went on without it and a command typed since may be out;
+    // a background range read's placeholder resumes the prompt once its open ends.
     void FetchEnd(x2cli::FFetch &fetch);
 
     // Ctrl-C during a foreground read: abort the in-flight fetch on the gateway, drop
@@ -170,7 +176,16 @@ namespace x2cli { // update-hdr
     // side effect; any other is restated.  Runs when the session is ready, so the
     // verdict is recorded.
     void ExecRepeat();
+
+    // Return the request id of x2cli's next request, from the library's count of the app's
+    // ids (lib_x2cli::NextAppRequestId), which the library's reads draw from too, so no two
+    // requests of the process share an id.  next_request_id moves past it (NoteRequestId).
     x2::RequestId NextRequestId();
+
+    // Count ID, a request of x2cli's or the open of a key read it made, among the requests
+    // InflightQ waits on: next_request_id moves one past it.  The library's own requests of
+    // a read draw ids between, which x2cli does not wait on.
+    void NoteRequestId(x2::RequestId id);
     bool InflightQ();
 
     // exit if needed

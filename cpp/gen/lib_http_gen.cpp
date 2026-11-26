@@ -294,6 +294,7 @@ static void lib_http::status_LoadStatic() {
         ,{ "httpdb.status  status:\"503 Service Unavailable\"" }
         ,{ "httpdb.status  status:\"504 Gateway Time-out\"" }
         ,{ "httpdb.status  status:\"505 HTTP Version not supported\"" }
+        ,{ "httpdb.status  status:\"429 Too Many Requests\"" }
         ,{NULL}
     };
     (void)data;

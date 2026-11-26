@@ -1,70 +1,72 @@
 # start wt-merged cmd:"test/wt-merged $bindir/wt"
 # eof wt-merged
-wt-merged -> Branch	Merged	Path
-wt-merged -> agent-a0123456789abcdef	Y	wt/agent-a0123456789abcdef
-wt-merged -> agent-afedcba9876543210	dirty	wt/agent-afedcba9876543210
-wt-merged -> axb	unmerged	wt/axb
-wt-merged -> busy	busy	wt/busy
-wt-merged -> dirty	dirty	wt/dirty
-wt-merged -> done	Y	wt/done
-wt-merged -> edited	dirty	wt/edited
-wt-merged -> fresh	unstarted	wt/fresh
-wt-merged -> live	unmerged	wt/live
-wt-merged -> team/done	Y	wt/team/done
+wt-merged -> wt.Branch  name:agent-a0123456789abcdef  worktree:wt/agent-a0123456789abcdef  merged:Y  idle:Y
+wt-merged -> wt.Branch  name:agent-afedcba9876543210  worktree:wt/agent-afedcba9876543210  merged:Y  idle:dirty
+wt-merged -> wt.Branch  name:axb  worktree:wt/axb  merged:N  idle:dirty
+wt-merged -> wt.Branch  name:busy  worktree:wt/busy  merged:Y  idle:busy
+wt-merged -> wt.Branch  name:dirty  worktree:wt/dirty  merged:Y  idle:dirty
+wt-merged -> wt.Branch  name:done  worktree:wt/done  merged:Y  idle:Y
+wt-merged -> wt.Branch  name:edited  worktree:wt/edited  merged:Y  idle:dirty
+wt-merged -> wt.Branch  name:fresh  worktree:wt/fresh  merged:Y  idle:Y
+wt-merged -> wt.Branch  name:live  worktree:wt/live  merged:N  idle:Y
+wt-merged -> wt.Branch  name:squashed  worktree:wt/squashed  merged:Y  idle:Y
+wt-merged -> wt.Branch  name:team/done  worktree:wt/team/done  merged:Y  idle:Y
+wt-merged -> wt.Branch  name:wip  worktree:wt/wip  merged:N  idle:Y
+wt-merged -> wt.Branch  name:gone  worktree:""  merged:Y  idle:""
+wt-merged -> wt.Branch  name:stray  worktree:""  merged:N  idle:""
 wt-merged -> wt.busy  worktree:busy  pid:sleeper  ppid:test  age:-  cmd:"sleep 60"
-wt-merged -> Branch	Merged	Path
-wt-merged -> done	busy	wt/done
+wt-merged -> wt.Branch  name:done  worktree:wt/done  merged:Y  idle:busy
 wt-merged -> wt.busy  worktree:done  pid:shell  ppid:test  age:-  cmd:-
-wt-merged -> Branch	Size	Merged	Path
-wt-merged -> Sandbox	Path
-wt-merged -> scratch	wt/scratch
-wt-merged -> Branch	Size	Merged	Path
-wt-merged -> wt.refuse  worktree:agent-a0123456789abcdef,agent-afedcba9876543210,axb,busy,dirty,done,edited,fresh,live,team/done  comment:"-del -b acts on one worktree by name, or on several with -merged"
+wt-merged -> wt.nomatch  name:a_b  comment:"no branch of this name exists; nothing deleted (wt -list shows them)"
 wt-merged -> exit:1
-wt-merged -> 1
+wt-merged -> bin/wt  -in:DATA -name:agent-a0123456789abcdef -del:Y
+wt-merged -> bin/wt  -in:DATA -name:agent-afedcba9876543210 -del:Y
+wt-merged -> bin/wt  -in:DATA -name:axb -del:Y
+wt-merged -> bin/wt  -in:DATA -name:busy -del:Y
+wt-merged -> bin/wt  -in:DATA -name:dirty -del:Y
+wt-merged -> bin/wt  -in:DATA -name:done -del:Y
+wt-merged -> bin/wt  -in:DATA -name:edited -del:Y
+wt-merged -> bin/wt  -in:DATA -name:fresh -del:Y
+wt-merged -> bin/wt  -in:DATA -name:live -del:Y
+wt-merged -> bin/wt  -in:DATA -name:squashed -del:Y
+wt-merged -> bin/wt  -in:DATA -name:team/done -del:Y
+wt-merged -> bin/wt  -in:DATA -name:wip -del:Y
+wt-merged -> bin/wt  -in:DATA -name:gone -del:Y
+wt-merged -> bin/wt  -in:DATA -name:stray -del:Y
+wt-merged -> wt.print  comment:"printing commands for safety, pipe to |bash to execute"
+wt-merged -> wt.del  name:live  worktree:wt/live  branch:live  was:SHA
+wt-merged -> wt.del  name:edited  worktree:wt/edited  branch:edited  was:SHA
+wt-merged -> wt.del  name:agent-a0123456789abcdef  worktree:wt/agent-a0123456789abcdef  branch:agent-a0123456789abcdef  was:SHA
+wt-merged -> wt.del  name:done  worktree:wt/done  branch:done  was:SHA
+wt-merged -> wt.del  name:fresh  worktree:wt/fresh  branch:fresh  was:SHA
+wt-merged -> wt.del  name:squashed  worktree:wt/squashed  branch:squashed  was:SHA
+wt-merged -> wt.del  name:team/done  worktree:wt/team/done  branch:team/done  was:SHA
+wt-merged -> wt.del  name:wip  worktree:wt/wip
+wt-merged -> wt.del  name:gone  worktree:""  branch:gone  was:SHA
 wt-merged -> agent-afedcba9876543210
 wt-merged -> axb
 wt-merged -> busy
 wt-merged -> dirty
-wt-merged -> edited
-wt-merged -> fresh
 wt-merged -> scratch
 wt-merged -> team
 wt-merged -> 0
-wt-merged -> wt.keep  dir:wt/axb/wt/mid  comment:"a branch worktree; kept"
-wt-merged -> wt.keep  dir:wt/axb/wt/team  comment:"a branch worktree; kept"
-wt-merged -> mid
-wt-merged -> team
-wt-merged -> exit:0
-wt-merged -> axb temp: 0
-wt-merged -> file
-wt-merged -> untracked
-wt-merged ->  M file
-wt-merged -> wt.keep  dir:wt/amc
-wt-merged -> wt/amc
-wt-merged -> wt.keep  dir:wt/axb/wt/mid  comment:"a branch worktree; kept"
-wt-merged -> wt.keep  dir:wt/axb/wt/team  comment:"a branch worktree; kept"
 wt-merged -> agent-afedcba9876543210
 wt-merged -> axb
 wt-merged -> busy
 wt-merged -> dirty
-wt-merged -> edited
-wt-merged -> fresh
-wt-merged -> team
-wt-merged -> keep
-wt-merged -> dev.sandbox: unchanged
-wt-merged -> agent-a0123456789abcdef
-wt-merged -> agent-afedcba9876543210
-wt-merged -> axb
-wt-merged -> busy
-wt-merged -> dirty
-wt-merged -> done
-wt-merged -> edited
-wt-merged -> fresh
-wt-merged -> live
 wt-merged -> master
-wt-merged -> mid
-wt-merged -> team/done
-wt-merged -> team/keep
-wt-merged -> team/y
+wt-merged -> stray
+wt-merged -> wip
+wt-merged -> wt.del  name:busy  worktree:wt/busy  branch:busy  was:SHA
+wt-merged -> agent-afedcba9876543210
+wt-merged -> axb
+wt-merged -> dirty
+wt-merged -> scratch
+wt-merged -> team
+wt-merged -> agent-afedcba9876543210
+wt-merged -> axb
+wt-merged -> dirty
+wt-merged -> master
+wt-merged -> stray
+wt-merged -> wip
 # exit wt-merged code:0

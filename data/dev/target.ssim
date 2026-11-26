@@ -40,6 +40,7 @@ dev.target  target:lib_agg
 dev.target  target:lib_amcdb
 dev.target  target:lib_ams
 dev.target  target:lib_avro
+dev.target  target:lib_ccsettings
 dev.target  target:lib_cred
 dev.target  target:lib_crypto
 dev.target  target:lib_ctype
@@ -54,6 +55,7 @@ dev.target  target:lib_json
 dev.target  target:lib_llm
 dev.target  target:lib_mysql
 dev.target  target:lib_netio
+dev.target  target:lib_otlp
 dev.target  target:lib_pb
 dev.target  target:lib_prefix
 dev.target  target:lib_prot
@@ -70,6 +72,7 @@ dev.target  target:llrule
 dev.target  target:llt
 dev.target  target:mdbg
 dev.target  target:mysql2ssim
+dev.target  target:napix2
 dev.target  target:orgfile
 dev.target  target:pyalgo_lib
 dev.target  target:pylib_ams
@@ -95,10 +98,10 @@ dev.target  target:samp_pcapjoin
 dev.target  target:samp_regx
 dev.target  target:samp_rpc
 dev.target  target:samp_state
-dev.target  target:samp_tix
 dev.target  target:samp_tsdb
 dev.target  target:samp_usdedit
 dev.target  target:samp_vod
+dev.target  target:sandbox
 dev.target  target:src_ed
 dev.target  target:ssim2csv
 dev.target  target:ssim2mysql
@@ -110,7 +113,6 @@ dev.target  target:tssamp_agg
 dev.target  target:tssamp_fleet
 dev.target  target:tssamp_rpc
 dev.target  target:tssamp_synth
-dev.target  target:tssamp_tix
 dev.target  target:wt
 dev.target  target:x2bench
 dev.target  target:x2cdc

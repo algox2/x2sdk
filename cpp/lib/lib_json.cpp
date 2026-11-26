@@ -317,7 +317,6 @@ static void JsonParseNumber(lib_json::FParser &parser) {
 // d800-dfff  : UTF-16 surrogate pairs, which UTF-8/UTF-32 may not encode.
 // fdd0-fdef  : Non-characters.
 // xfffe-xffff: Unassigned (x from 0 to 10 hex): fffe-ffff, 1fffe-1ffff, etc.
-
 static void Utf8Encode(u32 c, cstring &out) {
     if (c<0x80) {
         out << char(c);
@@ -884,10 +883,6 @@ u32 lib_json::bool_Get(lib_json::FNode* parent, strptr path, int dflt DFLTVAL(fa
     }
     return ret;
 }
-
-//
-// predefined conversion functions
-//
 
 lib_json::FNode *u64_FmtJson(u64 value, lib_json::FNode *parent) {
     lib_json::FNode *node = &lib_json::node_Alloc();

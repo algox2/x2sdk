@@ -114,6 +114,20 @@ inline  atfdb::Benchratio::Benchratio() {
     atfdb::Benchratio_Init(*this);
 }
 
+// --- atfdb.Benchrun..Init
+// Set all fields to initial values.
+inline void atfdb::Benchrun_Init(atfdb::Benchrun& parent) {
+    parent.pub_mbsec = double(0);
+    parent.sub_mbsec = double(0);
+    parent.npass = u32(0);
+    parent.cold = bool(false);
+}
+
+// --- atfdb.Benchrun..Ctor
+inline  atfdb::Benchrun::Benchrun() {
+    atfdb::Benchrun_Init(*this);
+}
+
 // --- atfdb.Benchside..Ctor
 inline  atfdb::Benchside::Benchside() {
 }
@@ -162,6 +176,15 @@ inline void atfdb::Citest_Init(atfdb::Citest& parent) {
 // --- atfdb.Citest..Ctor
 inline  atfdb::Citest::Citest() {
     atfdb::Citest_Init(*this);
+}
+
+// --- atfdb.Comptest..Init
+// Set all fields to initial values.
+inline void atfdb::Comptest_Init(atfdb::Comptest& parent) {
+    parent.timeout = i32(10);
+    parent.cijob = algo::strptr("comp-1");
+    parent.coverage = algo::strptr("coverage-0");
+    parent.stablefld = bool(false);
 }
 
 // --- atfdb.Comptest..Ctor
@@ -341,6 +364,14 @@ inline  atfdb::Unstableline::Unstableline() {
 inline  atfdb::Var::Var() {
 }
 
+// --- atfdb.X2test..Init
+// Set all fields to initial values.
+inline void atfdb::X2test_Init(atfdb::X2test& parent) {
+    parent.coverage = algo::strptr("none");
+    parent.memcheck = algo::strptr("none");
+    parent.timeout = i32(300);
+}
+
 // --- atfdb.X2test..Ctor
 inline  atfdb::X2test::X2test() {
     atfdb::X2test_Init(*this);
@@ -388,6 +419,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Benchpr
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Benchratio &row) {// cfmt:atfdb.Benchratio.String
     atfdb::Benchratio_Print(const_cast<atfdb::Benchratio&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Benchrun &row) {// cfmt:atfdb.Benchrun.String
+    atfdb::Benchrun_Print(const_cast<atfdb::Benchrun&>(row), str);
     return str;
 }
 

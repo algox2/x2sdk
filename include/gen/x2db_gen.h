@@ -184,11 +184,14 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_signalok
     ,x2db_FieldId_spawnok
     ,x2db_FieldId_zerocopy
+    ,x2db_FieldId_netstackvar
+    ,x2db_FieldId_value
+    ,x2db_FieldId_principal
+    ,x2db_FieldId_stream
     ,x2db_FieldId_path
     ,x2db_FieldId_pathtype
     ,x2db_FieldId_parent
     ,x2db_FieldId_owner
-    ,x2db_FieldId_principal
     ,x2db_FieldId_bareproc
     ,x2db_FieldId_procidx
     ,x2db_FieldId_nickname
@@ -279,10 +282,12 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_maxdecodemb
     ,x2db_FieldId_storereservemb
     ,x2db_FieldId_storereservepct
+    ,x2db_FieldId_jsusesec
     ,x2db_FieldId_topoattr
     ,x2db_FieldId_update
     ,x2db_FieldId_min
     ,x2db_FieldId_max
+    ,x2db_FieldId_toponetstackvar
     ,x2db_FieldId_root
     ,x2db_FieldId_anon
     ,x2db_FieldId_homedir
@@ -297,10 +302,9 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_state
     ,x2db_FieldId_by
     ,x2db_FieldId_poolcpu
-    ,x2db_FieldId_value
 };
 
-enum { x2db_FieldIdEnum_N = 218 };
+enum { x2db_FieldIdEnum_N = 222 };
 
 
 // --- x2db_Gwproto_dfltport_Enum
@@ -358,6 +362,7 @@ namespace x2db { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 LabelKeyPkey;
     typedef algo::Smallstr50 MetricTypePkey;
     typedef algo::Smallstr50 NetstackPkey;
+    typedef algo::Smallstr50 NetstackvarPkey;
     typedef algo::Smallstr50 NettypePkey;
     typedef algo::cstring PathPkey;
     typedef algo::Smallstr10 PathtypePkey;
@@ -372,6 +377,7 @@ namespace x2db { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 TlsverifyPkey;
     typedef algo::Smallstr50 TopoPkey;
     typedef algo::Smallstr50 TopoattrPkey;
+    typedef algo::Smallstr100 ToponetstackvarPkey;
     typedef algo::Smallstr50 UnitPkey;
     typedef algo::Smallstr50 UserPkey;
     typedef algo::Smallstr50 X2nodePkey;
@@ -403,7 +409,9 @@ namespace x2db { struct Intkind; }
 namespace x2db { struct LabelKey; }
 namespace x2db { struct MetricType; }
 namespace x2db { struct Netstack; }
+namespace x2db { struct Netstackvar; }
 namespace x2db { struct Nettype; }
+namespace x2db { struct Otlpsink; }
 namespace x2db { struct Path; }
 namespace x2db { struct Pathtype; }
 namespace x2db { struct Principal; }
@@ -418,6 +426,7 @@ namespace x2db { struct Tlsconf; }
 namespace x2db { struct Tlsverify; }
 namespace x2db { struct Topo; }
 namespace x2db { struct Topoattr; }
+namespace x2db { struct Toponetstackvar; }
 namespace x2db { struct Unit; }
 namespace x2db { struct User; }
 namespace x2db { struct X2node; }
@@ -901,7 +910,7 @@ void                 Fldstyle_Print(x2db::Fldstyle& row, algo::cstring& str) __a
 struct Framing { // x2db.Framing: Describes packet framing
     algo::Smallstr50   framing;          //
     bool               create_session;   //   false
-    u32                hbtimeout;        //   10  Drop a conn of this framing after this many sec of peer silence
+    u32                hbtimeout;        //   10  Drop a conn after this many sec of peer silence (x2: if it heartbeats)
     u32                maxframe;         //   1048576  Largest frame this framing accepts; the kafka framer grows its input buffer up to it
     bool               wholerec;         //   false  Y: the outflow writes a record whole, every message it carries; N: one message at a time
     bool               gap;              //   false  The framing tells its client of positions that hold no record for it (x2.GapMsg)
@@ -1226,6 +1235,40 @@ inline void          Netstack_Init(x2db::Netstack& parent);
 // func:x2db.Netstack..Print
 void                 Netstack_Print(x2db::Netstack& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- x2db.Netstackvar
+struct Netstackvar { // x2db.Netstackvar: Environment variable a netstack needs at spawn
+    algo::Smallstr50   netstackvar;   //
+    algo::Smallstr50   value;         //   ""  Value to set the variable to
+    algo::Comment      comment;       //
+    // func:x2db.Netstackvar..Ctor
+    inline               Netstackvar() __attribute__((nothrow));
+};
+// func:x2db.Netstackvar.netstack.Get
+algo::strptr         netstack_Get(x2db::Netstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Netstackvar.netstack.Get2
+algo::strptr         Netstackvar_netstack_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Netstackvar.name.Get
+algo::strptr         name_Get(x2db::Netstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Netstackvar.name.Get2
+algo::strptr         Netstackvar_name_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Netstackvar..Concat_netstack_name
+tempstr              Netstackvar_Concat_netstack_name( const algo::strptr& netstack ,const algo::strptr& name );
+// func:x2db.Netstackvar..ReadFieldMaybe
+bool                 Netstackvar_ReadFieldMaybe(x2db::Netstackvar& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Netstackvar from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Netstackvar..ReadStrptrMaybe
+bool                 Netstackvar_ReadStrptrMaybe(x2db::Netstackvar &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2db.Netstackvar..Init
+inline void          Netstackvar_Init(x2db::Netstackvar& parent);
+// print string representation of ROW to string STR
+// cfmt:x2db.Netstackvar.String  printfmt:Tuple
+// func:x2db.Netstackvar..Print
+void                 Netstackvar_Print(x2db::Netstackvar& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- x2db.Nettype
 struct Nettype { // x2db.Nettype: Network plane x2 carries traffic on
     algo::Smallstr50   nettype;   //
@@ -1243,6 +1286,25 @@ bool                 Nettype_ReadStrptrMaybe(x2db::Nettype &parent, algo::strptr
 // cfmt:x2db.Nettype.String  printfmt:Tuple
 // func:x2db.Nettype..Print
 void                 Nettype_Print(x2db::Nettype& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpsink
+struct Otlpsink { // x2db.Otlpsink: The stream that takes one principal's OTLP trace batches
+    algo::Smallstr50   principal;   //
+    algo::cstring      stream;      // Stream each batch is appended to
+    algo::Comment      comment;     //
+    // func:x2db.Otlpsink..Ctor
+    inline               Otlpsink() __attribute__((nothrow));
+};
+// func:x2db.Otlpsink..ReadFieldMaybe
+bool                 Otlpsink_ReadFieldMaybe(x2db::Otlpsink& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpsink from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpsink..ReadStrptrMaybe
+bool                 Otlpsink_ReadStrptrMaybe(x2db::Otlpsink &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpsink.String  printfmt:Tuple
+// func:x2db.Otlpsink..Print
+void                 Otlpsink_Print(x2db::Otlpsink& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2db.Path
 struct Path { // x2db.Path: Universal path entry (directory, stream, or link)
@@ -1659,6 +1721,7 @@ struct Topo { // x2db.Topo: Logical description of a single X2 cluster
     u32                maxdecodemb;       //   1024  MB of decoded Kafka frames one gateway holds at once; past it a frame waits (0=unlimited)
     u32                storereservemb;    //   4096  Free MB (10^6) a committer keeps on each store volume, at most storereservepct of it; below it the volume goes under storage hold
     u32                storereservepct;   //   5  Cap on the store reserve, percent of each volume: a committer keeps the smaller of storereservemb and this share free
+    u32                jsusesec;          //   60  Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer
     // func:x2db.Topo..Ctor
     inline               Topo() __attribute__((nothrow));
 };
@@ -1707,6 +1770,43 @@ inline void          Topoattr_Init(x2db::Topoattr& parent);
 // cfmt:x2db.Topoattr.String  printfmt:Tuple
 // func:x2db.Topoattr..Print
 void                 Topoattr_Print(x2db::Topoattr& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Toponetstackvar
+struct Toponetstackvar { // x2db.Toponetstackvar: Environment variable a topology's procs on one netstack get at spawn; wins over the netstack's own value
+    algo::Smallstr100   toponetstackvar;   //
+    algo::Smallstr50    value;             //   ""  Value to set the variable to
+    algo::Comment       comment;           //
+    // func:x2db.Toponetstackvar..Ctor
+    inline               Toponetstackvar() __attribute__((nothrow));
+};
+// func:x2db.Toponetstackvar.topo.Get
+algo::strptr         topo_Get(x2db::Toponetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Toponetstackvar.topo.Get2
+algo::strptr         Toponetstackvar_topo_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Toponetstackvar.netstack.Get
+algo::strptr         netstack_Get(x2db::Toponetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Toponetstackvar.netstack.Get2
+algo::strptr         Toponetstackvar_netstack_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Toponetstackvar.name.Get
+algo::strptr         name_Get(x2db::Toponetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Toponetstackvar.name.Get2
+algo::strptr         Toponetstackvar_name_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Toponetstackvar..ReadFieldMaybe
+bool                 Toponetstackvar_ReadFieldMaybe(x2db::Toponetstackvar& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Toponetstackvar from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Toponetstackvar..ReadStrptrMaybe
+bool                 Toponetstackvar_ReadStrptrMaybe(x2db::Toponetstackvar &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2db.Toponetstackvar..Init
+inline void          Toponetstackvar_Init(x2db::Toponetstackvar& parent);
+// print string representation of ROW to string STR
+// cfmt:x2db.Toponetstackvar.String  printfmt:Tuple
+// func:x2db.Toponetstackvar..Print
+void                 Toponetstackvar_Print(x2db::Toponetstackvar& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2db.Unit
 struct Unit { // x2db.Unit
@@ -1831,7 +1931,9 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2db::Intkind &row);
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::LabelKey &row);// cfmt:x2db.LabelKey.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::MetricType &row);// cfmt:x2db.MetricType.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Netstack &row);// cfmt:x2db.Netstack.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Netstackvar &row);// cfmt:x2db.Netstackvar.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Nettype &row);// cfmt:x2db.Nettype.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpsink &row);// cfmt:x2db.Otlpsink.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Path &row);// cfmt:x2db.Path.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Pathtype &row);// cfmt:x2db.Pathtype.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Principal &row);// cfmt:x2db.Principal.String
@@ -1846,6 +1948,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2db::Tlsconf &row);
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Tlsverify &row);// cfmt:x2db.Tlsverify.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Topo &row);// cfmt:x2db.Topo.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Topoattr &row);// cfmt:x2db.Topoattr.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Toponetstackvar &row);// cfmt:x2db.Toponetstackvar.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Unit &row);// cfmt:x2db.Unit.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::User &row);// cfmt:x2db.User.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::X2node &row);// cfmt:x2db.X2node.String

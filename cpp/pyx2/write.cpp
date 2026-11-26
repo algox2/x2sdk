@@ -36,97 +36,6 @@
 #include "include/pyx2.h"
 #include "include/lib_prot.h"
 
-// Send a sync on WRITE's stream: the gateway answers once every publish this
-// connection made on the stream has reached its txn, with the stream's eof.  The
-// sync goes out on the connection that carries the stream; while there is none,
-// the re-open answer sends it again (WriteOpenAnswer).
-static void SendSync(pyx2::FWrite &write) {
-    write.sync_wait = true;
-    if (lib_x2cli::FConn *conn = lib_x2cli::StreamConn(write.next_id.stream_id)) {
-        algo::ByteAry &buf = pyx2::_db.msgbuf;
-        ary_RemoveAll(buf);
-        (void)pyx2::UGSyncMsg_FmtByteAry(buf, write.next_id.stream_id);
-        lib_x2cli::out_WriteReserve(*conn, buf.ary_elems, buf.ary_n);
-    }
-}
-
-// Fail WRITE with TEXT: its open was refused, a publish was rejected, or the
-// gateway closed the stream.  Every later publish raises TEXT.
-void pyx2::WriteFail(pyx2::FWrite &write, algo::strptr text) {
-    if (write.state != pyx2_WriteState_failed) {
-        write.state = pyx2::WriteState(pyx2_WriteState_failed);
-        write.err = text;
-    }
-    pyx2::Wake();
-}
-
-// An answer MSG to the open of WRITE.  The first names the stream, its write
-// handle and the position the first publish takes.  A later one is the library
-// opening the stream again, with a new handle, and publishing goes on there.  An
-// append writer numbers its own records, so an answer whose eof stands below the
-// next position means records it published into the outage reached no
-// sequencer: the stream would read as whole and hold a hole, so the writer fails.
-// A sync that was out is sent again, since its answer went with the old session.
-void pyx2::WriteOpenAnswer(pyx2::FWrite &write, x2::GUOpenStreamResponseMsg &msg) {
-    x2::StreamId stream_id = lib_x2prot::StripEphemeralId(msg.stream_id);
-    if (write.state == pyx2_WriteState_opening) {
-        write.stream_id = stream_id;
-        write.name = name_Getary(msg);
-        write.next_id = x2::SeqmsgId(msg.stream_id, algo::SeqType(msg.end_seq));
-        if (pyx2::ind_write_stream_InsertMaybe(write)) {
-            write.state = pyx2::WriteState(pyx2_WriteState_open);
-        } else {
-            pyx2::WriteFail(write, tempstr() << "stream " << write.name << " is written by another Writer of this Connector"); // ignore:cmd_splice
-        }
-    } else if (write.state == pyx2_WriteState_open && stream_id == write.stream_id) {
-        if (write.mode == x2_Openmode_append && msg.end_seq < write.next_id.seq.value) {
-            pyx2::WriteFail(write, tempstr() << "records published into the outage reached no sequencer"
-                            << Keyval("held", msg.end_seq) << Keyval("sent", write.next_id.seq.value));
-        }
-        write.next_id = x2::SeqmsgId(msg.stream_id, algo::SeqType(msg.end_seq));
-        if (write.sync_wait) {
-            SendSync(write);
-        }
-    }
-    pyx2::Wake();
-}
-
-// The open of WRITE ended, with RETCODE and TEXT when the gateway refused it.  An
-// open that answered with no stream fails the writer.
-void pyx2::WriteOpenEnd(pyx2::FWrite &write, i32 retcode, algo::strptr text) {
-    if (retcode != 0) {
-        pyx2::WriteFail(write, text);
-    } else if (write.state == pyx2_WriteState_opening) {
-        pyx2::WriteFail(write, "no stream matches the path");
-    }
-}
-
-// The connection CONN dropped.  An acked publish that went out on it gets no
-// answer now, so every acked writer whose stream rides CONN moves the answers it
-// still waits for to nlost.  A writer whose stream rides another connection
-// keeps them, since that connection still answers.  The library reports the
-// drop of the control and pinned connections alone, so a writer on a placement
-// connection that drops keeps its pending answers, and the app judges them by
-// a deadline of its own, as pyx2bench does.
-void pyx2::WriteDisconnect(pyx2::FDb &db, lib_x2cli::FConn &conn) {
-    (void)db;
-    ind_beg(pyx2::_db_zd_write_ack_curs, write, pyx2::_db) {
-        lib_x2cli::FOpenstream *os = lib_x2cli::ind_openstream_Find(write.stream_id);
-        if (os && os->p_gw && os->p_gw->p_conn == &conn) {
-            write.nlost += write.npending;
-            write.npending = 0;
-        }
-    }ind_end;
-    pyx2::Wake();
-}
-
-// Release WRITE: end its open, which closes the stream on the gateway, and delete
-// it.  Records it published and the main loop has not sent yet still go out.
-void pyx2::WriteRelease(pyx2::FWrite &write) {
-    lib_x2cli::CloseOpen(write.open_req);
-    pyx2::write_Delete(write);
-}
-
 // -----------------------------------------------------------------------------
 
 // Connector.write(path, mode='lane', ack=False): open PATH for publishing and
@@ -145,30 +54,17 @@ PyObject *pyx2::Connector_Write(PyObject *, PyObject *args, PyObject *kwds) {
     const char *kwlist[] = {"path", "mode", "ack", NULL};
     PyObject *ret = NULL;
     if (PyArg_ParseTupleAndKeywords(args, kwds, "s|sp", (char**)kwlist, &path, &mode, &ack) && pyx2::CheckLive()) {
-        x2::Openmode openmode;
-        bool ok = value_SetStrptrMaybe(openmode, mode)
-            && (openmode.value == x2_Openmode_lane || openmode.value == x2_Openmode_append);
-        if (!ok) {
-            pyx2::RaiseError(tempstr() << "bad mode " << mode << "; a writer opens in lane or append mode");
-        } else if (ack && openmode.value != x2_Openmode_lane) {
-            pyx2::RaiseError("an acked publish carries no position, so an acked writer opens in lane mode");
-        } else {
-            try {
-                pyx2::FWrite &write = pyx2::write_Alloc();
-                write.open_req = pyx2::NextRequestId();
-                write.mode = openmode;
-                write.name = path;
-                write.ack = ack != 0;
-                vrfy(pyx2::write_XrefMaybe(write), algo_lib::_db.errtext);
-                lib_x2cli::OpenStream(write.open_req, openmode, 'A', path);
-                pyx2::PyWriter *writer = PyObject_New(pyx2::PyWriter, (PyTypeObject*)pyx2::_db.type_writer);
-                if (writer) {
-                    writer->p_write = &write;
-                }
-                ret = (PyObject*)writer;
-            } catch (algo_lib::ErrorX &x) {
-                pyx2::RaiseError(tempstr() << x);
+        try {
+            lib_x2cli::FWrite &write = lib_x2cli::WriteOpen(path, mode, ack != 0);
+            pyx2::PyWriter *writer = PyObject_New(pyx2::PyWriter, (PyTypeObject*)pyx2::_db.type_writer);
+            if (writer) {
+                writer->p_write = &write;
+            } else {
+                lib_x2cli::WriteRelease(write);
             }
+            ret = (PyObject*)writer;
+        } catch (algo_lib::ErrorX &x) {
+            pyx2::RaiseError(tempstr() << x);
         }
     }
     return ret;
@@ -176,8 +72,8 @@ PyObject *pyx2::Connector_Write(PyObject *, PyObject *args, PyObject *kwds) {
 
 // Return the writer of the Python Writer SELF, or NULL with pyx2.Error raised when
 // the Writer is closed.
-static pyx2::FWrite *GetWrite(PyObject *self) {
-    pyx2::FWrite *ret = ((pyx2::PyWriter*)self)->p_write;
+static lib_x2cli::FWrite *GetWrite(PyObject *self) {
+    lib_x2cli::FWrite *ret = ((pyx2::PyWriter*)self)->p_write;
     if (!ret) {
         pyx2::RaiseError("the Writer is closed");
     }
@@ -187,18 +83,18 @@ static pyx2::FWrite *GetWrite(PyObject *self) {
 // Return the connection to publish WRITE on, waiting until DEADLINE for the stream
 // to be open on a logged-in session, or NULL with an exception set: the writer
 // failed, the connection ended, or the deadline passed.
-static lib_x2cli::FConn *WriteConn(pyx2::FWrite &write, algo::SchedTime deadline) {
+static lib_x2cli::FConn *WriteConn(lib_x2cli::FWrite &write, algo::SchedTime deadline) {
     lib_x2cli::FConn *ret = NULL;
     bool wait = true;
     while (wait) {
-        ret = write.state == pyx2_WriteState_open ? lib_x2cli::StreamConn(write.next_id.stream_id) : NULL;
-        wait = !ret && write.state != pyx2_WriteState_failed && pyx2::WaitSlice(deadline, true);
+        ret = lib_x2cli::WriteConn(write);
+        wait = !ret && write.state != lib_x2cli_WriteStage_failed && pyx2::WaitSlice(deadline, true);
     }
     if (PyErr_Occurred()) {
         // a signal's handler raised during the wait, and its exception is the
         // answer, whatever else the slice brought
         ret = NULL;
-    } else if (write.state == pyx2_WriteState_failed) {
+    } else if (write.state == lib_x2cli_WriteStage_failed) {
         ret = NULL;
         pyx2::RaiseError(write.err);
     } else if (!ret) {
@@ -211,13 +107,13 @@ static lib_x2cli::FConn *WriteConn(pyx2::FWrite &write, algo::SchedTime deadline
 // exception set.  The publish waits for the stream to be open, then for the
 // gateway's pubcredit on the partition to admit it.  It goes out as a Seqmsg at
 // the writer's next position, or on an acked writer as a UGPubMsg, which owes an
-// answer (npending).  Once the out-buffers hold more than 64 kilobytes, one pass
-// of the main loop sends them; above a megabyte, the publish waits for them to
-// drain.  The writer counts the seconds each wait took (wait_credit, wait_out).
-bool pyx2::Publish(pyx2::FWrite &write, ams::MsgHeader &msg) {
+// answer (npending).  Once the publish's connection holds more than 64 kilobytes,
+// one pass of the main loop sends it; once any connection holds the high-water
+// mark (OutRoomQ), the publish waits for it to drain.  The writer counts the seconds each wait took (wait_credit, wait_out).
+bool pyx2::Publish(lib_x2cli::FWrite &write, ams::MsgHeader &msg) {
     algo::SchedTime forever(u64(INT64_MAX));
     lib_x2cli::FConn *conn = WriteConn(write, forever);
-    i64 nbyte = (write.ack ? ssizeof(x2::UGPubMsg) : ssizeof(x2::Seqmsg)) + msg.length;
+    i64 nbyte = lib_x2cli::PublishBytes(write, msg);
     algo::SchedTime credit_beg = algo::CurrSchedTime();
     bool credit_wait = false;
     while (conn && !lib_x2cli::PubRoomQ(*conn, write.next_id.stream_id, nbyte)) {
@@ -229,22 +125,16 @@ bool pyx2::Publish(pyx2::FWrite &write, ams::MsgHeader &msg) {
         write.wait_credit += algo::ElapsedSecs(credit_beg, algo::CurrSchedTime());
     }
     bool ret = conn != NULL;
-    if (ret && write.ack) {
-        ary_RemoveAll(write.scratch);
-        x2::UGPubMsg_FmtAlloc(ary_GetAlloc(write.scratch), lib_ams::_db.proc_id, pyx2::NextRequestId(), write.next_id.stream_id
-                              , algo::CurrUnTime(), algo::memptr((u8*)&msg, i64(msg.length)));
-        write.npending += lib_x2cli::PubWrite(*conn, write.next_id.stream_id, ary_Getary(write.scratch)) ? 1 : 0;
-    } else if (ret) {
-        lib_x2cli::PublishSeqmsg(*conn, write.scratch, lib_x2cli::Postincr(write.next_id), &msg);
+    if (ret) {
+        lib_x2cli::PublishOut(write, *conn, msg);
     }
     if (ret) {
-        if (!lib_x2cli::OutRoomQ(1 << 16)) {
-            algo::SchedTime pass(algo::CurrSchedTime().value + 1);
-            ret = pyx2::WaitSlice(pass, false) || !PyErr_Occurred();
+        if (lib_x2cli::out_N(*conn) >= (1 << 16)) {
+            ret = pyx2::PassOnce(false) || !PyErr_Occurred();
         }
         algo::SchedTime out_beg = algo::CurrSchedTime();
         bool out_wait = false;
-        while (ret && !lib_x2cli::OutRoomQ(1 << 20)) {
+        while (ret && !lib_x2cli::OutRoomQ()) {
             out_wait = true;
             ret = pyx2::WaitSlice(forever, false);
         }
@@ -292,12 +182,12 @@ PyObject *pyx2::ReadBytes(PyObject *arg, algo::strptr &out) {
 ams::MsgHeader *pyx2::FmtRaw(algo::ByteAry &buf, PyObject *data) {
     algo::strptr bytes;
     PyObject *hold = pyx2::ReadBytes(data, bytes);
-    x2::RawMsg *raw = hold ? pyx2::RawMsg_FmtByteAry(buf, algo::strptr_ToMemptr(bytes)) : NULL;
+    ams::MsgHeader *raw = hold ? lib_x2cli::FmtRaw(buf, bytes) : NULL;
     if (hold && !raw) {
         pyx2::RaiseError("the record is too large for one frame");
     }
     Py_XDECREF(hold);
-    return raw ? &Castbase(*raw) : NULL;
+    return raw;
 }
 
 // Format TEXT, one JSON value as bytes or str, in BUF as an x2 JSON message, whose
@@ -306,31 +196,34 @@ ams::MsgHeader *pyx2::FmtRaw(algo::ByteAry &buf, PyObject *data) {
 ams::MsgHeader *pyx2::FmtJson(algo::ByteAry &buf, PyObject *text) {
     algo::strptr bytes;
     PyObject *hold = pyx2::ReadBytes(text, bytes);
-    x2::JsonMsg *json = hold ? pyx2::JsonMsg_FmtByteAry(buf, algo::aryptr<char>((char*)bytes.elems, bytes.n_elems)) : NULL;
+    ams::MsgHeader *json = hold ? lib_x2cli::FmtJson(buf, bytes) : NULL;
     if (hold && !json) {
         pyx2::RaiseError("the record is too large for one frame");
     }
     Py_XDECREF(hold);
-    return json ? &Castbase(*json) : NULL;
+    return json;
 }
 
 // Format VALUE, bytes or str, under KEY in BUF as an x2 keyed record, as x2write
 // -payload:keyval writes it, and return the record.  The record sets the key
-// whether or not it exists.  A keyed index over the stream serves the record by
-// its key, and Rec.field('@key') reads the key back.  Return NULL with TypeError
-// raised when KEY or VALUE is neither bytes nor str.
+// whether or not it exists; a VALUE of None makes the record that deletes the key.
+// A keyed index over the stream serves the record by its key, and
+// Rec.field('@key') reads the key back.  Return NULL with an exception raised when
+// KEY or VALUE is neither bytes nor str, or the record is too large for one frame.
 ams::MsgHeader *pyx2::FmtKeyed(algo::ByteAry &buf, PyObject *key, PyObject *value) {
     algo::strptr key_bytes;
     algo::strptr value_bytes;
+    bool del = value == Py_None;
     PyObject *key_hold = pyx2::ReadBytes(key, key_bytes);
-    PyObject *value_hold = key_hold ? pyx2::ReadBytes(value, value_bytes) : NULL;
+    PyObject *value_hold = key_hold && !del ? pyx2::ReadBytes(value, value_bytes) : NULL;
     ams::MsgHeader *ret = NULL;
-    if (value_hold) {
-        x2::KeyedFlags flags;
-        if_exists_Set(flags, true);
-        if_not_exists_Set(flags, true);
-        ary_RemoveAll(buf);
-        ret = &Castbase(*x2::AllocKeyedRecord(ary_GetAllocAppend(buf), algo::UnTime(), flags, key_bytes, value_bytes));
+    if (key_hold && del) {
+        ret = lib_x2cli::FmtKeyedDel(buf, key_bytes);
+    } else if (value_hold) {
+        ret = lib_x2cli::FmtKeyed(buf, key_bytes, value_bytes);
+    }
+    if ((value_hold || (key_hold && del)) && !ret) {
+        pyx2::RaiseError("the record is too large for one frame");
     }
     Py_XDECREF(key_hold);
     Py_XDECREF(value_hold);
@@ -346,7 +239,7 @@ PyObject *pyx2::ReadMsg(PyObject *msg, algo::strptr &out) {
     algo::strptr bytes;
     PyObject *ret = pyx2::ReadBytes(msg, bytes);
     out = algo::strptr();
-    if (ret && (bytes.n_elems < ssizeof(ams::MsgHeader) || i64(((ams::MsgHeader*)bytes.elems)->length) != i64(bytes.n_elems))) {
+    if (ret && !lib_x2cli::MsgFrameQ(bytes)) {
         pyx2::RaiseError("the message is not one whole framed message, whose header length is its size");
         Py_DECREF(ret);
         ret = NULL;
@@ -358,7 +251,7 @@ PyObject *pyx2::ReadMsg(PyObject *msg, algo::strptr &out) {
 
 // Publish MSG on WRITE and return None, or return NULL with the exception raised
 // when MSG is NULL, as a failed read or format leaves it, or when the publish fails.
-static PyObject *PublishFmt(pyx2::FWrite *write, ams::MsgHeader *msg) {
+static PyObject *PublishFmt(lib_x2cli::FWrite *write, ams::MsgHeader *msg) {
     PyObject *ret = NULL;
     if (write && msg && pyx2::Publish(*write, *msg)) {
         ret = Py_NewRef(Py_None);
@@ -369,7 +262,7 @@ static PyObject *PublishFmt(pyx2::FWrite *write, ams::MsgHeader *msg) {
 // Writer.publish(data): publish DATA, bytes or str, as the next record of the
 // stream, carried as a raw message, which a reader gets back as Rec.data.
 static PyObject *Writer_Publish(PyObject *self, PyObject *arg) {
-    pyx2::FWrite *write = pyx2::CheckLive() ? GetWrite(self) : NULL;
+    lib_x2cli::FWrite *write = pyx2::CheckLive() ? GetWrite(self) : NULL;
     return PublishFmt(write, write ? pyx2::FmtRaw(write->msgbuf, arg) : NULL);
 }
 
@@ -377,7 +270,7 @@ static PyObject *Writer_Publish(PyObject *self, PyObject *arg) {
 // the stream, carried as an x2 JSON message, whose members Rec.field reads by
 // path.
 static PyObject *Writer_PublishJson(PyObject *self, PyObject *arg) {
-    pyx2::FWrite *write = pyx2::CheckLive() ? GetWrite(self) : NULL;
+    lib_x2cli::FWrite *write = pyx2::CheckLive() ? GetWrite(self) : NULL;
     return PublishFmt(write, write ? pyx2::FmtJson(write->msgbuf, arg) : NULL);
 }
 
@@ -386,14 +279,14 @@ static PyObject *Writer_PublishJson(PyObject *self, PyObject *arg) {
 static PyObject *Writer_PublishKeyed(PyObject *self, PyObject *args) {
     PyObject *key = NULL;
     PyObject *value = NULL;
-    pyx2::FWrite *write = PyArg_ParseTuple(args, "OO", &key, &value) && pyx2::CheckLive() ? GetWrite(self) : NULL;
+    lib_x2cli::FWrite *write = PyArg_ParseTuple(args, "OO", &key, &value) && pyx2::CheckLive() ? GetWrite(self) : NULL;
     return PublishFmt(write, write ? pyx2::FmtKeyed(write->msgbuf, key, value) : NULL);
 }
 
 // Writer.publish_msg(msg): publish MSG, the bytes of one framed x2 message such as
 // a py/gen codec encodes, as the next record of the stream.
 static PyObject *Writer_PublishMsg(PyObject *self, PyObject *arg) {
-    pyx2::FWrite *write = pyx2::CheckLive() ? GetWrite(self) : NULL;
+    lib_x2cli::FWrite *write = pyx2::CheckLive() ? GetWrite(self) : NULL;
     algo::strptr msg;
     PyObject *hold = write ? pyx2::ReadMsg(arg, msg) : NULL;
     PyObject *ret = PublishFmt(write, (ams::MsgHeader*)msg.elems);
@@ -408,16 +301,16 @@ static PyObject *Writer_Flush(PyObject *self, PyObject *args) {
     PyObject *timeout = NULL;
     algo::SchedTime deadline;
     bool ok = PyArg_ParseTuple(args, "|O", &timeout) && pyx2::CheckLive() && pyx2::ReadDeadline(timeout, deadline);
-    pyx2::FWrite *write = ok ? GetWrite(self) : NULL;
+    lib_x2cli::FWrite *write = ok ? GetWrite(self) : NULL;
     PyObject *ret = NULL;
     if (write && WriteConn(*write, deadline)) {
-        SendSync(*write);
-        while (write->sync_wait && write->state != pyx2_WriteState_failed && pyx2::WaitSlice(deadline, true)) {
+        lib_x2cli::WriteSync(*write);
+        while (write->sync_wait && write->state != lib_x2cli_WriteStage_failed && pyx2::WaitSlice(deadline, true)) {
         }
         if (PyErr_Occurred()) {
             // a signal's handler raised during the wait, and its exception is
             // the answer, whatever else the slice brought
-        } else if (write->state == pyx2_WriteState_failed) {
+        } else if (write->state == lib_x2cli_WriteStage_failed) {
             pyx2::RaiseError(write->err);
         } else if (write->sync_wait) {
             pyx2::RaiseTimeout("the flush did not finish before the timeout");
@@ -434,7 +327,7 @@ static PyObject *Writer_Close(PyObject *self, PyObject *) {
     PyObject *ret = NULL;
     if (pyx2::CheckOwner()) {
         if (writer.p_write) {
-            pyx2::WriteRelease(*writer.p_write);
+            lib_x2cli::WriteRelease(*writer.p_write);
             writer.p_write = NULL;
         }
         ret = Py_NewRef(Py_None);
@@ -444,45 +337,45 @@ static PyObject *Writer_Close(PyObject *self, PyObject *) {
 
 // Writer.name: the stream's name, as the open answered with it.
 static PyObject *Writer_GetName(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return write ? PyUnicode_FromStringAndSize(write->name.ch_elems, write->name.ch_n) : Py_NewRef(Py_None);
 }
 
 // Writer.seq: the position the next publish takes.
 static PyObject *Writer_GetSeq(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return PyLong_FromUnsignedLongLong(write ? write->next_id.seq.value : 0);
 }
 
 // Writer.nack: the acked publishes the gateway answered with Success.
 static PyObject *Writer_GetNack(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return PyLong_FromUnsignedLongLong(write ? write->nack : 0);
 }
 
 // Writer.npending: the acked publishes sent and not answered yet.
 static PyObject *Writer_GetNpending(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return PyLong_FromUnsignedLongLong(write ? write->npending : 0);
 }
 
 // Writer.nlost: the acked publishes whose connection dropped before the answer.
 static PyObject *Writer_GetNlost(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return PyLong_FromUnsignedLongLong(write ? write->nlost : 0);
 }
 
 // Writer.nreject: the publishes the gateway rejected, a repeat of a record it
 // already holds aside.
 static PyObject *Writer_GetNreject(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return PyLong_FromUnsignedLongLong(write ? write->nreject : 0);
 }
 
 // Writer.reason: the gateway's reason for the first publish it rejected, as
 // x2.Reason names it, or '' while it rejected none.
 static PyObject *Writer_GetReason(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     tempstr reason;
     if (write && write->nreject > 0) {
         reason << write->reject_reason;
@@ -492,23 +385,24 @@ static PyObject *Writer_GetReason(PyObject *self, void *) {
 
 // Writer.wait_credit: the seconds publishes waited for the gateway's pubcredit.
 static PyObject *Writer_GetWaitCredit(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return PyFloat_FromDouble(write ? write->wait_credit : 0);
 }
 
 // Writer.wait_out: the seconds publishes waited for room in the out-buffers.
 static PyObject *Writer_GetWaitOut(PyObject *self, void *) {
-    pyx2::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
+    lib_x2cli::FWrite *write = ((pyx2::PyWriter*)self)->p_write;
     return PyFloat_FromDouble(write ? write->wait_out : 0);
 }
 
 // Free a Writer and close its stream, when the thread that owns the connector
-// frees it.
+// frees it (lib_x2cli::WriteDrop, which waits for a checkpoint callback that runs
+// to return).
 static void Writer_Dealloc(PyObject *self) {
     pyx2::PyWriter &writer = *(pyx2::PyWriter*)self;
     PyTypeObject *type = Py_TYPE(self);
-    if (writer.p_write && u64(PyThread_get_thread_ident()) == pyx2::_db.owner && !pyx2::_db.ended) {
-        pyx2::WriteRelease(*writer.p_write);
+    if (writer.p_write && u64(PyThread_get_thread_ident()) == pyx2::_db.owner && !lib_x2cli::_db.ended) {
+        lib_x2cli::WriteDrop(*writer.p_write);
     }
     ((freefunc)PyType_GetSlot(type, Py_tp_free))(self);
     Py_DECREF(type);

@@ -38,6 +38,30 @@
 // and the script stops with ainst.nofio when that tree is missing.  Look for the tree under
 // the staging root first, where an install of both packages under one -root put it, and on
 // the live system second, where an rpm of fio put it.
+//
+// Say a release machine has AVX-512, and a customer's host is an AMD EPYC of Zen 2,
+// which has none.  SPDK's configure targets the CPU that builds it unless told
+// otherwise, so SPDK and the DPDK inside it would carry AVX-512 into every binary that
+// links them, and such a binary would stop with SIGILL on the customer's host.  A
+// binary's instruction set is a property of the platform it ships for, never of the
+// machine that built it.  So an x86_64 build targets x86-64-v2, the SSE4.2 baseline that
+// abt compiles the tree for.  DPDK still compiles a few handlers for AVX and AVX-512, and
+// picks them at run time only on a CPU that has them.
+//
+// An aarch64 build has the same defect in a second form.  A build on a Graviton4 compiles
+// DPDK for Neoverse V2 and SPDK's base64 for SVE, and the program then stops with SIGILL
+// at startup on a Graviton2.  DPDK takes its ARM compiler flags from its platform option,
+// which SPDK sets to native on a known core whatever configure says.  So the stage adds
+// -Dplatform=generic to SPDK's DPDK options, and gives SPDK armv8.2-a, a subset of the
+// Neoverse N1 that abt compiles the tree for.  The edit names the line it changes, and a
+// release of SPDK that moves the line stops the install.
+//
+// Say a build host has an SPDK that an older stage compiled for the host's CPU.  spdk_tgt
+// and the fio plugin are there, so a probe that looks for them skips the step, and the
+// host keeps the old build.  So the stage writes the pinned version to
+// /usr/local/share/spdk/ainst-baseline, and the probe asks for that version there.  An
+// install from an older stage, or of an older pin, has no such file, and ainst builds
+// SPDK again.
 void ainst::extpkg_spdk(ainst::FExtpkg &extpkg) {
     AddStage(extpkg,"src=$(ainst_tmpdir)");
     AddStage(extpkg,tempstr()<<"git clone --branch v"<<GetExtpkgVersion(extpkg)<<" --depth 1 https://github.com/spdk/spdk.git \"$src/spdk\"");
@@ -45,6 +69,14 @@ void ainst::extpkg_spdk(ainst::FExtpkg &extpkg) {
     AddStage(extpkg,"fio_src=\"$ROOT$PREFIX/src/fio\"");
     AddStage(extpkg,"[ -f \"$fio_src/fio.h\" ] || fio_src=\"$PREFIX/src/fio\"");
     AddStage(extpkg,"[ -f \"$fio_src/fio.h\" ] || { echo \"ainst.nofio  path:$fio_src  comment:'install the fio package before spdk'\" >&2; false; }");
-    AddStage(extpkg,"(cd \"$src/spdk\" && ./configure --with-fio=\"$fio_src\" && make -j\"$(ainst_nproc)\")");
+    AddStage(extpkg,"arch=native");
+    AddStage(extpkg,"[ \"$(uname -m)\" != x86_64 ] || arch=x86-64-v2");
+    AddStage(extpkg,"[ \"$(uname -m)\" != aarch64 ] || arch=armv8.2-a");
+    AddStage(extpkg,"dpdkmk=\"$src/spdk/dpdkbuild/Makefile\"");
+    AddStage(extpkg,"[ \"$arch\" != armv8.2-a ] || sed -i 's/^DPDK_OPTS = -Denable_docs=false$/& -Dplatform=generic/' \"$dpdkmk\"");
+    AddStage(extpkg,"[ \"$arch\" != armv8.2-a ] || grep -q '^DPDK_OPTS = -Denable_docs=false -Dplatform=generic$' \"$dpdkmk\""
+             " || { echo \"ainst.spdk_platform  path:$dpdkmk  comment:'the DPDK options line moved; set the generic ARM platform there'\" >&2; false; }");
+    AddStage(extpkg,"(cd \"$src/spdk\" && ./configure --target-arch=\"$arch\" --with-fio=\"$fio_src\" && make -j\"$(ainst_nproc)\")");
     AddStage(extpkg,"(cd \"$src/spdk\" && make install DESTDIR=\"$ROOT\")");
+    AddStageFile(extpkg,"/usr/local/share/spdk/ainst-baseline",GetExtpkgVersion(extpkg));
 }

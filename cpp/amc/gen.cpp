@@ -1067,7 +1067,6 @@ void amc::gen_gconst() {
 // -----------------------------------------------------------------------------
 
 // Generate Fconst from a column of some table.
-
 void amc::gen_bitfldenum() {
     ind_beg(amc::_db_field_curs, srcfield, amc::_db) {
         ind_beg(amc::field_bh_bitfld_curs,bitfld,srcfield) if (bitfld.width==1 && bitfld.p_field->arg == "bool") {

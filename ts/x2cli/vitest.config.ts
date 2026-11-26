@@ -23,9 +23,8 @@ import path from 'node:path'
 // The SDK's own suite: the x2cli library of lib_x2cli, called with the
 // gateway's frames, and tsx2read and tsx2write against a gateway that a test
 // serves on a loopback port.  It needs nothing but Node and this package's
-// install.  atf_comp runs it as x2.X2cliUnit, passing the atf reporter on the
-// command line, so `pnpm test` keeps vitest's default output for a
-// contributor.
+// install.  Citest ts_unit runs it with `pnpm test` and checks its exit
+// status.
 export default defineConfig({
   test: {
     environment: 'node',

@@ -97,7 +97,7 @@ void x2sync::SetStream(x2sync::FFile &file, x2::StreamId stream_id) {
 
 // Put the request BUF holds on the current connection.  The out buffer grows to take it.
 void x2sync::WriteRequest(algo::ByteAry &buf) {
-    lib_x2cli::out_WriteReserve(*lib_x2cli::_db.cur_conn, buf.ary_elems, buf.ary_n);
+    lib_x2cli::SendMsg(*lib_x2cli::_db.cur_conn, ary_Getary(buf));
 }
 
 // Open FILE's stream in MODE under a fresh request.  The call returns at once; the
@@ -137,7 +137,6 @@ void x2sync::ExitMaybe() {
 }
 
 // -----------------------------------------------------------------------------
-// Inbound dispatch
 
 // Output of a stream create.  The reply's status footer (x2rest.Cmdstat) says whether
 // it succeeded; a refused one fails the file it was sent for.  Stderr text is printed
@@ -257,7 +256,6 @@ void x2sync::In_GUSsimMsg(x2::GUSsimMsg &msg) {
 }
 
 // -----------------------------------------------------------------------------
-// lib_x2cli hooks
 
 // h_msg: route every inbound message through this client's dispatch.  Under -v trace
 // each protocol message as it arrives, but not a record, whose payload is file bytes.

@@ -7,10 +7,10 @@
 > the actual output of that run.  The commands create targets
 > and fields, so running them in your own checkout changes its
 > schema and its sources.  Reproduce the session in a sandbox
-> instead: `wt tut_make -reset "bash -l"` gives you a shell in
+> instead: `sandbox tut_make -reset "bash -l"` gives you a shell in
 > one, reset to match your current directory, and nothing you do
 > there reaches your working tree — see
-> [wt](/txt/exe/wt/README.md).
+> [sandbox](/txt/exe/sandbox/README.md).
 
 `amc` supports two flavors of application.
 

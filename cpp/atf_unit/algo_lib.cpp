@@ -180,12 +180,6 @@ void atf_unit::unittest_algo_lib_Ceiling() {
 
 
 // -----------------------------------------------------------------------------
-//
-// GetCSVToken, GetCSVTokens
-//
-//
-//
-//
 
 void atf_unit::unittest_algo_lib_CSVTokens() {
     {
@@ -297,7 +291,6 @@ void atf_unit::unittest_algo_lib_Strfind() {
 }
 
 // -----------------------------------------------------------------------------
-// Print
 
 template<class T> static void TestPrint(T x, strptr result) {
     cstring s;
@@ -327,7 +320,6 @@ void atf_unit::unittest_algo_lib_PrintSsim() {
 //
 //
 //
-
 void atf_unit::unittest_algo_lib_MinMax() {
     vrfy_(be16toh(0xff00) == 0x00ff);
     vrfy_(be32toh(0xaabbccdd) == 0xddccbbaa);
@@ -4159,6 +4151,35 @@ void atf_unit::unittest_algo_lib_IohookBlocking() {
 
 // -----------------------------------------------------------------------------
 
+// Poll a registered pipe with IohookPoll, which waits for nothing:
+// 1. Make a non-blocking pipe and register a read hook on its read end.
+// 2. Poll with nothing written.  Check that it returns 0 and runs no hook.
+// 3. Write one byte and poll.  Check that it returns 1 and runs the hook once.
+// 4. Write a second byte and poll.  Check that it returns 1 and runs the hook again.
+void atf_unit::unittest_algo_lib_IohookPoll() {
+    int fds[2];
+    vrfy_(pipe(fds) == 0);
+    algo_lib::FIohook iohook;
+    iohook.fildes = algo::Fildes(fds[0]);
+    i32 ncall = 0;
+    callback_Set1(iohook, ncall, IohookCountCall);
+    algo::IOEvtFlags flags;
+    read_Set(flags, true);
+    algo::SetBlockingMode(iohook.fildes, false);
+    algo_lib::IohookAdd(iohook, flags);
+    int n0 = algo_lib::IohookPoll();
+    vrfy(n0 == 0 && ncall == 0, tempstr() << "an empty pipe polled as ready; n:" << n0 << Keyval("ncall", ncall));
+    vrfy_(write(fds[1], "x", 1) == 1);
+    int n1 = algo_lib::IohookPoll();
+    vrfy(n1 == 1 && ncall == 1, tempstr() << "a written pipe did not poll once; n:" << n1 << Keyval("ncall", ncall));
+    vrfy_(write(fds[1], "y", 1) == 1);
+    int n2 = algo_lib::IohookPoll();
+    vrfy(n2 == 1 && ncall == 2, tempstr() << "a second byte did not poll; n:" << n2 << Keyval("ncall", ncall));
+    algo_lib::IohookRemove(iohook);
+    close(fds[0]);
+    close(fds[1]);
+}
+
 // A process's own host pid maps to its getpid, and a reaped child maps to 0, which no
 // caller may pass to kill.
 void atf_unit::unittest_algo_lib_GetLocalPid() {
@@ -4500,4 +4521,64 @@ void atf_unit::unittest_algo_lib_RegxAltAppend() {
         TESTCMP(algo_lib::RegxAltAppend(empty, term, algo_lib_RegxStyle_sql), false);
         TESTCMP(ary_N(empty), 0);
     }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+// Return the hex mask algo_lib::CpuMaskPrint writes for the CPU list LIST.
+static tempstr CpuMaskOf(strptr list) {
+    algo::I32RangeAry cpus;
+    vrfy_(algo::I32RangeAry_ReadStrptrMaybe(cpus, list));
+    tempstr ret;
+    algo_lib::CpuMaskPrint(cpus, ret);
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+// Print CPU lists as the kernel's hex mask, and join two lists, and check the text:
+// 1. Check that an empty list prints 0, 0-1 prints 00000003, 31 prints 80000000, 32
+//    prints 00000001,00000000, and 0-1,14-15,24-63 prints ffffffff,ff00c003: one
+//    group per 32 CPUs, the highest first.
+// 2. Join 0-3,8 with 2-5 into a third list, then into the first, and check that each
+//    reads 0-5,8.
+void atf_unit::unittest_algo_lib_CpuMask() {
+    TESTCMP(CpuMaskOf(""), tempstr("0"));
+    TESTCMP(CpuMaskOf("0-1"), tempstr("00000003"));
+    TESTCMP(CpuMaskOf("31"), tempstr("80000000"));
+    TESTCMP(CpuMaskOf("32"), tempstr("00000001,00000000"));
+    TESTCMP(CpuMaskOf("0-1,14-15,24-63"), tempstr("ffffffff,ff00c003"));
+    algo::I32RangeAry a;
+    algo::I32RangeAry b;
+    algo::I32RangeAry out;
+    vrfy_(algo::I32RangeAry_ReadStrptrMaybe(a, "0-3,8"));
+    vrfy_(algo::I32RangeAry_ReadStrptrMaybe(b, "2-5"));
+    algo_lib::CpuUnion(a, b, out);
+    tempstr out_text;
+    algo::I32RangeAry_Print(out, out_text);
+    TESTCMP(out_text, tempstr("0-5,8"));
+    algo_lib::CpuUnion(a, b, a);
+    tempstr a_text;
+    algo::I32RangeAry_Print(a, a_text);
+    TESTCMP(a_text, tempstr("0-5,8"));
+}
+
+// Search the PATH for a name that the current directory, the top of the tree, holds too,
+// and check that the search finds the PATH directory's file and answers empty on a miss:
+// 1. Make temp/atf_unit.pathsearch holding a file named AGENTS.md.
+// 2. Set the PATH to that directory alone, and check that PathSearch of AGENTS.md
+//    names the directory's file.
+// 3. Check that PathSearch of a name no PATH directory holds is empty.
+// 4. Check that ResolveExecFname still takes the current directory's AGENTS.md first.
+// 5. Restore the PATH.
+void atf_unit::unittest_algo_lib_PathSearch() {
+    tempstr orig_path(getenv(algo_lib::dev_envvar_PATH));
+    tempstr dir("temp/atf_unit.pathsearch");
+    algo::CreateDirRecurse(dir);
+    StringToFile("x\n", algo::DirFileJoin(dir, "AGENTS.md"));
+    setenv(algo_lib::dev_envvar_PATH, algo::Zeroterm(dir), 1);
+    TESTCMP(strptr(algo_lib::PathSearch("AGENTS.md")), strptr(algo::DirFileJoin(dir, "AGENTS.md")));
+    TESTCMP(strptr(algo_lib::PathSearch("atf_unit.no_such_program")), strptr(""));
+    algo::cstring resolved("AGENTS.md");
+    algo_lib::ResolveExecFname(resolved);
+    TESTCMP(strptr(resolved), strptr("AGENTS.md"));
+    setenv(algo_lib::dev_envvar_PATH, algo::Zeroterm(orig_path), 1);
 }

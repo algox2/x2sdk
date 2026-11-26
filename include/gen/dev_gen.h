@@ -181,6 +181,7 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_netproto
     ,dev_FieldId_tls
     ,dev_FieldId_local
+    ,dev_FieldId_carrier
     ,dev_FieldId_opt_type
     ,dev_FieldId_sep
     ,dev_FieldId_opensource
@@ -275,7 +276,7 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_value
 };
 
-enum { dev_FieldIdEnum_N = 194 };
+enum { dev_FieldIdEnum_N = 195 };
 
 extern const char *  dev_License_ARND;           // ARND            fconst:dev.License.license/ARND
 extern const char *  dev_License_Apache;         // Apache          fconst:dev.License.license/Apache
@@ -298,6 +299,7 @@ extern const char *  dev_Netproto_netproto_mqtt;     // mqtt      fconst:dev.Net
 extern const char *  dev_Netproto_netproto_mqtts;    // mqtts     fconst:dev.Netproto.netproto/mqtts
 extern const char *  dev_Netproto_netproto_nats;     // nats      fconst:dev.Netproto.netproto/nats
 extern const char *  dev_Netproto_netproto_natss;    // natss     fconst:dev.Netproto.netproto/natss
+extern const char *  dev_Netproto_netproto_otlp;     // otlp      fconst:dev.Netproto.netproto/otlp
 extern const char *  dev_Netproto_netproto_pg;       // pg        fconst:dev.Netproto.netproto/pg
 extern const char *  dev_Netproto_netproto_resp;     // resp      fconst:dev.Netproto.netproto/resp
 extern const char *  dev_Netproto_netproto_resps;    // resps     fconst:dev.Netproto.netproto/resps
@@ -316,19 +318,21 @@ extern const char *  dev_Sandbox_sandbox_atf_ci;       // atf_ci        fconst:d
 extern const char *  dev_Sandbox_sandbox_atf_ci_apm;   // atf_ci-apm    fconst:dev.Sandbox.sandbox/atf_ci-apm
 extern const char *  dev_Sandbox_sandbox_atf_fuzz;     // atf_fuzz      fconst:dev.Sandbox.sandbox/atf_fuzz
 extern const char *  dev_Sandbox_sandbox_tut_make;     // tut_make      fconst:dev.Sandbox.sandbox/tut_make
-extern const char *  dev_Srcblocktype_srcblocktype_copyright;    // copyright     fconst:dev.Srcblocktype.srcblocktype/copyright
-extern const char *  dev_Srcblocktype_srcblocktype_func;         // func          fconst:dev.Srcblocktype.srcblocktype/func
-extern const char *  dev_Srcblocktype_srcblocktype_license;      // license       fconst:dev.Srcblocktype.srcblocktype/license
-extern const char *  dev_Srcblocktype_srcblocktype_plaintext;    // plaintext     fconst:dev.Srcblocktype.srcblocktype/plaintext
-extern const char *  dev_Srcblocktype_srcblocktype_protosect;    // protosect     fconst:dev.Srcblocktype.srcblocktype/protosect
-extern const char *  dev_Srcblocktype_srcblocktype_shebang;      // shebang       fconst:dev.Srcblocktype.srcblocktype/shebang
-extern const char *  dev_Srcblocktype_srcblocktype_srccomment;   // srccomment    fconst:dev.Srcblocktype.srcblocktype/srccomment
-extern const char *  dev_Srcblocktype_srcblocktype_tag;          // tag           fconst:dev.Srcblocktype.srcblocktype/tag
+extern const char *  dev_Srcblocktype_srcblocktype_copyright;      // copyright       fconst:dev.Srcblocktype.srcblocktype/copyright
+extern const char *  dev_Srcblocktype_srcblocktype_func;           // func            fconst:dev.Srcblocktype.srcblocktype/func
+extern const char *  dev_Srcblocktype_srcblocktype_license;        // license         fconst:dev.Srcblocktype.srcblocktype/license
+extern const char *  dev_Srcblocktype_srcblocktype_loosecomment;   // loosecomment    fconst:dev.Srcblocktype.srcblocktype/loosecomment
+extern const char *  dev_Srcblocktype_srcblocktype_plaintext;      // plaintext       fconst:dev.Srcblocktype.srcblocktype/plaintext
+extern const char *  dev_Srcblocktype_srcblocktype_protosect;      // protosect       fconst:dev.Srcblocktype.srcblocktype/protosect
+extern const char *  dev_Srcblocktype_srcblocktype_shebang;        // shebang         fconst:dev.Srcblocktype.srcblocktype/shebang
+extern const char *  dev_Srcblocktype_srcblocktype_srccomment;     // srccomment      fconst:dev.Srcblocktype.srcblocktype/srccomment
+extern const char *  dev_Srcblocktype_srcblocktype_tag;            // tag             fconst:dev.Srcblocktype.srcblocktype/tag
 extern const char *  dev_Srccheck_srccheck_baddecl;               // baddecl                fconst:dev.Srccheck.srccheck/baddecl
 extern const char *  dev_Srccheck_srccheck_badline;               // badline                fconst:dev.Srccheck.srccheck/badline
 extern const char *  dev_Srccheck_srccheck_badperms;              // badperms               fconst:dev.Srccheck.srccheck/badperms
 extern const char *  dev_Srccheck_srccheck_encoding;              // encoding               fconst:dev.Srccheck.srccheck/encoding
 extern const char *  dev_Srccheck_srccheck_iffy;                  // iffy                   fconst:dev.Srccheck.srccheck/iffy
+extern const char *  dev_Srccheck_srccheck_loosecomment;          // loosecomment           fconst:dev.Srccheck.srccheck/loosecomment
 extern const char *  dev_Srccheck_srccheck_roundtrip;             // roundtrip              fconst:dev.Srccheck.srccheck/roundtrip
 extern const char *  dev_Srccheck_srccheck_shebang;               // shebang                fconst:dev.Srccheck.srccheck/shebang
 extern const char *  dev_Srccheck_srccheck_stray_include;         // stray_include          fconst:dev.Srccheck.srccheck/stray_include
@@ -446,6 +450,7 @@ namespace dev { struct Llrulesetdep; }
 namespace dev { struct Llruletarget; }
 namespace dev { struct Mdsection; }
 namespace dev { struct Netproto; }
+namespace dev { struct Netprotocarrier; }
 namespace dev { struct Noindent; }
 namespace dev { struct OptType; }
 namespace dev { struct Package; }
@@ -1554,6 +1559,25 @@ inline void          Netproto_Init(dev::Netproto& parent);
 // func:dev.Netproto..Print
 void                 Netproto_Print(dev::Netproto& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- dev.Netprotocarrier
+struct Netprotocarrier { // dev.Netprotocarrier: A netproto that rides the gateway ports of another, such as OTLP on http
+    algo::Smallstr50   netproto;   //
+    algo::Smallstr50   carrier;    // Netproto whose gateway ports carry this one
+    algo::Comment      comment;    //
+    // func:dev.Netprotocarrier..Ctor
+    inline               Netprotocarrier() __attribute__((nothrow));
+};
+// func:dev.Netprotocarrier..ReadFieldMaybe
+bool                 Netprotocarrier_ReadFieldMaybe(dev::Netprotocarrier& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dev::Netprotocarrier from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dev.Netprotocarrier..ReadStrptrMaybe
+bool                 Netprotocarrier_ReadStrptrMaybe(dev::Netprotocarrier &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dev.Netprotocarrier.String  printfmt:Tuple
+// func:dev.Netprotocarrier..Print
+void                 Netprotocarrier_Print(dev::Netprotocarrier& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- dev.Noindent
 struct Noindent { // dev.Noindent: Indicates that a file should not be automatically indented
     algo::Smallstr200   gitfile;   //
@@ -2660,6 +2684,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const dev::Llrulesetdep &r
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Llruletarget &row);// cfmt:dev.Llruletarget.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Mdsection &row);// cfmt:dev.Mdsection.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Netproto &row);// cfmt:dev.Netproto.String
+inline algo::cstring &operator <<(algo::cstring &str, const dev::Netprotocarrier &row);// cfmt:dev.Netprotocarrier.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Noindent &row);// cfmt:dev.Noindent.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Package &row);// cfmt:dev.Package.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Pkgdep &row);// cfmt:dev.Pkgdep.String

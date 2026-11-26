@@ -187,6 +187,21 @@ static void ComputeLibdepObjlist(abt::FBuilddir &builddir, abt::FTarget &origtar
 
 // -----------------------------------------------------------------------------
 
+// Append to POST the library targets TARGET depends on, directly or not, each once and
+// after every library it depends on (a postorder of the dev.targdep graph).  Read back
+// to front, POST names each library before the libraries it needs, the order in which
+// a linker resolves archives.
+static void TopoLibs(abt::FTarget &target, algo::StringAry &post, abt::FBuilddir &builddir) {
+    if (bool_Update(target.libdep_topo,true)) {
+        ind_beg(abt::target_c_targdep_curs,targdep,target) {
+            TopoLibs(*targdep.p_parent, post, builddir);
+        }ind_end;
+        if (target.p_ns->nstype == dmmeta_Nstype_lib) {
+            ary_Alloc(post) = GetOutfile(builddir,target);
+        }
+    }
+}
+
 // Return the dev.syslibuname row that says how BUILDDIR's platform provides the library
 // TARGSYSLIB names, or NULL when the platform or this host lacks it (FSyslibuname.missing).
 abt::FSyslibuname *abt::FindSyslibuname(abt::FBuilddir &builddir, abt::FTargsyslib &targsyslib) {
@@ -199,11 +214,30 @@ abt::FSyslibuname *abt::FindSyslibuname(abt::FBuilddir &builddir, abt::FTargsysl
 // Return the object file and library pathnames of target TARGET in OBJS and LIBS.  A
 // system library that TARGET or a dependency needs is linked under the name the
 // platform of BUILDDIR gives it, and is skipped when the platform's C library holds it.
+// Every library dependency follows once more in topological order (TopoLibs).  A list
+// that holds algo_lib names it once more after every library archive and before
+// the system libraries: the generated code and algo_lib depend on each other, and an
+// algo_lib object that only this last copy supplies (algo's uuid.o) may need a system
+// library (uuid), which the linker resolves only to its right.
 void abt::DepsObjList(abt::FBuilddir &builddir, abt::FTarget &target, cstring &objs, cstring &libs) {
     ind_beg(abt::_db_target_curs,tgt,abt::_db) {
         tgt.libdep_visited=false;
     }ind_end;
     ComputeLibdepObjlist(builddir,target,target,objs,libs);
+    // The list above repeats a library but its dependencies only once, so an archive that
+    // a later copy of a library needs can be missing after it; every library once more, in
+    // topological order, closes that gap.
+    ind_beg(abt::_db_target_curs,tgt,abt::_db) {
+        tgt.libdep_topo=false;
+    }ind_end;
+    algo::StringAry post;
+    TopoLibs(target, post, builddir);
+    for (int i = ary_N(post) - 1; i >= 0; i--) {
+        libs << " " << ary_qFind(post, i);
+    }
+    if (FindStr(libs,"/algo_lib-")!=-1) {
+        libs << " " << abt::GetPassDir(builddir) << Subst(builddir.R,"/algo_lib-$arch$libext");
+    }
     ind_beg(abt::target_c_alldep_curs, dep, target) {
         ind_beg(abt::target_c_targsyslib_curs, targsyslib, dep) {
             abt::FSyslibuname *syslibuname = abt::FindSyslibuname(builddir, targsyslib);
@@ -236,12 +270,5 @@ tempstr abt::EvalLinkCmdline(abt::FBuilddir &builddir, abt::FTarget &target) {
 
     tempstr cmd;
     cmd << Subst(R,"$link $objs $opts $libs");
-
-    // Hack: add another algo_lib after gen_lib for exe targets, which solves the
-    // interdependency between gen_lib and algo_lib.
-    if (FindStr(Subst(R,"$libs"),"/algo_lib-")!=-1) {
-        cmd<<" "<<abt::GetPassDir(builddir)<<Subst(R,"/algo_lib-$arch$libext");
-    }
-
     return cmd;
 }

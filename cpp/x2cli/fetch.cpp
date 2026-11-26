@@ -21,7 +21,9 @@
 // placeholder FFetch holds the range until the open-ack, then each matched stream
 // becomes a real FFetch.  Foreground reads run one at a time in zd_fetch and block
 // the prompt; a background read (-bg, -showlog) moves to zd_bgfetch once sent, and
-// `read <pattern> -stop` closes it.
+// `read <pattern> -stop` closes it.  A key address is read by lib_x2cli's read
+// (ReadOpenList), which x2cli hears through h_msg: one FFetch holds it from the begin to
+// the read's one end.
 
 #include "include/algo.h"
 #include "include/x2cli.h"
@@ -30,40 +32,60 @@
 #include "include/lib_ams.h"
 #include "include/lib_x2cli.h"
 
-// Begin a read of SPEC (stream name, @range and key part): park the parsed range on
-// an "opening" placeholder FFetch keyed by the open request_id and send the
-// UGOpenStreamMsg.  BG marks a background read.  Return true if the open was sent,
-// false on a parse error.
+// Begin a read of SPEC (stream name, @range and key part).  A range read parks the
+// parsed range on an "opening" placeholder FFetch keyed by the open request_id and sends
+// the UGOpenStreamMsg.  A key address opens the library's read of it, which the FFetch
+// holds under the read's open_req; the library refuses what it would not read
+// (lib_x2cli::KeyAddrRefusal), and the refusal prints as bad_addr with its reason.  BG
+// marks a background read.  Return true when the prompt waits for the read: a foreground
+// read that was sent, or a background range read until its open ends.  A background key
+// read returns the prompt at once, since its one end comes only when the read is done,
+// which a follow never is.
 bool x2cli::ReadBegin(algo::strptr spec, bool quiet, bool bg) {
     bool ret = false;
     algo::tempstr name, suffix;
     x2::Keyspec keyspec;
     bool addr_ok = lib_x2prot::SplitKeyAddr(spec, name, suffix, keyspec);
+    tempstr refusal(addr_ok ? lib_x2cli::KeyAddrRefusal(keyspec, suffix) : tempstr());
     x2::Msgrange range;
-    u64 lastn = 0;
-    u64 start = 0;
-    u64 end = 0;
     if (name == "") {
         prerr("x2cli.read  comment:\"missing stream name\"");
-    } else if (!addr_ok || (keyspec.keyed && suffix != "")) {
+    } else if (!addr_ok) {
         prerr("x2cli.read  "<<Keyval("bad_addr", spec)<<Keyval("comment","a key address is name[key], name[prefix%], name[key]@range, name[a]..[b], name:index[...] or name:index[id]@range, a key encoded with %XX, with no position range"));
-    } else if (keyspec.hist && !lib_x2prot::KeyHistWindowMaybe(keyspec.histrange, lastn, start, end)) {
-        prerr("x2cli.read  "<<Keyval("bad_range", keyspec.histrange)<<Keyval("comment","a key's history takes N, N..M, ..M, -N.. or eof-1"));
-    } else if (keyspec.hist && keyspec.prefix && !lib_x2prot::KeyFollowQ(keyspec)) {
-        prerr("x2cli.read  "<<Keyval("bad_range", keyspec.histrange)<<Keyval("comment","a history window names one key; a prefix reads each key's newest value, and @.. follows it"));
-    } else if (!lib_x2prot::Msgrange_ParseStr(suffix, range)) {
+    } else if (ch_N(refusal) > 0) {
+        prerr("x2cli.read  "<<Keyval("bad_addr", spec)<<Keyval("comment",refusal));
+    } else if (!keyspec.keyed && !lib_x2prot::Msgrange_ParseStr(suffix, range)) {
         prerr("x2cli.read  "<<Keyval("bad_range", suffix));
+    } else if (keyspec.keyed) {
+        algo::cstring one(spec);
+        lib_x2cli::FRead &read = lib_x2cli::ReadOpenList(algo::aryptr<algo::cstring>(&one, 1), 1, true);
+        x2cli::FFetch &fetch = fetch_Alloc();
+        fetch.bg = bg;
+        fetch.quiet = quiet;
+        fetch.request_id = read.open_req;
+        fetch.p_read = &read;
+        fetch.name = name;
+        // the library sends the read's queries itself, so the fetch counts as started
+        fetch.requested = true;
+        vrfy(fetch_XrefMaybe(fetch), algo_lib::_db.errtext);
+        if (fetch.bg) {
+            zd_fetch_Remove(fetch);
+            zd_bgfetch_Insert(fetch);
+        } else {
+            NoteRequestId(read.open_req);
+        }
+        ret = !bg;
     } else {
         x2cli::FFetch &openmark = fetch_Alloc();
         openmark.opening = true;
         openmark.bg = bg;
         openmark.request_id = NextRequestId();
         openmark.range = range;
-        openmark.keyspec = keyspec;
         openmark.quiet = quiet;
         vrfy(fetch_XrefMaybe(openmark), algo_lib::_db.errtext);
         x2cli::UGOpenStreamMsg_FmtByteAry(_db.msgbuf, openmark.request_id, x2::Openmode(x2_Openmode_read), 'A', name);
         out_WriteReserve(*lib_x2cli::_db.cur_conn, _db.msgbuf.ary_elems, _db.msgbuf.ary_n);
+        lib_x2cli::ConnRoomSync(*lib_x2cli::_db.cur_conn);
         ret = true;
     }
     return ret;
@@ -88,41 +110,9 @@ void x2cli::FetchCreate(x2cli::FFetch &openmark, x2::StreamId stream_id, algo::s
     }
     fetch.beg_seq = beg_seq;
     fetch.end_seq = end_seq;
-    // a key address reads a range of an index's keys, in key order: a prefix
-    // with no window is the range of the keys it starts (KeyAddrRange)
-    fetch.keyspec = openmark.keyspec;
-    lib_x2prot::KeyAddrRange(fetch.keyspec);
     if (!fetch_XrefMaybe(fetch)) {
         fetch_Delete(fetch);
     }
-}
-
-// Send FETCH's next page of its key range: up to 256 keys of its index under its
-// own request, which a full page closes with the key the next page resumes at.
-static void SendKeyRange(x2cli::FFetch &fetch) {
-    fetch.more = false;
-    algo::ByteAry bound;
-    x2cli::Key_FmtAppend(bound, fetch.keyspec.beg);
-    x2cli::Key_FmtAppend(bound, fetch.keyspec.end);
-    x2cli::UGQueryRangeMsg_FmtByteAry(x2cli::_db.msgbuf, fetch.request_id, fetch.stream_id, fetch.keyspec.index, 256, false, ary_Getary(bound));
-    out_WriteReserve(*lib_x2cli::_db.cur_conn, x2cli::_db.msgbuf.ary_elems, x2cli::_db.msgbuf.ary_n);
-}
-
-// Send FETCH's read of its key's history: the records of the one key
-// FETCH.keyspec.beg names, at the positions FETCH.keyspec.histrange names, oldest
-// first, deletes included, under its own request.
-static void SendKeyHist(x2cli::FFetch &fetch) {
-    fetch.more = false;
-    u64 lastn = 0;
-    u64 start = 0;
-    u64 end = 0;
-    (void)lib_x2prot::KeyHistWindowMaybe(fetch.keyspec.histrange, lastn, start, end);
-    if (lib_x2prot::KeyFollowQ(fetch.keyspec)) {
-        x2cli::UGFollowKeyMsg_FmtByteAry(x2cli::_db.msgbuf, fetch.request_id, fetch.stream_id, fetch.keyspec.index, fetch.keyspec.prefix, false, fetch.keyspec.beg);
-    } else {
-        x2cli::UGQueryIndexRecMsg_FmtByteAry(x2cli::_db.msgbuf, fetch.request_id, fetch.stream_id, fetch.keyspec.index, 0, lastn, start, false, end, fetch.keyspec.beg);
-    }
-    out_WriteReserve(*lib_x2cli::_db.cur_conn, x2cli::_db.msgbuf.ary_elems, x2cli::_db.msgbuf.ary_n);
 }
 
 // Start the unstarted fetches at the head of the foreground queue.  A foreground
@@ -134,13 +124,7 @@ void x2cli::FetchAdvance() {
         fetch->requested = true;
         x2::FetchFlags flags;
         x2::acklevel_Set(flags,1);
-        if (fetch->keyspec.hist) {
-            SendKeyHist(*fetch);
-        } else if (fetch->keyspec.keyed) {
-            SendKeyRange(*fetch);
-        } else {
-            lib_x2cli::Fetch(fetch->request_id, fetch->stream_id, u64(fetch->beg_seq), u64(fetch->end_seq), flags);
-        }
+        lib_x2cli::Fetch(fetch->request_id, fetch->stream_id, u64(fetch->beg_seq), u64(fetch->end_seq), flags);
         if (fetch->bg) {
             zd_fetch_Remove(*fetch);
             zd_bgfetch_Insert(*fetch);
@@ -172,16 +156,14 @@ static void RecvFetchMsg(x2cli::FFetch &fetch, x2::Txnmsg &msg) {
     }
 }
 
-// One record of a key range answer MSG, stamped with the read it answers: it
-// prints as a fetched record, and an x2.Key closing a full page is where the next
-// page resumes.
+// One answer MSG of a key read, stamped with a query of the library's read
+// (lib_x2cli::ReadOpenList): each record prints as a fetched record.  A key's miss
+// and an x2.Key closing a full page are the library's.
 void x2cli::In_GUQueryRecMsg(x2::GUQueryRecMsg &msg) {
-    x2cli::FFetch *fetch = ind_fetch_Find(msg.request_id);
-    ind_beg(x2::GUQueryRecMsg_rec_curs, rec, msg) if (fetch && fetch->keyspec.keyed) {
-        if (x2::Key *resume = x2::Key_Castdown(rec)) {
-            fetch->keyspec.beg = key_Getary(*resume);
-            fetch->more = true;
-        } else if (x2::Txnmsg *txnmsg = x2::Txnmsg_Castdown(rec)) {
+    lib_x2cli::FRead *read = lib_x2cli::ReadOfQuery(msg.request_id);
+    x2cli::FFetch *fetch = read ? ind_fetch_Find(read->open_req) : NULL;
+    ind_beg(x2::GUQueryRecMsg_rec_curs, rec, msg) if (fetch && fetch->p_read) {
+        if (x2::Txnmsg *txnmsg = x2::Txnmsg_Castdown(rec)) {
             RecvFetchMsg(*fetch, *txnmsg);
         }
     }ind_end;
@@ -210,20 +192,27 @@ bool x2cli::FetchRecvData(x2::Txnmsg &msg) {
     return ret;
 }
 
-// A request ended for one fetch record: a placeholder's open-ack, a bounded
-// range draining (or, foreground, our cancel acked), or a key range page, which
-// asks for the next page when it ended full and otherwise ends the read (FetchEnd).
+// A request ended for one fetch record: a placeholder's open-ack, a bounded range
+// draining (or, foreground, our cancel acked), or the one end of a key read.
 void x2cli::FetchComplete(x2cli::FFetch &fetch) {
-    if (fetch.keyspec.keyed && fetch.more) {
-        SendKeyRange(fetch);
-    } else {
-        FetchEnd(fetch);
-    }
+    FetchEnd(fetch);
 }
 
-// Report FETCH unless it is the placeholder, drop the record, then advance the
-// foreground queue and resume the prompt.  Both are no-ops for a background fetch.
+// Report FETCH unless it is the placeholder, release its key read, drop the record, then
+// advance the foreground queue and resume the prompt.  The end of a background read leaves
+// both alone, since the prompt went on without it and a command typed since may be out;
+// a background range read's placeholder resumes the prompt once its open ends.
 void x2cli::FetchEnd(x2cli::FFetch &fetch) {
+    // a key read the library failed itself says why; a refusal of the gateway's printed
+    // as its error already (lib_x2cli::ReadOpenList)
+    if (fetch.p_read && fetch.p_read->state == lib_x2cli_ReadStage_failed && !fetch.p_read->refused) {
+        prerr("x2cli.read  "<<Keyval("stream", fetch.name)<<Keyval("comment", fetch.p_read->err));
+        algo_lib::_db.exit_code = 1;
+    }
+    if (fetch.p_read) {
+        lib_x2cli::ReadRelease(*fetch.p_read);
+        fetch.p_read = NULL;
+    }
     if (!fetch.opening) {
         prlog("read.report"
               <<Keyval("stream", fetch.name)
@@ -231,14 +220,23 @@ void x2cli::FetchEnd(x2cli::FFetch &fetch) {
               <<Keyval("nbyte", fetch.nbyte)
               <<Keyval("bg", fetch.bg));
     }
+    bool resume = !fetch.bg || fetch.opening;
     fetch_Delete(fetch);
-    FetchAdvance();
-    ReadResumeMaybe();
+    if (resume) {
+        FetchAdvance();
+        ReadResumeMaybe();
+    }
 }
 
-// Abort the read behind FETCH; REASON rides along on the socket path.
+// Abort the read behind FETCH; REASON rides along on the socket path.  A key read is
+// released, which aborts its query where it is out.
 static void FetchAbort(x2cli::FFetch &fetch, algo::strptr reason) {
-    lib_x2cli::FetchAbort(fetch.request_id, reason);
+    if (fetch.p_read) {
+        lib_x2cli::ReadRelease(*fetch.p_read);
+        fetch.p_read = NULL;
+    } else {
+        lib_x2cli::FetchAbort(fetch.request_id, reason);
+    }
 }
 
 // Ctrl-C during a foreground read: abort the in-flight fetch on the gateway, drop
@@ -248,8 +246,11 @@ void x2cli::ReadCancel() {
     if (inflight && inflight->requested && !inflight->opening) {
         FetchAbort(*inflight, "cancel");
     }
-    while (!zd_fetch_EmptyQ()) {
-        fetch_Delete(*zd_fetch_First());
+    while (x2cli::FFetch *fetch = zd_fetch_First()) {
+        if (fetch->p_read) {
+            lib_x2cli::ReadRelease(*fetch->p_read);
+        }
+        fetch_Delete(*fetch);
     }
     ReadResumeMaybe();
 }

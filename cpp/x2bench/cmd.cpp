@@ -417,7 +417,12 @@ static void EmitOpen(x2bench::FChild &child) {
         x2bench::BusLineAdd(line, head, tempstr() << Keyval("istream", stream.name));
     }ind_end;
     ind_beg(x2bench::child_c_stream_curs, stream, child) {
-        x2bench::BusLineAdd(line, head, tempstr() << Keyval("ostream", stream.name));
+        // an otlp writer's token rides with its ostream, so a line break never parts them
+        tempstr ostream(tempstr() << Keyval("ostream", stream.name));
+        if (x2bench::FOtlptoken *token = x2bench::ind_otlptoken_Find(stream.otlp_user)) {
+            ostream << Keyval("otoken", token->token);
+        }
+        x2bench::BusLineAdd(line, head, ostream);
     }ind_end;
     x2bench::BusPublishLine(line);
 }

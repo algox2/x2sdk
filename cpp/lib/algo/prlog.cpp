@@ -25,8 +25,9 @@
 
 #include "include/algo.h"
 
-// Write STR, the text of one log call on LOGCAT stamped TSTAMP, to stdout or stderr
-// as LOGCAT says, whatever the filter.  A named (non-builtin) category prefixes each
+// Write STR_IN, the text of one log call on LOGCAT stamped TSTAMP, to stdout or stderr
+// as LOGCAT says, whatever the filter.  A stream that EscapeTerm marked gets the line
+// through strptr_PrintTerm, so a terminal acts on none of its bytes.  A named (non-builtin) category prefixes each
 // line with its name, and show_tstamp prefixes the time.  It writes with WriteFile,
 // which loops to write all bytes, because some terminals push back and refuse the
 // data.
@@ -35,9 +36,16 @@
 // output was lost has not done its job.
 // A run of dots that algo::PrlogDot left open (FDb.dotline) is ended before any other
 // line, so no line lands after the dots; a replacement handler takes this on itself.
-void algo::PrlogWrite(algo_lib::FLogcat *logcat, algo::SchedTime tstamp, strptr str) {
+void algo::PrlogWrite(algo_lib::FLogcat *logcat, algo::SchedTime tstamp, strptr str_in) {
     try {
         algo::Fildes fildes(logcat->stdout ? 1:2);
+        // a terminal that EscapeTerm marked shows the line and acts on none of its bytes
+        bool escape = logcat->stdout ? algo_lib::_db.escape_stdout : algo_lib::_db.escape_stderr;
+        tempstr escaped;
+        if (escape) {
+            algo::strptr_PrintTerm(str_in, escaped, true);
+        }
+        strptr str = escape ? strptr(escaped) : str_in;
         bool ok = true;
         if (algo_lib::_db.dotline) {
             // a line logged after a run of progress dots starts on a line of its own
@@ -94,6 +102,17 @@ void algo::Prlog(algo_lib::FLogcat *logcat, algo::SchedTime tstamp, strptr str) 
     if (LogcatFilterQ(*logcat,str)) {
         PrlogWrite(logcat,tstamp,str);
     }
+}
+
+// -----------------------------------------------------------------------------
+
+// Make Prlog escape each line written to a terminal, so remote text shows and the
+// terminal acts on none of its bytes.  The escape is on for stdout and for stderr each
+// when that fd is a tty, or for both when FORCE is set; output to a pipe or a file
+// keeps its bytes.  A tool that prints bytes a remote party wrote calls this in Main.
+void algo_lib::EscapeTerm(bool force) {
+    algo_lib::_db.escape_stdout = force || isatty(1);
+    algo_lib::_db.escape_stderr = force || isatty(2);
 }
 
 // -----------------------------------------------------------------------------

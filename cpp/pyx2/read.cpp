@@ -23,7 +23,7 @@
 // fetch per stream the open answers with.  lib_x2cli carries both across a lost
 // connection, so a read sees each message once however often its stream moved.
 // A read of a key address, name[key] and the other forms x2read takes, asks each
-// stream's index for its keys a page at a time in place of the fetch.
+// stream's index in place of the fetch, as lib_x2cli::ReadOpen describes.
 // Each message a read receives is copied once, into the read's current batch: an
 // Entry saying where the message sits, followed by the message.  Python takes the
 // batch whole (Reader.next_batch, or the iterator, which takes one when the last
@@ -36,244 +36,8 @@
 
 // -----------------------------------------------------------------------------
 
-// Append MSG to BATCH, as the message at position SEQ of STREAM_ID, at PART_SEQ
-// of its partition, sequenced at SEQ_TIME and produced at EVENT_TIME, one of the
-// NMSG messages of the record that carried it.  The entry is padded to 8 bytes
-// so the next one is aligned.
-void pyx2::AppendEntry(pyx2::FBatch &batch, x2::StreamId stream_id, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time, ams::MsgHeader &msg, u32 nmsg DFLTVAL(1)) {
-    u32 len = msg.length;
-    u32 off = u32(ary_N(batch.buf));
-    algo::aryptr<u8> dst = ary_AllocN(batch.buf, (ssizeof(pyx2::Entry) + len + 7) & ~7);
-    pyx2::Entry &entry = *(pyx2::Entry*)dst.elems;
-    entry.stream_id = stream_id;
-    entry.seq = seq;
-    entry.part_seq = part_seq;
-    entry.seq_time = seq_time;
-    entry.event_time = event_time;
-    entry.msglen = len;
-    entry.nmsg = nmsg;
-    memcpy(dst.elems + sizeof(pyx2::Entry), &msg, len);
-    off_Alloc(batch) = off;
-}
-
-// Append MSG to the batch READ is filling, as AppendEntry describes it with
-// STREAM_ID, SEQ, PART_SEQ, SEQ_TIME, EVENT_TIME and NMSG.  A read that took its
-// last batch to Python starts a new one.
-void pyx2::AppendMsg(pyx2::FRead &read, x2::StreamId stream_id, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time, ams::MsgHeader &msg, u32 nmsg DFLTVAL(1)) {
-    if (!read.p_batch) {
-        read.p_batch = &pyx2::batch_Alloc();
-        (void)pyx2::batch_XrefMaybe(*read.p_batch);
-    }
-    pyx2::AppendEntry(*read.p_batch, stream_id, seq, part_seq, seq_time, event_time, msg, nmsg);
-}
-
-// Mark READ done once every stream it reads has reached the end of its range.
-void pyx2::ReadDoneMaybe(pyx2::FRead &read) {
-    bool done = read.state == pyx2_ReadState_reading;
-    ind_beg(pyx2::read_zd_readstream_curs, readstream, read) {
-        done = done && readstream.done;
-    }ind_end;
-    if (done) {
-        read.state = pyx2::ReadState(pyx2_ReadState_done);
-    }
-}
-
-// Mark READSTREAM done: its fetch reached the end of its range or ended.  It
-// leaves the index of live fetches, so the stream is free for another read.
-void pyx2::ReadstreamDone(pyx2::FReadstream &readstream) {
-    readstream.done = true;
-    pyx2::ind_readstream_Remove(readstream);
-}
-
-// Fail READ with TEXT: the gateway refused it, and nothing more arrives for it.
-void pyx2::ReadFail(pyx2::FRead &read, algo::strptr text) {
-    if (read.state != pyx2_ReadState_failed) {
-        read.state = pyx2::ReadState(pyx2_ReadState_failed);
-        read.err = text;
-    }
-    pyx2::Wake();
-}
-
-// Send READSTREAM's next key query under a new request id, on the connection
-// that holds its stream, and mark it out until its end arrives.  A history
-// address asks for the records of the one key keyspec.beg names.  Any other key
-// address asks for the next page of its range: the records of up to 256 keys of
-// the index, from keyspec.beg up to keyspec.end, which the range excludes unless
-// the two are equal and name one key.  A full page closes with the key the next
-// page starts at (In_GUQueryRecMsg).
-static void ReadstreamQuery(pyx2::FReadstream &readstream) {
-    x2::Keyspec &keyspec = readstream.keyspec;
-    pyx2::ind_readstream_req_Remove(readstream);
-    readstream.fetch_req = pyx2::NextRequestId();
-    (void)pyx2::ind_readstream_req_InsertMaybe(readstream);
-    readstream.more = false;
-    if (keyspec.hist) {
-        u64 lastn = 0;
-        u64 start = 0;
-        u64 end = 0;
-        (void)lib_x2prot::KeyHistWindowMaybe(keyspec.histrange, lastn, start, end);
-        pyx2::UGQueryIndexRecMsg_FmtByteAry(pyx2::_db.msgbuf, readstream.fetch_req, readstream.stream_id, keyspec.index, 0, lastn, start, false, end, keyspec.beg);
-    } else {
-        algo::ByteAry bound;
-        pyx2::Key_FmtAppend(bound, keyspec.beg);
-        pyx2::Key_FmtAppend(bound, keyspec.end);
-        pyx2::UGQueryRangeMsg_FmtByteAry(pyx2::_db.msgbuf, readstream.fetch_req, readstream.stream_id, keyspec.index, 256, false, ary_Getary(bound));
-    }
-    lib_x2cli::FConn *conn = lib_x2cli::StreamConn(readstream.stream_id);
-    out_WriteReserve(conn ? *conn : *lib_x2cli::_db.cur_conn, pyx2::_db.msgbuf.ary_elems, pyx2::_db.msgbuf.ary_n);
-    readstream.fetch_out = true;
-}
-
-// An answer MSG to the open of READ: one stream the spec names.  The stream joins
-// the read with the range the spec states, resolved against the positions the
-// answer gives, or with the key range of its key address.  A stream the read
-// already holds is the library re-opening it after a lost connection.  The
-// library carries a fetch on, and a key query the lost session took with it is
-// asked again, so the records of that page may arrive twice.  A stream another read of this connector holds fails this one: the
-// gateway labels records with their stream alone, so two reads of one stream on
-// one session could not tell their records apart.
-void pyx2::ReadOpenAnswer(pyx2::FRead &read, x2::GUOpenStreamResponseMsg &msg) {
-    pyx2::FReadstream *held = pyx2::ind_readstream_Find(msg.stream_id);
-    if (held && held->p_read != &read) {
-        pyx2::ReadFail(read, tempstr() << "stream " << name_Getary(msg) << " is read by another Reader of this Connector; read it once, or from another process");
-    } else if (held && held->keyspec.keyed && held->fetch_out) {
-        ReadstreamQuery(*held);
-    } else if (!held && read.state == pyx2_ReadState_opening) {
-        i64 beg_seq = 0;
-        i64 end_seq = 0;
-        lib_x2prot::Msgrange_Resolve(read.range, i64(msg.end_seq), i64(msg.beg_seq), beg_seq, end_seq);
-        if (msg.single) {
-            beg_seq = i64(msg.beg_seq);
-            end_seq = beg_seq + 1;
-        }
-        // a key read names keys, and no position for a fetch to read
-        if (read.keyspec.keyed) {
-            beg_seq = 0;
-            end_seq = 0;
-        }
-        pyx2::FReadstream &readstream = pyx2::readstream_Alloc();
-        readstream.stream_id = msg.stream_id;
-        readstream.fetch_req = pyx2::NextRequestId();
-        readstream.name = name_Getary(msg);
-        readstream.beg_seq = u64(beg_seq);
-        readstream.end_seq = u64(end_seq);
-        readstream.open_eof = msg.end_seq;
-        readstream.keyspec = read.keyspec;
-        lib_x2prot::KeyAddrRange(readstream.keyspec);
-        readstream.p_read = &read;
-        vrfy(pyx2::readstream_XrefMaybe(readstream), algo_lib::_db.errtext);
-        pyx2::ind_stream_GetOrCreate(msg.stream_id).name = name_Getary(msg);
-    }
-}
-
-// Send the fetch of READSTREAM's range, from the position it reached to its end,
-// under a new request id, and mark it out until its end arrives.  The library
-// carries one read of a stream at a time, so a refusal fails the read.
-static void ReadstreamFetch(pyx2::FReadstream &readstream) {
-    x2::FetchFlags flags;
-    x2::acklevel_Set(flags, readstream.p_read->acklevel);
-    pyx2::ind_readstream_req_Remove(readstream);
-    readstream.fetch_req = pyx2::NextRequestId();
-    (void)pyx2::ind_readstream_req_InsertMaybe(readstream);
-    readstream.fetch_out = lib_x2cli::Fetch(readstream.fetch_req, readstream.stream_id, readstream.beg_seq, readstream.end_seq, flags);
-    if (!readstream.fetch_out) {
-        pyx2::ReadFail(*readstream.p_read, "the stream carries another read");
-    }
-}
-
-// Start READSTREAM: send the first query of its key address, or the fetch of its
-// range, or end it at once when that range is empty.
-static void ReadstreamStart(pyx2::FReadstream &readstream) {
-    if (readstream.keyspec.keyed) {
-        ReadstreamQuery(readstream);
-    } else if (readstream.beg_seq < readstream.end_seq) {
-        ReadstreamFetch(readstream);
-    } else {
-        pyx2::ReadstreamDone(readstream);
-    }
-}
-
-// The open of READ ended, with RETCODE and TEXT when the gateway refused it: every
-// stream it answered with is known, so each one starts.  An open that matched no
-// stream fails.
-void pyx2::ReadOpenEnd(pyx2::FRead &read, i32 retcode, algo::strptr text) {
-    if (retcode != 0) {
-        pyx2::ReadFail(read, text);
-    } else if (read.state == pyx2_ReadState_opening && pyx2::zd_readstream_EmptyQ(read)) {
-        pyx2::ReadFail(read, "no stream matches the spec");
-    } else if (read.state == pyx2_ReadState_opening) {
-        read.state = pyx2::ReadState(pyx2_ReadState_reading);
-        ind_beg(pyx2::read_zd_readstream_curs, readstream, read) {
-            ReadstreamStart(readstream);
-        }ind_end;
-        pyx2::ReadDoneMaybe(read);
-        pyx2::Wake();
-    }
-}
-
-// The fetch or key query of READSTREAM ended, with RETCODE and TEXT when the
-// gateway refused it.  The gateway writes a request's records before its end, so
-// every record it asked for has arrived.  A page that closed with a resume key is
-// followed by the next page.  A range raised while the fetch was out
-// (Reader.extend) is fetched on from there.  The request of a closed read was
-// aborted, and its end means no record of it is still on the way, so the row goes.
-void pyx2::ReadFetchEnd(pyx2::FReadstream &readstream, i32 retcode, algo::strptr text) {
-    readstream.fetch_out = false;
-    if (!readstream.p_read) {
-        pyx2::readstream_Delete(readstream);
-    } else if (retcode != 0) {
-        pyx2::ReadstreamDone(readstream);
-        pyx2::ReadFail(*readstream.p_read, text);
-    } else if (readstream.more && readstream.p_read->state == pyx2_ReadState_reading) {
-        ReadstreamQuery(readstream);
-    } else if (readstream.beg_seq < readstream.end_seq && readstream.p_read->state == pyx2_ReadState_reading) {
-        ReadstreamFetch(readstream);
-    } else {
-        pyx2::ReadstreamDone(readstream);
-        pyx2::ReadDoneMaybe(*readstream.p_read);
-        pyx2::Wake();
-    }
-}
-
-// Release READ: abort each fetch or key query that has not ended, end its open so
-// no lost connection opens its streams again, and delete it with what it buffered.
-//
-// A fetch that is aborted still delivers the records the gateway had on the way,
-// and a record names its stream alone, so a new read of the stream would take
-// them for its own.  So the stream of an aborted fetch stays held, by a row that
-// belongs to no read and drops what arrives, until the gateway ends the fetch
-// (ReadFetchEnd).  A key query's records name its request id, which no later read
-// takes, so its row goes at once, and its stream is free even when the lost
-// session took the query's end with it.
-void pyx2::ReadRelease(pyx2::FRead &read) {
-    while (pyx2::FReadstream *readstream = pyx2::zd_readstream_First(read)) {
-        pyx2::zd_readstream_Remove(read, *readstream);
-        bool out = !readstream->done && read.state == pyx2_ReadState_reading;
-        if (out) {
-            (void)lib_x2cli::FetchAbort(readstream->fetch_req, "reader closed");
-        }
-        if (out && !readstream->keyspec.keyed) {
-            readstream->p_read = NULL;
-        } else {
-            pyx2::readstream_Delete(*readstream);
-        }
-    }
-    if (!read.metric) {
-        lib_x2cli::CloseOpen(read.open_req);
-    }
-    if (read.p_batch) {
-        pyx2::batch_Delete(*read.p_batch);
-    }
-    if (pyx2::_db.c_msub == &read) {
-        pyx2::_db.c_msub = NULL;
-    }
-    pyx2::read_Delete(read);
-}
-
-// -----------------------------------------------------------------------------
-
 // Return READ wrapped in a new Python Reader, or NULL with an exception set.
-static PyObject *NewReader(pyx2::FRead &read) {
+static PyObject *NewReader(lib_x2cli::FRead &read) {
     pyx2::PyReader *reader = PyObject_New(pyx2::PyReader, (PyTypeObject*)pyx2::_db.type_reader);
     if (reader) {
         reader->p_read = &read;
@@ -290,8 +54,9 @@ static PyObject *NewReader(pyx2::FRead &read) {
 // that matches several streams reads each.  SPEC may be a key address instead:
 // name[key] reads the key's newest record, name[a]..[b] and name[] the newest
 // record of each key in the range in key order, name:index[...] the same over a
-// declared index, and name[key]@N..M the key's history.  A key read ends at its
-// last key.  ACKLEVEL is the acklevel the fetch asks for, 0 for the live edge.
+// declared index, name[key]@N..M or @<time>..<time> the key's history, and
+// name[key]@.. a follow of the key, which never ends (lib_x2cli::ReadOpen).  Any
+// other key read ends at its last answer.  ACKLEVEL is the acklevel the fetch asks for, 0 for the live edge.
 // The open goes out on the next slice of the main loop, so a program makes all
 // its reads and then iterates them.
 PyObject *pyx2::Connector_Read(PyObject *, PyObject *args, PyObject *kwds) {
@@ -300,39 +65,10 @@ PyObject *pyx2::Connector_Read(PyObject *, PyObject *args, PyObject *kwds) {
     const char *kwlist[] = {"spec", "acklevel", NULL};
     PyObject *ret = NULL;
     if (PyArg_ParseTupleAndKeywords(args, kwds, "s|b", (char**)kwlist, &spec, &acklevel) && pyx2::CheckLive()) {
-        tempstr name;
-        tempstr rangestr;
-        x2::Msgrange range;
-        x2::Keyspec keyspec;
-        u64 lastn = 0;
-        u64 start = 0;
-        u64 end = 0;
-        bool addr = lib_x2prot::SplitKeyAddr(spec, name, rangestr, keyspec);
-        bool ok = ch_N(rangestr) == 0 || lib_x2prot::Msgrange_ParseStr(rangestr, range);
-        if (ch_N(rangestr) == 0) {
-            range.beg.symbol = x2_Seqexpr_symbol_open;
-            range.follow = true;
-            range.end.symbol = x2_Seqexpr_symbol_inf;
-        }
-        if (!addr || (keyspec.keyed && ch_N(rangestr) > 0)) {
-            pyx2::RaiseError(tempstr() << "bad key address " << spec << "; it takes name[key], name[key]@hist, name[a]..[b], name[] or name:index[...], with no position range");
-        } else if (keyspec.hist && !lib_x2prot::KeyHistWindowMaybe(keyspec.histrange, lastn, start, end)) {
-            pyx2::RaiseError(tempstr() << "bad history range " << keyspec.histrange << "; a key's history takes N, N..M, ..M, -N.. or eof-1");
-        } else if (!ok) {
-            pyx2::RaiseError(tempstr() << "bad range " << rangestr << "; it takes what x2read takes after @");
-        } else {
-            try {
-                pyx2::FRead &read = pyx2::read_Alloc();
-                read.open_req = pyx2::NextRequestId();
-                read.range = range;
-                read.keyspec = keyspec;
-                read.acklevel = acklevel;
-                vrfy(pyx2::read_XrefMaybe(read), algo_lib::_db.errtext);
-                lib_x2cli::OpenStream(read.open_req, x2::Openmode(x2_Openmode_read), 'A', name);
-                ret = NewReader(read);
-            } catch (algo_lib::ErrorX &x) {
-                pyx2::RaiseError(tempstr() << x);
-            }
+        try {
+            ret = NewReader(lib_x2cli::ReadOpen(spec, acklevel));
+        } catch (algo_lib::ErrorX &x) {
+            pyx2::RaiseError(tempstr() << x);
         }
     }
     return ret;
@@ -348,21 +84,10 @@ PyObject *pyx2::Connector_SubscribeMetric(PyObject *, PyObject *args, PyObject *
     const char *kwlist[] = {"regx", "rate", NULL};
     PyObject *ret = NULL;
     if (PyArg_ParseTupleAndKeywords(args, kwds, "|sI", (char**)kwlist, &regx, &rate) && pyx2::CheckLive()) {
-        if (lib_x2cli::MsubQ()) {
-            pyx2::RaiseError("the process subscribed to metrics already; the subscription lasts for its life");
-        } else {
-            try {
-                pyx2::FRead &read = pyx2::read_Alloc();
-                read.open_req = pyx2::NextRequestId();
-                read.metric = true;
-                read.state = pyx2::ReadState(pyx2_ReadState_reading);
-                vrfy(pyx2::read_XrefMaybe(read), algo_lib::_db.errtext);
-                pyx2::_db.c_msub = &read;
-                lib_x2cli::SubscribeMetric(read.open_req, regx, rate);
-                ret = NewReader(read);
-            } catch (algo_lib::ErrorX &x) {
-                pyx2::RaiseError(tempstr() << x);
-            }
+        try {
+            ret = NewReader(lib_x2cli::MetricOpen(regx, rate));
+        } catch (algo_lib::ErrorX &x) {
+            pyx2::RaiseError(tempstr() << x);
         }
     }
     return ret;
@@ -371,21 +96,14 @@ PyObject *pyx2::Connector_SubscribeMetric(PyObject *, PyObject *args, PyObject *
 // Return BATCH wrapped in a new Python Batch, which owns it from then on and
 // deletes it when Python frees it; or NULL with an exception set, and BATCH
 // deleted.
-PyObject *pyx2::NewBatch(pyx2::FBatch &batch) {
+PyObject *pyx2::NewBatch(lib_x2cli::FBatch &batch) {
     pyx2::PyBatch *ret = PyObject_New(pyx2::PyBatch, (PyTypeObject*)pyx2::_db.type_batch);
     if (ret) {
         ret->p_batch = &batch;
     } else {
-        pyx2::batch_Delete(batch);
+        lib_x2cli::batch_Delete(batch);
     }
     return (PyObject*)ret;
-}
-
-// Return true when READ holds something for Python: a batch, or its end.
-static bool ReadReadyQ(pyx2::FRead &read) {
-    return (read.p_batch && pyx2::off_N(*read.p_batch) > 0)
-        || read.state == pyx2_ReadState_done
-        || read.state == pyx2_ReadState_failed;
 }
 
 // Wait until READER's read holds a batch or has ended, or DEADLINE comes, and
@@ -398,7 +116,7 @@ static bool ReadReadyQ(pyx2::FRead &read) {
 // waiting for them would let the others grow past the bound, and a program that
 // never takes the others would wait while they grew.
 static PyObject *TakeBatch(pyx2::PyReader &reader, algo::SchedTime deadline) {
-    pyx2::FRead *read = reader.p_read;
+    lib_x2cli::FRead *read = reader.p_read;
     PyObject *ret = NULL;
     if (!read) {
         pyx2::RaiseError("the Reader is closed");
@@ -408,20 +126,19 @@ static PyObject *TakeBatch(pyx2::PyReader &reader, algo::SchedTime deadline) {
         bool full = false;
         bool wait = true;
         while (wait) {
-            full = !ReadReadyQ(*read) && algo::CurrSchedTime() < deadline && pyx2::ReadFullQ();
-            wait = !ReadReadyQ(*read) && !full && pyx2::WaitSlice(deadline, true);
+            full = !lib_x2cli::ReadReadyQ(*read) && algo::CurrSchedTime() < deadline && lib_x2cli::ReadFullQ();
+            wait = !lib_x2cli::ReadReadyQ(*read) && !full && pyx2::WaitSlice(deadline, true);
         }
         if (PyErr_Occurred()) {
             // a signal's handler raised during the wait, and its exception is
             // the answer, whatever else the slice brought
         } else if (full) {
             pyx2::RaiseReadFull();
-        } else if (read->p_batch && pyx2::off_N(*read->p_batch) > 0) {
-            ret = pyx2::NewBatch(*read->p_batch);
-            read->p_batch = NULL;
-        } else if (read->state == pyx2_ReadState_failed) {
+        } else if (lib_x2cli::FBatch *batch = lib_x2cli::ReadTake(*read)) {
+            ret = pyx2::NewBatch(*batch);
+        } else if (read->state == lib_x2cli_ReadStage_failed) {
             pyx2::RaiseError(read->err);
-        } else if (read->state == pyx2_ReadState_done) {
+        } else if (read->state == lib_x2cli_ReadStage_done) {
             ret = Py_NewRef(Py_None);
         } else {
             pyx2::RaiseTimeout("no record arrived before the timeout");
@@ -465,23 +182,23 @@ static PyObject *Reader_WaitOpen(PyObject *self, PyObject *args) {
     PyObject *timeout = NULL;
     algo::SchedTime deadline;
     bool ok = PyArg_ParseTuple(args, "|O", &timeout) && pyx2::CheckLive() && pyx2::ReadDeadline(timeout, deadline);
-    pyx2::FRead *read = ok ? ((pyx2::PyReader*)self)->p_read : NULL;
+    lib_x2cli::FRead *read = ok ? ((pyx2::PyReader*)self)->p_read : NULL;
     PyObject *ret = NULL;
     if (ok && !read) {
         pyx2::RaiseError("the Reader is closed");
     } else if (read) {
-        while (read->state == pyx2_ReadState_opening && pyx2::WaitSlice(deadline, true)) {
+        while (read->state == lib_x2cli_ReadStage_opening && pyx2::WaitSlice(deadline, true)) {
         }
         if (PyErr_Occurred()) {
             // a signal's handler raised during the wait, and its exception is
             // the answer, whatever else the slice brought
-        } else if (read->state == pyx2_ReadState_failed) {
+        } else if (read->state == lib_x2cli_ReadStage_failed) {
             pyx2::RaiseError(read->err);
-        } else if (read->state == pyx2_ReadState_opening) {
+        } else if (read->state == lib_x2cli_ReadStage_opening) {
             pyx2::RaiseTimeout("the open did not answer before the timeout");
         } else {
             ret = PyDict_New();
-            ind_beg(pyx2::read_zd_readstream_curs, readstream, *read) if (ret) {
+            ind_beg(lib_x2cli::read_zd_readstream_curs, readstream, *read) if (ret) {
                 PyObject *eof = PyLong_FromUnsignedLongLong(readstream.open_eof);
                 if (!eof || PyDict_SetItemString(ret, Zeroterm(tempstr(readstream.name)), eof) < 0) {
                     Py_CLEAR(ret);
@@ -502,33 +219,13 @@ static PyObject *Reader_WaitOpen(PyObject *self, PyObject *args) {
 static PyObject *Reader_Extend(PyObject *self, PyObject *args) {
     unsigned long long end = 0;
     bool ok = PyArg_ParseTuple(args, "K", &end) && pyx2::CheckLive();
-    pyx2::FRead *read = ok ? ((pyx2::PyReader*)self)->p_read : NULL;
-    pyx2::FReadstream *readstream = read ? pyx2::zd_readstream_First(*read) : NULL;
-    bool one = readstream && pyx2::zd_readstream_N(*read) == 1;
-    bool open = read && (read->state == pyx2_ReadState_reading || read->state == pyx2_ReadState_done);
+    lib_x2cli::FRead *read = ok ? ((pyx2::PyReader*)self)->p_read : NULL;
     PyObject *ret = NULL;
     if (ok && !read) {
         pyx2::RaiseError("the Reader is closed");
-    } else if (read && !open) {
-        pyx2::RaiseError(read->state == pyx2_ReadState_failed ? algo::strptr(read->err) : algo::strptr("the read's open has not answered; wait_open first"));
-    } else if (read && !one) {
-        pyx2::RaiseError("extend takes a read of one stream");
-    } else if (read && read->keyspec.keyed) {
-        pyx2::RaiseError("extend takes a range read; a key read ends at its last key");
-    } else if (read && end > readstream->end_seq) {
-        readstream->end_seq = end;
-        if (readstream->done && !pyx2::ind_readstream_InsertMaybe(*readstream)) {
-            pyx2::ReadFail(*read, tempstr() << "stream " << readstream->name << " is read by another Reader of this Connector"); // ignore:cmd_splice
-        } else {
-            readstream->done = false;
-            read->state = pyx2::ReadState(pyx2_ReadState_reading);
-            if (!readstream->fetch_out) {
-                ReadstreamFetch(*readstream);
-            }
-        }
-        ret = read->state == pyx2_ReadState_failed ? pyx2::RaiseError(read->err) : Py_NewRef(Py_None);
     } else if (read) {
-        ret = Py_NewRef(Py_None);
+        tempstr err(lib_x2cli::ReadExtend(*read, end));
+        ret = ch_N(err) > 0 ? pyx2::RaiseError(err) : Py_NewRef(Py_None);
     }
     return ret;
 }
@@ -539,7 +236,7 @@ static PyObject *Reader_Next(PyObject *self) {
     pyx2::PyReader &reader = *(pyx2::PyReader*)self;
     PyObject *ret = NULL;
     if (pyx2::CheckOwner()) {
-        if (reader.batch && reader.idx >= pyx2::off_N(*((pyx2::PyBatch*)reader.batch)->p_batch)) {
+        if (reader.batch && reader.idx >= lib_x2cli::off_N(*((pyx2::PyBatch*)reader.batch)->p_batch)) {
             Py_CLEAR(reader.batch);
         }
         if (!reader.batch) {
@@ -567,7 +264,7 @@ static PyObject *Reader_Close(PyObject *self, PyObject *) {
     PyObject *ret = NULL;
     if (pyx2::CheckOwner()) {
         if (reader.p_read) {
-            pyx2::ReadRelease(*reader.p_read);
+            lib_x2cli::ReadRelease(*reader.p_read);
             reader.p_read = NULL;
         }
         Py_CLEAR(reader.batch);
@@ -581,7 +278,7 @@ static PyObject *Reader_GetStreams(PyObject *self, void *) {
     pyx2::PyReader &reader = *(pyx2::PyReader*)self;
     PyObject *ret = PyList_New(0);
     if (ret && reader.p_read) {
-        ind_beg(pyx2::read_zd_readstream_curs, readstream, *reader.p_read) {
+        ind_beg(lib_x2cli::read_zd_readstream_curs, readstream, *reader.p_read) {
             PyObject *name = PyUnicode_FromStringAndSize(readstream.name.ch_elems, readstream.name.ch_n);
             if (name) {
                 (void)PyList_Append(ret, name);
@@ -595,19 +292,20 @@ static PyObject *Reader_GetStreams(PyObject *self, void *) {
 // Reader.done: True once the read has ended and every record was taken.
 static PyObject *Reader_GetDone(PyObject *self, void *) {
     pyx2::PyReader &reader = *(pyx2::PyReader*)self;
-    pyx2::FRead *read = reader.p_read;
-    bool done = !read || (read->state == pyx2_ReadState_done && !(read->p_batch && pyx2::off_N(*read->p_batch) > 0));
+    lib_x2cli::FRead *read = reader.p_read;
+    bool done = !read || (read->state == lib_x2cli_ReadStage_done && !(read->p_batch && lib_x2cli::off_N(*read->p_batch) > 0));
     return PyBool_FromLong(done && !reader.batch);
 }
 
 // Free a Reader.  Its read is released when the thread that owns the connector
-// frees it; any other thread may not touch the database, and leaves the read in
+// frees it (lib_x2cli::ReadDrop, which waits for a checkpoint callback that runs to
+// return); any other thread may not touch the database, and leaves the read in
 // place.
 static void Reader_Dealloc(PyObject *self) {
     pyx2::PyReader &reader = *(pyx2::PyReader*)self;
     PyTypeObject *type = Py_TYPE(self);
-    if (reader.p_read && u64(PyThread_get_thread_ident()) == pyx2::_db.owner && !pyx2::_db.ended) {
-        pyx2::ReadRelease(*reader.p_read);
+    if (reader.p_read && u64(PyThread_get_thread_ident()) == pyx2::_db.owner && !lib_x2cli::_db.ended) {
+        lib_x2cli::ReadDrop(*reader.p_read);
     }
     Py_CLEAR(reader.batch);
     ((freefunc)PyType_GetSlot(type, Py_tp_free))(self);
@@ -643,37 +341,17 @@ PyType_Spec *pyx2::GetReaderSpec() {
 
 // -----------------------------------------------------------------------------
 
-// Return the entry at index IDX of BATCH.
-static pyx2::Entry &GetEntry(pyx2::FBatch &batch, u32 idx) {
-    return *(pyx2::Entry*)(batch.buf.ary_elems + pyx2::off_qFind(batch, idx));
-}
-
-// Return the message the entry ENTRY describes, which follows it.
-static ams::MsgHeader &GetEntryMsg(pyx2::Entry &entry) {
-    return *(ams::MsgHeader*)((u8*)&entry + sizeof(pyx2::Entry));
-}
-
 // Return the body MSG carries for a program, as Python bytes: the data of a raw,
 // a text or a JSON message, looking through a keyed or a headers wrapper, and the
 // whole message for any other.
 static PyObject *GetData(ams::MsgHeader &msg) {
-    ams::MsgHeader *body = &msg;
-    while (ams::MsgHeader *inner = lib_x2cli::UnwrapMsg(*body)) {
-        body = inner;
-    }
-    x2::RawMsg *raw = x2::RawMsg_Castdown(*body);
-    x2::TextMsg *text = raw ? NULL : x2::TextMsg_Castdown(*body);
-    x2::JsonMsg *json = raw || text ? NULL : x2::JsonMsg_Castdown(*body);
-    algo::aryptr<char> data(raw ? algo::memptr_ToStrptr(data_Getary(*raw))
-                            : text ? data_Getary(*text)
-                            : json ? data_Getary(*json)
-                            : algo::aryptr<char>((char*)&msg, msg.length));
+    algo::strptr data = lib_x2cli::GetMsgData(msg);
     return PyBytes_FromStringAndSize(data.elems, data.n_elems);
 }
 
 // Batch.__len__: the number of records in the batch.
 static Py_ssize_t Batch_Len(PyObject *self) {
-    return pyx2::off_N(*((pyx2::PyBatch*)self)->p_batch);
+    return lib_x2cli::off_N(*((pyx2::PyBatch*)self)->p_batch);
 }
 
 // Batch.__getitem__: a Rec naming record IDX of the batch.
@@ -690,11 +368,11 @@ static PyObject *Batch_Item(PyObject *self, Py_ssize_t idx) {
 // Batch.data(): the payload of every record of the batch, as a list of bytes, made
 // in one pass with no Rec.
 static PyObject *Batch_Data(PyObject *self, PyObject *) {
-    pyx2::FBatch &batch = *((pyx2::PyBatch*)self)->p_batch;
-    i32 n = pyx2::off_N(batch);
+    lib_x2cli::FBatch &batch = *((pyx2::PyBatch*)self)->p_batch;
+    i32 n = lib_x2cli::off_N(batch);
     PyObject *ret = PyList_New(n);
     for (i32 i = 0; ret && i < n; i++) {
-        PyObject *data = GetData(GetEntryMsg(GetEntry(batch, u32(i))));
+        PyObject *data = GetData(lib_x2cli::GetEntryMsg(lib_x2cli::GetEntry(batch, u32(i))));
         if (data) {
             (void)PyList_SetItem(ret, i, data);
         } else {
@@ -715,7 +393,7 @@ static void Batch_Dealloc(PyObject *self) {
     pyx2::PyBatch &batch = *(pyx2::PyBatch*)self;
     PyTypeObject *type = Py_TYPE(self);
     if (batch.p_batch && u64(PyThread_get_thread_ident()) == pyx2::_db.owner) {
-        pyx2::batch_Delete(*batch.p_batch);
+        lib_x2cli::batch_Delete(*batch.p_batch);
     }
     ((freefunc)PyType_GetSlot(type, Py_tp_free))(self);
     Py_DECREF(type);
@@ -747,9 +425,9 @@ PyType_Spec *pyx2::GetBatchSpec() {
 // -----------------------------------------------------------------------------
 
 // Return the entry the record SELF names.
-static pyx2::Entry &GetRecEntry(PyObject *self) {
+static lib_x2cli::Entry &GetRecEntry(PyObject *self) {
     pyx2::PyRec &rec = *(pyx2::PyRec*)self;
-    return GetEntry(*((pyx2::PyBatch*)rec.batch)->p_batch, rec.idx);
+    return lib_x2cli::GetEntry(*((pyx2::PyBatch*)rec.batch)->p_batch, rec.idx);
 }
 
 // Rec.seq: the record's position on its stream.
@@ -782,7 +460,7 @@ static PyObject *Rec_GetStreamId(PyObject *self, void *) {
 // Rec.stream: the name of the record's stream, or None for a message of the
 // metric subscription, which belongs to no stream.
 static PyObject *Rec_GetStream(PyObject *self, void *) {
-    pyx2::FStream *stream = pyx2::ind_stream_Find(GetRecEntry(self).stream_id);
+    lib_x2cli::FStream *stream = lib_x2cli::ind_stream_Find(GetRecEntry(self).stream_id);
     return stream
         ? PyUnicode_FromStringAndSize(stream->name.ch_elems, stream->name.ch_n)
         : Py_NewRef(Py_None);
@@ -790,7 +468,7 @@ static PyObject *Rec_GetStream(PyObject *self, void *) {
 
 // Rec.type: the x2 message type of the record's message.
 static PyObject *Rec_GetType(PyObject *self, void *) {
-    return PyLong_FromUnsignedLong(GetEntryMsg(GetRecEntry(self)).type);
+    return PyLong_FromUnsignedLong(lib_x2cli::GetEntryMsg(GetRecEntry(self)).type);
 }
 
 // Rec.nmsg: the messages of the record that carried this message.  They share
@@ -801,7 +479,7 @@ static PyObject *Rec_GetNmsg(PyObject *self, void *) {
 
 // Rec.msg: the record's message, framed, as bytes; the codecs of py/gen read it.
 static PyObject *Rec_GetMsg(PyObject *self, void *) {
-    ams::MsgHeader &msg = GetEntryMsg(GetRecEntry(self));
+    ams::MsgHeader &msg = lib_x2cli::GetEntryMsg(GetRecEntry(self));
     return PyBytes_FromStringAndSize((char*)&msg, msg.length);
 }
 
@@ -809,7 +487,7 @@ static PyObject *Rec_GetMsg(PyObject *self, void *) {
 // with publish, publish_json or publish_keyed, and the whole message for any other
 // kind.
 static PyObject *Rec_GetData(PyObject *self, void *) {
-    return GetData(GetEntryMsg(GetRecEntry(self)));
+    return GetData(lib_x2cli::GetEntryMsg(GetRecEntry(self)));
 }
 
 // Rec.text(): the record's message as x2read prints it.
@@ -819,7 +497,7 @@ static PyObject *Rec_Text(PyObject *self, PyObject *) {
     fmt.strip = INT_MAX;
     fmt.showlen = true;
     cstring out;
-    lib_ams::PrintMsg(fmt, GetEntryMsg(GetRecEntry(self)), out);
+    lib_ams::PrintMsg(fmt, lib_x2cli::GetEntryMsg(GetRecEntry(self)), out);
     return PyUnicode_DecodeUTF8(out.ch_elems, out.ch_n, "replace");
 }
 
@@ -831,7 +509,7 @@ static PyObject *Rec_Field(PyObject *self, PyObject *arg) {
     const char *path = PyUnicode_AsUTF8AndSize(arg, &len);
     PyObject *ret = NULL;
     if (path) {
-        lib_x2cli::Fieldval val = lib_x2cli::FieldGet(GetEntryMsg(GetRecEntry(self)), algo::strptr(path, i32(len)));
+        lib_x2cli::Fieldval val = lib_x2cli::FieldGet(lib_x2cli::GetEntryMsg(GetRecEntry(self)), algo::strptr(path, i32(len)));
         if (val.absent != lib_x2cli_Absent_none) {
             ret = Py_NewRef(Py_None);
         } else if (val.kind == lib_x2cli_Fieldkind_bool) {
@@ -849,11 +527,11 @@ static PyObject *Rec_Field(PyObject *self, PyObject *arg) {
 
 // Rec.__repr__: the record's stream, position and message type.
 static PyObject *Rec_Repr(PyObject *self) {
-    pyx2::Entry &entry = GetRecEntry(self);
-    pyx2::FStream *stream = pyx2::ind_stream_Find(entry.stream_id);
+    lib_x2cli::Entry &entry = GetRecEntry(self);
+    lib_x2cli::FStream *stream = lib_x2cli::ind_stream_Find(entry.stream_id);
     tempstr out;
     out << "pyx2.Rec(stream=" << (stream ? algo::strptr(stream->name) : algo::strptr("-"))
-        << ", seq=" << entry.seq << ", type=" << GetEntryMsg(entry).type << ")";
+        << ", seq=" << entry.seq << ", type=" << lib_x2cli::GetEntryMsg(entry).type << ")";
     return PyUnicode_FromStringAndSize(out.ch_elems, out.ch_n);
 }
 

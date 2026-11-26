@@ -41,6 +41,7 @@ dev.llruleset  llruleset:openacr  title:OpenACR  comment:"The toolchain: acr, am
 dev.llruleset  llruleset:orgfile  title:""  comment:"orgfile, which sorts files by timestamp and deletes duplicates"
 dev.llruleset  llruleset:samp_make  title:""  comment:"the sample program that moves a Makefile into ssim tables"
 dev.llruleset  llruleset:samp_regx  title:""  comment:"the test tool for the regular expressions of algo_lib"
+dev.llruleset  llruleset:sandbox  title:""  comment:"The sandbox manager sandbox: scratch copies of a checkout under temp/sandbox/"
 dev.llruleset  llruleset:src_ed  title:""  comment:"src_ed: source files read as blocks, their headers, update-hdr sections and checks"
 dev.llruleset  llruleset:ssim2csv  title:""  comment:"the converter from ssim tuples on stdin to one CSV file per typetag"
 dev.llruleset  llruleset:ssim2mysql  title:""  comment:"the converter from ssim tuples to SQL statements for MariaDB or MySQL"
@@ -48,4 +49,4 @@ dev.llruleset  llruleset:ssimfilt  title:""  comment:"the filter and formatter o
 dev.llruleset  llruleset:strconv  title:""  comment:"the string utility for case conversion and path components"
 dev.llruleset  llruleset:sv2ssim  title:""  comment:"the converter from CSV and other separated-value files to ssim"
 dev.llruleset  llruleset:writing  title:Writing  comment:"Every text an agent writes"
-dev.llruleset  llruleset:wt  title:""  comment:"The worktree and sandbox manager wt and its Claude Code hooks"
+dev.llruleset  llruleset:wt  title:""  comment:"The branch worktree manager wt and its Claude Code hooks"

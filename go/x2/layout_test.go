@@ -17,7 +17,7 @@
 // Source: go/x2/layout_test.go
 //
 // The layout store, driven through the loop against the fake gateway.  The
-// store's write path also runs against a cluster in the comptest x2.GoAppmsg.
+// store's write path also runs against a cluster in step goclient of x2test x2_client.func.
 
 package x2
 

@@ -52,11 +52,14 @@ static strptr GetStubClaude() {
 
 // Run two turns of a session on the stub claude, and check what each turn ran and read:
 // 1. Point HOME at temp/atf_unit/lib_llm, whose .claude/settings.json routes Claude Code
-//    to a proxy at http://127.0.0.1:9, and create a session on model opus that runs the
+//    to a proxy at http://127.0.0.1:9 and holds an async Stop hook that records its input and
+//    a blocking one, and create a session on model opus that runs the
 //    stub.  Check that the session's id is a uuid the index finds.
 // 2. Ask one turn with no schema.  Check that it answered `turn0`, ran with
-//    `--session-id <id>`, carried the proxy url in its --settings env and the session's
-//    mark in its environment.
+//    `--session-id <id>`, carried the proxy url in its --settings env, the async hook
+//    alone in its --settings hooks, and the session's mark in its environment.  Check that
+//    the async Stop hook ran after the turn with the session id and transcript path, and
+//    the blocking one did not.
 // 3. Give the session settings that name another url, and ask a turn with a schema.  Check
 //    that it ran with `--resume <id>` and that url only, and that the answer is the
 //    structured_output.
@@ -74,7 +77,9 @@ void atf_unit::unittest_lib_llm_Eval() {
     tempstr dir(algo::DirFileJoin(algo::GetCurDir(), "temp/atf_unit/lib_llm"));
     algo::RemDirRecurse(dir, true);
     algo::CreateDirRecurse(tempstr() << dir << "/.claude");
-    algo::StringToFile("{\"env\":{\"ANTHROPIC_BASE_URL\":\"http://127.0.0.1:9\"}}\n", tempstr() << dir << "/.claude/settings.json");
+    algo::StringToFile("{\"env\":{\"ANTHROPIC_BASE_URL\":\"http://127.0.0.1:9\"},\"hooks\":{\"Stop\":[{\"hooks\":["
+                       "{\"type\":\"command\",\"command\":\"cat >$HOME/recorder.in\",\"async\":true},"
+                       "{\"type\":\"command\",\"command\":\"touch $HOME/blocker.ran\"}]}]}}\n", tempstr() << dir << "/.claude/settings.json");
     tempstr stub(algo::DirFileJoin(dir, "claude"));
     algo::StringToFile(GetStubClaude(), stub);
     chmod(Zeroterm(stub), 0755);
@@ -85,12 +90,33 @@ void atf_unit::unittest_lib_llm_Eval() {
     session.model = "opus";
     vrfy_(ch_N(session.session) == 36);
     vrfy_(lib_llm::ind_session_Find(session.session) == &session);
+    // the transcript claude -p writes, which the hooks rerun after a turn need
+    tempstr project;
+    tempstr full(algo::GetFullPath(dir));
+    for (int i = 0; i < ch_N(full); i++) {
+        char c = full.ch_elems[i];
+        project << (((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) ? c : '-');
+    }
+    tempstr transcript(tempstr() << dir << "/.claude/projects/" << project << "/" << session.session << ".jsonl");
+    algo::CreateDirRecurse(algo::GetDirName(transcript));
+    algo::StringToFile("{}\n", transcript);
     lib_llm::Eval(session, "first question", "", 30, tempstr() << dir << "/turn0");
     tempstr args0(algo::FileToString(tempstr() << dir << "/args.0", algo::FileFlags()));
     vrfy_(session.subtype == "success");
     vrfy_(session.answer == "turn0");
     vrfy_(algo::FindStr(args0, tempstr() << "--session-id\n" << session.session << "\n") >= 0);
     vrfy_(algo::FindStr(args0, "\"ANTHROPIC_BASE_URL\":\"http://127.0.0.1:9\"") >= 0);
+    vrfy_(algo::FindStr(args0, "\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"cat >$HOME/recorder.in\",\"async\":true}]}]}") >= 0);
+    vrfy_(algo::FindStr(args0, "blocker") < 0);
+    // the rerun runs detached, so wait up to 10 seconds for its input to land
+    tempstr recorded;
+    for (int i = 0; i < 100 && algo::FindStr(recorded, "hook_event_name") < 0; i++) {
+        usleep(100000);
+        recorded = algo::FileQ(tempstr() << dir << "/recorder.in") ? tempstr(algo::FileToString(tempstr() << dir << "/recorder.in", algo::FileFlags())) : tempstr();
+    }
+    vrfy_(algo::FindStr(recorded, tempstr() << "\"session_id\":\"" << session.session << "\"") >= 0);
+    vrfy_(algo::FindStr(recorded, transcript) >= 0);
+    vrfy_(!algo::FileQ(tempstr() << dir << "/blocker.ran"));
     vrfy_(algo::Trimmed(algo::FileToString(tempstr() << dir << "/mark.0", algo::FileFlags())) == session.session);
     session.settings = "{\"env\":{\"ANTHROPIC_BASE_URL\":\"http://other\"}}";
     lib_llm::Eval(session, "second question", "{\"type\":\"object\"}", 30, tempstr() << dir << "/turn1");

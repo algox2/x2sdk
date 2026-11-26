@@ -139,11 +139,11 @@ static bool RunCiTest(atf_ci::FCitest &citest) {
     algo::UnTime start=algo::CurrUnTime();
     // enter sandbox, if requested
     if (citest.sandbox) {
-        command::wt_proc wt;
-        wt.cmd.name.expr = dev_Sandbox_sandbox_atf_ci;
-        wt.cmd.reset = true;
-        wt_ExecX(wt);
-        algo_lib::PushDir(algo_lib::WtDir(dev_Sandbox_sandbox_atf_ci));
+        command::sandbox_proc sandbox;
+        sandbox.cmd.name.expr = dev_Sandbox_sandbox_atf_ci;
+        sandbox.cmd.reset = true;
+        sandbox_ExecX(sandbox);
+        algo_lib::PushDir(algo_lib::SandboxDir(dev_Sandbox_sandbox_atf_ci));
     }
     // A gcov citest writes its .gcda into its own dir; GCC_PROFILE_DIR is read by every coverage
     // binary and inherited down the spawn tree.  The path is absolute because subprocesses chdir.

@@ -436,6 +436,15 @@ inline  doc::FBlock::FBlock() {
     doc::FBlock_Init(*this);
 }
 
+// --- doc.FComptest..Init
+// Set all fields to initial values.
+inline void doc::FComptest_Init(doc::FComptest& parent) {
+    parent.timeout = i32(10);
+    parent.cijob = algo::strptr("comp-1");
+    parent.coverage = algo::strptr("coverage-0");
+    parent.stablefld = bool(false);
+}
+
 // --- doc.FComptest..Ctor
 inline  doc::FComptest::FComptest() {
     doc::FComptest_Init(*this);

@@ -30,11 +30,7 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                HISTORY
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // compose history file name
 tempstr lib_rl::HistoryFile(strptr app) {
@@ -111,11 +107,7 @@ void lib_rl::AddHistory(strptr line) {
     _db.hist_pos = hist_N();
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                TERMINAL
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Write TEXT to the terminal.  Off a terminal nothing is drawn, so a test can
 // drive the editor through ApplyByte.
@@ -189,11 +181,7 @@ static void RawEnd() {
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                DISPLAY
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Append to OUT what erases the drawn prompt and line: the cursor climbs to the
 // first row they took, and everything below it is cleared.
@@ -283,11 +271,7 @@ static void Finish(strptr mark) {
     Out(out);
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                SAFE PRLOG
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // prlog handler: erase the prompt and line, print STR through the app's handler,
 // and draw them again below it, so a log line never lands in the middle of what
@@ -321,11 +305,7 @@ void lib_rl::RestorePrlog() {
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                EDITING
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Return the byte offset of the character before byte POS of the line.
 static int PrevPos(int pos) {
@@ -640,11 +620,7 @@ static void SearchFrom(int start) {
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                STATE MACHINE
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Move the editor to state STATE.  Every transition is made here, with what
 // entering or leaving a state does to the terminal and the line:
@@ -896,11 +872,7 @@ void lib_rl::ApplyByte(u8 c) {
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                ENGINE
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // whether the line is valid
 bool lib_rl::LineValidQ() {
@@ -1186,11 +1158,7 @@ tempstr lib_rl::CommonPrefix() {
     return ret;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//                                SETUP/TEARDOWN
-//
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Begin reading lines for application APP with prompt PROMPT: load the history,
 // register standard input with the event loop, and, on a terminal, draw the

@@ -868,7 +868,7 @@ func (w *worker) records(c *x2.Client, e x2.Records) {
 // run reads the command line, connects, and runs the worker until it is
 // stopped.
 func run() error {
-	cmd, err := x2tool.Parse(x2.Args(), []string{"wname", "cmd_stream", "gw", "datagw", "attach", "pubcredit", "ack", "acklevel", "netproto"})
+	cmd, err := x2tool.Parse(x2.Args(), []string{"wname", "cmd_stream", "gw", "datagw", "attach", "pubcredit", "ack", "acklevel", "netproto", "user", "r", "hbtimeout"})
 	if err != nil {
 		return err
 	}
@@ -890,6 +890,9 @@ func run() error {
 	// the C++ worker's dials: three passes per outage, a second apart
 	opts.ConnMaxRetry, opts.ConnBackoff = 3, time.Second
 	if opts.Pubcredit, err = cmd.BoolOr("pubcredit", true); err != nil {
+		return err
+	}
+	if opts.Hbtimeout, err = cmd.Uint32("hbtimeout", 0); err != nil {
 		return err
 	}
 	wname := cmd.Str("wname", "x2bench-0-0")

@@ -23,8 +23,9 @@
 #include "include/gen/command_gen.inl.h"
 #include "include/gen/report_gen.inl.h"
 #include "include/gen/algo_lib_gen.inl.h"
-#include "include/gen/x2_gen.inl.h"
 #include "include/gen/ietf_gen.inl.h"
+#include "include/gen/x2_gen.inl.h"
+#include "include/gen/lib_x2cli_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 //#pragma endinclude
 
@@ -252,6 +253,62 @@ inline x2read::FFetch& x2read::zd_fetch_qLast() {
     return *row;
 }
 
+// --- x2read.FDb.zd_openreq.EmptyQ
+// Return true if index is empty
+inline bool x2read::zd_openreq_EmptyQ() {
+    return _db.zd_openreq_head == NULL;
+}
+
+// --- x2read.FDb.zd_openreq.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline x2read::FOpenreq* x2read::zd_openreq_First() {
+    x2read::FOpenreq *row = NULL;
+    row = _db.zd_openreq_head;
+    return row;
+}
+
+// --- x2read.FDb.zd_openreq.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool x2read::zd_openreq_InLlistQ(x2read::FOpenreq& row) {
+    bool result = false;
+    result = !(row.zd_openreq_next == (x2read::FOpenreq*)-1);
+    return result;
+}
+
+// --- x2read.FDb.zd_openreq.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline x2read::FOpenreq* x2read::zd_openreq_Last() {
+    x2read::FOpenreq *row = NULL;
+    row = _db.zd_openreq_tail;
+    return row;
+}
+
+// --- x2read.FDb.zd_openreq.N
+// Return number of items in the linked list
+inline i32 x2read::zd_openreq_N() {
+    return _db.zd_openreq_n;
+}
+
+// --- x2read.FDb.zd_openreq.Next
+// Return pointer to next element in the list
+inline x2read::FOpenreq* x2read::zd_openreq_Next(x2read::FOpenreq &row) {
+    return row.zd_openreq_next;
+}
+
+// --- x2read.FDb.zd_openreq.Prev
+// Return pointer to previous element in the list
+inline x2read::FOpenreq* x2read::zd_openreq_Prev(x2read::FOpenreq &row) {
+    return row.zd_openreq_prev;
+}
+
+// --- x2read.FDb.zd_openreq.qLast
+// Return reference to last element in the index. No bounds checking.
+inline x2read::FOpenreq& x2read::zd_openreq_qLast() {
+    x2read::FOpenreq *row = NULL;
+    row = _db.zd_openreq_tail;
+    return *row;
+}
+
 // --- x2read.FDb.boost_id_curs.Next
 // proceed to next item
 inline void x2read::_db_boost_id_curs_Next(_db_boost_id_curs &curs) {
@@ -324,6 +381,31 @@ inline void x2read::_db_zd_fetch_curs_Next(_db_zd_fetch_curs &curs) {
 // --- x2read.FDb.zd_fetch_curs.Access
 // item access
 inline x2read::FFetch& x2read::_db_zd_fetch_curs_Access(_db_zd_fetch_curs &curs) {
+    return *curs.row;
+}
+
+// --- x2read.FDb.zd_openreq_curs.Reset
+// cursor points to valid item
+inline void x2read::_db_zd_openreq_curs_Reset(_db_zd_openreq_curs &curs, x2read::FDb &parent) {
+    curs.row = parent.zd_openreq_head;
+}
+
+// --- x2read.FDb.zd_openreq_curs.ValidQ
+// cursor points to valid item
+inline bool x2read::_db_zd_openreq_curs_ValidQ(_db_zd_openreq_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- x2read.FDb.zd_openreq_curs.Next
+// proceed to next item
+inline void x2read::_db_zd_openreq_curs_Next(_db_zd_openreq_curs &curs) {
+    x2read::FOpenreq *next = (*curs.row).zd_openreq_next;
+    curs.row = next;
+}
+
+// --- x2read.FDb.zd_openreq_curs.Access
+// item access
+inline x2read::FOpenreq& x2read::_db_zd_openreq_curs_Access(_db_zd_openreq_curs &curs) {
     return *curs.row;
 }
 
@@ -452,85 +534,18 @@ inline  x2read::FetchState::FetchState(x2read_FetchStateEnum arg) {
     this->value = u8(arg);
 }
 
-// --- x2read.FFetch.zd_keyreq.EmptyQ
-// Return true if index is empty
-inline bool x2read::zd_keyreq_EmptyQ(x2read::FFetch& parent) {
-    return parent.zd_keyreq_head == NULL;
-}
-
-// --- x2read.FFetch.zd_keyreq.First
-// If index empty, return NULL. Otherwise return pointer to first element in index
-inline x2read::FKeyreq* x2read::zd_keyreq_First(x2read::FFetch& parent) {
-    x2read::FKeyreq *row = NULL;
-    row = parent.zd_keyreq_head;
-    return row;
-}
-
-// --- x2read.FFetch.zd_keyreq.InLlistQ
-// Return true if row is in the linked list, false otherwise
-inline bool x2read::fetch_zd_keyreq_InLlistQ(x2read::FKeyreq& row) {
-    bool result = false;
-    result = !(row.fetch_zd_keyreq_next == (x2read::FKeyreq*)-1);
-    return result;
-}
-
-// --- x2read.FFetch.zd_keyreq.Last
-// If index empty, return NULL. Otherwise return pointer to last element in index
-inline x2read::FKeyreq* x2read::zd_keyreq_Last(x2read::FFetch& parent) {
-    x2read::FKeyreq *row = NULL;
-    row = parent.zd_keyreq_tail;
-    return row;
-}
-
-// --- x2read.FFetch.zd_keyreq.N
-// Return number of items in the linked list
-inline i32 x2read::zd_keyreq_N(const x2read::FFetch& parent) {
-    return parent.zd_keyreq_n;
-}
-
-// --- x2read.FFetch.zd_keyreq.Next
-// Return pointer to next element in the list
-inline x2read::FKeyreq* x2read::fetch_zd_keyreq_Next(x2read::FKeyreq &row) {
-    return row.fetch_zd_keyreq_next;
-}
-
-// --- x2read.FFetch.zd_keyreq.Prev
-// Return pointer to previous element in the list
-inline x2read::FKeyreq* x2read::fetch_zd_keyreq_Prev(x2read::FKeyreq &row) {
-    return row.fetch_zd_keyreq_prev;
-}
-
-// --- x2read.FFetch.zd_keyreq.qLast
-// Return reference to last element in the index. No bounds checking.
-inline x2read::FKeyreq& x2read::zd_keyreq_qLast(x2read::FFetch& parent) {
-    x2read::FKeyreq *row = NULL;
-    row = parent.zd_keyreq_tail;
-    return *row;
-}
-
-// --- x2read.FFetch.zd_keyreq_curs.Reset
-// cursor points to valid item
-inline void x2read::fetch_zd_keyreq_curs_Reset(fetch_zd_keyreq_curs &curs, x2read::FFetch &parent) {
-    curs.row = parent.zd_keyreq_head;
-}
-
-// --- x2read.FFetch.zd_keyreq_curs.ValidQ
-// cursor points to valid item
-inline bool x2read::fetch_zd_keyreq_curs_ValidQ(fetch_zd_keyreq_curs &curs) {
-    return curs.row != NULL;
-}
-
-// --- x2read.FFetch.zd_keyreq_curs.Next
-// proceed to next item
-inline void x2read::fetch_zd_keyreq_curs_Next(fetch_zd_keyreq_curs &curs) {
-    x2read::FKeyreq *next = (*curs.row).fetch_zd_keyreq_next;
-    curs.row = next;
-}
-
-// --- x2read.FFetch.zd_keyreq_curs.Access
-// item access
-inline x2read::FKeyreq& x2read::fetch_zd_keyreq_curs_Access(fetch_zd_keyreq_curs &curs) {
-    return *curs.row;
+// --- x2read.FFetch..Init
+// Set all fields to initial values.
+inline void x2read::FFetch_Init(x2read::FFetch& parent) {
+    parent.end_seq = i64(0);
+    parent.beg_seq = i64(0);
+    parent.reposted = bool(false);
+    parent.keyread = bool(false);
+    parent.fetch_next = (x2read::FFetch*)-1; // (x2read.FDb.fetch) not-in-tpool's freelist
+    parent.ind_fetch_next = (x2read::FFetch*)-1; // (x2read.FDb.ind_fetch) not-in-hash
+    parent.ind_fetch_hashval = 0; // stored hash value
+    parent.zd_fetch_next = (x2read::FFetch*)-1; // (x2read.FDb.zd_fetch) not-in-list
+    parent.zd_fetch_prev = NULL; // (x2read.FDb.zd_fetch)
 }
 
 // --- x2read.FFetch..Ctor
@@ -543,156 +558,15 @@ inline  x2read::FFetch::~FFetch() {
     x2read::FFetch_Uninit(*this);
 }
 
-// --- x2read.KeyreqState.value.GetEnum
-// Get value of field as enum type
-inline x2read_KeyreqStateEnum x2read::value_GetEnum(const x2read::KeyreqState& parent) {
-    return x2read_KeyreqStateEnum(parent.value);
-}
-
-// --- x2read.KeyreqState.value.SetEnum
-// Set value of field from enum type.
-inline void x2read::value_SetEnum(x2read::KeyreqState& parent, x2read_KeyreqStateEnum rhs) {
-    parent.value = u8(rhs);
-}
-
-// --- x2read.KeyreqState..EqOp
-inline bool x2read::KeyreqState::operator ==(const x2read::KeyreqState &rhs) const {
-    return x2read::KeyreqState_Eq(const_cast<x2read::KeyreqState&>(*this),const_cast<x2read::KeyreqState&>(rhs));
-}
-
-// --- x2read.KeyreqState..NeOp
-inline bool x2read::KeyreqState::operator !=(const x2read::KeyreqState &rhs) const {
-    return !x2read::KeyreqState_Eq(const_cast<x2read::KeyreqState&>(*this),const_cast<x2read::KeyreqState&>(rhs));
-}
-
-// --- x2read.KeyreqState..LtOp
-inline bool x2read::KeyreqState::operator <(const x2read::KeyreqState &rhs) const {
-    return x2read::KeyreqState_Lt(const_cast<x2read::KeyreqState&>(*this),const_cast<x2read::KeyreqState&>(rhs));
-}
-
-// --- x2read.KeyreqState..GtOp
-inline bool x2read::KeyreqState::operator >(const x2read::KeyreqState &rhs) const {
-    return x2read::KeyreqState_Lt(const_cast<x2read::KeyreqState&>(rhs),const_cast<x2read::KeyreqState&>(*this));
-}
-
-// --- x2read.KeyreqState..LeOp
-inline bool x2read::KeyreqState::operator <=(const x2read::KeyreqState &rhs) const {
-    return !x2read::KeyreqState_Lt(const_cast<x2read::KeyreqState&>(rhs),const_cast<x2read::KeyreqState&>(*this));
-}
-
-// --- x2read.KeyreqState..GeOp
-inline bool x2read::KeyreqState::operator >=(const x2read::KeyreqState &rhs) const {
-    return !x2read::KeyreqState_Lt(const_cast<x2read::KeyreqState&>(*this),const_cast<x2read::KeyreqState&>(rhs));
-}
-
-// --- x2read.KeyreqState..Lt
-inline bool x2read::KeyreqState_Lt(x2read::KeyreqState lhs, x2read::KeyreqState rhs) {
-    return u8_Lt(lhs.value, rhs.value);
-}
-
-// --- x2read.KeyreqState..Cmp
-inline i32 x2read::KeyreqState_Cmp(x2read::KeyreqState lhs, x2read::KeyreqState rhs) {
-    i32 retval = 0;
-    retval = u8_Cmp(lhs.value, rhs.value);
-    return retval;
-}
-
-// --- x2read.KeyreqState..Init
-// Set all fields to initial values.
-inline void x2read::KeyreqState_Init(x2read::KeyreqState& parent) {
-    parent.value = u8(0);
-}
-
-// --- x2read.KeyreqState..UpdateMax
-// Attempt to make LHS bigger. Return true if it was changed
-inline bool x2read::KeyreqState_UpdateMax(x2read::KeyreqState &lhs, x2read::KeyreqState rhs) {
-    bool retval = lhs < rhs;
-    if (retval) {
-        lhs = rhs;
-    }
-    return retval;
-}
-
-// --- x2read.KeyreqState..Min
-// Return the lesser of two values
-inline x2read::KeyreqState x2read::KeyreqState_Min(x2read::KeyreqState lhs, x2read::KeyreqState rhs) {
-    return lhs < rhs ? lhs : rhs;
-}
-
-// --- x2read.KeyreqState..UpdateMin
-// Attempt to make LHS smaller. Return true if it was changed
-inline bool x2read::KeyreqState_UpdateMin(x2read::KeyreqState &lhs, x2read::KeyreqState rhs) {
-    bool retval = rhs < lhs;
-    if (retval) {
-        lhs = rhs;
-    }
-    return retval;
-}
-
-// --- x2read.KeyreqState..Max
-// Return the greater of two values
-inline x2read::KeyreqState x2read::KeyreqState_Max(x2read::KeyreqState lhs, x2read::KeyreqState rhs) {
-    return rhs < lhs ? lhs : rhs;
-}
-
-// --- x2read.KeyreqState..Eq
-inline bool x2read::KeyreqState_Eq(x2read::KeyreqState lhs, x2read::KeyreqState rhs) {
-    bool retval = true;
-    retval = u8_Eq(lhs.value, rhs.value);
-    return retval;
-}
-
-// --- x2read.KeyreqState..Update
-// Set value. Return true if new value is different from old value.
-inline bool x2read::KeyreqState_Update(x2read::KeyreqState &lhs, x2read::KeyreqState rhs) {
-    bool ret = !KeyreqState_Eq(lhs, rhs); // compare values
-    if (ret) {
-        lhs = rhs; // update
-    }
-    return ret;
-}
-
-// --- x2read.KeyreqState..EqEnum
-// define enum comparison operator to avoid ambiguity
-inline bool x2read::KeyreqState::operator ==(x2read_KeyreqStateEnum rhs) const {
-    return x2read_KeyreqStateEnum(value) == rhs;
-}
-
-// --- x2read.KeyreqState..Ctor
-inline  x2read::KeyreqState::KeyreqState() {
-    x2read::KeyreqState_Init(*this);
-}
-
-// --- x2read.KeyreqState..EnumCtor
-inline  x2read::KeyreqState::KeyreqState(x2read_KeyreqStateEnum arg) {
-    this->value = u8(arg);
-}
-
-// --- x2read.FKeyreq..Init
-// Set all fields to initial values.
-inline void x2read::FKeyreq_Init(x2read::FKeyreq& parent) {
-    parent.p_fetch = NULL;
-    parent.keyreq_next = (x2read::FKeyreq*)-1; // (x2read.FDb.keyreq) not-in-tpool's freelist
-    parent.fetch_zd_keyreq_next = (x2read::FKeyreq*)-1; // (x2read.FFetch.zd_keyreq) not-in-list
-    parent.fetch_zd_keyreq_prev = NULL; // (x2read.FFetch.zd_keyreq)
-}
-
-// --- x2read.FKeyreq..Ctor
-inline  x2read::FKeyreq::FKeyreq() {
-    x2read::FKeyreq_Init(*this);
-}
-
-// --- x2read.FKeyreq..Dtor
-inline  x2read::FKeyreq::~FKeyreq() {
-    x2read::FKeyreq_Uninit(*this);
-}
-
 // --- x2read.FOpenreq..Init
 // Set all fields to initial values.
 inline void x2read::FOpenreq_Init(x2read::FOpenreq& parent) {
+    parent.p_read = NULL;
     parent.openreq_next = (x2read::FOpenreq*)-1; // (x2read.FDb.openreq) not-in-tpool's freelist
     parent.ind_openreq_next = (x2read::FOpenreq*)-1; // (x2read.FDb.ind_openreq) not-in-hash
     parent.ind_openreq_hashval = 0; // stored hash value
+    parent.zd_openreq_next = (x2read::FOpenreq*)-1; // (x2read.FDb.zd_openreq) not-in-list
+    parent.zd_openreq_prev = NULL; // (x2read.FDb.zd_openreq)
 }
 
 // --- x2read.FOpenreq..Ctor

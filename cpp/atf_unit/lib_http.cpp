@@ -167,3 +167,47 @@ void atf_unit::unittest_lib_http_QueryVal() {
     vrfyeq_(strptr(lib_http::QueryVal("state=closed&state=opened", "state")), strptr("closed"));
     vrfyeq_(strptr(lib_http::QueryVal("a=1", "b")), strptr(""));
 }
+
+// -----------------------------------------------------------------------------
+
+// Return the head of encoded response TEXT: everything before the empty line.
+static tempstr ResponseHead(strptr text) {
+    int idx = algo::FindStr(text, "\r\n\r\n");
+    return tempstr(idx >= 0 ? algo::FirstN(text, idx) : text);
+}
+
+// Set every string field of a response, one at a time, to a value carrying CR LF and a
+// header of its own, and check that no encoded head carries that header.
+// 1. For each field id, set the field to the value; skip an id the response lacks.
+// 2. Encode the response; check that its head holds no X-Evil line.
+// 3. Add an extension header with CR LF in its value; check the same.
+// 4. Encode a Location with no control byte; check that it still goes out.
+void atf_unit::unittest_lib_http_HeaderInject() {
+    strptr evil("a\r\nX-Evil: 1");
+    int nset = 0;
+    frep_(i, http_FieldIdEnum_N) {
+        http::FieldId fieldid;
+        fieldid.value = i;
+        http::Response rsp;
+        rsp.version = "HTTP/1.1";
+        rsp.status = "200 OK";
+        if (http::Response_ReadFieldMaybe(rsp, value_ToCstr(fieldid), evil)) {
+            nset++;
+            cstring buf;
+            lib_http::EncodeResponse(buf, rsp);
+            vrfy(FindStr(ResponseHead(buf), "X-Evil") < 0, tempstr() << "atf_unit.header_inject" << Keyval("field", value_ToCstr(fieldid)));
+        }
+    }
+    vrfy_(nset > 20);
+    http::Response rsp;
+    rsp.version = "HTTP/1.1";
+    rsp.status = "302 Found";
+    http::ExtensionHeader &eh = extension_header_Alloc(rsp);
+    eh.name = "X-Note";
+    eh.value = evil;
+    rsp.location = "/doc?q=dmmeta.ns";
+    cstring buf;
+    lib_http::EncodeResponse(buf, rsp);
+    vrfy_(FindStr(ResponseHead(buf), "X-Evil") < 0);
+    vrfy_(FindStr(buf, "Location: /doc?q=dmmeta.ns\r\n") >= 0);
+}

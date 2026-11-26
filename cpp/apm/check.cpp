@@ -392,7 +392,7 @@ int apm::CountSyncDrift(apm::FPackage &package, algo::strptr pkgupstream, algo::
     apm.cmd.package.expr = tempstr() << "(" << expr << ")";
     apm.cmd.showfile = true;
     apm.fstdout = "|";
-    algo_lib::PushDir(algo_lib::WtDir(_db.base_sandbox));
+    algo_lib::PushDir(algo_lib::SandboxDir(_db.base_sandbox));
     apm_Start(apm);
     algo_lib::PopDir();
     ind_beg(algo::FileLine_curs,line,apm.from_stdout) {

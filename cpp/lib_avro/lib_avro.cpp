@@ -36,8 +36,6 @@
 static const int kMaxSchemaDepth = 64;
 
 // -----------------------------------------------------------------------------
-// Parsing the schema
-// -----------------------------------------------------------------------------
 
 // Return the full name of named type NAME declared in enclosing namespace NS.  A name
 // with a dot is already full; any other lives in NS.
@@ -339,8 +337,6 @@ lib_avro::FSchema *lib_avro::SchemaLoad(algo::strptr name, algo::strptr json, al
     return ret;
 }
 
-// -----------------------------------------------------------------------------
-// Reading the body
 // -----------------------------------------------------------------------------
 
 // Take N bytes off the front of BUF into OUT and return whether BUF held them.  A
@@ -653,8 +649,6 @@ lib_avro::Find lib_avro::LookupField(lib_avro::FSchema &schema, algo::memptr bod
     return ret;
 }
 
-// -----------------------------------------------------------------------------
-// Encoding a JSON value
 // -----------------------------------------------------------------------------
 
 // Write to OUT the text a schema is stored and hashed as: JSON with no whitespace

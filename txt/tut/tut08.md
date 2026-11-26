@@ -6,10 +6,10 @@
 > rebuilt, and the output you see is the actual output of that
 > run.  The commands insert, replace and delete records and edit
 > the schema, so running them in your own checkout changes it.
-> Reproduce the session in a sandbox instead: `wt tut_make
+> Reproduce the session in a sandbox instead: `sandbox tut_make
 > -reset "bash -l"` gives you a shell in one, reset to match
 > your current directory, and nothing you do there reaches your
-> working tree — see [wt](/txt/exe/wt/README.md).
+> working tree — see [sandbox](/txt/exe/sandbox/README.md).
 
 This tutorial introduces `acr` interactively — query, insert,
 replace, delete, schema editing — using a couple of throwaway

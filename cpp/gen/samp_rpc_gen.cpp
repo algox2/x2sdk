@@ -234,6 +234,9 @@ void samp_rpc::Steps() {
     lib_x2cli::cd_conn_read_Call(); // fstep:lib_x2cli.FDb.cd_conn_read  stepband:input
     lib_ams::cd_fdin_read_Call(); // fstep:lib_ams.FDb.cd_fdin_read  stepband:input
     lib_ams::cd_poll_read_Call(); // fstep:lib_ams.FDb.cd_poll_read  stepband:input
+    lib_x2cli::zd_write_drop_Call(); // fstep:lib_x2cli.FDb.zd_write_drop  stepband:work
+    lib_x2cli::zd_write_held_Call(); // fstep:lib_x2cli.FDb.zd_write_held  stepband:work
+    lib_x2cli::zd_read_drop_Call(); // fstep:lib_x2cli.FDb.zd_read_drop  stepband:work
     lib_x2cli::cd_conn_eof_Call(); // fstep:lib_x2cli.FDb.cd_conn_eof  stepband:work
     lib_x2cli::cd_conn_hb_Call(); // fstep:lib_x2cli.FDb.cd_conn_hb  stepband:work
     lib_x2cli::ckpt_sig_check_Call(); // fstep:lib_x2cli.FDb.ckpt_sig_check  stepband:work
@@ -244,6 +247,7 @@ void samp_rpc::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output

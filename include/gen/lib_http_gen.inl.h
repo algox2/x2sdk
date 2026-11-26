@@ -62,6 +62,7 @@ static lib_http::FStatus &lib_http_status__502_Bad_Gateway                      
 static lib_http::FStatus &lib_http_status__503_Service_Unavailable               = ((lib_http::FStatus*)lib_http::_db.status_data)[37];
 static lib_http::FStatus &lib_http_status__504_Gateway_Time_out                  = ((lib_http::FStatus*)lib_http::_db.status_data)[38];
 static lib_http::FStatus &lib_http_status__505_HTTP_Version_not_supported        = ((lib_http::FStatus*)lib_http::_db.status_data)[39];
+static lib_http::FStatus &lib_http_status__429_Too_Many_Requests                 = ((lib_http::FStatus*)lib_http::_db.status_data)[40];
 
 // --- lib_http.FStatus..Ctor
 inline  lib_http::FStatus::FStatus() {
@@ -75,7 +76,7 @@ inline  lib_http::trace::trace() {
 // Allocate space for one element. If no memory available, return NULL.
 inline void* lib_http::status_AllocMem() {
     void *row = reinterpret_cast<lib_http::FStatus*>(_db.status_data) + _db.status_n;
-    if (_db.status_n == 40) row = NULL;
+    if (_db.status_n == 41) row = NULL;
     if (row) _db.status_n++;
     return row;
 }
@@ -101,9 +102,9 @@ inline algo::aryptr<lib_http::FStatus> lib_http::status_Getary() {
 }
 
 // --- lib_http.FDb.status.Max
-// Return constant 40 -- max. number of items in the pool
+// Return constant 41 -- max. number of items in the pool
 inline i32 lib_http::status_Max() {
-    return 40;
+    return 41;
 }
 
 // --- lib_http.FDb.status.N
@@ -116,7 +117,7 @@ inline i32 lib_http::status_N() {
 // --- lib_http.FDb.status.Setary
 // Set contents of fixed array to RHS; Input length is trimmed as necessary
 inline void lib_http::status_Setary(const algo::aryptr<lib_http::FStatus> &rhs) {
-    int n = i32_Min(40, rhs.n_elems);
+    int n = i32_Min(41, rhs.n_elems);
     memcpy(reinterpret_cast<lib_http::FStatus*>(_db.status_data), rhs.elems, sizeof(lib_http::FStatus)*n);
     _db.status_n = n;
 }

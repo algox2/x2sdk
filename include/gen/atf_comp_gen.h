@@ -129,6 +129,12 @@ namespace atf_comp { // gen:ns_gsymbol
     extern const algo::strptr atfdb_cijob_normalize; // "normalize"
     extern const algo::strptr atfdb_cijob_secscan; // "secscan"
 } // gen:ns_gsymbol
+namespace atf_comp { // gen:ns_gsymbol
+    extern const algo::strptr dev_uname_Darwin; // "Darwin"
+    extern const algo::strptr dev_uname_FreeBSD; // "FreeBSD"
+    extern const algo::strptr dev_uname_Linux; // "Linux"
+    extern const algo::strptr dev_uname_SunOS; // "SunOS"
+} // gen:ns_gsymbol
 namespace atf_comp { // gen:ns_print_struct
 
 // --- atf_comp.FComptest
@@ -149,7 +155,6 @@ struct FComptest { // atf_comp.FComptest
     algo::Smallstr50               memcheck;               // The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     algo::Smallstr50               coverage;               //   "coverage-0"  The cijob that runs this test under the coverage build; none = by hand, -cijob:none
     bool                           stablefld;              //   false  Replace unstable fields with ***
-    algo::Smallstr50               uname;                  // The one platform that runs this test, as uname -s names it; empty = every one
     algo::cstring                  comment;                //
     atf_comp::comptest_step_hook   step;                   //   NULL  Pointer to a function
     atf_comp::FTfilt*              c_tfilt;                // Optional output filter. optional pointer
@@ -1426,6 +1431,7 @@ struct FProc { // atf_comp.FProc
     algo::cstring       memcheck_log;       //   ""  Valgrind memcheck log path prefix; one <prefix>.<pid>.log per traced process
     algo_lib::FProc     subproc;            // subprocess spawner
     algo::cstring       keep;               // Line prefixes a socket's reads keep, |-separated; empty keeps every line
+    algo::cstring       drop;               // Substrings, |-separated, whose lines a read leaves out; set by ProcDrop
     u8*                 in_elems;           //   NULL  pointer to elements of indirect array
     u32                 in_max;             //   0  current length of allocated array
     i32                 in_start;           // beginning of valid bytes (in bytes)
@@ -3694,10 +3700,6 @@ void                 comptest_aqlite_Performance();
 // this function is 'extrn' and implemented by user
 void                 comptest_aqlite_Smoke();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_atf_ci_NormalizeLock
-// this function is 'extrn' and implemented by user
-void                 comptest_atf_ci_NormalizeLock();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_atf_cmdline_Bare
 // this function is 'extrn' and implemented by user
 void                 comptest_atf_cmdline_Bare();
@@ -3769,6 +3771,10 @@ void                 comptest_atf_cov_GcovFail();
 // func:atf_comp...comptest_atf_cov_HitMax
 // this function is 'extrn' and implemented by user
 void                 comptest_atf_cov_HitMax();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_bash2html_Escape
+// this function is 'extrn' and implemented by user
+void                 comptest_bash2html_Escape();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_credd_Daemon
 // this function is 'extrn' and implemented by user
@@ -4026,6 +4032,42 @@ void                 comptest_samp_pcapjoin_Skew();
 // this function is 'extrn' and implemented by user
 void                 comptest_samp_pcapjoin_Ties();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Anon
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Anon();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Clean
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Clean();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Command
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Command();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Create
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Create();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Del
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Del();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Diff
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Diff();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_List
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_List();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Reset
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Reset();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_StdinMulti
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_StdinMulti();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_src_ed_BadlineLib
 // this function is 'extrn' and implemented by user
 void                 comptest_src_ed_BadlineLib();
@@ -4033,10 +4075,6 @@ void                 comptest_src_ed_BadlineLib();
 // func:atf_comp...comptest_src_ed_CheckOrigin
 // this function is 'extrn' and implemented by user
 void                 comptest_src_ed_CheckOrigin();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_src_ed_CmdSplice
-// this function is 'extrn' and implemented by user
-void                 comptest_src_ed_CmdSplice();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_src_ed_CppsymKeyWidth
 // this function is 'extrn' and implemented by user
@@ -4234,29 +4272,9 @@ void                 comptest_sv2ssim_Convert2Tsv();
 // this function is 'extrn' and implemented by user
 void                 comptest_sv2ssim_UniqueFieldName();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Anon
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Anon();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Clean
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Clean();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Command
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Command();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Create
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Create();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_wt_Del
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_Del();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Diff
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Diff();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_wt_Enter
 // this function is 'extrn' and implemented by user
@@ -4270,10 +4288,6 @@ void                 comptest_wt_Helper();
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_Hook();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_List
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_List();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_wt_Merged
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_Merged();
@@ -4282,33 +4296,13 @@ void                 comptest_wt_Merged();
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_Reclaim();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Reset
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Reset();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_StdinMulti
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_StdinMulti();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_wt_WireBuild
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_WireBuild();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_x2_ChatPy
-// this function is 'extrn' and implemented by user
-void                 comptest_x2_ChatPy();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_x2_GoBuild
 // this function is 'extrn' and implemented by user
 void                 comptest_x2_GoBuild();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_x2_GoChat
-// this function is 'extrn' and implemented by user
-void                 comptest_x2_GoChat();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_x2_JavaChat
-// this function is 'extrn' and implemented by user
-void                 comptest_x2_JavaChat();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_x2_PyBuild
 // this function is 'extrn' and implemented by user
@@ -4318,21 +4312,9 @@ void                 comptest_x2_PyBuild();
 // this function is 'extrn' and implemented by user
 void                 comptest_x2_RsBuild();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_x2_RsChat
-// this function is 'extrn' and implemented by user
-void                 comptest_x2_RsChat();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_x2_Tour
-// this function is 'extrn' and implemented by user
-void                 comptest_x2_Tour();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_x2_TsBuild
 // this function is 'extrn' and implemented by user
 void                 comptest_x2_TsBuild();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_x2_TsChat
-// this function is 'extrn' and implemented by user
-void                 comptest_x2_TsChat();
 // func:atf_comp...StaticCheck
 void                 StaticCheck();
 } // gen:ns_func

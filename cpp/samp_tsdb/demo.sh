@@ -48,8 +48,8 @@ q() { x2cli -r <<< "$1" 2>/dev/null | grep -o " $2:[^ ]*" | head -1 | cut -d: -f
 g() { sed ':a;s/\B[0-9]\{3\}\>/,&/;ta' <<< "$1"; }
 # Print field $1 of the ssim row $2.
 f() { grep -o " $1:[^ ]*" <<< " $2" | cut -d: -f2- | tr -d '"'; }
-# Send the directive $* to x2ui.
-say() { printf '\033]7701;%s\007' "$*"; }
+# Send the directive $* to x2ui, under the run's nonce that x2ui exports as X2UI_NONCE.
+say() { printf '\033]7701;%s;%s\007' "${X2UI_NONCE:-}" "$*"; }
 # Print time $1 in UTC, in format $2.
 u() { date -u -d "$1" "+${2:-%Y-%m-%d %H:%M} UTC"; }
 # Print the 1 s bars of the series and range $1.
@@ -149,7 +149,10 @@ step_load() {
     clear
     mkdir -p $D
     had=$(q 'userproc tsdb_read -ssim' name)
-    { printf '%s\n' "path /public/tsdb -create -t:dir" "path /public/tsdb/state -create -t:dir" "path /public/tsdb/points_in /public/tsdb/bar-1s /public/tsdb/state/bar_reader -create" "path /topic/public.tsdb.points_in -create -linkto:/public/tsdb/points_in" "acl /public/tsdb/bar-1s -addperm:all:-w" "index /public/tsdb/bar-1s:timeseries -history -field:x2.MetricBlockMsg/metric -create" "index /public/tsdb/bar-1s:10s -indextype:multires -period:10 -nbar:360 -max_age:94608000 -create" "index /public/tsdb/bar-1s:1m -indextype:multires -period:60 -nbar:1440 -max_age:94608000 -create" "index /public/tsdb/bar-1s:10m -indextype:multires -period:600 -nbar:1008 -max_age:94608000 -create" "index /public/tsdb/bar-1s:1h -indextype:multires -period:3600 -nbar:720 -max_age:157680000 -create" "index /public/tsdb/bar-1s:1d -indextype:multires -period:86400 -nbar:366 -max_age:1576800000 -create"
+    held=$(c /public/tsdb/bar-1s)
+    { printf '%s\n' "path /public/tsdb -create -t:dir" "path /public/tsdb/state -create -t:dir" "path /public/tsdb/points_in /public/tsdb/bar-1s /public/tsdb/state/bar_reader -create" "path /topic/public.tsdb.points_in -create -linkto:/public/tsdb/points_in" "acl /public/tsdb/bar-1s -addperm:all:-w" "index /public/tsdb/bar-1s:timeseries -history -field:x2.MetricBlockMsg/metric -create"
+      [ "${held:-0}" = 0 ] && echo "index /public/tsdb/bar-1s:1s -indextype:multires -period:1 -nbar:600 -max_age:94608000 -create"
+      printf '%s\n' "index /public/tsdb/bar-1s:10s -indextype:multires -period:10 -nbar:360 -max_age:94608000 -create" "index /public/tsdb/bar-1s:1m -indextype:multires -period:60 -nbar:1440 -max_age:94608000 -create" "index /public/tsdb/bar-1s:10m -indextype:multires -period:600 -nbar:1008 -max_age:94608000 -create" "index /public/tsdb/bar-1s:1h -indextype:multires -period:3600 -nbar:720 -max_age:157680000 -create" "index /public/tsdb/bar-1s:1d -indextype:multires -period:86400 -nbar:366 -max_age:1576800000 -create"
       mkalerts a
       mkalerts b
       printf '%s\n' "userproc tsdb_read -t:native-api -create -maxrestart:1000 -cmd:'samp_tsdb -in:/public/tsdb/points_in -out:/public/tsdb/bar-1s -cut:/cut/tsdb_bar_reader -snap:/public/tsdb/state/bar_reader'" "userproc tsdb_gbgrid -create -maxrestart:1000 -out:/public/tsdb/points_in -cmd:'samp_tsdb -gbgrid -days:365'"
@@ -158,7 +161,7 @@ step_load() {
         echo 'already set up: the streams, the bar reader and'
         echo 'the Elexon source run on this cluster'
     else
-        echo 'made the point and bar streams, rollups from 10 s'
+        echo 'made the point and bar streams, rollups from 1 s'
         echo 'to a day, the bar reader, and the Elexon source'
     fi
     if [ -s $D/drill.txt ]; then

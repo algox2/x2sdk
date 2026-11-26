@@ -235,29 +235,6 @@ bool doc::DirQ(algo::strptr loc) {
     return ch_N(loc) > 0 && loc.elems[ch_N(loc) - 1] == '/';
 }
 
-// Append TEXT to OUT with the characters HTML reserves written as entities.
-// Everything that reaches a page goes through here: a document's words, an acr
-// record, a prototype, and the key a visitor typed.  A `<` that arrives as data and
-// leaves as markup lets a page become something its author did not write.
-void doc::HtmlEsc(algo::cstring &out, algo::strptr text) {
-    frep_(i, ch_N(text)) {
-        char ch = text.elems[i];
-        if (ch == '&') {
-            out << "&amp;";
-        } else if (ch == '<') {
-            out << "&lt;";
-        } else if (ch == '>') {
-            out << "&gt;";
-        } else if (ch == '"') {
-            out << "&quot;";
-        } else if (ch == '\'') {
-            out << "&#39;";
-        } else {
-            out << ch;
-        }
-    }
-}
-
 // Return the URL of location LOC, or nothing when LOC names nothing this tool can
 // open.  An attribute that refers to no record gets nothing and reaches the page
 // unlinked.  A site holds a closed set of pages, so a link out of it points nowhere.
@@ -325,16 +302,16 @@ static tempstr HtmlHref(algo::strptr base, algo::strptr target) {
 // for its class when one is given.  An empty href leaves the text unlinked.
 static void PutHref(algo::cstring &out, algo::strptr href, algo::strptr text, algo::strptr klass) {
     if (ch_N(href) == 0) {
-        doc::HtmlEsc(out, text);
+        algo::strptr_PrintHtml(text, out);
     } else {
         out << "<a href=\"";
-        doc::HtmlEsc(out, href);
+        algo::strptr_PrintHtml(href, out);
         out << "\"";
         if (ch_N(klass) > 0) {
             out << " class=\"" << klass << "\"";
         }
         out << ">";
-        doc::HtmlEsc(out, text);
+        algo::strptr_PrintHtml(text, out);
         out << "</a>";
     }
 }
@@ -383,7 +360,7 @@ static void PutRunHtml(algo::cstring &out, doc::FRun &run, int line0) {
         if (cell.link > 0 && cell.link != link) {
             doc::FLink *rec = doc::link_Find(cell.link - 1);
             out << "<a href=\"";
-            doc::HtmlEsc(out, HtmlHref(doc::_db.page, rec ? algo::strptr(rec->target) : algo::strptr()));
+            algo::strptr_PrintHtml(HtmlHref(doc::_db.page, rec ? algo::strptr(rec->target) : algo::strptr()), out);
             out << "\">";
         }
         if (!inspan && ch_N(klass) > 0) {
@@ -395,7 +372,7 @@ static void PutRunHtml(algo::cstring &out, doc::FRun &run, int line0) {
         link = cell.link;
         tempstr text;
         doc::PrintUtf8(cell.ch, text);
-        doc::HtmlEsc(out, text);
+        algo::strptr_PrintHtml(text, out);
         if (cell.ch == '\n' && i + 1 < ary_N(run)) {
             if (inspan) {
                 out << "</span>";
@@ -458,10 +435,10 @@ static void PutTextline(algo::cstring &out, algo::strptr text) {
                 PutHref(out, LocHref(tempstr() << "ctype:" << ctype->ctype), word, "");
                 i = end;
             } else if (end > i) {
-                doc::HtmlEsc(out, word);
+                algo::strptr_PrintHtml(word, out);
                 i = end;
             } else {
-                doc::HtmlEsc(out, algo::strptr(line.elems + i, 1));
+                algo::strptr_PrintHtml(algo::strptr(line.elems + i, 1), out);
                 i++;
             }
         }
@@ -478,13 +455,13 @@ static void PutTextline(algo::cstring &out, algo::strptr text) {
 // text stays selectable without the script.
 static void PutCap(algo::cstring &out, algo::strptr fmt, algo::strptr at, algo::strptr href) {
     out << "<div class=\"cap\"><span class=\"fmt\">";
-    doc::HtmlEsc(out, ch_N(fmt) > 0 ? fmt : algo::strptr("text"));
+    algo::strptr_PrintHtml(ch_N(fmt) > 0 ? fmt : algo::strptr("text"), out);
     if (ch_N(at) > 0) {
         out << ": ";
         if (ch_N(href) > 0) {
             PutHref(out, href, at, "");
         } else {
-            doc::HtmlEsc(out, at);
+            algo::strptr_PrintHtml(at, out);
         }
     }
     out << "</span>";
@@ -504,7 +481,7 @@ static void PutDiagram(algo::cstring &out, algo::strptr text) {
     out << "<div class=\"box\">\n";
     PutCap(out, "mermaid", "", "");
     out << "<pre class=\"mermaid\">";
-    doc::HtmlEsc(out, text);
+    algo::strptr_PrintHtml(text, out);
     out << "</pre>\n</div>\n";
 }
 
@@ -553,7 +530,7 @@ void doc::HtmlInline(algo::cstring &out, algo::strptr in, algo::strptr base) {
             }
             if (ch_N(href) > 0) {
                 out << "<a href=\"";
-                doc::HtmlEsc(out, href);
+                algo::strptr_PrintHtml(href, out);
                 out << "\">";
             }
         }
@@ -569,7 +546,7 @@ void doc::HtmlInline(algo::cstring &out, algo::strptr in, algo::strptr base) {
         if (span.br) {
             out << "<br/>";
         } else {
-            doc::HtmlEsc(out, span.text);
+            algo::strptr_PrintHtml(span.text, out);
         }
         if (span.code) {
             out << "</code>";
@@ -840,7 +817,7 @@ static void PutBlock(algo::cstring &out, algo::strptr base) {
             out << "<h" << level;
             if (ch_N(block.anchor) > 0) {
                 out << " id=\"";
-                doc::HtmlEsc(out, block.anchor);
+                algo::strptr_PrintHtml(block.anchor, out);
                 out << "\"";
             }
             out << ">";
@@ -925,10 +902,10 @@ static void PutFoot(algo::cstring &out, algo::strptr path) {
 // not.
 static void PutQuerytext(algo::cstring &out, algo::strptr cmd) {
     if (doc::Querytext(cmd) == cmd) {
-        doc::HtmlEsc(out, cmd);
+        algo::strptr_PrintHtml(cmd, out);
     } else {
         out << "<details class=\"query\"><summary>query</summary>";
-        doc::HtmlEsc(out, cmd);
+        algo::strptr_PrintHtml(cmd, out);
         out << "</details>";
     }
 }
@@ -950,9 +927,9 @@ tempstr doc::Curtab() {
 // TAB, and marked when ON says it is the tab now showing.
 static void PutTabitem(algo::cstring &out, algo::strptr loc, algo::strptr tab, algo::strptr text, bool on) {
     out << "<a class=\"tab" << (on ? " on" : "") << "\" href=\"";
-    doc::HtmlEsc(out, doc::Tabhref(loc, tab));
+    algo::strptr_PrintHtml(doc::Tabhref(loc, tab), out);
     out << "\">";
-    doc::HtmlEsc(out, text);
+    algo::strptr_PrintHtml(text, out);
     out << "</a>\n";
 }
 
@@ -1002,15 +979,15 @@ static void PutRecattr(algo::cstring &out, algo::strptr ssimfile, algo::strptr t
     bool linked = ch_N(href) > 0;
     if (linked) {
         out << "<a class=\"rec\" href=\"";
-        doc::HtmlEsc(out, href);
+        algo::strptr_PrintHtml(href, out);
         out << "\">";
     }
     out << (colon >= 0 ? "<span class=\"c-skyblue\">" : "<span>");
-    doc::HtmlEsc(out, name);
+    algo::strptr_PrintHtml(name, out);
     out << "</span>";
     if (colon >= 0) {
         out << ":<span class=\"" << (quoted ? "c-palegreen" : "c-amber") << "\">";
-        doc::HtmlEsc(out, shown);
+        algo::strptr_PrintHtml(shown, out);
         out << "</span>";
     }
     if (linked) {
@@ -1040,11 +1017,11 @@ static void PutRecline(algo::cstring &out, algo::strptr answer) {
             int end = space ? i + 1 : doc::TokenEnd(line, i);
             algo::strptr text(line.elems + i, end - i);
             if (space) {
-                doc::HtmlEsc(out, text);
+                algo::strptr_PrintHtml(text, out);
             } else if (itok == 0) {
                 doc::FSsimfile *file = doc::ind_ssimfile_Find(text);
                 out << (file ? "<span class=\"c-paleblue\">" : "<span class=\"a-dim\">");
-                doc::HtmlEsc(out, text);
+                algo::strptr_PrintHtml(text, out);
                 out << "</span>";
                 ch_RemoveAll(ssimfile);
                 ssimfile << (file ? text : algo::strptr());
@@ -1099,7 +1076,7 @@ static void PutFuncset(algo::cstring &out, algo::strptr query) {
         PutQuerytext(out, cmd);
     } else {
         out << "<span class=\"miss\">acr ";
-        doc::HtmlEsc(out, query);
+        algo::strptr_PrintHtml(query, out);
         out << " selects no ctype and no namespace</span>";
     }
     out << "</div>\n<div class=\"box\">\n";
@@ -1122,11 +1099,11 @@ static void PutFuncset(algo::cstring &out, algo::strptr query) {
             tempstr target;
             target << algo::strptr(line.elems, colon) << ":" << algo::strptr(line.elems + colon + 1, end - colon - 1);
             out << "<span id=\"fn-";
-            doc::HtmlEsc(out, name);
+            algo::strptr_PrintHtml(name, out);
             out << "\">";
             if (keyed) {
                 out << "<span class=\"a-dim\">";
-                doc::HtmlEsc(out, algo::strptr(line.elems, end));
+                algo::strptr_PrintHtml(algo::strptr(line.elems, end), out);
                 out << "</span>";
             } else {
                 PutHref(out, LocHref(target), algo::strptr(line.elems, end), "");
@@ -1146,7 +1123,7 @@ static void PutFuncset(algo::cstring &out, algo::strptr query) {
             keyed = true;
         } else {
             out << "<span class=\"a-dim\">";
-            doc::HtmlEsc(out, line);
+            algo::strptr_PrintHtml(line, out);
             out << "</span>";
         }
         out << "</span>";
@@ -1170,7 +1147,7 @@ static void PutCodeOne(algo::cstring &out, algo::strptr ctype) {
         tempstr file;
         file << "include/gen/" << ctype << "_gen.h";
         out << "<p class=\"note\">the generated header of ";
-        doc::HtmlEsc(out, ctype);
+        algo::strptr_PrintHtml(ctype, out);
         out << ", whole: ";
         PutHref(out, LocHref(file), file, "");
         out << "</p>\n";
@@ -1179,13 +1156,13 @@ static void PutCodeOne(algo::cstring &out, algo::strptr ctype) {
                    LocHref(tempstr() << path << "#L" << at));
     } else if (ch_N(path) > 0) {
         out << "<p class=\"note\">";
-        doc::HtmlEsc(out, path);
+        algo::strptr_PrintHtml(path, out);
         out << " declares no ";
-        doc::HtmlEsc(out, ctype);
+        algo::strptr_PrintHtml(ctype, out);
         out << "</p>\n";
     } else {
         out << "<p class=\"note\">";
-        doc::HtmlEsc(out, ctype);
+        algo::strptr_PrintHtml(ctype, out);
         out << " is a builtin type, and amc generates nothing for one</p>\n";
     }
 }
@@ -1196,7 +1173,7 @@ void doc::PutCodeHtml(algo::cstring &out, algo::strptr query) {
     doc::SubjectRead(doc::AcrFlat(query));
     if (doc::subject_N() == 0) {
         out << "<p class=\"note\"><span class=\"miss\">acr ";
-        doc::HtmlEsc(out, query);
+        algo::strptr_PrintHtml(query, out);
         out << " selects no ctype and no namespace</span></p>\n";
     }
     ind_beg(doc::_db_subject_curs, subject, doc::_db) {
@@ -1238,7 +1215,7 @@ void doc::PutNs(algo::cstring &out, algo::strptr ns) {
         PutBlock(out, "");
     } else {
         out << "<p class=\"note\"><span class=\"miss\">the tree holds no namespace ";
-        doc::HtmlEsc(out, ns);
+        algo::strptr_PrintHtml(ns, out);
         out << "</span></p>\n";
     }
 }
@@ -1253,7 +1230,7 @@ void doc::PutGist(algo::cstring &out, algo::strptr loc) {
         PutBlock(out, "");
     } else {
         out << "<p class=\"note\"><span class=\"miss\">";
-        doc::HtmlEsc(out, doc::LocQuery(loc));
+        algo::strptr_PrintHtml(doc::LocQuery(loc), out);
         out << " selects rows of no table a program binds to functions</span></p>\n";
     }
 }
@@ -1362,15 +1339,15 @@ static void PutVis(algo::cstring &out, algo::strptr loc) {
 static void PutFold(algo::cstring &out, algo::strptr loc, algo::strptr name, algo::strptr slug, algo::strptr opt, bool on) {
     if (ch_N(doc::_db.cmdline.site) > 0) {
         out << "<h3 id=\"" << slug << "\">";
-        doc::HtmlEsc(out, name);
+        algo::strptr_PrintHtml(name, out);
         out << "</h3>\n";
     } else {
         tempstr href(Foldhref(loc, opt));
         href << "#" << slug;
         out << "<h3 id=\"" << slug << "\" class=\"fold\"><a href=\"";
-        doc::HtmlEsc(out, href);
+        algo::strptr_PrintHtml(href, out);
         out << "\"><span class=\"tri\">" << (on ? "&#9662;" : "&#9656;") << "</span> ";
-        doc::HtmlEsc(out, name);
+        algo::strptr_PrintHtml(name, out);
         out << "</a></h3>\n";
     }
 }
@@ -1418,13 +1395,13 @@ static void PutSection(algo::cstring &out, algo::strptr loc) {
                        transcript, LocHref(transcript));
         } else {
             out << "<p class=\"note\"><span class=\"miss\">";
-            doc::HtmlEsc(out, transcript);
+            algo::strptr_PrintHtml(transcript, out);
             out << " has not been captured</span></p>\n";
         }
     }
     if (doc::ReadRecfunc(loc)) {
         out << "<h3 id=\"" << doc::Recanchor(loc) << "\">";
-        doc::HtmlEsc(out, doc::Rechead(loc));
+        algo::strptr_PrintHtml(doc::Rechead(loc), out);
         out << "</h3>\n";
         PutFuncsrcText(out, tempstr() << "func:" << doc::Recfunc(loc));
     }
@@ -1461,7 +1438,7 @@ void doc::HtmlBody(algo::cstring &out, algo::strptr loc) {
         doc::PutFile(out, loc);
     } else {
         out << "<p class=\"note\"><span class=\"miss\">the tree holds no ";
-        doc::HtmlEsc(out, loc);
+        algo::strptr_PrintHtml(loc, out);
         out << "</span></p>\n";
     }
     doc::_db.p_out = NULL;
@@ -1483,7 +1460,7 @@ static void PutShownloc(algo::cstring &out, algo::strptr loc) {
     if (doc::FuncsrcQ(loc)) {
         PutHref(out, LocHref(Pathcomp(loc, ":LL")), Pathcomp(loc, ":LL"), "");
         out << ":";
-        doc::HtmlEsc(out, Pathcomp(loc, ":LR"));
+        algo::strptr_PrintHtml(Pathcomp(loc, ":LR"), out);
     } else if (view) {
         PutHref(out, LocHref(doc::LocQuery(loc)), Pathcomp(loc, ":LL"), "");
         out << ":";
@@ -1493,14 +1470,14 @@ static void PutShownloc(algo::cstring &out, algo::strptr loc) {
         table << Pathcomp(loc, ":LL") << ":%";
         PutHref(out, LocHref(table), Pathcomp(loc, ":LL"), "");
         out << ":";
-        doc::HtmlEsc(out, Pathcomp(loc, ":LR"));
+        algo::strptr_PrintHtml(Pathcomp(loc, ":LR"), out);
     } else {
         tempstr at;
         ind_beg(algo::Sep_curs, part, loc, '/') if (ch_N(part) > 0) {
             bool last = ch_N(at) + ch_N(part) == ch_N(loc);
             at << part << "/";
             if (last) {
-                doc::HtmlEsc(out, part);
+                algo::strptr_PrintHtml(part, out);
             } else {
                 PutHref(out, LocHref(at), part, "");
                 out << "/";
@@ -1519,7 +1496,7 @@ static tempstr HtmlShown(algo::strptr loc) {
     tempstr ret;
     if (ch_N(flag) > 0) {
         ret << "<span class=\"flag\">";
-        doc::HtmlEsc(ret, algo::Trimmed(flag));
+        algo::strptr_PrintHtml(algo::Trimmed(flag), ret);
         ret << "</span> ";
     }
     PutShownloc(ret, loc);
@@ -1635,29 +1612,29 @@ static tempstr HtmlFill(algo::strptr title, algo::strptr text, algo::strptr crum
         algo::strptr name = close < 0 ? algo::strptr() : algo::strptr(templ.ch_elems + at + 2, close - 2);
         ret << algo::strptr(templ.ch_elems + i, at - i);
         if (name == "title") {
-            doc::HtmlEsc(ret, title);
+            algo::strptr_PrintHtml(title, ret);
         } else if (name == "style") {
             ret << style;
         } else if (name == "script") {
             ret << script;
         } else if (name == "home") {
-            doc::HtmlEsc(ret, home);
+            algo::strptr_PrintHtml(home, ret);
         } else if (name == "help") {
-            doc::HtmlEsc(ret, help);
+            algo::strptr_PrintHtml(help, ret);
         } else if (name == "helpbtn") {
             if (ch_N(doc::_db.cmdline.site) == 0) {
                 ret << "<a class=\"help\" href=\"";
-                doc::HtmlEsc(ret, help);
+                algo::strptr_PrintHtml(help, ret);
                 ret << "\">help</a>";
             }
         } else if (name == "action") {
-            doc::HtmlEsc(ret, action);
+            algo::strptr_PrintHtml(action, ret);
         } else if (name == "site") {
             if (ch_N(doc::_db.cmdline.site) > 0) {
                 ret << " data-site=\"\"";
             }
         } else if (name == "query") {
-            doc::HtmlEsc(ret, text);
+            algo::strptr_PrintHtml(text, ret);
         } else if (name == "shown") {
             ret << crumb;
         } else if (name == "nav") {
@@ -1665,11 +1642,11 @@ static tempstr HtmlFill(algo::strptr title, algo::strptr text, algo::strptr crum
         } else if (name == "body") {
             ret << body;
         } else if (name == "commit") {
-            doc::HtmlEsc(ret, commit);
+            algo::strptr_PrintHtml(commit, ret);
         } else if (name == "gitref") {
-            doc::HtmlEsc(ret, gitref);
+            algo::strptr_PrintHtml(gitref, ret);
         } else if (name == "year") {
-            doc::HtmlEsc(ret, year);
+            algo::strptr_PrintHtml(year, ret);
         } else if (close >= 0) {
             ret << algo::strptr(templ.ch_elems + at, close + 2);
         }
@@ -1692,7 +1669,7 @@ tempstr doc::HtmlPage(algo::strptr loc) {
 tempstr doc::HtmlMiss(algo::strptr loc) {
     tempstr shown;
     tempstr body;
-    doc::HtmlEsc(shown, loc);
+    algo::strptr_PrintHtml(loc, shown);
     body << "<p class=\"note\"><span class=\"miss\">404 &mdash; this page doesn't exist</span></p>\n";
     return HtmlFill(loc, loc, shown, HtmlNav("miss"), body);
 }
@@ -1703,7 +1680,7 @@ tempstr doc::HtmlMiss(algo::strptr loc) {
 tempstr doc::HtmlFind(algo::strptr key) {
     tempstr shown;
     tempstr body;
-    doc::HtmlEsc(shown, key);
+    algo::strptr_PrintHtml(key, shown);
     PutMatch(body, key);
     return HtmlFill(key, key, shown, HtmlNav("find"), body);
 }

@@ -110,6 +110,7 @@ struct FDb { // samp_cat.FDb
     x2::Msgrange        in_range;           // Parsed -in range, resolved against the open ack
     x2::RequestId       fetch_request_id;   // Request id of the input fetch, so its end is recognized
     bool                in_end;             //   false  True once the input fetch ended; the cat exits when zd_input drains
+    bool                logged_in;          //   false  The first login came; a later one ends the run, and a restart resumes
     samp_cat::trace     trace;              //
 };
 // Read argc,argv into the fields of samp_cat.FDb.cmdline (and any base command line)

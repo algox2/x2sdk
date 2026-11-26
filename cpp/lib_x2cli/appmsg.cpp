@@ -40,13 +40,23 @@ static ams::MsgHeader &OutermostMsg(ams::MsgHeader &msg) {
     return *leaf;
 }
 
+// Make REQUEST_ID the id of the appmsg command out for layout ROW, the null id when none
+// is out.  This is the one place the id changes, so FDb.ind_appmsg_req finds each ask.
+void lib_x2cli::AppmsgReqSet(lib_x2cli::FAppmsg &row, x2::RequestId request_id) {
+    lib_x2cli::ind_appmsg_req_Remove(row);
+    row.request_id = request_id;
+    if (request_id != x2::RequestId()) {
+        vrfy_(lib_x2cli::ind_appmsg_req_InsertMaybe(row));
+    }
+}
+
 // The main connection logged in.  An ask out on a connection that is gone is answered
 // nowhere, so every layout with neither a number nor a refusal is asked for again
 // (AppmsgAskDrain); an answer to an earlier ask names a request id no layout holds, and is
 // the app's to ignore.
 void lib_x2cli::AppmsgLogin() {
     ind_beg(lib_x2cli::_db_appmsg_curs, row, lib_x2cli::_db) if (row.type == 0 && ch_N(row.error) == 0) {
-        row.request_id = x2::RequestId();
+        AppmsgReqSet(row, x2::RequestId());
         row.refusal = "";
     }ind_end;
     lib_x2cli::AppmsgAskDrain();
@@ -60,13 +70,12 @@ void lib_x2cli::AppmsgLogin() {
 void lib_x2cli::AppmsgAskDrain() {
     lib_x2cli::FConn *conn = lib_x2cli::MainConn();
     ind_beg(lib_x2cli::_db_appmsg_curs, row, lib_x2cli::_db) if (conn && row.type == 0 && ch_N(row.error) == 0 && row.request_id == x2::RequestId()) {
-        row.request_id = lib_x2cli::NextLibRequestId();
+        AppmsgReqSet(row, lib_x2cli::NextLibRequestId());
         tempstr cmdline;
         cmdline << "appmsg " << row.schema_id << " -create";
         algo::ByteAry buf;
-        x2::UGCmdMsg &cmd = *lib_x2cli::UGCmdMsg_FmtByteAry(buf, row.request_id, ams::ProcId(), cmdline);
-        verblog("out " << cmd);
-        lib_x2cli::out_WriteReserve(*conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::UGCmdMsg_FmtByteAry(buf, row.request_id, ams::ProcId(), cmdline);
+        lib_x2cli::SendMsg(*conn, ary_Getary(buf));
     }ind_end;
 }
 
@@ -136,11 +145,7 @@ bool lib_x2cli::AppmsgSettledQ() {
 // Return the registered layout the appmsg command REQUEST_ID asks for, or NULL when
 // REQUEST_ID asks for none.
 static lib_x2cli::FAppmsg *AppmsgByRequest(x2::RequestId request_id) {
-    lib_x2cli::FAppmsg *ret = NULL;
-    ind_beg(lib_x2cli::_db_appmsg_curs, row, lib_x2cli::_db) if (request_id != x2::RequestId() && row.request_id == request_id) {
-        ret = &row;
-    }ind_end;
-    return ret;
+    return lib_x2cli::ind_appmsg_req_Find(request_id);
 }
 
 // Output MSG of a command.  The answer to the library's own appmsg command is the
@@ -175,7 +180,7 @@ void lib_x2cli::In_GUCmdOutputMsg(x2::GUCmdOutputMsg &msg) {
 bool lib_x2cli::AppmsgEnd(x2::GUEndRequestMsg &msg) {
     lib_x2cli::FAppmsg *row = AppmsgByRequest(msg.request_id);
     if (row) {
-        row->request_id = x2::RequestId();
+        AppmsgReqSet(*row, x2::RequestId());
         if (row->type == 0 && ch_N(row->error) == 0) {
             row->error = ch_N(row->refusal) > 0 ? algo::strptr(row->refusal) : algo::strptr("the office gave the layout no type number");
             lib_x2cli::h_appmsg_Call(*row);

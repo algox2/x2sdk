@@ -150,6 +150,7 @@ const char* report::value_ToCstr(const report::FieldId& parent) {
         case report_FieldId_n_mysteryfunc  : ret = "n_mysteryfunc";  break;
         case report_FieldId_n_baddecl      : ret = "n_baddecl";  break;
         case report_FieldId_comment        : ret = "comment";  break;
+        case report_FieldId_n_loosecomment : ret = "n_loosecomment";  break;
         case report_FieldId_role           : ret = "role";  break;
         case report_FieldId_gw             : ret = "gw";  break;
         case report_FieldId_elapsed        : ret = "elapsed";  break;
@@ -893,6 +894,10 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('n','_','c','o','v','d','i','r'): {
                     if (memcmp(rhs.elems+8,"_empty",6)==0) { value_SetEnum(parent,report_FieldId_n_covdir_empty); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('n','_','l','o','o','s','e','c'): {
+                    if (memcmp(rhs.elems+8,"omment",6)==0) { value_SetEnum(parent,report_FieldId_n_loosecomment); ret = true; break; }
                     break;
                 }
                 case LE_STR8('p','a','r','t','_','e','o','f'): {
@@ -2646,6 +2651,9 @@ bool report::src_ed_ReadFieldMaybe(report::src_ed& parent, algo::strptr field, a
         case report_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
+        case report_FieldId_n_loosecomment: {
+            retval = u32_ReadStrptrMaybe(parent.n_loosecomment, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -2701,6 +2709,9 @@ void report::src_ed_Print(report::src_ed& row, algo::cstring& str) {
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
+
+    u32_Print(row.n_loosecomment, temp);
+    PrintAttrSpaceReset(str,"n_loosecomment", temp);
 }
 
 // --- report.x2bench..ReadFieldMaybe

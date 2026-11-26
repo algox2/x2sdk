@@ -1,55 +1,41 @@
 #!/usr/bin/env bash
-# Build a scratch checkout whose branch worktrees cover each merge verdict, and
-# reclaim the merged ones with wt.
+# Judge the branches of a scratch checkout that cover each verdict, delete two with wt -del,
+# and prune the rest with wt -prune; check what each removes and keeps.
 # Usage: test/wt-merged <wt-binary>
 #
-# The checkout pushes master to a bare origin beside it.  Branches done,
-# team/done, dirty, edited and busy each merged fast-forward with a footer
-# naming them.  done carries an edit that makes its file match origin/master,
-# dirty keeps an untracked file, edited carries an edit that origin/master
-# lacks, and a sleep runs inside busy's worktree while wt looks; the listing
-# names the sleep under wt.busy.  Branch fresh
-# was cut from master and never committed, so its tip's footer names busy.
-# Branches live and axb carry a commit master lacks.  The two agent-a
-# branches stand for worktrees Claude Code made for subagents, cut from master
-# and never committed: the clean one reads Y, since Claude Code never removes
-# a hook-made agent worktree, and the one with an untracked file reads dirty.
-# A listing that a shell in done's worktree runs from the checkout reads done
-# busy, since that shell works there and a removal would take its directory,
-# and it names that shell under wt.busy.
+# 1. Build a checkout that pushes master to a bare origin beside it.  Branches done, gone,
+#    team/done, dirty, edited and busy each merged fast-forward.  done carries an edit that
+#    makes its file match origin/master, dirty keeps an untracked file, edited carries an edit
+#    that origin/master lacks, and a sleep runs inside busy's worktree.  Branch fresh and the
+#    two agent-a branches were cut from master and never committed; one agent-a worktree holds
+#    an untracked file.  Branches live, axb and wip carry a commit master lacks, and axb's
+#    worktree holds an edit.  Branch squashed merged as a squash, so its tip lies outside
+#    origin/master and its change inside.  Branches gone and stray (live's commit) have no
+#    worktree.  done holds a detached worktree of its own at wt/done/wt/nest, and wt/scratch is
+#    a directory at which git registers no worktree.
+# 2. List every branch with -verdict as ssim; check that merged reads Y for every branch but
+#    live, axb, wip and stray; that idle reads dirty for dirty, edited, axb and the agent-a
+#    worktree with a file, busy for busy, Y for the other worktrees, and nothing for gone and
+#    stray; and that a wt.busy line names the sleep.
+# 3. List done from a shell in its worktree; check that done reads busy, since a removal would
+#    take the shell's directory, and that wt.busy names the shell.
+# 4. List a_b and scratch; check that neither prints a row, since _ in a name is itself and
+#    wt/scratch is no worktree.  Run -del on a_b; check that it refuses with wt.nomatch.
+# 5. Run -del on %; check that it prints a single-branch -del per branch, notes on stderr that
+#    it prints them for safety, and touches nothing.
+# 6. Run -del on live and on edited; check that each removes its worktree and branch, edited's
+#    edit included, and prints the sha the branch held.
+# 7. Run -prune; check that it removes done (with wt/done/wt/nest), team/done, squashed, fresh
+#    and the clean agent-a worktree with their branches, deletes the branch gone, removes wip's
+#    worktree and keeps the branch wip, and keeps busy, dirty, axb, the other agent-a worktree,
+#    stray and wt/scratch.
+# 8. Stop the sleep and run -prune on busy; check that it removes busy with its branch.
 #
-# The name a_b selects no worktree, since _ in a name is itself: -list -b
-# prints no row and -del -b removes nothing, axb and its edit included.  -del -b
-# on % without -merged refuses and touches nothing.  -del -b on live removes
-# that one worktree by name, and -merged then removes done and team/done.
-# -clean -b on % then empties the temp/ of every worktree left, and keeps axb's
-# edit and dirty's untracked file.  Inside axb's wt/ it keeps the worktree of
-# branch team/y, one level down in wt/team, and the worktree at wt/mid, which
-# is detached at branch mid as a rebase leaves it, and names both with wt.keep.
-# It removes the detached sandbox wt/sb, which no branch names.  -clean run
-# from wt/det, a worktree detached with no branch of its name, exits 0.
-#
-# The directory wt/scratch stands for an anonymous sandbox that exists: -list
-# shows it, and -list -b does not, since git lists no branch worktree there.
-#
-# -clean on % without -b then reaches the sandboxes too.  wt/amc stands for a
-# registered sandbox that exists, and the other registered sandboxes have no
-# directory.  Branch team/keep has its worktree at wt/team/keep, inside wt/team.
-# A clean of amc from a shell that works in wt/amc keeps the sandbox and names
-# it with wt.keep.  The clean of % removes wt/amc, wt/det and wt/scratch, keeps
-# wt/team and the worktree in it, makes no directory for an absent sandbox, and
-# leaves dev.sandbox unchanged.
-#
-# done holds a detached worktree of its own at wt/done/wt/nest, the way a
-# branch worktree holds the sandboxes its tools reset.  The nested one gets no
-# row, and removing done takes it along with its registration.
-#
-# The listing drops the size column, which depends on the filesystem, and the
-# sleep's age.  The sleep's pid prints as sleeper and its parent pid, this
-# script's, as test, so a listing that swapped the two would fail.  The shell
-# in done's worktree is a subshell of this script, so its pid prints as shell,
-# and its command line, which is this script's, as -.  wt reads
-# dev.sandbox from the repo's own data/, since no sandbox row is involved.
+# The listing drops the size, which depends on the filesystem, and the sleep's age; a
+# deletion's sha prints as SHA and the repo's data/ as DATA.  The sleep's pid prints as sleeper
+# and its parent pid, this script's, as test, so a listing that swapped the two would fail.
+# The shell in done's worktree is a subshell of this script, so its pid prints as shell, and
+# its command line, which is this script's, as -.
 set -e
 wt="$PWD/$1"
 data="$PWD/data"
@@ -66,13 +52,19 @@ echo base > file
 echo wt/ > .gitignore
 git add file .gitignore
 git commit -qm base
-for b in done team/done dirty edited busy; do
+for b in done team/done dirty edited busy gone; do
   git checkout -q -b $b master
   echo $b >> file
   git commit -qam "finish $b" -m "closes #1 ($b)"
   git checkout -q master
   git merge -q --ff-only $b
 done
+git checkout -q -b squashed master
+echo squashed >> file
+git commit -qam "start squashed" -m "closes #3 (squashed)"
+git checkout -q master
+git merge -q --squash squashed >/dev/null
+git commit -qm "finish squashed" -m "closes #3 (squashed)"
 git branch fresh
 git branch agent-a0123456789abcdef
 git branch agent-afedcba9876543210
@@ -81,9 +73,11 @@ echo live >> file
 git commit -qam "start live" -m "closes #2 (live)"
 git checkout -q master
 git branch axb live
+git branch stray live
+git branch wip live
 git remote add origin ../origin.git
 git push -q origin master
-for b in agent-a0123456789abcdef agent-afedcba9876543210 axb busy dirty done edited fresh live team/done; do
+for b in agent-a0123456789abcdef agent-afedcba9876543210 axb busy dirty done edited fresh live squashed team/done wip; do
   git worktree add -q wt/$b $b
 done
 touch wt/dirty/untracked wt/agent-afedcba9876543210/untracked
@@ -94,43 +88,27 @@ echo junk >> wt/edited/file
 echo junk >> wt/axb/file
 (cd wt/busy && exec sleep 60) &
 sleeper=$!
-trap 'kill $sleeper' EXIT
+trap '[ -z "$sleeper" ] || kill $sleeper' EXIT
 for i in $(seq 50); do
   case "$(ps -o comm= -p $sleeper)" in *sleep) break;; esac
   sleep 0.1
 done
-"$wt" -in:"$data" % -list -b | cut -f1,3,4 | sed -E "s/pid:$sleeper  ppid:$$  age:[0-9:-]+/pid:sleeper  ppid:test  age:-/"
-(cd wt/done && sh -c 'cd ../.. && exec "$0" -in:"$1" done -list -b' "$wt" "$data"; :) | cut -f1,3,4 \
+"$wt" -in:"$data" -list -verdict -f:ssim | sed -E -e 's/  size:[^ ]+//' -e "s/pid:$sleeper  ppid:$$  age:[0-9:-]+/pid:sleeper  ppid:test  age:-/"
+(cd wt/done && sh -c 'cd ../.. && exec "$0" -in:"$1" done -list -verdict -f:ssim' "$wt" "$data"; :) | sed -E 's/  size:[^ ]+//' \
   | sed -E "s/pid:[0-9]+  ppid:$$  age:[0-9:-]+  cmd:.*/pid:shell  ppid:test  age:-  cmd:-/"
-"$wt" -in:"$data" a_b -list -b
-"$wt" -in:"$data" scratch -list -q | cut -f1,5
-"$wt" -in:"$data" scratch -list -b
-"$wt" -in:"$data" a_b -del -b
-"$wt" -in:"$data" % -del -b 2>&1 || echo "exit:$?"
-"$wt" -in:"$data" live -del -b
-git worktree list --porcelain | grep -c /nest || true
-"$wt" -in:"$data" % -del -b -merged
+"$wt" -in:"$data" a_b -list
+"$wt" -in:"$data" scratch -list
+"$wt" -in:"$data" a_b -del 2>&1 || echo "exit:$?"
+"$wt" -in:"$data" % -del 2>&1 | sed "s|$data|DATA|"
+"$wt" -in:"$data" live -del | sed -E 's/was:[0-9a-f]+/was:SHA/'
+"$wt" -in:"$data" edited -del | sed -E 's/was:[0-9a-f]+/was:SHA/'
+"$wt" -in:"$data" -prune 2>&1 | sed -E 's/was:[0-9a-f]+/was:SHA/'
 ls wt
 git worktree list --porcelain | grep -c /nest || true
-mkdir -p wt/axb/temp/junk
-git branch mid master
-git -C wt/axb worktree add -q -b team/y wt/team/y master
-git -C wt/axb worktree add -q --detach wt/mid mid
-git -C wt/axb worktree add -q --detach wt/sb master
-"$wt" -in:"$data" % -clean -b -q | sed "s|$(pwd -P)/||"
-ls wt/axb/wt
-git worktree add -q --detach wt/det master
-(cd wt/det && "$wt" -in:"$data" nothing -clean -q; echo "exit:$?")
-echo "axb temp: $(ls wt/axb/temp | wc -l)"
-ls wt/dirty
-git -C wt/axb status --short
-cp "$data/dev/sandbox.ssim" ../sandbox.ssim
-mkdir -p wt/amc/build
-git worktree add -q -b team/keep wt/team/keep master
-(cd wt/amc && sh -c 'cd ../.. && exec "$0" -in:"$1" amc -clean -q' "$wt" "$data"; :) | sed -E 's/  pid:.*//'
-ls -d wt/amc
-"$wt" -in:"$data" % -clean -q | sed "s|$(pwd -P)/||"
+git branch --format='%(refname:short)'
+kill $sleeper
+wait $sleeper 2>/dev/null || true
+sleeper=
+"$wt" -in:"$data" busy -prune 2>&1 | sed -E 's/was:[0-9a-f]+/was:SHA/'
 ls wt
-ls wt/team
-cmp -s ../sandbox.ssim "$data/dev/sandbox.ssim" && echo "dev.sandbox: unchanged"
 git branch --format='%(refname:short)'

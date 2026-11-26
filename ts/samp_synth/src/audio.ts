@@ -165,7 +165,7 @@ export class Audio {
     const ns = 'http://www.w3.org/2000/svg'
     const svg = document.createElementNS(ns, 'svg')
     svg.setAttribute('viewBox', '0 0 40 40')
-    svg.innerHTML = '<circle class="ring" cx="20" cy="20" r="17"/><line x1="20" y1="20" x2="20" y2="7"/>'
+    svg.innerHTML = '<circle class="ring" cx="20" cy="20" r="17"/><line x1="20" y1="20" x2="20" y2="7"/>'  // ignore:inner_html a constant
     parent.appendChild(svg)
     const value = El(parent, 'div', 'value')
     svg.onpointerdown = (e) => {
@@ -207,7 +207,7 @@ export class Audio {
     this.#step = 0
     this.#at = this.#ctx.currentTime + 0.05
     this.#timer = setInterval(() => this.#schedule(), WAKE_MS)
-    this.#play.innerHTML = ICON.stop
+    this.#play.innerHTML = ICON.stop  // ignore:inner_html a constant
     this.#play.classList.add('on')
     this.#schedule()
     requestAnimationFrame(() => this.#follow())
@@ -218,7 +218,7 @@ export class Audio {
     clearInterval(this.#timer)
     this.#timer = null
     this.#heads = []
-    this.#play.innerHTML = ICON.play
+    this.#play.innerHTML = ICON.play  // ignore:inner_html a constant
     this.#play.classList.remove('on')
     this.#onStep(-1)
   }

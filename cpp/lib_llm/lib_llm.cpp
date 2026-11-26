@@ -33,37 +33,117 @@
 #include "include/lib_json.h"
 #include <signal.h>
 
-// Return the url that ~/.claude/settings.json gives as env.ANTHROPIC_BASE_URL, empty when it
-// names none.  `llt -install -proxy` writes it there to route Claude Code through the llt
-// proxy.  A turn reads only the settings of its command line, so the turn carries the url
-// itself (see GetTurnSettings).
-static tempstr GetBaseUrl() {
+// Return the name of the program that runs this library, the last component of its
+// argv[0], which a turn's environment carries as LLM_TOOL, so a hook can tell which
+// tool started the session (review, for one) from a person's own session.
+static tempstr GetTool() {
+    char **argv = algo_lib::_db.argv;
+    return tempstr(argv && argv[0] ? algo::Pathcomp(argv[0], "/RR") : strptr("lib_llm"));
+}
+
+// Return the text of ~/.claude/settings.json, empty when the file is missing.
+static tempstr GetUserSettings() {
     tempstr path(algo::DirFileJoin(getenv(algo_lib::dev_envvar_HOME), ".claude/settings.json"));
-    tempstr text(algo::FileQ(path) ? tempstr(algo::FileToString(path, algo::FileFlags())) : tempstr());
+    return algo::FileQ(path) ? tempstr(algo::FileToString(path, algo::FileFlags())) : tempstr();
+}
+
+// Return the url that the user settings TEXT give as env.ANTHROPIC_BASE_URL, empty when
+// they name none.  `llt -install -proxy` writes it there to route Claude Code through the
+// llt proxy.  A turn reads only the settings of its command line, so the turn carries the
+// url itself (see GetTurnSettings).
+static tempstr GetBaseUrl(strptr text) {
     lib_json::FParser parser;
     bool whole = lib_json::JsonParse(parser, text) && lib_json::JsonParse(parser, algo::strptr());
     lib_json::FNode *env = whole && parser.root_node ? lib_json::node_Find(parser.root_node, "env") : NULL;
     return tempstr(env ? lib_json::strptr_Get(env, "ANTHROPIC_BASE_URL") : algo::strptr());
 }
 
-// Return the `--settings` json of a turn of SESSION: SESSION.settings, plus
-// env.ANTHROPIC_BASE_URL from ~/.claude/settings.json (see GetBaseUrl) when SESSION.settings
-// names none, so a session goes through the llt proxy whenever the user's own sessions do.
-// Settings that are not a json object fail the turn.
+// Return the hooks object of the async hooks that the user settings TEXT hold, one group
+// per hook with its event's matcher, or an empty string when they hold none.  A person
+// marks a hook async when it observes a turn and decides nothing in it, such as a recorder
+// of the person's sessions, which then sees the sessions this library runs as well; a hook
+// that may block or answer stays out.  `claude -p` ends when it answers and kills an async
+// hook still running, so FinishEval runs the async Stop hooks once more (RunStopHooks).
+static tempstr GetAsyncHooks(strptr text) {
+    lib_json::FParser parser;
+    bool whole = lib_json::JsonParse(parser, text) && lib_json::JsonParse(parser, algo::strptr());
+    lib_json::FNode *hooks = whole && parser.root_node ? lib_json::node_Find(parser.root_node, "hooks") : NULL;
+    cstring ret;
+    if (hooks && hooks->type == lib_json_FNode_type_object) {
+        ind_beg(lib_json::node_c_child_curs, event, *hooks) if (c_child_N(event) == 1) {
+            cstring groups;
+            lib_json::FNode &list = *c_child_Find(event, 0);
+            if (list.type == lib_json_FNode_type_array) {
+                ind_beg(lib_json::node_c_child_curs, group, list) {
+                    lib_json::FNode *ghooks = lib_json::node_Find(&group, "hooks");
+                    strptr matcher(lib_json::strptr_Get(&group, "matcher"));
+                    if (ghooks && ghooks->type == lib_json_FNode_type_array) {
+                        ind_beg(lib_json::node_c_child_curs, hook, *ghooks) {
+                            strptr async(lib_json::strptr_Get(&hook, "async"));
+                            if (async == "1" || async == "true") {
+                                groups << (groups != "" ? "," : "") << "{";
+                                if (matcher != "") {
+                                    groups << "\"matcher\":";
+                                    lib_json::JsonSerializeString(matcher, groups);
+                                    groups << ",";
+                                }
+                                groups << "\"hooks\":[";
+                                lib_json::JsonSerialize(&hook, groups);
+                                groups << "]}";
+                            }
+                        }ind_end;
+                    }
+                }ind_end;
+            }
+            if (groups != "") {
+                ret << (ret != "" ? "," : "");
+                lib_json::JsonSerializeString(event.value, ret);
+                ret << ":[" << groups << "]";
+            }
+        }ind_end;
+    }
+    return ret != "" ? tempstr() << "{" << ret << "}" : tempstr();
+}
+
+// Return whether a turn of SESSION gets the person's async hooks: SESSION.settings hold
+// no hooks of their own and do not disable them.  Settings that are no json object get none.
+static bool CopyHooksQ(lib_llm::FSession &session) {
+    lib_json::FParser parser;
+    bool whole = lib_json::JsonParse(parser, session.settings) && lib_json::JsonParse(parser, algo::strptr());
+    lib_json::FNode *root = whole ? parser.root_node : NULL;
+    strptr off(root ? lib_json::strptr_Get(root, "disableAllHooks") : strptr());
+    return root && root->type == lib_json_FNode_type_object && !lib_json::node_Find(root, "hooks") && off != "1" && off != "true";
+}
+
+// Return the `--settings` json of a turn of SESSION: SESSION.settings, plus from
+// ~/.claude/settings.json env.ANTHROPIC_BASE_URL (see GetBaseUrl) when SESSION.settings
+// names none, so a session goes through the llt proxy whenever the user's own sessions do,
+// and the user's async hooks (see GetAsyncHooks) when SESSION.settings holds no hooks and
+// does not disable them.  Settings that are not a json object fail the turn.
 static tempstr GetTurnSettings(lib_llm::FSession &session) {
     lib_json::FParser parser;
     bool whole = lib_json::JsonParse(parser, session.settings) && lib_json::JsonParse(parser, algo::strptr());
     lib_json::FNode *root = whole ? parser.root_node : NULL;
     vrfy(root && root->type == lib_json_FNode_type_object, tempstr() << "lib_llm.badsettings" << Keyval("session", session.session)
          << Keyval("comment", "the settings of the session are no json object"));
+    tempstr user(GetUserSettings());
     lib_json::FNode *env = lib_json::node_Find(root, "env");
     lib_json::FNode &envnode = env ? *env : lib_json::NewObjectNode(root, "env");
-    tempstr url(GetBaseUrl());
+    tempstr url(GetBaseUrl(user));
     if (url != "" && !lib_json::node_Find(&envnode, "ANTHROPIC_BASE_URL")) {
         lib_json::NewStringNode(&envnode, "ANTHROPIC_BASE_URL", url);
     }
+    tempstr hooks(CopyHooksQ(session) ? GetAsyncHooks(user) : tempstr());
     tempstr ret;
     lib_json::JsonSerialize(root, ret);
+    // the root is a json object, so its text ends in its closing brace
+    if (hooks != "" && ch_N(ret) >= 2) {
+        strptr body(algo::FirstN(strptr(ret), ch_N(ret) - 1));
+        bool empty = algo::Trimmed(algo::RestFrom(body, 1)) == "";
+        tempstr out;
+        out << body << (empty ? "" : ",") << "\"hooks\":" << hooks << "}";
+        return out;
+    }
     return ret;
 }
 
@@ -90,8 +170,9 @@ lib_llm::FSession &lib_llm::CreateSession() {
 // The process runs in its own process group, so one signal asks claude to stop.  Claude
 // Code starts each Bash-tool command in a group of its own; each command inherits claude's
 // environment, which carries `LLM_SESSION=<session>`, so the session's processes are those
-// whose environment names it (see KillSession).  The command is bash, which sets the mark
-// and becomes SESSION.claude, so the pid is claude's.  Task, wake-up and timer tools are
+// whose environment names it (see KillSession).  The environment also carries
+// `LLM_TOOL=<program>` (see GetTool), which a hook reads.  The command is bash, which sets
+// the mark and becomes SESSION.claude, so the pid is claude's.  Task, wake-up and timer tools are
 // withheld, since a turn ends with its answer.  Only the command line's settings apply
 // (see GetTurnSettings); MCP servers and slash commands are off.
 bool lib_llm::StartEval(lib_llm::FSession &session, algo::strptr in_file, algo::strptr out_file, algo::strptr err_file, algo::strptr schema) {
@@ -99,9 +180,10 @@ bool lib_llm::StartEval(lib_llm::FSession &session, algo::strptr in_file, algo::
     ary_RemoveAll(proc.args);
     ary_Alloc(proc.args) = "bash";
     ary_Alloc(proc.args) = "-c";
-    ary_Alloc(proc.args) = "cd \"$0\" && export LLM_SESSION=\"$1\" && claude=\"$2\" && shift 2 && exec \"$claude\" \"$@\"";
+    ary_Alloc(proc.args) = "cd \"$0\" && export LLM_SESSION=\"$1\" LLM_TOOL=\"$2\" && claude=\"$3\" && shift 3 && exec \"$claude\" \"$@\"";
     ary_Alloc(proc.args) = session.dir;
     ary_Alloc(proc.args) = session.session;
+    ary_Alloc(proc.args) = GetTool();
     ary_Alloc(proc.args) = session.claude;
     ary_Alloc(proc.args) = "-p";
     ary_Alloc(proc.args) = "--output-format";
@@ -269,6 +351,63 @@ static bool RefusedQ(lib_json::FNode *root) {
     return api && (status == 0 || status == 401 || status == 403 || status == 429 || status >= 500);
 }
 
+// Run once more, after SESSION's turn ended, each async Stop hook of the user settings,
+// with the hook input Claude Code gives (session_id, transcript_path, cwd,
+// hook_event_name).  Each runs detached, in a session of its own, and lives up to its own
+// `timeout` in seconds, or 600 when it names none; the turn's caller waits for none, as
+// Claude Code waits for no async hook.  `claude -p` kills an async hook still running when
+// it exits, which loses what the hook of the turn's end records; a hook marked async
+// observes, so a second run of it is harmless.  The transcript path is
+// Claude Code's: the session's directory with every character but a letter or digit made
+// '-', under ~/.claude/projects.  A hook runs in the session's directory with
+// CLAUDE_PROJECT_DIR set to it, and LLM_SESSION and LLM_TOOL as the turn has them.  A session whose transcript is missing, or that gets no
+// copied hooks (see CopyHooksQ), runs none.
+static void RunStopHooks(lib_llm::FSession &session) {
+    lib_json::FParser parser;
+    tempstr text(GetUserSettings());
+    bool whole = lib_json::JsonParse(parser, text) && lib_json::JsonParse(parser, algo::strptr());
+    lib_json::FNode *hooks = whole && parser.root_node ? lib_json::node_Find(parser.root_node, "hooks") : NULL;
+    lib_json::FNode *stop = hooks ? lib_json::node_Find(hooks, "Stop") : NULL;
+    tempstr dir(algo::GetFullPath(session.dir != "" ? strptr(session.dir) : strptr(algo::GetCurDir())));
+    tempstr project;
+    for (int i = 0; i < ch_N(dir); i++) {
+        char c = dir.ch_elems[i];
+        project << (((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) ? c : '-');
+    }
+    tempstr transcript(algo::DirFileJoin(getenv(algo_lib::dev_envvar_HOME), tempstr() << ".claude/projects/" << project << "/" << session.session << ".jsonl"));
+    if (CopyHooksQ(session) && stop && stop->type == lib_json_FNode_type_array && algo::FileQ(transcript)) {
+        tempstr input;
+        input << "{\"session_id\":";
+        lib_json::JsonSerializeString(session.session, input);
+        input << ",\"transcript_path\":";
+        lib_json::JsonSerializeString(transcript, input);
+        input << ",\"cwd\":";
+        lib_json::JsonSerializeString(dir, input);
+        input << ",\"hook_event_name\":\"Stop\"}";
+        ind_beg(lib_json::node_c_child_curs, group, *stop) {
+            lib_json::FNode *ghooks = lib_json::node_Find(&group, "hooks");
+            if (ghooks && ghooks->type == lib_json_FNode_type_array) {
+                ind_beg(lib_json::node_c_child_curs, hook, *ghooks) {
+                    strptr async(lib_json::strptr_Get(&hook, "async"));
+                    strptr cmd(lib_json::strptr_Get(&hook, "command"));
+                    if ((async == "1" || async == "true") && cmd != "") {
+                        i64 secs = algo::ParseI64(lib_json::strptr_Get(&hook, "timeout"), 0);
+                        // in the session's directory, with the project directory Claude Code
+                        // sets; the input names no secret, so it may pass on the command line
+                        tempstr run;
+                        run << "cd " << algo::strptr_ToBash(dir) << " && CLAUDE_PROJECT_DIR=" << algo::strptr_ToBash(dir)
+                            << " LLM_SESSION=" << algo::strptr_ToBash(session.session) << " LLM_TOOL=" << algo::strptr_ToBash(GetTool())
+                            << " timeout " << (secs > 0 ? secs : i64(600)) << " bash -c " << algo::strptr_ToBash(cmd)
+                            << " <<< " << algo::strptr_ToBash(input);
+                        algo::SysCmd(tempstr() << "setsid -f bash -c " << algo::strptr_ToBash(run) << " </dev/null >/dev/null 2>&1",
+                                     algo::FailokQ(true), algo::DryrunQ(false));
+                    }
+                }ind_end;
+            }
+        }ind_end;
+    }
+}
+
 // Read the answer of SESSION's last turn from OUT_FILE, where StartEval had claude write
 // it.  SESSION.subtype gets the answer's `subtype` (`success`, or why not; empty when the
 // file holds no whole answer), SESSION.answer its `structured_output` as one line of json,
@@ -278,7 +417,9 @@ static bool RefusedQ(lib_json::FNode *root) {
 // of the whole session, its earlier turns included, so an answer that names its cost sets
 // SESSION's dollars and the tokens of every model, subagents included.  Its models join
 // SESSION.model_list.  A cut answer, or one with no cost, leaves the totals as they were.
+// First, the person's async Stop hooks run once more (RunStopHooks).
 void lib_llm::FinishEval(lib_llm::FSession &session, algo::strptr out_file) {
+    RunStopHooks(session);
     tempstr text(algo::FileQ(out_file) ? tempstr(algo::FileToString(out_file, algo::FileFlags())) : tempstr());
     lib_json::FParser parser;
     bool whole = lib_json::JsonParse(parser, text) && lib_json::JsonParse(parser, algo::strptr());

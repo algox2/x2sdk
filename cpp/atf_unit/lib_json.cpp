@@ -27,7 +27,6 @@
 
 // auxiliary function to invoke parser
 // one by one char or whole buffer
-
 static void InvokeParser(lib_json::FParser &parser, strptr buf, bool by_one_char) {
     u32 incr = by_one_char ? 1 : elems_N(buf);
     for (i32 i=0; i<elems_N(buf); i += incr) {

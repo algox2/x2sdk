@@ -956,6 +956,9 @@ fn run() -> Result<u8, String> {
         "ack",
         "acklevel",
         "netproto",
+        "user",
+        "r",
+        "hbtimeout",
     ];
     let cmd = x2tool::parse(x2::args().into_iter(), &known)?;
     let netproto = cmd.str("netproto", "x2");
@@ -973,6 +976,7 @@ fn run() -> Result<u8, String> {
     opts.conn_max_retry = 3;
     opts.conn_backoff = Duration::from_secs(1);
     opts.pubcredit = cmd.flag_or("pubcredit", true)?;
+    opts.hbtimeout = u32::try_from(cmd.int("hbtimeout", 0)?).map_err(|e| e.to_string())?;
     if opts.proc.is_none() {
         // the dealt gateway first, then the rest of the roster to pass on to;
         // the gateway tells two clients' reads apart by their proc id

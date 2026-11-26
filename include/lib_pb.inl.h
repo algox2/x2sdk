@@ -53,9 +53,7 @@ inline bool lib_pb::DecodeTag(algo::memptr &buf, u32 &field_number, u8 &wire_typ
     return ok;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                           VARINT (WIRE TYPE 0)                             //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Protobuf uint32: standard varint encoding
 inline void lib_pb::EncodeVarintU32(algo::ByteAry &buf, u32 value) {
@@ -166,9 +164,7 @@ inline bool lib_pb::DecodeBool(algo::memptr &buf, bool &result) {
     return ok;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                      FIXED 32-BIT (WIRE TYPE 5)                            //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Protobuf fixed32: 4-byte little-endian unsigned
 inline void lib_pb::EncodeFixed32(algo::ByteAry &buf, u32 value) {
@@ -197,9 +193,7 @@ inline bool lib_pb::DecodeFloat(algo::memptr &buf, float &result) {
     return algo::DecodeLEF32(buf, result);
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                      FIXED 64-BIT (WIRE TYPE 1)                            //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Protobuf fixed64: 8-byte little-endian unsigned
 inline void lib_pb::EncodeFixed64(algo::ByteAry &buf, u64 value) {
@@ -228,9 +222,7 @@ inline bool lib_pb::DecodeDouble(algo::memptr &buf, double &result) {
     return algo::DecodeLEF64(buf, result);
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                   LENGTH-DELIMITED (WIRE TYPE 2)                           //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // Encode length-delimited bytes: varint length prefix + raw bytes
 inline void lib_pb::EncodeBytes(algo::ByteAry &buf, algo::memptr value) {

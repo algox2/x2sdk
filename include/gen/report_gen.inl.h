@@ -303,6 +303,7 @@ inline void report::src_ed_Init(report::src_ed& parent) {
     parent.n_mysteryfunc = u32(0);
     parent.n_filemod = u32(0);
     parent.n_baddecl = u32(0);
+    parent.n_loosecomment = u32(0);
 }
 
 // --- report.src_ed..Ctor

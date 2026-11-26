@@ -7,6 +7,21 @@ of its pieces hold their answer in a data structure chosen for a workload the
 source never mentions: `Replscope` substitutes `$` variables into text, and
 `Regx` matches a subject against a pattern.  This file holds those decisions.
 
+### A lock holds only on the file its name names
+<a href="#a-lock-holds-only-on-the-file-its-name-names"></a>
+
+A flock locks an inode, and a lock file's name can move to another inode while
+a process waits.  Say a holder releases its lock and unlinks the file, as every
+`FLockfile` without `keep` does at cleanup.  A waiter that opened the file
+before the unlink takes the lock on the unlinked inode, and a newcomer that
+opens the name creates a new file and locks it too: two processes hold one
+lock.  An unlink after the unlock also deletes a file a waiter has just
+locked.  So the cleanup unlinks while the lock still holds, and
+`LockFileInit` counts a lock only when the name still names the inode it
+locked; a stale lock closes the file, reopens the name and waits again, within
+what is left of its timeout.  `keep` exists for a file whose content is a
+record, never to make a lock safe.
+
 ### A lock file names its holder two ways
 <a href="#a-lock-file-names-its-holder-two-ways"></a>
 

@@ -58,6 +58,8 @@ wt-hook -> exit:1
 wt-hook -> remove: {"worktree_path":"CO/wt/plain"}
 wt-hook -> wt.badhook  hook:remove  worktree:plain  comment:"git registers no branch worktree at this path; nothing removed"
 wt-hook -> exit:1
+wt-hook -> wt.nomatch  name:team  comment:"no branch of this name exists; nothing deleted (wt -list shows them)"
+wt-hook -> exit:1
 wt-hook -> wt/team:
 wt-hook -> x
 wt-hook -> wt/team/x:
@@ -65,15 +67,16 @@ wt-hook -> file
 wt-hook -> scratch
 wt-hook -> untracked
 wt-hook -> remove: {"worktree_path":"CO/wt/team/x"}
-wt-hook -> wt.badhook  hook:remove  worktree:team/x  status:"?? untracked"  comment:"the worktree holds uncommitted work; nothing removed"
+wt-hook -> wt.badhook  hook:remove  name:team/x  status:"?? untracked"  comment:"the worktree holds uncommitted work; nothing removed"
 wt-hook -> exit:1
 wt-hook -> remove: {"worktree_path":"CO/wt/team/x"}
-wt-hook -> wt.badhook  hook:remove  worktree:team/x  status:"M file"  comment:"the worktree holds uncommitted work; nothing removed"
+wt-hook -> wt.badhook  hook:remove  name:team/x  status:"M file"  comment:"the worktree holds uncommitted work; nothing removed"
 wt-hook -> exit:1
 wt-hook -> remove: {"worktree_path":"CO/wt/team/x"}
-wt-hook -> wt.badhook  hook:remove  worktree:team/x  pid:sleeper  ppid:test  age:-  cmd:"sleep 60"  comment:"a process works in the worktree; nothing removed"
+wt-hook -> wt.badhook  hook:remove  name:team/x  pid:sleeper  ppid:test  age:-  cmd:"sleep 60"  comment:"a process works in the worktree; nothing removed"
 wt-hook -> exit:1
 wt-hook -> remove from inside: {"worktree_path":"CO/wt/team/x"}
+wt-hook -> wt.del  name:team/x  worktree:wt/team/x  branch:team/x  was:SHA
 wt-hook -> the branch file of team/x, edited in the worktree
 wt-hook -> ../../.branch
 wt-hook -> create: {"name":"det"}
@@ -82,6 +85,7 @@ wt-hook -> create: {"name":"det"}
 wt-hook -> CO/wt/det
 wt-hook -> sessionstart: {"source":"startup","cwd":"CO/wt/det"}
 wt-hook -> {"hookSpecificOutput":{"hookEventName":"SessionStart","sessionTitle":"det"}}
+wt-hook -> wt.del  name:det  worktree:wt/det  branch:det  was:SHA
 wt-hook -> the branch file of det
 wt-hook -> create: {"name":"anon"}
 wt-hook -> wt.notworktree  dir:wt/anon  comment:"the directory is no branch worktree that git registers; nothing created"
@@ -100,21 +104,22 @@ wt-hook -> create: {"name":"feat--origin/feat"}
 wt-hook -> CO/wt/feat
 wt-hook -> feat
 wt-hook -> feat: a commit only origin/feat holds
+wt-hook -> remove: {"worktree_path":"CO/wt/feat"}
+wt-hook -> wt.del  name:feat  worktree:wt/feat
+wt-hook ->   feat
 wt-hook -> create: {"name":"loc--master"}
 wt-hook -> CO/wt/loc
 wt-hook -> base
 wt-hook -> create: {"name":"bad--"}
 wt-hook -> wt.error  wt.badhook  hook:create  name:bad--  comment:"nothing follows the -- that names the ref"
 wt-hook -> exit:1
-wt-hook -> Branch	Merged	Path
-wt-hook -> axb	unstarted	wt/axb
-wt-hook -> feat	unmerged	wt/feat
-wt-hook -> loc	unstarted	wt/loc
-wt-hook -> x	unstarted	wt/x
+wt-hook -> wt.Branch  name:axb  worktree:wt/axb  merged:Y  idle:dirty
+wt-hook -> wt.Branch  name:loc  worktree:wt/loc  merged:Y  idle:Y
+wt-hook -> wt.Branch  name:x  worktree:wt/x  merged:Y  idle:dirty
+wt-hook -> wt.Branch  name:feat  worktree:""  merged:N  idle:""
 wt-hook -> wt:
 wt-hook -> anon
 wt-hook -> axb
-wt-hook -> feat
 wt-hook -> loc
 wt-hook -> plain
 wt-hook -> team
@@ -130,10 +135,8 @@ wt-hook -> file
 wt-hook -> scratch
 wt-hook -> untracked
 wt-hook -> axb
-wt-hook -> det
 wt-hook -> feat
 wt-hook -> loc
 wt-hook -> master
-wt-hook -> team/x
 wt-hook -> x
 # exit wt-hook code:0

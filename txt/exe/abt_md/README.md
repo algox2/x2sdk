@@ -77,7 +77,7 @@ replaces the rest of the block with its output.  When the file's
 first, which is how a changing value, such as a time, becomes `***`.
 
 A row with `sandbox:Y` runs its commands in the `abt_md`
-[copy-on-write sandbox](/txt/exe/wt/README.md#copy-on-write-sandboxes).  abt_md
+[copy-on-write sandbox](/txt/exe/sandbox/README.md#copy-on-write-sandboxes).  abt_md
 resets the sandbox before each such file, and the commands of the file share
 it.  So one command can edit the database and a later one can show the result,
 and the checkout stays untouched.

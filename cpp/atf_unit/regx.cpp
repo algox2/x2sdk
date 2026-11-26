@@ -22,8 +22,6 @@
 
 #include "include/atf_unit.h"
 
-//*****------------------------------------------------ Oct 8 1999 ------*****
-
 static bool RegxMatch(strptr expr, strptr str, algo_lib::RegxStyle style = algo_lib_RegxStyle_default) {
     algo_lib::Regx regx;
     Regx_ReadStyle(regx,expr,style,true);

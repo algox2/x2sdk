@@ -66,6 +66,10 @@ export interface Benchcap {
     lat_p50_us: number; // Reader p50 of arrival less send, worst batch, us; a ceiling at test time; 0 = ungated
     lat_p99_us: number; // Reader p99 of arrival less send, worst batch, us; a looser ceiling at test time; 0 = ungated
     cold: boolean; // Y = captured with every receive cache emptied before the test (x2bench cold:Y); N = captured warm or before the regime
+    nrun: number; // Runs (atfdb.benchrun) the throughput figures are the median of; 0 = no run rows
+    npass: number; // Passes over those runs in all
+    pub_thresh: number; // cmp floor on pub_mbsec as a fraction, from the runs' spread; 0 = -cmpthresh
+    sub_thresh: number; // cmp floor on sub_mbsec as a fraction, from the runs' spread; 0 = -cmpthresh
     comment: Comment;
 }
 
@@ -105,6 +109,15 @@ export interface Benchgate {
 export interface Benchhost {
     benchhost: string; // ssh destination, as user@host
     dir: string; // Directory a worker runs in; empty is the login directory
+    imgtag: string; // Image a worker runs in under podman; empty runs it on the host
+    runopt: string; // Podman options of the node's imgdb.rspec row, as x2rel renders them
+    netns: string; // Network namespace the worker container joins; empty is the host's
+    vfpci: string; // PCI addresses, comma-separated, of the functions whose uverbs it gets
+    slice: string; // Systemd slice the container runs under (--cgroup-parent)
+    cpuset: string; // CPUs the container runs on (--cpuset-cpus), from the node's poolcpu
+    mems: string; // Memory node the container allocates on (--cpuset-mems)
+    netstack: string; // Network stack of the worker, whose library and variables it gets
+    topo: string; // Topology whose x2db.toponetstackvar rows the worker gets
     comment: Comment;
 }
 
@@ -123,6 +136,17 @@ export interface Benchratio {
     denom: string; // Test whose throughput is the denominator: same publish shape, one stage shorter
     side: string; // Side of both tests' runs the quotient divides
     minratio: number; // Least acceptable numerator/denominator throughput; 0 = no minimum, an unmeasured denominator still fails
+    comment: Comment;
+}
+
+export interface Benchrun {
+    benchrun: string; // <benchcap>@<run>
+    benchcap: string; // Baseline this run is one sample of (the key's part before the @)
+    run: string; // Run id; a later run sorts after an earlier one (the key's part after the @)
+    pub_mbsec: number; // Median publish MB/s over the run's passes
+    sub_mbsec: number; // Median read MB/s over the run's passes, summed over every reader
+    npass: number; // Passes the run's medians are taken over
+    cold: boolean; // Y = most passes ran with every receive cache emptied
     comment: Comment;
 }
 
@@ -172,7 +196,6 @@ export interface Comptest {
     memcheck: string; // The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     coverage: string; // The cijob that runs this test under the coverage build; none = by hand, -cijob:none
     stablefld: boolean; // Replace unstable fields with ***
-    uname: string; // The one platform that runs this test, as uname -s names it; empty = every one
     comment: Comment;
 }
 
@@ -335,14 +358,9 @@ export interface Var {
 
 export interface X2test {
     x2test: string;
-    freshenv: boolean; // Needs a fresh environment to run
-    once: boolean; // Can only run once
-    working: boolean;
-    coverage: boolean; // Run this test under the coverage build (atf_x2_cov); N skips it to keep the gcov suite inside its budget
-    manual: boolean; // Run only when selected explicitly by x2test name
-    topo_opts: string; // Env topo_opts this test needs; env restarts when they differ
-    tlsconf: string; // x2db.tlsconf row the test env serves TLS with; empty for none
-    cijob: string; // CI partition used when this test joins automated runs
+    cijob: string; // The cijob that runs this test outside the coverage build; none = by hand, -cijob:none
+    coverage: string; // The cijob that runs this test under the coverage build (-bindir); none = by hand, -cijob:none
+    memcheck: string; // The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     timeout: number; // Seconds one run of the test may take, 3x its measured CI time; atf_x2 fails a run past it
     comment: Comment;
 }
@@ -409,6 +427,10 @@ export const AtfdbSsimfile = {
       { field: "lat_p50_us", type: "number", dflt: "0", substr: null },
       { field: "lat_p99_us", type: "number", dflt: "0", substr: null },
       { field: "cold", type: "boolean", dflt: "false", substr: null },
+      { field: "nrun", type: "number", dflt: "0", substr: null },
+      { field: "npass", type: "number", dflt: "0", substr: null },
+      { field: "pub_thresh", type: "number", dflt: "0", substr: null },
+      { field: "sub_thresh", type: "number", dflt: "0", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -464,6 +486,15 @@ export const AtfdbSsimfile = {
     fields: [
       { field: "benchhost", type: "string", dflt: "", substr: null },
       { field: "dir", type: "string", dflt: "", substr: null },
+      { field: "imgtag", type: "string", dflt: "", substr: null },
+      { field: "runopt", type: "string", dflt: "", substr: null },
+      { field: "netns", type: "string", dflt: "", substr: null },
+      { field: "vfpci", type: "string", dflt: "", substr: null },
+      { field: "slice", type: "string", dflt: "", substr: null },
+      { field: "cpuset", type: "string", dflt: "", substr: null },
+      { field: "mems", type: "string", dflt: "", substr: null },
+      { field: "netstack", type: "string", dflt: "", substr: null },
+      { field: "topo", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -490,6 +521,21 @@ export const AtfdbSsimfile = {
       { field: "denom", type: "string", dflt: "", substr: null },
       { field: "side", type: "string", dflt: "pub", substr: null },
       { field: "minratio", type: "number", dflt: "0", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // atfdb.Benchrun: One capture run of a benchcap key: the medians over that run's passes
+  "atfdb.benchrun": {
+    ssimfile: "atfdb.benchrun",
+    pkey: "benchrun",
+    fields: [
+      { field: "benchrun", type: "string", dflt: "", substr: null },
+      { field: "benchcap", type: "string", dflt: "", substr: { srcfield: "benchrun", expr: "@LL" } },
+      { field: "run", type: "string", dflt: "", substr: { srcfield: "benchrun", expr: "@LR" } },
+      { field: "pub_mbsec", type: "number", dflt: "0", substr: null },
+      { field: "sub_mbsec", type: "number", dflt: "0", substr: null },
+      { field: "npass", type: "number", dflt: "0", substr: null },
+      { field: "cold", type: "boolean", dflt: "false", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -563,7 +609,6 @@ export const AtfdbSsimfile = {
       { field: "memcheck", type: "string", dflt: "", substr: null },
       { field: "coverage", type: "string", dflt: "coverage-0", substr: null },
       { field: "stablefld", type: "boolean", dflt: "false", substr: null },
-      { field: "uname", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -830,14 +875,9 @@ export const AtfdbSsimfile = {
     pkey: "x2test",
     fields: [
       { field: "x2test", type: "string", dflt: "", substr: null },
-      { field: "freshenv", type: "boolean", dflt: "false", substr: null },
-      { field: "once", type: "boolean", dflt: "false", substr: null },
-      { field: "working", type: "boolean", dflt: "false", substr: null },
-      { field: "coverage", type: "boolean", dflt: "true", substr: null },
-      { field: "manual", type: "boolean", dflt: "false", substr: null },
-      { field: "topo_opts", type: "string", dflt: "", substr: null },
-      { field: "tlsconf", type: "string", dflt: "", substr: null },
       { field: "cijob", type: "string", dflt: "", substr: null },
+      { field: "coverage", type: "string", dflt: "none", substr: null },
+      { field: "memcheck", type: "string", dflt: "none", substr: null },
       { field: "timeout", type: "number", dflt: "300", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],

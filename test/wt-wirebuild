@@ -6,7 +6,7 @@
 # 1. Make a scratch checkout whose build/release links to build/Linux-x, a
 #    directory that holds an executable abt, gcache, llt, wt, acr_dm and
 #    amc, and a .llt that links to a directory outside the checkout.
-# 2. Run `wt x -create -b` in the checkout.
+# 2. Run `wt x -create` in the checkout.
 # 3. Check that wt/x/build/release links to Linux-x, and that
 #    wt/x/build/Linux-x holds a link to the checkout's abt, gcache, llt,
 #    wt and acr_dm, and no amc.
@@ -41,7 +41,7 @@ ln -s Linux-x build/release
 mkdir -p "$dir/llt"
 ln -s "$dir/llt" .llt
 co=$(pwd -P)
-"$wt" x -create -b -q >/dev/null
+"$wt" x -create -q >/dev/null
 echo "release -> $(readlink wt/x/build/release)"
 for link in wt/x/build/Linux-x/*; do
   target=$(readlink "$link")

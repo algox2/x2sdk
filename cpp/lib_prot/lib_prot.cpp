@@ -135,10 +135,11 @@ algo::cstring x2::pkey_Get(x2::SsimMsg &parent) {
 // The begin hook of the allocator GetWrapAlloc returns: take LEN bytes plus
 // WRAP.prefix from the allocator WRAP wraps, remember the block as WRAP.msg, and
 // return the address past the prefix, where the message is formatted.  NULL when
-// the wrapped allocator has no room or the total would not fit a frame length.
+// the wrapped allocator has no room, or the prefix or the total would not fit a
+// frame length (a negative prefix is one that did not).
 static void *WrapallocBegin(lib_prot::Wrapalloc &wrap, i32 len) {
     i64 total = i64(wrap.prefix) + len;
-    void *block = total <= 0x7fffffff ? wrap.alloc.begin(wrap.alloc.ctx, i32(total)) : NULL;
+    void *block = wrap.prefix >= 0 && total <= 0x7fffffff ? wrap.alloc.begin(wrap.alloc.ctx, i32(total)) : NULL;
     wrap.msg = (ams::MsgHeader*)block;
     return block ? (u8*)block + wrap.prefix : NULL;
 }
@@ -171,9 +172,11 @@ algo::Alloc x2::GetWrapAlloc(lib_prot::Wrapalloc &wrap, const algo::Alloc &alloc
 
 // The allocator to format through the message an x2.KeyedMsg carrying KEY wraps:
 // GetWrapAlloc on WRAP and ALLOC with the wrapper's fixed part and KEY as the
-// prefix.  KeyedMsgWrap finishes the block.
+// prefix.  KeyedMsgWrap finishes the block.  A KEY too long for a frame makes a
+// prefix of -1, which the allocator refuses.
 algo::Alloc x2::GetKeyedWrapAlloc(lib_prot::Wrapalloc &wrap, const algo::Alloc &alloc, algo::strptr key) {
-    return GetWrapAlloc(wrap, alloc, i32(sizeof(x2::KeyedMsg) + ch_N(key)));
+    i64 prefix = i64(sizeof(x2::KeyedMsg)) + ch_N(key);
+    return GetWrapAlloc(wrap, alloc, prefix <= 0x7fffffff ? i32(prefix) : -1);
 }
 
 // Write the x2.KeyedMsg wrapper carrying EXPIRES, FLAGS and KEY into the prefix

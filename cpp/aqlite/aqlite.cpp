@@ -60,13 +60,10 @@ void aqlite::Main() {
         rc = Open(conn);
     }
     if (rc == SQLITE_OK) {
-        algo_lib::Replscope R;
-        Set(R,"$in",_db.cmdline.in);
-        // need to extract expression to pass to sql functions
-        Set(R,"$ns",_db.cmdline.ns.expr);
-        tempstr init_cmd;
-        Ins(&R,init_cmd, "SELECT init_ssim('$in','$ns');");
-        rc = sqlite3_exec(conn.db, algo::Zeroterm(init_cmd), nullptr, nullptr, nullptr);
+        // %Q quotes each argument as an sqlite literal, so a quote in -in or -ns stays data
+        char *init_cmd = sqlite3_mprintf("SELECT init_ssim(%Q,%Q);", algo::Zeroterm(tempstr(_db.cmdline.in)), algo::Zeroterm(tempstr(_db.cmdline.ns.expr)));
+        rc = sqlite3_exec(conn.db, init_cmd, nullptr, nullptr, nullptr);
+        sqlite3_free(init_cmd);
     }
     if (rc == SQLITE_OK) {
         verblog(_db.cmdline.cmd);

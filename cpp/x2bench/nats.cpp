@@ -17,13 +17,6 @@
 // Exceptions: yes
 // Source: cpp/x2bench/nats.cpp
 //
-
-#include "include/algo.h"
-#include "include/x2bench.h"
-#include "include/lib_x2cli.h"
-#include "include/lib_netio.h"
-#include "include/lib_netio.inl.h"
-
 // The reference NATS client moves a nats stage's traffic.  `nats` is the natscli
 // binary, which embeds nats.go, so a facade run measures what an ordinary NATS
 // client gets from the gateway.  The worker spawns one client per traf per batch;
@@ -34,7 +27,13 @@
 // between publishes, and ack:Y as a message type, which is the choice between
 // `pub sync` and `pub async`.  DeriveTopo refuses a test that asks for what the
 // client cannot carry.
-// TRUE when this worker moves its measured traffic over the NATS facade: the
+//
+
+#include "include/algo.h"
+#include "include/x2bench.h"
+#include "include/lib_x2cli.h"
+#include "include/lib_netio.h"
+#include "include/lib_netio.inl.h"
 
 // TRUE when this worker moves its measured traffic over the NATS facade: the
 // run was given -netproto:nats, and the orchestrator passed it down on the
@@ -320,8 +319,18 @@ void x2bench::cd_traf_reap_Step() {
         ind_beg(x2bench::_db_cd_traf_reap_curs, traf, x2bench::_db) {
             if (algo_lib::ProcReapQ(traf.proc)) {
                 x2bench::cd_traf_reap_Remove(traf);
-                CreditTraf(traf);
-                x2bench::zd_traf_active_Remove(traf);
+                // an otlp batch runs telemetrygen in turns of OtlpRunTraces until its count is sent
+                bool next = false;
+                if (x2bench::OtlpNetprotoQ()) {
+                    next = x2bench::OtlpCreditTraf(traf);
+                } else {
+                    CreditTraf(traf);
+                }
+                if (next) {
+                    x2bench::OtlpSpawnTraf(traf);
+                } else {
+                    x2bench::zd_traf_active_Remove(traf);
+                }
                 more = true;
                 break;
             }

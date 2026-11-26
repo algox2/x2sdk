@@ -25,8 +25,9 @@
 // blocks give back the file byte for byte (check roundtrip).  The header comes first
 // (hdr.cpp).  In the body of a C++ source of a target, a function runs from the comment
 // lines directly above its first line to the } in column 0 that ends it, and an update-hdr
-// section from its namespace line to its closing brace (header.cpp).  Every other line is
-// plaintext.
+// section from its namespace line to its closing brace (header.cpp).  A run of comment
+// lines with a blank line after it describes no code: a loosecomment block.  Every other
+// line is plaintext.
 
 #include "include/src_ed.h"
 
@@ -69,12 +70,13 @@ static bool DividerQ(strptr line) {
 // -----------------------------------------------------------------------------
 
 // Add LINE to PRECOMMENT, the comment of the next function of TARGSRC, or clear it at a
-// divider, at a blank line before the first function, and at a long line of code.
+// divider, at a blank line, which ends a comment the next function does not own, and at a
+// long line of code.
 static void AccumPrecomment(src_ed::FTargsrc &targsrc, strptr line, cstring &precomment) {
     bool separator = DividerQ(line);
     bool comment = StartsWithQ(line,"//");
     bool clear = separator
-        || (zd_func_N(targsrc)==0 && line=="")
+        || line==""
         || (ch_N(line)>20 && !comment);
 
     if (comment && !separator) {
@@ -203,26 +205,60 @@ static void SetBlockEnd(src_ed::FBlock &block, int to) {
 // -----------------------------------------------------------------------------
 
 // Return the first line of the function whose first line is K: the first of the comment
-// lines directly above it, blank lines between them allowed, after line PEND.
+// lines directly above it, after line PEND.  A blank line ends the function's comment, so a
+// comment above it stands apart (a loosecomment block).
 static int FuncBlockBeg(src_ed::FGitfile &gitfile, int pend, int k) {
     int ret = k;
-    while (ret > pend && (!ch_N(Trimmed(src_ed::LineText(gitfile,ret-1)))
-                          || (StartsWithQ(Trimmed(src_ed::LineText(gitfile,ret-1)),"//")
-                              && !DividerQ(src_ed::LineText(gitfile,ret-1))))) {
+    while (ret > pend && StartsWithQ(Trimmed(src_ed::LineText(gitfile,ret-1)),"//")
+           && !DividerQ(src_ed::LineText(gitfile,ret-1))) {
         ret--;
-    }
-    while (ret < k && !ch_N(Trimmed(src_ed::LineText(gitfile,ret)))) {
-        ret++;
     }
     return ret;
 }
 
 // -----------------------------------------------------------------------------
 
+// Is LINE of a body a comment line that can stand apart: a // line that is no divider?
+static bool LooseLineQ(strptr line) {
+    strptr text = Trimmed(line);
+    return StartsWithQ(text,"//") && !DividerQ(text);
+}
+
+// -----------------------------------------------------------------------------
+
+// Add the lines FROM to TO of GITFILE, which no function or section holds, as plaintext,
+// except that each run of comment lines with a blank line, a divider or the end of the file
+// after it becomes a loosecomment block: a comment that describes no code.  A comment run
+// directly above a line of code describes that line, and stays plaintext.  Only a source
+// whose functions go into blocks has loose comments.
+static void AddPlainBlocks(src_ed::FGitfile &gitfile, int from, int to, bool loose) {
+    int n = src_ed::linebeg_N()-1;
+    int pend = from;
+    int k = from;
+    while (k < to) {
+        int run = k;
+        while (loose && run < to && LooseLineQ(src_ed::LineText(gitfile,run))) {
+            run++;
+        }
+        strptr next = run < n ? src_ed::LineText(gitfile,run) : strptr();
+        bool apart = run > k && (run >= n || !ch_N(Trimmed(next)) || DividerQ(next));
+        if (apart) {
+            src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_plaintext,pend,k);
+            src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_loosecomment,k,run);
+            pend = run;
+        }
+        k = run > k ? run : k+1;
+    }
+    src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_plaintext,pend,to);
+}
+
+// -----------------------------------------------------------------------------
+
 // True when the functions of GITFILE go into blocks: a .cpp or .inl.h source of a target.
+// The suffix decides, since a basename may hold dots of its own (cpp/<tool>/a.b.cpp).
 bool src_ed::FuncscanQ(src_ed::FGitfile &gitfile) {
-    strptr ext = Pathcomp(gitfile.gitfile,"/RR.LR");
-    return gitfile.c_targsrc && (ext == "cpp" || ext == "inl.h");
+    strptr base = Pathcomp(gitfile.gitfile,"/RR");
+    return gitfile.c_targsrc && (EndsWithQ(base,".cpp") || EndsWithQ(base,".inl.h"));
 }
 
 // -----------------------------------------------------------------------------
@@ -234,7 +270,8 @@ static bool SectscanQ(src_ed::FGitfile &gitfile) {
 
 // -----------------------------------------------------------------------------
 
-// Split the body of GITFILE, from line FROM, into func, protosect and plaintext blocks.  A
+// Split the body of GITFILE, from line FROM, into func, protosect, loosecomment and
+// plaintext blocks.  A
 // file that ends inside a function fails the run, since its index is incomplete.
 static void ParseBody(src_ed::FGitfile &gitfile, int from) {
     int n = src_ed::linebeg_N()-1;
@@ -258,7 +295,7 @@ static void ParseBody(src_ed::FGitfile &gitfile, int from) {
             sectblock = NULL;
         }
         if (sectscan && sect.opened && !funcblock) {
-            src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_plaintext,pend,k);
+            AddPlainBlocks(gitfile,pend,k,funcscan);
             sectblock = src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_protosect,k,k+1);
             sectblock->name = sect.ns;
         }
@@ -271,7 +308,7 @@ static void ParseBody(src_ed::FGitfile &gitfile, int from) {
             src_ed::SaveFileloc(*gitfile.c_targsrc,k+1);
             if (src_ed::FuncstartQ(line,trimmedline)) {
                 int beg = funcblock ? k : FuncBlockBeg(gitfile,pend,k);
-                src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_plaintext,pend,beg);
+                AddPlainBlocks(gitfile,pend,beg,funcscan);
                 funcblock = src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_func,beg,k+1);
                 func = CreateFunc(*gitfile.c_targsrc,trimmedline,precomment,*funcblock);
             } else if (!func) {
@@ -305,7 +342,7 @@ static void ParseBody(src_ed::FGitfile &gitfile, int from) {
               <<Keyval("comment","file ends inside a function body; scan is incomplete"));
         algo_lib::_db.exit_code++;
     }
-    src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_plaintext,pend,n);
+    AddPlainBlocks(gitfile,pend,n,funcscan);
 }
 
 // -----------------------------------------------------------------------------

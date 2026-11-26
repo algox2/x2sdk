@@ -41,6 +41,15 @@ import x2  # noqa: E402
 from gen import x2_gen  # noqa: E402
 
 
+def shown(data):
+    """Return DATA, a record's bytes, as a terminal shows it and acts on none of
+    it: a control character other than tab, DEL and a C1 control are written as
+    \\xHH, and a byte of no UTF-8 character as its own escape."""
+    text = data.decode('utf-8', 'backslashreplace')
+    return ''.join('\\x%02x' % ord(c) if c != '\t' and (ord(c) < 0x20 or 0x7f <= ord(c) < 0xa0) else c
+                   for c in text)
+
+
 class Chat:
     """The chat's state, which only its handlers touch.
 
@@ -123,11 +132,12 @@ class Chat:
 
     def records(self, c, e):
         """Print each line of a record, and take this chat's own lines off
-        PENDING as they come back."""
+        PENDING as they come back.  A record below HISTORY is history, so an
+        old line equal to one said now is no echo of it."""
         for rec in e.messages(self.sid):
-            self.out.write(rec.data + b'\n')
+            self.out.write(shown(rec.data).encode() + b'\n')
             self.seen = rec.seq + 1
-            if self.pending and rec.data == self.pending[0]:
+            if self.pending and rec.seq >= self.history and rec.data == self.pending[0]:
                 self.pending.pop(0)
         self.out.flush()
         self.leave_maybe(c)

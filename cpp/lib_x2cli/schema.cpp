@@ -26,37 +26,32 @@
 // that stream behind it, and the connection keeps reading, because the key query's answer
 // arrives on the same connection.  An in-order client parks its whole merge in one park.  A
 // parked message asks for every schema it names, and a protobuf body never parks.
-// A payload schema's key is the hash of its text, so an answer settles its id for the life of
-// the process.  A type number that settled unknown is asked again a second later, because a
-// reader's key query can reach a committer before the number's record does.
+// A payload schema's key is the hash of its text, which every reader checks, and a producer
+// waits for the commit before publishing a record that names it, so an answer settles its id
+// for the life of the process.  An id /sys/schema does not hold is unknown, and its records are
+// delivered with every field absent; past max_schema_miss unknown rows, the oldest is deleted
+// (SchemaUnknownKeep) and asked for again when met again.  A type number that settled unknown is
+// asked again a second later, because a reader's key query can reach a committer before the
+// number's record does.
 // A checkpointing client loads no schemas, since its input reaches the checkpoint layer as it
 // arrives (CkptRecord) and cannot wait on a park.  No key query carries a deadline.
 //
 
 #include "include/algo.h"
 #include "include/lib_x2cli.h"
-
-//
-// Schema loading.  An x2.AvroMsg names the schema that decodes it by an x2.SchemaId, and the
-// schema lives on /sys/schema, keyed by that id.  A reader that meets an id it does not hold
-// asks /sys/schema with one key query, and holds back the records that need it.
-// The answer arrives on the connection that carries the records, so the connection keeps
-// reading while a record waits.  Waiting records are parked on a park (FPark) per stream,
-// and every later message for that stream parks behind them, which keeps the stream's
-// order.  An in-order reader gets one merged order, so one park holds all its streams.  The
-// handler that settles a schema delivers the parks that waited for it, up to the next record
-// that needs a schema still missing.
-// A schema is immutable: it is stored under the hash of its own text, which every reader
-// checks, and a producer waits for the commit before publishing a record that names it.  So
-// the answer settles the id for good.  A schema is kept for the life of the process, and an
-// id /sys/schema does not hold is unknown, and its records are delivered with every field
-// absent.
-
 #include "include/lib_avro.h"
 
 // -----------------------------------------------------------------------------
-// Asking /sys/schema
-// -----------------------------------------------------------------------------
+
+// Make REQUEST_ID the id of the key query out for SCHEMA, the null id when none is out.
+// This is the one place the id changes, so FDb.ind_schema_req finds each query out.
+void lib_x2cli::SchemaReqSet(lib_x2cli::FSchema &schema, x2::RequestId request_id) {
+    lib_x2cli::ind_schema_req_Remove(schema);
+    schema.request_id = request_id;
+    if (request_id != x2::RequestId()) {
+        vrfy_(lib_x2cli::ind_schema_req_InsertMaybe(schema));
+    }
+}
 
 // Send the key query of every schema on zd_schema_ask, once /sys/schema is open on a
 // connection, and move each to zd_schema_asked.  One query per id, under a request id of its
@@ -66,7 +61,7 @@ static void SchemaAskDrain() {
     lib_x2cli::FConn *conn = lib_x2cli::_db.schema_stream_id.value ? lib_x2cli::StreamConn(lib_x2cli::_db.schema_stream_id) : NULL;
     while (conn && !lib_x2cli::zd_schema_ask_EmptyQ()) {
         lib_x2cli::FSchema &schema = *lib_x2cli::zd_schema_ask_RemoveFirst();
-        schema.request_id = lib_x2cli::NextLibRequestId();
+        SchemaReqSet(schema, lib_x2cli::NextLibRequestId());
         schema.unasked = false;
         schema.conn = conn->conn;
         schema.state = lib_x2cli_Schemastate_asked;
@@ -75,9 +70,8 @@ static void SchemaAskDrain() {
         tempstr keytext(schema.apptype != 0 ? lib_x2prot::GetAppmsgKey(schema.apptype) : tempstr() << schema.schema_id);
         lib_x2cli::Key_FmtAppend(key, keytext);
         algo::ByteAry buf;
-        x2::UGQueryKeyMsg &query = *lib_x2cli::UGQueryKeyMsg_FmtByteAry(buf, schema.request_id, lib_x2cli::_db.schema_stream_id, ary_Getary(key));
-        verblog("out " << query);
-        lib_x2cli::out_WriteReserve(*conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::UGQueryKeyMsg_FmtByteAry(buf, schema.request_id, lib_x2cli::_db.schema_stream_id, ary_Getary(key));
+        lib_x2cli::SendMsg(*conn, ary_Getary(buf));
         lib_x2cli::_db.trace.n_schema_query++;
     }
 }
@@ -198,8 +192,6 @@ static lib_x2cli::FSchema *ParkedMiss(ams::MsgHeader &msg) {
 }
 
 // -----------------------------------------------------------------------------
-// Parking
-// -----------------------------------------------------------------------------
 
 // Return the key of the park a message for stream STREAM is parked on: the stream's own, or
 // the one park of an in-order reader.
@@ -265,10 +257,14 @@ static void ParkDeliver(lib_x2cli::FPark &park) {
 }
 
 // Settle SCHEMA in STATE, known or unknown: it leaves the ask lists, and every park that
-// waited for it is delivered.
+// waited for it is delivered.  An unknown schema takes its settle time before the delivery, so
+// SchemaMiss reads it settled for a second and no park waits on it again inside the loop.
 static void SchemaSettle(lib_x2cli::FSchema &schema, lib_x2cli::Schemastate state) {
     schema.state = state;
-    schema.request_id = x2::RequestId();
+    if (state == lib_x2cli_Schemastate_unknown) {
+        schema.unknown_at = algo::CurrUnTime();
+    }
+    SchemaReqSet(schema, x2::RequestId());
     schema.conn = "";
     lib_x2cli::zd_schema_ask_Remove(schema);
     lib_x2cli::zd_schema_asked_Remove(schema);
@@ -316,7 +312,9 @@ static void SchemaMissed(x2::SchemaId id) {
 
 // Load the openacr layout that MSG holds into SCHEMA, and return why its text does not
 // parse, or an empty string.  The layout's gendb.msg row goes on SCHEMA, and each field row
-// becomes a field of SCHEMA (zd_layoutfld).  A text that does not parse leaves SCHEMA with
+// becomes a field of SCHEMA (zd_layoutfld).  The office takes a layout that names a field
+// twice, and a reader reads the field by its first row, so a later row of the name is
+// skipped.  A text that does not parse leaves SCHEMA with
 // no layout, so its records' fields read as unparsed.
 static tempstr LayoutLoad(lib_x2cli::FSchema &schema, x2::SchemaMsg &msg) {
     gendb::Msg layout;
@@ -332,7 +330,7 @@ static tempstr LayoutLoad(lib_x2cli::FSchema &schema, x2::SchemaMsg &msg) {
             ret << "a row after the first is no gendb.msgfield row";
         } else if (gendb::msg_Get(row) != algo::strptr(layout.ctype)) {
             ret << "the row of " << row.msgfield << " lays out another ctype than " << layout.ctype;
-        } else {
+        } else if (!lib_x2cli::ind_layoutfld_Find(schema, gendb::name_Get(row))) {
             lib_x2cli::FLayoutfld &fld = lib_x2cli::layoutfld_Alloc();
             lib_x2cli::layoutfld_CopyIn(fld, row);
             fld.schema_id = schema.schema_id;
@@ -378,8 +376,6 @@ static void SchemaLearn(x2::SchemaId id, x2::SchemaMsg &msg) {
 }
 
 // -----------------------------------------------------------------------------
-// Entry points
-// -----------------------------------------------------------------------------
 
 // Begin loading schemas the way LOAD says, for a client that reads records naming them.  The
 // call opens /sys/schema for read under a request id of the library's own and returns; the
@@ -400,12 +396,9 @@ void lib_x2cli::SchemaInit(x2::Schemaload load) {
 // Return whether REQUEST_ID is a request of the schema loader's: the open of /sys/schema,
 // its snapshot, or a key query.
 bool lib_x2cli::SchemaReqQ(x2::RequestId request_id) {
-    bool ret = (_db.c_schema_open && _db.c_schema_open->request_id == request_id)
-        || (_db.schema_preload != x2::RequestId() && _db.schema_preload == request_id);
-    ind_beg(_db_zd_schema_asked_curs, schema, _db) {
-        ret = ret || schema.request_id == request_id;
-    }ind_end;
-    return ret;
+    return (_db.c_schema_open && _db.c_schema_open->request_id == request_id)
+        || (_db.schema_preload != x2::RequestId() && _db.schema_preload == request_id)
+        || ind_schema_req_Find(request_id) != NULL;
 }
 
 // /sys/schema answered the loader's open with MSG, on its first login or after a lost
@@ -425,9 +418,8 @@ void lib_x2cli::SchemaOpenEnd() {
     if (conn && _db.cmdline.schema == x2_Schemaload_preload && _db.schema_preload == x2::RequestId()) {
         _db.schema_preload = NextLibRequestId();
         algo::ByteAry buf;
-        x2::UGQueryIndexRecMsg &query = *UGQueryIndexRecMsg_FmtByteAry(buf, _db.schema_preload, _db.schema_stream_id, algo::strptr(), 0, 0, 0, false, 0, algo::strptr());
-        verblog("out " << query);
-        out_WriteReserve(*conn, buf.ary_elems, buf.ary_n);
+        UGQueryIndexRecMsg_FmtByteAry(buf, _db.schema_preload, _db.schema_stream_id, algo::strptr(), 0, 0, 0, false, 0, algo::strptr());
+        lib_x2cli::SendMsg(*conn, ary_Getary(buf));
     }
 }
 
@@ -445,15 +437,7 @@ void lib_x2cli::SchemaError(x2::GUErrorMsg &msg) {
             SchemaMissed(schema->schema_id);
         }
     } else {
-        FSchema *found = NULL;
-        ind_beg(_db_zd_schema_asked_curs, schema, _db) {
-            if (!found && schema.request_id == msg.request_id) {
-                found = &schema;
-            }
-        }ind_end;
-        if (found) {
-            SchemaMissed(found->schema_id);
-        }
+        SchemaAskEnd(msg.request_id);
     }
 }
 
@@ -536,12 +520,7 @@ bool lib_x2cli::SchemaQueryEnd(x2::GUEndRequestMsg &msg) {
 // unknown.  A gateway may end a key query with no record, and without this the records
 // parked behind the schema would wait for good.
 void lib_x2cli::SchemaAskEnd(x2::RequestId request_id) {
-    lib_x2cli::FSchema *found = NULL;
-    ind_beg(lib_x2cli::_db_zd_schema_asked_curs, schema, lib_x2cli::_db) {
-        if (!found && schema.request_id == request_id) {
-            found = &schema;
-        }
-    }ind_end;
+    lib_x2cli::FSchema *found = lib_x2cli::ind_schema_req_Find(request_id);
     if (found) {
         SchemaMissed(found->schema_id);
     }
@@ -553,27 +532,16 @@ void lib_x2cli::SchemaAskEnd(x2::RequestId request_id) {
 // out under its request id, because its answer and end still arrive there and must be told
 // apart from the app's traffic (SchemaReqQ).
 void lib_x2cli::SchemaConnLost(algo::strptr conn) {
-    FSchema *lost = NULL;
-    do {
-        lost = NULL;
-        ind_beg(_db_zd_schema_asked_curs, schema, _db) {
-            if (!lost && schema.conn == conn) {
-                lost = &schema;
-            }
-        }ind_end;
-        if (lost) {
-            zd_schema_asked_Remove(*lost);
-            lost->state = lib_x2cli_Schemastate_ask;
-            lost->request_id = x2::RequestId();
-            lost->conn = "";
-            zd_schema_ask_Insert(*lost);
-        }
-    } while (lost);
+    ind_beg(_db_zd_schema_asked_delcurs, lost, _db) if (lost.conn == conn) {
+        zd_schema_asked_Remove(lost);
+        lost.state = lib_x2cli_Schemastate_ask;
+        SchemaReqSet(lost, x2::RequestId());
+        lost.conn = "";
+        zd_schema_ask_Insert(lost);
+    }ind_end;
     SchemaAskDrain();
 }
 
-// -----------------------------------------------------------------------------
-// Inbound handlers
 // -----------------------------------------------------------------------------
 
 // A key query of the loader's found nothing: MSG is a keyed message with no payload, a
@@ -609,6 +577,9 @@ void lib_x2cli::In_Indexrec(x2::Indexrec &msg) {
 // the app is handed MSG now or once the schema is learned.
 void lib_x2cli::In_GUQueryRecMsg(x2::GUQueryRecMsg &msg) {
     bool mine = SchemaReqQ(msg.request_id);
+    // an answer to a key query the library aborted, from the gateway that carries the abort,
+    // is the library's (ReadRelease)
+    bool aborted = lib_x2cli::AbortFind(msg.request_id) != NULL;
     bool judged = false;
     ind_beg(x2::GUQueryRecMsg_rec_curs, rec, msg) {
         x2::Txnmsg *txnmsg = x2::Txnmsg_Castdown(rec);
@@ -623,7 +594,7 @@ void lib_x2cli::In_GUQueryRecMsg(x2::GUQueryRecMsg &msg) {
             SchemaKeyMiss(*miss);
         }
     }ind_end;
-    if (mine) {
+    if (mine || aborted) {
         _db.withhold = true;
     }
 }

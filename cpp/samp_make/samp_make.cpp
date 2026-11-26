@@ -124,8 +124,8 @@ static void ParseTargets(strptr makefile){
     ParsePrereq();
     ParseRecipies();
 }
+
 // Parse specific make file, extract content, write it out as ssims
-// -----------------------------------------------------------------------------
 static void Main_ParseMake(strptr makefile){
     ParseTargets(makefile);
 

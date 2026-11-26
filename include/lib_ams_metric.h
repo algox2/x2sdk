@@ -262,10 +262,6 @@ namespace lib_ams { // update-hdr srcfile:"cpp/lib_ams/(lathist|metric)\.cpp"
     // this process's poll grid at the current time (GetNextPoll).
     void InitMetric();
 
-    // Public metric API for X2 modules and external userprocs.  lib_ams::Init opens
-    // the prmon ring.  A server module switches publication on when it applies the end
-    // of the bootstrap on /sys/cmd; a client or userproc applies no /sys/cmd and opts
-    // in through these calls.
     // Turn metric publication on or off for this process, as ENABLE says.  A metric
     // created or sampled while publication was off left the queue unsent, and one
     // whose value never moves again, such as the polled clock rate or a level pushed

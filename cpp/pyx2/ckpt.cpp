@@ -57,19 +57,20 @@ static void GiveGil(bool took) {
 // Call the Python callback CB with ARG, or with no argument when ARG is NULL, and
 // return true; or false when CB raised, and then the exception stays set on the
 // thread.  The caller holds the GIL.  While CB runs it is the callback that emit,
-// publish_snap and checkpoint test for.
+// publish_snap and checkpoint test for (cb_cur), and a call that opens, closes,
+// publishes, waits or sends a command is refused (lib_x2cli::FDb.in_ckptcall,
+// CheckOwner).  A snapshot callback runs inside the input callback that asked for a
+// checkpoint, so both are put back after the call.
 static bool CallCb(PyObject *cb, PyObject *arg) {
     PyObject *outer = pyx2::_db.cb_cur;
+    bool outer_in = lib_x2cli::_db.in_ckptcall;
     pyx2::_db.cb_cur = cb;
+    lib_x2cli::_db.in_ckptcall = true;
     PyObject *res = arg ? PyObject_CallFunctionObjArgs(cb, arg, NULL) : PyObject_CallNoArgs(cb);
+    lib_x2cli::_db.in_ckptcall = outer_in;
     pyx2::_db.cb_cur = outer;
     Py_XDECREF(res);
     return res != NULL;
-}
-
-// Return true when the checkpoint sequence can go on: a callback has not failed.
-static bool CkptLiveQ() {
-    return lib_x2cli::_db.c_ckpt && !lib_x2cli::_db.c_ckpt->failed;
 }
 
 // Mark the session failed when a callback raised, as OK says it did not, and end
@@ -80,29 +81,33 @@ static bool CkptLiveQ() {
 static void CkptFailMaybe(bool ok) {
     if (!ok) {
         lib_x2cli::CkptFail();
-        pyx2::Wake();
+        lib_x2cli::Wake();
     }
 }
 
-// Hand MSG to the callback CB as a Rec of a batch of its own: the message at
-// position SEQ of the stream lib_x2cli is dispatching (FCkpt.c_cur), sequenced at
-// SEQ_TIME.
+// Hand MSG to the callback CB as a Rec of a batch of its own, since a Rec reads its
+// record from a batch: the message at position SEQ of the stream lib_x2cli is
+// dispatching (FCkpt.c_cur), sequenced at SEQ_TIME.  No callback fails the
+// sequence, so no checkpoint counts a record no callback read.
 static void CallRecCb(PyObject *cb, ams::MsgHeader &msg, u64 seq, algo::UnTime seq_time) {
-    lib_x2cli::FCkptstream *cur = lib_x2cli::_db.c_ckpt->c_cur;
-    x2::StreamId stream_id = cur ? cur->stream_id : x2::StreamId();
-    if (cur) {
-        pyx2::ind_stream_GetOrCreate(stream_id).name = cur->name;
+    bool ok = false;
+    if (cb) {
+        lib_x2cli::FCkptstream *cur = lib_x2cli::_db.c_ckpt->c_cur;
+        x2::StreamId stream_id = cur ? cur->stream_id : x2::StreamId();
+        if (cur) {
+            lib_x2cli::ind_stream_GetOrCreate(stream_id).name = cur->name;
+        }
+        lib_x2cli::FBatch &batch = lib_x2cli::batch_Alloc();
+        (void)lib_x2cli::batch_XrefMaybe(batch);
+        lib_x2cli::AppendEntry(batch, stream_id, seq, 0, seq_time, algo::UnTime(), msg);
+        bool took = TakeGil();
+        PyObject *pybatch = pyx2::NewBatch(batch);
+        PyObject *rec = pybatch ? pyx2::NewRec(pybatch, 0) : NULL;
+        Py_XDECREF(pybatch);
+        ok = rec && CallCb(cb, rec);
+        Py_XDECREF(rec);
+        GiveGil(took);
     }
-    pyx2::FBatch &batch = pyx2::batch_Alloc();
-    (void)pyx2::batch_XrefMaybe(batch);
-    pyx2::AppendEntry(batch, stream_id, seq, 0, seq_time, algo::UnTime(), msg);
-    bool took = TakeGil();
-    PyObject *pybatch = pyx2::NewBatch(batch);
-    PyObject *rec = pybatch ? pyx2::NewRec(pybatch, 0) : NULL;
-    Py_XDECREF(pybatch);
-    bool ok = rec && CallCb(cb, rec);
-    Py_XDECREF(rec);
-    GiveGil(took);
     CkptFailMaybe(ok);
 }
 
@@ -112,7 +117,7 @@ static void CallRecCb(PyObject *cb, ams::MsgHeader &msg, u64 seq, algo::UnTime s
 static void InputHook(pyx2::FDb &, ams::MsgHeader &msg) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     u64 seq = ckpt.c_cur && ckpt.c_cur->resume.value > 0 ? ckpt.c_cur->resume.value - 1 : 0;
-    if (CkptLiveQ() && pyx2::_db.cb_input) {
+    if (lib_x2cli::CkptLiveQ()) {
         CallRecCb(pyx2::_db.cb_input, msg, seq, ckpt.seq_time);
     }
 }
@@ -120,7 +125,7 @@ static void InputHook(pyx2::FDb &, ams::MsgHeader &msg) {
 // h_ckpt_state hook: hand one record MSG of the snapshot a predecessor wrote to
 // the state callback, which restores the state from it.
 static void StateHook(pyx2::FDb &, ams::MsgHeader &msg) {
-    if (CkptLiveQ() && pyx2::_db.cb_state) {
+    if (lib_x2cli::CkptLiveQ()) {
         CallRecCb(pyx2::_db.cb_state, msg, 0, algo::UnTime());
     }
 }
@@ -140,7 +145,8 @@ static void SnapHook(pyx2::FDb &, lib_x2cli::FCkptstream &) {
 
 // h_ckpt_reset hook: ask the reset callback to empty the state, at the start of
 // a resume that the reader runs in place after it lost its connection.  A
-// callback that raised fails the session.
+// callback that raised fails the session.  ckpt_run sets the hook only for a run
+// that gave on_reset.
 static void ResetHook(pyx2::FDb &, lib_x2cli::FCkpt &) {
     bool took = TakeGil();
     bool ok = CallCb(pyx2::_db.cb_reset, NULL);
@@ -189,21 +195,13 @@ bool pyx2::CkptSetup(algo::strptr cut, algo::strptr state, PyObject *inputs, PyO
             const char *name = GetSeqName(out, i);
             ret = name != NULL;
             if (ret) {
-                pyx2::c_ckptout_Insert(lib_x2cli::CkptAddOutput(name));
+                lib_x2cli::CkptOutput(name);
             }
         }
     }
     Py_XDECREF(in);
     Py_XDECREF(out);
     return ret;
-}
-
-// Return true when the library has finished the stop a SIGTERM asked for.  A
-// stop takes no checkpoint: it waits for an open snapshot run to close and a
-// held cut to go out, and gives the client's records their time to leave.
-static bool CkptStoppedQ() {
-    lib_x2cli::FCkpt *ckpt = lib_x2cli::_db.c_ckpt;
-    return ckpt && ckpt->stop_time != algo::UnTime() && algo::CurrUnTime() >= ckpt->stop_time;
 }
 
 // Connector.ckpt_run(on_input, on_snap, on_state, on_reset=None): run the
@@ -219,6 +217,7 @@ static bool CkptStoppedQ() {
 // no further checkpoint: the record it failed on was handed over, and no
 // checkpoint may count it as read, so the program restarts from the last one.
 // close still sends what was published before, the last checkpoint among it.
+// A Connector runs its reader once: a second ckpt_run raises pyx2.Error.
 PyObject *pyx2::Connector_CkptRun(PyObject *, PyObject *args, PyObject *kwds) {
     PyObject *on_input = NULL;
     PyObject *on_snap = NULL;
@@ -231,8 +230,11 @@ PyObject *pyx2::Connector_CkptRun(PyObject *, PyObject *args, PyObject *kwds) {
         pyx2::RaiseError("the Connector reads no checkpoint; make it with cut, state, inputs and outputs");
     } else if (ok && pyx2::_db.cb_input) {
         pyx2::RaiseError("ckpt_run is running already");
-    } else if (ok && !CkptLiveQ()) {
+    } else if (ok && !lib_x2cli::CkptLiveQ()) {
         pyx2::RaiseError("a callback of this reader raised; restart the program, which resumes from its last checkpoint");
+    } else if (ok && (lib_x2cli::_db.c_ckpt->sig_stop || lib_x2cli::_db.ckpt_armed)) {
+        // a second arm would begin the sequence again onto state the first run filled
+        pyx2::RaiseError("this reader ran once; restart the program, which resumes from its last checkpoint");
     } else if (ok) {
         pyx2::_db.cb_input = on_input;
         pyx2::_db.cb_snap = on_snap;
@@ -242,13 +244,14 @@ PyObject *pyx2::Connector_CkptRun(PyObject *, PyObject *args, PyObject *kwds) {
         if (pyx2::_db.cb_reset) {
             lib_x2cli::h_ckpt_reset_Set2(pyx2::_db, ResetHook);
         }
+        lib_x2cli::CkptArm();
         // inside the run a Ctrl-C asks for the stop a SIGTERM asks for, and
         // Python's own handler comes back when the run returns
         struct sigaction sigint;
         (void)sigaction(SIGINT, NULL, &sigint);
         lib_ams::SetupTerminateSignal();
         algo::SchedTime forever(u64(INT64_MAX));
-        while (CkptLiveQ() && !CkptStoppedQ() && pyx2::WaitSlice(forever, true)) {
+        while (lib_x2cli::CkptLiveQ() && !lib_x2cli::CkptStoppedQ() && pyx2::WaitSlice(forever, true)) {
         }
         (void)sigaction(SIGINT, &sigint, NULL);
         lib_x2cli::h_ckpt_reset_Set0(NULL);
@@ -267,13 +270,12 @@ PyObject *pyx2::Connector_CkptRun(PyObject *, PyObject *args, PyObject *kwds) {
 // the input callback of ckpt_run is running, since only that callback emits.
 // Otherwise return NULL with pyx2.Error raised.
 static lib_x2cli::FCkptstream *GetEmitOut(int out) {
-    lib_x2cli::FCkptstream *ret = NULL;
-    if (!pyx2::_db.cb_cur || pyx2::_db.cb_cur != pyx2::_db.cb_input) {
+    bool incb = pyx2::_db.cb_cur && pyx2::_db.cb_cur == pyx2::_db.cb_input;
+    lib_x2cli::FCkptstream *ret = incb ? lib_x2cli::CkptOut(out) : NULL;
+    if (!incb) {
         pyx2::RaiseError("emit is called from the input callback of ckpt_run");
-    } else if (out < 0 || out >= pyx2::c_ckptout_N()) {
-        pyx2::RaiseError(tempstr() << "no output " << out << "; the Connector has " << pyx2::c_ckptout_N());
-    } else {
-        ret = pyx2::c_ckptout_Find(u32(out));
+    } else if (!ret) {
+        pyx2::RaiseError(tempstr() << "no output " << out << "; the Connector has " << lib_x2cli::c_ckptout_N());
     }
     return ret;
 }
@@ -298,9 +300,9 @@ PyObject *pyx2::Connector_Emit(PyObject *, PyObject *args, PyObject *kwds) {
     PyObject *data = NULL;
     int out = 0;
     const char *kwlist[] = {"data", "out", NULL};
-    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "O|i", (char**)kwlist, &data, &out) && pyx2::CheckOwner();
+    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "O|i", (char**)kwlist, &data, &out) && pyx2::CheckCbOwner();
     lib_x2cli::FCkptstream *ckptout = ok ? GetEmitOut(out) : NULL;
-    return EmitFmt(ckptout, ckptout ? pyx2::FmtRaw(pyx2::_db.msgbuf, data) : NULL);
+    return EmitFmt(ckptout, ckptout ? pyx2::FmtRaw(lib_x2cli::_db.msgbuf, data) : NULL);
 }
 
 // Connector.emit_json(text, out=0): emit TEXT, one JSON value, as an x2 JSON
@@ -310,9 +312,9 @@ PyObject *pyx2::Connector_EmitJson(PyObject *, PyObject *args, PyObject *kwds) {
     PyObject *text = NULL;
     int out = 0;
     const char *kwlist[] = {"text", "out", NULL};
-    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "O|i", (char**)kwlist, &text, &out) && pyx2::CheckOwner();
+    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "O|i", (char**)kwlist, &text, &out) && pyx2::CheckCbOwner();
     lib_x2cli::FCkptstream *ckptout = ok ? GetEmitOut(out) : NULL;
-    return EmitFmt(ckptout, ckptout ? pyx2::FmtJson(pyx2::_db.msgbuf, text) : NULL);
+    return EmitFmt(ckptout, ckptout ? pyx2::FmtJson(lib_x2cli::_db.msgbuf, text) : NULL);
 }
 
 // Connector.emit_keyed(key, value, out=0): emit VALUE under KEY as an x2 keyed
@@ -323,9 +325,9 @@ PyObject *pyx2::Connector_EmitKeyed(PyObject *, PyObject *args, PyObject *kwds) 
     PyObject *value = NULL;
     int out = 0;
     const char *kwlist[] = {"key", "value", "out", NULL};
-    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "OO|i", (char**)kwlist, &key, &value, &out) && pyx2::CheckOwner();
+    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "OO|i", (char**)kwlist, &key, &value, &out) && pyx2::CheckCbOwner();
     lib_x2cli::FCkptstream *ckptout = ok ? GetEmitOut(out) : NULL;
-    return EmitFmt(ckptout, ckptout ? pyx2::FmtKeyed(pyx2::_db.msgbuf, key, value) : NULL);
+    return EmitFmt(ckptout, ckptout ? pyx2::FmtKeyed(lib_x2cli::_db.msgbuf, key, value) : NULL);
 }
 
 // Connector.emit_msg(msg, out=0): emit MSG, the bytes of one framed x2 message
@@ -336,7 +338,7 @@ PyObject *pyx2::Connector_EmitMsg(PyObject *, PyObject *args, PyObject *kwds) {
     PyObject *msg = NULL;
     int out = 0;
     const char *kwlist[] = {"msg", "out", NULL};
-    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "O|i", (char**)kwlist, &msg, &out) && pyx2::CheckOwner();
+    bool ok = PyArg_ParseTupleAndKeywords(args, kwds, "O|i", (char**)kwlist, &msg, &out) && pyx2::CheckCbOwner();
     lib_x2cli::FCkptstream *ckptout = ok ? GetEmitOut(out) : NULL;
     algo::strptr frame;
     PyObject *hold = ckptout ? pyx2::ReadMsg(msg, frame) : NULL;
@@ -350,12 +352,12 @@ PyObject *pyx2::Connector_EmitMsg(PyObject *, PyObject *args, PyObject *kwds) {
 // the state takes.
 PyObject *pyx2::Connector_PublishSnap(PyObject *, PyObject *arg) {
     PyObject *ret = NULL;
-    if (!pyx2::CheckOwner()) {
+    if (!pyx2::CheckCbOwner()) {
         // raised
     } else if (!pyx2::_db.cb_cur || pyx2::_db.cb_cur != pyx2::_db.cb_snap) {
         pyx2::RaiseError("publish_snap is called from the snapshot callback of ckpt_run");
     } else {
-        ams::MsgHeader *msg = pyx2::FmtRaw(pyx2::_db.msgbuf, arg);
+        ams::MsgHeader *msg = pyx2::FmtRaw(lib_x2cli::_db.msgbuf, arg);
         if (msg) {
             lib_x2cli::CkptPublishSnap(msg);
             ret = Py_NewRef(Py_None);
@@ -371,7 +373,7 @@ PyObject *pyx2::Connector_PublishSnap(PyObject *, PyObject *arg) {
 // state after the records before it and that one.
 PyObject *pyx2::Connector_Checkpoint(PyObject *, PyObject *) {
     PyObject *ret = NULL;
-    if (!pyx2::CheckOwner()) {
+    if (!pyx2::CheckCbOwner()) {
         // raised
     } else if (!pyx2::_db.cb_cur || pyx2::_db.cb_cur != pyx2::_db.cb_input) {
         pyx2::RaiseError("checkpoint is called from the input callback of ckpt_run");

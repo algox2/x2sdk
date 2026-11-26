@@ -32,6 +32,7 @@ dmmeta.main  ns:llrule  ismodule:N
 dmmeta.main  ns:llt  ismodule:N
 dmmeta.main  ns:mdbg  ismodule:N
 dmmeta.main  ns:mysql2ssim  ismodule:N
+dmmeta.main  ns:napix2  ismodule:N
 dmmeta.main  ns:orgfile  ismodule:N
 dmmeta.main  ns:pyx2  ismodule:N
 dmmeta.main  ns:samp_agg  ismodule:N
@@ -49,9 +50,9 @@ dmmeta.main  ns:samp_pcapjoin  ismodule:N
 dmmeta.main  ns:samp_regx  ismodule:N
 dmmeta.main  ns:samp_rpc  ismodule:N
 dmmeta.main  ns:samp_state  ismodule:N
-dmmeta.main  ns:samp_tix  ismodule:N
 dmmeta.main  ns:samp_tsdb  ismodule:N
 dmmeta.main  ns:samp_vod  ismodule:N
+dmmeta.main  ns:sandbox  ismodule:N
 dmmeta.main  ns:src_ed  ismodule:N
 dmmeta.main  ns:ssim2csv  ismodule:N
 dmmeta.main  ns:ssim2mysql  ismodule:N

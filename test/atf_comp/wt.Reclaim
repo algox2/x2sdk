@@ -1,39 +1,32 @@
 # start wt-reclaim cmd:"test/wt-reclaim $bindir/wt"
 # eof wt-reclaim
-wt-reclaim -> wt/here: wt -reclaim -llp
-wt-reclaim -> llp.tell
-wt-reclaim -> wt.reclaim  worktree:busy  size:-  merged:busy  removed:N
-wt-reclaim -> wt.reclaim  worktree:dirty  size:-  merged:dirty  removed:N
-wt-reclaim -> wt.reclaim  worktree:done  size:-  merged:Y  removed:Y
-wt-reclaim -> wt.reclaim  worktree:here  size:-  merged:busy  removed:N
-wt-reclaim -> wt.reclaim  worktree:live  size:-  merged:unmerged  removed:N
+wt-reclaim -> wt/here: wt -list -verdict
+wt-reclaim -> wt.Branch  name:busy  worktree:wt/busy  size:""  merged:Y  idle:busy
+wt-reclaim -> wt.Branch  name:dirty  worktree:wt/dirty  size:""  merged:Y  idle:dirty
+wt-reclaim -> wt.Branch  name:done  worktree:wt/done  size:""  merged:Y  idle:Y
+wt-reclaim -> wt.Branch  name:here  worktree:wt/here  size:""  merged:Y  idle:busy
+wt-reclaim -> wt.Branch  name:live  worktree:wt/live  size:""  merged:N  idle:Y
 wt-reclaim -> wt.busy  worktree:busy  pid:sleeper  ppid:test  age:-  cmd:-
 wt-reclaim -> wt.busy  worktree:here  pid:shell  ppid:test  age:-  cmd:-
-wt-reclaim -> wt -reclaim removed each worktree marked removed:Y and kept its branch; merged names why a worktree stays (unmerged, unstarted, dirty, busy).  It kills no process, since a busy worktree's process may be another session's.  wt % -clean, run in CO, shrinks the worktrees that stay.
+wt-reclaim -> wt/here: wt -prune
+wt-reclaim -> wt.del  name:done  worktree:wt/done  branch:done  was:SHA
+wt-reclaim -> wt.del  name:live  worktree:wt/live
 wt-reclaim -> busy
 wt-reclaim -> dirty
 wt-reclaim -> here
-wt-reclaim -> live
-wt-reclaim ->   done
+wt-reclaim -> + here
+wt-reclaim ->   live
 wt-reclaim -> done's notes
-wt-reclaim -> CO: wt -reclaim
+wt-reclaim -> CO: wt -prune
 wt-reclaim -> wt.branchfile  main:.branch/done.md  worktree:wt/clash/.branch/done.md  comment:"two branch files differ; merge them into the main checkout's, remove the worktree's, and rerun"
-wt-reclaim -> wt.reclaim  worktree:busy  size:-  merged:busy  removed:N
-wt-reclaim -> wt.reclaim  worktree:clash  size:-  merged:Y  removed:N
-wt-reclaim -> wt.reclaim  worktree:dirty  size:-  merged:dirty  removed:N
-wt-reclaim -> wt.reclaim  worktree:here  size:-  merged:Y  removed:Y
-wt-reclaim -> wt.reclaim  worktree:live  size:-  merged:unmerged  removed:N
-wt-reclaim -> wt.busy  worktree:busy  pid:sleeper  ppid:test  age:-  cmd:-
+wt-reclaim -> wt.del  name:here  worktree:wt/here  branch:here  was:SHA
 wt-reclaim -> exit:1
 wt-reclaim -> busy
 wt-reclaim -> clash
 wt-reclaim -> dirty
-wt-reclaim -> live
-wt-reclaim -> CO: wt -reclaim -list
-wt-reclaim -> wt.error  wt.reclaim  argv:" -in:DATA -name:'' -reclaim:Y -list:Y"  comment:"-reclaim takes only a name, -llp and -in"
-wt-reclaim -> exit:1
 wt-reclaim -> busy
 wt-reclaim -> clash
 wt-reclaim -> dirty
 wt-reclaim -> live
+wt-reclaim -> master
 # exit wt-reclaim code:0

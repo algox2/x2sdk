@@ -133,10 +133,6 @@ export enum MsgHeader_type_Enum {
    ams_SampRpcAcctMsg = 2023,
    ams_SampRpcReplyMsg = 2022,
    ams_SampRpcReqMsg = 2021,
-   ams_SampTixReplyMsg = 2042,
-   ams_SampTixReqMsg = 2041,
-   ams_SampTixResetMsg = 2044,
-   ams_SampTixSeatMsg = 2043,
    ams_SampVodChatMsg = 2031,
    ams_SampVodClearMsg = 2036,
    ams_SampVodClipMsg = 2030,
@@ -305,10 +301,6 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [2023]: "ams.SampRpcAcctMsg",
    [2022]: "ams.SampRpcReplyMsg",
    [2021]: "ams.SampRpcReqMsg",
-   [2042]: "ams.SampTixReplyMsg",
-   [2041]: "ams.SampTixReqMsg",
-   [2044]: "ams.SampTixResetMsg",
-   [2043]: "ams.SampTixSeatMsg",
    [2031]: "ams.SampVodChatMsg",
    [2036]: "ams.SampVodClearMsg",
    [2030]: "ams.SampVodClipMsg",
@@ -456,10 +448,6 @@ export enum ams_Msgtype {
     SampMengOrderTradeMsg = 2009,
     SampRpcReplyMsg = 2022,
     SampRpcReqMsg = 2021,
-    SampTixReplyMsg = 2042,
-    SampTixReqMsg = 2041,
-    SampTixResetMsg = 2044,
-    SampTixSeatMsg = 2043,
 }
 
 export function ams_MsgPrint(type: number, view: DataView, offset: number): {name: string, text: string} | null {
@@ -477,10 +465,6 @@ export function ams_MsgPrint(type: number, view: DataView, offset: number): {nam
     case 2009: return {name: "SampMengOrderTradeMsg", text: SampMengOrderTradeMsg_Print(SampMengOrderTradeMsg_Decode(view, offset))};
     case 2022: return {name: "SampRpcReplyMsg", text: SampRpcReplyMsg_Print(SampRpcReplyMsg_Decode(view, offset))};
     case 2021: return {name: "SampRpcReqMsg", text: SampRpcReqMsg_Print(SampRpcReqMsg_Decode(view, offset))};
-    case 2042: return {name: "SampTixReplyMsg", text: SampTixReplyMsg_Print(SampTixReplyMsg_Decode(view, offset))};
-    case 2041: return {name: "SampTixReqMsg", text: SampTixReqMsg_Print(SampTixReqMsg_Decode(view, offset))};
-    case 2044: return {name: "SampTixResetMsg", text: SampTixResetMsg_Print(SampTixResetMsg_Decode(view, offset))};
-    case 2043: return {name: "SampTixSeatMsg", text: SampTixSeatMsg_Print(SampTixSeatMsg_Decode(view, offset))};
     default: return null;
     }
 }
@@ -1450,224 +1434,4 @@ export interface SampRpcReqMsgJson {
     acct: number; // Account the call is on
     amount: bigint; // Positive deposits, negative withdraws, 0 asks the balance
     client: string; // Name of the client making the call
-}
-
-export class SampTixReplyMsg {
-    nonce: bigint; // Nonce of the request this reply answers
-    want: number; // Seat the request asked for; 0 is the best free seat
-    seat: number; // Seat sold to the buyer; 0 when the request is refused
-    ok: boolean; // Y when the seat is sold to this buyer
-    client: string; // Name of the buyer the request came from
-    static size(): number {
-        return 25;
-    }
-    constructor(nonce?: bigint, want?: number, seat?: number, ok?: boolean, client?: string) {
-        this.nonce = nonce !== undefined ? nonce : BigInt("0");
-        this.want = want !== undefined ? want : Number(0);
-        this.seat = seat !== undefined ? seat : Number(0);
-        this.ok = ok !== undefined ? ok : Boolean(false);
-        this.client = client !== undefined ? client : "";
-    }
-}
-
-export function SampTixReplyMsg_Encode(view: DataView, offset: number, parent: SampTixReplyMsg) {
-    let length = 25;
-    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
-    if (_e_client.read < parent.client.length) {
-        throw new RangeError("SampTixReplyMsg_Encode: client does not fit in the target buffer");
-    }
-    length += _e_client.written;
-    view.setUint32(offset+0,2042,true);
-    if (length > 2147483647) {
-        throw new RangeError("SampTixReplyMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
-    }
-    view.setUint32(offset+4,length,true);
-    view.setBigUint64(offset+8,parent.nonce,true);
-    view.setUint32(offset+16,parent.want,true);
-    view.setUint32(offset+20,parent.seat,true);
-    view.setUint8(offset+24,parent.ok ? 1 : 0);
-    return length;
-}
-
-export function SampTixReplyMsg_Decode(view: DataView, offset: number): SampTixReplyMsg {
-    let parent = new SampTixReplyMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.nonce = view.getBigUint64(offset+8,true);
-    parent.want = view.getUint32(offset+16,true);
-    parent.seat = view.getUint32(offset+20,true);
-    parent.ok = view.getUint8(offset+24) !== 0;
-    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+25,length-25));
-    return parent;
-}
-
-export function SampTixReplyMsg_Print(parent: SampTixReplyMsg): string {
-    return `nonce:${parent.nonce} want:${parent.want} seat:${parent.seat} ok:${parent.ok} client:${parent.client}`;
-}
-
-// SampTixReplyMsg_Openacr is the canonical text of the openacr layout of ams.SampTixReplyMsg,
-// whose hash is the layout's id on /sys/schema.
-export const SampTixReplyMsg_Openacr = "gendb.msg  ctype:ams.SampTixReplyMsg  payloadhdr:ams.MsgHeader  type:2042  len:25  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/client  fldtype:varlen  arg:char  offset:25  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/nonce  fldtype:fixed  arg:u64  offset:8  width:8  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/ok  fldtype:fixed  arg:bool  offset:24  width:1  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/seat  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/want  fldtype:fixed  arg:u32  offset:16  width:4  aux:0\n";
-
-export interface SampTixReplyMsgJson {
-    nonce: bigint; // Nonce of the request this reply answers
-    want: number; // Seat the request asked for; 0 is the best free seat
-    seat: number; // Seat sold to the buyer; 0 when the request is refused
-    ok: boolean; // Y when the seat is sold to this buyer
-    client: string; // Name of the buyer the request came from
-}
-
-export class SampTixReqMsg {
-    nonce: bigint; // Number the buyer picks to find its reply
-    seat: number; // Seat asked for, 1 to the seat count; 0 asks for the best free seat
-    client: string; // Name of the buyer
-    static size(): number {
-        return 20;
-    }
-    constructor(nonce?: bigint, seat?: number, client?: string) {
-        this.nonce = nonce !== undefined ? nonce : BigInt("0");
-        this.seat = seat !== undefined ? seat : Number(0);
-        this.client = client !== undefined ? client : "";
-    }
-}
-
-export function SampTixReqMsg_Encode(view: DataView, offset: number, parent: SampTixReqMsg) {
-    let length = 20;
-    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
-    if (_e_client.read < parent.client.length) {
-        throw new RangeError("SampTixReqMsg_Encode: client does not fit in the target buffer");
-    }
-    length += _e_client.written;
-    view.setUint32(offset+0,2041,true);
-    if (length > 2147483647) {
-        throw new RangeError("SampTixReqMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
-    }
-    view.setUint32(offset+4,length,true);
-    view.setBigUint64(offset+8,parent.nonce,true);
-    view.setUint32(offset+16,parent.seat,true);
-    return length;
-}
-
-export function SampTixReqMsg_Decode(view: DataView, offset: number): SampTixReqMsg {
-    let parent = new SampTixReqMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.nonce = view.getBigUint64(offset+8,true);
-    parent.seat = view.getUint32(offset+16,true);
-    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+20,length-20));
-    return parent;
-}
-
-export function SampTixReqMsg_Print(parent: SampTixReqMsg): string {
-    return `nonce:${parent.nonce} seat:${parent.seat} client:${parent.client}`;
-}
-
-// SampTixReqMsg_Openacr is the canonical text of the openacr layout of ams.SampTixReqMsg,
-// whose hash is the layout's id on /sys/schema.
-export const SampTixReqMsg_Openacr = "gendb.msg  ctype:ams.SampTixReqMsg  payloadhdr:ams.MsgHeader  type:2041  len:20  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixReqMsg/client  fldtype:varlen  arg:char  offset:20  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixReqMsg/nonce  fldtype:fixed  arg:u64  offset:8  width:8  aux:0\ngendb.msgfield  msgfield:ams.SampTixReqMsg/seat  fldtype:fixed  arg:u32  offset:16  width:4  aux:0\n";
-
-export interface SampTixReqMsgJson {
-    nonce: bigint; // Number the buyer picks to find its reply
-    seat: number; // Seat asked for, 1 to the seat count; 0 asks for the best free seat
-    client: string; // Name of the buyer
-}
-
-export class SampTixResetMsg {
-    nonce: bigint; // Number the sender picks; the box office echoes it back
-    client: string; // Name of the sender of the reset
-    static size(): number {
-        return 16;
-    }
-    constructor(nonce?: bigint, client?: string) {
-        this.nonce = nonce !== undefined ? nonce : BigInt("0");
-        this.client = client !== undefined ? client : "";
-    }
-}
-
-export function SampTixResetMsg_Encode(view: DataView, offset: number, parent: SampTixResetMsg) {
-    let length = 16;
-    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
-    if (_e_client.read < parent.client.length) {
-        throw new RangeError("SampTixResetMsg_Encode: client does not fit in the target buffer");
-    }
-    length += _e_client.written;
-    view.setUint32(offset+0,2044,true);
-    if (length > 2147483647) {
-        throw new RangeError("SampTixResetMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
-    }
-    view.setUint32(offset+4,length,true);
-    view.setBigUint64(offset+8,parent.nonce,true);
-    return length;
-}
-
-export function SampTixResetMsg_Decode(view: DataView, offset: number): SampTixResetMsg {
-    let parent = new SampTixResetMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.nonce = view.getBigUint64(offset+8,true);
-    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16));
-    return parent;
-}
-
-export function SampTixResetMsg_Print(parent: SampTixResetMsg): string {
-    return `nonce:${parent.nonce} client:${parent.client}`;
-}
-
-// SampTixResetMsg_Openacr is the canonical text of the openacr layout of ams.SampTixResetMsg,
-// whose hash is the layout's id on /sys/schema.
-export const SampTixResetMsg_Openacr = "gendb.msg  ctype:ams.SampTixResetMsg  payloadhdr:ams.MsgHeader  type:2044  len:16  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixResetMsg/client  fldtype:varlen  arg:char  offset:16  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixResetMsg/nonce  fldtype:fixed  arg:u64  offset:8  width:8  aux:0\n";
-
-export interface SampTixResetMsgJson {
-    nonce: bigint; // Number the sender picks; the box office echoes it back
-    client: string; // Name of the sender of the reset
-}
-
-export class SampTixSeatMsg {
-    seat: number; // Seat number, 1 to the seat count, nearest the stage first
-    client: string; // Name of the buyer who holds the seat
-    static size(): number {
-        return 12;
-    }
-    constructor(seat?: number, client?: string) {
-        this.seat = seat !== undefined ? seat : Number(0);
-        this.client = client !== undefined ? client : "";
-    }
-}
-
-export function SampTixSeatMsg_Encode(view: DataView, offset: number, parent: SampTixSeatMsg) {
-    let length = 12;
-    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
-    if (_e_client.read < parent.client.length) {
-        throw new RangeError("SampTixSeatMsg_Encode: client does not fit in the target buffer");
-    }
-    length += _e_client.written;
-    view.setUint32(offset+0,2043,true);
-    if (length > 2147483647) {
-        throw new RangeError("SampTixSeatMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
-    }
-    view.setUint32(offset+4,length,true);
-    view.setUint32(offset+8,parent.seat,true);
-    return length;
-}
-
-export function SampTixSeatMsg_Decode(view: DataView, offset: number): SampTixSeatMsg {
-    let parent = new SampTixSeatMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.seat = view.getUint32(offset+8,true);
-    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+12,length-12));
-    return parent;
-}
-
-export function SampTixSeatMsg_Print(parent: SampTixSeatMsg): string {
-    return `seat:${parent.seat} client:${parent.client}`;
-}
-
-// SampTixSeatMsg_Openacr is the canonical text of the openacr layout of ams.SampTixSeatMsg,
-// whose hash is the layout's id on /sys/schema.
-export const SampTixSeatMsg_Openacr = "gendb.msg  ctype:ams.SampTixSeatMsg  payloadhdr:ams.MsgHeader  type:2043  len:12  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixSeatMsg/client  fldtype:varlen  arg:char  offset:12  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixSeatMsg/seat  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\n";
-
-export interface SampTixSeatMsgJson {
-    seat: number; // Seat number, 1 to the seat count, nearest the stage first
-    client: string; // Name of the buyer who holds the seat
 }

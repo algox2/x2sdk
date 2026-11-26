@@ -505,12 +505,14 @@ void algo_lib::fildes_Cleanup(algo_lib::FLockfile &lockfile) {
         if (lockfile.keep) {
             (void)futimens(lockfile.fildes.fd.value, NULL);
         }
-        (void)flock(lockfile.fildes.fd.value, LOCK_UN);
-        algo::Refurbish(lockfile.fildes);
-        // delete file, but only if it was successfully locked.
+        // unlink while the lock holds, so a waiter that takes the lock next finds the name gone
+        // and reopens it (LockFileInit); an unlink after the unlock would delete the file a
+        // waiter had just locked.  Only a holder deletes the file.
         if (!lockfile.keep) {
             unlink(Zeroterm(lockfile.filename));
         }
+        (void)flock(lockfile.fildes.fd.value, LOCK_UN);
+        algo::Refurbish(lockfile.fildes);
     }
 }
 
@@ -1048,14 +1050,18 @@ bool algo_lib::TryExeSuffix(algo::cstring &path) {
 
 // -----------------------------------------------------------------------------
 
-static tempstr PathSearch(strptr fname) {
+// Return the first file named FNAME in a directory of the PATH, in PATH order, or an
+// empty string when no directory holds one.  A relative PATH entry yields a relative
+// path, and the current directory is searched only where the PATH names it, as a
+// shell's lookup of a command name does.  Use it to ask whether a program is installed.
+tempstr algo_lib::PathSearch(strptr fname) {
     strptr path_first = ":LL";
     strptr path_rest  = ":LR";
 #ifdef WIN32
     path_first = ";LL";
     path_rest  = ";LR";
 #endif
-    tempstr ret(fname);
+    tempstr ret;
     for (strptr path=getenv(algo_lib::dev_envvar_PATH); path != ""; path = Pathcomp(path,path_rest)) {
         strptr left = Pathcomp(path,path_first);
         tempstr candidate(DirFileJoin(left,fname));
@@ -1068,13 +1074,17 @@ static tempstr PathSearch(strptr fname) {
 }
 
 // Update FNAME to be a filename that can be passed to Unix exec call.
-// An absolute FNAME is kept; a relative one is searched on PATH, and the first executable wins.
+// An absolute FNAME is kept; a relative one names a file of the current directory when
+// one exists, else the first file PathSearch finds, else it is kept.
 void algo_lib::ResolveExecFname(algo::cstring &fname) {
     if (!AbsolutePathQ(fname)) {
         if (algo_lib::TryExeSuffix(fname)) {
             // all good
         } else {
-            fname = PathSearch(fname);
+            tempstr found(algo_lib::PathSearch(fname));
+            if (ch_N(found) > 0) {
+                fname = found;
+            }
         }
     }
 }

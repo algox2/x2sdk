@@ -367,6 +367,7 @@ struct FTopo { // samp_exch.FTopo
     u32                 maxdecodemb;        //   1024  MB of decoded Kafka frames one gateway holds at once; past it a frame waits (0=unlimited)
     u32                 storereservemb;     //   4096  Free MB (10^6) a committer keeps on each store volume, at most storereservepct of it; below it the volume goes under storage hold
     u32                 storereservepct;    //   5  Cap on the store reserve, percent of each volume: a committer keeps the smaller of storereservemb and this share free
+    u32                 jsusesec;           //   60  Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer
     // func:samp_exch.FTopo..AssignOp
     samp_exch::FTopo&    operator =(const samp_exch::FTopo &rhs) = delete;
     // func:samp_exch.FTopo..CopyCtor

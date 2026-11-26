@@ -37,7 +37,7 @@ static void PubAsk(lib_x2cli::FConn &conn, lib_x2cli::FPubcredit &pubcredit) {
         pubcredit.askbyte = pubcredit.maxbyte + 1;
         algo::ByteAry buf;
         lib_x2cli::UGPubcreditMsg_FmtByteAry(buf, pubcredit.stream_id, pubcredit.nbyte);
-        lib_x2cli::out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::SendMsg(conn, ary_Getary(buf));
     }
 }
 
@@ -77,6 +77,7 @@ bool lib_x2cli::PubWrite(lib_x2cli::FConn &conn, x2::StreamId stream_id, algo::m
         // the app's messages leave with the cluster's type numbers
         lib_x2cli::AppmsgOut(msg, true);
         lib_x2cli::out_WriteReserve(conn, msg.elems, msg.n_elems);
+        lib_x2cli::ConnRoomSync(conn);
     }
     return ret;
 }
@@ -108,4 +109,6 @@ void lib_x2cli::In_GUPubcreditMsg(x2::GUPubcreditMsg &msg) {
         vrfy(pubcredit_XrefMaybe(*pubcredit), algo_lib::_db.errtext);
     }
     pubcredit->maxbyte = u64_Max(pubcredit->maxbyte, msg.maxbyte);
+    lib_x2cli::WriteWakeCredit(*pubcredit);
+    lib_x2cli::Wake();
 }

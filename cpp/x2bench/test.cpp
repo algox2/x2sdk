@@ -28,8 +28,9 @@
 // the achieved throughput.  -nrep replays the queue, and every pass of a test
 // keeps its run (pass_run).  When the last pass ends, the pool quits and, in
 // driver mode, a table prints each figure's median over the passes; cmp gates that
-// median against a floor at -cmpthresh (default 0.85) of the benchcap's mbsec,
-// and capture writes it as the new benchcap.  One pass is one draw from a noisy
+// median against a floor at the benchcap's floor fraction of its mbsec (-cmpthresh,
+// default 0.85, when the row holds 0), and capture adds it as a benchrun row of
+// which the benchcap is the median.  One pass is one draw from a noisy
 // cluster, and a median ignores the rare pass that collapses.  A test's topology is its set of atfdb.benchflow rows, one per hop, and
 // the whole pipeline runs at once.
 
@@ -130,13 +131,32 @@ static tempstr BenchcapKey(algo::strptr benchtest) {
 // plain deploy leaves at the bare env, so the key has to equal that name.  A cluster
 // that names none is not checked.  Both refusals say which cluster the capture has
 // to run on.
+// TRUE when RUNID is empty (the capture names its run by the UTC time) or has that
+// time's form, YYYYMMDDTHHMMSS: -nkeep keeps the runs whose ids sort last as strings,
+// a benchrun key holds the id after its benchcap key, and the acr query that deletes
+// old runs names each id, so an id of any other form would sort wrongly or widen it.
+static bool RunidValidQ(algo::strptr runid) {
+    bool ret = runid.n_elems == 0;
+    if (runid.n_elems == 15) {
+        ret = true;
+        for (int i = 0; i < 15; i++) {
+            ret = ret && (i == 8 ? runid.elems[i] == 'T' : algo_lib::DigitCharQ(runid.elems[i]));
+        }
+    }
+    return ret;
+}
+
 void x2bench::ResolveCapname() {
     algo::strptr x2env = x2bench::_db.clustername;
+    vrfy(RunidValidQ(x2bench::_db.cmdline.runid), tempstr() << "x2bench.bad_runid"
+         << Keyval("runid",x2bench::_db.cmdline.runid)
+         << Keyval("comment","a run id is the UTC time of the run, YYYYMMDDTHHMMSS; leave -runid empty for now"));
     x2bench::_db.capname = x2bench::_db.cmdline.name;
     if (x2bench::_db.capname == "") {
         x2bench::_db.capname = x2env;
     }
-    bool capture = x2bench::_db.cmdline.mode == command_x2bench_mode_capture;
+    bool capture = x2bench::_db.cmdline.mode == command_x2bench_mode_capture
+        || x2bench::_db.cmdline.mode == command_x2bench_mode_baseline;
     x2bench::FBenchbasis *benchbasis = x2bench::ind_benchbasis_Find(x2bench::_db.capname);
     bool listing = x2bench::_db.cmdline.mode == command_x2bench_mode_list;
     if (x2bench::_db.capname == "" && !listing) {
@@ -179,6 +199,8 @@ static void LoadBenchcaps() {
                 cap.p_benchtest->cap_cold      = cap.cold;
                 cap.p_benchtest->cap_lat_p50_us = cap.lat_p50_us;
                 cap.p_benchtest->cap_lat_p99_us = cap.lat_p99_us;
+                cap.p_benchtest->cap_pub_thresh = cap.pub_thresh;
+                cap.p_benchtest->cap_sub_thresh = cap.sub_thresh;
             }
         }ind_end;
     }
@@ -226,10 +248,11 @@ static bool LatGateQ(x2bench::FBenchtest &test) {
 }
 
 // Return the floor in MB/s that a run of TEST must reach on a rate whose
-// captured baseline is CAP: CAP times -cmpthresh for a throughput test, and 0,
-// which gates nothing, for a latency test.
-static double GetFloor(x2bench::FBenchtest &test, double cap) {
-    return LatGateQ(test) ? 0 : cap * x2bench::_db.cmdline.cmpthresh;
+// captured baseline is CAP: CAP times THRESH, the fraction the capture derived
+// from its runs' spread (WriteBaseline), or times -cmpthresh when THRESH is 0,
+// for a throughput test; and 0, which gates nothing, for a latency test.
+static double GetFloor(x2bench::FBenchtest &test, double cap, double thresh) {
+    return LatGateQ(test) ? 0 : cap * (thresh > 0 ? thresh : x2bench::_db.cmdline.cmpthresh);
 }
 
 // Return the ceiling in usec that a run of TEST must stay under on a latency
@@ -268,8 +291,8 @@ static bool UnderCeilQ(double measured, double ntimed, double ceil) {
 // hundredth-worst message and host jitter sets it, so p99 takes the looser
 // ceiling (-cmplat99): a slower path moves p50, and a stall in it moves p99.
 static bool GateQ(x2bench::FBenchtest &test, double sub_mbsec, double pub_mbsec, double lat_p50, double lat_p99, double lat_nmsg) {
-    return OverFloorQ(sub_mbsec, GetFloor(test, test.cap_sub_mbsec))
-        && OverFloorQ(pub_mbsec, GetFloor(test, test.cap_pub_mbsec))
+    return OverFloorQ(sub_mbsec, GetFloor(test, test.cap_sub_mbsec, test.cap_sub_thresh))
+        && OverFloorQ(pub_mbsec, GetFloor(test, test.cap_pub_mbsec, test.cap_pub_thresh))
         && UnderCeilQ(lat_p50, lat_nmsg, GetCeilP50(test))
         && UnderCeilQ(lat_p99, lat_nmsg, GetCeilP99(test));
 }
@@ -295,6 +318,15 @@ static double GetLatNmsg(const report::x2bench_run &run) {
     return double(run.lat_nmsg);
 }
 
+// Return the median of the figures in median_val, sorting them, and 0 when it holds
+// none.  An even count gives the mean of the middle two.
+static double GetMedianVal() {
+    algo::aryptr<double> val = x2bench::median_val_Getary();
+    std::sort(val.elems, val.elems + val.n_elems);
+    i64 n = val.n_elems;
+    return n == 0 ? 0 : n % 2 == 1 ? val[n / 2] : (val[n / 2 - 1] + val[n / 2]) / 2;
+}
+
 // Return the median over TEST's passes (pass_run) of the figure GET reads from a
 // pass's run, and 0 when no pass finished.  An even count of passes gives the
 // mean of the middle two.  A median ignores the rare pass that collapses (a
@@ -304,10 +336,7 @@ static double GetPassMedian(x2bench::FBenchtest &test, double (*get)(const repor
     ind_beg(x2bench::benchtest_pass_run_curs, run, test) {
         x2bench::median_val_Alloc() = get(run);
     }ind_end;
-    algo::aryptr<double> val = x2bench::median_val_Getary();
-    std::sort(val.elems, val.elems + val.n_elems);
-    i64 n = val.n_elems;
-    return n == 0 ? 0 : n % 2 == 1 ? val[n / 2] : (val[n / 2 - 1] + val[n / 2]) / 2;
+    return GetMedianVal();
 }
 
 // TRUE when most passes of TEST read cold, and FALSE when none finished.  The verdict
@@ -330,20 +359,146 @@ static bool GatePassQ(x2bench::FBenchtest &test) {
                  , GetPassMedian(test, GetLatP50), GetPassMedian(test, GetLatP99), GetPassMedian(test, GetLatNmsg));
 }
 
-// Upsert atfdb.benchcap with each queued test's measured figures under
-// <netproto>-<test>/<capname>, in the ssim database the run read (-in): a
-// throughput test's MB/s and cache regime, and a latency test's p50 and p99
-// (LatGateQ).  Each figure is its median over the capture's passes (GetNpass), and
-// the cache regime reads cold only when every pass did.  acr -merge updates
-// matched rows in place and leaves every other benchcap row and untouched figure,
-// so capturing a subset or another environment drops no other measurement.  The
-// old value is printed on overwrite so a silent regression re-baseline is seen.
-// A benchcap row names its env through a strict reference to atfdb.benchenv, so a
-// row under a key with no benchenv row would make every later load of x2bench
-// fail, as a tree without benchenv rows (the SDK) hits on its first capture.  So a
-// capture under such a key adds the benchenv row in the same merge.
+// Return the id of this capture's run (-runid), or the UTC time as YYYYMMDDTHHMMSS,
+// which sorts a later run after an earlier one on every host.
+static tempstr GetRunid() {
+    tempstr ret(x2bench::_db.cmdline.runid);
+    if (ret == "") {
+        algo::TimeStruct_Print(algo::GetGMTimeStruct(algo::CurrUnTime()), ret, "%Y%m%dT%H%M%S");
+    }
+    return ret;
+}
+
+// TRUE when run id A sorts after run id B, which puts the newest run first.
+static bool RunidNewerQ(const algo::cstring &a, const algo::cstring &b) {
+    return b < a;
+}
+
+// The margin a floor keeps under a key's lowest run, as a fraction of its median.  A
+// baseline holds a few runs, and the next run falls under the lowest of N runs about
+// one time in N + 1, and on one CI env four clean runs of one key spread from 0.85 to 1.04
+// of their median, so the floor sits 8% of the median under the lowest run.
+static const double kRunMargin = 0.08;
+
+// Return the floor fraction a baseline of NRUN runs whose median is MED and whose
+// lowest run is MINRUN supports: the lowest run less kRunMargin, at most 0.90, and 0
+// (the -cmpthresh default) under three runs or with no figure.  The gate then fails a
+// drop of 1 - fraction, and passes every run it was derived from.
+static double GetRunThresh(double minrun, double med, u32 nrun) {
+    return nrun >= 3 && med > 0 ? double_Min(0.90, minrun / med - kRunMargin) : 0;
+}
+
+// The lowest floor fraction a baseline row takes from its runs' spread: a floor at
+// 0.75 still fails a drop of 25%.  A key whose spread puts it under -cmpthresh and at
+// or above this bound takes its spread, since its own clean runs read that low; one
+// under the bound keeps 0 (-cmpthresh) and fails the capture.
+static const double kSpreadMin = 0.75;
+
+// Write into TEXT the atfdb.benchcap row of KEY from its newest -nkeep benchrun rows
+// (x2bench.FDb.benchrun, which the capture extended with its own run), and add the key
+// of each older row to DEL.  A key with no run (a latency key, or a baseline taken
+// before benchrun existed) gets no row, so its figures stay.  The row's pub_mbsec and
+// sub_mbsec are the medians of the runs' medians, nrun and npass count the runs and
+// their passes, cold is the runs' majority, and pub_thresh and sub_thresh come from the runs' spread (GetRunThresh).  A
+// fraction under -cmpthresh lets the gate pass a drop larger than the default floor
+// catches, so x2bench names it: from kSpreadMin up the row takes it and x2bench prints
+// x2bench.spread_low with the drop it catches, since a floor above a key's own clean
+// runs fails them; under kSpreadMin the row keeps 0 (the gate takes -cmpthresh), and
+// x2bench prints x2bench.spread_wide and sets exit code 1.  Returns the runs used.
+static u32 WriteBaseline(algo::strptr key, algo::cstring &text, algo::cstring &del) {
+    x2bench::baserun_RemoveAll();
+    ind_beg(x2bench::_db_benchrun_curs, run, x2bench::_db) if (benchcap_Get(run) == key) {
+        x2bench::baserun_Alloc() = run_Get(run);
+    }ind_end;
+    algo::aryptr<algo::cstring> runid = x2bench::baserun_Getary();
+    std::sort(runid.elems, runid.elems + runid.n_elems, RunidNewerQ);
+    u32 nrun = u32(i64_Min(i64(x2bench::_db.cmdline.nkeep), runid.n_elems));
+    if (nrun > 0) {
+        double fig[2] = {0, 0};
+        double minrun[2] = {0, 0};
+        u32 npass = 0;
+        u32 ncold = 0;
+        for (int side = 0; side < 2; side++) {
+            x2bench::median_val_RemoveAll();
+            for (u32 i = 0; i < nrun; i++) {
+                x2bench::FBenchrun &run = x2bench::ind_benchrun_FindX(tempstr() << key << "@" << runid[i]);
+                double val = side == 0 ? run.pub_mbsec : run.sub_mbsec;
+                x2bench::median_val_Alloc() = val;
+                minrun[side] = i == 0 ? val : double_Min(minrun[side], val);
+                npass += side == 0 ? run.npass : 0;
+                ncold += side == 0 ? run.cold : 0;
+            }
+            fig[side] = GetMedianVal();
+        }
+        for (i64 i = nrun; i < runid.n_elems; i++) {
+            del << (del == "" ? "" : "|") << key << "@" << runid[i];
+        }
+        double cmpthresh = x2bench::_db.cmdline.cmpthresh;
+        double pub_spread = GetRunThresh(minrun[0], fig[0], nrun);
+        double sub_spread = GetRunThresh(minrun[1], fig[1], nrun);
+        // a side with a median from three runs on is measured; a run at 0 MB/s puts its fraction under 0
+        bool pub_wide = nrun >= 3 && fig[0] > 0 && pub_spread < kSpreadMin;
+        bool sub_wide = nrun >= 3 && fig[1] > 0 && sub_spread < kSpreadMin;
+        bool pub_low = !pub_wide && pub_spread > 0 && pub_spread < cmpthresh;
+        bool sub_low = !sub_wide && sub_spread > 0 && sub_spread < cmpthresh;
+        double pub_thresh = pub_wide ? 0 : pub_spread;
+        double sub_thresh = sub_wide ? 0 : sub_spread;
+        text << "atfdb.benchcap" <<Keyval("benchcap",key) <<Keyval("pub_mbsec",fig[0]) <<Keyval("sub_mbsec",fig[1])
+             <<Keyval("cold",ncold * 2 > nrun) <<Keyval("nrun",nrun) <<Keyval("npass",npass)
+             <<Keyval("pub_thresh",pub_thresh) <<Keyval("sub_thresh",sub_thresh) << eol;
+        prlog("x2bench.baseline"
+              <<Keyval("benchcap",key)
+              <<Keyval("nrun",nrun)
+              <<Keyval("npass",npass)
+              <<Keyval("pub_mbsec",fig[0])
+              <<Keyval("pub_thresh",pub_thresh)
+              <<Keyval("sub_mbsec",fig[1])
+              <<Keyval("sub_thresh",sub_thresh)
+              <<Keyval("ndel",runid.n_elems - nrun));
+        if (pub_low || sub_low) {
+            prlog("x2bench.spread_low"
+                  <<Keyval("benchcap",key)
+                  <<Keyval("pub_thresh",pub_thresh)
+                  <<Keyval("sub_thresh",sub_thresh)
+                  <<Keyval("cmpthresh",cmpthresh)
+                  <<Keyval("comment","the key's clean runs spread under -cmpthresh, so its floor sits below its lowest run and fails a drop of 1 - thresh"));
+        }
+        if (pub_wide || sub_wide) {
+            prerr("x2bench.spread_wide"
+                  <<Keyval("benchcap",key)
+                  <<Keyval("pub_spread",pub_spread)
+                  <<Keyval("sub_spread",sub_spread)
+                  <<Keyval("spread_min",kSpreadMin)
+                  <<Keyval("comment","the runs spread wider than the lowest floor fraction allows, so the baseline keeps the -cmpthresh floor; capture more runs on a quieter env"));
+            algo_lib::_db.exit_code = 1;
+        }
+    }
+    return nrun;
+}
+
+// Write the captured baselines into the ssim database the run read (-in), in one acr
+// merge, then delete the benchrun rows past -nkeep.  A throughput test of the queue
+// adds a benchrun row under <netproto>-<test>/<capname>@<runid> with its medians over
+// this run's passes, and its benchcap row becomes the baseline of that key's newest
+// runs (WriteBaseline), so one lucky run moves a baseline by one sample and a key
+// holds at most -nkeep runs.  A latency test writes its median p50 and p99 over the
+// passes into its benchcap row.  -mode:baseline writes no run: it rewrites the
+// benchcap row of every key of -name that has benchrun rows, from rows loaded with acr
+// (each CI capture prints its row), and refuses a -name with no atfdb.benchenv row or
+// with no key that has runs.
+// acr -merge leaves every attribute a tuple leaves out, so the sniffer baselines and
+// the comment stay.  x2bench.capture prints each test's old figures beside this run's,
+// and x2bench.baseline the key's new baseline, so a re-baseline over a regression is
+// seen.  A capture under a key with no atfdb.benchenv row adds one in the same merge,
+// as a benchcap row needs it.
 static void WriteBenchcap() {
     algo::cstring text;
+    algo::cstring del;
+    bool baseline = x2bench::_db.cmdline.mode == command_x2bench_mode_baseline;
+    u32 nbase = 0;
+    vrfy(!baseline || x2bench::ind_benchenv_Find(x2bench::_db.capname), tempstr() << "x2bench.baseline_nokey"
+         << Keyval("name",x2bench::_db.capname)
+         << Keyval("comment","no atfdb.benchenv row has this key; name a key that holds benchrun rows"));
     if (!x2bench::ind_benchenv_Find(x2bench::_db.capname)) {
         atfdb::Benchenv benchenv;
         benchenv.benchenv = x2bench::_db.capname;
@@ -352,47 +507,77 @@ static void WriteBenchcap() {
               <<Keyval("comment","the key has no atfdb.benchenv row; the capture adds one"));
         text << benchenv << eol;
     }
-    ind_beg(x2bench::_db_zd_active_benchtest_curs, test, x2bench::_db) {
-        atfdb::Benchcap cap;
-        cap.benchcap   = BenchcapKey(test.benchtest);
-        cap.sub_mbsec  = GetPassMedian(test, x2bench::GetSubMbSec);
-        cap.pub_mbsec  = GetPassMedian(test, x2bench::GetPubMbSec);
-        cap.cold       = PassColdQ(test);
-        cap.lat_p50_us = GetPassMedian(test, GetLatP50);
-        cap.lat_p99_us = GetPassMedian(test, GetLatP99);
+    tempstr runid(GetRunid());
+    ind_beg(x2bench::_db_zd_active_benchtest_curs, test, x2bench::_db) if (!baseline) {
+        tempstr key(BenchcapKey(test.benchtest));
+        atfdb::Benchrun run;
+        run.benchrun  = tempstr() << key << "@" << runid;
+        run.pub_mbsec = GetPassMedian(test, x2bench::GetPubMbSec);
+        run.sub_mbsec = GetPassMedian(test, x2bench::GetSubMbSec);
+        run.npass     = u32(x2bench::pass_run_N(test));
+        run.cold      = PassColdQ(test);
+        double lat_p50_us = GetPassMedian(test, GetLatP50);
+        double lat_p99_us = GetPassMedian(test, GetLatP99);
+        // a throughput key's new baseline follows in its x2bench.baseline line
         prlog("x2bench.capture"
-              <<Keyval("benchcap",cap.benchcap)
-              <<Keyval("npass",x2bench::pass_run_N(test))
-              <<Keyval("old_sub_mbsec",test.cap_sub_mbsec)
-              <<Keyval("new_sub_mbsec",cap.sub_mbsec)
+              <<Keyval("benchcap",key)
+              <<Keyval("run",runid)
+              <<Keyval("npass",run.npass)
               <<Keyval("old_pub_mbsec",test.cap_pub_mbsec)
-              <<Keyval("new_pub_mbsec",cap.pub_mbsec)
+              <<Keyval("new_pub_mbsec",run.pub_mbsec)
+              <<Keyval("old_sub_mbsec",test.cap_sub_mbsec)
+              <<Keyval("new_sub_mbsec",run.sub_mbsec)
               <<Keyval("old_cold",test.cap_cold)
-              <<Keyval("new_cold",cap.cold)
+              <<Keyval("new_cold",run.cold)
               <<Keyval("old_lat_p50_us",test.cap_lat_p50_us)
-              <<Keyval("new_lat_p50_us",cap.lat_p50_us)
+              <<Keyval("new_lat_p50_us",lat_p50_us)
               <<Keyval("old_lat_p99_us",test.cap_lat_p99_us)
-              <<Keyval("new_lat_p99_us",cap.lat_p99_us));
-        // acr -merge keeps every attribute a tuple leaves out, so naming only what this
-        // test's gate measures keeps the other gate's figures, the sniffer baselines and
-        // the comment.
-        text << "atfdb.benchcap" <<Keyval("benchcap",cap.benchcap);
+              <<Keyval("new_lat_p99_us",lat_p99_us));
         if (LatGateQ(test)) {
-            text <<Keyval("lat_p50_us",cap.lat_p50_us) <<Keyval("lat_p99_us",cap.lat_p99_us);
+            text << "atfdb.benchcap" <<Keyval("benchcap",key)
+                 <<Keyval("lat_p50_us",lat_p50_us) <<Keyval("lat_p99_us",lat_p99_us) << eol;
         } else {
-            text <<Keyval("pub_mbsec",cap.pub_mbsec) <<Keyval("sub_mbsec",cap.sub_mbsec) <<Keyval("cold",cap.cold);
+            prlog(run);
+            // the benchcap row goes first: the run row refers to it
+            tempstr runtext;
+            runtext << run << eol;
+            vrfy(x2bench::benchrun_InsertMaybe(run), tempstr() << "x2bench.dup_run" << Keyval("benchrun",run.benchrun));
+            (void)WriteBaseline(key, text, del);
+            text << runtext;
         }
-        text << eol;
     }ind_end;
-    algo::StringToFile(text, "temp/benchcap.ssim");
+    ind_beg(x2bench::_db_benchcap_curs, cap, x2bench::_db) if (baseline && cap.p_benchenv && cap.p_benchenv->benchenv == x2bench::_db.capname) {
+        bool match = x2bench::_db.cmdline.benchtest.expr == ""
+            || (cap.p_benchtest && algo_lib::Regx_Match(x2bench::_db.cmdline.benchtest, cap.p_benchtest->benchtest));
+        if (match && WriteBaseline(cap.benchcap, text, del) > 0) {
+            nbase++;
+        }
+    }ind_end;
+    vrfy(!baseline || nbase > 0, tempstr() << "x2bench.baseline_norun"
+         << Keyval("name",x2bench::_db.capname)
+         << Keyval("comment","no key of -name (and -benchtest) has benchrun rows; load the rows the captures printed with acr -insert"));
+    tempstr path = tempstr() << "temp/x2bench/benchcap." << getpid() << ".ssim";
+    algo::CreateDirRecurse("temp/x2bench");
+    algo::StringToFile(text, path);
     command::acr acr;
     acr.in    = x2bench::_db.cmdline.in;
     acr.merge = true;
     acr.print = false;
     acr.write = true;
     command::bash_proc bash;
-    bash.cmd.c << command::acr_ToCmdline(acr) << " <temp/benchcap.ssim";
+    bash.cmd.c << command::acr_ToCmdline(acr) << " < " << algo::strptr_ToBash(path);
+    if (del != "") {
+        command::acr acrdel;
+        acrdel.in     = x2bench::_db.cmdline.in;
+        acrdel.query  = tempstr() << "atfdb.benchrun:(" << del << ")";
+        acrdel.del    = true;
+        acrdel.write  = true;
+        acrdel.print  = false;
+        acrdel.report = false;
+        bash.cmd.c << " && " << command::acr_ToCmdline(acrdel);
+    }
     int status = lib_x2cli::ChildRun(bash);
+    (void)algo::DeleteFile(path);
     vrfy(status == 0, tempstr() << "x2bench: the capture's acr write failed" << Keyval("status", algo::DescribeWaitStatus(status)));
 }
 
@@ -459,7 +644,7 @@ static bool CheckRatio() {
 // what its writers published (PUB) and its readers read (SUB) in MB/s and
 // messages a second, and of the p50 and p99 of its live readers' latency in usec,
 // and whether the txn caches were cold on every pass.
-// -mode:cmp adds each side's floor (-cmpthresh of the -name env's captured
+// -mode:cmp adds each side's floor (GetFloor: the row's floor fraction of the -name env's captured
 // figure) and a RESULT column; -mode:list shows the captured baselines and floors;
 // -mode:capture re-baselines both figures.  A test is gated on throughput or
 // latency as its benchtest's gate says (GatePassQ).  Publish and read are floored
@@ -483,8 +668,8 @@ static bool PrintResults() {
     }
     bool allpass = true;
     ind_beg(x2bench::_db_zd_active_benchtest_curs, test, x2bench::_db) {
-        double subfloor = GetFloor(test, test.cap_sub_mbsec);
-        double pubfloor = GetFloor(test, test.cap_pub_mbsec);
+        double subfloor = GetFloor(test, test.cap_sub_mbsec, test.cap_sub_thresh);
+        double pubfloor = GetFloor(test, test.cap_pub_mbsec, test.cap_pub_thresh);
         u64 msgsize     = algo::ParseSize(test.msgsize);
         double submbsec = listmode ? test.cap_sub_mbsec : GetPassMedian(test, x2bench::GetSubMbSec);
         double pubmbsec = listmode ? test.cap_pub_mbsec : GetPassMedian(test, x2bench::GetPubMbSec);
@@ -553,10 +738,10 @@ static bool PrintResults() {
                   <<Keyval("cap_cold",test.cap_cold)
                   <<Keyval("sub_mbsec",i64(GetPassMedian(test, x2bench::GetSubMbSec)))
                   <<Keyval("cap_sub_mbsec",i64(test.cap_sub_mbsec))
-                  <<Keyval("sub_floor",i64(GetFloor(test, test.cap_sub_mbsec)))
+                  <<Keyval("sub_floor",i64(GetFloor(test, test.cap_sub_mbsec, test.cap_sub_thresh)))
                   <<Keyval("pub_mbsec",i64(GetPassMedian(test, x2bench::GetPubMbSec)))
                   <<Keyval("cap_pub_mbsec",i64(test.cap_pub_mbsec))
-                  <<Keyval("pub_floor",i64(GetFloor(test, test.cap_pub_mbsec)))
+                  <<Keyval("pub_floor",i64(GetFloor(test, test.cap_pub_mbsec, test.cap_pub_thresh)))
                   <<Keyval("lat_nmsg",i64(GetPassMedian(test, GetLatNmsg)))
                   <<Keyval("lat_p50_usec",GetPassMedian(test, GetLatP50))
                   <<Keyval("lat_p50_ceil",GetCeilP50(test))
@@ -576,8 +761,10 @@ static bool PrintResults() {
 }
 
 // The queue is empty: print the results table, stop the worker pool, and exit
-// MainLoop.  A test that failed its gate exits non-zero (the CI gate).  Called from
-// FinishTest when it exhausts the queue.  The exit holds until every verb in flight
+// MainLoop once every worker has departed (PoolStopWait), so the run ends no later
+// than its workers and a cluster stop that follows meets none of them.  A test that
+// failed its gate exits non-zero (the CI gate).  Called from
+// NextTest when it exhausts the queue.  The exit holds until every verb in flight
 // has ended (zd_verb; In_GUEndRequestMsg re-enters here), because exiting during a
 // failed pass's counter dump would drop its one diagnostic.  The failure is an
 // exit code and an error line, not a thrown exception: a held exit runs inside a
@@ -587,15 +774,14 @@ void x2bench::MaybeQuit() {
     if (x2bench::_db.quit_pending && x2bench::zd_verb_N() == 0) {
         x2bench::_db.quit_pending = false;
         bool allpass = PrintResults();
-        x2bench::StopPool();
         if (!allpass) {
             prerr("x2bench.gate_fail"
-                  <<Keyval("comment","a test's median over the passes fell below its floor (benchcap mbsec * cmpthresh) or its ratio (benchratio minratio),"
+                  <<Keyval("comment","a test's median over the passes fell below its floor (benchcap mbsec * pub_thresh or sub_thresh, or * cmpthresh where 0) or its ratio (benchratio minratio),"
                            " rose above a latency ceiling (benchcap lat_p50_us * cmplat, lat_p99_us * cmplat99), or read warm (cold:N) on a throughput test, or a ratio had no denominator;"
                            " the x2bench.result, x2bench.ratio and x2bench.ratio_unmeasured lines above name it"));
             algo_lib::_db.exit_code = 1;
         }
-        algo_lib::ReqExitMainLoop();
+        x2bench::PoolStopWait(x2bench_Poolstate_end);
     }
 }
 
@@ -660,6 +846,7 @@ void x2bench::cd_benchtest_start_Step() {
         test_report.nworker = test->nworker;
         x2bench::BusReportLine(tempstr() << x2bench::_db.cmdline.wname << " " << test_report);
 
+        x2bench::LfStart();
         x2bench::AssignWork();
         x2bench::_db.batch_pending = true;
         x2bench::ArmReadyDeadline();
@@ -840,11 +1027,9 @@ static u32 GetNpass() {
     return x2bench::_db.cmdline.mode == command_x2bench_mode_capture ? u32_Max(nrep, 3) : nrep;
 }
 
-// Finalize the current test: clear the per-test assignment so the next test
-// reassigns cleanly, then advance cur_benchtest to the next test in
-// zd_active_benchtest and start it, or end the run when there is none.
-// zd_active_benchtest is the persistent run set that PrintResults reports, so
-// advancing is a cursor step and not a pop.
+// End the current test: stop the run when the cluster refused a publish, then wait for
+// the test's spans to land in Langfuse when -lfch counts them (LfMarkEnd; the count step
+// calls NextTest when the wait ends), or go to the next test at once (NextTest).
 void x2bench::FinishTest() {
     if (x2bench::FBenchtest *test = x2bench::_db.cur_benchtest) {
         // A refused publish ends the run here, where the reject count is final.  A reject
@@ -856,6 +1041,22 @@ void x2bench::FinishTest() {
              << Keyval("test", test->benchtest)
              << Keyval("n_reject", test->run.n_reject)
              << Keyval("sub_mb_sec", x2bench::GetSubMbSec(test->run)));
+        // An otlp test with -lfch waits here until its spans land in Langfuse
+        if (x2bench::_db.lfcount) {
+            x2bench::LfMarkEnd();
+        } else {
+            x2bench::NextTest();
+        }
+    }
+}
+
+// Finalize the current test: clear the per-test assignment so the next test
+// reassigns cleanly, then advance cur_benchtest to the next test in
+// zd_active_benchtest and start it, or end the run when there is none.
+// zd_active_benchtest is the persistent run set that PrintResults reports, so
+// advancing is a cursor step and not a pop.
+void x2bench::NextTest() {
+    if (x2bench::FBenchtest *test = x2bench::_db.cur_benchtest) {
         // Sentinel: no real batch has id u32(-1), so a stale worker report arriving in the
         // inter-test gap fails the batch_no freshness check and counts toward no batch.
         x2bench::_db.batch_no = u32(-1);
@@ -938,6 +1139,15 @@ void x2bench::ListTest() {
     x2bench::ResolveCapname();
     x2bench::BuildQueue();
     PrintResults();
+}
+
+// Rewrite each benchcap row of -name from its benchrun rows (-mode:baseline), with no
+// cluster: the rows of several CI captures, loaded with acr, make one baseline.  A key
+// gated against another env's baselines (atfdb.benchbasis) is refused, as for a capture.
+void x2bench::RunBaseline() {
+    x2bench::ResolveCapname();
+    vrfy(x2bench::_db.capname != "", "x2bench.baseline_noname  comment:\"-mode:baseline needs -name\"");
+    WriteBenchcap();
 }
 
 // Build the test queue.  cmp mode queues one test per captured benchcap on this

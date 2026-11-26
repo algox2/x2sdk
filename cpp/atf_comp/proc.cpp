@@ -665,6 +665,12 @@ tempstr atf_comp::PsState(i32 pid) {
     return tempstr(ch_FirstN(Trimmed(out), 1));
 }
 
+// True when process PID has ended: gone, or exited and not yet reaped.
+bool atf_comp::PidGoneQ(i32 pid) {
+    tempstr state(atf_comp::PsState(pid));
+    return ch_N(state) == 0 || state == "Z";
+}
+
 // Return the pid of the first descendant of process PID, nearest first, that
 // runs program NAME (PsName), or 0 when none does.
 i32 atf_comp::PsFind(i32 pid, strptr name) {
@@ -883,6 +889,16 @@ void atf_comp::ProcWrite(atf_comp::FProc &proc, strptr msg, strptr terminator DF
     WriteStdin(proc, line);
 }
 
+// Send SIG to process PID, which WHAT names for the failure.  A pid of 0 or below ends
+// the test before any signal: kill(0) reaches the test's own process group and kill(-1)
+// every process of the user, and a pid read from a listing reads 0 or -1 when it names
+// no running process.  A failed delivery ends the test too.
+void atf_comp::SignalPid(i64 pid, int sig, algo::strptr what) {
+    vrfy(pid > 0, tempstr() << "atf_comp.badpid" << Keyval("what", what) << Keyval("pid", pid)
+         << Keyval("comment", "no running process to signal"));
+    errno_vrfy(kill(pid_t(pid), sig) == 0, tempstr() << "kill " << what);
+}
+
 // Send SIGNAL to the process group PROC leads, and report whether a live process
 // received it.  It is the one place that decides which pid reaches a comptest's
 // processes, and a signal handler may call it because kill is its only call.
@@ -952,13 +968,26 @@ void atf_comp::ProcWriteEof(atf_comp::FProc &proc) {
 }
 
 // True when PROC keeps LINE: PROC keeps every line, or LINE starts with one of
-// the prefixes in PROC's keep list.
+// the prefixes in PROC's keep list, and LINE holds none of the texts in PROC's
+// drop list (ProcDrop).
 static bool KeepLineQ(atf_comp::FProc &proc, strptr line) {
     bool ret = ch_N(proc.keep) == 0;
     ind_beg(algo::Sep_curs, prefix, proc.keep, '|') {
         ret = ret || algo::StartsWithQ(line, prefix);
     }ind_end;
+    ind_beg(algo::Sep_curs, text, proc.drop, '|') {
+        ret = ret && (ch_N(text) == 0 || algo::FindStr(line, text) == -1);
+    }ind_end;
     return ret;
+}
+
+// Leave every line of PROC's output that holds one of DROP's texts, separated by
+// |, out of the log and out of what each read returns.  A test drops a line whose
+// presence another process's timing decides and whose subject the test leaves to
+// a test of its own; the driver names the reason beside the call.
+void atf_comp::ProcDrop(atf_comp::FProc &proc, strptr drop) {
+    atf_comp::Log(tempstr() << "# drop " << proc.proc << " " << drop);
+    proc.drop = drop;
 }
 
 // Read the output of PROC until the text UNTIL appears in it, and return everything
@@ -1066,6 +1095,40 @@ tempstr atf_comp::WaitReadyForTest(atf_comp::FProc &proc) {
          << Keyval("comment", "the cluster ended its output before announcing readiness"));
     LoadClusterVar();
     return out;
+}
+
+// Return the seconds left of the current test's timeout, scaled by the build, or
+// zero outside a test.
+double atf_comp::GetTimeLeft() {
+    atf_comp::FComptest *ct = atf_comp::_db.c_cur_comptest;
+    return ct ? ct->timeout * TimeoutScale() - algo::ElapsedSecs(atf_comp::_db.t0, algo::CurrSchedTime()) : 0;
+}
+
+// Wait until the file LOGNAME in the test's tempdir holds NREADY lines of
+// READY_FOR_TEST, then log `LOGNAME: ready`.  PROC started the cluster with its
+// output redirected to LOGNAME, and the shell that runs the redirection creates the
+// file, so a missing file is a cluster that is not ready yet.  Fail the test with
+// atf_comp.not_ready when PROC exits first, or when the test's time runs out
+// (GetTimeLeft).
+void atf_comp::WaitReadyLog(atf_comp::FProc &proc, strptr logname, int nready) {
+    tempstr path(TempPath(logname));
+    bool ready = false;
+    bool gone = false;
+    ind_beg(algo::retry_curs, retry, GetTimeLeft(), true) {
+        ready = algo::FileQ(path)
+            && CountMatch(algo::FileToString(path, algo::FileFlags()), "%READY_FOR_TEST%") >= nready;
+        gone = !ready && atf_comp::PidGoneQ(proc.subproc.pid);
+        retry.accept = ready || gone;
+        retry.comment << nready << " READY_FOR_TEST in " << logname;
+    }ind_end;
+    vrfy(ready, tempstr() << "atf_comp.not_ready"
+         << Keyval("proc", proc.proc)
+         << Keyval("log", logname)
+         << Keyval("nready", nready)
+         << Keyval("comment", gone
+                   ? "the cluster exited before it wrote enough READY_FOR_TEST lines to its log"
+                   : "the cluster wrote too few READY_FOR_TEST lines to its log within the test's time"));
+    atf_comp::Log(tempstr() << logname << ": ready");
 }
 
 // Wait for process to exit, drain remaining stdout into log.  The helper enforces
@@ -1274,19 +1337,13 @@ tempstr atf_comp::DenyWriteCmd(strptr seed, strptr tool) {
 
 // -----------------------------------------------------------------------------
 
-// Return the command that runs the toolchain BIN, taken from environment variable
-// ENVVAR where that is set and from the path otherwise, or an empty string when BIN
-// is nowhere.  A toolchain is optional: a comptest runs what needs one, such as the
-// Rust and Go clients, only when it is installed, and out of the test log, so the
-// same golden passes on a machine without it.
-tempstr atf_comp::GetNativeTool(algo::strptr envvar, algo::strptr bin) {
-    const char *value = getenv(Zeroterm(tempstr(envvar)));
-    tempstr ret(value && *value ? strptr(value) : bin);
-    int found = algo::SysCmd(tempstr() << "command -v " << strptr_ToBash(ret) << " >/dev/null", FailokQ(true));
-    if (found != 0) {
-        ret = tempstr();
-    }
-    return ret;
+// Return the platform the build under test was made for, as uname -s names it: the uname
+// that begins the key of the builddir that build/<cfg> links to.  A test of behavior that
+// one platform alone has (the jail of Landlock and seccomp, taskset) compares it with that
+// platform's dev.uname symbol first and calls SkipTest on any other.
+algo::strptr atf_comp::BuildUname() {
+    tempstr builddir(algo::ReadLink(tempstr() << "build/" << atf_comp::_db.cmdline.cfg));
+    return algo::strptr(dev::Builddir_uname_Get(builddir));
 }
 
 // Skip the test in progress for REASON.  The harness prints REASON as atf_comp.skip,
@@ -1301,10 +1358,9 @@ void atf_comp::SkipTest(algo::strptr reason) {
 // command run out of the log has no process the harness reads, so one that hangs
 // would otherwise hold the run until the job is killed.
 tempstr atf_comp::BoundCmd(algo::strptr cmd) {
-    atf_comp::FComptest *ct = atf_comp::_db.c_cur_comptest;
-    double left = ct ? ct->timeout * TimeoutScale() - algo::ElapsedSecs(atf_comp::_db.t0, algo::CurrSchedTime()) : 0;
+    double left = GetTimeLeft();
     tempstr ret;
-    if (ct) {
+    if (atf_comp::_db.c_cur_comptest) {
         ret << "timeout -k 5 " << i64(left > 1 ? left : 1) << " ";
     }
     ret << "bash -c " << strptr_ToBash(cmd);

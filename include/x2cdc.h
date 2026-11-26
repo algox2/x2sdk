@@ -73,7 +73,6 @@ namespace x2cdc { // update-hdr
     // field, so the row leaves it and rejoins; another table holding the oid loses it.
     void SetRelid(x2cdc::FRel &rel, u32 relid);
 
-    // Inbound dispatch
     // Output of the stream create.  The reply's status footer (x2rest.Cmdstat) says
     // whether it succeeded, and a refusal ends the run with its stderr text.
     //     (user-implemented function, prototype is in amc-generated header)

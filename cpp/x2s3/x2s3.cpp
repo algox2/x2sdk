@@ -66,6 +66,7 @@ static bool SendMsgbuf() {
     bool ret = conn != NULL && conn->connected && !lib_x2cli::cd_conn_eof_InLlistQ(*conn);
     if (ret) {
         ret = out_WriteAll(*conn, x2s3::_db.msgbuf.ary_elems, x2s3::_db.msgbuf.ary_n);
+        lib_x2cli::ConnRoomSync(*conn);
     }
     return ret;
 }

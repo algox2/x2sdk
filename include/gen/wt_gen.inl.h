@@ -19,183 +19,113 @@
 
 
 #pragma once
-#include "include/gen/command_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
-#include "include/gen/dev_gen.inl.h"
+#include "include/gen/command_gen.inl.h"
 //#pragma endinclude
+
+// --- wt.Branch..Ctor
+inline  wt::Branch::Branch() {
+}
+
+// --- wt.FBranch..Init
+// Set all fields to initial values.
+inline void wt::FBranch_Init(wt::FBranch& parent) {
+    parent.select = bool(false);
+    parent.ind_branch_next = (wt::FBranch*)-1; // (wt.FDb.ind_branch) not-in-hash
+    parent.ind_branch_hashval = 0; // stored hash value
+}
+
+// --- wt.FBranch..Ctor
+inline  wt::FBranch::FBranch() {
+    wt::FBranch_Init(*this);
+}
+
+// --- wt.FBranch..Dtor
+inline  wt::FBranch::~FBranch() {
+    wt::FBranch_Uninit(*this);
+}
 
 // --- wt.trace..Ctor
 inline  wt::trace::trace() {
 }
 
-// --- wt.FDb.sandbox.EmptyQ
+// --- wt.FDb.branch.EmptyQ
 // Return true if index is empty
-inline bool wt::sandbox_EmptyQ() {
-    return _db.sandbox_n == 0;
+inline bool wt::branch_EmptyQ() {
+    return _db.branch_n == 0;
 }
 
-// --- wt.FDb.sandbox.Find
+// --- wt.FDb.branch.Find
 // Look up row by row id. Return NULL if out of range
-inline wt::FSandbox* wt::sandbox_Find(u64 t) {
-    wt::FSandbox *retval = NULL;
-    if (LIKELY(u64(t) < u64(_db.sandbox_n))) {
+inline wt::FBranch* wt::branch_Find(u64 t) {
+    wt::FBranch *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.branch_n))) {
         u64 x = t + 1;
         u64 bsr   = algo::u64_BitScanReverse(x);
         u64 base  = u64(1)<<bsr;
         u64 index = x-base;
-        retval = &_db.sandbox_lary[bsr][index];
+        retval = &_db.branch_lary[bsr][index];
     }
     return retval;
 }
 
-// --- wt.FDb.sandbox.Last
+// --- wt.FDb.branch.Last
 // Return pointer to last element of array, or NULL if array is empty
-inline wt::FSandbox* wt::sandbox_Last() {
-    return sandbox_Find(u64(_db.sandbox_n-1));
+inline wt::FBranch* wt::branch_Last() {
+    return branch_Find(u64(_db.branch_n-1));
 }
 
-// --- wt.FDb.sandbox.N
+// --- wt.FDb.branch.N
 // Return number of items in the pool
-inline i64 wt::sandbox_N() {
-    return _db.sandbox_n;
+inline i64 wt::branch_N() {
+    return _db.branch_n;
 }
 
-// --- wt.FDb.sandbox.qFind
+// --- wt.FDb.branch.qFind
 // 'quick' Access row by row id. No bounds checking.
-inline wt::FSandbox& wt::sandbox_qFind(u64 t) {
+inline wt::FBranch& wt::branch_qFind(u64 t) {
     u64 x = t + 1;
     u64 bsr   = algo::u64_BitScanReverse(x);
     u64 base  = u64(1)<<bsr;
     u64 index = x-base;
-    return _db.sandbox_lary[bsr][index];
+    return _db.branch_lary[bsr][index];
 }
 
-// --- wt.FDb.ind_sandbox.EmptyQ
+// --- wt.FDb.ind_branch.EmptyQ
 // Return true if hash is empty
-inline bool wt::ind_sandbox_EmptyQ() {
-    return _db.ind_sandbox_n == 0;
+inline bool wt::ind_branch_EmptyQ() {
+    return _db.ind_branch_n == 0;
 }
 
-// --- wt.FDb.ind_sandbox.N
+// --- wt.FDb.ind_branch.N
 // Return number of items in the hash
-inline i32 wt::ind_sandbox_N() {
-    return _db.ind_sandbox_n;
+inline i32 wt::ind_branch_N() {
+    return _db.ind_branch_n;
 }
 
-// --- wt.FDb.sbpath.EmptyQ
-// Return true if index is empty
-inline bool wt::sbpath_EmptyQ() {
-    return _db.sbpath_n == 0;
-}
-
-// --- wt.FDb.sbpath.Find
-// Look up row by row id. Return NULL if out of range
-inline wt::FSbpath* wt::sbpath_Find(u64 t) {
-    wt::FSbpath *retval = NULL;
-    if (LIKELY(u64(t) < u64(_db.sbpath_n))) {
-        u64 x = t + 1;
-        u64 bsr   = algo::u64_BitScanReverse(x);
-        u64 base  = u64(1)<<bsr;
-        u64 index = x-base;
-        retval = &_db.sbpath_lary[bsr][index];
-    }
-    return retval;
-}
-
-// --- wt.FDb.sbpath.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline wt::FSbpath* wt::sbpath_Last() {
-    return sbpath_Find(u64(_db.sbpath_n-1));
-}
-
-// --- wt.FDb.sbpath.N
-// Return number of items in the pool
-inline i64 wt::sbpath_N() {
-    return _db.sbpath_n;
-}
-
-// --- wt.FDb.sbpath.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline wt::FSbpath& wt::sbpath_qFind(u64 t) {
-    u64 x = t + 1;
-    u64 bsr   = algo::u64_BitScanReverse(x);
-    u64 base  = u64(1)<<bsr;
-    u64 index = x-base;
-    return _db.sbpath_lary[bsr][index];
-}
-
-// --- wt.FDb.sandbox_curs.Reset
+// --- wt.FDb.branch_curs.Reset
 // cursor points to valid item
-inline void wt::_db_sandbox_curs_Reset(_db_sandbox_curs &curs, wt::FDb &parent) {
+inline void wt::_db_branch_curs_Reset(_db_branch_curs &curs, wt::FDb &parent) {
     curs.parent = &parent;
     curs.index = 0;
 }
 
-// --- wt.FDb.sandbox_curs.ValidQ
+// --- wt.FDb.branch_curs.ValidQ
 // cursor points to valid item
-inline bool wt::_db_sandbox_curs_ValidQ(_db_sandbox_curs &curs) {
-    return curs.index < _db.sandbox_n;
+inline bool wt::_db_branch_curs_ValidQ(_db_branch_curs &curs) {
+    return curs.index < _db.branch_n;
 }
 
-// --- wt.FDb.sandbox_curs.Next
+// --- wt.FDb.branch_curs.Next
 // proceed to next item
-inline void wt::_db_sandbox_curs_Next(_db_sandbox_curs &curs) {
+inline void wt::_db_branch_curs_Next(_db_branch_curs &curs) {
     curs.index++;
 }
 
-// --- wt.FDb.sandbox_curs.Access
+// --- wt.FDb.branch_curs.Access
 // item access
-inline wt::FSandbox& wt::_db_sandbox_curs_Access(_db_sandbox_curs &curs) {
-    return sandbox_qFind(u64(curs.index));
-}
-
-// --- wt.FDb.sbpath_curs.Reset
-// cursor points to valid item
-inline void wt::_db_sbpath_curs_Reset(_db_sbpath_curs &curs, wt::FDb &parent) {
-    curs.parent = &parent;
-    curs.index = 0;
-}
-
-// --- wt.FDb.sbpath_curs.ValidQ
-// cursor points to valid item
-inline bool wt::_db_sbpath_curs_ValidQ(_db_sbpath_curs &curs) {
-    return curs.index < _db.sbpath_n;
-}
-
-// --- wt.FDb.sbpath_curs.Next
-// proceed to next item
-inline void wt::_db_sbpath_curs_Next(_db_sbpath_curs &curs) {
-    curs.index++;
-}
-
-// --- wt.FDb.sbpath_curs.Access
-// item access
-inline wt::FSbpath& wt::_db_sbpath_curs_Access(_db_sbpath_curs &curs) {
-    return sbpath_qFind(u64(curs.index));
-}
-
-// --- wt.FSandbox..Init
-// Set all fields to initial values.
-inline void wt::FSandbox_Init(wt::FSandbox& parent) {
-    parent.cow = bool(false);
-    parent.select = bool(false);
-    parent.branch = bool(false);
-    parent.ind_sandbox_next = (wt::FSandbox*)-1; // (wt.FDb.ind_sandbox) not-in-hash
-    parent.ind_sandbox_hashval = 0; // stored hash value
-}
-
-// --- wt.FSandbox..Ctor
-inline  wt::FSandbox::FSandbox() {
-    wt::FSandbox_Init(*this);
-}
-
-// --- wt.FSandbox..Dtor
-inline  wt::FSandbox::~FSandbox() {
-    wt::FSandbox_Uninit(*this);
-}
-
-// --- wt.FSbpath..Ctor
-inline  wt::FSbpath::FSbpath() {
+inline wt::FBranch& wt::_db_branch_curs_Access(_db_branch_curs &curs) {
+    return branch_qFind(u64(curs.index));
 }
 
 // --- wt.FieldId.value.GetEnum
@@ -237,43 +167,9 @@ inline  wt::FieldId::FieldId(wt_FieldIdEnum arg) {
     this->value = i32(arg);
 }
 
-// --- wt.TableId.value.GetEnum
-// Get value of field as enum type
-inline wt_TableIdEnum wt::value_GetEnum(const wt::TableId& parent) {
-    return wt_TableIdEnum(parent.value);
-}
-
-// --- wt.TableId.value.SetEnum
-// Set value of field from enum type.
-inline void wt::value_SetEnum(wt::TableId& parent, wt_TableIdEnum rhs) {
-    parent.value = i32(rhs);
-}
-
-// --- wt.TableId.value.Cast
-inline  wt::TableId::operator wt_TableIdEnum() const {
-    return wt_TableIdEnum((*this).value);
-}
-
-// --- wt.TableId..Init
-// Set all fields to initial values.
-inline void wt::TableId_Init(wt::TableId& parent) {
-    parent.value = i32(-1);
-}
-
-// --- wt.TableId..Ctor
-inline  wt::TableId::TableId() {
-    wt::TableId_Init(*this);
-}
-
-// --- wt.TableId..FieldwiseCtor
-inline  wt::TableId::TableId(i32 in_value)
-    : value(in_value)
- {
-}
-
-// --- wt.TableId..EnumCtor
-inline  wt::TableId::TableId(wt_TableIdEnum arg) {
-    this->value = i32(arg);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const wt::Branch &row) {// cfmt:wt.Branch.String
+    wt::Branch_Print(const_cast<wt::Branch&>(row), str);
+    return str;
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const wt::trace &row) {// cfmt:wt.trace.String
@@ -283,10 +179,5 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const wt::trace &row
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const wt::FieldId &row) {// cfmt:wt.FieldId.String
     wt::FieldId_Print(const_cast<wt::FieldId&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const wt::TableId &row) {// cfmt:wt.TableId.String
-    wt::TableId_Print(const_cast<wt::TableId&>(row), str);
     return str;
 }

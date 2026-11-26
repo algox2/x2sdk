@@ -129,6 +129,11 @@ namespace abt { // update-hdr
     // Return the object file and library pathnames of target TARGET in OBJS and LIBS.  A
     // system library that TARGET or a dependency needs is linked under the name the
     // platform of BUILDDIR gives it, and is skipped when the platform's C library holds it.
+    // Every library dependency follows once more in topological order (TopoLibs).  A list
+    // that holds algo_lib names it once more after every library archive and before
+    // the system libraries: the generated code and algo_lib depend on each other, and an
+    // algo_lib object that only this last copy supplies (algo's uuid.o) may need a system
+    // library (uuid), which the linker resolves only to its right.
     void DepsObjList(abt::FBuilddir &builddir, abt::FTarget &target, cstring &objs, cstring &libs);
     tempstr EvalLinkCmdline(abt::FBuilddir &builddir, abt::FTarget &target);
 

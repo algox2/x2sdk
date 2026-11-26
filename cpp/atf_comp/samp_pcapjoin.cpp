@@ -17,11 +17,6 @@
 // Exceptions: yes
 // Source: cpp/atf_comp/samp_pcapjoin.cpp
 //
-
-#include "include/algo.h"
-#include "include/atf_comp.h"
-
-
 // The fixtures under test/samp_pcapjoin are two hosts' captures of one synthetic
 // exchange of 60 publishes, five percent of which the gateway's capture misses, with
 // the gateway's clock 2.5ms ahead of the client's.  gateway_skew.pcap is the gateway
@@ -32,6 +27,11 @@
 //   samp_pcapgen -side:client  $G -offset_ns:2500000  -out:test/samp_pcapjoin/client.pcap
 //   samp_pcapgen -side:gateway $G -offset_ns:2500000  -out:test/samp_pcapjoin/gateway.pcap
 //   samp_pcapgen -side:gateway $G -offset_ns:25000000 -out:test/samp_pcapjoin/gateway_skew.pcap
+//
+
+#include "include/algo.h"
+#include "include/atf_comp.h"
+
 
 // Join the two captures, print every record, and check that each publish the gateway
 // saw is a match and each publish it missed is a miss.  A match has an offset of

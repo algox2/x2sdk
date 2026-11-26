@@ -206,7 +206,7 @@ export class FleetMap {
     const zin = El('button', 'round zoom', '+')
     const zout = El('button', 'round zoom', '−')
     const center = El('button', 'round locate')
-    center.innerHTML =
+    center.innerHTML =  // ignore:inner_html a constant
       '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
     zin.title = 'Zoom in'
     zout.title = 'Zoom out'

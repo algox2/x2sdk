@@ -56,10 +56,20 @@ void x2cli::ExecRepeat() {
     }
 }
 
+// Return the request id of x2cli's next request, from the library's count of the app's
+// ids (lib_x2cli::NextAppRequestId), which the library's reads draw from too, so no two
+// requests of the process share an id.  next_request_id moves past it (NoteRequestId).
 x2::RequestId x2cli::NextRequestId() {
-    x2::RequestId ret=_db.next_request_id;
-    _db.next_request_id.value++;
+    x2::RequestId ret = lib_x2cli::NextAppRequestId();
+    NoteRequestId(ret);
     return ret;
+}
+
+// Count ID, a request of x2cli's or the open of a key read it made, among the requests
+// InflightQ waits on: next_request_id moves one past it.  The library's own requests of
+// a read draw ids between, which x2cli does not wait on.
+void x2cli::NoteRequestId(x2::RequestId id) {
+    u64_UpdateMax(_db.next_request_id.value, id.value + 1);
 }
 
 bool x2cli::InflightQ() {
@@ -375,12 +385,14 @@ void x2cli::ExecCmd(strptr cmdline) {
         if (local.forward && ch_N(local.cmdline) > 0) {
             UGCmdMsg_FmtByteAry(_db.msgbuf,NextRequestId(), ams::ProcId(),local.cmdline);
             sent = out_WriteAll(*lib_x2cli::_db.cur_conn,_db.msgbuf.ary_elems,_db.msgbuf.ary_n);
+            lib_x2cli::ConnRoomSync(*lib_x2cli::_db.cur_conn);
         }
     } else {
         RewriteCmd(msg);
         if (msg != "") {
             UGCmdMsg_FmtByteAry(_db.msgbuf,NextRequestId(), ams::ProcId(),msg);
             sent = out_WriteAll(*lib_x2cli::_db.cur_conn,_db.msgbuf.ary_elems,_db.msgbuf.ary_n);
+            lib_x2cli::ConnRoomSync(*lib_x2cli::_db.cur_conn);
             // verdict pending: not repeatable until the reply's Cmdstat asserts no side effect
             RecordBenign(false);
         } else {
@@ -539,6 +551,8 @@ static void AuthOkCb() {
 
 // Main routine
 void x2cli::Main() {
+    // log lines and command output carry bytes the cluster wrote
+    algo_lib::EscapeTerm(_db.cmdline.term);
     lib_x2cli::Init();
     lib_x2cli::SetCred(_db.cmdline.user, _db.cmdline.r, _db.cmdline.token);
     lib_x2cli::_db.cmdline.env = _db.cmdline.env;

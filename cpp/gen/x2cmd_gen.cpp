@@ -296,6 +296,7 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_storereservemb  : ret = "storereservemb";  break;
         case x2cmd_FieldId_storereservepct : ret = "storereservepct";  break;
         case x2cmd_FieldId_usageurl        : ret = "usageurl";  break;
+        case x2cmd_FieldId_jsusesec        : ret = "jsusesec";  break;
         case x2cmd_FieldId_enabled         : ret = "enabled";  break;
         case x2cmd_FieldId_maxmsg          : ret = "maxmsg";  break;
         case x2cmd_FieldId_window          : ret = "window";  break;
@@ -883,6 +884,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('h','a','n','d','o','v','e','r'): {
                     value_SetEnum(parent,x2cmd_FieldId_handover); ret = true; break;
+                }
+                case LE_STR8('j','s','u','s','e','s','e','c'): {
+                    value_SetEnum(parent,x2cmd_FieldId_jsusesec); ret = true; break;
                 }
                 case LE_STR8('m','a','r','k','e','r','m','s'): {
                     value_SetEnum(parent,x2cmd_FieldId_markerms); ret = true; break;
@@ -19966,7 +19970,8 @@ const char *x2cmd::topo_help = "topo: Show the cluster's configuration, and chan
 "    -maxholdmb        int     -1    (with -update) Cap in MB on bytes one principal's cuts hold; 0 = retmb\n"
 "    -storereservemb   int     -1    (with -update) Free MB a committer keeps on each store volume\n"
 "    -storereservepct  int     -1    (with -update) Cap on the store reserve, percent of each volume\n"
-"    -usageurl         string  \"\"    (with -update) Where the usage reporter posts, read at its next filing\n";
+"    -usageurl         string  \"\"    (with -update) Where the usage reporter posts, read at its next filing\n"
+"    -jsusesec         int     -1    (with -update) Seconds a JetStream stream stays in use after its last reader\n";
 
 // --- x2cmd.topo.base.CopyOut
 // Copy fields out of row
@@ -20135,6 +20140,9 @@ bool x2cmd::topo_ReadFieldMaybe(x2cmd::topo& parent, algo::strptr field, algo::s
         case x2cmd_FieldId_usageurl: {
             retval = algo::cstring_ReadStrptrMaybe(parent.usageurl, strval);
         } break;
+        case x2cmd_FieldId_jsusesec: {
+            retval = i64_ReadStrptrMaybe(parent.jsusesec, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -20191,6 +20199,7 @@ void x2cmd::topo_Init(x2cmd::topo& parent) {
     parent.storereservemb = i64(-1);
     parent.storereservepct = i64(-1);
     parent.usageurl = algo::strptr("");
+    parent.jsusesec = i64(-1);
 }
 
 // --- x2cmd.topo..ToCmdline
@@ -20460,6 +20469,12 @@ void x2cmd::topo_PrintArgv(x2cmd::topo& row, algo::cstring& str) {
         str << " -usageurl:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.jsusesec == -1)) {
+        ch_RemoveAll(temp);
+        i64_Print(row.jsusesec, temp);
+        str << " -jsusesec:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.topo..ToArgv
@@ -20668,6 +20683,11 @@ void x2cmd::topo_ToArgv(x2cmd::topo& row, algo::StringAry& args) {
         cstring_Print(row.usageurl, temp);
         ary_Alloc(args) << "-usageurl:" << temp;
     }
+    if (!(row.jsusesec == -1)) {
+        ch_RemoveAll(temp);
+        i64_Print(row.jsusesec, temp);
+        ary_Alloc(args) << "-jsusesec:" << temp;
+    }
 }
 
 // --- x2cmd.topo..GetAnon
@@ -20828,6 +20848,9 @@ i32 x2cmd::topo_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_an
             *out_anon = false;
         } break;
         case x2cmd_FieldId_usageurl: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_jsusesec: { //
             *out_anon = false;
         } break;
         default:
@@ -24123,7 +24146,7 @@ const char *x2cmd::userproc_help = "userproc: Run a program on a user's behalf, 
 "    -session       string  \"background\"           Owning session: self, background, or a session key; its end kills the proc\n"
 "    -maxrestart    int     0                      How many times to re-fork the child after an unexpected death; 0 = never\n"
 "    -shmkb         int     2048                   Bridge ring size in kbytes\n"
-"    -hbtimeout     int     0                      Gateway idle-drop deadline sec for a native-api child; 0 = gateway default\n"
+"    -hbtimeout     int     0                      Ask heartbeats with this idle-drop deadline sec; 0 = no heartbeats\n"
 "    -backpressure  string  \"\"                     Lag band A-B in records behind the live edge, where reads hold publishers\n"
 "    -prio          string  \"\"                     Reader priority, normal or high\n"
 "    -cut           string  \"\"                     Cut entry: run one child per position of its cut; -create only\n"

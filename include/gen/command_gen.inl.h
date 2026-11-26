@@ -2587,21 +2587,6 @@ inline  command::samp_state_proc::~samp_state_proc() {
     command::samp_state_proc_Uninit(*this);
 }
 
-// --- command.samp_tix..Ctor
-inline  command::samp_tix::samp_tix() {
-    command::samp_tix_Init(*this);
-}
-
-// --- command.samp_tix_proc..Ctor
-inline  command::samp_tix_proc::samp_tix_proc() {
-    command::samp_tix_proc_Init(*this);
-}
-
-// --- command.samp_tix_proc..Dtor
-inline  command::samp_tix_proc::~samp_tix_proc() {
-    command::samp_tix_proc_Uninit(*this);
-}
-
 // --- command.samp_tsdb..Ctor
 inline  command::samp_tsdb::samp_tsdb() {
     command::samp_tsdb_Init(*this);
@@ -2630,6 +2615,224 @@ inline  command::samp_vod_proc::samp_vod_proc() {
 // --- command.samp_vod_proc..Dtor
 inline  command::samp_vod_proc::~samp_vod_proc() {
     command::samp_vod_proc_Uninit(*this);
+}
+
+// --- command.sandbox.cmd.EmptyQ
+// Return true if index is empty
+inline bool command::cmd_EmptyQ(command::sandbox& parent) {
+    return parent.cmd_n == 0;
+}
+
+// --- command.sandbox.cmd.Find
+// Look up row by row id. Return NULL if out of range
+inline algo::cstring* command::cmd_Find(command::sandbox& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.cmd_n;
+    if (idx >= lim) return NULL;
+    return parent.cmd_elems + idx;
+}
+
+// --- command.sandbox.cmd.Getary
+// Return array pointer by value
+inline algo::aryptr<algo::cstring> command::cmd_Getary(const command::sandbox& parent) {
+    return algo::aryptr<algo::cstring>(parent.cmd_elems, parent.cmd_n);
+}
+
+// --- command.sandbox.cmd.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline algo::cstring* command::cmd_Last(command::sandbox& parent) {
+    return cmd_Find(parent, u64(parent.cmd_n-1));
+}
+
+// --- command.sandbox.cmd.Max
+// Return max. number of items in the array
+inline i64 command::cmd_Max(command::sandbox& parent) {
+    (void)parent;
+    return parent.cmd_max;
+}
+
+// --- command.sandbox.cmd.N
+// Return number of items in the array
+inline i64 command::cmd_N(const command::sandbox& parent) {
+    return parent.cmd_n;
+}
+
+// --- command.sandbox.cmd.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void command::cmd_Reserve(command::sandbox& parent, i64 n) {
+    u64 new_n = parent.cmd_n + n;
+    if (UNLIKELY(new_n > parent.cmd_max)) {
+        cmd_AbsReserve(parent, new_n);
+    }
+}
+
+// --- command.sandbox.cmd.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline algo::cstring& command::cmd_qFind(command::sandbox& parent, u64 t) {
+    return parent.cmd_elems[t];
+}
+
+// --- command.sandbox.cmd.qLast
+// Return reference to last element of array. No bounds checking
+inline algo::cstring& command::cmd_qLast(command::sandbox& parent) {
+    return cmd_qFind(parent, u64(parent.cmd_n-1));
+}
+
+// --- command.sandbox.cmd.rowid_Get
+// Return row id of specified element
+inline u64 command::cmd_rowid_Get(command::sandbox& parent, algo::cstring &elem) {
+    u64 id = &elem - parent.cmd_elems;
+    return u64(id);
+}
+
+// --- command.sandbox.files.EmptyQ
+// Return true if index is empty
+inline bool command::files_EmptyQ(command::sandbox& parent) {
+    return parent.files_n == 0;
+}
+
+// --- command.sandbox.files.Find
+// Look up row by row id. Return NULL if out of range
+inline algo::cstring* command::files_Find(command::sandbox& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.files_n;
+    if (idx >= lim) return NULL;
+    return parent.files_elems + idx;
+}
+
+// --- command.sandbox.files.Getary
+// Return array pointer by value
+inline algo::aryptr<algo::cstring> command::files_Getary(const command::sandbox& parent) {
+    return algo::aryptr<algo::cstring>(parent.files_elems, parent.files_n);
+}
+
+// --- command.sandbox.files.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline algo::cstring* command::files_Last(command::sandbox& parent) {
+    return files_Find(parent, u64(parent.files_n-1));
+}
+
+// --- command.sandbox.files.Max
+// Return max. number of items in the array
+inline i64 command::files_Max(command::sandbox& parent) {
+    (void)parent;
+    return parent.files_max;
+}
+
+// --- command.sandbox.files.N
+// Return number of items in the array
+inline i64 command::files_N(const command::sandbox& parent) {
+    return parent.files_n;
+}
+
+// --- command.sandbox.files.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void command::files_Reserve(command::sandbox& parent, i64 n) {
+    u64 new_n = parent.files_n + n;
+    if (UNLIKELY(new_n > parent.files_max)) {
+        files_AbsReserve(parent, new_n);
+    }
+}
+
+// --- command.sandbox.files.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline algo::cstring& command::files_qFind(command::sandbox& parent, u64 t) {
+    return parent.files_elems[t];
+}
+
+// --- command.sandbox.files.qLast
+// Return reference to last element of array. No bounds checking
+inline algo::cstring& command::files_qLast(command::sandbox& parent) {
+    return files_qFind(parent, u64(parent.files_n-1));
+}
+
+// --- command.sandbox.files.rowid_Get
+// Return row id of specified element
+inline u64 command::files_rowid_Get(command::sandbox& parent, algo::cstring &elem) {
+    u64 id = &elem - parent.files_elems;
+    return u64(id);
+}
+
+// --- command.sandbox.f.GetEnum
+// Get value of field as enum type
+inline command_sandbox_f_Enum command::f_GetEnum(const command::sandbox& parent) {
+    return command_sandbox_f_Enum(parent.f);
+}
+
+// --- command.sandbox.f.SetEnum
+// Set value of field from enum type.
+inline void command::f_SetEnum(command::sandbox& parent, command_sandbox_f_Enum rhs) {
+    parent.f = u8(rhs);
+}
+
+// --- command.sandbox.cmd_curs.Next
+// proceed to next item
+inline void command::sandbox_cmd_curs_Next(sandbox_cmd_curs &curs) {
+    curs.index++;
+}
+
+// --- command.sandbox.cmd_curs.Reset
+inline void command::sandbox_cmd_curs_Reset(sandbox_cmd_curs &curs, command::sandbox &parent) {
+    curs.elems = parent.cmd_elems;
+    curs.n_elems = parent.cmd_n;
+    curs.index = 0;
+}
+
+// --- command.sandbox.cmd_curs.ValidQ
+// cursor points to valid item
+inline bool command::sandbox_cmd_curs_ValidQ(sandbox_cmd_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- command.sandbox.cmd_curs.Access
+// item access
+inline algo::cstring& command::sandbox_cmd_curs_Access(sandbox_cmd_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- command.sandbox.files_curs.Next
+// proceed to next item
+inline void command::sandbox_files_curs_Next(sandbox_files_curs &curs) {
+    curs.index++;
+}
+
+// --- command.sandbox.files_curs.Reset
+inline void command::sandbox_files_curs_Reset(sandbox_files_curs &curs, command::sandbox &parent) {
+    curs.elems = parent.files_elems;
+    curs.n_elems = parent.files_n;
+    curs.index = 0;
+}
+
+// --- command.sandbox.files_curs.ValidQ
+// cursor points to valid item
+inline bool command::sandbox_files_curs_ValidQ(sandbox_files_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- command.sandbox.files_curs.Access
+// item access
+inline algo::cstring& command::sandbox_files_curs_Access(sandbox_files_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- command.sandbox..Ctor
+inline  command::sandbox::sandbox() {
+    command::sandbox_Init(*this);
+}
+
+// --- command.sandbox..Dtor
+inline  command::sandbox::~sandbox() {
+    command::sandbox_Uninit(*this);
+}
+
+// --- command.sandbox_proc..Ctor
+inline  command::sandbox_proc::sandbox_proc() {
+    command::sandbox_proc_Init(*this);
+}
+
+// --- command.sandbox_proc..Dtor
+inline  command::sandbox_proc::~sandbox_proc() {
+    command::sandbox_proc_Uninit(*this);
 }
 
 // --- command.src_ed.where.EmptyQ
@@ -3144,200 +3347,21 @@ inline  command::sv2ssim_proc::~sv2ssim_proc() {
     command::sv2ssim_proc_Uninit(*this);
 }
 
-// --- command.wt.cmd.EmptyQ
-// Return true if index is empty
-inline bool command::cmd_EmptyQ(command::wt& parent) {
-    return parent.cmd_n == 0;
+// --- command.wt.f.GetEnum
+// Get value of field as enum type
+inline command_wt_f_Enum command::f_GetEnum(const command::wt& parent) {
+    return command_wt_f_Enum(parent.f);
 }
 
-// --- command.wt.cmd.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* command::cmd_Find(command::wt& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.cmd_n;
-    if (idx >= lim) return NULL;
-    return parent.cmd_elems + idx;
-}
-
-// --- command.wt.cmd.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> command::cmd_Getary(const command::wt& parent) {
-    return algo::aryptr<algo::cstring>(parent.cmd_elems, parent.cmd_n);
-}
-
-// --- command.wt.cmd.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* command::cmd_Last(command::wt& parent) {
-    return cmd_Find(parent, u64(parent.cmd_n-1));
-}
-
-// --- command.wt.cmd.Max
-// Return max. number of items in the array
-inline i64 command::cmd_Max(command::wt& parent) {
-    (void)parent;
-    return parent.cmd_max;
-}
-
-// --- command.wt.cmd.N
-// Return number of items in the array
-inline i64 command::cmd_N(const command::wt& parent) {
-    return parent.cmd_n;
-}
-
-// --- command.wt.cmd.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void command::cmd_Reserve(command::wt& parent, i64 n) {
-    u64 new_n = parent.cmd_n + n;
-    if (UNLIKELY(new_n > parent.cmd_max)) {
-        cmd_AbsReserve(parent, new_n);
-    }
-}
-
-// --- command.wt.cmd.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& command::cmd_qFind(command::wt& parent, u64 t) {
-    return parent.cmd_elems[t];
-}
-
-// --- command.wt.cmd.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& command::cmd_qLast(command::wt& parent) {
-    return cmd_qFind(parent, u64(parent.cmd_n-1));
-}
-
-// --- command.wt.cmd.rowid_Get
-// Return row id of specified element
-inline u64 command::cmd_rowid_Get(command::wt& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.cmd_elems;
-    return u64(id);
-}
-
-// --- command.wt.files.EmptyQ
-// Return true if index is empty
-inline bool command::files_EmptyQ(command::wt& parent) {
-    return parent.files_n == 0;
-}
-
-// --- command.wt.files.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* command::files_Find(command::wt& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.files_n;
-    if (idx >= lim) return NULL;
-    return parent.files_elems + idx;
-}
-
-// --- command.wt.files.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> command::files_Getary(const command::wt& parent) {
-    return algo::aryptr<algo::cstring>(parent.files_elems, parent.files_n);
-}
-
-// --- command.wt.files.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* command::files_Last(command::wt& parent) {
-    return files_Find(parent, u64(parent.files_n-1));
-}
-
-// --- command.wt.files.Max
-// Return max. number of items in the array
-inline i64 command::files_Max(command::wt& parent) {
-    (void)parent;
-    return parent.files_max;
-}
-
-// --- command.wt.files.N
-// Return number of items in the array
-inline i64 command::files_N(const command::wt& parent) {
-    return parent.files_n;
-}
-
-// --- command.wt.files.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void command::files_Reserve(command::wt& parent, i64 n) {
-    u64 new_n = parent.files_n + n;
-    if (UNLIKELY(new_n > parent.files_max)) {
-        files_AbsReserve(parent, new_n);
-    }
-}
-
-// --- command.wt.files.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& command::files_qFind(command::wt& parent, u64 t) {
-    return parent.files_elems[t];
-}
-
-// --- command.wt.files.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& command::files_qLast(command::wt& parent) {
-    return files_qFind(parent, u64(parent.files_n-1));
-}
-
-// --- command.wt.files.rowid_Get
-// Return row id of specified element
-inline u64 command::files_rowid_Get(command::wt& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.files_elems;
-    return u64(id);
-}
-
-// --- command.wt.cmd_curs.Next
-// proceed to next item
-inline void command::wt_cmd_curs_Next(wt_cmd_curs &curs) {
-    curs.index++;
-}
-
-// --- command.wt.cmd_curs.Reset
-inline void command::wt_cmd_curs_Reset(wt_cmd_curs &curs, command::wt &parent) {
-    curs.elems = parent.cmd_elems;
-    curs.n_elems = parent.cmd_n;
-    curs.index = 0;
-}
-
-// --- command.wt.cmd_curs.ValidQ
-// cursor points to valid item
-inline bool command::wt_cmd_curs_ValidQ(wt_cmd_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- command.wt.cmd_curs.Access
-// item access
-inline algo::cstring& command::wt_cmd_curs_Access(wt_cmd_curs &curs) {
-    return curs.elems[curs.index];
-}
-
-// --- command.wt.files_curs.Next
-// proceed to next item
-inline void command::wt_files_curs_Next(wt_files_curs &curs) {
-    curs.index++;
-}
-
-// --- command.wt.files_curs.Reset
-inline void command::wt_files_curs_Reset(wt_files_curs &curs, command::wt &parent) {
-    curs.elems = parent.files_elems;
-    curs.n_elems = parent.files_n;
-    curs.index = 0;
-}
-
-// --- command.wt.files_curs.ValidQ
-// cursor points to valid item
-inline bool command::wt_files_curs_ValidQ(wt_files_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- command.wt.files_curs.Access
-// item access
-inline algo::cstring& command::wt_files_curs_Access(wt_files_curs &curs) {
-    return curs.elems[curs.index];
+// --- command.wt.f.SetEnum
+// Set value of field from enum type.
+inline void command::f_SetEnum(command::wt& parent, command_wt_f_Enum rhs) {
+    parent.f = u8(rhs);
 }
 
 // --- command.wt..Ctor
 inline  command::wt::wt() {
     command::wt_Init(*this);
-}
-
-// --- command.wt..Dtor
-inline  command::wt::~wt() {
-    command::wt_Uninit(*this);
 }
 
 // --- command.wt_proc..Ctor

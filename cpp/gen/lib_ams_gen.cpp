@@ -2766,7 +2766,7 @@ static void lib_ams::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_ams.Msg'  signature:'b45c53d3c442789125dd75bfa08e1c7dca379f29'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_ams.Msg'  signature:'66e3807e8b4c99a161b3b9ed2a05173b8cf07fc4'");
 }
 
 // --- lib_ams.FDb._db.InsertStrptrMaybe

@@ -51,15 +51,22 @@ bool acr_in::ReverseLookupQ() {
 // -----------------------------------------------------------------------------
 
 // Populate ns.select: select the namespaces that match the "-ns" argument, then
-// extend the selection to all dependent namespaces via targdep.
+// extend the selection to all dependent namespaces via targdep.  A -ns that matches no
+// namespace is refused: its empty output would read as a program with no inputs, as a
+// tree whose package lacks the namespace showed.
 static void Main_Ns() {
     // Select initial set of namespaces
+    int n_select = 0;
     ind_beg(acr_in::_db_ns_curs, ns, acr_in::_db) {
         ns.select = Regx_Match(acr_in::_db.cmdline.ns, ns.ns);
+        n_select += ns.select;
         if (ns.select && ns.c_target) {
             zd_targ_visit_Insert(*ns.c_target);
         }
     }ind_end;
+    vrfy(n_select > 0 || acr_in::_db.cmdline.ns.expr == "", tempstr()<<"acr_in.nons"
+         <<Keyval("ns",acr_in::_db.cmdline.ns.expr)
+         <<Keyval("comment","no namespace of the tree matches -ns; list them with acr dmmeta.ns"));
 
     // Extend namespace selection to include all dependent targets
     for (acr_in::FTarget *target = acr_in::zd_targ_visit_First(); target; target=zd_targ_visit_Next(*target)) {

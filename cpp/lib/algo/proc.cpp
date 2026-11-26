@@ -248,6 +248,43 @@ void algo_lib::CpuSubtract(algo::I32RangeAry &from, algo::I32RangeAry &drop, alg
     CpuSetPrint(left, out);
 }
 
+// Replace OUT with the CPUs that A or B names, as ascending, merged ranges.  OUT may be A or
+// B.  A CPU past CPU_SETSIZE is dropped from the result.
+void algo_lib::CpuUnion(algo::I32RangeAry &a, algo::I32RangeAry &b, algo::I32RangeAry &out) {
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    CpuSetAdd(a, set);
+    CpuSetAdd(b, set);
+    CpuSetPrint(set, out);
+}
+
+// Append the CPUs of CPUS to OUT as the hex mask the kernel reads from
+// /proc/irq/default_smp_affinity and /sys/devices/virtual/workqueue/cpumask: 32-bit groups,
+// most significant first, separated by commas, as many groups as the highest CPU needs ("0" for
+// an empty set).  A CPU past CPU_SETSIZE is dropped.
+void algo_lib::CpuMaskPrint(algo::I32RangeAry &cpus, algo::cstring &out) {
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    CpuSetAdd(cpus, set);
+    i32 ngroup = 0;
+    for (i32 cpu = 0; cpu < CPU_SETSIZE; cpu++) {
+        if (CPU_ISSET(cpu, &set)) {
+            ngroup = cpu / 32 + 1;
+        }
+    }
+    if (ngroup == 0) {
+        out << "0";
+    }
+    for (i32 group = ngroup - 1; group >= 0; group--) {
+        u32 word = 0;
+        for (i32 bit = 0; bit < 32; bit++) {
+            word |= CPU_ISSET(group * 32 + bit, &set) ? u32(1) << bit : 0;
+        }
+        algo::u64_PrintHex(word, out, 8, false);
+        out << (group > 0 ? "," : "");
+    }
+}
+
 // Turn this process, a child made for SPAWN, into the program that SPAWN names.  On success it
 // does not return.  On failure it returns the errno of the step that failed, and the caller exits
 // with code 127.
@@ -915,4 +952,122 @@ int algo_lib::ReaperSignal(int pid, int sig, bool group) {
 // On destruction of an FProc, kill and reap the child for forward progress.
 void algo_lib::pid_Cleanup(algo_lib::FProc &proc) {
     algo_lib::ProcKill(proc);
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the parent pid of process PID, or 0 when it cannot be read.  Linux reads
+// /proc/<pid>/stat, whose fourth field follows the command name in parentheses; another host
+// asks ps.
+i32 algo_lib::GetParentPid(i32 pid) {
+    i32 ret = 0;
+#ifdef __linux__
+    algo_lib::FFildes fd;
+    fd.fd = algo::OpenRead(tempstr() << "/proc/" << pid << "/stat", algo::FileFlags());
+    tempstr stat(ValidQ(fd.fd) ? tempstr(algo::FdToString(fd.fd)) : tempstr());
+    // the command name may hold ')', so the name ends at the last one
+    algo::i32_Range close(algo::ch_FindLast(stat, ')'));
+    if (close.end > 0) {
+        ret = algo::ParseI32(Pathcomp(Trimmed(ch_RestFrom(stat, close.end)), " LR LL"), 0);
+    }
+#else
+    ret = algo::ParseI32(Trimmed(algo::SysEval(tempstr() << "ps -o ppid= -p " << pid << " 2>/dev/null", algo::FailokQ(true))), 0);
+#endif
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return one line per path a running process holds: pid, tab, path.  A process holds its
+// current directory and executable, and with OPENFILE its open files too.  Linux reads the
+// links under /proc; another host asks lsof, whose -F lines name a pid (p) and its paths (n).
+tempstr algo_lib::GetProcPath(bool openfile) {
+    tempstr ret;
+#ifdef __linux__
+    ind_beg(algo::Dir_curs, proc, "/proc/*") if (algo::ParseI32(proc.filename, 0) > 0) {
+        tempstr link;
+        link << proc.pathname << "/cwd\n" << proc.pathname << "/exe\n";
+        if (openfile) {
+            ind_beg(algo::Dir_curs, fd, tempstr() << proc.pathname << "/fd/*") {
+                link << fd.pathname << "\n";
+            }ind_end;
+        }
+        ind_beg(algo::Line_curs, path, link) {
+            tempstr target(path != "" ? algo::ReadProcLink(path) : tempstr());
+            if (target != "") {
+                ret << proc.filename << "\t" << target << eol;
+            }
+        }ind_end;
+    }ind_end;
+#else
+    tempstr lsof(algo::SysEval(tempstr() << "lsof -nP -w " << (openfile ? "" : "-d cwd,txt ") << "-Fpn 2>/dev/null", algo::FailokQ(true)));
+    tempstr pid;
+    ind_beg(algo::Line_curs, line, lsof) {
+        if (StartsWithQ(line, "p")) {
+            pid = ch_RestFrom(line, 1);
+        } else if (StartsWithQ(line, "n")) {
+            ret << pid << "\t" << ch_RestFrom(line, 1) << eol;
+        }
+    }ind_end;
+#endif
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// True when PATH is DIR or lies inside it; both are absolute.
+bool algo_lib::PathInsideQ(strptr path, strptr dir) {
+    return path == dir || (StartsWithQ(path, dir) && ch_N(path) > ch_N(dir) && path[ch_N(dir)] == '/');
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the pids, separated by commas, of the processes whose path in PROCPATH (lines of
+// pid, tab, path, as GetProcPath prints them) lies inside the absolute directory DIR, each
+// once, leaving out those in SKIP (pids separated by spaces, with a space at either end).
+tempstr algo_lib::GetPathPid(strptr procpath, strptr dir, strptr skip) {
+    tempstr ret;
+    algo::ListSep sep(",");
+    ind_beg(algo::Line_curs, line, procpath) {
+        strptr pid(Pathcomp(line, "\tLL"));
+        bool inside = PathInsideQ(Pathcomp(line, "\tLR"), dir);
+        bool skipped = FindStr(skip, tempstr() << " " << pid << " ") >= 0;
+        bool seen = FindStr(tempstr() << "," << ret << ",", tempstr() << "," << pid << ",") >= 0;
+        if (inside && !skipped && !seen) {
+            ret << sep << pid;
+        }
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return one line per process working in the directory at DIR, as pid, ppid, age and cmd, or
+// "" when none.  A process works there when its current directory or executable lies inside
+// DIR.  With SKIP_CALLER, the calling process and every process above it are left out, since
+// they asked for the removal.  wt and sandbox call it before they delete a directory.
+tempstr algo_lib::GetHolder(strptr dir, bool skip_caller) {
+    tempstr ret;
+    tempstr abs(algo::DirectoryQ(dir) ? algo::GetFullPath(dir) : tempstr());
+    tempstr chain(" ");
+    for (i32 pid = getpid(); skip_caller && pid > 1; pid = GetParentPid(pid)) {
+        chain << pid << " ";
+    }
+    tempstr pids(abs != "" ? GetPathPid(GetProcPath(false), abs, chain) : tempstr());
+    tempstr ps(pids != "" ? algo::SysEval(tempstr() << "ps -o pid=,ppid=,etime=,args= -p " << pids, algo::FailokQ(true)) : tempstr());
+    ind_beg(algo::Line_curs, line, ps) {
+        tempstr word;
+        algo::ListSep space(" ");
+        ind_beg(algo::Word_curs, part, line) {
+            word << space << part;
+        }ind_end;
+        if (word != "") {
+            ret << Keyval("pid",Pathcomp(word," LL"))
+                << Keyval("ppid",Pathcomp(word," LR LL"))
+                << Keyval("age",Pathcomp(word," LR LR LL"))
+                << Keyval("cmd",Pathcomp(word," LR LR LR"))
+                << eol;
+        }
+    }ind_end;
+    return ret;
 }

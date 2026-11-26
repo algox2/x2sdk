@@ -70,13 +70,15 @@ static bool ServableQ(algo::strptr loc) {
 // resolves to under the submitted flags and tab.  A key that named nothing is answered
 // with the candidates, and a path that names another location redirects there, so
 // every rendered page has its canonical location.  The candidate page takes a key and
-// not a location, so `?q=/etc/passwd` reaches no file.
+// not a location, so `?q=/etc/passwd` reaches no file.  A key or path with a control
+// byte names no location and is answered 404, so no answer carries it into a header.
 static void AnswerLoc(algo::strptr rest, algo::strptr query, http::Response &rsp) {
     tempstr text(lib_http::QueryVal(query, "q"));
     bool searching = ch_N(text) > 0;
     tempstr search(searching ? doc::ReadText(text) : tempstr());
     tempstr want(searching ? tempstr() : doc::UrlLoc(rest));
-    tempstr loc(searching ? doc::ResolveLoc(search) : doc::ResolveLoc(want));
+    bool clean = lib_http::HeaderValueQ(search) && lib_http::HeaderValueQ(want);
+    tempstr loc(!clean ? tempstr() : searching ? doc::ResolveLoc(search) : doc::ResolveLoc(want));
     bool resolved = ch_N(loc) > 0;
     bool servable = resolved && ServableQ(loc);
     bool moved = !searching && ch_N(rest) > 0 && servable && loc != want;
@@ -85,15 +87,15 @@ static void AnswerLoc(algo::strptr rest, algo::strptr query, http::Response &rsp
         rsp.status = "302 Found";
         rsp.location = doc::Tabhref(loc, doc::Curtab());
         rsp.body << "<!DOCTYPE html><p>";
-        doc::HtmlEsc(rsp.body, loc);
+        algo::strptr_PrintHtml(loc, rsp.body);
         rsp.body << "</p>";
     } else if (searching && servable) {
         rsp.status = "302 Found";
         rsp.location = doc::Tabhref(loc, doc::Curtab());
         rsp.body << "<!DOCTYPE html><p>";
-        doc::HtmlEsc(rsp.body, search);
+        algo::strptr_PrintHtml(search, rsp.body);
         rsp.body << "</p>";
-    } else if (searching && !resolved) {
+    } else if (searching && !resolved && clean) {
         rsp.status = "200 OK";
         rsp.body << doc::HtmlFind(text);
     } else if (!searching && servable) {
@@ -125,9 +127,9 @@ static void Answer(http::Request &req, http::Response &rsp) {
         rsp.status = root ? "302 Found" : "404 Not Found";
         rsp.location << (root ? doc::UrlRoot() : tempstr());
         rsp.body << "<!DOCTYPE html><title>doc</title><p>nothing is served outside <a href=\"";
-        doc::HtmlEsc(rsp.body, doc::UrlRoot());
+        algo::strptr_PrintHtml(doc::UrlRoot(), rsp.body);
         rsp.body << "\">";
-        doc::HtmlEsc(rsp.body, doc::UrlRoot());
+        algo::strptr_PrintHtml(doc::UrlRoot(), rsp.body);
         rsp.body << "</a></p>";
     }
 }

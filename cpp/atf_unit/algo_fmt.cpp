@@ -289,6 +289,29 @@ void atf_unit::unittest_algo_StrptrPrintFmt() {
     }
     {
         cstring out;
+        algo::strptr_PrintSqlIdent("x` UNION SELECT 1 -- ", out);
+        vrfyeq_(out, "`x`` UNION SELECT 1 -- `");
+    }
+    {
+        // a terminal shows each control byte as text and acts on none
+        cstring out;
+        algo::strptr_PrintTerm("a\033[2Jb\tc\x7f\r\n\xc2\x9b\xc3\xa9\xff", out, false);
+        vrfyeq_(out, "a\\x1b[2Jb\tc\\x7f\\x0d\n\\xc2\\x9b\xc3\xa9\\xff");
+        cstring color;
+        algo::strptr_PrintTerm("\033[91mX\033[0m\033[8mY\033]52;c;Zg==\007", color, true);
+        vrfyeq_(color, "\033[91mX\033[0m\\x1b[8mY\\x1b]52;c;Zg==\\x07");
+    }
+    {
+        // a ? inside a bound literal or identifier is not the next parameter
+        vrfyeq_(algo::FindSqlParam("a=? and b=?"), 2);
+        vrfyeq_(algo::FindSqlParam("a='x?' and b=?"), 13);
+        vrfyeq_(algo::FindSqlParam("a='x\\'?' and b=?"), 15);
+        vrfyeq_(algo::FindSqlParam("a=`t??` and b=?"), 14);
+        vrfyeq_(algo::FindSqlParam("a=`t``?` and b=?"), 15);
+        vrfyeq_(algo::FindSqlParam("a='?'"), -1);
+    }
+    {
+        cstring out;
         algo::strptr_PrintXml("a<b>&\"'", out, false);
         vrfyeq_(out, "a&lt;b&gt;&amp;&quot;&apos;");
     }

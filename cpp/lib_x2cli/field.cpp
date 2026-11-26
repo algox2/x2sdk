@@ -17,11 +17,6 @@
 // Exceptions: yes
 // Source: cpp/lib_x2cli/field.cpp
 //
-
-#include "include/algo.h"
-#include "include/lib_x2cli.h"
-
-//
 // Field extraction.  FieldGet reads one field out of a message by a dotted path,
 // looking through the wrappers around the payload.  A wrapper exposes its own
 // attributes under names that begin with @: @key for a keyed message, @<name> for
@@ -29,6 +24,10 @@
 // A leaf decodes by its own format: JSON members, or Avro fields by the record's
 // schema.  A field reads as absent when it is missing, null, of another type than
 // asked, or in a payload that does not decode; each is counted.
+//
+
+#include "include/algo.h"
+#include "include/lib_x2cli.h"
 
 #include "include/lib_avro.h"
 #include "include/lib_json.h"
@@ -168,12 +167,7 @@ static void AvroField(x2::SchemaId id, algo::strptr body, algo::strptr path, lib
 // integer, a bool and a float decode here once the field lies inside the body.
 static void OpenacrField(ams::MsgHeader &body, lib_x2cli::FSchema *schema, algo::strptr path, lib_x2cli::Fieldval &val) {
     bool layout = schema && ch_N(schema->layout.ctype) > 0;
-    lib_x2cli::FLayoutfld *found = NULL;
-    if (layout) {
-        ind_beg(lib_x2cli::schema_zd_layoutfld_curs, fld, *schema) {
-            found = !found && lib_x2cli::name_Get(fld) == path ? &fld : found;
-        }ind_end;
-    }
+    lib_x2cli::FLayoutfld *found = layout ? lib_x2cli::ind_layoutfld_Find(*schema, path) : NULL;
     x2::Indexfld fld;
     if (found) {
         gendb::Msgfield row;

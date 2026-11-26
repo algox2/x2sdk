@@ -1975,7 +1975,7 @@ public final class x2 {
         // The message type of x2.GUConnectMsg.
         public static final int TYPE = 560;
         public int heartbeat;  // 1 = heartbeats enabled by gateway
-        public long hbtimeout;  // Idle-drop deadline sec the gateway granted this connection
+        public long hbtimeout;  // Idle-drop deadline sec in force; 0 = none (no heartbeats)
         public algo.Signature signature = new algo.Signature();  // Protocol signature
         public Protover protover = new Protover();  // Protocol version the gateway speaks
         public algo.Uuid fsid = new algo.Uuid();  // Filesystem GUID
@@ -7331,7 +7331,7 @@ public final class x2 {
         // whose hash is the layout's id on /sys/schema.
         public static final String OPENACR = "gendb.msg  ctype:x2.UAAuthOkMsg  payloadhdr:ams.MsgHeader  type:3212  len:17  comment:\"\"\ngendb.msgfield  msgfield:x2.UAAuthOkMsg/acklevel  fldtype:fixed  arg:u8  offset:8  width:1  aux:0\ngendb.msgfield  msgfield:x2.UAAuthOkMsg/clustername  fldtype:varlen  arg:char  offset:17  width:13  aux:0\ngendb.msgfield  msgfield:x2.UAAuthOkMsg/hbtimeout  fldtype:fixed  arg:u32  offset:9  width:4  aux:0\ngendb.msgfield  msgfield:x2.UAAuthOkMsg/user  fldtype:varlen2  arg:char  offset:17  width:0  aux:13\n";
         public int acklevel;  // Acklevel the cluster promises: 2 across nodes, 1 on one node
-        public long hbtimeout;  // Idle-drop deadline the gateway granted, sec
+        public long hbtimeout;  // Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
         public byte[] user = new byte[0];  // Principal the gateway names
         public byte[] clustername = new byte[0];  // Cluster nickname
 
@@ -8625,7 +8625,7 @@ public final class x2 {
         // The message type of x2.UGConnectMsg.
         public static final int TYPE = 559;
         public int heartbeat;  // 1 = request heartbeats on this connection
-        public long hbtimeout;  // Idle-drop deadline sec the client asks for; 0 = gateway default
+        public long hbtimeout;  // Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
         public algo.Signature signature = new algo.Signature();  // Protocol signature
         public Protover protover = new Protover();  // Protocol version the client speaks
         public algo.Uuid fsid = new algo.Uuid();  // Filesystem GUID

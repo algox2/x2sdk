@@ -394,6 +394,10 @@ inline  dev::Netproto::Netproto() {
     dev::Netproto_Init(*this);
 }
 
+// --- dev.Netprotocarrier..Ctor
+inline  dev::Netprotocarrier::Netprotocarrier() {
+}
+
 // --- dev.Noindent..Ctor
 inline  dev::Noindent::Noindent() {
 }
@@ -943,6 +947,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dev::Mdsection
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dev::Netproto &row) {// cfmt:dev.Netproto.String
     dev::Netproto_Print(const_cast<dev::Netproto&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dev::Netprotocarrier &row) {// cfmt:dev.Netprotocarrier.String
+    dev::Netprotocarrier_Print(const_cast<dev::Netprotocarrier&>(row), str);
     return str;
 }
 

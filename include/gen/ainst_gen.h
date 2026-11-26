@@ -1724,6 +1724,10 @@ void                 extpkg_certbot(ainst::FExtpkg&);
 // this function is 'extrn' and implemented by user
 void                 extpkg_chrome(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_clickhouse
+// this function is 'extrn' and implemented by user
+void                 extpkg_clickhouse(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_cosign
 // this function is 'extrn' and implemented by user
 void                 extpkg_cosign(ainst::FExtpkg&);
@@ -1760,6 +1764,10 @@ void                 extpkg_glow(ainst::FExtpkg&);
 // this function is 'extrn' and implemented by user
 void                 extpkg_go(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_golang_migrate
+// this function is 'extrn' and implemented by user
+void                 extpkg_golang_migrate(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_grpcurl
 // this function is 'extrn' and implemented by user
 void                 extpkg_grpcurl(ainst::FExtpkg&);
@@ -1791,6 +1799,10 @@ void                 extpkg_kcat(ainst::FExtpkg&);
 // func:ainst...extpkg_kdi
 // this function is 'extrn' and implemented by user
 void                 extpkg_kdi(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_langfuse
+// this function is 'extrn' and implemented by user
+void                 extpkg_langfuse(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_librdkafka
 // this function is 'extrn' and implemented by user
@@ -1852,6 +1864,10 @@ void                 extpkg_pnpm(ainst::FExtpkg&);
 // this function is 'extrn' and implemented by user
 void                 extpkg_postgresql(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_prisma
+// this function is 'extrn' and implemented by user
+void                 extpkg_prisma(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_redis
 // this function is 'extrn' and implemented by user
 void                 extpkg_redis(ainst::FExtpkg&);
@@ -1863,6 +1879,10 @@ void                 extpkg_redpanda(ainst::FExtpkg&);
 // func:ainst...extpkg_rsync
 // this function is 'extrn' and implemented by user
 void                 extpkg_rsync(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_runsc
+// this function is 'extrn' and implemented by user
+void                 extpkg_runsc(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_rust
 // this function is 'extrn' and implemented by user
@@ -1899,6 +1919,10 @@ void                 extpkg_vfio_noiommu(ainst::FExtpkg&);
 // func:ainst...extpkg_vma
 // this function is 'extrn' and implemented by user
 void                 extpkg_vma(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_workerd
+// this function is 'extrn' and implemented by user
+void                 extpkg_workerd(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_wstunnel
 // this function is 'extrn' and implemented by user

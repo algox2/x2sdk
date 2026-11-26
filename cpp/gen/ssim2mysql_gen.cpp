@@ -142,9 +142,6 @@ void ssim2mysql::FColumn_Print(ssim2mysql::FColumn& row, algo::cstring& str) {
     algo::cstring_Print(row.defval, temp);
     PrintAttrSpaceReset(str,"defval", temp);
 
-    bool_Print(row.is_int, temp);
-    PrintAttrSpaceReset(str,"is_int", temp);
-
     bool_Print(row.is_pkey, temp);
     PrintAttrSpaceReset(str,"is_pkey", temp);
 

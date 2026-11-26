@@ -48,9 +48,8 @@ void lib_x2cli::SendFetch(lib_x2cli::FConn &conn, x2::RequestId request_id, x2::
         DirreadBegin(request_id, stream_id, beg_seq, end_seq, flags);
     } else {
         algo::ByteAry buf;
-        x2::UGFetchMsg &msg = *lib_x2cli::UGFetchMsg_FmtByteAry(buf, request_id, stream_id, beg_seq, end_seq, ams::ProcId(), flags);
-        verblog("out "<<msg);
-        out_WriteReserve(conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::UGFetchMsg_FmtByteAry(buf, request_id, stream_id, beg_seq, end_seq, ams::ProcId(), flags);
+        lib_x2cli::SendMsg(conn, ary_Getary(buf));
     }
 }
 
@@ -73,7 +72,7 @@ bool lib_x2cli::Fetch(x2::RequestId request_id, x2::StreamId stream_id, u64 beg_
                      <<Keyval("stream_id",os->stream_id)
                      <<Keyval("comment","the stream carries a read"), true, "");
     } else if (os) {
-        os->fetch_req = request_id;
+        OpenstreamFetchSet(*os, request_id);
         os->fetch_next = algo::SeqType(beg_seq);
         os->fetch_end = end_seq;
         os->fetch_flags = flags;
@@ -98,27 +97,20 @@ bool lib_x2cli::Fetch(x2::RequestId request_id, x2::StreamId stream_id, u64 beg_
 // after the call returns, as pyx2's ReadRelease does, never hears the end of the read it
 // is releasing (atf_unit lib_x2cli.AbortEndFromStep).
 bool lib_x2cli::FetchAbort(x2::RequestId request_id, algo::strptr text) {
-    lib_x2cli::FOpenstream *carried = NULL;
-    ind_beg(lib_x2cli::_db_zd_gw_curs, gw, lib_x2cli::_db) {
-        ind_beg(lib_x2cli::gw_zd_openstream_curs, os, gw) {
-            if (!carried && os.fetch_req == request_id) {
-                carried = &os;
-            }
-        }ind_end;
-    }ind_end;
+    lib_x2cli::FOpenstream *carried = FetchStreamFind(request_id);
     bool direct = DirreadEnd(request_id);
     bool sent = false;
     if (carried && direct) {
         // a direct read ends through its lanes: one out stays carried until that end, and
         // one not out is forgotten
         carried->fetch_aborted = carried->fetch_out;
-        carried->fetch_req = carried->fetch_out ? carried->fetch_req : x2::RequestId();
+        OpenstreamFetchSet(*carried, carried->fetch_out ? carried->fetch_req : x2::RequestId());
     } else if (carried) {
         FetchAbortCarry(*carried, text);
     } else if (!direct && _db.cur_conn) {
         algo::ByteAry buf;
         lib_x2cli::UGEndRequestMsg_FmtByteAry(buf, request_id, text);
-        out_WriteReserve(*_db.cur_conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::SendMsg(*_db.cur_conn, ary_Getary(buf));
         sent = true;
     }
     return direct || carried != NULL || sent;

@@ -54,7 +54,32 @@
 #include "include/gen/lib_x2prot_gen.h"
 #include "include/gen/lib_x2prot_gen.inl.h"
 //#pragma endinclude
+lib_x2cli::_db_bh_wait_due_curs::~_db_bh_wait_due_curs() {
+    algo_lib::malloc_FreeMem(temp_elems, sizeof(void*) * temp_max);
+
+}
+
 namespace lib_x2cli { // gen:ns_print_proto
+    // Swap values elem_a and elem_b
+    // func:lib_x2cli.FCkpt.c_member.Swap
+    inline static void   c_member_Swap(lib_x2cli::FCkptstream* &elem_a, lib_x2cli::FCkptstream* &elem_b) __attribute__((nothrow));
+    // Left circular shift of three-tuple
+    // func:lib_x2cli.FCkpt.c_member.Rotleft
+    inline static void   c_member_Rotleft(lib_x2cli::FCkptstream* &elem_a, lib_x2cli::FCkptstream* &elem_b, lib_x2cli::FCkptstream* &elem_c) __attribute__((nothrow));
+    // Compare values elem_a and elem_b
+    // The comparison function must be anti-symmetric: if a>b, then !(b>a).
+    // If not, mayhem results.
+    // func:lib_x2cli.FCkpt.c_member.Lt
+    static bool          c_member_Lt(lib_x2cli::FCkptstream &elem_a, lib_x2cli::FCkptstream &elem_b) __attribute__((nothrow));
+    // Internal insertion sort
+    // func:lib_x2cli.FCkpt.c_member.IntInsertionSort
+    static void          c_member_IntInsertionSort(lib_x2cli::FCkptstream* *elems, int n) __attribute__((nothrow));
+    // Internal heap sort
+    // func:lib_x2cli.FCkpt.c_member.IntHeapSort
+    static void          c_member_IntHeapSort(lib_x2cli::FCkptstream* *elems, int n) __attribute__((nothrow));
+    // Quick sort engine
+    // func:lib_x2cli.FCkpt.c_member.IntQuickSort
+    static void          c_member_IntQuickSort(lib_x2cli::FCkptstream* *elems, int n, int depth) __attribute__((nothrow));
     // Internal function to shift data left
     // Shift existing bytes over to the beginning of the buffer
     // func:lib_x2cli.FConn.in.Shift
@@ -89,6 +114,27 @@ namespace lib_x2cli { // gen:ns_print_proto
     static void          InitReflection();
     // func:lib_x2cli.FDb.tlsconf.InputMaybe
     static bool          tlsconf_InputMaybe(x2db::Tlsconf &elem) __attribute__((nothrow));
+    // Find new location for ROW starting at IDX
+    // NOTE: Rest of heap is rearranged, but pointer to ROW is NOT stored in array.
+    // func:lib_x2cli.FDb.bh_wait_due.Downheap
+    static int           bh_wait_due_Downheap(lib_x2cli::FWait& row, int idx) __attribute__((nothrow));
+    // Find and return index of new location for element ROW in the heap, starting at index IDX.
+    // Move any elements along the way but do not modify ROW.
+    // func:lib_x2cli.FDb.bh_wait_due.Upheap
+    static int           bh_wait_due_Upheap(lib_x2cli::FWait& row, int idx) __attribute__((nothrow));
+    // func:lib_x2cli.FDb.bh_wait_due.ElemLt
+    inline static bool   bh_wait_due_ElemLt(lib_x2cli::FWait &a, lib_x2cli::FWait &b) __attribute__((nothrow));
+    // func:lib_x2cli.FDb.bh_wait_due_curs.Add
+    static void          _db_bh_wait_due_curs_Add(_db_bh_wait_due_curs &curs, lib_x2cli::FWait& row);
+    // First element of index changed.
+    // func:lib_x2cli.FDb.zd_write_drop.FirstChanged
+    static void          zd_write_drop_FirstChanged() __attribute__((nothrow));
+    // First element of index changed.
+    // func:lib_x2cli.FDb.zd_read_drop.FirstChanged
+    static void          zd_read_drop_FirstChanged() __attribute__((nothrow));
+    // First element of index changed.
+    // func:lib_x2cli.FDb.zd_write_held.FirstChanged
+    static void          zd_write_held_FirstChanged() __attribute__((nothrow));
     // First element of index changed.
     // func:lib_x2cli.FDb.cd_conn_read.FirstChanged
     static void          cd_conn_read_FirstChanged() __attribute__((nothrow));
@@ -116,6 +162,9 @@ namespace lib_x2cli { // gen:ns_print_proto
     // First element of index changed.
     // func:lib_x2cli.FDb.cd_fetchend.FirstChanged
     static void          cd_fetchend_FirstChanged() __attribute__((nothrow));
+    // First element of index changed.
+    // func:lib_x2cli.FDb.zd_read_end.FirstChanged
+    static void          zd_read_end_FirstChanged() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:lib_x2cli.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -260,6 +309,11 @@ bool lib_x2cli::Absent_ReadStrptrMaybe(lib_x2cli::Absent &parent, algo::strptr i
 // cfmt:lib_x2cli.Absent.String  printfmt:Raw
 void lib_x2cli::Absent_Print(lib_x2cli::Absent row, algo::cstring& str) {
     lib_x2cli::value_Print(row, str);
+}
+
+// --- lib_x2cli.Ckptcomp..Uninit
+void lib_x2cli::Ckptcomp_Uninit(lib_x2cli::Ckptcomp& parent) {
+    ind_ckptcomp_Remove(parent); // remove comp from index ind_ckptcomp
 }
 
 // --- lib_x2cli.Ckptphase.value.ToCstr
@@ -432,11 +486,248 @@ void lib_x2cli::Cmdline_Init(lib_x2cli::Cmdline& parent) {
     parent.pubcredit = bool(true);
 }
 
+// --- lib_x2cli.FAbort..Uninit
+void lib_x2cli::FAbort_Uninit(lib_x2cli::FAbort& parent) {
+    lib_x2cli::FGw* p_p_gw = parent.p_gw;
+    if (p_p_gw)  {
+        zd_abort_Remove(*p_p_gw, parent);// remove abort from index zd_abort
+    }
+    if (p_p_gw)  {
+        ind_abort_Remove(*p_p_gw, parent);// remove abort from index ind_abort
+    }
+    ind_abort_stream_Remove(parent); // remove abort from index ind_abort_stream
+}
+
 // --- lib_x2cli.FAppmsg..Uninit
 void lib_x2cli::FAppmsg_Uninit(lib_x2cli::FAppmsg& parent) {
     ind_appmsg_Remove(parent); // remove appmsg from index ind_appmsg
     ind_appmsg_local_Remove(parent); // remove appmsg from index ind_appmsg_local
     ind_appmsg_type_Remove(parent); // remove appmsg from index ind_appmsg_type
+    ind_appmsg_req_Remove(parent); // remove appmsg from index ind_appmsg_req
+}
+
+// --- lib_x2cli.FBatch.off.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<u32> lib_x2cli::off_Addary(lib_x2cli::FBatch& parent, algo::aryptr<u32> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.off_elems && rhs.elems < parent.off_elems + parent.off_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_x2cli.tary_alias  field:lib_x2cli.FBatch.off  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    off_Reserve(parent, nnew); // reserve space
+    i64 at = parent.off_n;
+    memcpy(parent.off_elems + at, rhs.elems, nnew * sizeof(u32));
+    parent.off_n += nnew;
+    return algo::aryptr<u32>(parent.off_elems + at, nnew);
+}
+
+// --- lib_x2cli.FBatch.off.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+u32& lib_x2cli::off_Alloc(lib_x2cli::FBatch& parent) {
+    off_Reserve(parent, 1);
+    i64 n  = parent.off_n;
+    i64 at = n;
+    u32 *elems = parent.off_elems;
+    new (elems + at) u32(0); // construct new element, default initializer
+    parent.off_n = n+1;
+    return elems[at];
+}
+
+// --- lib_x2cli.FBatch.off.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+u32& lib_x2cli::off_AllocAt(lib_x2cli::FBatch& parent, i64 at) {
+    off_Reserve(parent, 1);
+    i64 n  = parent.off_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("lib_x2cli.bad_alloc_at  field:lib_x2cli.FBatch.off  comment:'index out of range'");
+    }
+    u32 *elems = parent.off_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(u32));
+    new (elems + at) u32(0); // construct element, default initializer
+    parent.off_n = n+1;
+    return elems[at];
+}
+
+// --- lib_x2cli.FBatch.off.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<u32> lib_x2cli::off_AllocN(lib_x2cli::FBatch& parent, i64 n_elems) {
+    off_Reserve(parent, n_elems);
+    i64 old_n  = parent.off_n;
+    i64 new_n = old_n + n_elems;
+    u32 *elems = parent.off_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) u32(0); // construct new element, default initialize
+    }
+    parent.off_n = new_n;
+    return algo::aryptr<u32>(elems + old_n, n_elems);
+}
+
+// --- lib_x2cli.FBatch.off.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<u32> lib_x2cli::off_AllocNAt(lib_x2cli::FBatch& parent, i64 n_elems, i64 at) {
+    off_Reserve(parent, n_elems);
+    i64 n  = parent.off_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("lib_x2cli.bad_alloc_n_at  field:lib_x2cli.FBatch.off  comment:'index out of range'");
+    }
+    u32 *elems = parent.off_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(u32));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) u32(0); // construct new element, default initialize
+    }
+    parent.off_n = n+n_elems;
+    return algo::aryptr<u32>(elems+at,n_elems);
+}
+
+// --- lib_x2cli.FBatch.off.Remove
+// Remove item by index. If index outside of range, do nothing.
+void lib_x2cli::off_Remove(lib_x2cli::FBatch& parent, u64 i) {
+    u64 lim = parent.off_n;
+    u32 *elems = parent.off_elems;
+    if (i < lim) {
+        memmove(elems + i, elems + (i + 1), sizeof(u32) * (lim - (i + 1)));
+        parent.off_n = lim - 1;
+    }
+}
+
+// --- lib_x2cli.FBatch.off.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_x2cli::off_RemoveLast(lib_x2cli::FBatch& parent) {
+    u64 n = parent.off_n;
+    if (n > 0) {
+        n -= 1;
+        parent.off_n = n;
+    }
+}
+
+// --- lib_x2cli.FBatch.off.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void lib_x2cli::off_AbsReserve(lib_x2cli::FBatch& parent, i64 n) {
+    u64 old_max  = parent.off_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.off_elems, old_max * sizeof(u32), new_max * sizeof(u32));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_x2cli.tary_nomem  field:lib_x2cli.FBatch.off  comment:'out of memory'");
+        }
+        parent.off_elems = (u32*)new_mem;
+        parent.off_max = new_max;
+    }
+}
+
+// --- lib_x2cli.FBatch.off.Setary
+// Copy contents of RHS to PARENT.
+void lib_x2cli::off_Setary(lib_x2cli::FBatch& parent, lib_x2cli::FBatch &rhs) {
+    off_RemoveAll(parent);
+    i64 nnew = rhs.off_n;
+    off_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.off_elems + i) u32(off_qFind(rhs, i));
+        parent.off_n = i + 1;
+    }
+}
+
+// --- lib_x2cli.FBatch.off.Setary2
+// Copy specified array into off, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void lib_x2cli::off_Setary(lib_x2cli::FBatch& parent, const algo::aryptr<u32> &rhs) {
+    off_RemoveAll(parent);
+    off_Addary(parent, rhs);
+}
+
+// --- lib_x2cli.FBatch.off.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<u32> lib_x2cli::off_AllocNVal(lib_x2cli::FBatch& parent, i64 n_elems, const u32& val) {
+    off_Reserve(parent, n_elems);
+    i64 old_n  = parent.off_n;
+    i64 new_n = old_n + n_elems;
+    u32 *elems = parent.off_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) u32(val);
+    }
+    parent.off_n = new_n;
+    return algo::aryptr<u32>(elems + old_n, n_elems);
+}
+
+// --- lib_x2cli.FBatch.off.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool lib_x2cli::off_ReadStrptrMaybe(lib_x2cli::FBatch& parent, algo::strptr in_str) {
+    bool retval = true;
+    u32 &elem = off_Alloc(parent);
+    retval = u32_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        off_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FBatch.off.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void lib_x2cli::off_Insary(lib_x2cli::FBatch& parent, algo::aryptr<u32> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.off_elems && rhs.elems < parent.off_elems + parent.off_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_x2cli.tary_alias  field:lib_x2cli.FBatch.off  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.off_n+1))) {
+        FatalErrorExit("lib_x2cli.bad_insary  field:lib_x2cli.FBatch.off  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.off_n - at;
+    off_Reserve(parent, nnew); // reserve space
+    memmove(parent.off_elems + at + nnew, parent.off_elems + at, nmove * sizeof(u32));
+    memcpy(parent.off_elems + at, rhs.elems, nnew * sizeof(u32));
+    parent.off_n += nnew;
+}
+
+// --- lib_x2cli.FBatch.off.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void lib_x2cli::off_RemRegion(lib_x2cli::FBatch& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.off_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        memmove(parent.off_elems+beg, parent.off_elems+end, sizeof(u32) * (parent.off_n-end));
+        parent.off_n -= n;
+    }
+}
+
+// --- lib_x2cli.FBatch..Uninit
+void lib_x2cli::FBatch_Uninit(lib_x2cli::FBatch& parent) {
+
+    // lib_x2cli.FBatch.off.Uninit (Tary)  //Offset of each entry in buf
+    // remove all elements from lib_x2cli.FBatch.off
+    off_RemoveAll(parent);
+    // free memory for Tary lib_x2cli.FBatch.off
+    algo_lib::malloc_FreeMem(parent.off_elems, sizeof(u32)*parent.off_max); // (lib_x2cli.FBatch.off)
+}
+
+// --- lib_x2cli.FBatch..AssignOp
+lib_x2cli::FBatch& lib_x2cli::FBatch::operator =(const lib_x2cli::FBatch &rhs) {
+    buf = rhs.buf;
+    off_Setary(*this, off_Getary(const_cast<lib_x2cli::FBatch&>(rhs)));
+    return *this;
+}
+
+// --- lib_x2cli.FBatch..CopyCtor
+ lib_x2cli::FBatch::FBatch(const lib_x2cli::FBatch &rhs)
+    : buf(rhs.buf)
+ {
+    off_elems 	= 0; // (lib_x2cli.FBatch.off)
+    off_n     	= 0; // (lib_x2cli.FBatch.off)
+    off_max   	= 0; // (lib_x2cli.FBatch.off)
+    off_Setary(*this, off_Getary(const_cast<lib_x2cli::FBatch&>(rhs)));
 }
 
 // --- lib_x2cli.FCkpt.stream.Alloc
@@ -566,7 +857,11 @@ void* lib_x2cli::comp_AllocMem(lib_x2cli::FCkpt& parent) {
 // --- lib_x2cli.FCkpt.comp.RemoveAll
 // Remove all elements from Lary
 void lib_x2cli::comp_RemoveAll(lib_x2cli::FCkpt& parent) {
-    parent.comp_n = 0;
+    for (u64 n = parent.comp_n; n>0; ) {
+        n--;
+        comp_qFind(parent, u64(n)).~Ckptcomp(); // destroy last element
+        parent.comp_n = i64(n);
+    }
 }
 
 // --- lib_x2cli.FCkpt.comp.RemoveLast
@@ -575,6 +870,7 @@ void lib_x2cli::comp_RemoveLast(lib_x2cli::FCkpt& parent) {
     u64 n = parent.comp_n;
     if (n > 0) {
         n -= 1;
+        comp_qFind(parent, u64(n)).~Ckptcomp();
         parent.comp_n = i64(n);
     }
 }
@@ -841,7 +1137,11 @@ void* lib_x2cli::snapout_AllocMem(lib_x2cli::FCkpt& parent) {
 // --- lib_x2cli.FCkpt.snapout.RemoveAll
 // Remove all elements from Lary
 void lib_x2cli::snapout_RemoveAll(lib_x2cli::FCkpt& parent) {
-    parent.snapout_n = 0;
+    for (u64 n = parent.snapout_n; n>0; ) {
+        n--;
+        snapout_qFind(parent, u64(n)).~Ckptcomp(); // destroy last element
+        parent.snapout_n = i64(n);
+    }
 }
 
 // --- lib_x2cli.FCkpt.snapout.RemoveLast
@@ -850,8 +1150,315 @@ void lib_x2cli::snapout_RemoveLast(lib_x2cli::FCkpt& parent) {
     u64 n = parent.snapout_n;
     if (n > 0) {
         n -= 1;
+        snapout_qFind(parent, u64(n)).~Ckptcomp();
         parent.snapout_n = i64(n);
     }
+}
+
+// --- lib_x2cli.FCkpt.log.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FCkptlog& lib_x2cli::log_Alloc(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptlog* row = log_AllocMaybe(parent);
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FCkpt.log  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FCkpt.log.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FCkptlog* lib_x2cli::log_AllocMaybe(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptlog *row = (lib_x2cli::FCkptlog*)log_AllocMem(parent);
+    if (row) {
+        new (row) lib_x2cli::FCkptlog; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FCkpt.log.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_x2cli::log_AllocMem(lib_x2cli::FCkpt& parent) {
+    u64 new_nelems     = parent.log_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_x2cli::FCkptlog*  lev   = NULL;
+    if (bsr < 36) {
+        lev = parent.log_lary[bsr];
+        if (!lev) {
+            lev=(lib_x2cli::FCkptlog*)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FCkptlog) * (u64(1)<<bsr));
+            parent.log_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        parent.log_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FCkpt.log.RemoveAll
+// Remove all elements from Lary
+void lib_x2cli::log_RemoveAll(lib_x2cli::FCkpt& parent) {
+    for (u64 n = parent.log_n; n>0; ) {
+        n--;
+        log_qFind(parent, u64(n)).~FCkptlog(); // destroy last element
+        parent.log_n = i64(n);
+    }
+}
+
+// --- lib_x2cli.FCkpt.log.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_x2cli::log_RemoveLast(lib_x2cli::FCkpt& parent) {
+    u64 n = parent.log_n;
+    if (n > 0) {
+        n -= 1;
+        log_qFind(parent, u64(n)).~FCkptlog();
+        parent.log_n = i64(n);
+    }
+}
+
+// --- lib_x2cli.FCkpt.log.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::log_XrefMaybe(lib_x2cli::FCkptlog &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- lib_x2cli.FCkpt.c_member.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void lib_x2cli::c_member_Insert(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row) {
+    c_member_Reserve(parent, 1);
+    u64 n  = parent.c_member_n++;
+    parent.c_member_elems[n] = &row;
+}
+
+// --- lib_x2cli.FCkpt.c_member.ScanInsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Linear search is used to locate the element.
+// Return value: whether element was inserted into array.
+bool lib_x2cli::c_member_ScanInsertMaybe(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row) {
+    bool retval = true;
+    u64 n  = parent.c_member_n;
+    for (u64 i = 0; i < n; i++) {
+        if (parent.c_member_elems[i] == &row) {
+            retval = false;
+            break;
+        }
+    }
+    if (retval) {
+        c_member_Insert(parent,row); // row known absent; the append is Insert's
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FCkpt.c_member.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void lib_x2cli::c_member_Remove(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row) {
+    i64 n = parent.c_member_n;
+    i64 j=0;
+    for (i64 i=0; i<n; i++) {
+        if (parent.c_member_elems[i] == &row) {
+        } else {
+            if (j != i) {
+                parent.c_member_elems[j] = parent.c_member_elems[i];
+            }
+            j++;
+        }
+    }
+    parent.c_member_n = j;
+}
+
+// --- lib_x2cli.FCkpt.c_member.Reserve
+// Reserve space in index for N more elements;
+void lib_x2cli::c_member_Reserve(lib_x2cli::FCkpt& parent, u64 n) {
+    u64 old_max = parent.c_member_max;
+    if (UNLIKELY(parent.c_member_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_member_n + n), 4);
+        u64 old_size = old_max * sizeof(lib_x2cli::FCkptstream*);
+        u64 new_size = new_max * sizeof(lib_x2cli::FCkptstream*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_member_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FCkpt.c_member");
+        }
+        parent.c_member_elems = (lib_x2cli::FCkptstream**)new_mem;
+        parent.c_member_max = new_max;
+    }
+}
+
+// --- lib_x2cli.FCkpt.c_member.Swap
+// Swap values elem_a and elem_b
+inline static void lib_x2cli::c_member_Swap(lib_x2cli::FCkptstream* &elem_a, lib_x2cli::FCkptstream* &elem_b) {
+    lib_x2cli::FCkptstream *temp = elem_a;
+    elem_a = elem_b;
+    elem_b = temp;
+}
+
+// --- lib_x2cli.FCkpt.c_member.Rotleft
+// Left circular shift of three-tuple
+inline static void lib_x2cli::c_member_Rotleft(lib_x2cli::FCkptstream* &elem_a, lib_x2cli::FCkptstream* &elem_b, lib_x2cli::FCkptstream* &elem_c) {
+    lib_x2cli::FCkptstream *temp = elem_a;
+    elem_a = elem_b;
+    elem_b = elem_c;
+    elem_c = temp;
+}
+
+// --- lib_x2cli.FCkpt.c_member.Lt
+// Compare values elem_a and elem_b
+// The comparison function must be anti-symmetric: if a>b, then !(b>a).
+// If not, mayhem results.
+static bool lib_x2cli::c_member_Lt(lib_x2cli::FCkptstream &elem_a, lib_x2cli::FCkptstream &elem_b) {
+    bool ret;
+    ret = elem_a.stream_id < elem_b.stream_id;
+    return ret;
+}
+
+// --- lib_x2cli.FCkpt.c_member.SortedQ
+// Verify whether array is sorted
+bool lib_x2cli::c_member_SortedQ(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream* *elems = c_member_Getary(parent).elems;
+    int n = c_member_N(parent);
+    for (int i = 1; i < n; i++) {
+        if (c_member_Lt(*elems[i], *elems[i-1])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// --- lib_x2cli.FCkpt.c_member.IntInsertionSort
+// Internal insertion sort
+static void lib_x2cli::c_member_IntInsertionSort(lib_x2cli::FCkptstream* *elems, int n) {
+    for (int i = 1; i < n; ++i) {
+        int j = i;
+        lib_x2cli::FCkptstream *tmp = elems[i];
+        // shift elements up by one
+        if (c_member_Lt(*tmp, *elems[j-1])) {
+            do {
+                elems[j] = elems[j-1];
+                j--;
+            } while (j>0 && c_member_Lt(*tmp, *elems[j-1]));
+            elems[j] = tmp;
+        }
+    }
+}
+
+// --- lib_x2cli.FCkpt.c_member.IntHeapSort
+// Internal heap sort
+static void lib_x2cli::c_member_IntHeapSort(lib_x2cli::FCkptstream* *elems, int n) {
+    // construct max-heap.
+    // k=current element
+    // j=parent element
+    for (int i = 1; i < n; i++) {
+        int k=i;
+        int j=(i-1)/2;
+        while (c_member_Lt(*elems[j], *elems[k])) {
+            c_member_Swap(elems[k],elems[j]);
+            k=j;
+            j=(k-1)/2;
+        }
+    }
+    // remove elements from heap one-by-one,
+    // deposit them in reverse order starting at the end of ARY.
+    for (int i = n - 1; i>=0; i--) {
+        int k = 0;
+        int l = 1;
+        while (l<i) {
+            l += l<i-1 && c_member_Lt(*elems[l], *elems[l+1]);
+            if (c_member_Lt(*elems[l], *elems[i])) {
+                break;
+            }
+            c_member_Swap(elems[k], elems[l]);
+            k = l;
+            l = k*2+1;
+        }
+        if (i != k) {
+            c_member_Swap(elems[i],elems[k]);
+        }
+    }
+}
+
+// --- lib_x2cli.FCkpt.c_member.IntQuickSort
+// Quick sort engine
+static void lib_x2cli::c_member_IntQuickSort(lib_x2cli::FCkptstream* *elems, int n, int depth) {
+    while (n>16) {
+        // detect degenerate case and revert to heap sort
+        if (depth==0) {
+            c_member_IntHeapSort(elems,n);
+            return;
+        }
+        // elements to sort initially to determine pivot.
+        // choose pp=n/2 in case the input is already sorted.
+        int pi = 0;
+        int pp = n/2;
+        int pj = n-1;
+        // insertion sort for 1st, middle and last element
+        if (c_member_Lt(*elems[pp], *elems[pi])) {
+            c_member_Swap(elems[pi], elems[pp]);
+        }
+        if (c_member_Lt(*elems[pj], *elems[pp])) {
+            if (c_member_Lt(*elems[pj], *elems[pi])) {
+                c_member_Rotleft(elems[pi], elems[pj], elems[pp]);
+            } else {
+                c_member_Swap(elems[pj], elems[pp]);
+            }
+        }
+        // deposit pivot near the end of the array and skip it.
+        c_member_Swap(elems[--pj], elems[pp]);
+        // copy pivot into temporary variable
+        lib_x2cli::FCkptstream *pivot = elems[pj];
+        for(;;){
+            while (c_member_Lt(*elems[++pi], *pivot)) {
+            }
+            while (c_member_Lt(*pivot, *elems[--pj])) {
+            }
+            if (pj <= pi) {
+                break;
+            }
+            c_member_Swap(elems[pi],elems[pj]);
+        }
+        depth -= 1;
+        c_member_IntQuickSort(elems, pi, depth);
+        elems += pi;
+        n -= pi;
+    }
+    // sort the remainder of this section
+    c_member_IntInsertionSort(elems,n);
+}
+
+// --- lib_x2cli.FCkpt.c_member.InsertionSort
+// Insertion sort
+void lib_x2cli::c_member_InsertionSort(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream* *elems = c_member_Getary(parent).elems;
+    int n = c_member_N(parent);
+    c_member_IntInsertionSort(elems, n);
+}
+
+// --- lib_x2cli.FCkpt.c_member.HeapSort
+// Heap sort
+void lib_x2cli::c_member_HeapSort(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream* *elems = c_member_Getary(parent).elems;
+    int n = c_member_N(parent);
+    c_member_IntHeapSort(elems, n);
+}
+
+// --- lib_x2cli.FCkpt.c_member.QuickSort
+// Quick sort
+void lib_x2cli::c_member_QuickSort(lib_x2cli::FCkpt& parent) {
+    // compute max recursion depth based on number of elements in the array
+    int max_depth = algo::CeilingLog2(u32(c_member_N(parent) + 1)) + 3;
+    lib_x2cli::FCkptstream* *elems = c_member_Getary(parent).elems;
+    int n = c_member_N(parent);
+    c_member_IntQuickSort(elems, n, max_depth);
 }
 
 // --- lib_x2cli.FCkpt.zd_in.Insert
@@ -1034,6 +1641,186 @@ void lib_x2cli::zd_out_InsertBefore(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptst
     }
 }
 
+// --- lib_x2cli.FCkpt.zd_in_short.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_in_short_Insert(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row) {
+    if (!ckpt_zd_in_short_InLlistQ(row)) {
+        lib_x2cli::FCkptstream* old_tail = parent.zd_in_short_tail;
+        row.ckpt_zd_in_short_next = NULL;
+        row.ckpt_zd_in_short_prev = old_tail;
+        parent.zd_in_short_tail = &row;
+        lib_x2cli::FCkptstream **new_row_a = &old_tail->ckpt_zd_in_short_next;
+        lib_x2cli::FCkptstream **new_row_b = &parent.zd_in_short_head;
+        lib_x2cli::FCkptstream **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_in_short_n++;
+    }
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_in_short_Remove(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row) {
+    if (ckpt_zd_in_short_InLlistQ(row)) {
+        lib_x2cli::FCkptstream* old_head       = parent.zd_in_short_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FCkptstream* prev = row.ckpt_zd_in_short_prev;
+        lib_x2cli::FCkptstream* next = row.ckpt_zd_in_short_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FCkptstream **new_next_a = &prev->ckpt_zd_in_short_next;
+        lib_x2cli::FCkptstream **new_next_b = &parent.zd_in_short_head;
+        lib_x2cli::FCkptstream **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FCkptstream **new_prev_a = &next->ckpt_zd_in_short_prev;
+        lib_x2cli::FCkptstream **new_prev_b = &parent.zd_in_short_tail;
+        lib_x2cli::FCkptstream **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_in_short_n--;
+        row.ckpt_zd_in_short_next=(lib_x2cli::FCkptstream*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_in_short_RemoveAll(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream* row = parent.zd_in_short_head;
+    parent.zd_in_short_head = NULL;
+    parent.zd_in_short_tail = NULL;
+    parent.zd_in_short_n = 0;
+    while (row) {
+        lib_x2cli::FCkptstream* row_next = row->ckpt_zd_in_short_next;
+        row->ckpt_zd_in_short_next  = (lib_x2cli::FCkptstream*)-1;
+        row->ckpt_zd_in_short_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FCkptstream* lib_x2cli::zd_in_short_RemoveFirst(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_in_short_head;
+    if (row) {
+        lib_x2cli::FCkptstream *next = row->ckpt_zd_in_short_next;
+        parent.zd_in_short_head = next;
+        lib_x2cli::FCkptstream **new_end_a = &next->ckpt_zd_in_short_prev;
+        lib_x2cli::FCkptstream **new_end_b = &parent.zd_in_short_tail;
+        lib_x2cli::FCkptstream **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_in_short_n--;
+        row->ckpt_zd_in_short_next = (lib_x2cli::FCkptstream*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FCkpt.zd_in_short.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_in_short_InsertBefore(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row, lib_x2cli::FCkptstream* before) {
+    if (!ckpt_zd_in_short_InLlistQ(row) && &row != before) {
+        lib_x2cli::FCkptstream* next = before;
+        lib_x2cli::FCkptstream* prev = next ? next->ckpt_zd_in_short_prev : parent.zd_in_short_tail;
+        row.ckpt_zd_in_short_next = next;
+        row.ckpt_zd_in_short_prev = prev;
+        lib_x2cli::FCkptstream **prev_link_a = &prev->ckpt_zd_in_short_next;
+        lib_x2cli::FCkptstream **prev_link_b = &parent.zd_in_short_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FCkptstream **next_link_a = &next->ckpt_zd_in_short_prev;
+        lib_x2cli::FCkptstream **next_link_b = &parent.zd_in_short_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_in_short_n++;
+    }
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_unsynced_Insert(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row) {
+    if (!ckpt_zd_unsynced_InLlistQ(row)) {
+        lib_x2cli::FCkptstream* old_tail = parent.zd_unsynced_tail;
+        row.ckpt_zd_unsynced_next = NULL;
+        row.ckpt_zd_unsynced_prev = old_tail;
+        parent.zd_unsynced_tail = &row;
+        lib_x2cli::FCkptstream **new_row_a = &old_tail->ckpt_zd_unsynced_next;
+        lib_x2cli::FCkptstream **new_row_b = &parent.zd_unsynced_head;
+        lib_x2cli::FCkptstream **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_unsynced_n++;
+    }
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_unsynced_Remove(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row) {
+    if (ckpt_zd_unsynced_InLlistQ(row)) {
+        lib_x2cli::FCkptstream* old_head       = parent.zd_unsynced_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FCkptstream* prev = row.ckpt_zd_unsynced_prev;
+        lib_x2cli::FCkptstream* next = row.ckpt_zd_unsynced_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FCkptstream **new_next_a = &prev->ckpt_zd_unsynced_next;
+        lib_x2cli::FCkptstream **new_next_b = &parent.zd_unsynced_head;
+        lib_x2cli::FCkptstream **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FCkptstream **new_prev_a = &next->ckpt_zd_unsynced_prev;
+        lib_x2cli::FCkptstream **new_prev_b = &parent.zd_unsynced_tail;
+        lib_x2cli::FCkptstream **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_unsynced_n--;
+        row.ckpt_zd_unsynced_next=(lib_x2cli::FCkptstream*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_unsynced_RemoveAll(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream* row = parent.zd_unsynced_head;
+    parent.zd_unsynced_head = NULL;
+    parent.zd_unsynced_tail = NULL;
+    parent.zd_unsynced_n = 0;
+    while (row) {
+        lib_x2cli::FCkptstream* row_next = row->ckpt_zd_unsynced_next;
+        row->ckpt_zd_unsynced_next  = (lib_x2cli::FCkptstream*)-1;
+        row->ckpt_zd_unsynced_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FCkptstream* lib_x2cli::zd_unsynced_RemoveFirst(lib_x2cli::FCkpt& parent) {
+    lib_x2cli::FCkptstream *row = NULL;
+    row = parent.zd_unsynced_head;
+    if (row) {
+        lib_x2cli::FCkptstream *next = row->ckpt_zd_unsynced_next;
+        parent.zd_unsynced_head = next;
+        lib_x2cli::FCkptstream **new_end_a = &next->ckpt_zd_unsynced_prev;
+        lib_x2cli::FCkptstream **new_end_b = &parent.zd_unsynced_tail;
+        lib_x2cli::FCkptstream **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_unsynced_n--;
+        row->ckpt_zd_unsynced_next = (lib_x2cli::FCkptstream*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FCkpt.zd_unsynced.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_unsynced_InsertBefore(lib_x2cli::FCkpt& parent, lib_x2cli::FCkptstream& row, lib_x2cli::FCkptstream* before) {
+    if (!ckpt_zd_unsynced_InLlistQ(row) && &row != before) {
+        lib_x2cli::FCkptstream* next = before;
+        lib_x2cli::FCkptstream* prev = next ? next->ckpt_zd_unsynced_prev : parent.zd_unsynced_tail;
+        row.ckpt_zd_unsynced_next = next;
+        row.ckpt_zd_unsynced_prev = prev;
+        lib_x2cli::FCkptstream **prev_link_a = &prev->ckpt_zd_unsynced_next;
+        lib_x2cli::FCkptstream **prev_link_b = &parent.zd_unsynced_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FCkptstream **next_link_a = &next->ckpt_zd_unsynced_prev;
+        lib_x2cli::FCkptstream **next_link_b = &parent.zd_unsynced_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_unsynced_n++;
+    }
+}
+
 // --- lib_x2cli.FCkpt..Init
 // Set all fields to initial values.
 void lib_x2cli::FCkpt_Init(lib_x2cli::FCkpt& parent) {
@@ -1078,12 +1865,32 @@ void lib_x2cli::FCkpt_Init(lib_x2cli::FCkpt& parent) {
         parent.snapout_lary[i]  = snapout_first;
         snapout_first    += 1ULL<<i;
     }
+    // initialize LAry log (lib_x2cli.FCkpt.log)
+    parent.log_n = 0;
+    memset(parent.log_lary, 0, sizeof(parent.log_lary)); // zero out all level pointers
+    lib_x2cli::FCkptlog* log_first = (lib_x2cli::FCkptlog*)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FCkptlog) * (u64(1)<<4));
+    if (!log_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        parent.log_lary[i]  = log_first;
+        log_first    += 1ULL<<i;
+    }
+    parent.c_member_elems = NULL; // (lib_x2cli.FCkpt.c_member)
+    parent.c_member_n = 0; // (lib_x2cli.FCkpt.c_member)
+    parent.c_member_max = 0; // (lib_x2cli.FCkpt.c_member)
     parent.zd_in_head = NULL; // (lib_x2cli.FCkpt.zd_in)
     parent.zd_in_n = 0; // (lib_x2cli.FCkpt.zd_in)
     parent.zd_in_tail = NULL; // (lib_x2cli.FCkpt.zd_in)
     parent.zd_out_head = NULL; // (lib_x2cli.FCkpt.zd_out)
     parent.zd_out_n = 0; // (lib_x2cli.FCkpt.zd_out)
     parent.zd_out_tail = NULL; // (lib_x2cli.FCkpt.zd_out)
+    parent.zd_in_short_head = NULL; // (lib_x2cli.FCkpt.zd_in_short)
+    parent.zd_in_short_n = 0; // (lib_x2cli.FCkpt.zd_in_short)
+    parent.zd_in_short_tail = NULL; // (lib_x2cli.FCkpt.zd_in_short)
+    parent.zd_unsynced_head = NULL; // (lib_x2cli.FCkpt.zd_unsynced)
+    parent.zd_unsynced_n = 0; // (lib_x2cli.FCkpt.zd_unsynced)
+    parent.zd_unsynced_tail = NULL; // (lib_x2cli.FCkpt.zd_unsynced)
     parent.snap_mbps = u32(100);
     parent.sig_stop = bool(false);
     parent.replica = char('A');
@@ -1097,6 +1904,19 @@ void lib_x2cli::FCkpt_Init(lib_x2cli::FCkpt& parent) {
 
 // --- lib_x2cli.FCkpt..Uninit
 void lib_x2cli::FCkpt_Uninit(lib_x2cli::FCkpt& parent) {
+
+    // lib_x2cli.FCkpt.c_member.Uninit (Ptrary)  //The inputs and the state stream with an id, sorted by id (CkptMemberSort)
+    algo_lib::malloc_FreeMem(parent.c_member_elems, sizeof(lib_x2cli::FCkptstream*)*parent.c_member_max); // (lib_x2cli.FCkpt.c_member)
+
+    // lib_x2cli.FCkpt.log.Uninit (Lary)  //Partitions the streams stand on, one row each (CkptStreamIdSet)
+    // destroy lib_x2cli.FCkpt.log
+    // destroy all elements
+    log_RemoveAll(parent);
+    // destroy all levels. stop when NULL level is found -- there is nothing beyond it
+    algo_lib::malloc_FreeMem(parent.log_lary[0],sizeof(lib_x2cli::FCkptlog) * (u64(1)<<4));
+    for (u64 i = 4; i < 36 && parent.log_lary[i]; i++) {
+        algo_lib::malloc_FreeMem(parent.log_lary[i],sizeof(lib_x2cli::FCkptlog) * (u64(1)<<i));
+    }
 
     // lib_x2cli.FCkpt.snapout.Uninit (Lary)  //Further outputs' positions the snapshot named, awaiting each output's append open
     // destroy lib_x2cli.FCkpt.snapout
@@ -1135,6 +1955,11 @@ void lib_x2cli::FCkpt_Uninit(lib_x2cli::FCkpt& parent) {
     }
 }
 
+// --- lib_x2cli.FCkptlog..Uninit
+void lib_x2cli::FCkptlog_Uninit(lib_x2cli::FCkptlog& parent) {
+    ind_ckptlog_Remove(parent); // remove log from index ind_ckptlog
+}
+
 // --- lib_x2cli.FCkptstream..Init
 // Set all fields to initial values.
 void lib_x2cli::FCkptstream_Init(lib_x2cli::FCkptstream& parent) {
@@ -1142,6 +1967,7 @@ void lib_x2cli::FCkptstream_Init(lib_x2cli::FCkptstream& parent) {
     parent.shadow_end = u64(0);
     parent.fetch_max = u64(0);
     parent.fetch_end = u64(0);
+    parent.p_log = NULL;
     parent.incut = bool(false);
     parent.shadow_synced = bool(false);
     parent.pause = bool(false);
@@ -1151,6 +1977,29 @@ void lib_x2cli::FCkptstream_Init(lib_x2cli::FCkptstream& parent) {
     parent.ckpt_zd_in_prev = NULL; // (lib_x2cli.FCkpt.zd_in)
     parent.ckpt_zd_out_next = (lib_x2cli::FCkptstream*)-1; // (lib_x2cli.FCkpt.zd_out) not-in-list
     parent.ckpt_zd_out_prev = NULL; // (lib_x2cli.FCkpt.zd_out)
+    parent.ckpt_zd_in_short_next = (lib_x2cli::FCkptstream*)-1; // (lib_x2cli.FCkpt.zd_in_short) not-in-list
+    parent.ckpt_zd_in_short_prev = NULL; // (lib_x2cli.FCkpt.zd_in_short)
+    parent.ckpt_zd_unsynced_next = (lib_x2cli::FCkptstream*)-1; // (lib_x2cli.FCkpt.zd_unsynced) not-in-list
+    parent.ckpt_zd_unsynced_prev = NULL; // (lib_x2cli.FCkpt.zd_unsynced)
+    parent.ind_ckptstream_next = (lib_x2cli::FCkptstream*)-1; // (lib_x2cli.FDb.ind_ckptstream) not-in-hash
+    parent.ind_ckptstream_hashval = 0; // stored hash value
+    parent.ind_ckptstream_fetch_next = (lib_x2cli::FCkptstream*)-1; // (lib_x2cli.FDb.ind_ckptstream_fetch) not-in-hash
+    parent.ind_ckptstream_fetch_hashval = 0; // stored hash value
+}
+
+// --- lib_x2cli.FCkptstream..Uninit
+void lib_x2cli::FCkptstream_Uninit(lib_x2cli::FCkptstream& parent) {
+    ind_ckptstream_Remove(parent); // remove stream from index ind_ckptstream
+    ind_ckptstream_fetch_Remove(parent); // remove stream from index ind_ckptstream_fetch
+}
+
+// --- lib_x2cli.FCmd..Uninit
+void lib_x2cli::FCmd_Uninit(lib_x2cli::FCmd& parent) {
+    ind_cmd_Remove(parent); // remove cmd from index ind_cmd
+    lib_x2cli::FConn* p_p_conn = parent.p_conn;
+    if (p_p_conn)  {
+        zd_cmd_Remove(*p_p_conn, parent);// remove cmd from index zd_cmd
+    }
 }
 
 // --- lib_x2cli.ReadState.value.ToCstr
@@ -1864,6 +2713,186 @@ static void lib_x2cli::out_FreeBlock(lib_x2cli::FConn& parent) {
     algo_lib::malloc_FreeMem(parent.out_elems, parent.out_max);
 }
 
+// --- lib_x2cli.FConn.zd_cmd.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_cmd_Insert(lib_x2cli::FConn& parent, lib_x2cli::FCmd& row) {
+    if (!conn_zd_cmd_InLlistQ(row)) {
+        lib_x2cli::FCmd* old_tail = parent.zd_cmd_tail;
+        row.conn_zd_cmd_next = NULL;
+        row.conn_zd_cmd_prev = old_tail;
+        parent.zd_cmd_tail = &row;
+        lib_x2cli::FCmd **new_row_a = &old_tail->conn_zd_cmd_next;
+        lib_x2cli::FCmd **new_row_b = &parent.zd_cmd_head;
+        lib_x2cli::FCmd **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_cmd_n++;
+    }
+}
+
+// --- lib_x2cli.FConn.zd_cmd.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_cmd_Remove(lib_x2cli::FConn& parent, lib_x2cli::FCmd& row) {
+    if (conn_zd_cmd_InLlistQ(row)) {
+        lib_x2cli::FCmd* old_head       = parent.zd_cmd_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FCmd* prev = row.conn_zd_cmd_prev;
+        lib_x2cli::FCmd* next = row.conn_zd_cmd_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FCmd **new_next_a = &prev->conn_zd_cmd_next;
+        lib_x2cli::FCmd **new_next_b = &parent.zd_cmd_head;
+        lib_x2cli::FCmd **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FCmd **new_prev_a = &next->conn_zd_cmd_prev;
+        lib_x2cli::FCmd **new_prev_b = &parent.zd_cmd_tail;
+        lib_x2cli::FCmd **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_cmd_n--;
+        row.conn_zd_cmd_next=(lib_x2cli::FCmd*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FConn.zd_cmd.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_cmd_RemoveAll(lib_x2cli::FConn& parent) {
+    lib_x2cli::FCmd* row = parent.zd_cmd_head;
+    parent.zd_cmd_head = NULL;
+    parent.zd_cmd_tail = NULL;
+    parent.zd_cmd_n = 0;
+    while (row) {
+        lib_x2cli::FCmd* row_next = row->conn_zd_cmd_next;
+        row->conn_zd_cmd_next  = (lib_x2cli::FCmd*)-1;
+        row->conn_zd_cmd_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FConn.zd_cmd.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FCmd* lib_x2cli::zd_cmd_RemoveFirst(lib_x2cli::FConn& parent) {
+    lib_x2cli::FCmd *row = NULL;
+    row = parent.zd_cmd_head;
+    if (row) {
+        lib_x2cli::FCmd *next = row->conn_zd_cmd_next;
+        parent.zd_cmd_head = next;
+        lib_x2cli::FCmd **new_end_a = &next->conn_zd_cmd_prev;
+        lib_x2cli::FCmd **new_end_b = &parent.zd_cmd_tail;
+        lib_x2cli::FCmd **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_cmd_n--;
+        row->conn_zd_cmd_next = (lib_x2cli::FCmd*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FConn.zd_cmd.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_cmd_InsertBefore(lib_x2cli::FConn& parent, lib_x2cli::FCmd& row, lib_x2cli::FCmd* before) {
+    if (!conn_zd_cmd_InLlistQ(row) && &row != before) {
+        lib_x2cli::FCmd* next = before;
+        lib_x2cli::FCmd* prev = next ? next->conn_zd_cmd_prev : parent.zd_cmd_tail;
+        row.conn_zd_cmd_next = next;
+        row.conn_zd_cmd_prev = prev;
+        lib_x2cli::FCmd **prev_link_a = &prev->conn_zd_cmd_next;
+        lib_x2cli::FCmd **prev_link_b = &parent.zd_cmd_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FCmd **next_link_a = &next->conn_zd_cmd_prev;
+        lib_x2cli::FCmd **next_link_b = &parent.zd_cmd_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_cmd_n++;
+    }
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_pubcredit_Insert(lib_x2cli::FConn& parent, lib_x2cli::FPubcredit& row) {
+    if (!conn_zd_pubcredit_InLlistQ(row)) {
+        lib_x2cli::FPubcredit* old_tail = parent.zd_pubcredit_tail;
+        row.conn_zd_pubcredit_next = NULL;
+        row.conn_zd_pubcredit_prev = old_tail;
+        parent.zd_pubcredit_tail = &row;
+        lib_x2cli::FPubcredit **new_row_a = &old_tail->conn_zd_pubcredit_next;
+        lib_x2cli::FPubcredit **new_row_b = &parent.zd_pubcredit_head;
+        lib_x2cli::FPubcredit **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_pubcredit_n++;
+    }
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_pubcredit_Remove(lib_x2cli::FConn& parent, lib_x2cli::FPubcredit& row) {
+    if (conn_zd_pubcredit_InLlistQ(row)) {
+        lib_x2cli::FPubcredit* old_head       = parent.zd_pubcredit_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FPubcredit* prev = row.conn_zd_pubcredit_prev;
+        lib_x2cli::FPubcredit* next = row.conn_zd_pubcredit_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FPubcredit **new_next_a = &prev->conn_zd_pubcredit_next;
+        lib_x2cli::FPubcredit **new_next_b = &parent.zd_pubcredit_head;
+        lib_x2cli::FPubcredit **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FPubcredit **new_prev_a = &next->conn_zd_pubcredit_prev;
+        lib_x2cli::FPubcredit **new_prev_b = &parent.zd_pubcredit_tail;
+        lib_x2cli::FPubcredit **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_pubcredit_n--;
+        row.conn_zd_pubcredit_next=(lib_x2cli::FPubcredit*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_pubcredit_RemoveAll(lib_x2cli::FConn& parent) {
+    lib_x2cli::FPubcredit* row = parent.zd_pubcredit_head;
+    parent.zd_pubcredit_head = NULL;
+    parent.zd_pubcredit_tail = NULL;
+    parent.zd_pubcredit_n = 0;
+    while (row) {
+        lib_x2cli::FPubcredit* row_next = row->conn_zd_pubcredit_next;
+        row->conn_zd_pubcredit_next  = (lib_x2cli::FPubcredit*)-1;
+        row->conn_zd_pubcredit_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FPubcredit* lib_x2cli::zd_pubcredit_RemoveFirst(lib_x2cli::FConn& parent) {
+    lib_x2cli::FPubcredit *row = NULL;
+    row = parent.zd_pubcredit_head;
+    if (row) {
+        lib_x2cli::FPubcredit *next = row->conn_zd_pubcredit_next;
+        parent.zd_pubcredit_head = next;
+        lib_x2cli::FPubcredit **new_end_a = &next->conn_zd_pubcredit_prev;
+        lib_x2cli::FPubcredit **new_end_b = &parent.zd_pubcredit_tail;
+        lib_x2cli::FPubcredit **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_pubcredit_n--;
+        row->conn_zd_pubcredit_next = (lib_x2cli::FPubcredit*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FConn.zd_pubcredit.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_pubcredit_InsertBefore(lib_x2cli::FConn& parent, lib_x2cli::FPubcredit& row, lib_x2cli::FPubcredit* before) {
+    if (!conn_zd_pubcredit_InLlistQ(row) && &row != before) {
+        lib_x2cli::FPubcredit* next = before;
+        lib_x2cli::FPubcredit* prev = next ? next->conn_zd_pubcredit_prev : parent.zd_pubcredit_tail;
+        row.conn_zd_pubcredit_next = next;
+        row.conn_zd_pubcredit_prev = prev;
+        lib_x2cli::FPubcredit **prev_link_a = &prev->conn_zd_pubcredit_next;
+        lib_x2cli::FPubcredit **prev_link_b = &parent.zd_pubcredit_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FPubcredit **next_link_a = &next->conn_zd_pubcredit_prev;
+        lib_x2cli::FPubcredit **next_link_b = &parent.zd_pubcredit_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_pubcredit_n++;
+    }
+}
+
 // --- lib_x2cli.FConn.readstate.Set
 void lib_x2cli::readstate_Set(lib_x2cli::FConn& parent, lib_x2cli::ReadState rhs) {
     if (!(parent.readstate == rhs)) {
@@ -1891,6 +2920,7 @@ void lib_x2cli::FConn_Init(lib_x2cli::FConn& parent) {
     }
     memset(parent.ind_pubcredit_buckets_elems, 0, sizeof(lib_x2cli::FPubcredit*)*parent.ind_pubcredit_buckets_n); // (lib_x2cli.FConn.ind_pubcredit)
     parent.c_in_shm = NULL;
+    parent.p_gw = NULL;
     parent.in_elems = NULL; // in: initialize
     parent.in_max = 0; // in: initialize
     parent.in_end = 0; // in: initialize
@@ -1913,6 +2943,12 @@ void lib_x2cli::FConn_Init(lib_x2cli::FConn& parent) {
     parent.out_epoll_enable = true; // out: initialize
     parent.out_ssl = NULL; // out: initialize
     out_Realloc(parent, 1048576);
+    parent.zd_cmd_head = NULL; // (lib_x2cli.FConn.zd_cmd)
+    parent.zd_cmd_n = 0; // (lib_x2cli.FConn.zd_cmd)
+    parent.zd_cmd_tail = NULL; // (lib_x2cli.FConn.zd_cmd)
+    parent.zd_pubcredit_head = NULL; // (lib_x2cli.FConn.zd_pubcredit)
+    parent.zd_pubcredit_n = 0; // (lib_x2cli.FConn.zd_pubcredit)
+    parent.zd_pubcredit_tail = NULL; // (lib_x2cli.FConn.zd_pubcredit)
     parent.connect_err = i32(0);
     parent.shm = bool(false);
     parent.hb = bool(false);
@@ -1937,6 +2973,8 @@ void lib_x2cli::FConn_Init(lib_x2cli::FConn& parent) {
     parent.cd_conn_arm_prev = NULL; // (lib_x2cli.FDb.cd_conn_arm)
     parent.zd_conn_next = (lib_x2cli::FConn*)-1; // (lib_x2cli.FDb.zd_conn) not-in-list
     parent.zd_conn_prev = NULL; // (lib_x2cli.FDb.zd_conn)
+    parent.zd_conn_full_next = (lib_x2cli::FConn*)-1; // (lib_x2cli.FDb.zd_conn_full) not-in-list
+    parent.zd_conn_full_prev = NULL; // (lib_x2cli.FDb.zd_conn_full)
 }
 
 // --- lib_x2cli.FConn..Uninit
@@ -1950,6 +2988,7 @@ void lib_x2cli::FConn_Uninit(lib_x2cli::FConn& parent) {
     cd_conn_arm_Remove(parent); // remove conn from index cd_conn_arm
     zd_conn_Remove(parent); // remove conn from index zd_conn
     cd_conn_ringfull_Remove(parent); // remove conn from index cd_conn_ringfull
+    zd_conn_full_Remove(parent); // remove conn from index zd_conn_full
 
     // lib_x2cli.FConn.out.Uninit (Fbuf)  //Outbound message buffer
     if (parent.out_elems) {
@@ -1996,6 +3035,12 @@ void lib_x2cli::trace_Init(lib_x2cli::trace& parent) {
     parent.n_shadow_new = u64(0);
     parent.n_shadow_old = u64(0);
     parent.n_unheld_settle = u64(0);
+    parent.step_zd_write_drop = u64(0);
+    parent.step_zd_write_drop_cycles = u64(0);
+    parent.step_zd_write_held = u64(0);
+    parent.step_zd_write_held_cycles = u64(0);
+    parent.step_zd_read_drop = u64(0);
+    parent.step_zd_read_drop_cycles = u64(0);
     parent.step_cd_conn_read = u64(0);
     parent.step_cd_conn_read_cycles = u64(0);
     parent.step_cd_conn_eof = u64(0);
@@ -2020,6 +3065,8 @@ void lib_x2cli::trace_Init(lib_x2cli::trace& parent) {
     parent.step_cd_fetchend_cycles = u64(0);
     parent.step_cd_conn_ringfull = u64(0);
     parent.step_cd_conn_ringfull_cycles = u64(0);
+    parent.step_zd_read_end = u64(0);
+    parent.step_zd_read_end_cycles = u64(0);
     parent.dispatch_In_GUAckMsg = u64(0);
     parent.dispatch_In_GUAckMsg_cycles = u64(0);
     parent.dispatch_In_GUAuthMsg = u64(0);
@@ -2137,6 +3184,24 @@ void lib_x2cli::trace_Print(lib_x2cli::trace& row, algo::cstring& str) {
     u64_Print(row.n_unheld_settle, temp);
     PrintAttrSpaceReset(str,"n_unheld_settle", temp);
 
+    u64_Print(row.step_zd_write_drop, temp);
+    PrintAttrSpaceReset(str,"step_zd_write_drop", temp);
+
+    u64_Print(row.step_zd_write_drop_cycles, temp);
+    PrintAttrSpaceReset(str,"step_zd_write_drop_cycles", temp);
+
+    u64_Print(row.step_zd_write_held, temp);
+    PrintAttrSpaceReset(str,"step_zd_write_held", temp);
+
+    u64_Print(row.step_zd_write_held_cycles, temp);
+    PrintAttrSpaceReset(str,"step_zd_write_held_cycles", temp);
+
+    u64_Print(row.step_zd_read_drop, temp);
+    PrintAttrSpaceReset(str,"step_zd_read_drop", temp);
+
+    u64_Print(row.step_zd_read_drop_cycles, temp);
+    PrintAttrSpaceReset(str,"step_zd_read_drop_cycles", temp);
+
     u64_Print(row.step_cd_conn_read, temp);
     PrintAttrSpaceReset(str,"step_cd_conn_read", temp);
 
@@ -2208,6 +3273,12 @@ void lib_x2cli::trace_Print(lib_x2cli::trace& row, algo::cstring& str) {
 
     u64_Print(row.step_cd_conn_ringfull_cycles, temp);
     PrintAttrSpaceReset(str,"step_cd_conn_ringfull_cycles", temp);
+
+    u64_Print(row.step_zd_read_end, temp);
+    PrintAttrSpaceReset(str,"step_zd_read_end", temp);
+
+    u64_Print(row.step_zd_read_end_cycles, temp);
+    PrintAttrSpaceReset(str,"step_zd_read_end_cycles", temp);
 
     u64_Print(row.dispatch_In_GUAckMsg, temp);
     PrintAttrSpaceReset(str,"dispatch_In_GUAckMsg", temp);
@@ -2342,6 +3413,7 @@ static void lib_x2cli::InitReflection() {
 
     // -- load signatures of existing dispatches --
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_x2cli.In'  signature:'8f33524ca04d6225d7c3d2d98ad2ce7c88c7996f'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_x2cli.ReqIn'  signature:'2dbc33c8a7c83bd44f24c6861a8916e3377ee1e0'");
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_x2cli.Input'  signature:'26778b84cfca7423e99a49a5fb1f154182739ca3'");
 }
 
@@ -2563,6 +3635,1686 @@ bool lib_x2cli::conn_XrefMaybe(lib_x2cli::FConn &row) {
     // fcond lib_x2cli.FConn.readstate/read: the initial value decides initial membership
     if (row.readstate == lib_x2cli_ReadState_value_read) {
         lib_x2cli::cd_conn_arm_Insert(row);
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_cmd.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FCmd* lib_x2cli::ind_cmd_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_cmd_buckets_n - 1);
+    lib_x2cli::FCmd *ret = _db.ind_cmd_buckets_elems[index];
+    for (; ret && !((*ret).request_id == key); ret = ret->ind_cmd_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_cmd.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FCmd& lib_x2cli::ind_cmd_FindX(x2::RequestId key) {
+    lib_x2cli::FCmd* ret = ind_cmd_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_cmd  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_cmd.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FCmd* lib_x2cli::ind_cmd_GetOrCreate(x2::RequestId key) {
+    lib_x2cli::FCmd* ret = ind_cmd_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &cmd_Alloc();
+        (*ret).request_id = key;
+        bool good = cmd_XrefMaybe(*ret);
+        if (!good) {
+            cmd_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_cmd.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_cmd_InsertMaybe(lib_x2cli::FCmd& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_cmd_next == (lib_x2cli::FCmd*)-1)) {// check if in hash already
+        row.ind_cmd_hashval = x2::RequestId_Hash(0, row.request_id);
+        ind_cmd_Reserve(1);
+        u32 index = row.ind_cmd_hashval & (_db.ind_cmd_buckets_n - 1);
+        lib_x2cli::FCmd* *prev = &_db.ind_cmd_buckets_elems[index];
+        do {
+            lib_x2cli::FCmd* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).request_id == row.request_id) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_cmd_next;
+        } while (true);
+        if (retval) {
+            row.ind_cmd_next = *prev;
+            _db.ind_cmd_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_cmd.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_cmd_Remove(lib_x2cli::FCmd& row) {
+    if (LIKELY(row.ind_cmd_next != (lib_x2cli::FCmd*)-1)) {// check if in hash already
+        u32 index = row.ind_cmd_hashval & (_db.ind_cmd_buckets_n - 1);
+        lib_x2cli::FCmd* *prev = &_db.ind_cmd_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FCmd *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_cmd_next; // unlink (singly linked list)
+                _db.ind_cmd_n--;
+                row.ind_cmd_next = (lib_x2cli::FCmd*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_cmd_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_cmd.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_cmd_Reserve(int n) {
+    ind_cmd_AbsReserve(_db.ind_cmd_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_cmd.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_cmd_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_cmd_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FCmd*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FCmd*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FCmd* *new_buckets = (lib_x2cli::FCmd**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_cmd");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_cmd_buckets_n; i++) {
+            lib_x2cli::FCmd* elem = _db.ind_cmd_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FCmd &row        = *elem;
+                lib_x2cli::FCmd* next       = row.ind_cmd_next;
+                u32 index          = row.ind_cmd_hashval & (new_nbuckets-1);
+                row.ind_cmd_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_cmd_buckets_elems, old_size);
+        _db.ind_cmd_buckets_elems = new_buckets;
+        _db.ind_cmd_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.cmd.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FCmd& lib_x2cli::cmd_Alloc() {
+    lib_x2cli::FCmd* row = cmd_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.cmd  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FDb.cmd.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FCmd* lib_x2cli::cmd_AllocMaybe() {
+    lib_x2cli::FCmd *row = (lib_x2cli::FCmd*)cmd_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FCmd; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.cmd.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::cmd_Delete(lib_x2cli::FCmd &row) {
+    row.~FCmd();
+    cmd_FreeMem(row);
+}
+
+// --- lib_x2cli.FDb.cmd.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::cmd_AllocMem() {
+    lib_x2cli::FCmd *row = _db.cmd_free;
+    if (UNLIKELY(!row)) {
+        cmd_Reserve(1);
+        row = _db.cmd_free;
+    }
+    if (row) {
+        _db.cmd_free = row->cmd_next;
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.cmd.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::cmd_FreeMem(lib_x2cli::FCmd &row) {
+    if (UNLIKELY(row.cmd_next != (lib_x2cli::FCmd*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.cmd  comment:'double deletion caught'");
+    }
+    row.cmd_next = _db.cmd_free; // insert into free list
+    _db.cmd_free  = &row;
+}
+
+// --- lib_x2cli.FDb.cmd.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::cmd_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.cmd_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = cmd_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.cmd.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::cmd_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FCmd)) {
+        lib_x2cli::FCmd *mem = (lib_x2cli::FCmd*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FCmd) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].cmd_next = _db.cmd_free;
+            _db.cmd_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.cmd.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::cmd_XrefMaybe(lib_x2cli::FCmd &row) {
+    bool retval = true;
+    (void)row;
+    // insert cmd into index ind_cmd
+    if (true) { // user-defined insert condition
+        bool success = ind_cmd_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FDb.ind_cmd"; // check for duplicate key
+            return false;
+        }
+    }
+    lib_x2cli::FConn* p_p_conn = row.p_conn;
+    if (UNLIKELY(!p_p_conn)) {
+        algo_lib::ResetErrtext() << "lib_x2cli.null_ref  xref:lib_x2cli.FConn.zd_cmd";
+        return false;
+    }
+    // insert cmd into index zd_cmd
+    if (true) { // user-defined insert condition
+        zd_cmd_Insert(*p_p_conn, row);
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FWrite* lib_x2cli::ind_write_stream_Find(x2::StreamId key) {
+    u32 index = x2::StreamId_Hash(0, key) & (_db.ind_write_stream_buckets_n - 1);
+    lib_x2cli::FWrite *ret = _db.ind_write_stream_buckets_elems[index];
+    for (; ret && !((*ret).stream_id == key); ret = ret->ind_write_stream_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FWrite& lib_x2cli::ind_write_stream_FindX(x2::StreamId key) {
+    lib_x2cli::FWrite* ret = ind_write_stream_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_write_stream  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FWrite* lib_x2cli::ind_write_stream_GetOrCreate(x2::StreamId key) {
+    lib_x2cli::FWrite* ret = ind_write_stream_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &write_Alloc();
+        (*ret).stream_id = key;
+        bool good = write_XrefMaybe(*ret);
+        if (!good) {
+            write_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_write_stream_InsertMaybe(lib_x2cli::FWrite& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_write_stream_next == (lib_x2cli::FWrite*)-1)) {// check if in hash already
+        row.ind_write_stream_hashval = x2::StreamId_Hash(0, row.stream_id);
+        ind_write_stream_Reserve(1);
+        u32 index = row.ind_write_stream_hashval & (_db.ind_write_stream_buckets_n - 1);
+        lib_x2cli::FWrite* *prev = &_db.ind_write_stream_buckets_elems[index];
+        do {
+            lib_x2cli::FWrite* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).stream_id == row.stream_id) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_write_stream_next;
+        } while (true);
+        if (retval) {
+            row.ind_write_stream_next = *prev;
+            _db.ind_write_stream_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_write_stream_Remove(lib_x2cli::FWrite& row) {
+    if (LIKELY(row.ind_write_stream_next != (lib_x2cli::FWrite*)-1)) {// check if in hash already
+        u32 index = row.ind_write_stream_hashval & (_db.ind_write_stream_buckets_n - 1);
+        lib_x2cli::FWrite* *prev = &_db.ind_write_stream_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FWrite *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_write_stream_next; // unlink (singly linked list)
+                _db.ind_write_stream_n--;
+                row.ind_write_stream_next = (lib_x2cli::FWrite*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_write_stream_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_write_stream_Reserve(int n) {
+    ind_write_stream_AbsReserve(_db.ind_write_stream_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_write_stream.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_write_stream_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_write_stream_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FWrite*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FWrite*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FWrite* *new_buckets = (lib_x2cli::FWrite**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_write_stream");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_write_stream_buckets_n; i++) {
+            lib_x2cli::FWrite* elem = _db.ind_write_stream_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FWrite &row        = *elem;
+                lib_x2cli::FWrite* next       = row.ind_write_stream_next;
+                u32 index          = row.ind_write_stream_hashval & (new_nbuckets-1);
+                row.ind_write_stream_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_write_stream_buckets_elems, old_size);
+        _db.ind_write_stream_buckets_elems = new_buckets;
+        _db.ind_write_stream_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.c_ckptout.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void lib_x2cli::c_ckptout_Insert(lib_x2cli::FCkptstream& row) {
+    c_ckptout_Reserve(1);
+    u64 n  = _db.c_ckptout_n++;
+    _db.c_ckptout_elems[n] = &row;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.ScanInsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Linear search is used to locate the element.
+// Return value: whether element was inserted into array.
+bool lib_x2cli::c_ckptout_ScanInsertMaybe(lib_x2cli::FCkptstream& row) {
+    bool retval = true;
+    u64 n  = _db.c_ckptout_n;
+    for (u64 i = 0; i < n; i++) {
+        if (_db.c_ckptout_elems[i] == &row) {
+            retval = false;
+            break;
+        }
+    }
+    if (retval) {
+        c_ckptout_Insert(row); // row known absent; the append is Insert's
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void lib_x2cli::c_ckptout_Remove(lib_x2cli::FCkptstream& row) {
+    i64 n = _db.c_ckptout_n;
+    i64 j=0;
+    for (i64 i=0; i<n; i++) {
+        if (_db.c_ckptout_elems[i] == &row) {
+        } else {
+            if (j != i) {
+                _db.c_ckptout_elems[j] = _db.c_ckptout_elems[i];
+            }
+            j++;
+        }
+    }
+    _db.c_ckptout_n = j;
+}
+
+// --- lib_x2cli.FDb.c_ckptout.Reserve
+// Reserve space in index for N more elements;
+void lib_x2cli::c_ckptout_Reserve(u64 n) {
+    u64 old_max = _db.c_ckptout_max;
+    if (UNLIKELY(_db.c_ckptout_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, _db.c_ckptout_n + n), 4);
+        u64 old_size = old_max * sizeof(lib_x2cli::FCkptstream*);
+        u64 new_size = new_max * sizeof(lib_x2cli::FCkptstream*);
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.c_ckptout_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.c_ckptout");
+        }
+        _db.c_ckptout_elems = (lib_x2cli::FCkptstream**)new_mem;
+        _db.c_ckptout_max = new_max;
+    }
+}
+
+// --- lib_x2cli.FDb.stream.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FStream& lib_x2cli::stream_Alloc() {
+    lib_x2cli::FStream* row = stream_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.stream  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FDb.stream.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FStream* lib_x2cli::stream_AllocMaybe() {
+    lib_x2cli::FStream *row = (lib_x2cli::FStream*)stream_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FStream; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.stream.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::stream_Delete(lib_x2cli::FStream &row) {
+    row.~FStream();
+    stream_FreeMem(row);
+}
+
+// --- lib_x2cli.FDb.stream.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::stream_AllocMem() {
+    lib_x2cli::FStream *row = _db.stream_free;
+    if (UNLIKELY(!row)) {
+        stream_Reserve(1);
+        row = _db.stream_free;
+    }
+    if (row) {
+        _db.stream_free = row->stream_next;
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.stream.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::stream_FreeMem(lib_x2cli::FStream &row) {
+    if (UNLIKELY(row.stream_next != (lib_x2cli::FStream*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.stream  comment:'double deletion caught'");
+    }
+    row.stream_next = _db.stream_free; // insert into free list
+    _db.stream_free  = &row;
+}
+
+// --- lib_x2cli.FDb.stream.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::stream_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.stream_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = stream_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.stream.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::stream_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FStream)) {
+        lib_x2cli::FStream *mem = (lib_x2cli::FStream*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FStream) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].stream_next = _db.stream_free;
+            _db.stream_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.stream.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::stream_XrefMaybe(lib_x2cli::FStream &row) {
+    bool retval = true;
+    (void)row;
+    // insert stream into index ind_stream
+    if (true) { // user-defined insert condition
+        bool success = ind_stream_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FDb.ind_stream"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_stream.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FStream* lib_x2cli::ind_stream_Find(x2::StreamId key) {
+    u32 index = x2::StreamId_Hash(0, key) & (_db.ind_stream_buckets_n - 1);
+    lib_x2cli::FStream *ret = _db.ind_stream_buckets_elems[index];
+    for (; ret && !((*ret).stream_id == key); ret = ret->ind_stream_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_stream.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FStream& lib_x2cli::ind_stream_FindX(x2::StreamId key) {
+    lib_x2cli::FStream* ret = ind_stream_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_stream  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_stream.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FStream& lib_x2cli::ind_stream_GetOrCreate(x2::StreamId key) {
+    lib_x2cli::FStream* ret = ind_stream_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &stream_Alloc();
+        (*ret).stream_id = key;
+        bool good = stream_XrefMaybe(*ret);
+        if (!good) {
+            stream_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_x2cli.create_error  table:ind_stream  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_stream.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_stream_InsertMaybe(lib_x2cli::FStream& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_stream_next == (lib_x2cli::FStream*)-1)) {// check if in hash already
+        row.ind_stream_hashval = x2::StreamId_Hash(0, row.stream_id);
+        ind_stream_Reserve(1);
+        u32 index = row.ind_stream_hashval & (_db.ind_stream_buckets_n - 1);
+        lib_x2cli::FStream* *prev = &_db.ind_stream_buckets_elems[index];
+        do {
+            lib_x2cli::FStream* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).stream_id == row.stream_id) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_stream_next;
+        } while (true);
+        if (retval) {
+            row.ind_stream_next = *prev;
+            _db.ind_stream_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_stream.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_stream_Remove(lib_x2cli::FStream& row) {
+    if (LIKELY(row.ind_stream_next != (lib_x2cli::FStream*)-1)) {// check if in hash already
+        u32 index = row.ind_stream_hashval & (_db.ind_stream_buckets_n - 1);
+        lib_x2cli::FStream* *prev = &_db.ind_stream_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FStream *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_stream_next; // unlink (singly linked list)
+                _db.ind_stream_n--;
+                row.ind_stream_next = (lib_x2cli::FStream*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_stream_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_stream.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_stream_Reserve(int n) {
+    ind_stream_AbsReserve(_db.ind_stream_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_stream.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_stream_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_stream_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FStream*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FStream*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FStream* *new_buckets = (lib_x2cli::FStream**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_stream");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_stream_buckets_n; i++) {
+            lib_x2cli::FStream* elem = _db.ind_stream_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FStream &row        = *elem;
+                lib_x2cli::FStream* next       = row.ind_stream_next;
+                u32 index          = row.ind_stream_hashval & (new_nbuckets-1);
+                row.ind_stream_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_stream_buckets_elems, old_size);
+        _db.ind_stream_buckets_elems = new_buckets;
+        _db.ind_stream_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_write.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FWrite* lib_x2cli::ind_write_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_write_buckets_n - 1);
+    lib_x2cli::FWrite *ret = _db.ind_write_buckets_elems[index];
+    for (; ret && !((*ret).open_req == key); ret = ret->ind_write_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_write.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FWrite& lib_x2cli::ind_write_FindX(x2::RequestId key) {
+    lib_x2cli::FWrite* ret = ind_write_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_write  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_write.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FWrite& lib_x2cli::ind_write_GetOrCreate(x2::RequestId key) {
+    lib_x2cli::FWrite* ret = ind_write_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &write_Alloc();
+        (*ret).open_req = key;
+        bool good = write_XrefMaybe(*ret);
+        if (!good) {
+            write_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_x2cli.create_error  table:ind_write  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_write.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_write_InsertMaybe(lib_x2cli::FWrite& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_write_next == (lib_x2cli::FWrite*)-1)) {// check if in hash already
+        row.ind_write_hashval = x2::RequestId_Hash(0, row.open_req);
+        ind_write_Reserve(1);
+        u32 index = row.ind_write_hashval & (_db.ind_write_buckets_n - 1);
+        lib_x2cli::FWrite* *prev = &_db.ind_write_buckets_elems[index];
+        do {
+            lib_x2cli::FWrite* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).open_req == row.open_req) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_write_next;
+        } while (true);
+        if (retval) {
+            row.ind_write_next = *prev;
+            _db.ind_write_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_write.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_write_Remove(lib_x2cli::FWrite& row) {
+    if (LIKELY(row.ind_write_next != (lib_x2cli::FWrite*)-1)) {// check if in hash already
+        u32 index = row.ind_write_hashval & (_db.ind_write_buckets_n - 1);
+        lib_x2cli::FWrite* *prev = &_db.ind_write_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FWrite *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_write_next; // unlink (singly linked list)
+                _db.ind_write_n--;
+                row.ind_write_next = (lib_x2cli::FWrite*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_write_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_write.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_write_Reserve(int n) {
+    ind_write_AbsReserve(_db.ind_write_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_write.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_write_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_write_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FWrite*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FWrite*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FWrite* *new_buckets = (lib_x2cli::FWrite**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_write");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_write_buckets_n; i++) {
+            lib_x2cli::FWrite* elem = _db.ind_write_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FWrite &row        = *elem;
+                lib_x2cli::FWrite* next       = row.ind_write_next;
+                u32 index          = row.ind_write_hashval & (new_nbuckets-1);
+                row.ind_write_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_write_buckets_elems, old_size);
+        _db.ind_write_buckets_elems = new_buckets;
+        _db.ind_write_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FReadstream* lib_x2cli::ind_readstream_req_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_readstream_req_buckets_n - 1);
+    lib_x2cli::FReadstream *ret = _db.ind_readstream_req_buckets_elems[index];
+    for (; ret && !((*ret).fetch_req == key); ret = ret->ind_readstream_req_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FReadstream& lib_x2cli::ind_readstream_req_FindX(x2::RequestId key) {
+    lib_x2cli::FReadstream* ret = ind_readstream_req_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_readstream_req  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FReadstream* lib_x2cli::ind_readstream_req_GetOrCreate(x2::RequestId key) {
+    lib_x2cli::FReadstream* ret = ind_readstream_req_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &readstream_Alloc();
+        (*ret).fetch_req = key;
+        bool good = readstream_XrefMaybe(*ret);
+        if (!good) {
+            readstream_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_readstream_req_InsertMaybe(lib_x2cli::FReadstream& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_readstream_req_next == (lib_x2cli::FReadstream*)-1)) {// check if in hash already
+        row.ind_readstream_req_hashval = x2::RequestId_Hash(0, row.fetch_req);
+        ind_readstream_req_Reserve(1);
+        u32 index = row.ind_readstream_req_hashval & (_db.ind_readstream_req_buckets_n - 1);
+        lib_x2cli::FReadstream* *prev = &_db.ind_readstream_req_buckets_elems[index];
+        do {
+            lib_x2cli::FReadstream* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).fetch_req == row.fetch_req) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_readstream_req_next;
+        } while (true);
+        if (retval) {
+            row.ind_readstream_req_next = *prev;
+            _db.ind_readstream_req_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_readstream_req_Remove(lib_x2cli::FReadstream& row) {
+    if (LIKELY(row.ind_readstream_req_next != (lib_x2cli::FReadstream*)-1)) {// check if in hash already
+        u32 index = row.ind_readstream_req_hashval & (_db.ind_readstream_req_buckets_n - 1);
+        lib_x2cli::FReadstream* *prev = &_db.ind_readstream_req_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FReadstream *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_readstream_req_next; // unlink (singly linked list)
+                _db.ind_readstream_req_n--;
+                row.ind_readstream_req_next = (lib_x2cli::FReadstream*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_readstream_req_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_readstream_req_Reserve(int n) {
+    ind_readstream_req_AbsReserve(_db.ind_readstream_req_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_readstream_req.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_readstream_req_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_readstream_req_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FReadstream*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FReadstream*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FReadstream* *new_buckets = (lib_x2cli::FReadstream**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_readstream_req");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_readstream_req_buckets_n; i++) {
+            lib_x2cli::FReadstream* elem = _db.ind_readstream_req_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FReadstream &row        = *elem;
+                lib_x2cli::FReadstream* next       = row.ind_readstream_req_next;
+                u32 index          = row.ind_readstream_req_hashval & (new_nbuckets-1);
+                row.ind_readstream_req_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_readstream_req_buckets_elems, old_size);
+        _db.ind_readstream_req_buckets_elems = new_buckets;
+        _db.ind_readstream_req_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_readstream.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FReadstream* lib_x2cli::ind_readstream_Find(x2::StreamId key) {
+    u32 index = x2::StreamId_Hash(0, key) & (_db.ind_readstream_buckets_n - 1);
+    lib_x2cli::FReadstream *ret = _db.ind_readstream_buckets_elems[index];
+    for (; ret && !((*ret).stream_id == key); ret = ret->ind_readstream_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_readstream.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FReadstream& lib_x2cli::ind_readstream_FindX(x2::StreamId key) {
+    lib_x2cli::FReadstream* ret = ind_readstream_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_readstream  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_readstream.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FReadstream* lib_x2cli::ind_readstream_GetOrCreate(x2::StreamId key) {
+    lib_x2cli::FReadstream* ret = ind_readstream_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &readstream_Alloc();
+        (*ret).stream_id = key;
+        bool good = readstream_XrefMaybe(*ret);
+        if (!good) {
+            readstream_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_readstream.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_readstream_InsertMaybe(lib_x2cli::FReadstream& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_readstream_next == (lib_x2cli::FReadstream*)-1)) {// check if in hash already
+        row.ind_readstream_hashval = x2::StreamId_Hash(0, row.stream_id);
+        ind_readstream_Reserve(1);
+        u32 index = row.ind_readstream_hashval & (_db.ind_readstream_buckets_n - 1);
+        lib_x2cli::FReadstream* *prev = &_db.ind_readstream_buckets_elems[index];
+        do {
+            lib_x2cli::FReadstream* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).stream_id == row.stream_id) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_readstream_next;
+        } while (true);
+        if (retval) {
+            row.ind_readstream_next = *prev;
+            _db.ind_readstream_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_readstream.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_readstream_Remove(lib_x2cli::FReadstream& row) {
+    if (LIKELY(row.ind_readstream_next != (lib_x2cli::FReadstream*)-1)) {// check if in hash already
+        u32 index = row.ind_readstream_hashval & (_db.ind_readstream_buckets_n - 1);
+        lib_x2cli::FReadstream* *prev = &_db.ind_readstream_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FReadstream *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_readstream_next; // unlink (singly linked list)
+                _db.ind_readstream_n--;
+                row.ind_readstream_next = (lib_x2cli::FReadstream*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_readstream_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_readstream.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_readstream_Reserve(int n) {
+    ind_readstream_AbsReserve(_db.ind_readstream_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_readstream.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_readstream_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_readstream_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FReadstream*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FReadstream*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FReadstream* *new_buckets = (lib_x2cli::FReadstream**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_readstream");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_readstream_buckets_n; i++) {
+            lib_x2cli::FReadstream* elem = _db.ind_readstream_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FReadstream &row        = *elem;
+                lib_x2cli::FReadstream* next       = row.ind_readstream_next;
+                u32 index          = row.ind_readstream_hashval & (new_nbuckets-1);
+                row.ind_readstream_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_readstream_buckets_elems, old_size);
+        _db.ind_readstream_buckets_elems = new_buckets;
+        _db.ind_readstream_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_read.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FRead* lib_x2cli::ind_read_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_read_buckets_n - 1);
+    lib_x2cli::FRead *ret = _db.ind_read_buckets_elems[index];
+    for (; ret && !((*ret).open_req == key); ret = ret->ind_read_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_read.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FRead& lib_x2cli::ind_read_FindX(x2::RequestId key) {
+    lib_x2cli::FRead* ret = ind_read_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_read  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_read.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FRead& lib_x2cli::ind_read_GetOrCreate(x2::RequestId key) {
+    lib_x2cli::FRead* ret = ind_read_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &read_Alloc();
+        (*ret).open_req = key;
+        bool good = read_XrefMaybe(*ret);
+        if (!good) {
+            read_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_x2cli.create_error  table:ind_read  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_read.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_read_InsertMaybe(lib_x2cli::FRead& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_read_next == (lib_x2cli::FRead*)-1)) {// check if in hash already
+        row.ind_read_hashval = x2::RequestId_Hash(0, row.open_req);
+        ind_read_Reserve(1);
+        u32 index = row.ind_read_hashval & (_db.ind_read_buckets_n - 1);
+        lib_x2cli::FRead* *prev = &_db.ind_read_buckets_elems[index];
+        do {
+            lib_x2cli::FRead* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).open_req == row.open_req) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_read_next;
+        } while (true);
+        if (retval) {
+            row.ind_read_next = *prev;
+            _db.ind_read_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_read.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_read_Remove(lib_x2cli::FRead& row) {
+    if (LIKELY(row.ind_read_next != (lib_x2cli::FRead*)-1)) {// check if in hash already
+        u32 index = row.ind_read_hashval & (_db.ind_read_buckets_n - 1);
+        lib_x2cli::FRead* *prev = &_db.ind_read_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FRead *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_read_next; // unlink (singly linked list)
+                _db.ind_read_n--;
+                row.ind_read_next = (lib_x2cli::FRead*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_read_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_read.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_read_Reserve(int n) {
+    ind_read_AbsReserve(_db.ind_read_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_read.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_read_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_read_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FRead*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FRead*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FRead* *new_buckets = (lib_x2cli::FRead**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_read");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_read_buckets_n; i++) {
+            lib_x2cli::FRead* elem = _db.ind_read_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FRead &row        = *elem;
+                lib_x2cli::FRead* next       = row.ind_read_next;
+                u32 index          = row.ind_read_hashval & (new_nbuckets-1);
+                row.ind_read_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_read_buckets_elems, old_size);
+        _db.ind_read_buckets_elems = new_buckets;
+        _db.ind_read_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.write.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FWrite& lib_x2cli::write_Alloc() {
+    lib_x2cli::FWrite* row = write_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.write  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FDb.write.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FWrite* lib_x2cli::write_AllocMaybe() {
+    lib_x2cli::FWrite *row = (lib_x2cli::FWrite*)write_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FWrite; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.write.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::write_Delete(lib_x2cli::FWrite &row) {
+    row.~FWrite();
+    write_FreeMem(row);
+}
+
+// --- lib_x2cli.FDb.write.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::write_AllocMem() {
+    lib_x2cli::FWrite *row = _db.write_free;
+    if (UNLIKELY(!row)) {
+        write_Reserve(1);
+        row = _db.write_free;
+    }
+    if (row) {
+        _db.write_free = row->write_next;
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.write.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::write_FreeMem(lib_x2cli::FWrite &row) {
+    if (UNLIKELY(row.write_next != (lib_x2cli::FWrite*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.write  comment:'double deletion caught'");
+    }
+    row.write_next = _db.write_free; // insert into free list
+    _db.write_free  = &row;
+}
+
+// --- lib_x2cli.FDb.write.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::write_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.write_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = write_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.write.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::write_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FWrite)) {
+        lib_x2cli::FWrite *mem = (lib_x2cli::FWrite*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FWrite) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].write_next = _db.write_free;
+            _db.write_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.write.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::write_XrefMaybe(lib_x2cli::FWrite &row) {
+    bool retval = true;
+    (void)row;
+    // insert write into index zd_write_ack
+    if (row.ack) { // user-defined insert condition
+        zd_write_ack_Insert(row);
+    }
+    // insert write into index ind_write
+    if (true) { // user-defined insert condition
+        bool success = ind_write_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FDb.ind_write"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.readstream.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FReadstream& lib_x2cli::readstream_Alloc() {
+    lib_x2cli::FReadstream* row = readstream_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.readstream  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FDb.readstream.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FReadstream* lib_x2cli::readstream_AllocMaybe() {
+    lib_x2cli::FReadstream *row = (lib_x2cli::FReadstream*)readstream_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FReadstream; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.readstream.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::readstream_Delete(lib_x2cli::FReadstream &row) {
+    row.~FReadstream();
+    readstream_FreeMem(row);
+}
+
+// --- lib_x2cli.FDb.readstream.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::readstream_AllocMem() {
+    lib_x2cli::FReadstream *row = _db.readstream_free;
+    if (UNLIKELY(!row)) {
+        readstream_Reserve(1);
+        row = _db.readstream_free;
+    }
+    if (row) {
+        _db.readstream_free = row->readstream_next;
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.readstream.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::readstream_FreeMem(lib_x2cli::FReadstream &row) {
+    if (UNLIKELY(row.readstream_next != (lib_x2cli::FReadstream*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.readstream  comment:'double deletion caught'");
+    }
+    row.readstream_next = _db.readstream_free; // insert into free list
+    _db.readstream_free  = &row;
+}
+
+// --- lib_x2cli.FDb.readstream.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::readstream_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.readstream_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = readstream_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.readstream.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::readstream_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FReadstream)) {
+        lib_x2cli::FReadstream *mem = (lib_x2cli::FReadstream*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FReadstream) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].readstream_next = _db.readstream_free;
+            _db.readstream_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.readstream.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::readstream_XrefMaybe(lib_x2cli::FReadstream &row) {
+    bool retval = true;
+    (void)row;
+    lib_x2cli::FRead* p_p_read = row.p_read;
+    if (UNLIKELY(!p_p_read)) {
+        algo_lib::ResetErrtext() << "lib_x2cli.null_ref  xref:lib_x2cli.FRead.zd_readstream";
+        return false;
+    }
+    // insert readstream into index zd_readstream
+    if (true) { // user-defined insert condition
+        zd_readstream_Insert(*p_p_read, row);
+    }
+    // insert readstream into index ind_readstream_req
+    if (true) { // user-defined insert condition
+        bool success = ind_readstream_req_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FDb.ind_readstream_req"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert readstream into index ind_readstream
+    if (true) { // user-defined insert condition
+        bool success = ind_readstream_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FDb.ind_readstream"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert readstream into index zd_live
+    if (!row.done) { // user-defined insert condition
+        zd_live_Insert(*p_p_read, row);
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.read.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FRead& lib_x2cli::read_Alloc() {
+    lib_x2cli::FRead* row = read_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.read  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FDb.read.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FRead* lib_x2cli::read_AllocMaybe() {
+    lib_x2cli::FRead *row = (lib_x2cli::FRead*)read_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FRead; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.read.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::read_Delete(lib_x2cli::FRead &row) {
+    row.~FRead();
+    read_FreeMem(row);
+}
+
+// --- lib_x2cli.FDb.read.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::read_AllocMem() {
+    lib_x2cli::FRead *row = _db.read_free;
+    if (UNLIKELY(!row)) {
+        read_Reserve(1);
+        row = _db.read_free;
+    }
+    if (row) {
+        _db.read_free = row->read_next;
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.read.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::read_FreeMem(lib_x2cli::FRead &row) {
+    if (UNLIKELY(row.read_next != (lib_x2cli::FRead*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.read  comment:'double deletion caught'");
+    }
+    row.read_next = _db.read_free; // insert into free list
+    _db.read_free  = &row;
+}
+
+// --- lib_x2cli.FDb.read.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::read_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.read_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = read_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.read.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::read_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FRead)) {
+        lib_x2cli::FRead *mem = (lib_x2cli::FRead*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FRead) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].read_next = _db.read_free;
+            _db.read_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.read.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::read_XrefMaybe(lib_x2cli::FRead &row) {
+    bool retval = true;
+    (void)row;
+    // insert read into index zd_read
+    if (true) { // user-defined insert condition
+        zd_read_Insert(row);
+    }
+    // insert read into index ind_read
+    if (true) { // user-defined insert condition
+        bool success = ind_read_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FDb.ind_read"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.batch.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FBatch& lib_x2cli::batch_Alloc() {
+    lib_x2cli::FBatch* row = batch_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.batch  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FDb.batch.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FBatch* lib_x2cli::batch_AllocMaybe() {
+    lib_x2cli::FBatch *row = (lib_x2cli::FBatch*)batch_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FBatch; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.batch.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::batch_Delete(lib_x2cli::FBatch &row) {
+    row.~FBatch();
+    batch_FreeMem(row);
+}
+
+// --- lib_x2cli.FDb.batch.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::batch_AllocMem() {
+    lib_x2cli::FBatch *row = _db.batch_free;
+    if (UNLIKELY(!row)) {
+        batch_Reserve(1);
+        row = _db.batch_free;
+    }
+    if (row) {
+        _db.batch_free = row->batch_next;
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.batch.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::batch_FreeMem(lib_x2cli::FBatch &row) {
+    if (UNLIKELY(row.batch_next != (lib_x2cli::FBatch*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.batch  comment:'double deletion caught'");
+    }
+    row.batch_next = _db.batch_free; // insert into free list
+    _db.batch_free  = &row;
+}
+
+// --- lib_x2cli.FDb.batch.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::batch_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.batch_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = batch_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.batch.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::batch_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FBatch)) {
+        lib_x2cli::FBatch *mem = (lib_x2cli::FBatch*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FBatch) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].batch_next = _db.batch_free;
+            _db.batch_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.batch.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::batch_XrefMaybe(lib_x2cli::FBatch &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- lib_x2cli.FDb.wait.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_x2cli::FWait& lib_x2cli::wait_Alloc() {
+    lib_x2cli::FWait* row = wait_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.wait  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_x2cli.FDb.wait.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FWait* lib_x2cli::wait_AllocMaybe() {
+    lib_x2cli::FWait *row = (lib_x2cli::FWait*)wait_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FWait; // call constructor
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.wait.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::wait_Delete(lib_x2cli::FWait &row) {
+    row.~FWait();
+    wait_FreeMem(row);
+}
+
+// --- lib_x2cli.FDb.wait.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::wait_AllocMem() {
+    lib_x2cli::FWait *row = _db.wait_free;
+    if (UNLIKELY(!row)) {
+        wait_Reserve(1);
+        row = _db.wait_free;
+    }
+    if (row) {
+        _db.wait_free = row->wait_next;
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.wait.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::wait_FreeMem(lib_x2cli::FWait &row) {
+    if (UNLIKELY(row.wait_next != (lib_x2cli::FWait*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.wait  comment:'double deletion caught'");
+    }
+    row.wait_next = _db.wait_free; // insert into free list
+    _db.wait_free  = &row;
+}
+
+// --- lib_x2cli.FDb.wait.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::wait_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.wait_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = wait_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.wait.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::wait_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FWait)) {
+        lib_x2cli::FWait *mem = (lib_x2cli::FWait*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FWait) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].wait_next = _db.wait_free;
+            _db.wait_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.wait.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::wait_XrefMaybe(lib_x2cli::FWait &row) {
+    bool retval = true;
+    (void)row;
+    // insert wait into index zd_wait
+    if (true) { // user-defined insert condition
+        zd_wait_Insert(row);
     }
     return retval;
 }
@@ -3956,6 +6708,10 @@ bool lib_x2cli::pubcredit_XrefMaybe(lib_x2cli::FPubcredit &row) {
             return false;
         }
     }
+    // insert pubcredit into index zd_pubcredit
+    if (true) { // user-defined insert condition
+        zd_pubcredit_Insert(*p_p_conn, row);
+    }
     return retval;
 }
 
@@ -5029,188 +7785,126 @@ void lib_x2cli::refuse_req_RemRegion(i64 beg, i64 n) {
     }
 }
 
-// --- lib_x2cli.FDb.abort.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<lib_x2cli::FAbort> lib_x2cli::abort_Addary(algo::aryptr<lib_x2cli::FAbort> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.abort_elems && rhs.elems < _db.abort_elems + _db.abort_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_x2cli.tary_alias  field:lib_x2cli.FDb.abort  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    abort_Reserve(nnew); // reserve space
-    i64 at = _db.abort_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.abort_elems + at + i) lib_x2cli::FAbort(rhs[i]);
-        _db.abort_n++;
-    }
-    return algo::aryptr<lib_x2cli::FAbort>(_db.abort_elems + at, nnew);
-}
-
 // --- lib_x2cli.FDb.abort.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
+// Allocate memory for new default row.
+// If out of memory, process is killed.
 lib_x2cli::FAbort& lib_x2cli::abort_Alloc() {
-    abort_Reserve(1);
-    i64 n  = _db.abort_n;
-    i64 at = n;
-    lib_x2cli::FAbort *elems = _db.abort_elems;
-    new (elems + at) lib_x2cli::FAbort(); // construct new element, default initializer
-    _db.abort_n = n+1;
-    return elems[at];
+    lib_x2cli::FAbort* row = abort_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_x2cli.out_of_mem  field:lib_x2cli.FDb.abort  comment:'Alloc failed'");
+    }
+    return *row;
 }
 
-// --- lib_x2cli.FDb.abort.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-lib_x2cli::FAbort& lib_x2cli::abort_AllocAt(i64 at) {
-    abort_Reserve(1);
-    i64 n  = _db.abort_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("lib_x2cli.bad_alloc_at  field:lib_x2cli.FDb.abort  comment:'index out of range'");
+// --- lib_x2cli.FDb.abort.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_x2cli::FAbort* lib_x2cli::abort_AllocMaybe() {
+    lib_x2cli::FAbort *row = (lib_x2cli::FAbort*)abort_AllocMem();
+    if (row) {
+        new (row) lib_x2cli::FAbort; // call constructor
     }
-    lib_x2cli::FAbort *elems = _db.abort_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(lib_x2cli::FAbort));
-    new (elems + at) lib_x2cli::FAbort(); // construct element, default initializer
-    _db.abort_n = n+1;
-    return elems[at];
+    return row;
 }
 
-// --- lib_x2cli.FDb.abort.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<lib_x2cli::FAbort> lib_x2cli::abort_AllocN(i64 n_elems) {
-    abort_Reserve(n_elems);
-    i64 old_n  = _db.abort_n;
-    i64 new_n = old_n + n_elems;
-    lib_x2cli::FAbort *elems = _db.abort_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) lib_x2cli::FAbort(); // construct new element, default initialize
-    }
-    _db.abort_n = new_n;
-    return algo::aryptr<lib_x2cli::FAbort>(elems + old_n, n_elems);
+// --- lib_x2cli.FDb.abort.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_x2cli::abort_Delete(lib_x2cli::FAbort &row) {
+    row.~FAbort();
+    abort_FreeMem(row);
 }
 
-// --- lib_x2cli.FDb.abort.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<lib_x2cli::FAbort> lib_x2cli::abort_AllocNAt(i64 n_elems, i64 at) {
-    abort_Reserve(n_elems);
-    i64 n  = _db.abort_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("lib_x2cli.bad_alloc_n_at  field:lib_x2cli.FDb.abort  comment:'index out of range'");
+// --- lib_x2cli.FDb.abort.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_x2cli::abort_AllocMem() {
+    lib_x2cli::FAbort *row = _db.abort_free;
+    if (UNLIKELY(!row)) {
+        abort_Reserve(1);
+        row = _db.abort_free;
     }
-    lib_x2cli::FAbort *elems = _db.abort_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(lib_x2cli::FAbort));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) lib_x2cli::FAbort(); // construct new element, default initialize
+    if (row) {
+        _db.abort_free = row->abort_next;
     }
-    _db.abort_n = n+n_elems;
-    return algo::aryptr<lib_x2cli::FAbort>(elems+at,n_elems);
+    return row;
 }
 
-// --- lib_x2cli.FDb.abort.Remove
-// Remove item by index. If index outside of range, do nothing.
-void lib_x2cli::abort_Remove(u64 i) {
-    u64 lim = _db.abort_n;
-    lib_x2cli::FAbort *elems = _db.abort_elems;
-    if (i < lim) {
-        elems[i].~FAbort(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(lib_x2cli::FAbort) * (lim - (i + 1)));
-        _db.abort_n = lim - 1;
+// --- lib_x2cli.FDb.abort.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_x2cli::abort_FreeMem(lib_x2cli::FAbort &row) {
+    if (UNLIKELY(row.abort_next != (lib_x2cli::FAbort*)-1)) {
+        FatalErrorExit("lib_x2cli.tpool_double_delete  pool:lib_x2cli.FDb.abort  comment:'double deletion caught'");
     }
+    row.abort_next = _db.abort_free; // insert into free list
+    _db.abort_free  = &row;
 }
 
-// --- lib_x2cli.FDb.abort.RemoveAll
-void lib_x2cli::abort_RemoveAll() {
-    u64 n = _db.abort_n;
-    for (u64 i=0; i<n; i++) {
-        _db.abort_elems[i].~FAbort();
-    }
-    _db.abort_n = 0;
-}
-
-// --- lib_x2cli.FDb.abort.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void lib_x2cli::abort_RemoveLast() {
-    u64 n = _db.abort_n;
-    if (n > 0) {
-        n -= 1;
-        abort_qFind(u64(n)).~FAbort();
-        _db.abort_n = n;
-    }
-}
-
-// --- lib_x2cli.FDb.abort.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void lib_x2cli::abort_AbsReserve(i64 n) {
-    u64 old_max  = _db.abort_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(_db.abort_elems, old_max * sizeof(lib_x2cli::FAbort), new_max * sizeof(lib_x2cli::FAbort));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("lib_x2cli.tary_nomem  field:lib_x2cli.FDb.abort  comment:'out of memory'");
+// --- lib_x2cli.FDb.abort.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_x2cli::abort_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.abort_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = abort_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
         }
-        _db.abort_elems = (lib_x2cli::FAbort*)new_mem;
-        _db.abort_max = new_max;
     }
+    return ret;
 }
 
-// --- lib_x2cli.FDb.abort.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<lib_x2cli::FAbort> lib_x2cli::abort_AllocNVal(i64 n_elems, const lib_x2cli::FAbort& val) {
-    abort_Reserve(n_elems);
-    i64 old_n  = _db.abort_n;
-    i64 new_n = old_n + n_elems;
-    lib_x2cli::FAbort *elems = _db.abort_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) lib_x2cli::FAbort(val);
-    }
-    _db.abort_n = new_n;
-    return algo::aryptr<lib_x2cli::FAbort>(elems + old_n, n_elems);
-}
-
-// --- lib_x2cli.FDb.abort.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void lib_x2cli::abort_Insary(algo::aryptr<lib_x2cli::FAbort> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.abort_elems && rhs.elems < _db.abort_elems + _db.abort_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_x2cli.tary_alias  field:lib_x2cli.FDb.abort  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(_db.abort_n+1))) {
-        FatalErrorExit("lib_x2cli.bad_insary  field:lib_x2cli.FDb.abort  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = _db.abort_n - at;
-    abort_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.abort_elems + at + nnew + i) lib_x2cli::FAbort(_db.abort_elems[at + i]);
-        _db.abort_elems[at + i].~FAbort(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.abort_elems + at + i) lib_x2cli::FAbort(rhs[i]);
-    }
-    _db.abort_n += nnew;
-}
-
-// --- lib_x2cli.FDb.abort.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void lib_x2cli::abort_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.abort_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.abort_elems[i].~FAbort();
+// --- lib_x2cli.FDb.abort.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_x2cli::abort_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_x2cli::FAbort)) {
+        lib_x2cli::FAbort *mem = (lib_x2cli::FAbort*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_x2cli::FAbort) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].abort_next = _db.abort_free;
+            _db.abort_free = mem+i;
         }
-        memmove(_db.abort_elems+beg, _db.abort_elems+end, sizeof(lib_x2cli::FAbort) * (_db.abort_n-end));
-        _db.abort_n -= n;
     }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.abort.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_x2cli::abort_XrefMaybe(lib_x2cli::FAbort &row) {
+    bool retval = true;
+    (void)row;
+    lib_x2cli::FGw* p_p_gw = row.p_gw;
+    if (UNLIKELY(!p_p_gw)) {
+        algo_lib::ResetErrtext() << "lib_x2cli.null_ref  xref:lib_x2cli.FGw.zd_abort";
+        return false;
+    }
+    // insert abort into index zd_abort
+    if (true) { // user-defined insert condition
+        zd_abort_Insert(*p_p_gw, row);
+    }
+    // insert abort into index ind_abort
+    if (true) { // user-defined insert condition
+        bool success = ind_abort_InsertMaybe(*p_p_gw, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FGw.ind_abort"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert abort into index ind_abort_stream
+    if (true) { // user-defined insert condition
+        bool success = ind_abort_stream_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FDb.ind_abort_stream"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
 }
 
 // --- lib_x2cli.FDb.reopen.Alloc
@@ -6477,6 +9171,15 @@ bool lib_x2cli::layoutfld_XrefMaybe(lib_x2cli::FLayoutfld &row) {
     if (true) { // user-defined insert condition
         zd_layoutfld_Insert(*p_schema_id, row);
     }
+    // insert layoutfld into index ind_layoutfld
+    if (true) { // user-defined insert condition
+        bool success = ind_layoutfld_InsertMaybe(*p_schema_id, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_x2cli.duplicate_key  xref:lib_x2cli.FSchema.ind_layoutfld"; // check for duplicate key
+            return false;
+        }
+    }
     return retval;
 }
 
@@ -6919,6 +9622,1747 @@ void lib_x2cli::ind_appmsg_type_AbsReserve(int n) {
         algo_lib::malloc_FreeMem(_db.ind_appmsg_type_buckets_elems, old_size);
         _db.ind_appmsg_type_buckets_elems = new_buckets;
         _db.ind_appmsg_type_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.Dealloc
+// Remove all elements from heap and free memory used by the array.
+void lib_x2cli::bh_wait_due_Dealloc() {
+    bh_wait_due_RemoveAll();
+    algo_lib::malloc_FreeMem(_db.bh_wait_due_elems, sizeof(lib_x2cli::FWait*)*_db.bh_wait_due_max);
+    _db.bh_wait_due_max   = 0;
+    _db.bh_wait_due_elems = NULL;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.Downheap
+// Find new location for ROW starting at IDX
+// NOTE: Rest of heap is rearranged, but pointer to ROW is NOT stored in array.
+static int lib_x2cli::bh_wait_due_Downheap(lib_x2cli::FWait& row, int idx) {
+    lib_x2cli::FWait* *elems = _db.bh_wait_due_elems;
+    int n = _db.bh_wait_due_n;
+    int child = idx*2+1;
+    while (child < n) {
+        lib_x2cli::FWait* p = elems[child]; // left child
+        int rchild = child+1;
+        if (rchild < n) {
+            lib_x2cli::FWait* q = elems[rchild]; // right child
+            if (bh_wait_due_ElemLt(*q,*p)) {
+                child = rchild;
+                p     = q;
+            }
+        }
+        if (!bh_wait_due_ElemLt(*p,row)) {
+            break;
+        }
+        p->bh_wait_due_idx   = idx;
+        elems[idx]     = p;
+        idx            = child;
+        child          = idx*2+1;
+    }
+    return idx;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.Insert
+// Insert row. Row must not already be in index. If row is already in index, do nothing.
+void lib_x2cli::bh_wait_due_Insert(lib_x2cli::FWait& row) {
+    if (LIKELY(row.bh_wait_due_idx == -1)) {
+        bh_wait_due_Reserve(1);
+        int n = _db.bh_wait_due_n;
+        _db.bh_wait_due_n = n + 1;
+        int new_idx = bh_wait_due_Upheap(row, n);
+        row.bh_wait_due_idx = new_idx;
+        _db.bh_wait_due_elems[new_idx] = &row;
+    }
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.Reheap
+// If row is in heap, update its position. If row is not in heap, insert it.
+// Return new position of item in the heap (0=top)
+i32 lib_x2cli::bh_wait_due_Reheap(lib_x2cli::FWait& row) {
+    int old_idx = row.bh_wait_due_idx;
+    bool isnew = old_idx == -1;
+    if (isnew) {
+        bh_wait_due_Reserve(1);
+        old_idx = _db.bh_wait_due_n++;
+    }
+    int new_idx = bh_wait_due_Upheap(row, old_idx);
+    if (!isnew && new_idx == old_idx) {
+        new_idx = bh_wait_due_Downheap(row, old_idx);
+    }
+    row.bh_wait_due_idx = new_idx;
+    _db.bh_wait_due_elems[new_idx] = &row;
+    return new_idx;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.ReheapFirst
+// Key of first element in the heap changed. Move it.
+// This function does not check the insert condition.
+// Return new position of item in the heap (0=top).
+// Heap must be non-empty or behavior is undefined.
+i32 lib_x2cli::bh_wait_due_ReheapFirst() {
+    lib_x2cli::FWait &row = *_db.bh_wait_due_elems[0];
+    i32 new_idx = bh_wait_due_Downheap(row, 0);
+    row.bh_wait_due_idx = new_idx;
+    _db.bh_wait_due_elems[new_idx] = &row;
+    return new_idx;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::bh_wait_due_Remove(lib_x2cli::FWait& row) {
+    if (bh_wait_due_InBheapQ(row)) {
+        int old_idx = row.bh_wait_due_idx;
+        if (_db.bh_wait_due_elems[old_idx] == &row) { // sanity check: heap points back to row
+            row.bh_wait_due_idx = -1;           // mark not in heap
+            i32 n = _db.bh_wait_due_n - 1; // index of last element in heap
+            _db.bh_wait_due_n = n;         // decrease count
+            if (old_idx != n) {
+                lib_x2cli::FWait *elem = _db.bh_wait_due_elems[n];
+                int new_idx = bh_wait_due_Upheap(*elem, old_idx);
+                if (new_idx == old_idx) {
+                    new_idx = bh_wait_due_Downheap(*elem, old_idx);
+                }
+                elem->bh_wait_due_idx = new_idx;
+                _db.bh_wait_due_elems[new_idx] = elem;
+            }
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.RemoveAll
+// Remove all elements from binary heap
+void lib_x2cli::bh_wait_due_RemoveAll() {
+    int n = _db.bh_wait_due_n;
+    for (int i = n - 1; i>=0; i--) {
+        _db.bh_wait_due_elems[i]->bh_wait_due_idx = -1; // mark not-in-heap
+    }
+    _db.bh_wait_due_n = 0;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.RemoveFirst
+// If index is empty, return NULL. Otherwise remove and return first key in index.
+//  Call 'head changed' trigger.
+lib_x2cli::FWait* lib_x2cli::bh_wait_due_RemoveFirst() {
+    lib_x2cli::FWait *row = NULL;
+    if (_db.bh_wait_due_n > 0) {
+        row = _db.bh_wait_due_elems[0];
+        row->bh_wait_due_idx = -1;           // mark not in heap
+        i32 n = _db.bh_wait_due_n - 1; // index of last element in heap
+        _db.bh_wait_due_n = n;         // decrease count
+        if (n) {
+            lib_x2cli::FWait &elem = *_db.bh_wait_due_elems[n];
+            int new_idx = bh_wait_due_Downheap(elem, 0);
+            elem.bh_wait_due_idx = new_idx;
+            _db.bh_wait_due_elems[new_idx] = &elem;
+        }
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.Reserve
+// Reserve space in index for N more elements
+void lib_x2cli::bh_wait_due_Reserve(int n) {
+    i32 old_max = _db.bh_wait_due_max;
+    if (UNLIKELY(_db.bh_wait_due_n + n > old_max)) {
+        u32 new_max  = u32_Max(4, old_max * 2);
+        u32 old_size = old_max * sizeof(lib_x2cli::FWait*);
+        u32 new_size = new_max * sizeof(lib_x2cli::FWait*);
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.bh_wait_due_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.bh_wait_due");
+        }
+        _db.bh_wait_due_elems = (lib_x2cli::FWait**)new_mem;
+        _db.bh_wait_due_max = new_max;
+    }
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.Upheap
+// Find and return index of new location for element ROW in the heap, starting at index IDX.
+// Move any elements along the way but do not modify ROW.
+static int lib_x2cli::bh_wait_due_Upheap(lib_x2cli::FWait& row, int idx) {
+    lib_x2cli::FWait* *elems = _db.bh_wait_due_elems;
+    while (idx>0) {
+        int j = (idx-1)/2;
+        lib_x2cli::FWait* p = elems[j];
+        if (!bh_wait_due_ElemLt(row, *p)) {
+            break;
+        }
+        p->bh_wait_due_idx = idx;
+        elems[idx] = p;
+        idx = j;
+    }
+    return idx;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due.ElemLt
+inline static bool lib_x2cli::bh_wait_due_ElemLt(lib_x2cli::FWait &a, lib_x2cli::FWait &b) {
+    (void)_db;
+    return a.seq < b.seq;
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FAbort* lib_x2cli::ind_abort_stream_Find(x2::StreamId key) {
+    u32 index = x2::StreamId_Hash(0, key) & (_db.ind_abort_stream_buckets_n - 1);
+    lib_x2cli::FAbort *ret = _db.ind_abort_stream_buckets_elems[index];
+    for (; ret && !((*ret).stream_id == key); ret = ret->ind_abort_stream_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FAbort& lib_x2cli::ind_abort_stream_FindX(x2::StreamId key) {
+    lib_x2cli::FAbort* ret = ind_abort_stream_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_abort_stream  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FAbort* lib_x2cli::ind_abort_stream_GetOrCreate(x2::StreamId key) {
+    lib_x2cli::FAbort* ret = ind_abort_stream_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &abort_Alloc();
+        (*ret).stream_id = key;
+        bool good = abort_XrefMaybe(*ret);
+        if (!good) {
+            abort_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_abort_stream_InsertMaybe(lib_x2cli::FAbort& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_abort_stream_next == (lib_x2cli::FAbort*)-1)) {// check if in hash already
+        row.ind_abort_stream_hashval = x2::StreamId_Hash(0, row.stream_id);
+        ind_abort_stream_Reserve(1);
+        u32 index = row.ind_abort_stream_hashval & (_db.ind_abort_stream_buckets_n - 1);
+        lib_x2cli::FAbort* *prev = &_db.ind_abort_stream_buckets_elems[index];
+        if (retval) {
+            row.ind_abort_stream_next = *prev;
+            _db.ind_abort_stream_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_abort_stream_Remove(lib_x2cli::FAbort& row) {
+    if (LIKELY(row.ind_abort_stream_next != (lib_x2cli::FAbort*)-1)) {// check if in hash already
+        u32 index = row.ind_abort_stream_hashval & (_db.ind_abort_stream_buckets_n - 1);
+        lib_x2cli::FAbort* *prev = &_db.ind_abort_stream_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FAbort *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_abort_stream_next; // unlink (singly linked list)
+                _db.ind_abort_stream_n--;
+                row.ind_abort_stream_next = (lib_x2cli::FAbort*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_abort_stream_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_abort_stream_Reserve(int n) {
+    ind_abort_stream_AbsReserve(_db.ind_abort_stream_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_abort_stream.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_abort_stream_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_abort_stream_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FAbort*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FAbort*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FAbort* *new_buckets = (lib_x2cli::FAbort**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_abort_stream");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_abort_stream_buckets_n; i++) {
+            lib_x2cli::FAbort* elem = _db.ind_abort_stream_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FAbort &row        = *elem;
+                lib_x2cli::FAbort* next       = row.ind_abort_stream_next;
+                u32 index          = row.ind_abort_stream_hashval & (new_nbuckets-1);
+                row.ind_abort_stream_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_abort_stream_buckets_elems, old_size);
+        _db.ind_abort_stream_buckets_elems = new_buckets;
+        _db.ind_abort_stream_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FOpenstream* lib_x2cli::ind_openstream_fetch_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_openstream_fetch_buckets_n - 1);
+    lib_x2cli::FOpenstream *ret = _db.ind_openstream_fetch_buckets_elems[index];
+    for (; ret && !((*ret).fetch_req == key); ret = ret->ind_openstream_fetch_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FOpenstream& lib_x2cli::ind_openstream_fetch_FindX(x2::RequestId key) {
+    lib_x2cli::FOpenstream* ret = ind_openstream_fetch_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_openstream_fetch  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FOpenstream* lib_x2cli::ind_openstream_fetch_GetOrCreate(x2::RequestId key) {
+    lib_x2cli::FOpenstream* ret = ind_openstream_fetch_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &openstream_Alloc();
+        (*ret).fetch_req = key;
+        bool good = openstream_XrefMaybe(*ret);
+        if (!good) {
+            openstream_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_openstream_fetch_InsertMaybe(lib_x2cli::FOpenstream& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_openstream_fetch_next == (lib_x2cli::FOpenstream*)-1)) {// check if in hash already
+        row.ind_openstream_fetch_hashval = x2::RequestId_Hash(0, row.fetch_req);
+        ind_openstream_fetch_Reserve(1);
+        u32 index = row.ind_openstream_fetch_hashval & (_db.ind_openstream_fetch_buckets_n - 1);
+        lib_x2cli::FOpenstream* *prev = &_db.ind_openstream_fetch_buckets_elems[index];
+        if (retval) {
+            row.ind_openstream_fetch_next = *prev;
+            _db.ind_openstream_fetch_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_openstream_fetch_Remove(lib_x2cli::FOpenstream& row) {
+    if (LIKELY(row.ind_openstream_fetch_next != (lib_x2cli::FOpenstream*)-1)) {// check if in hash already
+        u32 index = row.ind_openstream_fetch_hashval & (_db.ind_openstream_fetch_buckets_n - 1);
+        lib_x2cli::FOpenstream* *prev = &_db.ind_openstream_fetch_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FOpenstream *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_openstream_fetch_next; // unlink (singly linked list)
+                _db.ind_openstream_fetch_n--;
+                row.ind_openstream_fetch_next = (lib_x2cli::FOpenstream*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_openstream_fetch_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_openstream_fetch_Reserve(int n) {
+    ind_openstream_fetch_AbsReserve(_db.ind_openstream_fetch_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_openstream_fetch.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_openstream_fetch_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_openstream_fetch_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FOpenstream*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FOpenstream*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FOpenstream* *new_buckets = (lib_x2cli::FOpenstream**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_openstream_fetch");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_openstream_fetch_buckets_n; i++) {
+            lib_x2cli::FOpenstream* elem = _db.ind_openstream_fetch_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FOpenstream &row        = *elem;
+                lib_x2cli::FOpenstream* next       = row.ind_openstream_fetch_next;
+                u32 index          = row.ind_openstream_fetch_hashval & (new_nbuckets-1);
+                row.ind_openstream_fetch_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_openstream_fetch_buckets_elems, old_size);
+        _db.ind_openstream_fetch_buckets_elems = new_buckets;
+        _db.ind_openstream_fetch_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FCkptlog* lib_x2cli::ind_ckptlog_Find(x2::StreamId key) {
+    u32 index = x2::StreamId_Hash(0, key) & (_db.ind_ckptlog_buckets_n - 1);
+    lib_x2cli::FCkptlog *ret = _db.ind_ckptlog_buckets_elems[index];
+    for (; ret && !((*ret).log == key); ret = ret->ind_ckptlog_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FCkptlog& lib_x2cli::ind_ckptlog_FindX(x2::StreamId key) {
+    lib_x2cli::FCkptlog* ret = ind_ckptlog_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_ckptlog  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_ckptlog_InsertMaybe(lib_x2cli::FCkptlog& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_ckptlog_next == (lib_x2cli::FCkptlog*)-1)) {// check if in hash already
+        row.ind_ckptlog_hashval = x2::StreamId_Hash(0, row.log);
+        ind_ckptlog_Reserve(1);
+        u32 index = row.ind_ckptlog_hashval & (_db.ind_ckptlog_buckets_n - 1);
+        lib_x2cli::FCkptlog* *prev = &_db.ind_ckptlog_buckets_elems[index];
+        do {
+            lib_x2cli::FCkptlog* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).log == row.log) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_ckptlog_next;
+        } while (true);
+        if (retval) {
+            row.ind_ckptlog_next = *prev;
+            _db.ind_ckptlog_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_ckptlog_Remove(lib_x2cli::FCkptlog& row) {
+    if (LIKELY(row.ind_ckptlog_next != (lib_x2cli::FCkptlog*)-1)) {// check if in hash already
+        u32 index = row.ind_ckptlog_hashval & (_db.ind_ckptlog_buckets_n - 1);
+        lib_x2cli::FCkptlog* *prev = &_db.ind_ckptlog_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FCkptlog *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_ckptlog_next; // unlink (singly linked list)
+                _db.ind_ckptlog_n--;
+                row.ind_ckptlog_next = (lib_x2cli::FCkptlog*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_ckptlog_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_ckptlog_Reserve(int n) {
+    ind_ckptlog_AbsReserve(_db.ind_ckptlog_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_ckptlog.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_ckptlog_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_ckptlog_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FCkptlog*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FCkptlog*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FCkptlog* *new_buckets = (lib_x2cli::FCkptlog**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_ckptlog");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_ckptlog_buckets_n; i++) {
+            lib_x2cli::FCkptlog* elem = _db.ind_ckptlog_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FCkptlog &row        = *elem;
+                lib_x2cli::FCkptlog* next       = row.ind_ckptlog_next;
+                u32 index          = row.ind_ckptlog_hashval & (new_nbuckets-1);
+                row.ind_ckptlog_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_ckptlog_buckets_elems, old_size);
+        _db.ind_ckptlog_buckets_elems = new_buckets;
+        _db.ind_ckptlog_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FCkptstream* lib_x2cli::ind_ckptstream_Find(x2::StreamId key) {
+    u32 index = x2::StreamId_Hash(0, key) & (_db.ind_ckptstream_buckets_n - 1);
+    lib_x2cli::FCkptstream *ret = _db.ind_ckptstream_buckets_elems[index];
+    for (; ret && !((*ret).stream_id == key); ret = ret->ind_ckptstream_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FCkptstream& lib_x2cli::ind_ckptstream_FindX(x2::StreamId key) {
+    lib_x2cli::FCkptstream* ret = ind_ckptstream_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_ckptstream  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_ckptstream_InsertMaybe(lib_x2cli::FCkptstream& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_ckptstream_next == (lib_x2cli::FCkptstream*)-1)) {// check if in hash already
+        row.ind_ckptstream_hashval = x2::StreamId_Hash(0, row.stream_id);
+        ind_ckptstream_Reserve(1);
+        u32 index = row.ind_ckptstream_hashval & (_db.ind_ckptstream_buckets_n - 1);
+        lib_x2cli::FCkptstream* *prev = &_db.ind_ckptstream_buckets_elems[index];
+        if (retval) {
+            row.ind_ckptstream_next = *prev;
+            _db.ind_ckptstream_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_ckptstream_Remove(lib_x2cli::FCkptstream& row) {
+    if (LIKELY(row.ind_ckptstream_next != (lib_x2cli::FCkptstream*)-1)) {// check if in hash already
+        u32 index = row.ind_ckptstream_hashval & (_db.ind_ckptstream_buckets_n - 1);
+        lib_x2cli::FCkptstream* *prev = &_db.ind_ckptstream_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FCkptstream *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_ckptstream_next; // unlink (singly linked list)
+                _db.ind_ckptstream_n--;
+                row.ind_ckptstream_next = (lib_x2cli::FCkptstream*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_ckptstream_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_ckptstream_Reserve(int n) {
+    ind_ckptstream_AbsReserve(_db.ind_ckptstream_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_ckptstream_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_ckptstream_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FCkptstream*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FCkptstream*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FCkptstream* *new_buckets = (lib_x2cli::FCkptstream**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_ckptstream");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_ckptstream_buckets_n; i++) {
+            lib_x2cli::FCkptstream* elem = _db.ind_ckptstream_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FCkptstream &row        = *elem;
+                lib_x2cli::FCkptstream* next       = row.ind_ckptstream_next;
+                u32 index          = row.ind_ckptstream_hashval & (new_nbuckets-1);
+                row.ind_ckptstream_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_ckptstream_buckets_elems, old_size);
+        _db.ind_ckptstream_buckets_elems = new_buckets;
+        _db.ind_ckptstream_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FCkptstream* lib_x2cli::ind_ckptstream_fetch_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_ckptstream_fetch_buckets_n - 1);
+    lib_x2cli::FCkptstream *ret = _db.ind_ckptstream_fetch_buckets_elems[index];
+    for (; ret && !((*ret).fetch_req == key); ret = ret->ind_ckptstream_fetch_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FCkptstream& lib_x2cli::ind_ckptstream_fetch_FindX(x2::RequestId key) {
+    lib_x2cli::FCkptstream* ret = ind_ckptstream_fetch_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_ckptstream_fetch  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_ckptstream_fetch_InsertMaybe(lib_x2cli::FCkptstream& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_ckptstream_fetch_next == (lib_x2cli::FCkptstream*)-1)) {// check if in hash already
+        row.ind_ckptstream_fetch_hashval = x2::RequestId_Hash(0, row.fetch_req);
+        ind_ckptstream_fetch_Reserve(1);
+        u32 index = row.ind_ckptstream_fetch_hashval & (_db.ind_ckptstream_fetch_buckets_n - 1);
+        lib_x2cli::FCkptstream* *prev = &_db.ind_ckptstream_fetch_buckets_elems[index];
+        do {
+            lib_x2cli::FCkptstream* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).fetch_req == row.fetch_req) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_ckptstream_fetch_next;
+        } while (true);
+        if (retval) {
+            row.ind_ckptstream_fetch_next = *prev;
+            _db.ind_ckptstream_fetch_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_ckptstream_fetch_Remove(lib_x2cli::FCkptstream& row) {
+    if (LIKELY(row.ind_ckptstream_fetch_next != (lib_x2cli::FCkptstream*)-1)) {// check if in hash already
+        u32 index = row.ind_ckptstream_fetch_hashval & (_db.ind_ckptstream_fetch_buckets_n - 1);
+        lib_x2cli::FCkptstream* *prev = &_db.ind_ckptstream_fetch_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FCkptstream *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_ckptstream_fetch_next; // unlink (singly linked list)
+                _db.ind_ckptstream_fetch_n--;
+                row.ind_ckptstream_fetch_next = (lib_x2cli::FCkptstream*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_ckptstream_fetch_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_ckptstream_fetch_Reserve(int n) {
+    ind_ckptstream_fetch_AbsReserve(_db.ind_ckptstream_fetch_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_ckptstream_fetch.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_ckptstream_fetch_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_ckptstream_fetch_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FCkptstream*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FCkptstream*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FCkptstream* *new_buckets = (lib_x2cli::FCkptstream**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_ckptstream_fetch");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_ckptstream_fetch_buckets_n; i++) {
+            lib_x2cli::FCkptstream* elem = _db.ind_ckptstream_fetch_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FCkptstream &row        = *elem;
+                lib_x2cli::FCkptstream* next       = row.ind_ckptstream_fetch_next;
+                u32 index          = row.ind_ckptstream_fetch_hashval & (new_nbuckets-1);
+                row.ind_ckptstream_fetch_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_ckptstream_fetch_buckets_elems, old_size);
+        _db.ind_ckptstream_fetch_buckets_elems = new_buckets;
+        _db.ind_ckptstream_fetch_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::Ckptcomp* lib_x2cli::ind_ckptcomp_Find(x2::StreamId key) {
+    u32 index = x2::StreamId_Hash(0, key) & (_db.ind_ckptcomp_buckets_n - 1);
+    lib_x2cli::Ckptcomp *ret = _db.ind_ckptcomp_buckets_elems[index];
+    for (; ret && !((*ret).stream_id == key); ret = ret->ind_ckptcomp_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::Ckptcomp& lib_x2cli::ind_ckptcomp_FindX(x2::StreamId key) {
+    lib_x2cli::Ckptcomp* ret = ind_ckptcomp_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_ckptcomp  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_ckptcomp_InsertMaybe(lib_x2cli::Ckptcomp& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_ckptcomp_next == (lib_x2cli::Ckptcomp*)-1)) {// check if in hash already
+        row.ind_ckptcomp_hashval = x2::StreamId_Hash(0, row.stream_id);
+        ind_ckptcomp_Reserve(1);
+        u32 index = row.ind_ckptcomp_hashval & (_db.ind_ckptcomp_buckets_n - 1);
+        lib_x2cli::Ckptcomp* *prev = &_db.ind_ckptcomp_buckets_elems[index];
+        if (retval) {
+            row.ind_ckptcomp_next = *prev;
+            _db.ind_ckptcomp_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_ckptcomp_Remove(lib_x2cli::Ckptcomp& row) {
+    if (LIKELY(row.ind_ckptcomp_next != (lib_x2cli::Ckptcomp*)-1)) {// check if in hash already
+        u32 index = row.ind_ckptcomp_hashval & (_db.ind_ckptcomp_buckets_n - 1);
+        lib_x2cli::Ckptcomp* *prev = &_db.ind_ckptcomp_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::Ckptcomp *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_ckptcomp_next; // unlink (singly linked list)
+                _db.ind_ckptcomp_n--;
+                row.ind_ckptcomp_next = (lib_x2cli::Ckptcomp*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_ckptcomp_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_ckptcomp_Reserve(int n) {
+    ind_ckptcomp_AbsReserve(_db.ind_ckptcomp_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_ckptcomp.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_ckptcomp_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_ckptcomp_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::Ckptcomp*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::Ckptcomp*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::Ckptcomp* *new_buckets = (lib_x2cli::Ckptcomp**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_ckptcomp");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_ckptcomp_buckets_n; i++) {
+            lib_x2cli::Ckptcomp* elem = _db.ind_ckptcomp_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::Ckptcomp &row        = *elem;
+                lib_x2cli::Ckptcomp* next       = row.ind_ckptcomp_next;
+                u32 index          = row.ind_ckptcomp_hashval & (new_nbuckets-1);
+                row.ind_ckptcomp_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_ckptcomp_buckets_elems, old_size);
+        _db.ind_ckptcomp_buckets_elems = new_buckets;
+        _db.ind_ckptcomp_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FSchema* lib_x2cli::ind_schema_req_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_schema_req_buckets_n - 1);
+    lib_x2cli::FSchema *ret = _db.ind_schema_req_buckets_elems[index];
+    for (; ret && !((*ret).request_id == key); ret = ret->ind_schema_req_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FSchema& lib_x2cli::ind_schema_req_FindX(x2::RequestId key) {
+    lib_x2cli::FSchema* ret = ind_schema_req_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_schema_req  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FSchema* lib_x2cli::ind_schema_req_GetOrCreate(x2::RequestId key) {
+    lib_x2cli::FSchema* ret = ind_schema_req_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &schema_Alloc();
+        (*ret).request_id = key;
+        bool good = schema_XrefMaybe(*ret);
+        if (!good) {
+            schema_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_schema_req_InsertMaybe(lib_x2cli::FSchema& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_schema_req_next == (lib_x2cli::FSchema*)-1)) {// check if in hash already
+        row.ind_schema_req_hashval = x2::RequestId_Hash(0, row.request_id);
+        ind_schema_req_Reserve(1);
+        u32 index = row.ind_schema_req_hashval & (_db.ind_schema_req_buckets_n - 1);
+        lib_x2cli::FSchema* *prev = &_db.ind_schema_req_buckets_elems[index];
+        do {
+            lib_x2cli::FSchema* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).request_id == row.request_id) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_schema_req_next;
+        } while (true);
+        if (retval) {
+            row.ind_schema_req_next = *prev;
+            _db.ind_schema_req_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_schema_req_Remove(lib_x2cli::FSchema& row) {
+    if (LIKELY(row.ind_schema_req_next != (lib_x2cli::FSchema*)-1)) {// check if in hash already
+        u32 index = row.ind_schema_req_hashval & (_db.ind_schema_req_buckets_n - 1);
+        lib_x2cli::FSchema* *prev = &_db.ind_schema_req_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FSchema *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_schema_req_next; // unlink (singly linked list)
+                _db.ind_schema_req_n--;
+                row.ind_schema_req_next = (lib_x2cli::FSchema*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_schema_req_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_schema_req_Reserve(int n) {
+    ind_schema_req_AbsReserve(_db.ind_schema_req_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_schema_req.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_schema_req_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_schema_req_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FSchema*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FSchema*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FSchema* *new_buckets = (lib_x2cli::FSchema**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_schema_req");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_schema_req_buckets_n; i++) {
+            lib_x2cli::FSchema* elem = _db.ind_schema_req_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FSchema &row        = *elem;
+                lib_x2cli::FSchema* next       = row.ind_schema_req_next;
+                u32 index          = row.ind_schema_req_hashval & (new_nbuckets-1);
+                row.ind_schema_req_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_schema_req_buckets_elems, old_size);
+        _db.ind_schema_req_buckets_elems = new_buckets;
+        _db.ind_schema_req_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FAppmsg* lib_x2cli::ind_appmsg_req_Find(x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (_db.ind_appmsg_req_buckets_n - 1);
+    lib_x2cli::FAppmsg *ret = _db.ind_appmsg_req_buckets_elems[index];
+    for (; ret && !((*ret).request_id == key); ret = ret->ind_appmsg_req_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FAppmsg& lib_x2cli::ind_appmsg_req_FindX(x2::RequestId key) {
+    lib_x2cli::FAppmsg* ret = ind_appmsg_req_Find(key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_appmsg_req  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FAppmsg* lib_x2cli::ind_appmsg_req_GetOrCreate(x2::RequestId key) {
+    lib_x2cli::FAppmsg* ret = ind_appmsg_req_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &appmsg_Alloc();
+        (*ret).request_id = key;
+        bool good = appmsg_XrefMaybe(*ret);
+        if (!good) {
+            appmsg_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_appmsg_req_InsertMaybe(lib_x2cli::FAppmsg& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_appmsg_req_next == (lib_x2cli::FAppmsg*)-1)) {// check if in hash already
+        row.ind_appmsg_req_hashval = x2::RequestId_Hash(0, row.request_id);
+        ind_appmsg_req_Reserve(1);
+        u32 index = row.ind_appmsg_req_hashval & (_db.ind_appmsg_req_buckets_n - 1);
+        lib_x2cli::FAppmsg* *prev = &_db.ind_appmsg_req_buckets_elems[index];
+        do {
+            lib_x2cli::FAppmsg* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).request_id == row.request_id) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_appmsg_req_next;
+        } while (true);
+        if (retval) {
+            row.ind_appmsg_req_next = *prev;
+            _db.ind_appmsg_req_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_appmsg_req_Remove(lib_x2cli::FAppmsg& row) {
+    if (LIKELY(row.ind_appmsg_req_next != (lib_x2cli::FAppmsg*)-1)) {// check if in hash already
+        u32 index = row.ind_appmsg_req_hashval & (_db.ind_appmsg_req_buckets_n - 1);
+        lib_x2cli::FAppmsg* *prev = &_db.ind_appmsg_req_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FAppmsg *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_appmsg_req_next; // unlink (singly linked list)
+                _db.ind_appmsg_req_n--;
+                row.ind_appmsg_req_next = (lib_x2cli::FAppmsg*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_appmsg_req_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_appmsg_req_Reserve(int n) {
+    ind_appmsg_req_AbsReserve(_db.ind_appmsg_req_n + n);
+}
+
+// --- lib_x2cli.FDb.ind_appmsg_req.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_appmsg_req_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_appmsg_req_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FAppmsg*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FAppmsg*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FAppmsg* *new_buckets = (lib_x2cli::FAppmsg**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FDb.ind_appmsg_req");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_appmsg_req_buckets_n; i++) {
+            lib_x2cli::FAppmsg* elem = _db.ind_appmsg_req_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FAppmsg &row        = *elem;
+                lib_x2cli::FAppmsg* next       = row.ind_appmsg_req_next;
+                u32 index          = row.ind_appmsg_req_hashval & (new_nbuckets-1);
+                row.ind_appmsg_req_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_appmsg_req_buckets_elems, old_size);
+        _db.ind_appmsg_req_buckets_elems = new_buckets;
+        _db.ind_appmsg_req_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_write_drop_Insert(lib_x2cli::FWrite& row) {
+    if (!zd_write_drop_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_tail = _db.zd_write_drop_tail;
+        row.zd_write_drop_next = NULL;
+        row.zd_write_drop_prev = old_tail;
+        _db.zd_write_drop_tail = &row;
+        lib_x2cli::FWrite **new_row_a = &old_tail->zd_write_drop_next;
+        lib_x2cli::FWrite **new_row_b = &_db.zd_write_drop_head;
+        lib_x2cli::FWrite **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_write_drop_n++;
+        if (_db.zd_write_drop_head == &row) {
+            zd_write_drop_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_write_drop_Remove(lib_x2cli::FWrite& row) {
+    if (zd_write_drop_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_head       = _db.zd_write_drop_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWrite* prev = row.zd_write_drop_prev;
+        lib_x2cli::FWrite* next = row.zd_write_drop_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWrite **new_next_a = &prev->zd_write_drop_next;
+        lib_x2cli::FWrite **new_next_b = &_db.zd_write_drop_head;
+        lib_x2cli::FWrite **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWrite **new_prev_a = &next->zd_write_drop_prev;
+        lib_x2cli::FWrite **new_prev_b = &_db.zd_write_drop_tail;
+        lib_x2cli::FWrite **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_write_drop_n--;
+        row.zd_write_drop_next=(lib_x2cli::FWrite*)-1; // not-in-list
+        if (old_head != _db.zd_write_drop_head) {
+            zd_write_drop_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_write_drop_RemoveAll() {
+    lib_x2cli::FWrite* row = _db.zd_write_drop_head;
+    _db.zd_write_drop_head = NULL;
+    _db.zd_write_drop_tail = NULL;
+    _db.zd_write_drop_n = 0;
+    bool do_fire = (NULL != row);
+    while (row) {
+        lib_x2cli::FWrite* row_next = row->zd_write_drop_next;
+        row->zd_write_drop_next  = (lib_x2cli::FWrite*)-1;
+        row->zd_write_drop_prev  = NULL;
+        row = row_next;
+    }
+    if (do_fire) {
+        zd_write_drop_FirstChanged();
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// Call FirstChanged trigger.
+lib_x2cli::FWrite* lib_x2cli::zd_write_drop_RemoveFirst() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_drop_head;
+    if (row) {
+        lib_x2cli::FWrite *next = row->zd_write_drop_next;
+        _db.zd_write_drop_head = next;
+        lib_x2cli::FWrite **new_end_a = &next->zd_write_drop_prev;
+        lib_x2cli::FWrite **new_end_b = &_db.zd_write_drop_tail;
+        lib_x2cli::FWrite **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_write_drop_n--;
+        row->zd_write_drop_next = (lib_x2cli::FWrite*)-1; // mark as not-in-list
+        zd_write_drop_FirstChanged();
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_write_drop_InsertBefore(lib_x2cli::FWrite& row, lib_x2cli::FWrite* before) {
+    if (!zd_write_drop_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWrite* next = before;
+        lib_x2cli::FWrite* prev = next ? next->zd_write_drop_prev : _db.zd_write_drop_tail;
+        row.zd_write_drop_next = next;
+        row.zd_write_drop_prev = prev;
+        lib_x2cli::FWrite **prev_link_a = &prev->zd_write_drop_next;
+        lib_x2cli::FWrite **prev_link_b = &_db.zd_write_drop_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWrite **next_link_a = &next->zd_write_drop_prev;
+        lib_x2cli::FWrite **next_link_b = &_db.zd_write_drop_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_write_drop_n++;
+        if (_db.zd_write_drop_head == &row) {
+            zd_write_drop_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_drop.FirstChanged
+// First element of index changed.
+static void lib_x2cli::zd_write_drop_FirstChanged() {
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_read_drop_Insert(lib_x2cli::FRead& row) {
+    if (!zd_read_drop_InLlistQ(row)) {
+        lib_x2cli::FRead* old_tail = _db.zd_read_drop_tail;
+        row.zd_read_drop_next = NULL;
+        row.zd_read_drop_prev = old_tail;
+        _db.zd_read_drop_tail = &row;
+        lib_x2cli::FRead **new_row_a = &old_tail->zd_read_drop_next;
+        lib_x2cli::FRead **new_row_b = &_db.zd_read_drop_head;
+        lib_x2cli::FRead **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_read_drop_n++;
+        if (_db.zd_read_drop_head == &row) {
+            zd_read_drop_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_read_drop_Remove(lib_x2cli::FRead& row) {
+    if (zd_read_drop_InLlistQ(row)) {
+        lib_x2cli::FRead* old_head       = _db.zd_read_drop_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FRead* prev = row.zd_read_drop_prev;
+        lib_x2cli::FRead* next = row.zd_read_drop_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FRead **new_next_a = &prev->zd_read_drop_next;
+        lib_x2cli::FRead **new_next_b = &_db.zd_read_drop_head;
+        lib_x2cli::FRead **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FRead **new_prev_a = &next->zd_read_drop_prev;
+        lib_x2cli::FRead **new_prev_b = &_db.zd_read_drop_tail;
+        lib_x2cli::FRead **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_read_drop_n--;
+        row.zd_read_drop_next=(lib_x2cli::FRead*)-1; // not-in-list
+        if (old_head != _db.zd_read_drop_head) {
+            zd_read_drop_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_read_drop_RemoveAll() {
+    lib_x2cli::FRead* row = _db.zd_read_drop_head;
+    _db.zd_read_drop_head = NULL;
+    _db.zd_read_drop_tail = NULL;
+    _db.zd_read_drop_n = 0;
+    bool do_fire = (NULL != row);
+    while (row) {
+        lib_x2cli::FRead* row_next = row->zd_read_drop_next;
+        row->zd_read_drop_next  = (lib_x2cli::FRead*)-1;
+        row->zd_read_drop_prev  = NULL;
+        row = row_next;
+    }
+    if (do_fire) {
+        zd_read_drop_FirstChanged();
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// Call FirstChanged trigger.
+lib_x2cli::FRead* lib_x2cli::zd_read_drop_RemoveFirst() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_drop_head;
+    if (row) {
+        lib_x2cli::FRead *next = row->zd_read_drop_next;
+        _db.zd_read_drop_head = next;
+        lib_x2cli::FRead **new_end_a = &next->zd_read_drop_prev;
+        lib_x2cli::FRead **new_end_b = &_db.zd_read_drop_tail;
+        lib_x2cli::FRead **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_read_drop_n--;
+        row->zd_read_drop_next = (lib_x2cli::FRead*)-1; // mark as not-in-list
+        zd_read_drop_FirstChanged();
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_read_drop_InsertBefore(lib_x2cli::FRead& row, lib_x2cli::FRead* before) {
+    if (!zd_read_drop_InLlistQ(row) && &row != before) {
+        lib_x2cli::FRead* next = before;
+        lib_x2cli::FRead* prev = next ? next->zd_read_drop_prev : _db.zd_read_drop_tail;
+        row.zd_read_drop_next = next;
+        row.zd_read_drop_prev = prev;
+        lib_x2cli::FRead **prev_link_a = &prev->zd_read_drop_next;
+        lib_x2cli::FRead **prev_link_b = &_db.zd_read_drop_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FRead **next_link_a = &next->zd_read_drop_prev;
+        lib_x2cli::FRead **next_link_b = &_db.zd_read_drop_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_read_drop_n++;
+        if (_db.zd_read_drop_head == &row) {
+            zd_read_drop_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_drop.FirstChanged
+// First element of index changed.
+static void lib_x2cli::zd_read_drop_FirstChanged() {
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_write_stalled_Insert(lib_x2cli::FWrite& row) {
+    if (!zd_write_stalled_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_tail = _db.zd_write_stalled_tail;
+        row.zd_write_stalled_next = NULL;
+        row.zd_write_stalled_prev = old_tail;
+        _db.zd_write_stalled_tail = &row;
+        lib_x2cli::FWrite **new_row_a = &old_tail->zd_write_stalled_next;
+        lib_x2cli::FWrite **new_row_b = &_db.zd_write_stalled_head;
+        lib_x2cli::FWrite **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_write_stalled_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_write_stalled_Remove(lib_x2cli::FWrite& row) {
+    if (zd_write_stalled_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_head       = _db.zd_write_stalled_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWrite* prev = row.zd_write_stalled_prev;
+        lib_x2cli::FWrite* next = row.zd_write_stalled_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWrite **new_next_a = &prev->zd_write_stalled_next;
+        lib_x2cli::FWrite **new_next_b = &_db.zd_write_stalled_head;
+        lib_x2cli::FWrite **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWrite **new_prev_a = &next->zd_write_stalled_prev;
+        lib_x2cli::FWrite **new_prev_b = &_db.zd_write_stalled_tail;
+        lib_x2cli::FWrite **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_write_stalled_n--;
+        row.zd_write_stalled_next=(lib_x2cli::FWrite*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_write_stalled_RemoveAll() {
+    lib_x2cli::FWrite* row = _db.zd_write_stalled_head;
+    _db.zd_write_stalled_head = NULL;
+    _db.zd_write_stalled_tail = NULL;
+    _db.zd_write_stalled_n = 0;
+    while (row) {
+        lib_x2cli::FWrite* row_next = row->zd_write_stalled_next;
+        row->zd_write_stalled_next  = (lib_x2cli::FWrite*)-1;
+        row->zd_write_stalled_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWrite* lib_x2cli::zd_write_stalled_RemoveFirst() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_stalled_head;
+    if (row) {
+        lib_x2cli::FWrite *next = row->zd_write_stalled_next;
+        _db.zd_write_stalled_head = next;
+        lib_x2cli::FWrite **new_end_a = &next->zd_write_stalled_prev;
+        lib_x2cli::FWrite **new_end_b = &_db.zd_write_stalled_tail;
+        lib_x2cli::FWrite **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_write_stalled_n--;
+        row->zd_write_stalled_next = (lib_x2cli::FWrite*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_stalled.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_write_stalled_InsertBefore(lib_x2cli::FWrite& row, lib_x2cli::FWrite* before) {
+    if (!zd_write_stalled_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWrite* next = before;
+        lib_x2cli::FWrite* prev = next ? next->zd_write_stalled_prev : _db.zd_write_stalled_tail;
+        row.zd_write_stalled_next = next;
+        row.zd_write_stalled_prev = prev;
+        lib_x2cli::FWrite **prev_link_a = &prev->zd_write_stalled_next;
+        lib_x2cli::FWrite **prev_link_b = &_db.zd_write_stalled_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWrite **next_link_a = &next->zd_write_stalled_prev;
+        lib_x2cli::FWrite **next_link_b = &_db.zd_write_stalled_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_write_stalled_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_held.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_write_held_Insert(lib_x2cli::FWrite& row) {
+    if (!zd_write_held_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_tail = _db.zd_write_held_tail;
+        row.zd_write_held_next = NULL;
+        row.zd_write_held_prev = old_tail;
+        _db.zd_write_held_tail = &row;
+        lib_x2cli::FWrite **new_row_a = &old_tail->zd_write_held_next;
+        lib_x2cli::FWrite **new_row_b = &_db.zd_write_held_head;
+        lib_x2cli::FWrite **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_write_held_n++;
+        if (_db.zd_write_held_head == &row) {
+            zd_write_held_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_held.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_write_held_Remove(lib_x2cli::FWrite& row) {
+    if (zd_write_held_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_head       = _db.zd_write_held_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWrite* prev = row.zd_write_held_prev;
+        lib_x2cli::FWrite* next = row.zd_write_held_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWrite **new_next_a = &prev->zd_write_held_next;
+        lib_x2cli::FWrite **new_next_b = &_db.zd_write_held_head;
+        lib_x2cli::FWrite **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWrite **new_prev_a = &next->zd_write_held_prev;
+        lib_x2cli::FWrite **new_prev_b = &_db.zd_write_held_tail;
+        lib_x2cli::FWrite **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_write_held_n--;
+        row.zd_write_held_next=(lib_x2cli::FWrite*)-1; // not-in-list
+        if (old_head != _db.zd_write_held_head) {
+            zd_write_held_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_held.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_write_held_RemoveAll() {
+    lib_x2cli::FWrite* row = _db.zd_write_held_head;
+    _db.zd_write_held_head = NULL;
+    _db.zd_write_held_tail = NULL;
+    _db.zd_write_held_n = 0;
+    bool do_fire = (NULL != row);
+    while (row) {
+        lib_x2cli::FWrite* row_next = row->zd_write_held_next;
+        row->zd_write_held_next  = (lib_x2cli::FWrite*)-1;
+        row->zd_write_held_prev  = NULL;
+        row = row_next;
+    }
+    if (do_fire) {
+        zd_write_held_FirstChanged();
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_held.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// Call FirstChanged trigger.
+lib_x2cli::FWrite* lib_x2cli::zd_write_held_RemoveFirst() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_held_head;
+    if (row) {
+        lib_x2cli::FWrite *next = row->zd_write_held_next;
+        _db.zd_write_held_head = next;
+        lib_x2cli::FWrite **new_end_a = &next->zd_write_held_prev;
+        lib_x2cli::FWrite **new_end_b = &_db.zd_write_held_tail;
+        lib_x2cli::FWrite **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_write_held_n--;
+        row->zd_write_held_next = (lib_x2cli::FWrite*)-1; // mark as not-in-list
+        zd_write_held_FirstChanged();
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_held.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_write_held_InsertBefore(lib_x2cli::FWrite& row, lib_x2cli::FWrite* before) {
+    if (!zd_write_held_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWrite* next = before;
+        lib_x2cli::FWrite* prev = next ? next->zd_write_held_prev : _db.zd_write_held_tail;
+        row.zd_write_held_next = next;
+        row.zd_write_held_prev = prev;
+        lib_x2cli::FWrite **prev_link_a = &prev->zd_write_held_next;
+        lib_x2cli::FWrite **prev_link_b = &_db.zd_write_held_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWrite **next_link_a = &next->zd_write_held_prev;
+        lib_x2cli::FWrite **next_link_b = &_db.zd_write_held_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_write_held_n++;
+        if (_db.zd_write_held_head == &row) {
+            zd_write_held_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_held.FirstChanged
+// First element of index changed.
+static void lib_x2cli::zd_write_held_FirstChanged() {
+}
+
+// --- lib_x2cli.FDb.zd_wait.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_wait_Insert(lib_x2cli::FWait& row) {
+    if (!zd_wait_InLlistQ(row)) {
+        lib_x2cli::FWait* old_tail = _db.zd_wait_tail;
+        row.zd_wait_next = NULL;
+        row.zd_wait_prev = old_tail;
+        _db.zd_wait_tail = &row;
+        lib_x2cli::FWait **new_row_a = &old_tail->zd_wait_next;
+        lib_x2cli::FWait **new_row_b = &_db.zd_wait_head;
+        lib_x2cli::FWait **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_wait_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_wait_Remove(lib_x2cli::FWait& row) {
+    if (zd_wait_InLlistQ(row)) {
+        lib_x2cli::FWait* old_head       = _db.zd_wait_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWait* prev = row.zd_wait_prev;
+        lib_x2cli::FWait* next = row.zd_wait_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWait **new_next_a = &prev->zd_wait_next;
+        lib_x2cli::FWait **new_next_b = &_db.zd_wait_head;
+        lib_x2cli::FWait **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWait **new_prev_a = &next->zd_wait_prev;
+        lib_x2cli::FWait **new_prev_b = &_db.zd_wait_tail;
+        lib_x2cli::FWait **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_wait_n--;
+        row.zd_wait_next=(lib_x2cli::FWait*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_wait_RemoveAll() {
+    lib_x2cli::FWait* row = _db.zd_wait_head;
+    _db.zd_wait_head = NULL;
+    _db.zd_wait_tail = NULL;
+    _db.zd_wait_n = 0;
+    while (row) {
+        lib_x2cli::FWait* row_next = row->zd_wait_next;
+        row->zd_wait_next  = (lib_x2cli::FWait*)-1;
+        row->zd_wait_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWait* lib_x2cli::zd_wait_RemoveFirst() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_head;
+    if (row) {
+        lib_x2cli::FWait *next = row->zd_wait_next;
+        _db.zd_wait_head = next;
+        lib_x2cli::FWait **new_end_a = &next->zd_wait_prev;
+        lib_x2cli::FWait **new_end_b = &_db.zd_wait_tail;
+        lib_x2cli::FWait **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_wait_n--;
+        row->zd_wait_next = (lib_x2cli::FWait*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_wait_InsertBefore(lib_x2cli::FWait& row, lib_x2cli::FWait* before) {
+    if (!zd_wait_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWait* next = before;
+        lib_x2cli::FWait* prev = next ? next->zd_wait_prev : _db.zd_wait_tail;
+        row.zd_wait_next = next;
+        row.zd_wait_prev = prev;
+        lib_x2cli::FWait **prev_link_a = &prev->zd_wait_next;
+        lib_x2cli::FWait **prev_link_b = &_db.zd_wait_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWait **next_link_a = &next->zd_wait_prev;
+        lib_x2cli::FWait **next_link_b = &_db.zd_wait_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_wait_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_read_Insert(lib_x2cli::FRead& row) {
+    if (!zd_read_InLlistQ(row)) {
+        lib_x2cli::FRead* old_tail = _db.zd_read_tail;
+        row.zd_read_next = NULL;
+        row.zd_read_prev = old_tail;
+        _db.zd_read_tail = &row;
+        lib_x2cli::FRead **new_row_a = &old_tail->zd_read_next;
+        lib_x2cli::FRead **new_row_b = &_db.zd_read_head;
+        lib_x2cli::FRead **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_read_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_read_Remove(lib_x2cli::FRead& row) {
+    if (zd_read_InLlistQ(row)) {
+        lib_x2cli::FRead* old_head       = _db.zd_read_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FRead* prev = row.zd_read_prev;
+        lib_x2cli::FRead* next = row.zd_read_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FRead **new_next_a = &prev->zd_read_next;
+        lib_x2cli::FRead **new_next_b = &_db.zd_read_head;
+        lib_x2cli::FRead **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FRead **new_prev_a = &next->zd_read_prev;
+        lib_x2cli::FRead **new_prev_b = &_db.zd_read_tail;
+        lib_x2cli::FRead **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_read_n--;
+        row.zd_read_next=(lib_x2cli::FRead*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_read_RemoveAll() {
+    lib_x2cli::FRead* row = _db.zd_read_head;
+    _db.zd_read_head = NULL;
+    _db.zd_read_tail = NULL;
+    _db.zd_read_n = 0;
+    while (row) {
+        lib_x2cli::FRead* row_next = row->zd_read_next;
+        row->zd_read_next  = (lib_x2cli::FRead*)-1;
+        row->zd_read_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FRead* lib_x2cli::zd_read_RemoveFirst() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_head;
+    if (row) {
+        lib_x2cli::FRead *next = row->zd_read_next;
+        _db.zd_read_head = next;
+        lib_x2cli::FRead **new_end_a = &next->zd_read_prev;
+        lib_x2cli::FRead **new_end_b = &_db.zd_read_tail;
+        lib_x2cli::FRead **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_read_n--;
+        row->zd_read_next = (lib_x2cli::FRead*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_read_InsertBefore(lib_x2cli::FRead& row, lib_x2cli::FRead* before) {
+    if (!zd_read_InLlistQ(row) && &row != before) {
+        lib_x2cli::FRead* next = before;
+        lib_x2cli::FRead* prev = next ? next->zd_read_prev : _db.zd_read_tail;
+        row.zd_read_next = next;
+        row.zd_read_prev = prev;
+        lib_x2cli::FRead **prev_link_a = &prev->zd_read_next;
+        lib_x2cli::FRead **prev_link_b = &_db.zd_read_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FRead **next_link_a = &next->zd_read_prev;
+        lib_x2cli::FRead **next_link_b = &_db.zd_read_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_read_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_write_ack_Insert(lib_x2cli::FWrite& row) {
+    if (!zd_write_ack_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_tail = _db.zd_write_ack_tail;
+        row.zd_write_ack_next = NULL;
+        row.zd_write_ack_prev = old_tail;
+        _db.zd_write_ack_tail = &row;
+        lib_x2cli::FWrite **new_row_a = &old_tail->zd_write_ack_next;
+        lib_x2cli::FWrite **new_row_b = &_db.zd_write_ack_head;
+        lib_x2cli::FWrite **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_write_ack_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_write_ack_Remove(lib_x2cli::FWrite& row) {
+    if (zd_write_ack_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_head       = _db.zd_write_ack_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWrite* prev = row.zd_write_ack_prev;
+        lib_x2cli::FWrite* next = row.zd_write_ack_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWrite **new_next_a = &prev->zd_write_ack_next;
+        lib_x2cli::FWrite **new_next_b = &_db.zd_write_ack_head;
+        lib_x2cli::FWrite **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWrite **new_prev_a = &next->zd_write_ack_prev;
+        lib_x2cli::FWrite **new_prev_b = &_db.zd_write_ack_tail;
+        lib_x2cli::FWrite **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_write_ack_n--;
+        row.zd_write_ack_next=(lib_x2cli::FWrite*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_write_ack_RemoveAll() {
+    lib_x2cli::FWrite* row = _db.zd_write_ack_head;
+    _db.zd_write_ack_head = NULL;
+    _db.zd_write_ack_tail = NULL;
+    _db.zd_write_ack_n = 0;
+    while (row) {
+        lib_x2cli::FWrite* row_next = row->zd_write_ack_next;
+        row->zd_write_ack_next  = (lib_x2cli::FWrite*)-1;
+        row->zd_write_ack_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWrite* lib_x2cli::zd_write_ack_RemoveFirst() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_ack_head;
+    if (row) {
+        lib_x2cli::FWrite *next = row->zd_write_ack_next;
+        _db.zd_write_ack_head = next;
+        lib_x2cli::FWrite **new_end_a = &next->zd_write_ack_prev;
+        lib_x2cli::FWrite **new_end_b = &_db.zd_write_ack_tail;
+        lib_x2cli::FWrite **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_write_ack_n--;
+        row->zd_write_ack_next = (lib_x2cli::FWrite*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_ack.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_write_ack_InsertBefore(lib_x2cli::FWrite& row, lib_x2cli::FWrite* before) {
+    if (!zd_write_ack_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWrite* next = before;
+        lib_x2cli::FWrite* prev = next ? next->zd_write_ack_prev : _db.zd_write_ack_tail;
+        row.zd_write_ack_next = next;
+        row.zd_write_ack_prev = prev;
+        lib_x2cli::FWrite **prev_link_a = &prev->zd_write_ack_next;
+        lib_x2cli::FWrite **prev_link_b = &_db.zd_write_ack_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWrite **next_link_a = &next->zd_write_ack_prev;
+        lib_x2cli::FWrite **next_link_b = &_db.zd_write_ack_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_write_ack_n++;
     }
 }
 
@@ -8925,6 +13369,836 @@ void lib_x2cli::zd_schema_unknown_InsertBefore(lib_x2cli::FSchema& row, lib_x2cl
     }
 }
 
+// --- lib_x2cli.FDb.zd_wait_cmdheld.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_wait_cmdheld_Insert(lib_x2cli::FWait& row) {
+    if (!zd_wait_cmdheld_InLlistQ(row)) {
+        lib_x2cli::FWait* old_tail = _db.zd_wait_cmdheld_tail;
+        row.zd_wait_cmdheld_next = NULL;
+        row.zd_wait_cmdheld_prev = old_tail;
+        _db.zd_wait_cmdheld_tail = &row;
+        lib_x2cli::FWait **new_row_a = &old_tail->zd_wait_cmdheld_next;
+        lib_x2cli::FWait **new_row_b = &_db.zd_wait_cmdheld_head;
+        lib_x2cli::FWait **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_wait_cmdheld_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_wait_cmdheld_Remove(lib_x2cli::FWait& row) {
+    if (zd_wait_cmdheld_InLlistQ(row)) {
+        lib_x2cli::FWait* old_head       = _db.zd_wait_cmdheld_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWait* prev = row.zd_wait_cmdheld_prev;
+        lib_x2cli::FWait* next = row.zd_wait_cmdheld_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWait **new_next_a = &prev->zd_wait_cmdheld_next;
+        lib_x2cli::FWait **new_next_b = &_db.zd_wait_cmdheld_head;
+        lib_x2cli::FWait **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWait **new_prev_a = &next->zd_wait_cmdheld_prev;
+        lib_x2cli::FWait **new_prev_b = &_db.zd_wait_cmdheld_tail;
+        lib_x2cli::FWait **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_wait_cmdheld_n--;
+        row.zd_wait_cmdheld_next=(lib_x2cli::FWait*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_wait_cmdheld_RemoveAll() {
+    lib_x2cli::FWait* row = _db.zd_wait_cmdheld_head;
+    _db.zd_wait_cmdheld_head = NULL;
+    _db.zd_wait_cmdheld_tail = NULL;
+    _db.zd_wait_cmdheld_n = 0;
+    while (row) {
+        lib_x2cli::FWait* row_next = row->zd_wait_cmdheld_next;
+        row->zd_wait_cmdheld_next  = (lib_x2cli::FWait*)-1;
+        row->zd_wait_cmdheld_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWait* lib_x2cli::zd_wait_cmdheld_RemoveFirst() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_cmdheld_head;
+    if (row) {
+        lib_x2cli::FWait *next = row->zd_wait_cmdheld_next;
+        _db.zd_wait_cmdheld_head = next;
+        lib_x2cli::FWait **new_end_a = &next->zd_wait_cmdheld_prev;
+        lib_x2cli::FWait **new_end_b = &_db.zd_wait_cmdheld_tail;
+        lib_x2cli::FWait **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_wait_cmdheld_n--;
+        row->zd_wait_cmdheld_next = (lib_x2cli::FWait*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_cmdheld.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_wait_cmdheld_InsertBefore(lib_x2cli::FWait& row, lib_x2cli::FWait* before) {
+    if (!zd_wait_cmdheld_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWait* next = before;
+        lib_x2cli::FWait* prev = next ? next->zd_wait_cmdheld_prev : _db.zd_wait_cmdheld_tail;
+        row.zd_wait_cmdheld_next = next;
+        row.zd_wait_cmdheld_prev = prev;
+        lib_x2cli::FWait **prev_link_a = &prev->zd_wait_cmdheld_next;
+        lib_x2cli::FWait **prev_link_b = &_db.zd_wait_cmdheld_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWait **next_link_a = &next->zd_wait_cmdheld_prev;
+        lib_x2cli::FWait **next_link_b = &_db.zd_wait_cmdheld_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_wait_cmdheld_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_wait_round_Insert(lib_x2cli::FWait& row) {
+    if (!zd_wait_round_InLlistQ(row)) {
+        lib_x2cli::FWait* old_tail = _db.zd_wait_round_tail;
+        row.zd_wait_round_next = NULL;
+        row.zd_wait_round_prev = old_tail;
+        _db.zd_wait_round_tail = &row;
+        lib_x2cli::FWait **new_row_a = &old_tail->zd_wait_round_next;
+        lib_x2cli::FWait **new_row_b = &_db.zd_wait_round_head;
+        lib_x2cli::FWait **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_wait_round_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_wait_round_Remove(lib_x2cli::FWait& row) {
+    if (zd_wait_round_InLlistQ(row)) {
+        lib_x2cli::FWait* old_head       = _db.zd_wait_round_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWait* prev = row.zd_wait_round_prev;
+        lib_x2cli::FWait* next = row.zd_wait_round_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWait **new_next_a = &prev->zd_wait_round_next;
+        lib_x2cli::FWait **new_next_b = &_db.zd_wait_round_head;
+        lib_x2cli::FWait **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWait **new_prev_a = &next->zd_wait_round_prev;
+        lib_x2cli::FWait **new_prev_b = &_db.zd_wait_round_tail;
+        lib_x2cli::FWait **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_wait_round_n--;
+        row.zd_wait_round_next=(lib_x2cli::FWait*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_wait_round_RemoveAll() {
+    lib_x2cli::FWait* row = _db.zd_wait_round_head;
+    _db.zd_wait_round_head = NULL;
+    _db.zd_wait_round_tail = NULL;
+    _db.zd_wait_round_n = 0;
+    while (row) {
+        lib_x2cli::FWait* row_next = row->zd_wait_round_next;
+        row->zd_wait_round_next  = (lib_x2cli::FWait*)-1;
+        row->zd_wait_round_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWait* lib_x2cli::zd_wait_round_RemoveFirst() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_round_head;
+    if (row) {
+        lib_x2cli::FWait *next = row->zd_wait_round_next;
+        _db.zd_wait_round_head = next;
+        lib_x2cli::FWait **new_end_a = &next->zd_wait_round_prev;
+        lib_x2cli::FWait **new_end_b = &_db.zd_wait_round_tail;
+        lib_x2cli::FWait **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_wait_round_n--;
+        row->zd_wait_round_next = (lib_x2cli::FWait*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_round.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_wait_round_InsertBefore(lib_x2cli::FWait& row, lib_x2cli::FWait* before) {
+    if (!zd_wait_round_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWait* next = before;
+        lib_x2cli::FWait* prev = next ? next->zd_wait_round_prev : _db.zd_wait_round_tail;
+        row.zd_wait_round_next = next;
+        row.zd_wait_round_prev = prev;
+        lib_x2cli::FWait **prev_link_a = &prev->zd_wait_round_next;
+        lib_x2cli::FWait **prev_link_b = &_db.zd_wait_round_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWait **next_link_a = &next->zd_wait_round_prev;
+        lib_x2cli::FWait **next_link_b = &_db.zd_wait_round_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_wait_round_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_wait_proc_Insert(lib_x2cli::FWait& row) {
+    if (!zd_wait_proc_InLlistQ(row)) {
+        lib_x2cli::FWait* old_tail = _db.zd_wait_proc_tail;
+        row.zd_wait_proc_next = NULL;
+        row.zd_wait_proc_prev = old_tail;
+        _db.zd_wait_proc_tail = &row;
+        lib_x2cli::FWait **new_row_a = &old_tail->zd_wait_proc_next;
+        lib_x2cli::FWait **new_row_b = &_db.zd_wait_proc_head;
+        lib_x2cli::FWait **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_wait_proc_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_wait_proc_Remove(lib_x2cli::FWait& row) {
+    if (zd_wait_proc_InLlistQ(row)) {
+        lib_x2cli::FWait* old_head       = _db.zd_wait_proc_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWait* prev = row.zd_wait_proc_prev;
+        lib_x2cli::FWait* next = row.zd_wait_proc_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWait **new_next_a = &prev->zd_wait_proc_next;
+        lib_x2cli::FWait **new_next_b = &_db.zd_wait_proc_head;
+        lib_x2cli::FWait **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWait **new_prev_a = &next->zd_wait_proc_prev;
+        lib_x2cli::FWait **new_prev_b = &_db.zd_wait_proc_tail;
+        lib_x2cli::FWait **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_wait_proc_n--;
+        row.zd_wait_proc_next=(lib_x2cli::FWait*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_wait_proc_RemoveAll() {
+    lib_x2cli::FWait* row = _db.zd_wait_proc_head;
+    _db.zd_wait_proc_head = NULL;
+    _db.zd_wait_proc_tail = NULL;
+    _db.zd_wait_proc_n = 0;
+    while (row) {
+        lib_x2cli::FWait* row_next = row->zd_wait_proc_next;
+        row->zd_wait_proc_next  = (lib_x2cli::FWait*)-1;
+        row->zd_wait_proc_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWait* lib_x2cli::zd_wait_proc_RemoveFirst() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_proc_head;
+    if (row) {
+        lib_x2cli::FWait *next = row->zd_wait_proc_next;
+        _db.zd_wait_proc_head = next;
+        lib_x2cli::FWait **new_end_a = &next->zd_wait_proc_prev;
+        lib_x2cli::FWait **new_end_b = &_db.zd_wait_proc_tail;
+        lib_x2cli::FWait **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_wait_proc_n--;
+        row->zd_wait_proc_next = (lib_x2cli::FWait*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_proc.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_wait_proc_InsertBefore(lib_x2cli::FWait& row, lib_x2cli::FWait* before) {
+    if (!zd_wait_proc_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWait* next = before;
+        lib_x2cli::FWait* prev = next ? next->zd_wait_proc_prev : _db.zd_wait_proc_tail;
+        row.zd_wait_proc_next = next;
+        row.zd_wait_proc_prev = prev;
+        lib_x2cli::FWait **prev_link_a = &prev->zd_wait_proc_next;
+        lib_x2cli::FWait **prev_link_b = &_db.zd_wait_proc_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWait **next_link_a = &next->zd_wait_proc_prev;
+        lib_x2cli::FWait **next_link_b = &_db.zd_wait_proc_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_wait_proc_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_wait_room_Insert(lib_x2cli::FWait& row) {
+    if (!zd_wait_room_InLlistQ(row)) {
+        lib_x2cli::FWait* old_tail = _db.zd_wait_room_tail;
+        row.zd_wait_room_next = NULL;
+        row.zd_wait_room_prev = old_tail;
+        _db.zd_wait_room_tail = &row;
+        lib_x2cli::FWait **new_row_a = &old_tail->zd_wait_room_next;
+        lib_x2cli::FWait **new_row_b = &_db.zd_wait_room_head;
+        lib_x2cli::FWait **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_wait_room_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_wait_room_Remove(lib_x2cli::FWait& row) {
+    if (zd_wait_room_InLlistQ(row)) {
+        lib_x2cli::FWait* old_head       = _db.zd_wait_room_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWait* prev = row.zd_wait_room_prev;
+        lib_x2cli::FWait* next = row.zd_wait_room_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWait **new_next_a = &prev->zd_wait_room_next;
+        lib_x2cli::FWait **new_next_b = &_db.zd_wait_room_head;
+        lib_x2cli::FWait **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWait **new_prev_a = &next->zd_wait_room_prev;
+        lib_x2cli::FWait **new_prev_b = &_db.zd_wait_room_tail;
+        lib_x2cli::FWait **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_wait_room_n--;
+        row.zd_wait_room_next=(lib_x2cli::FWait*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_wait_room_RemoveAll() {
+    lib_x2cli::FWait* row = _db.zd_wait_room_head;
+    _db.zd_wait_room_head = NULL;
+    _db.zd_wait_room_tail = NULL;
+    _db.zd_wait_room_n = 0;
+    while (row) {
+        lib_x2cli::FWait* row_next = row->zd_wait_room_next;
+        row->zd_wait_room_next  = (lib_x2cli::FWait*)-1;
+        row->zd_wait_room_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWait* lib_x2cli::zd_wait_room_RemoveFirst() {
+    lib_x2cli::FWait *row = NULL;
+    row = _db.zd_wait_room_head;
+    if (row) {
+        lib_x2cli::FWait *next = row->zd_wait_room_next;
+        _db.zd_wait_room_head = next;
+        lib_x2cli::FWait **new_end_a = &next->zd_wait_room_prev;
+        lib_x2cli::FWait **new_end_b = &_db.zd_wait_room_tail;
+        lib_x2cli::FWait **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_wait_room_n--;
+        row->zd_wait_room_next = (lib_x2cli::FWait*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_wait_room.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_wait_room_InsertBefore(lib_x2cli::FWait& row, lib_x2cli::FWait* before) {
+    if (!zd_wait_room_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWait* next = before;
+        lib_x2cli::FWait* prev = next ? next->zd_wait_room_prev : _db.zd_wait_room_tail;
+        row.zd_wait_room_next = next;
+        row.zd_wait_room_prev = prev;
+        lib_x2cli::FWait **prev_link_a = &prev->zd_wait_room_next;
+        lib_x2cli::FWait **prev_link_b = &_db.zd_wait_room_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWait **next_link_a = &next->zd_wait_room_prev;
+        lib_x2cli::FWait **next_link_b = &_db.zd_wait_room_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_wait_room_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_room.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_write_room_Insert(lib_x2cli::FWrite& row) {
+    if (!zd_write_room_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_tail = _db.zd_write_room_tail;
+        row.zd_write_room_next = NULL;
+        row.zd_write_room_prev = old_tail;
+        _db.zd_write_room_tail = &row;
+        lib_x2cli::FWrite **new_row_a = &old_tail->zd_write_room_next;
+        lib_x2cli::FWrite **new_row_b = &_db.zd_write_room_head;
+        lib_x2cli::FWrite **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_write_room_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_room.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_write_room_Remove(lib_x2cli::FWrite& row) {
+    if (zd_write_room_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_head       = _db.zd_write_room_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWrite* prev = row.zd_write_room_prev;
+        lib_x2cli::FWrite* next = row.zd_write_room_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWrite **new_next_a = &prev->zd_write_room_next;
+        lib_x2cli::FWrite **new_next_b = &_db.zd_write_room_head;
+        lib_x2cli::FWrite **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWrite **new_prev_a = &next->zd_write_room_prev;
+        lib_x2cli::FWrite **new_prev_b = &_db.zd_write_room_tail;
+        lib_x2cli::FWrite **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_write_room_n--;
+        row.zd_write_room_next=(lib_x2cli::FWrite*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_room.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_write_room_RemoveAll() {
+    lib_x2cli::FWrite* row = _db.zd_write_room_head;
+    _db.zd_write_room_head = NULL;
+    _db.zd_write_room_tail = NULL;
+    _db.zd_write_room_n = 0;
+    while (row) {
+        lib_x2cli::FWrite* row_next = row->zd_write_room_next;
+        row->zd_write_room_next  = (lib_x2cli::FWrite*)-1;
+        row->zd_write_room_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_room.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWrite* lib_x2cli::zd_write_room_RemoveFirst() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_room_head;
+    if (row) {
+        lib_x2cli::FWrite *next = row->zd_write_room_next;
+        _db.zd_write_room_head = next;
+        lib_x2cli::FWrite **new_end_a = &next->zd_write_room_prev;
+        lib_x2cli::FWrite **new_end_b = &_db.zd_write_room_tail;
+        lib_x2cli::FWrite **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_write_room_n--;
+        row->zd_write_room_next = (lib_x2cli::FWrite*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_room.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_write_room_InsertBefore(lib_x2cli::FWrite& row, lib_x2cli::FWrite* before) {
+    if (!zd_write_room_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWrite* next = before;
+        lib_x2cli::FWrite* prev = next ? next->zd_write_room_prev : _db.zd_write_room_tail;
+        row.zd_write_room_next = next;
+        row.zd_write_room_prev = prev;
+        lib_x2cli::FWrite **prev_link_a = &prev->zd_write_room_next;
+        lib_x2cli::FWrite **prev_link_b = &_db.zd_write_room_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWrite **next_link_a = &next->zd_write_room_prev;
+        lib_x2cli::FWrite **next_link_b = &_db.zd_write_room_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_write_room_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_write_noconn_Insert(lib_x2cli::FWrite& row) {
+    if (!zd_write_noconn_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_tail = _db.zd_write_noconn_tail;
+        row.zd_write_noconn_next = NULL;
+        row.zd_write_noconn_prev = old_tail;
+        _db.zd_write_noconn_tail = &row;
+        lib_x2cli::FWrite **new_row_a = &old_tail->zd_write_noconn_next;
+        lib_x2cli::FWrite **new_row_b = &_db.zd_write_noconn_head;
+        lib_x2cli::FWrite **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_write_noconn_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_write_noconn_Remove(lib_x2cli::FWrite& row) {
+    if (zd_write_noconn_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_head       = _db.zd_write_noconn_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWrite* prev = row.zd_write_noconn_prev;
+        lib_x2cli::FWrite* next = row.zd_write_noconn_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWrite **new_next_a = &prev->zd_write_noconn_next;
+        lib_x2cli::FWrite **new_next_b = &_db.zd_write_noconn_head;
+        lib_x2cli::FWrite **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWrite **new_prev_a = &next->zd_write_noconn_prev;
+        lib_x2cli::FWrite **new_prev_b = &_db.zd_write_noconn_tail;
+        lib_x2cli::FWrite **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_write_noconn_n--;
+        row.zd_write_noconn_next=(lib_x2cli::FWrite*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_write_noconn_RemoveAll() {
+    lib_x2cli::FWrite* row = _db.zd_write_noconn_head;
+    _db.zd_write_noconn_head = NULL;
+    _db.zd_write_noconn_tail = NULL;
+    _db.zd_write_noconn_n = 0;
+    while (row) {
+        lib_x2cli::FWrite* row_next = row->zd_write_noconn_next;
+        row->zd_write_noconn_next  = (lib_x2cli::FWrite*)-1;
+        row->zd_write_noconn_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWrite* lib_x2cli::zd_write_noconn_RemoveFirst() {
+    lib_x2cli::FWrite *row = NULL;
+    row = _db.zd_write_noconn_head;
+    if (row) {
+        lib_x2cli::FWrite *next = row->zd_write_noconn_next;
+        _db.zd_write_noconn_head = next;
+        lib_x2cli::FWrite **new_end_a = &next->zd_write_noconn_prev;
+        lib_x2cli::FWrite **new_end_b = &_db.zd_write_noconn_tail;
+        lib_x2cli::FWrite **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_write_noconn_n--;
+        row->zd_write_noconn_next = (lib_x2cli::FWrite*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_write_noconn.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_write_noconn_InsertBefore(lib_x2cli::FWrite& row, lib_x2cli::FWrite* before) {
+    if (!zd_write_noconn_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWrite* next = before;
+        lib_x2cli::FWrite* prev = next ? next->zd_write_noconn_prev : _db.zd_write_noconn_tail;
+        row.zd_write_noconn_next = next;
+        row.zd_write_noconn_prev = prev;
+        lib_x2cli::FWrite **prev_link_a = &prev->zd_write_noconn_next;
+        lib_x2cli::FWrite **prev_link_b = &_db.zd_write_noconn_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWrite **next_link_a = &next->zd_write_noconn_prev;
+        lib_x2cli::FWrite **next_link_b = &_db.zd_write_noconn_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_write_noconn_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_unready.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_unready_Insert(lib_x2cli::FOpenstream& row) {
+    if (!zd_unready_InLlistQ(row)) {
+        lib_x2cli::FOpenstream* old_tail = _db.zd_unready_tail;
+        row.zd_unready_next = NULL;
+        row.zd_unready_prev = old_tail;
+        _db.zd_unready_tail = &row;
+        lib_x2cli::FOpenstream **new_row_a = &old_tail->zd_unready_next;
+        lib_x2cli::FOpenstream **new_row_b = &_db.zd_unready_head;
+        lib_x2cli::FOpenstream **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_unready_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_unready.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_unready_Remove(lib_x2cli::FOpenstream& row) {
+    if (zd_unready_InLlistQ(row)) {
+        lib_x2cli::FOpenstream* old_head       = _db.zd_unready_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FOpenstream* prev = row.zd_unready_prev;
+        lib_x2cli::FOpenstream* next = row.zd_unready_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FOpenstream **new_next_a = &prev->zd_unready_next;
+        lib_x2cli::FOpenstream **new_next_b = &_db.zd_unready_head;
+        lib_x2cli::FOpenstream **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FOpenstream **new_prev_a = &next->zd_unready_prev;
+        lib_x2cli::FOpenstream **new_prev_b = &_db.zd_unready_tail;
+        lib_x2cli::FOpenstream **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_unready_n--;
+        row.zd_unready_next=(lib_x2cli::FOpenstream*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_unready.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_unready_RemoveAll() {
+    lib_x2cli::FOpenstream* row = _db.zd_unready_head;
+    _db.zd_unready_head = NULL;
+    _db.zd_unready_tail = NULL;
+    _db.zd_unready_n = 0;
+    while (row) {
+        lib_x2cli::FOpenstream* row_next = row->zd_unready_next;
+        row->zd_unready_next  = (lib_x2cli::FOpenstream*)-1;
+        row->zd_unready_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_unready.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FOpenstream* lib_x2cli::zd_unready_RemoveFirst() {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = _db.zd_unready_head;
+    if (row) {
+        lib_x2cli::FOpenstream *next = row->zd_unready_next;
+        _db.zd_unready_head = next;
+        lib_x2cli::FOpenstream **new_end_a = &next->zd_unready_prev;
+        lib_x2cli::FOpenstream **new_end_b = &_db.zd_unready_tail;
+        lib_x2cli::FOpenstream **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_unready_n--;
+        row->zd_unready_next = (lib_x2cli::FOpenstream*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_unready.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_unready_InsertBefore(lib_x2cli::FOpenstream& row, lib_x2cli::FOpenstream* before) {
+    if (!zd_unready_InLlistQ(row) && &row != before) {
+        lib_x2cli::FOpenstream* next = before;
+        lib_x2cli::FOpenstream* prev = next ? next->zd_unready_prev : _db.zd_unready_tail;
+        row.zd_unready_next = next;
+        row.zd_unready_prev = prev;
+        lib_x2cli::FOpenstream **prev_link_a = &prev->zd_unready_next;
+        lib_x2cli::FOpenstream **prev_link_b = &_db.zd_unready_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FOpenstream **next_link_a = &next->zd_unready_prev;
+        lib_x2cli::FOpenstream **next_link_b = &_db.zd_unready_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_unready_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_conn_full_Insert(lib_x2cli::FConn& row) {
+    if (!zd_conn_full_InLlistQ(row)) {
+        lib_x2cli::FConn* old_tail = _db.zd_conn_full_tail;
+        row.zd_conn_full_next = NULL;
+        row.zd_conn_full_prev = old_tail;
+        _db.zd_conn_full_tail = &row;
+        lib_x2cli::FConn **new_row_a = &old_tail->zd_conn_full_next;
+        lib_x2cli::FConn **new_row_b = &_db.zd_conn_full_head;
+        lib_x2cli::FConn **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_conn_full_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_conn_full_Remove(lib_x2cli::FConn& row) {
+    if (zd_conn_full_InLlistQ(row)) {
+        lib_x2cli::FConn* old_head       = _db.zd_conn_full_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FConn* prev = row.zd_conn_full_prev;
+        lib_x2cli::FConn* next = row.zd_conn_full_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FConn **new_next_a = &prev->zd_conn_full_next;
+        lib_x2cli::FConn **new_next_b = &_db.zd_conn_full_head;
+        lib_x2cli::FConn **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FConn **new_prev_a = &next->zd_conn_full_prev;
+        lib_x2cli::FConn **new_prev_b = &_db.zd_conn_full_tail;
+        lib_x2cli::FConn **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_conn_full_n--;
+        row.zd_conn_full_next=(lib_x2cli::FConn*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_conn_full_RemoveAll() {
+    lib_x2cli::FConn* row = _db.zd_conn_full_head;
+    _db.zd_conn_full_head = NULL;
+    _db.zd_conn_full_tail = NULL;
+    _db.zd_conn_full_n = 0;
+    while (row) {
+        lib_x2cli::FConn* row_next = row->zd_conn_full_next;
+        row->zd_conn_full_next  = (lib_x2cli::FConn*)-1;
+        row->zd_conn_full_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FConn* lib_x2cli::zd_conn_full_RemoveFirst() {
+    lib_x2cli::FConn *row = NULL;
+    row = _db.zd_conn_full_head;
+    if (row) {
+        lib_x2cli::FConn *next = row->zd_conn_full_next;
+        _db.zd_conn_full_head = next;
+        lib_x2cli::FConn **new_end_a = &next->zd_conn_full_prev;
+        lib_x2cli::FConn **new_end_b = &_db.zd_conn_full_tail;
+        lib_x2cli::FConn **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_conn_full_n--;
+        row->zd_conn_full_next = (lib_x2cli::FConn*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_conn_full.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_conn_full_InsertBefore(lib_x2cli::FConn& row, lib_x2cli::FConn* before) {
+    if (!zd_conn_full_InLlistQ(row) && &row != before) {
+        lib_x2cli::FConn* next = before;
+        lib_x2cli::FConn* prev = next ? next->zd_conn_full_prev : _db.zd_conn_full_tail;
+        row.zd_conn_full_next = next;
+        row.zd_conn_full_prev = prev;
+        lib_x2cli::FConn **prev_link_a = &prev->zd_conn_full_next;
+        lib_x2cli::FConn **prev_link_b = &_db.zd_conn_full_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FConn **next_link_a = &next->zd_conn_full_prev;
+        lib_x2cli::FConn **next_link_b = &_db.zd_conn_full_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_conn_full_n++;
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_end.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_read_end_Insert(lib_x2cli::FRead& row) {
+    if (!zd_read_end_InLlistQ(row)) {
+        lib_x2cli::FRead* old_tail = _db.zd_read_end_tail;
+        row.zd_read_end_next = NULL;
+        row.zd_read_end_prev = old_tail;
+        _db.zd_read_end_tail = &row;
+        lib_x2cli::FRead **new_row_a = &old_tail->zd_read_end_next;
+        lib_x2cli::FRead **new_row_b = &_db.zd_read_end_head;
+        lib_x2cli::FRead **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_read_end_n++;
+        if (_db.zd_read_end_head == &row) {
+            zd_read_end_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_end.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_read_end_Remove(lib_x2cli::FRead& row) {
+    if (zd_read_end_InLlistQ(row)) {
+        lib_x2cli::FRead* old_head       = _db.zd_read_end_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FRead* prev = row.zd_read_end_prev;
+        lib_x2cli::FRead* next = row.zd_read_end_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FRead **new_next_a = &prev->zd_read_end_next;
+        lib_x2cli::FRead **new_next_b = &_db.zd_read_end_head;
+        lib_x2cli::FRead **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FRead **new_prev_a = &next->zd_read_end_prev;
+        lib_x2cli::FRead **new_prev_b = &_db.zd_read_end_tail;
+        lib_x2cli::FRead **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_read_end_n--;
+        row.zd_read_end_next=(lib_x2cli::FRead*)-1; // not-in-list
+        if (old_head != _db.zd_read_end_head) {
+            zd_read_end_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_end.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_read_end_RemoveAll() {
+    lib_x2cli::FRead* row = _db.zd_read_end_head;
+    _db.zd_read_end_head = NULL;
+    _db.zd_read_end_tail = NULL;
+    _db.zd_read_end_n = 0;
+    bool do_fire = (NULL != row);
+    while (row) {
+        lib_x2cli::FRead* row_next = row->zd_read_end_next;
+        row->zd_read_end_next  = (lib_x2cli::FRead*)-1;
+        row->zd_read_end_prev  = NULL;
+        row = row_next;
+    }
+    if (do_fire) {
+        zd_read_end_FirstChanged();
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_end.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// Call FirstChanged trigger.
+lib_x2cli::FRead* lib_x2cli::zd_read_end_RemoveFirst() {
+    lib_x2cli::FRead *row = NULL;
+    row = _db.zd_read_end_head;
+    if (row) {
+        lib_x2cli::FRead *next = row->zd_read_end_next;
+        _db.zd_read_end_head = next;
+        lib_x2cli::FRead **new_end_a = &next->zd_read_end_prev;
+        lib_x2cli::FRead **new_end_b = &_db.zd_read_end_tail;
+        lib_x2cli::FRead **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_read_end_n--;
+        row->zd_read_end_next = (lib_x2cli::FRead*)-1; // mark as not-in-list
+        zd_read_end_FirstChanged();
+    }
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_read_end.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_read_end_InsertBefore(lib_x2cli::FRead& row, lib_x2cli::FRead* before) {
+    if (!zd_read_end_InLlistQ(row) && &row != before) {
+        lib_x2cli::FRead* next = before;
+        lib_x2cli::FRead* prev = next ? next->zd_read_end_prev : _db.zd_read_end_tail;
+        row.zd_read_end_next = next;
+        row.zd_read_end_prev = prev;
+        lib_x2cli::FRead **prev_link_a = &prev->zd_read_end_next;
+        lib_x2cli::FRead **prev_link_b = &_db.zd_read_end_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FRead **next_link_a = &next->zd_read_end_prev;
+        lib_x2cli::FRead **next_link_b = &_db.zd_read_end_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_read_end_n++;
+        if (_db.zd_read_end_head == &row) {
+            zd_read_end_FirstChanged();
+        }
+    }
+}
+
+// --- lib_x2cli.FDb.zd_read_end.FirstChanged
+// First element of index changed.
+static void lib_x2cli::zd_read_end_FirstChanged() {
+}
+
 // --- lib_x2cli.FDb.ckpt_sig_check.SetDelay
 // Set inter-step delay to specified value.
 // The difference between new delay and current delay is added to the next scheduled time.
@@ -8956,6 +14230,88 @@ void lib_x2cli::FDb_Init() {
     // conn: initialize Tpool
     _db.conn_free      = NULL;
     _db.conn_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FConn)); // allocate 64-127 elements at a time
+    // initialize hash table for lib_x2cli::FCmd;
+    _db.ind_cmd_n             	= 0; // (lib_x2cli.FDb.ind_cmd)
+    _db.ind_cmd_buckets_n     	= 4; // (lib_x2cli.FDb.ind_cmd)
+    _db.ind_cmd_buckets_elems 	= (lib_x2cli::FCmd**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FCmd*)*_db.ind_cmd_buckets_n); // initial buckets (lib_x2cli.FDb.ind_cmd)
+    if (!_db.ind_cmd_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_cmd)
+    }
+    memset(_db.ind_cmd_buckets_elems, 0, sizeof(lib_x2cli::FCmd*)*_db.ind_cmd_buckets_n); // (lib_x2cli.FDb.ind_cmd)
+    // cmd: initialize Tpool
+    _db.cmd_free      = NULL;
+    _db.cmd_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FCmd)); // allocate 64-127 elements at a time
+    // initialize hash table for lib_x2cli::FWrite;
+    _db.ind_write_stream_n             	= 0; // (lib_x2cli.FDb.ind_write_stream)
+    _db.ind_write_stream_buckets_n     	= 4; // (lib_x2cli.FDb.ind_write_stream)
+    _db.ind_write_stream_buckets_elems 	= (lib_x2cli::FWrite**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FWrite*)*_db.ind_write_stream_buckets_n); // initial buckets (lib_x2cli.FDb.ind_write_stream)
+    if (!_db.ind_write_stream_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_write_stream)
+    }
+    memset(_db.ind_write_stream_buckets_elems, 0, sizeof(lib_x2cli::FWrite*)*_db.ind_write_stream_buckets_n); // (lib_x2cli.FDb.ind_write_stream)
+    _db.c_ckptout_elems = NULL; // (lib_x2cli.FDb.c_ckptout)
+    _db.c_ckptout_n = 0; // (lib_x2cli.FDb.c_ckptout)
+    _db.c_ckptout_max = 0; // (lib_x2cli.FDb.c_ckptout)
+    _db.c_msub = NULL;
+    // stream: initialize Tpool
+    _db.stream_free      = NULL;
+    _db.stream_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FStream)); // allocate 64-127 elements at a time
+    // initialize hash table for lib_x2cli::FStream;
+    _db.ind_stream_n             	= 0; // (lib_x2cli.FDb.ind_stream)
+    _db.ind_stream_buckets_n     	= 4; // (lib_x2cli.FDb.ind_stream)
+    _db.ind_stream_buckets_elems 	= (lib_x2cli::FStream**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FStream*)*_db.ind_stream_buckets_n); // initial buckets (lib_x2cli.FDb.ind_stream)
+    if (!_db.ind_stream_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_stream)
+    }
+    memset(_db.ind_stream_buckets_elems, 0, sizeof(lib_x2cli::FStream*)*_db.ind_stream_buckets_n); // (lib_x2cli.FDb.ind_stream)
+    _db.readbuf = u64(0);
+    // initialize hash table for lib_x2cli::FWrite;
+    _db.ind_write_n             	= 0; // (lib_x2cli.FDb.ind_write)
+    _db.ind_write_buckets_n     	= 4; // (lib_x2cli.FDb.ind_write)
+    _db.ind_write_buckets_elems 	= (lib_x2cli::FWrite**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FWrite*)*_db.ind_write_buckets_n); // initial buckets (lib_x2cli.FDb.ind_write)
+    if (!_db.ind_write_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_write)
+    }
+    memset(_db.ind_write_buckets_elems, 0, sizeof(lib_x2cli::FWrite*)*_db.ind_write_buckets_n); // (lib_x2cli.FDb.ind_write)
+    // initialize hash table for lib_x2cli::FReadstream;
+    _db.ind_readstream_req_n             	= 0; // (lib_x2cli.FDb.ind_readstream_req)
+    _db.ind_readstream_req_buckets_n     	= 4; // (lib_x2cli.FDb.ind_readstream_req)
+    _db.ind_readstream_req_buckets_elems 	= (lib_x2cli::FReadstream**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FReadstream*)*_db.ind_readstream_req_buckets_n); // initial buckets (lib_x2cli.FDb.ind_readstream_req)
+    if (!_db.ind_readstream_req_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_readstream_req)
+    }
+    memset(_db.ind_readstream_req_buckets_elems, 0, sizeof(lib_x2cli::FReadstream*)*_db.ind_readstream_req_buckets_n); // (lib_x2cli.FDb.ind_readstream_req)
+    // initialize hash table for lib_x2cli::FReadstream;
+    _db.ind_readstream_n             	= 0; // (lib_x2cli.FDb.ind_readstream)
+    _db.ind_readstream_buckets_n     	= 4; // (lib_x2cli.FDb.ind_readstream)
+    _db.ind_readstream_buckets_elems 	= (lib_x2cli::FReadstream**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FReadstream*)*_db.ind_readstream_buckets_n); // initial buckets (lib_x2cli.FDb.ind_readstream)
+    if (!_db.ind_readstream_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_readstream)
+    }
+    memset(_db.ind_readstream_buckets_elems, 0, sizeof(lib_x2cli::FReadstream*)*_db.ind_readstream_buckets_n); // (lib_x2cli.FDb.ind_readstream)
+    // initialize hash table for lib_x2cli::FRead;
+    _db.ind_read_n             	= 0; // (lib_x2cli.FDb.ind_read)
+    _db.ind_read_buckets_n     	= 4; // (lib_x2cli.FDb.ind_read)
+    _db.ind_read_buckets_elems 	= (lib_x2cli::FRead**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FRead*)*_db.ind_read_buckets_n); // initial buckets (lib_x2cli.FDb.ind_read)
+    if (!_db.ind_read_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_read)
+    }
+    memset(_db.ind_read_buckets_elems, 0, sizeof(lib_x2cli::FRead*)*_db.ind_read_buckets_n); // (lib_x2cli.FDb.ind_read)
+    // write: initialize Tpool
+    _db.write_free      = NULL;
+    _db.write_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FWrite)); // allocate 64-127 elements at a time
+    // readstream: initialize Tpool
+    _db.readstream_free      = NULL;
+    _db.readstream_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FReadstream)); // allocate 64-127 elements at a time
+    // read: initialize Tpool
+    _db.read_free      = NULL;
+    _db.read_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FRead)); // allocate 64-127 elements at a time
+    // batch: initialize Tpool
+    _db.batch_free      = NULL;
+    _db.batch_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FBatch)); // allocate 64-127 elements at a time
+    // wait: initialize Tpool
+    _db.wait_free      = NULL;
+    _db.wait_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FWait)); // allocate 64-127 elements at a time
     _db.ssl_ctx = NULL;
     _db.cur_conn = NULL;
     _db.c_conn_pending = NULL;
@@ -9078,9 +14434,9 @@ void lib_x2cli::FDb_Init() {
     _db.refuse_req_elems 	= 0; // (lib_x2cli.FDb.refuse_req)
     _db.refuse_req_n     	= 0; // (lib_x2cli.FDb.refuse_req)
     _db.refuse_req_max   	= 0; // (lib_x2cli.FDb.refuse_req)
-    _db.abort_elems 	= 0; // (lib_x2cli.FDb.abort)
-    _db.abort_n     	= 0; // (lib_x2cli.FDb.abort)
-    _db.abort_max   	= 0; // (lib_x2cli.FDb.abort)
+    // abort: initialize Tpool
+    _db.abort_free      = NULL;
+    _db.abort_blocksize = algo::BumpToPow2(64 * sizeof(lib_x2cli::FAbort)); // allocate 64-127 elements at a time
     _db.act_seq = u64(0);
     // reopen: initialize Tpool
     _db.reopen_free      = NULL;
@@ -9171,6 +14527,97 @@ void lib_x2cli::FDb_Init() {
         FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_appmsg_type)
     }
     memset(_db.ind_appmsg_type_buckets_elems, 0, sizeof(lib_x2cli::FAppmsg*)*_db.ind_appmsg_type_buckets_n); // (lib_x2cli.FDb.ind_appmsg_type)
+    _db.untaken = u64(0);
+    _db.wait_seq = u64(0);
+    _db.bh_wait_due_max   	= 0; // (lib_x2cli.FDb.bh_wait_due)
+    _db.bh_wait_due_n     	= 0; // (lib_x2cli.FDb.bh_wait_due)
+    _db.bh_wait_due_elems 	= NULL; // (lib_x2cli.FDb.bh_wait_due)
+    // initialize hash table for lib_x2cli::FAbort;
+    _db.ind_abort_stream_n             	= 0; // (lib_x2cli.FDb.ind_abort_stream)
+    _db.ind_abort_stream_buckets_n     	= 4; // (lib_x2cli.FDb.ind_abort_stream)
+    _db.ind_abort_stream_buckets_elems 	= (lib_x2cli::FAbort**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FAbort*)*_db.ind_abort_stream_buckets_n); // initial buckets (lib_x2cli.FDb.ind_abort_stream)
+    if (!_db.ind_abort_stream_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_abort_stream)
+    }
+    memset(_db.ind_abort_stream_buckets_elems, 0, sizeof(lib_x2cli::FAbort*)*_db.ind_abort_stream_buckets_n); // (lib_x2cli.FDb.ind_abort_stream)
+    // initialize hash table for lib_x2cli::FOpenstream;
+    _db.ind_openstream_fetch_n             	= 0; // (lib_x2cli.FDb.ind_openstream_fetch)
+    _db.ind_openstream_fetch_buckets_n     	= 4; // (lib_x2cli.FDb.ind_openstream_fetch)
+    _db.ind_openstream_fetch_buckets_elems 	= (lib_x2cli::FOpenstream**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FOpenstream*)*_db.ind_openstream_fetch_buckets_n); // initial buckets (lib_x2cli.FDb.ind_openstream_fetch)
+    if (!_db.ind_openstream_fetch_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_openstream_fetch)
+    }
+    memset(_db.ind_openstream_fetch_buckets_elems, 0, sizeof(lib_x2cli::FOpenstream*)*_db.ind_openstream_fetch_buckets_n); // (lib_x2cli.FDb.ind_openstream_fetch)
+    // initialize hash table for lib_x2cli::FCkptlog;
+    _db.ind_ckptlog_n             	= 0; // (lib_x2cli.FDb.ind_ckptlog)
+    _db.ind_ckptlog_buckets_n     	= 4; // (lib_x2cli.FDb.ind_ckptlog)
+    _db.ind_ckptlog_buckets_elems 	= (lib_x2cli::FCkptlog**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FCkptlog*)*_db.ind_ckptlog_buckets_n); // initial buckets (lib_x2cli.FDb.ind_ckptlog)
+    if (!_db.ind_ckptlog_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_ckptlog)
+    }
+    memset(_db.ind_ckptlog_buckets_elems, 0, sizeof(lib_x2cli::FCkptlog*)*_db.ind_ckptlog_buckets_n); // (lib_x2cli.FDb.ind_ckptlog)
+    // initialize hash table for lib_x2cli::FCkptstream;
+    _db.ind_ckptstream_n             	= 0; // (lib_x2cli.FDb.ind_ckptstream)
+    _db.ind_ckptstream_buckets_n     	= 4; // (lib_x2cli.FDb.ind_ckptstream)
+    _db.ind_ckptstream_buckets_elems 	= (lib_x2cli::FCkptstream**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FCkptstream*)*_db.ind_ckptstream_buckets_n); // initial buckets (lib_x2cli.FDb.ind_ckptstream)
+    if (!_db.ind_ckptstream_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_ckptstream)
+    }
+    memset(_db.ind_ckptstream_buckets_elems, 0, sizeof(lib_x2cli::FCkptstream*)*_db.ind_ckptstream_buckets_n); // (lib_x2cli.FDb.ind_ckptstream)
+    // initialize hash table for lib_x2cli::FCkptstream;
+    _db.ind_ckptstream_fetch_n             	= 0; // (lib_x2cli.FDb.ind_ckptstream_fetch)
+    _db.ind_ckptstream_fetch_buckets_n     	= 4; // (lib_x2cli.FDb.ind_ckptstream_fetch)
+    _db.ind_ckptstream_fetch_buckets_elems 	= (lib_x2cli::FCkptstream**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FCkptstream*)*_db.ind_ckptstream_fetch_buckets_n); // initial buckets (lib_x2cli.FDb.ind_ckptstream_fetch)
+    if (!_db.ind_ckptstream_fetch_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_ckptstream_fetch)
+    }
+    memset(_db.ind_ckptstream_fetch_buckets_elems, 0, sizeof(lib_x2cli::FCkptstream*)*_db.ind_ckptstream_fetch_buckets_n); // (lib_x2cli.FDb.ind_ckptstream_fetch)
+    // initialize hash table for lib_x2cli::Ckptcomp;
+    _db.ind_ckptcomp_n             	= 0; // (lib_x2cli.FDb.ind_ckptcomp)
+    _db.ind_ckptcomp_buckets_n     	= 4; // (lib_x2cli.FDb.ind_ckptcomp)
+    _db.ind_ckptcomp_buckets_elems 	= (lib_x2cli::Ckptcomp**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::Ckptcomp*)*_db.ind_ckptcomp_buckets_n); // initial buckets (lib_x2cli.FDb.ind_ckptcomp)
+    if (!_db.ind_ckptcomp_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_ckptcomp)
+    }
+    memset(_db.ind_ckptcomp_buckets_elems, 0, sizeof(lib_x2cli::Ckptcomp*)*_db.ind_ckptcomp_buckets_n); // (lib_x2cli.FDb.ind_ckptcomp)
+    // initialize hash table for lib_x2cli::FSchema;
+    _db.ind_schema_req_n             	= 0; // (lib_x2cli.FDb.ind_schema_req)
+    _db.ind_schema_req_buckets_n     	= 4; // (lib_x2cli.FDb.ind_schema_req)
+    _db.ind_schema_req_buckets_elems 	= (lib_x2cli::FSchema**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FSchema*)*_db.ind_schema_req_buckets_n); // initial buckets (lib_x2cli.FDb.ind_schema_req)
+    if (!_db.ind_schema_req_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_schema_req)
+    }
+    memset(_db.ind_schema_req_buckets_elems, 0, sizeof(lib_x2cli::FSchema*)*_db.ind_schema_req_buckets_n); // (lib_x2cli.FDb.ind_schema_req)
+    // initialize hash table for lib_x2cli::FAppmsg;
+    _db.ind_appmsg_req_n             	= 0; // (lib_x2cli.FDb.ind_appmsg_req)
+    _db.ind_appmsg_req_buckets_n     	= 4; // (lib_x2cli.FDb.ind_appmsg_req)
+    _db.ind_appmsg_req_buckets_elems 	= (lib_x2cli::FAppmsg**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FAppmsg*)*_db.ind_appmsg_req_buckets_n); // initial buckets (lib_x2cli.FDb.ind_appmsg_req)
+    if (!_db.ind_appmsg_req_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FDb.ind_appmsg_req)
+    }
+    memset(_db.ind_appmsg_req_buckets_elems, 0, sizeof(lib_x2cli::FAppmsg*)*_db.ind_appmsg_req_buckets_n); // (lib_x2cli.FDb.ind_appmsg_req)
+    _db.high_water = i64(1048576);
+    _db.zd_write_drop_head = NULL; // (lib_x2cli.FDb.zd_write_drop)
+    _db.zd_write_drop_n = 0; // (lib_x2cli.FDb.zd_write_drop)
+    _db.zd_write_drop_tail = NULL; // (lib_x2cli.FDb.zd_write_drop)
+    _db.zd_read_drop_head = NULL; // (lib_x2cli.FDb.zd_read_drop)
+    _db.zd_read_drop_n = 0; // (lib_x2cli.FDb.zd_read_drop)
+    _db.zd_read_drop_tail = NULL; // (lib_x2cli.FDb.zd_read_drop)
+    _db.zd_write_stalled_head = NULL; // (lib_x2cli.FDb.zd_write_stalled)
+    _db.zd_write_stalled_n = 0; // (lib_x2cli.FDb.zd_write_stalled)
+    _db.zd_write_stalled_tail = NULL; // (lib_x2cli.FDb.zd_write_stalled)
+    _db.zd_write_held_head = NULL; // (lib_x2cli.FDb.zd_write_held)
+    _db.zd_write_held_n = 0; // (lib_x2cli.FDb.zd_write_held)
+    _db.zd_write_held_tail = NULL; // (lib_x2cli.FDb.zd_write_held)
+    _db.zd_wait_head = NULL; // (lib_x2cli.FDb.zd_wait)
+    _db.zd_wait_n = 0; // (lib_x2cli.FDb.zd_wait)
+    _db.zd_wait_tail = NULL; // (lib_x2cli.FDb.zd_wait)
+    _db.zd_read_head = NULL; // (lib_x2cli.FDb.zd_read)
+    _db.zd_read_n = 0; // (lib_x2cli.FDb.zd_read)
+    _db.zd_read_tail = NULL; // (lib_x2cli.FDb.zd_read)
+    _db.zd_write_ack_head = NULL; // (lib_x2cli.FDb.zd_write_ack)
+    _db.zd_write_ack_n = 0; // (lib_x2cli.FDb.zd_write_ack)
+    _db.zd_write_ack_tail = NULL; // (lib_x2cli.FDb.zd_write_ack)
     _db.cd_conn_read_head = NULL; // (lib_x2cli.FDb.cd_conn_read)
     _db.cd_conn_read_n = 0; // (lib_x2cli.FDb.cd_conn_read)
     _db.cd_conn_eof_head = NULL; // (lib_x2cli.FDb.cd_conn_eof)
@@ -9225,11 +14672,46 @@ void lib_x2cli::FDb_Init() {
     _db.zd_schema_unknown_head = NULL; // (lib_x2cli.FDb.zd_schema_unknown)
     _db.zd_schema_unknown_n = 0; // (lib_x2cli.FDb.zd_schema_unknown)
     _db.zd_schema_unknown_tail = NULL; // (lib_x2cli.FDb.zd_schema_unknown)
+    _db.zd_wait_cmdheld_head = NULL; // (lib_x2cli.FDb.zd_wait_cmdheld)
+    _db.zd_wait_cmdheld_n = 0; // (lib_x2cli.FDb.zd_wait_cmdheld)
+    _db.zd_wait_cmdheld_tail = NULL; // (lib_x2cli.FDb.zd_wait_cmdheld)
+    _db.zd_wait_round_head = NULL; // (lib_x2cli.FDb.zd_wait_round)
+    _db.zd_wait_round_n = 0; // (lib_x2cli.FDb.zd_wait_round)
+    _db.zd_wait_round_tail = NULL; // (lib_x2cli.FDb.zd_wait_round)
+    _db.zd_wait_proc_head = NULL; // (lib_x2cli.FDb.zd_wait_proc)
+    _db.zd_wait_proc_n = 0; // (lib_x2cli.FDb.zd_wait_proc)
+    _db.zd_wait_proc_tail = NULL; // (lib_x2cli.FDb.zd_wait_proc)
+    _db.zd_wait_room_head = NULL; // (lib_x2cli.FDb.zd_wait_room)
+    _db.zd_wait_room_n = 0; // (lib_x2cli.FDb.zd_wait_room)
+    _db.zd_wait_room_tail = NULL; // (lib_x2cli.FDb.zd_wait_room)
+    _db.zd_write_room_head = NULL; // (lib_x2cli.FDb.zd_write_room)
+    _db.zd_write_room_n = 0; // (lib_x2cli.FDb.zd_write_room)
+    _db.zd_write_room_tail = NULL; // (lib_x2cli.FDb.zd_write_room)
+    _db.zd_write_noconn_head = NULL; // (lib_x2cli.FDb.zd_write_noconn)
+    _db.zd_write_noconn_n = 0; // (lib_x2cli.FDb.zd_write_noconn)
+    _db.zd_write_noconn_tail = NULL; // (lib_x2cli.FDb.zd_write_noconn)
+    _db.zd_unready_head = NULL; // (lib_x2cli.FDb.zd_unready)
+    _db.zd_unready_n = 0; // (lib_x2cli.FDb.zd_unready)
+    _db.zd_unready_tail = NULL; // (lib_x2cli.FDb.zd_unready)
+    _db.zd_conn_full_head = NULL; // (lib_x2cli.FDb.zd_conn_full)
+    _db.zd_conn_full_n = 0; // (lib_x2cli.FDb.zd_conn_full)
+    _db.zd_conn_full_tail = NULL; // (lib_x2cli.FDb.zd_conn_full)
+    _db.zd_read_end_head = NULL; // (lib_x2cli.FDb.zd_read_end)
+    _db.zd_read_end_n = 0; // (lib_x2cli.FDb.zd_read_end)
+    _db.zd_read_end_tail = NULL; // (lib_x2cli.FDb.zd_read_end)
     _db.conn_retry = u32(0);
     _db.n_disconnect = i32(0);
     _db.n_connect = u32(0);
     _db.n_gw_tried = u32(0);
     _db.max_schema_miss = u32(1024);
+    _db.max_key_get = u32(4096);
+    _db.max_key_get_bytes = u32(65536);
+    _db.in_ckptcall = bool(false);
+    _db.ckpt_armed = bool(false);
+    _db.made = bool(false);
+    _db.left = bool(false);
+    _db.leave_req = bool(false);
+    _db.ended = bool(false);
     _db.session_bound = bool(false);
     _db.ckpt_sig_check = bool(false);
     _db.gwhint_done = bool(false);
@@ -9245,8 +14727,16 @@ void lib_x2cli::FDb_Init() {
     _db.closed_read = bool(false);
     _db.check = bool(false);
     _db.addr_dial = bool(false);
+    _db.ckpt_stopped = bool(false);
+    _db.make_failed = bool(false);
+    _db.untold = bool(false);
+    _db.read_telling = bool(false);
 
     lib_x2cli::InitReflection();
+    _db.h_settle = NULL;
+    _db.h_settle_ctx = 0;
+    _db.h_wake = NULL;
+    _db.h_wake_ctx = 0;
     _db.h_msg = NULL;
     _db.h_msg_ctx = 0;
     _db.h_auth_ok = NULL;
@@ -9267,8 +14757,116 @@ void lib_x2cli::FDb_Init() {
     _db.h_appmsg_ctx = 0;
 }
 
+// --- lib_x2cli.FDb.bh_wait_due_curs.Add
+static void lib_x2cli::_db_bh_wait_due_curs_Add(_db_bh_wait_due_curs &curs, lib_x2cli::FWait& row) {
+    // the helper heap grows as the walk widens, so a walk that stops early allocates little
+    if (curs.temp_n == curs.temp_max) {
+        int max = i32_Max(16, curs.temp_max * 2);
+        curs.temp_elems = (lib_x2cli::FWait**)algo_lib::malloc_ReallocMem(curs.temp_elems, sizeof(void*) * curs.temp_max, sizeof(void*) * max);
+        if (!curs.temp_elems) {
+            algo::FatalErrorExit("lib_x2cli.cursor_out_of_memory  func:lib_x2cli.FDb.bh_wait_due_curs.Add");
+        }
+        curs.temp_max = max;
+    }
+    u32 n = curs.temp_n;
+    int i = n;
+    curs.temp_n = n+1;
+    lib_x2cli::FWait* *elems = curs.temp_elems;
+    while (i>0) {
+        int j = (i-1)/2;
+        lib_x2cli::FWait* p = elems[j];
+        if (!bh_wait_due_ElemLt(row,*p)) {
+            break;
+        }
+        elems[i]=p;
+        i=j;
+    }
+    elems[i]=&row;
+}
+
+// --- lib_x2cli.FDb.bh_wait_due_curs.Reset
+// Reset cursor. If HEAP is non-empty, add its top element to CURS.
+void lib_x2cli::_db_bh_wait_due_curs_Reset(_db_bh_wait_due_curs &curs, lib_x2cli::FDb &parent) {
+    curs.parent       = &parent;
+    curs.temp_n = 0;
+    if (parent.bh_wait_due_n > 0) {
+        _db_bh_wait_due_curs_Add(curs, *parent.bh_wait_due_elems[0]);
+    }
+}
+
+// --- lib_x2cli.FDb.bh_wait_due_curs.Next
+// Advance cursor.
+void lib_x2cli::_db_bh_wait_due_curs_Next(_db_bh_wait_due_curs &curs) {
+    lib_x2cli::FWait* *elems = curs.temp_elems;
+    int n = curs.temp_n;
+    if (n > 0) {
+        // remove top element from heap
+        lib_x2cli::FWait* dead = elems[0];
+        int i       = 0;
+        lib_x2cli::FWait* last = curs.temp_elems[n-1];
+        // downheap last elem
+        do {
+            lib_x2cli::FWait* choose = last;
+            int l         = i*2+1;
+            if (l<n) {
+                lib_x2cli::FWait* el = elems[l];
+                int r     = l+1;
+                r        -= r==n;
+                lib_x2cli::FWait* er = elems[r];
+                if (bh_wait_due_ElemLt(*er,*el)) {
+                    el  = er;
+                    l   = r;
+                }
+                bool b = bh_wait_due_ElemLt(*el,*last);
+                if (b) choose = el;
+                if (!b) l = n;
+            }
+            elems[i] = choose;
+            i = l;
+        } while (i < n);
+        curs.temp_n = n-1;
+        int index = dead->bh_wait_due_idx;
+        i = (index*2+1);
+        if (i < bh_wait_due_N()) {
+            lib_x2cli::FWait &elem = *curs.parent->bh_wait_due_elems[i];
+            _db_bh_wait_due_curs_Add(curs, elem);
+        }
+        if (i+1 < bh_wait_due_N()) {
+            lib_x2cli::FWait &elem = *curs.parent->bh_wait_due_elems[i + 1];
+            _db_bh_wait_due_curs_Add(curs, elem);
+        }
+    }
+}
+
 // --- lib_x2cli.FDb..Uninit
 void lib_x2cli::FDb_Uninit() {
+
+    // lib_x2cli.FDb.ind_appmsg_req.Uninit (Thash)  //Layouts by the request id of the appmsg command out for them (AppmsgByRequest)
+    // skip destruction of ind_appmsg_req in global scope
+
+    // lib_x2cli.FDb.ind_schema_req.Uninit (Thash)  //Schemas by the request id of the key query out for them (SchemaReqSet)
+    // skip destruction of ind_schema_req in global scope
+
+    // lib_x2cli.FDb.ind_ckptcomp.Uninit (Thash)  //Components of the cut being resumed, by stream id (CkptFindComp)
+    // skip destruction of ind_ckptcomp in global scope
+
+    // lib_x2cli.FDb.ind_ckptstream_fetch.Uninit (Thash)  //Checkpoint inputs by the request id of their last fetch (CkptInputFetchMaybe)
+    // skip destruction of ind_ckptstream_fetch in global scope
+
+    // lib_x2cli.FDb.ind_ckptstream.Uninit (Thash)  //Checkpoint streams by id (CkptStreamIdSet); two declarations on one stream share a key
+    // skip destruction of ind_ckptstream in global scope
+
+    // lib_x2cli.FDb.ind_ckptlog.Uninit (Thash)  //Partitions of the checkpoint streams by id (CkptStreamIdSet)
+    // skip destruction of ind_ckptlog in global scope
+
+    // lib_x2cli.FDb.ind_openstream_fetch.Uninit (Thash)  //Streams by the request id of the app's read on them (OpenstreamFetchSet)
+    // skip destruction of ind_openstream_fetch in global scope
+
+    // lib_x2cli.FDb.ind_abort_stream.Uninit (Thash)  //Aborts by the stream the read was on (AbortRecordQ)
+    // skip destruction of ind_abort_stream in global scope
+
+    // lib_x2cli.FDb.bh_wait_due.Uninit (Bheap)  //Waits whose subject changed since the last decision, by seq
+    // skip destruction in global scope
 
     // lib_x2cli.FDb.ind_appmsg_type.Uninit (Thash)  //Registered layouts by the cluster's type number
     // skip destruction of ind_appmsg_type in global scope
@@ -9293,12 +14891,6 @@ void lib_x2cli::FDb_Uninit() {
 
     // lib_x2cli.FDb.ind_reopen.Uninit (Thash)  //Re-opens by their request id
     // skip destruction of ind_reopen in global scope
-
-    // lib_x2cli.FDb.abort.Uninit (Tary)  //Reads the library aborted (FetchRefuse)
-    // remove all elements from lib_x2cli.FDb.abort
-    abort_RemoveAll();
-    // free memory for Tary lib_x2cli.FDb.abort
-    algo_lib::malloc_FreeMem(_db.abort_elems, sizeof(lib_x2cli::FAbort)*_db.abort_max); // (lib_x2cli.FDb.abort)
 
     // lib_x2cli.FDb.refuse_req.Uninit (Tary)  //The opens a refused re-open is reported to, gathered before any is told
     // remove all elements from lib_x2cli.FDb.refuse_req
@@ -9338,6 +14930,30 @@ void lib_x2cli::FDb_Uninit() {
 
     // lib_x2cli.FDb.tlsconf.Uninit (Lary)  //TLS configuration table
     // skip destruction in global scope
+
+    // lib_x2cli.FDb.ind_read.Uninit (Thash)  //Reads by open request id; every answer to a read finds its read here
+    // skip destruction of ind_read in global scope
+
+    // lib_x2cli.FDb.ind_readstream.Uninit (Thash)  //Live fetches by stream, partition and lane; every record finds its fetch here
+    // skip destruction of ind_readstream in global scope
+
+    // lib_x2cli.FDb.ind_readstream_req.Uninit (Thash)  //Fetches by fetch request id; each answer and key query record finds its fetch
+    // skip destruction of ind_readstream_req in global scope
+
+    // lib_x2cli.FDb.ind_write.Uninit (Thash)  //Writers by open request id; every answer to a write open finds its writer here
+    // skip destruction of ind_write in global scope
+
+    // lib_x2cli.FDb.ind_stream.Uninit (Thash)  //Streams by stream id; kept for the life of the process
+    // skip destruction of ind_stream in global scope
+
+    // lib_x2cli.FDb.c_ckptout.Uninit (Ptrary)  //Outputs the checkpoint reader declared, in order
+    algo_lib::malloc_FreeMem(_db.c_ckptout_elems, sizeof(lib_x2cli::FCkptstream*)*_db.c_ckptout_max); // (lib_x2cli.FDb.c_ckptout)
+
+    // lib_x2cli.FDb.ind_write_stream.Uninit (Thash)  //Writers by stream, write handle stripped; each ack, sync and close finds one
+    // skip destruction of ind_write_stream in global scope
+
+    // lib_x2cli.FDb.ind_cmd.Uninit (Thash)  //Commands by request id; a late answer after a timeout finds none and is dropped
+    // skip destruction of ind_cmd in global scope
 }
 
 // --- lib_x2cli.FDirread..Init
@@ -9371,6 +14987,133 @@ void lib_x2cli::FDirread_Uninit(lib_x2cli::FDirread& parent) {
 // --- lib_x2cli.FFetchend..Uninit
 void lib_x2cli::FFetchend_Uninit(lib_x2cli::FFetchend& parent) {
     cd_fetchend_Remove(parent); // remove fetchend from index cd_fetchend
+}
+
+// --- lib_x2cli.FGw.ind_abort.Cascdel
+// Delete all rows reachable through the hash index
+void lib_x2cli::ind_abort_Cascdel(lib_x2cli::FGw& parent) {
+    if (parent.ind_abort_n) {
+        for (int i = 0; i < parent.ind_abort_buckets_n; i++) {
+            lib_x2cli::FAbort *elem = parent.ind_abort_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FAbort *next = elem->gw_ind_abort_next;
+                abort_Delete(*elem);
+                elem = next;
+            }
+        }
+    }
+}
+
+// --- lib_x2cli.FGw.ind_abort.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FAbort* lib_x2cli::ind_abort_Find(lib_x2cli::FGw& parent, x2::RequestId key) {
+    u32 index = x2::RequestId_Hash(0, key) & (parent.ind_abort_buckets_n - 1);
+    lib_x2cli::FAbort *ret = parent.ind_abort_buckets_elems[index];
+    for (; ret && !((*ret).request_id == key); ret = ret->gw_ind_abort_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FGw.ind_abort.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FAbort& lib_x2cli::ind_abort_FindX(lib_x2cli::FGw& parent, x2::RequestId key) {
+    lib_x2cli::FAbort* ret = ind_abort_Find(parent, key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_abort  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FGw.ind_abort.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_x2cli::FAbort* lib_x2cli::ind_abort_GetOrCreate(lib_x2cli::FGw& parent, x2::RequestId key) {
+    lib_x2cli::FAbort* ret = ind_abort_Find(parent, key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &abort_Alloc();
+        (*ret).request_id = key;
+        bool good = abort_XrefMaybe(*ret);
+        if (!good) {
+            abort_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FGw.ind_abort.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_abort_InsertMaybe(lib_x2cli::FGw& parent, lib_x2cli::FAbort& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.gw_ind_abort_next == (lib_x2cli::FAbort*)-1)) {// check if in hash already
+        row.gw_ind_abort_hashval = x2::RequestId_Hash(0, row.request_id);
+        ind_abort_Reserve(parent, 1);
+        u32 index = row.gw_ind_abort_hashval & (parent.ind_abort_buckets_n - 1);
+        lib_x2cli::FAbort* *prev = &parent.ind_abort_buckets_elems[index];
+        if (retval) {
+            row.gw_ind_abort_next = *prev;
+            parent.ind_abort_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FGw.ind_abort.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_abort_Remove(lib_x2cli::FGw& parent, lib_x2cli::FAbort& row) {
+    if (LIKELY(row.gw_ind_abort_next != (lib_x2cli::FAbort*)-1)) {// check if in hash already
+        u32 index = row.gw_ind_abort_hashval & (parent.ind_abort_buckets_n - 1);
+        lib_x2cli::FAbort* *prev = &parent.ind_abort_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FAbort *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->gw_ind_abort_next; // unlink (singly linked list)
+                parent.ind_abort_n--;
+                row.gw_ind_abort_next = (lib_x2cli::FAbort*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->gw_ind_abort_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FGw.ind_abort.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_abort_Reserve(lib_x2cli::FGw& parent, int n) {
+    ind_abort_AbsReserve(parent,parent.ind_abort_n + n);
+}
+
+// --- lib_x2cli.FGw.ind_abort.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_abort_AbsReserve(lib_x2cli::FGw& parent, int n) {
+    u32 old_nbuckets = parent.ind_abort_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FAbort*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FAbort*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FAbort* *new_buckets = (lib_x2cli::FAbort**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FGw.ind_abort");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < parent.ind_abort_buckets_n; i++) {
+            lib_x2cli::FAbort* elem = parent.ind_abort_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FAbort &row        = *elem;
+                lib_x2cli::FAbort* next       = row.gw_ind_abort_next;
+                u32 index          = row.gw_ind_abort_hashval & (new_nbuckets-1);
+                row.gw_ind_abort_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(parent.ind_abort_buckets_elems, old_size);
+        parent.ind_abort_buckets_elems = new_buckets;
+        parent.ind_abort_buckets_n = new_nbuckets;
+    }
 }
 
 // --- lib_x2cli.FGw.zd_openstream.Cascdel
@@ -10353,10 +16096,206 @@ void lib_x2cli::zd_touch_wait_InsertBefore(lib_x2cli::FGw& parent, lib_x2cli::FO
     }
 }
 
+// --- lib_x2cli.FGw.zd_abort.Cascdel
+// Delete all elements in the linked list.
+void lib_x2cli::zd_abort_Cascdel(lib_x2cli::FGw& parent) {
+    while (lib_x2cli::FAbort *zd_abort_first = zd_abort_First(parent)) {
+        abort_Delete(*zd_abort_first);
+    }
+}
+
+// --- lib_x2cli.FGw.zd_abort.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_abort_Insert(lib_x2cli::FGw& parent, lib_x2cli::FAbort& row) {
+    if (!gw_zd_abort_InLlistQ(row)) {
+        lib_x2cli::FAbort* old_tail = parent.zd_abort_tail;
+        row.gw_zd_abort_next = NULL;
+        row.gw_zd_abort_prev = old_tail;
+        parent.zd_abort_tail = &row;
+        lib_x2cli::FAbort **new_row_a = &old_tail->gw_zd_abort_next;
+        lib_x2cli::FAbort **new_row_b = &parent.zd_abort_head;
+        lib_x2cli::FAbort **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_abort_n++;
+    }
+}
+
+// --- lib_x2cli.FGw.zd_abort.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_abort_Remove(lib_x2cli::FGw& parent, lib_x2cli::FAbort& row) {
+    if (gw_zd_abort_InLlistQ(row)) {
+        lib_x2cli::FAbort* old_head       = parent.zd_abort_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FAbort* prev = row.gw_zd_abort_prev;
+        lib_x2cli::FAbort* next = row.gw_zd_abort_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FAbort **new_next_a = &prev->gw_zd_abort_next;
+        lib_x2cli::FAbort **new_next_b = &parent.zd_abort_head;
+        lib_x2cli::FAbort **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FAbort **new_prev_a = &next->gw_zd_abort_prev;
+        lib_x2cli::FAbort **new_prev_b = &parent.zd_abort_tail;
+        lib_x2cli::FAbort **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_abort_n--;
+        row.gw_zd_abort_next=(lib_x2cli::FAbort*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FGw.zd_abort.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_abort_RemoveAll(lib_x2cli::FGw& parent) {
+    lib_x2cli::FAbort* row = parent.zd_abort_head;
+    parent.zd_abort_head = NULL;
+    parent.zd_abort_tail = NULL;
+    parent.zd_abort_n = 0;
+    while (row) {
+        lib_x2cli::FAbort* row_next = row->gw_zd_abort_next;
+        row->gw_zd_abort_next  = (lib_x2cli::FAbort*)-1;
+        row->gw_zd_abort_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FGw.zd_abort.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FAbort* lib_x2cli::zd_abort_RemoveFirst(lib_x2cli::FGw& parent) {
+    lib_x2cli::FAbort *row = NULL;
+    row = parent.zd_abort_head;
+    if (row) {
+        lib_x2cli::FAbort *next = row->gw_zd_abort_next;
+        parent.zd_abort_head = next;
+        lib_x2cli::FAbort **new_end_a = &next->gw_zd_abort_prev;
+        lib_x2cli::FAbort **new_end_b = &parent.zd_abort_tail;
+        lib_x2cli::FAbort **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_abort_n--;
+        row->gw_zd_abort_next = (lib_x2cli::FAbort*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FGw.zd_abort.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_abort_InsertBefore(lib_x2cli::FGw& parent, lib_x2cli::FAbort& row, lib_x2cli::FAbort* before) {
+    if (!gw_zd_abort_InLlistQ(row) && &row != before) {
+        lib_x2cli::FAbort* next = before;
+        lib_x2cli::FAbort* prev = next ? next->gw_zd_abort_prev : parent.zd_abort_tail;
+        row.gw_zd_abort_next = next;
+        row.gw_zd_abort_prev = prev;
+        lib_x2cli::FAbort **prev_link_a = &prev->gw_zd_abort_next;
+        lib_x2cli::FAbort **prev_link_b = &parent.zd_abort_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FAbort **next_link_a = &next->gw_zd_abort_prev;
+        lib_x2cli::FAbort **next_link_b = &parent.zd_abort_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_abort_n++;
+    }
+}
+
+// --- lib_x2cli.FGw.zd_away.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_away_Insert(lib_x2cli::FGw& parent, lib_x2cli::FOpenstream& row) {
+    if (!gw_zd_away_InLlistQ(row)) {
+        lib_x2cli::FOpenstream* old_tail = parent.zd_away_tail;
+        row.gw_zd_away_next = NULL;
+        row.gw_zd_away_prev = old_tail;
+        parent.zd_away_tail = &row;
+        lib_x2cli::FOpenstream **new_row_a = &old_tail->gw_zd_away_next;
+        lib_x2cli::FOpenstream **new_row_b = &parent.zd_away_head;
+        lib_x2cli::FOpenstream **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_away_n++;
+    }
+}
+
+// --- lib_x2cli.FGw.zd_away.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_away_Remove(lib_x2cli::FGw& parent, lib_x2cli::FOpenstream& row) {
+    if (gw_zd_away_InLlistQ(row)) {
+        lib_x2cli::FOpenstream* old_head       = parent.zd_away_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FOpenstream* prev = row.gw_zd_away_prev;
+        lib_x2cli::FOpenstream* next = row.gw_zd_away_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FOpenstream **new_next_a = &prev->gw_zd_away_next;
+        lib_x2cli::FOpenstream **new_next_b = &parent.zd_away_head;
+        lib_x2cli::FOpenstream **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FOpenstream **new_prev_a = &next->gw_zd_away_prev;
+        lib_x2cli::FOpenstream **new_prev_b = &parent.zd_away_tail;
+        lib_x2cli::FOpenstream **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_away_n--;
+        row.gw_zd_away_next=(lib_x2cli::FOpenstream*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FGw.zd_away.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_away_RemoveAll(lib_x2cli::FGw& parent) {
+    lib_x2cli::FOpenstream* row = parent.zd_away_head;
+    parent.zd_away_head = NULL;
+    parent.zd_away_tail = NULL;
+    parent.zd_away_n = 0;
+    while (row) {
+        lib_x2cli::FOpenstream* row_next = row->gw_zd_away_next;
+        row->gw_zd_away_next  = (lib_x2cli::FOpenstream*)-1;
+        row->gw_zd_away_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FGw.zd_away.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FOpenstream* lib_x2cli::zd_away_RemoveFirst(lib_x2cli::FGw& parent) {
+    lib_x2cli::FOpenstream *row = NULL;
+    row = parent.zd_away_head;
+    if (row) {
+        lib_x2cli::FOpenstream *next = row->gw_zd_away_next;
+        parent.zd_away_head = next;
+        lib_x2cli::FOpenstream **new_end_a = &next->gw_zd_away_prev;
+        lib_x2cli::FOpenstream **new_end_b = &parent.zd_away_tail;
+        lib_x2cli::FOpenstream **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_away_n--;
+        row->gw_zd_away_next = (lib_x2cli::FOpenstream*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FGw.zd_away.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_away_InsertBefore(lib_x2cli::FGw& parent, lib_x2cli::FOpenstream& row, lib_x2cli::FOpenstream* before) {
+    if (!gw_zd_away_InLlistQ(row) && &row != before) {
+        lib_x2cli::FOpenstream* next = before;
+        lib_x2cli::FOpenstream* prev = next ? next->gw_zd_away_prev : parent.zd_away_tail;
+        row.gw_zd_away_next = next;
+        row.gw_zd_away_prev = prev;
+        lib_x2cli::FOpenstream **prev_link_a = &prev->gw_zd_away_next;
+        lib_x2cli::FOpenstream **prev_link_b = &parent.zd_away_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FOpenstream **next_link_a = &next->gw_zd_away_prev;
+        lib_x2cli::FOpenstream **next_link_b = &parent.zd_away_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_away_n++;
+    }
+}
+
 // --- lib_x2cli.FGw..Init
 // Set all fields to initial values.
 void lib_x2cli::FGw_Init(lib_x2cli::FGw& parent) {
     parent.p_conn = NULL;
+    // initialize hash table for lib_x2cli::FAbort;
+    parent.ind_abort_n             	= 0; // (lib_x2cli.FGw.ind_abort)
+    parent.ind_abort_buckets_n     	= 4; // (lib_x2cli.FGw.ind_abort)
+    parent.ind_abort_buckets_elems 	= (lib_x2cli::FAbort**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FAbort*)*parent.ind_abort_buckets_n); // initial buckets (lib_x2cli.FGw.ind_abort)
+    if (!parent.ind_abort_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FGw.ind_abort)
+    }
+    memset(parent.ind_abort_buckets_elems, 0, sizeof(lib_x2cli::FAbort*)*parent.ind_abort_buckets_n); // (lib_x2cli.FGw.ind_abort)
     parent.zd_openstream_head = NULL; // (lib_x2cli.FGw.zd_openstream)
     parent.zd_openstream_n = 0; // (lib_x2cli.FGw.zd_openstream)
     parent.zd_openstream_tail = NULL; // (lib_x2cli.FGw.zd_openstream)
@@ -10387,6 +16326,12 @@ void lib_x2cli::FGw_Init(lib_x2cli::FGw& parent) {
     parent.zd_touch_wait_head = NULL; // (lib_x2cli.FGw.zd_touch_wait)
     parent.zd_touch_wait_n = 0; // (lib_x2cli.FGw.zd_touch_wait)
     parent.zd_touch_wait_tail = NULL; // (lib_x2cli.FGw.zd_touch_wait)
+    parent.zd_abort_head = NULL; // (lib_x2cli.FGw.zd_abort)
+    parent.zd_abort_n = 0; // (lib_x2cli.FGw.zd_abort)
+    parent.zd_abort_tail = NULL; // (lib_x2cli.FGw.zd_abort)
+    parent.zd_away_head = NULL; // (lib_x2cli.FGw.zd_away)
+    parent.zd_away_n = 0; // (lib_x2cli.FGw.zd_away)
+    parent.zd_away_tail = NULL; // (lib_x2cli.FGw.zd_away)
     parent.n_retry = i32(0);
     parent.named = bool(false);
     parent.msub = bool(false);
@@ -10401,6 +16346,7 @@ void lib_x2cli::FGw_Init(lib_x2cli::FGw& parent) {
 
 // --- lib_x2cli.FGw..Uninit
 void lib_x2cli::FGw_Uninit(lib_x2cli::FGw& parent) {
+    zd_abort_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.zd_abort
     zd_touch_wait_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.zd_touch_wait
     zd_touch_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.zd_touch
     zd_unheld_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.zd_unheld
@@ -10411,8 +16357,12 @@ void lib_x2cli::FGw_Uninit(lib_x2cli::FGw& parent) {
     zd_open_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.zd_open
     zd_placement_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.zd_placement
     zd_openstream_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.zd_openstream
+    ind_abort_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FGw.ind_abort
     zd_gw_Remove(parent); // remove gw from index zd_gw
     cd_gw_reconcile_Remove(parent); // remove gw from index cd_gw_reconcile
+
+    // lib_x2cli.FGw.ind_abort.Uninit (Thash)  //The aborts of this gateway by request id (AbortFind)
+    algo_lib::malloc_FreeMem(parent.ind_abort_buckets_elems, sizeof(lib_x2cli::FAbort*)*parent.ind_abort_buckets_n); // (lib_x2cli.FGw.ind_abort)
 }
 
 // --- lib_x2cli.FGwstream..Uninit
@@ -10436,6 +16386,9 @@ void lib_x2cli::FHold_Uninit(lib_x2cli::FHold& parent) {
     lib_x2cli::FOpenstream* p_p_openstream = parent.p_openstream;
     if (p_p_openstream)  {
         zd_hold_Remove(*p_p_openstream, parent);// remove hold from index zd_hold
+    }
+    if (p_p_open)  {
+        zd_hold_relocate_Remove(*p_p_open, parent);// remove hold from index zd_hold_relocate
     }
 }
 
@@ -10479,6 +16432,8 @@ void lib_x2cli::FLayoutfld_Init(lib_x2cli::FLayoutfld& parent) {
     parent.aux = i32(0);
     parent.p_schema = NULL;
     parent.layoutfld_next = (lib_x2cli::FLayoutfld*)-1; // (lib_x2cli.FDb.layoutfld) not-in-tpool's freelist
+    parent.schema_ind_layoutfld_next = (lib_x2cli::FLayoutfld*)-1; // (lib_x2cli.FSchema.ind_layoutfld) not-in-hash
+    parent.schema_ind_layoutfld_hashval = 0; // stored hash value
     parent.schema_zd_layoutfld_next = (lib_x2cli::FLayoutfld*)-1; // (lib_x2cli.FSchema.zd_layoutfld) not-in-list
     parent.schema_zd_layoutfld_prev = NULL; // (lib_x2cli.FSchema.zd_layoutfld)
 }
@@ -10488,6 +16443,9 @@ void lib_x2cli::FLayoutfld_Uninit(lib_x2cli::FLayoutfld& parent) {
     lib_x2cli::FSchema* p_schema_id = lib_x2cli::ind_schema_Find(parent.schema_id);
     if (p_schema_id)  {
         zd_layoutfld_Remove(*p_schema_id, parent);// remove layoutfld from index zd_layoutfld
+    }
+    if (p_schema_id)  {
+        ind_layoutfld_Remove(*p_schema_id, parent);// remove layoutfld from index ind_layoutfld
     }
 }
 
@@ -10696,6 +16654,96 @@ void lib_x2cli::zd_lostwrite_InsertBefore(lib_x2cli::FOpen& parent, lib_x2cli::F
     }
 }
 
+// --- lib_x2cli.FOpen.zd_hold_relocate.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_hold_relocate_Insert(lib_x2cli::FOpen& parent, lib_x2cli::FHold& row) {
+    if (!open_zd_hold_relocate_InLlistQ(row)) {
+        lib_x2cli::FHold* old_tail = parent.zd_hold_relocate_tail;
+        row.open_zd_hold_relocate_next = NULL;
+        row.open_zd_hold_relocate_prev = old_tail;
+        parent.zd_hold_relocate_tail = &row;
+        lib_x2cli::FHold **new_row_a = &old_tail->open_zd_hold_relocate_next;
+        lib_x2cli::FHold **new_row_b = &parent.zd_hold_relocate_head;
+        lib_x2cli::FHold **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_hold_relocate_n++;
+    }
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_hold_relocate_Remove(lib_x2cli::FOpen& parent, lib_x2cli::FHold& row) {
+    if (open_zd_hold_relocate_InLlistQ(row)) {
+        lib_x2cli::FHold* old_head       = parent.zd_hold_relocate_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FHold* prev = row.open_zd_hold_relocate_prev;
+        lib_x2cli::FHold* next = row.open_zd_hold_relocate_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FHold **new_next_a = &prev->open_zd_hold_relocate_next;
+        lib_x2cli::FHold **new_next_b = &parent.zd_hold_relocate_head;
+        lib_x2cli::FHold **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FHold **new_prev_a = &next->open_zd_hold_relocate_prev;
+        lib_x2cli::FHold **new_prev_b = &parent.zd_hold_relocate_tail;
+        lib_x2cli::FHold **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_hold_relocate_n--;
+        row.open_zd_hold_relocate_next=(lib_x2cli::FHold*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_hold_relocate_RemoveAll(lib_x2cli::FOpen& parent) {
+    lib_x2cli::FHold* row = parent.zd_hold_relocate_head;
+    parent.zd_hold_relocate_head = NULL;
+    parent.zd_hold_relocate_tail = NULL;
+    parent.zd_hold_relocate_n = 0;
+    while (row) {
+        lib_x2cli::FHold* row_next = row->open_zd_hold_relocate_next;
+        row->open_zd_hold_relocate_next  = (lib_x2cli::FHold*)-1;
+        row->open_zd_hold_relocate_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FHold* lib_x2cli::zd_hold_relocate_RemoveFirst(lib_x2cli::FOpen& parent) {
+    lib_x2cli::FHold *row = NULL;
+    row = parent.zd_hold_relocate_head;
+    if (row) {
+        lib_x2cli::FHold *next = row->open_zd_hold_relocate_next;
+        parent.zd_hold_relocate_head = next;
+        lib_x2cli::FHold **new_end_a = &next->open_zd_hold_relocate_prev;
+        lib_x2cli::FHold **new_end_b = &parent.zd_hold_relocate_tail;
+        lib_x2cli::FHold **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_hold_relocate_n--;
+        row->open_zd_hold_relocate_next = (lib_x2cli::FHold*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FOpen.zd_hold_relocate.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_hold_relocate_InsertBefore(lib_x2cli::FOpen& parent, lib_x2cli::FHold& row, lib_x2cli::FHold* before) {
+    if (!open_zd_hold_relocate_InLlistQ(row) && &row != before) {
+        lib_x2cli::FHold* next = before;
+        lib_x2cli::FHold* prev = next ? next->open_zd_hold_relocate_prev : parent.zd_hold_relocate_tail;
+        row.open_zd_hold_relocate_next = next;
+        row.open_zd_hold_relocate_prev = prev;
+        lib_x2cli::FHold **prev_link_a = &prev->open_zd_hold_relocate_next;
+        lib_x2cli::FHold **prev_link_b = &parent.zd_hold_relocate_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FHold **next_link_a = &next->open_zd_hold_relocate_prev;
+        lib_x2cli::FHold **next_link_b = &parent.zd_hold_relocate_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_hold_relocate_n++;
+    }
+}
+
 // --- lib_x2cli.FOpen..Init
 // Set all fields to initial values.
 void lib_x2cli::FOpen_Init(lib_x2cli::FOpen& parent) {
@@ -10708,6 +16756,9 @@ void lib_x2cli::FOpen_Init(lib_x2cli::FOpen& parent) {
     parent.zd_lostwrite_head = NULL; // (lib_x2cli.FOpen.zd_lostwrite)
     parent.zd_lostwrite_n = 0; // (lib_x2cli.FOpen.zd_lostwrite)
     parent.zd_lostwrite_tail = NULL; // (lib_x2cli.FOpen.zd_lostwrite)
+    parent.zd_hold_relocate_head = NULL; // (lib_x2cli.FOpen.zd_hold_relocate)
+    parent.zd_hold_relocate_n = 0; // (lib_x2cli.FOpen.zd_hold_relocate)
+    parent.zd_hold_relocate_tail = NULL; // (lib_x2cli.FOpen.zd_hold_relocate)
     parent.replica = char('A');
     parent.ended = bool(false);
     parent.end_held = bool(false);
@@ -11382,6 +17433,10 @@ void lib_x2cli::FOpenstream_Init(lib_x2cli::FOpenstream& parent) {
     parent.openstream_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FDb.openstream) not-in-tpool's freelist
     parent.ind_openstream_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FDb.ind_openstream) not-in-hash
     parent.ind_openstream_hashval = 0; // stored hash value
+    parent.ind_openstream_fetch_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FDb.ind_openstream_fetch) not-in-hash
+    parent.ind_openstream_fetch_hashval = 0; // stored hash value
+    parent.zd_unready_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FDb.zd_unready) not-in-list
+    parent.zd_unready_prev = NULL; // (lib_x2cli.FDb.zd_unready)
     parent.gw_zd_openstream_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FGw.zd_openstream) not-in-list
     parent.gw_zd_openstream_prev = NULL; // (lib_x2cli.FGw.zd_openstream)
     parent.gw_zd_placement_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FGw.zd_placement) not-in-list
@@ -11392,6 +17447,8 @@ void lib_x2cli::FOpenstream_Init(lib_x2cli::FOpenstream& parent) {
     parent.gw_zd_touch_prev = NULL; // (lib_x2cli.FGw.zd_touch)
     parent.gw_zd_touch_wait_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FGw.zd_touch_wait) not-in-list
     parent.gw_zd_touch_wait_prev = NULL; // (lib_x2cli.FGw.zd_touch_wait)
+    parent.gw_zd_away_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FGw.zd_away) not-in-list
+    parent.gw_zd_away_prev = NULL; // (lib_x2cli.FGw.zd_away)
     parent.openname_zd_openstream_next = (lib_x2cli::FOpenstream*)-1; // (lib_x2cli.FOpenname.zd_openstream) not-in-list
     parent.openname_zd_openstream_prev = NULL; // (lib_x2cli.FOpenname.zd_openstream)
 }
@@ -11424,6 +17481,11 @@ void lib_x2cli::FOpenstream_Uninit(lib_x2cli::FOpenstream& parent) {
     if (p_p_gw)  {
         zd_touch_wait_Remove(*p_p_gw, parent);// remove openstream from index zd_touch_wait
     }
+    ind_openstream_fetch_Remove(parent); // remove openstream from index ind_openstream_fetch
+    if (p_p_placement)  {
+        zd_away_Remove(*p_p_placement, parent);// remove openstream from index zd_away
+    }
+    zd_unready_Remove(parent); // remove openstream from index zd_unready
 }
 
 // --- lib_x2cli.FPark.zd_parked.Cascdel
@@ -11543,11 +17605,527 @@ void lib_x2cli::FParked_Uninit(lib_x2cli::FParked& parent) {
     }
 }
 
+// --- lib_x2cli.FPubcredit.zd_write_credit.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_write_credit_Insert(lib_x2cli::FPubcredit& parent, lib_x2cli::FWrite& row) {
+    if (!pubcredit_zd_write_credit_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_tail = parent.zd_write_credit_tail;
+        row.pubcredit_zd_write_credit_next = NULL;
+        row.pubcredit_zd_write_credit_prev = old_tail;
+        parent.zd_write_credit_tail = &row;
+        lib_x2cli::FWrite **new_row_a = &old_tail->pubcredit_zd_write_credit_next;
+        lib_x2cli::FWrite **new_row_b = &parent.zd_write_credit_head;
+        lib_x2cli::FWrite **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_write_credit_n++;
+    }
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_write_credit_Remove(lib_x2cli::FPubcredit& parent, lib_x2cli::FWrite& row) {
+    if (pubcredit_zd_write_credit_InLlistQ(row)) {
+        lib_x2cli::FWrite* old_head       = parent.zd_write_credit_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWrite* prev = row.pubcredit_zd_write_credit_prev;
+        lib_x2cli::FWrite* next = row.pubcredit_zd_write_credit_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWrite **new_next_a = &prev->pubcredit_zd_write_credit_next;
+        lib_x2cli::FWrite **new_next_b = &parent.zd_write_credit_head;
+        lib_x2cli::FWrite **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWrite **new_prev_a = &next->pubcredit_zd_write_credit_prev;
+        lib_x2cli::FWrite **new_prev_b = &parent.zd_write_credit_tail;
+        lib_x2cli::FWrite **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_write_credit_n--;
+        row.pubcredit_zd_write_credit_next=(lib_x2cli::FWrite*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_write_credit_RemoveAll(lib_x2cli::FPubcredit& parent) {
+    lib_x2cli::FWrite* row = parent.zd_write_credit_head;
+    parent.zd_write_credit_head = NULL;
+    parent.zd_write_credit_tail = NULL;
+    parent.zd_write_credit_n = 0;
+    while (row) {
+        lib_x2cli::FWrite* row_next = row->pubcredit_zd_write_credit_next;
+        row->pubcredit_zd_write_credit_next  = (lib_x2cli::FWrite*)-1;
+        row->pubcredit_zd_write_credit_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWrite* lib_x2cli::zd_write_credit_RemoveFirst(lib_x2cli::FPubcredit& parent) {
+    lib_x2cli::FWrite *row = NULL;
+    row = parent.zd_write_credit_head;
+    if (row) {
+        lib_x2cli::FWrite *next = row->pubcredit_zd_write_credit_next;
+        parent.zd_write_credit_head = next;
+        lib_x2cli::FWrite **new_end_a = &next->pubcredit_zd_write_credit_prev;
+        lib_x2cli::FWrite **new_end_b = &parent.zd_write_credit_tail;
+        lib_x2cli::FWrite **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_write_credit_n--;
+        row->pubcredit_zd_write_credit_next = (lib_x2cli::FWrite*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FPubcredit.zd_write_credit.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_write_credit_InsertBefore(lib_x2cli::FPubcredit& parent, lib_x2cli::FWrite& row, lib_x2cli::FWrite* before) {
+    if (!pubcredit_zd_write_credit_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWrite* next = before;
+        lib_x2cli::FWrite* prev = next ? next->pubcredit_zd_write_credit_prev : parent.zd_write_credit_tail;
+        row.pubcredit_zd_write_credit_next = next;
+        row.pubcredit_zd_write_credit_prev = prev;
+        lib_x2cli::FWrite **prev_link_a = &prev->pubcredit_zd_write_credit_next;
+        lib_x2cli::FWrite **prev_link_b = &parent.zd_write_credit_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWrite **next_link_a = &next->pubcredit_zd_write_credit_prev;
+        lib_x2cli::FWrite **next_link_b = &parent.zd_write_credit_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_write_credit_n++;
+    }
+}
+
 // --- lib_x2cli.FPubcredit..Uninit
 void lib_x2cli::FPubcredit_Uninit(lib_x2cli::FPubcredit& parent) {
     lib_x2cli::FConn* p_p_conn = parent.p_conn;
     if (p_p_conn)  {
         ind_pubcredit_Remove(*p_p_conn, parent);// remove pubcredit from index ind_pubcredit
+    }
+    if (p_p_conn)  {
+        zd_pubcredit_Remove(*p_p_conn, parent);// remove pubcredit from index zd_pubcredit
+    }
+}
+
+// --- lib_x2cli.ReadStage.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_x2cli::value_ToCstr(const lib_x2cli::ReadStage& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case lib_x2cli_ReadStage_opening   : ret = "opening";  break;
+        case lib_x2cli_ReadStage_reading   : ret = "reading";  break;
+        case lib_x2cli_ReadStage_done      : ret = "done";  break;
+        case lib_x2cli_ReadStage_failed    : ret = "failed";  break;
+    }
+    return ret;
+}
+
+// --- lib_x2cli.ReadStage.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void lib_x2cli::value_Print(const lib_x2cli::ReadStage& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- lib_x2cli.ReadStage.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_x2cli::value_SetStrptrMaybe(lib_x2cli::ReadStage& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('d','o','n','e'): {
+                    value_SetEnum(parent,lib_x2cli_ReadStage_done); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 6: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('f','a','i','l','e','d'): {
+                    value_SetEnum(parent,lib_x2cli_ReadStage_failed); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('o','p','e','n','i','n','g'): {
+                    value_SetEnum(parent,lib_x2cli_ReadStage_opening); ret = true; break;
+                }
+                case LE_STR7('r','e','a','d','i','n','g'): {
+                    value_SetEnum(parent,lib_x2cli_ReadStage_reading); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.ReadStage.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_x2cli::value_SetStrptr(lib_x2cli::ReadStage& parent, algo::strptr rhs, lib_x2cli_ReadStageEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- lib_x2cli.FRead.zd_readstream.Cascdel
+// Delete all elements in the linked list.
+void lib_x2cli::zd_readstream_Cascdel(lib_x2cli::FRead& parent) {
+    while (lib_x2cli::FReadstream *zd_readstream_first = zd_readstream_First(parent)) {
+        readstream_Delete(*zd_readstream_first);
+    }
+}
+
+// --- lib_x2cli.FRead.zd_readstream.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_readstream_Insert(lib_x2cli::FRead& parent, lib_x2cli::FReadstream& row) {
+    if (!read_zd_readstream_InLlistQ(row)) {
+        lib_x2cli::FReadstream* old_tail = parent.zd_readstream_tail;
+        row.read_zd_readstream_next = NULL;
+        row.read_zd_readstream_prev = old_tail;
+        parent.zd_readstream_tail = &row;
+        lib_x2cli::FReadstream **new_row_a = &old_tail->read_zd_readstream_next;
+        lib_x2cli::FReadstream **new_row_b = &parent.zd_readstream_head;
+        lib_x2cli::FReadstream **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_readstream_n++;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_readstream.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_readstream_Remove(lib_x2cli::FRead& parent, lib_x2cli::FReadstream& row) {
+    if (read_zd_readstream_InLlistQ(row)) {
+        lib_x2cli::FReadstream* old_head       = parent.zd_readstream_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FReadstream* prev = row.read_zd_readstream_prev;
+        lib_x2cli::FReadstream* next = row.read_zd_readstream_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FReadstream **new_next_a = &prev->read_zd_readstream_next;
+        lib_x2cli::FReadstream **new_next_b = &parent.zd_readstream_head;
+        lib_x2cli::FReadstream **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FReadstream **new_prev_a = &next->read_zd_readstream_prev;
+        lib_x2cli::FReadstream **new_prev_b = &parent.zd_readstream_tail;
+        lib_x2cli::FReadstream **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_readstream_n--;
+        row.read_zd_readstream_next=(lib_x2cli::FReadstream*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FRead.zd_readstream.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_readstream_RemoveAll(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream* row = parent.zd_readstream_head;
+    parent.zd_readstream_head = NULL;
+    parent.zd_readstream_tail = NULL;
+    parent.zd_readstream_n = 0;
+    while (row) {
+        lib_x2cli::FReadstream* row_next = row->read_zd_readstream_next;
+        row->read_zd_readstream_next  = (lib_x2cli::FReadstream*)-1;
+        row->read_zd_readstream_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_readstream.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FReadstream* lib_x2cli::zd_readstream_RemoveFirst(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_readstream_head;
+    if (row) {
+        lib_x2cli::FReadstream *next = row->read_zd_readstream_next;
+        parent.zd_readstream_head = next;
+        lib_x2cli::FReadstream **new_end_a = &next->read_zd_readstream_prev;
+        lib_x2cli::FReadstream **new_end_b = &parent.zd_readstream_tail;
+        lib_x2cli::FReadstream **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_readstream_n--;
+        row->read_zd_readstream_next = (lib_x2cli::FReadstream*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_readstream.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_readstream_InsertBefore(lib_x2cli::FRead& parent, lib_x2cli::FReadstream& row, lib_x2cli::FReadstream* before) {
+    if (!read_zd_readstream_InLlistQ(row) && &row != before) {
+        lib_x2cli::FReadstream* next = before;
+        lib_x2cli::FReadstream* prev = next ? next->read_zd_readstream_prev : parent.zd_readstream_tail;
+        row.read_zd_readstream_next = next;
+        row.read_zd_readstream_prev = prev;
+        lib_x2cli::FReadstream **prev_link_a = &prev->read_zd_readstream_next;
+        lib_x2cli::FReadstream **prev_link_b = &parent.zd_readstream_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FReadstream **next_link_a = &next->read_zd_readstream_prev;
+        lib_x2cli::FReadstream **next_link_b = &parent.zd_readstream_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_readstream_n++;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_live.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_live_Insert(lib_x2cli::FRead& parent, lib_x2cli::FReadstream& row) {
+    if (!read_zd_live_InLlistQ(row)) {
+        lib_x2cli::FReadstream* old_tail = parent.zd_live_tail;
+        row.read_zd_live_next = NULL;
+        row.read_zd_live_prev = old_tail;
+        parent.zd_live_tail = &row;
+        lib_x2cli::FReadstream **new_row_a = &old_tail->read_zd_live_next;
+        lib_x2cli::FReadstream **new_row_b = &parent.zd_live_head;
+        lib_x2cli::FReadstream **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_live_n++;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_live.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_live_Remove(lib_x2cli::FRead& parent, lib_x2cli::FReadstream& row) {
+    if (read_zd_live_InLlistQ(row)) {
+        lib_x2cli::FReadstream* old_head       = parent.zd_live_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FReadstream* prev = row.read_zd_live_prev;
+        lib_x2cli::FReadstream* next = row.read_zd_live_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FReadstream **new_next_a = &prev->read_zd_live_next;
+        lib_x2cli::FReadstream **new_next_b = &parent.zd_live_head;
+        lib_x2cli::FReadstream **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FReadstream **new_prev_a = &next->read_zd_live_prev;
+        lib_x2cli::FReadstream **new_prev_b = &parent.zd_live_tail;
+        lib_x2cli::FReadstream **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_live_n--;
+        row.read_zd_live_next=(lib_x2cli::FReadstream*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FRead.zd_live.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_live_RemoveAll(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream* row = parent.zd_live_head;
+    parent.zd_live_head = NULL;
+    parent.zd_live_tail = NULL;
+    parent.zd_live_n = 0;
+    while (row) {
+        lib_x2cli::FReadstream* row_next = row->read_zd_live_next;
+        row->read_zd_live_next  = (lib_x2cli::FReadstream*)-1;
+        row->read_zd_live_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_live.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FReadstream* lib_x2cli::zd_live_RemoveFirst(lib_x2cli::FRead& parent) {
+    lib_x2cli::FReadstream *row = NULL;
+    row = parent.zd_live_head;
+    if (row) {
+        lib_x2cli::FReadstream *next = row->read_zd_live_next;
+        parent.zd_live_head = next;
+        lib_x2cli::FReadstream **new_end_a = &next->read_zd_live_prev;
+        lib_x2cli::FReadstream **new_end_b = &parent.zd_live_tail;
+        lib_x2cli::FReadstream **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_live_n--;
+        row->read_zd_live_next = (lib_x2cli::FReadstream*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_live.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_live_InsertBefore(lib_x2cli::FRead& parent, lib_x2cli::FReadstream& row, lib_x2cli::FReadstream* before) {
+    if (!read_zd_live_InLlistQ(row) && &row != before) {
+        lib_x2cli::FReadstream* next = before;
+        lib_x2cli::FReadstream* prev = next ? next->read_zd_live_prev : parent.zd_live_tail;
+        row.read_zd_live_next = next;
+        row.read_zd_live_prev = prev;
+        lib_x2cli::FReadstream **prev_link_a = &prev->read_zd_live_next;
+        lib_x2cli::FReadstream **prev_link_b = &parent.zd_live_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FReadstream **next_link_a = &next->read_zd_live_prev;
+        lib_x2cli::FReadstream **next_link_b = &parent.zd_live_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_live_n++;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_wait.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_wait_Insert(lib_x2cli::FRead& parent, lib_x2cli::FWait& row) {
+    if (!read_zd_wait_InLlistQ(row)) {
+        lib_x2cli::FWait* old_tail = parent.zd_wait_tail;
+        row.read_zd_wait_next = NULL;
+        row.read_zd_wait_prev = old_tail;
+        parent.zd_wait_tail = &row;
+        lib_x2cli::FWait **new_row_a = &old_tail->read_zd_wait_next;
+        lib_x2cli::FWait **new_row_b = &parent.zd_wait_head;
+        lib_x2cli::FWait **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_wait_n++;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_wait.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_wait_Remove(lib_x2cli::FRead& parent, lib_x2cli::FWait& row) {
+    if (read_zd_wait_InLlistQ(row)) {
+        lib_x2cli::FWait* old_head       = parent.zd_wait_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWait* prev = row.read_zd_wait_prev;
+        lib_x2cli::FWait* next = row.read_zd_wait_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWait **new_next_a = &prev->read_zd_wait_next;
+        lib_x2cli::FWait **new_next_b = &parent.zd_wait_head;
+        lib_x2cli::FWait **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWait **new_prev_a = &next->read_zd_wait_prev;
+        lib_x2cli::FWait **new_prev_b = &parent.zd_wait_tail;
+        lib_x2cli::FWait **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_wait_n--;
+        row.read_zd_wait_next=(lib_x2cli::FWait*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FRead.zd_wait.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_wait_RemoveAll(lib_x2cli::FRead& parent) {
+    lib_x2cli::FWait* row = parent.zd_wait_head;
+    parent.zd_wait_head = NULL;
+    parent.zd_wait_tail = NULL;
+    parent.zd_wait_n = 0;
+    while (row) {
+        lib_x2cli::FWait* row_next = row->read_zd_wait_next;
+        row->read_zd_wait_next  = (lib_x2cli::FWait*)-1;
+        row->read_zd_wait_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FRead.zd_wait.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWait* lib_x2cli::zd_wait_RemoveFirst(lib_x2cli::FRead& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_head;
+    if (row) {
+        lib_x2cli::FWait *next = row->read_zd_wait_next;
+        parent.zd_wait_head = next;
+        lib_x2cli::FWait **new_end_a = &next->read_zd_wait_prev;
+        lib_x2cli::FWait **new_end_b = &parent.zd_wait_tail;
+        lib_x2cli::FWait **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_wait_n--;
+        row->read_zd_wait_next = (lib_x2cli::FWait*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FRead.zd_wait.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_wait_InsertBefore(lib_x2cli::FRead& parent, lib_x2cli::FWait& row, lib_x2cli::FWait* before) {
+    if (!read_zd_wait_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWait* next = before;
+        lib_x2cli::FWait* prev = next ? next->read_zd_wait_prev : parent.zd_wait_tail;
+        row.read_zd_wait_next = next;
+        row.read_zd_wait_prev = prev;
+        lib_x2cli::FWait **prev_link_a = &prev->read_zd_wait_next;
+        lib_x2cli::FWait **prev_link_b = &parent.zd_wait_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWait **next_link_a = &next->read_zd_wait_prev;
+        lib_x2cli::FWait **next_link_b = &parent.zd_wait_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_wait_n++;
+    }
+}
+
+// --- lib_x2cli.FRead..Init
+// Set all fields to initial values.
+void lib_x2cli::FRead_Init(lib_x2cli::FRead& parent) {
+    parent.p_batch = NULL;
+    parent.zd_readstream_head = NULL; // (lib_x2cli.FRead.zd_readstream)
+    parent.zd_readstream_n = 0; // (lib_x2cli.FRead.zd_readstream)
+    parent.zd_readstream_tail = NULL; // (lib_x2cli.FRead.zd_readstream)
+    parent.zd_live_head = NULL; // (lib_x2cli.FRead.zd_live)
+    parent.zd_live_n = 0; // (lib_x2cli.FRead.zd_live)
+    parent.zd_live_tail = NULL; // (lib_x2cli.FRead.zd_live)
+    parent.zd_wait_head = NULL; // (lib_x2cli.FRead.zd_wait)
+    parent.zd_wait_n = 0; // (lib_x2cli.FRead.zd_wait)
+    parent.zd_wait_tail = NULL; // (lib_x2cli.FRead.zd_wait)
+    parent.acklevel = u8(0);
+    parent.metric = bool(false);
+    parent.tell = bool(false);
+    parent.end_told = bool(false);
+    parent.refused = bool(false);
+    parent.ind_read_next = (lib_x2cli::FRead*)-1; // (lib_x2cli.FDb.ind_read) not-in-hash
+    parent.ind_read_hashval = 0; // stored hash value
+    parent.read_next = (lib_x2cli::FRead*)-1; // (lib_x2cli.FDb.read) not-in-tpool's freelist
+    parent.zd_read_drop_next = (lib_x2cli::FRead*)-1; // (lib_x2cli.FDb.zd_read_drop) not-in-list
+    parent.zd_read_drop_prev = NULL; // (lib_x2cli.FDb.zd_read_drop)
+    parent.zd_read_next = (lib_x2cli::FRead*)-1; // (lib_x2cli.FDb.zd_read) not-in-list
+    parent.zd_read_prev = NULL; // (lib_x2cli.FDb.zd_read)
+    parent.zd_read_end_next = (lib_x2cli::FRead*)-1; // (lib_x2cli.FDb.zd_read_end) not-in-list
+    parent.zd_read_end_prev = NULL; // (lib_x2cli.FDb.zd_read_end)
+}
+
+// --- lib_x2cli.FRead..Uninit
+void lib_x2cli::FRead_Uninit(lib_x2cli::FRead& parent) {
+    zd_readstream_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FRead.zd_readstream
+    zd_read_drop_Remove(parent); // remove read from index zd_read_drop
+    zd_read_Remove(parent); // remove read from index zd_read
+    ind_read_Remove(parent); // remove read from index ind_read
+    zd_read_end_Remove(parent); // remove read from index zd_read_end
+}
+
+// --- lib_x2cli.FReadstream..Init
+// Set all fields to initial values.
+void lib_x2cli::FReadstream_Init(lib_x2cli::FReadstream& parent) {
+    parent.beg_seq = u64(0);
+    parent.end_seq = u64(0);
+    parent.p_read = NULL;
+    parent.open_eof = u64(0);
+    parent.key_beg = u32(0);
+    parent.key_end = u32(0);
+    parent.done = bool(false);
+    parent.fetch_out = bool(false);
+    parent.more = bool(false);
+    parent.ind_readstream_req_next = (lib_x2cli::FReadstream*)-1; // (lib_x2cli.FDb.ind_readstream_req) not-in-hash
+    parent.ind_readstream_req_hashval = 0; // stored hash value
+    parent.ind_readstream_next = (lib_x2cli::FReadstream*)-1; // (lib_x2cli.FDb.ind_readstream) not-in-hash
+    parent.ind_readstream_hashval = 0; // stored hash value
+    parent.readstream_next = (lib_x2cli::FReadstream*)-1; // (lib_x2cli.FDb.readstream) not-in-tpool's freelist
+    parent.read_zd_readstream_next = (lib_x2cli::FReadstream*)-1; // (lib_x2cli.FRead.zd_readstream) not-in-list
+    parent.read_zd_readstream_prev = NULL; // (lib_x2cli.FRead.zd_readstream)
+    parent.read_zd_live_next = (lib_x2cli::FReadstream*)-1; // (lib_x2cli.FRead.zd_live) not-in-list
+    parent.read_zd_live_prev = NULL; // (lib_x2cli.FRead.zd_live)
+}
+
+// --- lib_x2cli.FReadstream..Uninit
+void lib_x2cli::FReadstream_Uninit(lib_x2cli::FReadstream& parent) {
+    lib_x2cli::FRead* p_p_read = parent.p_read;
+    if (p_p_read)  {
+        zd_readstream_Remove(*p_p_read, parent);// remove readstream from index zd_readstream
+    }
+    ind_readstream_req_Remove(parent); // remove readstream from index ind_readstream_req
+    ind_readstream_Remove(parent); // remove readstream from index ind_readstream
+    if (p_p_read)  {
+        zd_live_Remove(*p_p_read, parent);// remove readstream from index zd_live
     }
 }
 
@@ -11660,6 +18238,117 @@ bool lib_x2cli::Schemastate_ReadStrptrMaybe(lib_x2cli::Schemastate &parent, algo
 // cfmt:lib_x2cli.Schemastate.String  printfmt:Raw
 void lib_x2cli::Schemastate_Print(lib_x2cli::Schemastate row, algo::cstring& str) {
     lib_x2cli::value_Print(row, str);
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.Cascdel
+// Delete all rows reachable through the hash index
+void lib_x2cli::ind_layoutfld_Cascdel(lib_x2cli::FSchema& parent) {
+    if (parent.ind_layoutfld_n) {
+        for (int i = 0; i < parent.ind_layoutfld_buckets_n; i++) {
+            lib_x2cli::FLayoutfld *elem = parent.ind_layoutfld_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FLayoutfld *next = elem->schema_ind_layoutfld_next;
+                layoutfld_Delete(*elem);
+                elem = next;
+            }
+        }
+    }
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.Find
+// Find row by key. Return NULL if not found.
+lib_x2cli::FLayoutfld* lib_x2cli::ind_layoutfld_Find(lib_x2cli::FSchema& parent, const algo::strptr& key) {
+    u32 index = algo::Smallstr50_Hash(0, key) & (parent.ind_layoutfld_buckets_n - 1);
+    lib_x2cli::FLayoutfld *ret = parent.ind_layoutfld_buckets_elems[index];
+    for (; ret && !(name_Get((*ret)) == key); ret = ret->schema_ind_layoutfld_next) {
+    }
+    return ret;
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_x2cli::FLayoutfld& lib_x2cli::ind_layoutfld_FindX(lib_x2cli::FSchema& parent, const algo::strptr& key) {
+    lib_x2cli::FLayoutfld* ret = ind_layoutfld_Find(parent, key);
+    vrfy(ret, tempstr() << "lib_x2cli.key_error  table:ind_layoutfld  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_x2cli::ind_layoutfld_InsertMaybe(lib_x2cli::FSchema& parent, lib_x2cli::FLayoutfld& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.schema_ind_layoutfld_next == (lib_x2cli::FLayoutfld*)-1)) {// check if in hash already
+        row.schema_ind_layoutfld_hashval = algo::Smallstr50_Hash(0, name_Get(row));
+        ind_layoutfld_Reserve(parent, 1);
+        u32 index = row.schema_ind_layoutfld_hashval & (parent.ind_layoutfld_buckets_n - 1);
+        lib_x2cli::FLayoutfld* *prev = &parent.ind_layoutfld_buckets_elems[index];
+        if (retval) {
+            row.schema_ind_layoutfld_next = *prev;
+            parent.ind_layoutfld_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_x2cli::ind_layoutfld_Remove(lib_x2cli::FSchema& parent, lib_x2cli::FLayoutfld& row) {
+    if (LIKELY(row.schema_ind_layoutfld_next != (lib_x2cli::FLayoutfld*)-1)) {// check if in hash already
+        u32 index = row.schema_ind_layoutfld_hashval & (parent.ind_layoutfld_buckets_n - 1);
+        lib_x2cli::FLayoutfld* *prev = &parent.ind_layoutfld_buckets_elems[index]; // addr of pointer to current element
+        while (lib_x2cli::FLayoutfld *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->schema_ind_layoutfld_next; // unlink (singly linked list)
+                parent.ind_layoutfld_n--;
+                row.schema_ind_layoutfld_next = (lib_x2cli::FLayoutfld*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->schema_ind_layoutfld_next;
+        }
+    }
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_x2cli::ind_layoutfld_Reserve(lib_x2cli::FSchema& parent, int n) {
+    ind_layoutfld_AbsReserve(parent,parent.ind_layoutfld_n + n);
+}
+
+// --- lib_x2cli.FSchema.ind_layoutfld.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_x2cli::ind_layoutfld_AbsReserve(lib_x2cli::FSchema& parent, int n) {
+    u32 old_nbuckets = parent.ind_layoutfld_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_x2cli::FLayoutfld*);
+        u32 new_size = new_nbuckets * sizeof(lib_x2cli::FLayoutfld*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_x2cli::FLayoutfld* *new_buckets = (lib_x2cli::FLayoutfld**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_x2cli.out_of_memory  field:lib_x2cli.FSchema.ind_layoutfld");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < parent.ind_layoutfld_buckets_n; i++) {
+            lib_x2cli::FLayoutfld* elem = parent.ind_layoutfld_buckets_elems[i];
+            while (elem) {
+                lib_x2cli::FLayoutfld &row        = *elem;
+                lib_x2cli::FLayoutfld* next       = row.schema_ind_layoutfld_next;
+                u32 index          = row.schema_ind_layoutfld_hashval & (new_nbuckets-1);
+                row.schema_ind_layoutfld_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(parent.ind_layoutfld_buckets_elems, old_size);
+        parent.ind_layoutfld_buckets_elems = new_buckets;
+        parent.ind_layoutfld_buckets_n = new_nbuckets;
+    }
 }
 
 // --- lib_x2cli.FSchema.zd_wait.Cascdel
@@ -11862,6 +18551,14 @@ void lib_x2cli::zd_layoutfld_InsertBefore(lib_x2cli::FSchema& parent, lib_x2cli:
 // Set all fields to initial values.
 void lib_x2cli::FSchema_Init(lib_x2cli::FSchema& parent) {
     parent.c_avro = NULL;
+    // initialize hash table for lib_x2cli::FLayoutfld;
+    parent.ind_layoutfld_n             	= 0; // (lib_x2cli.FSchema.ind_layoutfld)
+    parent.ind_layoutfld_buckets_n     	= 4; // (lib_x2cli.FSchema.ind_layoutfld)
+    parent.ind_layoutfld_buckets_elems 	= (lib_x2cli::FLayoutfld**)algo_lib::malloc_AllocMem(sizeof(lib_x2cli::FLayoutfld*)*parent.ind_layoutfld_buckets_n); // initial buckets (lib_x2cli.FSchema.ind_layoutfld)
+    if (!parent.ind_layoutfld_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_x2cli.FSchema.ind_layoutfld)
+    }
+    memset(parent.ind_layoutfld_buckets_elems, 0, sizeof(lib_x2cli::FLayoutfld*)*parent.ind_layoutfld_buckets_n); // (lib_x2cli.FSchema.ind_layoutfld)
     parent.zd_wait_head = NULL; // (lib_x2cli.FSchema.zd_wait)
     parent.zd_wait_n = 0; // (lib_x2cli.FSchema.zd_wait)
     parent.zd_wait_tail = NULL; // (lib_x2cli.FSchema.zd_wait)
@@ -11873,6 +18570,8 @@ void lib_x2cli::FSchema_Init(lib_x2cli::FSchema& parent) {
     parent.schema_next = (lib_x2cli::FSchema*)-1; // (lib_x2cli.FDb.schema) not-in-tpool's freelist
     parent.ind_schema_next = (lib_x2cli::FSchema*)-1; // (lib_x2cli.FDb.ind_schema) not-in-hash
     parent.ind_schema_hashval = 0; // stored hash value
+    parent.ind_schema_req_next = (lib_x2cli::FSchema*)-1; // (lib_x2cli.FDb.ind_schema_req) not-in-hash
+    parent.ind_schema_req_hashval = 0; // stored hash value
     parent.zd_schema_ask_next = (lib_x2cli::FSchema*)-1; // (lib_x2cli.FDb.zd_schema_ask) not-in-list
     parent.zd_schema_ask_prev = NULL; // (lib_x2cli.FDb.zd_schema_ask)
     parent.zd_schema_asked_next = (lib_x2cli::FSchema*)-1; // (lib_x2cli.FDb.zd_schema_asked) not-in-list
@@ -11885,10 +18584,15 @@ void lib_x2cli::FSchema_Init(lib_x2cli::FSchema& parent) {
 void lib_x2cli::FSchema_Uninit(lib_x2cli::FSchema& parent) {
     zd_layoutfld_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FSchema.zd_layoutfld
     zd_wait_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FSchema.zd_wait
+    ind_layoutfld_Cascdel(parent); // dmmeta.cascdel:lib_x2cli.FSchema.ind_layoutfld
     ind_schema_Remove(parent); // remove schema from index ind_schema
     zd_schema_ask_Remove(parent); // remove schema from index zd_schema_ask
     zd_schema_asked_Remove(parent); // remove schema from index zd_schema_asked
     zd_schema_unknown_Remove(parent); // remove schema from index zd_schema_unknown
+    ind_schema_req_Remove(parent); // remove schema from index ind_schema_req
+
+    // lib_x2cli.FSchema.ind_layoutfld.Uninit (Thash)  //Fields of an openacr layout by name (OpenacrField)
+    algo_lib::malloc_FreeMem(parent.ind_layoutfld_buckets_elems, sizeof(lib_x2cli::FLayoutfld*)*parent.ind_layoutfld_buckets_n); // (lib_x2cli.FSchema.ind_layoutfld)
 }
 
 // --- lib_x2cli.FStray..Uninit
@@ -11901,6 +18605,11 @@ void lib_x2cli::FStray_Uninit(lib_x2cli::FStray& parent) {
     if (p_p_gw)  {
         zd_stray_Remove(*p_p_gw, parent);// remove stray from index zd_stray
     }
+}
+
+// --- lib_x2cli.FStream..Uninit
+void lib_x2cli::FStream_Uninit(lib_x2cli::FStream& parent) {
+    ind_stream_Remove(parent); // remove stream from index ind_stream
 }
 
 // --- lib_x2cli.FStreameof..Uninit
@@ -11942,6 +18651,434 @@ void lib_x2cli::FTlsconf_Uninit(lib_x2cli::FTlsconf& parent) {
 // --- lib_x2cli.FVar..Uninit
 void lib_x2cli::FVar_Uninit(lib_x2cli::FVar& parent) {
     ind_var_Remove(parent); // remove var from index ind_var
+}
+
+// --- lib_x2cli.WaitKind.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_x2cli::value_ToCstr(const lib_x2cli::WaitKind& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case lib_x2cli_WaitKind_conn       : ret = "conn";  break;
+        case lib_x2cli_WaitKind_close      : ret = "close";  break;
+        case lib_x2cli_WaitKind_room       : ret = "room";  break;
+        case lib_x2cli_WaitKind_flush      : ret = "flush";  break;
+        case lib_x2cli_WaitKind_batch      : ret = "batch";  break;
+        case lib_x2cli_WaitKind_open       : ret = "open";  break;
+        case lib_x2cli_WaitKind_ckpt       : ret = "ckpt";  break;
+        case lib_x2cli_WaitKind_cmd        : ret = "cmd";  break;
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WaitKind.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void lib_x2cli::value_Print(const lib_x2cli::WaitKind& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- lib_x2cli.WaitKind.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_x2cli::value_SetStrptrMaybe(lib_x2cli::WaitKind& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 3: {
+            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
+                case LE_STR3('c','m','d'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_cmd); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('c','k','p','t'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_ckpt); ret = true; break;
+                }
+                case LE_STR4('c','o','n','n'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_conn); ret = true; break;
+                }
+                case LE_STR4('o','p','e','n'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_open); ret = true; break;
+                }
+                case LE_STR4('r','o','o','m'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_room); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('b','a','t','c','h'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_batch); ret = true; break;
+                }
+                case LE_STR5('c','l','o','s','e'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_close); ret = true; break;
+                }
+                case LE_STR5('f','l','u','s','h'): {
+                    value_SetEnum(parent,lib_x2cli_WaitKind_flush); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WaitKind.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_x2cli::value_SetStrptr(lib_x2cli::WaitKind& parent, algo::strptr rhs, lib_x2cli_WaitKindEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- lib_x2cli.WaitResult.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_x2cli::value_ToCstr(const lib_x2cli::WaitResult& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case lib_x2cli_WaitResult_pending  : ret = "pending";  break;
+        case lib_x2cli_WaitResult_ok       : ret = "ok";  break;
+        case lib_x2cli_WaitResult_late     : ret = "late";  break;
+        case lib_x2cli_WaitResult_failed   : ret = "failed";  break;
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WaitResult.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void lib_x2cli::value_Print(const lib_x2cli::WaitResult& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- lib_x2cli.WaitResult.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_x2cli::value_SetStrptrMaybe(lib_x2cli::WaitResult& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 2: {
+            switch (u64(algo::ReadLE16(rhs.elems))) {
+                case LE_STR2('o','k'): {
+                    value_SetEnum(parent,lib_x2cli_WaitResult_ok); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('l','a','t','e'): {
+                    value_SetEnum(parent,lib_x2cli_WaitResult_late); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 6: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('f','a','i','l','e','d'): {
+                    value_SetEnum(parent,lib_x2cli_WaitResult_failed); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('p','e','n','d','i','n','g'): {
+                    value_SetEnum(parent,lib_x2cli_WaitResult_pending); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WaitResult.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_x2cli::value_SetStrptr(lib_x2cli::WaitResult& parent, algo::strptr rhs, lib_x2cli_WaitResultEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- lib_x2cli.FWait..Init
+// Set all fields to initial values.
+void lib_x2cli::FWait_Init(lib_x2cli::FWait& parent) {
+    parent.token = u64(0);
+    parent.p_write = NULL;
+    parent.nsync = u64(0);
+    parent.p_read = NULL;
+    parent.p_cmd = NULL;
+    parent.seq = u64(0);
+    parent.flushed = bool(false);
+    parent.wait_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FDb.wait) not-in-tpool's freelist
+    parent.bh_wait_due_idx = -1; // (lib_x2cli.FDb.bh_wait_due) not-in-heap
+    parent.zd_wait_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FDb.zd_wait) not-in-list
+    parent.zd_wait_prev = NULL; // (lib_x2cli.FDb.zd_wait)
+    parent.zd_wait_cmdheld_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FDb.zd_wait_cmdheld) not-in-list
+    parent.zd_wait_cmdheld_prev = NULL; // (lib_x2cli.FDb.zd_wait_cmdheld)
+    parent.zd_wait_round_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FDb.zd_wait_round) not-in-list
+    parent.zd_wait_round_prev = NULL; // (lib_x2cli.FDb.zd_wait_round)
+    parent.zd_wait_proc_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FDb.zd_wait_proc) not-in-list
+    parent.zd_wait_proc_prev = NULL; // (lib_x2cli.FDb.zd_wait_proc)
+    parent.zd_wait_room_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FDb.zd_wait_room) not-in-list
+    parent.zd_wait_room_prev = NULL; // (lib_x2cli.FDb.zd_wait_room)
+    parent.read_zd_wait_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FRead.zd_wait) not-in-list
+    parent.read_zd_wait_prev = NULL; // (lib_x2cli.FRead.zd_wait)
+    parent.write_zd_wait_next = (lib_x2cli::FWait*)-1; // (lib_x2cli.FWrite.zd_wait) not-in-list
+    parent.write_zd_wait_prev = NULL; // (lib_x2cli.FWrite.zd_wait)
+}
+
+// --- lib_x2cli.FWait..Uninit
+void lib_x2cli::FWait_Uninit(lib_x2cli::FWait& parent) {
+    zd_wait_Remove(parent); // remove wait from index zd_wait
+    lib_x2cli::FRead* p_p_read = parent.p_read;
+    if (p_p_read)  {
+        zd_wait_Remove(*p_p_read, parent);// remove wait from index zd_wait
+    }
+    lib_x2cli::FWrite* p_p_write = parent.p_write;
+    if (p_p_write)  {
+        zd_wait_Remove(*p_p_write, parent);// remove wait from index zd_wait
+    }
+    zd_wait_cmdheld_Remove(parent); // remove wait from index zd_wait_cmdheld
+    zd_wait_round_Remove(parent); // remove wait from index zd_wait_round
+    zd_wait_proc_Remove(parent); // remove wait from index zd_wait_proc
+    zd_wait_room_Remove(parent); // remove wait from index zd_wait_room
+    bh_wait_due_Remove(parent); // remove wait from index bh_wait_due
+    lib_x2cli::FCmd* p_p_cmd = parent.p_cmd;
+    if (p_p_cmd)  {
+        c_wait_Remove(*p_p_cmd, parent);// remove wait from index c_wait
+    }
+}
+
+// --- lib_x2cli.WriteStage.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_x2cli::value_ToCstr(const lib_x2cli::WriteStage& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case lib_x2cli_WriteStage_opening  : ret = "opening";  break;
+        case lib_x2cli_WriteStage_open     : ret = "open";  break;
+        case lib_x2cli_WriteStage_failed   : ret = "failed";  break;
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WriteStage.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void lib_x2cli::value_Print(const lib_x2cli::WriteStage& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- lib_x2cli.WriteStage.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_x2cli::value_SetStrptrMaybe(lib_x2cli::WriteStage& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('o','p','e','n'): {
+                    value_SetEnum(parent,lib_x2cli_WriteStage_open); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 6: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('f','a','i','l','e','d'): {
+                    value_SetEnum(parent,lib_x2cli_WriteStage_failed); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('o','p','e','n','i','n','g'): {
+                    value_SetEnum(parent,lib_x2cli_WriteStage_opening); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.WriteStage.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_x2cli::value_SetStrptr(lib_x2cli::WriteStage& parent, algo::strptr rhs, lib_x2cli_WriteStageEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- lib_x2cli.FWrite.zd_wait.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_x2cli::zd_wait_Insert(lib_x2cli::FWrite& parent, lib_x2cli::FWait& row) {
+    if (!write_zd_wait_InLlistQ(row)) {
+        lib_x2cli::FWait* old_tail = parent.zd_wait_tail;
+        row.write_zd_wait_next = NULL;
+        row.write_zd_wait_prev = old_tail;
+        parent.zd_wait_tail = &row;
+        lib_x2cli::FWait **new_row_a = &old_tail->write_zd_wait_next;
+        lib_x2cli::FWait **new_row_b = &parent.zd_wait_head;
+        lib_x2cli::FWait **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_wait_n++;
+    }
+}
+
+// --- lib_x2cli.FWrite.zd_wait.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_x2cli::zd_wait_Remove(lib_x2cli::FWrite& parent, lib_x2cli::FWait& row) {
+    if (write_zd_wait_InLlistQ(row)) {
+        lib_x2cli::FWait* old_head       = parent.zd_wait_head;
+        (void)old_head; // in case it's not used
+        lib_x2cli::FWait* prev = row.write_zd_wait_prev;
+        lib_x2cli::FWait* next = row.write_zd_wait_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_x2cli::FWait **new_next_a = &prev->write_zd_wait_next;
+        lib_x2cli::FWait **new_next_b = &parent.zd_wait_head;
+        lib_x2cli::FWait **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_x2cli::FWait **new_prev_a = &next->write_zd_wait_prev;
+        lib_x2cli::FWait **new_prev_b = &parent.zd_wait_tail;
+        lib_x2cli::FWait **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_wait_n--;
+        row.write_zd_wait_next=(lib_x2cli::FWait*)-1; // not-in-list
+    }
+}
+
+// --- lib_x2cli.FWrite.zd_wait.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_x2cli::zd_wait_RemoveAll(lib_x2cli::FWrite& parent) {
+    lib_x2cli::FWait* row = parent.zd_wait_head;
+    parent.zd_wait_head = NULL;
+    parent.zd_wait_tail = NULL;
+    parent.zd_wait_n = 0;
+    while (row) {
+        lib_x2cli::FWait* row_next = row->write_zd_wait_next;
+        row->write_zd_wait_next  = (lib_x2cli::FWait*)-1;
+        row->write_zd_wait_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_x2cli.FWrite.zd_wait.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_x2cli::FWait* lib_x2cli::zd_wait_RemoveFirst(lib_x2cli::FWrite& parent) {
+    lib_x2cli::FWait *row = NULL;
+    row = parent.zd_wait_head;
+    if (row) {
+        lib_x2cli::FWait *next = row->write_zd_wait_next;
+        parent.zd_wait_head = next;
+        lib_x2cli::FWait **new_end_a = &next->write_zd_wait_prev;
+        lib_x2cli::FWait **new_end_b = &parent.zd_wait_tail;
+        lib_x2cli::FWait **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_wait_n--;
+        row->write_zd_wait_next = (lib_x2cli::FWait*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_x2cli.FWrite.zd_wait.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_x2cli::zd_wait_InsertBefore(lib_x2cli::FWrite& parent, lib_x2cli::FWait& row, lib_x2cli::FWait* before) {
+    if (!write_zd_wait_InLlistQ(row) && &row != before) {
+        lib_x2cli::FWait* next = before;
+        lib_x2cli::FWait* prev = next ? next->write_zd_wait_prev : parent.zd_wait_tail;
+        row.write_zd_wait_next = next;
+        row.write_zd_wait_prev = prev;
+        lib_x2cli::FWait **prev_link_a = &prev->write_zd_wait_next;
+        lib_x2cli::FWait **prev_link_b = &parent.zd_wait_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_x2cli::FWait **next_link_a = &next->write_zd_wait_prev;
+        lib_x2cli::FWait **next_link_b = &parent.zd_wait_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_wait_n++;
+    }
+}
+
+// --- lib_x2cli.FWrite..Init
+// Set all fields to initial values.
+void lib_x2cli::FWrite_Init(lib_x2cli::FWrite& parent) {
+    parent.eof = u64(0);
+    parent.nack = u64(0);
+    parent.npending = u64(0);
+    parent.nlost = u64(0);
+    parent.nreject = u64(0);
+    parent.wait_credit = double(0.0);
+    parent.wait_out = double(0.0);
+    parent.held_beg = i64(0);
+    parent.nsync_sent = u64(0);
+    parent.nsync_done = u64(0);
+    parent.nflush = u64(0);
+    parent.p_credit = NULL;
+    parent.zd_wait_head = NULL; // (lib_x2cli.FWrite.zd_wait)
+    parent.zd_wait_n = 0; // (lib_x2cli.FWrite.zd_wait)
+    parent.zd_wait_tail = NULL; // (lib_x2cli.FWrite.zd_wait)
+    parent.sync_wait = bool(false);
+    parent.ack = bool(false);
+    parent.release_drained = bool(false);
+    parent.ind_write_stream_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.ind_write_stream) not-in-hash
+    parent.ind_write_stream_hashval = 0; // stored hash value
+    parent.ind_write_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.ind_write) not-in-hash
+    parent.ind_write_hashval = 0; // stored hash value
+    parent.write_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.write) not-in-tpool's freelist
+    parent.zd_write_drop_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.zd_write_drop) not-in-list
+    parent.zd_write_drop_prev = NULL; // (lib_x2cli.FDb.zd_write_drop)
+    parent.zd_write_stalled_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.zd_write_stalled) not-in-list
+    parent.zd_write_stalled_prev = NULL; // (lib_x2cli.FDb.zd_write_stalled)
+    parent.zd_write_held_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.zd_write_held) not-in-list
+    parent.zd_write_held_prev = NULL; // (lib_x2cli.FDb.zd_write_held)
+    parent.zd_write_ack_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.zd_write_ack) not-in-list
+    parent.zd_write_ack_prev = NULL; // (lib_x2cli.FDb.zd_write_ack)
+    parent.zd_write_room_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.zd_write_room) not-in-list
+    parent.zd_write_room_prev = NULL; // (lib_x2cli.FDb.zd_write_room)
+    parent.zd_write_noconn_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FDb.zd_write_noconn) not-in-list
+    parent.zd_write_noconn_prev = NULL; // (lib_x2cli.FDb.zd_write_noconn)
+    parent.pubcredit_zd_write_credit_next = (lib_x2cli::FWrite*)-1; // (lib_x2cli.FPubcredit.zd_write_credit) not-in-list
+    parent.pubcredit_zd_write_credit_prev = NULL; // (lib_x2cli.FPubcredit.zd_write_credit)
+}
+
+// --- lib_x2cli.FWrite..Uninit
+void lib_x2cli::FWrite_Uninit(lib_x2cli::FWrite& parent) {
+    zd_write_drop_Remove(parent); // remove write from index zd_write_drop
+    zd_write_stalled_Remove(parent); // remove write from index zd_write_stalled
+    zd_write_held_Remove(parent); // remove write from index zd_write_held
+    zd_write_ack_Remove(parent); // remove write from index zd_write_ack
+    ind_write_stream_Remove(parent); // remove write from index ind_write_stream
+    ind_write_Remove(parent); // remove write from index ind_write
+    lib_x2cli::FPubcredit* p_p_credit = parent.p_credit;
+    if (p_p_credit)  {
+        zd_write_credit_Remove(*p_p_credit, parent);// remove write from index zd_write_credit
+    }
+    zd_write_room_Remove(parent); // remove write from index zd_write_room
+    zd_write_noconn_Remove(parent); // remove write from index zd_write_noconn
 }
 
 // --- lib_x2cli.FieldId.value.ToCstr
@@ -12611,6 +19748,255 @@ bool lib_x2cli::In_ReadStrptrMaybe(lib_x2cli::In &parent, algo::strptr in_str) {
     return retval;
 }
 
+// --- lib_x2cli.ReqIn.type.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_x2cli::type_ToCstr(const lib_x2cli::ReqIn& parent) {
+    const char *ret = NULL;
+    switch(type_GetEnum(parent)) {
+        case lib_x2cli_ReqIn_x2_GUAckMsg   : ret = "x2.GUAckMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUCloseStreamMsg: ret = "x2.GUCloseStreamMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUCmdOutputMsg: ret = "x2.GUCmdOutputMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUDefMetricMsg: ret = "x2.GUDefMetricMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUEndRequestMsg: ret = "x2.GUEndRequestMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUErrorMsg : ret = "x2.GUErrorMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUOpenStreamResponseMsg: ret = "x2.GUOpenStreamResponseMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUQueryRecMsg: ret = "x2.GUQueryRecMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUSyncMsg  : ret = "x2.GUSyncMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUUndefMetricMsg: ret = "x2.GUUndefMetricMsg";  break;
+        case lib_x2cli_ReqIn_x2_GUUpdateMetricMsg: ret = "x2.GUUpdateMetricMsg";  break;
+        case lib_x2cli_ReqIn_x2_GapMsg     : ret = "x2.GapMsg";  break;
+        case lib_x2cli_ReqIn_x2_Txnmsg     : ret = "x2.Txnmsg";  break;
+    }
+    return ret;
+}
+
+// --- lib_x2cli.ReqIn.type.Print
+// Convert type to a string. First, attempt conversion to a known string.
+// If no string matches, print type as a numeric value.
+void lib_x2cli::type_Print(const lib_x2cli::ReqIn& parent, algo::cstring &lhs) {
+    const char *strval = type_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.type;
+    }
+}
+
+// --- lib_x2cli.ReqIn.type.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_x2cli::type_SetStrptrMaybe(lib_x2cli::ReqIn& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 9: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','a','p','M','s'): {
+                    if (memcmp(rhs.elems+8,"g",1)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GapMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','T','x','n','m','s'): {
+                    if (memcmp(rhs.elems+8,"g",1)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_Txnmsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 11: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','A','c','k'): {
+                    if (memcmp(rhs.elems+8,"Msg",3)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUAckMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 12: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','S','y','n'): {
+                    if (memcmp(rhs.elems+8,"cMsg",4)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUSyncMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 13: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','E','r','r'): {
+                    if (memcmp(rhs.elems+8,"orMsg",5)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUErrorMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 16: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','Q','u','e'): {
+                    if (memcmp(rhs.elems+8,"ryRecMsg",8)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUQueryRecMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 17: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','C','m','d'): {
+                    if (memcmp(rhs.elems+8,"OutputMsg",9)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUCmdOutputMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','G','U','D','e','f'): {
+                    if (memcmp(rhs.elems+8,"MetricMsg",9)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUDefMetricMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 18: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','E','n','d'): {
+                    if (memcmp(rhs.elems+8,"RequestMsg",10)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUEndRequestMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 19: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','C','l','o'): {
+                    if (memcmp(rhs.elems+8,"seStreamMsg",11)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUCloseStreamMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','G','U','U','n','d'): {
+                    if (memcmp(rhs.elems+8,"efMetricMsg",11)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUUndefMetricMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 20: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','U','p','d'): {
+                    if (memcmp(rhs.elems+8,"ateMetricMsg",12)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUUpdateMetricMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 26: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','G','U','O','p','e'): {
+                    if (memcmp(rhs.elems+8,"nStreamResponseMsg",18)==0) { type_SetEnum(parent,lib_x2cli_ReqIn_x2_GUOpenStreamResponseMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_x2cli.ReqIn.type.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_x2cli::type_SetStrptr(lib_x2cli::ReqIn& parent, algo::strptr rhs, lib_x2cli_ReqInEnum dflt) {
+    if (!type_SetStrptrMaybe(parent,rhs)) type_SetEnum(parent,dflt);
+}
+
+// --- lib_x2cli.ReqIn.type.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool lib_x2cli::type_ReadStrptrMaybe(lib_x2cli::ReqIn& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = type_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u32_ReadStrptrMaybe(parent.type,rhs);
+    }
+    return retval;
+}
+
+// --- lib_x2cli.ReqIn.type.DispatchRaw
+int lib_x2cli::ReqIn_DispatchRaw(lib_x2cli::ReqIn d, u32 len) {
+    int ret = 0;
+    u8 *msg = d.ptr;
+    switch(d.type) {
+        case 620: if (sizeof(x2::GUAckMsg) <= len) {
+            lib_x2cli::ReqIn_GUAckMsg((x2::GUAckMsg&)*msg);
+            ret = (int)sizeof(x2::GUAckMsg);
+        } break;
+        case 720: if (sizeof(x2::GUCloseStreamMsg) <= len) {
+            lib_x2cli::ReqIn_GUCloseStreamMsg((x2::GUCloseStreamMsg&)*msg);
+            ret = (int)sizeof(x2::GUCloseStreamMsg);
+        } break;
+        case 715: if (sizeof(x2::GUCmdOutputMsg) <= len && (i64(((x2::GUCmdOutputMsg&)*msg).logcat_end) <= i64(len) - ssizeof(x2::GUCmdOutputMsg))) {
+            lib_x2cli::ReqIn_GUCmdOutputMsg((x2::GUCmdOutputMsg&)*msg);
+            ret = (int)sizeof(x2::GUCmdOutputMsg);
+        } break;
+        case 757: if (sizeof(x2::GUDefMetricMsg) <= len && (i64(((x2::GUDefMetricMsg&)*msg).metric_name_end) <= i64(len) - ssizeof(x2::GUDefMetricMsg))) {
+            lib_x2cli::ReqIn_GUDefMetricMsg((x2::GUDefMetricMsg&)*msg);
+            ret = (int)sizeof(x2::GUDefMetricMsg);
+        } break;
+        case 722: if (sizeof(x2::GUEndRequestMsg) <= len) {
+            lib_x2cli::ReqIn_GUEndRequestMsg((x2::GUEndRequestMsg&)*msg);
+            ret = (int)sizeof(x2::GUEndRequestMsg);
+        } break;
+        case 638: if (sizeof(x2::GUErrorMsg) <= len) {
+            lib_x2cli::ReqIn_GUErrorMsg((x2::GUErrorMsg&)*msg);
+            ret = (int)sizeof(x2::GUErrorMsg);
+        } break;
+        case 637: if (sizeof(x2::GUOpenStreamResponseMsg) <= len) {
+            lib_x2cli::ReqIn_GUOpenStreamResponseMsg((x2::GUOpenStreamResponseMsg&)*msg);
+            ret = (int)sizeof(x2::GUOpenStreamResponseMsg);
+        } break;
+        case 751: if (sizeof(x2::GUQueryRecMsg) <= len) {
+            lib_x2cli::ReqIn_GUQueryRecMsg((x2::GUQueryRecMsg&)*msg);
+            ret = (int)sizeof(x2::GUQueryRecMsg);
+        } break;
+        case 714: if (sizeof(x2::GUSyncMsg) <= len) {
+            lib_x2cli::ReqIn_GUSyncMsg((x2::GUSyncMsg&)*msg);
+            ret = (int)sizeof(x2::GUSyncMsg);
+        } break;
+        case 767: if (sizeof(x2::GUUndefMetricMsg) <= len) {
+            lib_x2cli::ReqIn_GUUndefMetricMsg((x2::GUUndefMetricMsg&)*msg);
+            ret = (int)sizeof(x2::GUUndefMetricMsg);
+        } break;
+        case 758: if (sizeof(x2::GUUpdateMetricMsg) <= len) {
+            lib_x2cli::ReqIn_GUUpdateMetricMsg((x2::GUUpdateMetricMsg&)*msg);
+            ret = (int)sizeof(x2::GUUpdateMetricMsg);
+        } break;
+        case 3006: if (sizeof(x2::GapMsg) <= len) {
+            lib_x2cli::ReqIn_GapMsg((x2::GapMsg&)*msg);
+            ret = (int)sizeof(x2::GapMsg);
+        } break;
+        case 732: if (sizeof(x2::Txnmsg) <= len) {
+            lib_x2cli::ReqIn_Txnmsg((x2::Txnmsg&)*msg);
+            ret = (int)sizeof(x2::Txnmsg);
+        } break;
+        default:
+        break;
+    }
+    return ret;
+}
+
+// --- lib_x2cli.ReqIn.type.Dispatch
+int lib_x2cli::ReqIn_Dispatch(ams::MsgHeader& msg) {
+    return ReqIn_DispatchRaw(lib_x2cli::ReqIn(msg.type, (u8*)&msg), i32(msg.length));
+}
+
+// --- lib_x2cli.ReqIn.type.DispatchVoid
+// void rettype useful for hooks
+void lib_x2cli::ReqIn_DispatchVoid(ams::MsgHeader& msg) {
+    ReqIn_Dispatch(msg);
+}
+
+// --- lib_x2cli.ReqIn..ReadStrptrMaybe
+// Read fields of lib_x2cli::ReqIn from an ascii string.
+// The format of the string is the format of the lib_x2cli::ReqIn's only field
+bool lib_x2cli::ReqIn_ReadStrptrMaybe(lib_x2cli::ReqIn &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = retval && type_ReadStrptrMaybe(parent, in_str);
+    return retval;
+}
+
 // --- lib_x2cli.TableId.value.ToCstr
 // Convert numeric value of field to one of predefined string constants.
 // If string is found, return a static C string. Otherwise, return NULL.
@@ -12711,6 +20097,8 @@ void lib_x2cli::StaticCheck() {
     algo_assert(sizeof(lib_x2cli::_db_h_disconnect_hook) == 8); // csize:lib_x2cli._db_h_disconnect_hook
     algo_assert(sizeof(lib_x2cli::_db_h_msg_hook) == 8); // csize:lib_x2cli._db_h_msg_hook
     algo_assert(sizeof(lib_x2cli::_db_h_outflow_hook) == 8); // csize:lib_x2cli._db_h_outflow_hook
+    algo_assert(sizeof(lib_x2cli::_db_h_settle_hook) == 8); // csize:lib_x2cli._db_h_settle_hook
+    algo_assert(sizeof(lib_x2cli::_db_h_wake_hook) == 8); // csize:lib_x2cli._db_h_wake_hook
     algo_assert(_offset_of(lib_x2cli::trace, dispatch_In_Unkmsg_cycles) + sizeof(((lib_x2cli::trace*)0)->dispatch_In_Unkmsg_cycles) == sizeof(lib_x2cli::trace));
     algo_assert(_offset_of(lib_x2cli::FieldId, value) + sizeof(((lib_x2cli::FieldId*)0)->value) == sizeof(lib_x2cli::FieldId));
 }
@@ -12790,6 +20178,25 @@ x2::GUErrorMsg * lib_x2cli::GUErrorMsg_FmtByteAry(algo::ByteAry &buf, x2::Reques
     return msg;
 }
 
+// --- lib_x2cli...JsonMsg_FmtByteAry
+// Construct a new x2::JsonMsg in the space provided by BUF.
+// A total beyond the i32 frame length domain constructs nothing and returns NULL.
+x2::JsonMsg * lib_x2cli::JsonMsg_FmtByteAry(algo::ByteAry &buf, algo::aryptr<char > data) {
+    x2::JsonMsg  *msg = NULL;
+    size_t len = sizeof(x2::JsonMsg);
+    u64 data_ary_len = u64(elems_N(data)) * sizeof(char);
+    len += data_ary_len;
+    if (len > 0x7fffffff) {
+        return NULL; // a frame length is an i32, and so is every buffer size argument
+    }
+    ary_RemoveAll(buf);
+    msg = (x2::JsonMsg*)ary_AllocN(buf,len).elems;
+    msg->type = u32(667);
+    msg->length = u32(len);
+    memcpy(data_Addr(*msg), data.elems, data_ary_len);
+    return msg;
+}
+
 // --- lib_x2cli...Key_FmtAppend
 // Construct a new x2::Key in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
@@ -12825,6 +20232,25 @@ x2::PubMetricMsg * lib_x2cli::PubMetricMsg_FmtShm(lib_ams::FShm &shm, x2::Metric
     msg->vlast = vlast;
     msg->n = n;
     lib_ams::EndWrite(shm,msg,int(len));
+    return msg;
+}
+
+// --- lib_x2cli...RawMsg_FmtByteAry
+// Construct a new x2::RawMsg in the space provided by BUF.
+// A total beyond the i32 frame length domain constructs nothing and returns NULL.
+x2::RawMsg * lib_x2cli::RawMsg_FmtByteAry(algo::ByteAry &buf, algo::aryptr<u8 > data) {
+    x2::RawMsg  *msg = NULL;
+    size_t len = sizeof(x2::RawMsg);
+    u64 data_ary_len = u64(elems_N(data)) * sizeof(u8);
+    len += data_ary_len;
+    if (len > 0x7fffffff) {
+        return NULL; // a frame length is an i32, and so is every buffer size argument
+    }
+    ary_RemoveAll(buf);
+    msg = (x2::RawMsg*)ary_AllocN(buf,len).elems;
+    msg->type = u32(610);
+    msg->length = u32(len);
+    memcpy(data_Addr(*msg), data.elems, data_ary_len);
     return msg;
 }
 
@@ -12990,6 +20416,30 @@ x2::UGFetchMsg * lib_x2cli::UGFetchMsg_FmtByteAry(algo::ByteAry &buf, x2::Reques
     return msg;
 }
 
+// --- lib_x2cli...UGFollowKeyMsg_FmtByteAry
+// Construct a new x2::UGFollowKeyMsg in the space provided by BUF.
+// A total beyond the i32 frame length domain constructs nothing and returns NULL.
+x2::UGFollowKeyMsg * lib_x2cli::UGFollowKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, bool prefix, bool once, algo::aryptr<char > key) {
+    x2::UGFollowKeyMsg  *msg = NULL;
+    size_t len = sizeof(x2::UGFollowKeyMsg);
+    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
+    len += key_ary_len;
+    if (len > 0x7fffffff) {
+        return NULL; // a frame length is an i32, and so is every buffer size argument
+    }
+    ary_RemoveAll(buf);
+    msg = (x2::UGFollowKeyMsg*)ary_AllocN(buf,len).elems;
+    msg->type = u32(3303);
+    msg->length = u32(len);
+    msg->request_id = request_id;
+    msg->stream_id = stream_id;
+    msg->index = index;
+    msg->prefix = prefix;
+    msg->once = once;
+    memcpy(key_Addr(*msg), key.elems, key_ary_len);
+    return msg;
+}
+
 // --- lib_x2cli...UGOpenStreamMsg_FmtByteAry
 // Construct a new x2::UGOpenStreamMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
@@ -13049,6 +20499,35 @@ x2::UGQueryIndexRecMsg * lib_x2cli::UGQueryIndexRecMsg_FmtByteAry(algo::ByteAry 
     msg->start = start;
     msg->tomb = tomb;
     msg->end = end;
+    memcpy(key_Addr(*msg), key.elems, key_ary_len);
+    return msg;
+}
+
+// --- lib_x2cli...UGQueryIndexTimeMsg_FmtByteAry
+// Construct a new x2::UGQueryIndexTimeMsg in the space provided by BUF.
+// A total beyond the i32 frame length domain constructs nothing and returns NULL.
+x2::UGQueryIndexTimeMsg * lib_x2cli::UGQueryIndexTimeMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u64 id, u64 lastn, u64 start, bool tomb, u64 end, algo::UnTime tbeg, algo::UnTime tend, algo::aryptr<char > key) {
+    x2::UGQueryIndexTimeMsg  *msg = NULL;
+    size_t len = sizeof(x2::UGQueryIndexTimeMsg);
+    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
+    len += key_ary_len;
+    if (len > 0x7fffffff) {
+        return NULL; // a frame length is an i32, and so is every buffer size argument
+    }
+    ary_RemoveAll(buf);
+    msg = (x2::UGQueryIndexTimeMsg*)ary_AllocN(buf,len).elems;
+    msg->type = u32(3008);
+    msg->length = u32(len);
+    msg->request_id = request_id;
+    msg->stream_id = stream_id;
+    msg->index = index;
+    msg->id = id;
+    msg->lastn = lastn;
+    msg->start = start;
+    msg->tomb = tomb;
+    msg->end = end;
+    msg->tbeg = tbeg;
+    msg->tend = tend;
     memcpy(key_Addr(*msg), key.elems, key_ary_len);
     return msg;
 }

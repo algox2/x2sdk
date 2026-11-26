@@ -221,9 +221,46 @@ bool lib_http::SetRequestHeader(http::Request &request, strptr name, strptr valu
     return ok;
 }
 
-// Encode HTTP response
+// True when NAME is a header name: one or more token bytes of RFC 7230 3.2.6.
+bool lib_http::HeaderNameQ(algo::strptr name) {
+    bool ret = elems_N(name) > 0;
+    frep_(i, elems_N(name)) {
+        char c = name[i];
+        ret = ret && (algo_lib::IdentCharQ(c) || (c != 0 && strchr("!#$%&'*+-.^`|~", c) != NULL));
+    }
+    return ret;
+}
+
+// True when VALUE may stand as a header value or in the status line: it holds no
+// control byte other than tab.  A CR or LF would end the line and start a header
+// of the sender's choice.
+bool lib_http::HeaderValueQ(algo::strptr value) {
+    bool ret = true;
+    frep_(i, elems_N(value)) {
+        u8 c = u8(value[i]);
+        ret = ret && (c >= 0x20 || c == '\t') && c != 0x7f;
+    }
+    return ret;
+}
+
+// Append header line NAME: VALUE to BUF when VALUE is set.  Every header of a
+// response passes here; a name or value that HeaderNameQ or HeaderValueQ refuses
+// is left out, so no response field adds a line its writer did not mean.
+static void PrintHeader(cstring &buf, algo::strptr name, algo::strptr value) {
+    if (elems_N(value) > 0 && lib_http::HeaderNameQ(name) && lib_http::HeaderValueQ(value)) {
+        buf << name << ": " << value << "\r\n";
+    }
+}
+
+// Encode HTTP response RESPONSE into BUF.  Each header goes through PrintHeader, and a
+// status line with a control byte becomes a 500.
 void lib_http::EncodeResponse(cstring &buf, http::Response &response) {
-    buf << response.version << " " << response.status;
+    bool status_ok = HeaderValueQ(response.version) && HeaderValueQ(response.status);
+    if (status_ok) {
+        buf << response.version << " " << response.status;
+    } else {
+        buf << "HTTP/1.1 500 Internal Server Error";
+    }
     buf << "\r\n";
 
     bool no_body = StartsWithQ(response.status,"1")
@@ -232,75 +269,33 @@ void lib_http::EncodeResponse(cstring &buf, http::Response &response) {
 
     // GENERAL HEADERS
 
-    if (ch_N(response.cache_control)) {
-        buf << "Cache-Control: " << response.cache_control << "\r\n";
-    }
-    if (ch_N(response.connection)) {
-        buf << "Connection: " << response.connection << "\r\n";
-    }
-    if (ch_N(response.date)) {
-        buf << "Date: " << response.date << "\r\n";
-    }
-    if (ch_N(response.pragma)) {
-        buf << "Pragma: " << response.pragma << "\r\n";
-    }
-    if (ch_N(response.trailer)) {
-        buf << "Trailer: " << response.trailer << "\r\n";
-    }
-    if (ch_N(response.transfer_encoding)) {
-        buf << "Transfer-Encoding: " << response.transfer_encoding << "\r\n";
-    }
-    if (ch_N(response.upgrade)) {
-        buf << "Upgrade: " << response.upgrade << "\r\n";
-    }
-    if (ch_N(response.via)) {
-        buf << "Via: " << response.via << "\r\n";
-    }
-    if (ch_N(response.warning)) {
-        buf << "Warning: " << response.warning << "\r\n";
-    }
+    PrintHeader(buf, "Cache-Control", response.cache_control);
+    PrintHeader(buf, "Connection", response.connection);
+    PrintHeader(buf, "Date", response.date);
+    PrintHeader(buf, "Pragma", response.pragma);
+    PrintHeader(buf, "Trailer", response.trailer);
+    PrintHeader(buf, "Transfer-Encoding", response.transfer_encoding);
+    PrintHeader(buf, "Upgrade", response.upgrade);
+    PrintHeader(buf, "Via", response.via);
+    PrintHeader(buf, "Warning", response.warning);
 
     // RESPONSE HEADERS
 
-    if (ch_N(response.accept_ranges)) {
-        buf << "Accept-Ranges: " << response.accept_ranges << "\r\n";
-    }
-    if (ch_N(response.age)) {
-        buf << "Age: " << response.age << "\r\n";
-    }
-    if (ch_N(response.etag)) {
-        buf << "ETag: " << response.etag << "\r\n";
-    }
-    if (ch_N(response.location)) {
-        buf << "Location: " << response.location << "\r\n";
-    }
-    if (ch_N(response.proxy_authenticate)) {
-        buf << "Proxy-Authenticate: " << response.proxy_authenticate << "\r\n";
-    }
-    if (ch_N(response.retry_after)) {
-        buf << "Retry-After: " << response.retry_after << "\r\n";
-    }
-    if (ch_N(response.server)) {
-        buf << "Server: " << response.server << "\r\n";
-    }
-    if (ch_N(response.vary)) {
-        buf << "Vary: " << response.vary << "\r\n";
-    }
-    if (ch_N(response.www_authenticate)) {
-        buf << "WWW-Authenticate: " << response.www_authenticate << "\r\n";
-    }
+    PrintHeader(buf, "Accept-Ranges", response.accept_ranges);
+    PrintHeader(buf, "Age", response.age);
+    PrintHeader(buf, "ETag", response.etag);
+    PrintHeader(buf, "Location", response.location);
+    PrintHeader(buf, "Proxy-Authenticate", response.proxy_authenticate);
+    PrintHeader(buf, "Retry-After", response.retry_after);
+    PrintHeader(buf, "Server", response.server);
+    PrintHeader(buf, "Vary", response.vary);
+    PrintHeader(buf, "WWW-Authenticate", response.www_authenticate);
 
     // ENTITY HEADERS
 
-    if (ch_N(response.allow)) {
-        buf << "Allow: " << response.allow << "\r\n";
-    }
-    if (ch_N(response.content_encoding)) {
-        buf << "Content-Encoding: " << response.content_encoding << "\r\n";
-    }
-    if (ch_N(response.content_language)) {
-        buf << "Content-Language: " << response.content_language << "\r\n";
-    }
+    PrintHeader(buf, "Allow", response.allow);
+    PrintHeader(buf, "Content-Encoding", response.content_encoding);
+    PrintHeader(buf, "Content-Language", response.content_language);
     // a body with a Transfer-Encoding states its own length, and RFC 7230 3.3.2 forbids a
     // Content-Length beside it
     if (!no_body && !ch_N(response.transfer_encoding)) {
@@ -310,44 +305,24 @@ void lib_http::EncodeResponse(cstring &buf, http::Response &response) {
             buf << "Content-Length: " << ch_N(response.body) << "\r\n";
         }
     }
-    if (ch_N(response.content_location)) {
-        buf << "Content-Location: " << response.content_location << "\r\n";
-    }
-    if (ch_N(response.content_md5)) {
-        buf << "Content-MD5: " << response.content_md5 << "\r\n";
-    }
-    if (ch_N(response.content_range)) {
-        buf << "Content-Range: " << response.content_range << "\r\n";
-    }
-    if (ch_N(response.content_type)) {
-        buf << "Content-Type: " << response.content_type << "\r\n";
-    }
-    if (ch_N(response.expires)) {
-        buf << "Expires: " << response.expires << "\r\n";
-    }
-    if (ch_N(response.last_modified)) {
-        buf << "Last-Modified: " << response.last_modified << "\r\n";
-    }
+    PrintHeader(buf, "Content-Location", response.content_location);
+    PrintHeader(buf, "Content-MD5", response.content_md5);
+    PrintHeader(buf, "Content-Range", response.content_range);
+    PrintHeader(buf, "Content-Type", response.content_type);
+    PrintHeader(buf, "Expires", response.expires);
+    PrintHeader(buf, "Last-Modified", response.last_modified);
 
     // WEBSOCKET HEADERS
 
-    if (ch_N(response.sec_websocket_accept)) {
-        buf << "Sec-WebSocket-Accept: " << response.sec_websocket_accept << "\r\n";
-    }
-    if (ch_N(response.sec_websocket_extensions)) {
-        buf << "Sec-WebSocket-Extensions: " << response.sec_websocket_extensions << "\r\n";
-    }
-    if (ch_N(response.sec_websocket_protocol)) {
-        buf << "Sec-WebSocket-Protocol: " << response.sec_websocket_protocol << "\r\n";
-    }
-    if (ch_N(response.sec_websocket_version)) {
-        buf << "Sec-WebSocket-Version: " << response.sec_websocket_version << "\r\n";
-    }
+    PrintHeader(buf, "Sec-WebSocket-Accept", response.sec_websocket_accept);
+    PrintHeader(buf, "Sec-WebSocket-Extensions", response.sec_websocket_extensions);
+    PrintHeader(buf, "Sec-WebSocket-Protocol", response.sec_websocket_protocol);
+    PrintHeader(buf, "Sec-WebSocket-Version", response.sec_websocket_version);
 
     // OTHER EXTENSION HEADERS
 
     ind_beg(http::Response_extension_header_curs,h,response) {
-        buf << h.name << ": " << h.value << "\r\n";
+        PrintHeader(buf, h.name, h.value);
     }ind_end;
     buf << "\r\n";
 

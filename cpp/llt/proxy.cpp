@@ -35,6 +35,7 @@
 
 #include "include/algo.h"
 #include "include/llt.h"
+#include "include/lib_ccsettings.h"
 #include "include/lib_curl.h"
 #include "include/lib_http.h"
 #include "include/lib_json.h"
@@ -821,50 +822,6 @@ void llt::Serve() {
     llt::MainLoop();
 }
 
-// Return the offset of the one occurrence of TOKEN in TEXT, or -1 when TOKEN
-// occurs nowhere or more than once.
-static int FindOnce(strptr text, strptr token) {
-    int at = algo::FindStr(text, token);
-    int again = at < 0 ? -1 : algo::FindStr(algo::RestFrom(text, at + 1), token);
-    return again < 0 ? at : -1;
-}
-
-// Return the offset in TEXT of the first byte at or after AT that is not
-// json whitespace, or a colon when COLON is set.
-static int SkipSpace(strptr text, int at, bool colon) {
-    int i = at;
-    while (i < elems_N(text) && (algo_lib::WhiteCharQ(text[i]) || (colon && text[i] == ':'))) {
-        i++;
-    }
-    return i;
-}
-
-// Return the offset just past the json string whose opening quote is at AT in
-// TEXT.  A backslash takes the byte after it along, so an escaped quote stays
-// inside the string.
-static int SkipJsonString(strptr text, int at) {
-    int i = at + 1;
-    while (i < elems_N(text) && text[i] != '"') {
-        i += text[i] == '\\' ? 2 : 1;
-    }
-    return i + 1;
-}
-
-// Return TEXT with the N bytes at AT replaced by WITH.
-static tempstr SpliceText(strptr text, int at, int n, strptr with) {
-    tempstr out;
-    out << algo::FirstN(text, at) << with << algo::RestFrom(text, at + n);
-    return out;
-}
-
-// Parse TEXT as json into PARSER, and return the root node, or NULL when the
-// text is not one complete json value.
-static lib_json::FNode *ParseWhole(lib_json::FParser &parser, strptr text) {
-    lib_json::JsonParse(parser, text);
-    lib_json::JsonParse(parser, "");
-    return lib_json::JsonParseOkQ(parser) ? parser.root_node : NULL;
-}
-
 // Return PATH as a full path: PATH itself when it starts with a slash, and
 // otherwise PATH under the current directory.  A link on the way stays a link,
 // so a path through bin/ names the build that bin/ names later.
@@ -898,110 +855,6 @@ static tempstr GetRepoPath() {
     return ret;
 }
 
-// Return the offset in TEXT, one json object, of the key KEY, a quoted json
-// string, where it is a key of the outer object, or -1 when the outer object
-// has no such key.  The walk counts the nesting of objects and arrays and
-// passes over strings, so a key of the same name deeper inside is passed over.
-static int FindTopKey(strptr text, strptr key) {
-    int depth = 0;
-    int ret = -1;
-    int i = 0;
-    while (i < elems_N(text) && ret == -1) {
-        char c = text[i];
-        if (c == '"') {
-            int end = SkipJsonString(text, i);
-            bool match = depth == 1 && algo::FirstN(algo::RestFrom(text, i), elems_N(key)) == key;
-            match = match && end == i + elems_N(key) && SkipSpace(text, end, false) < elems_N(text) && text[SkipSpace(text, end, false)] == ':';
-            if (match) {
-                ret = i;
-            }
-            i = end;
-        } else {
-            depth += (c == '{' || c == '[') ? 1 : (c == '}' || c == ']') ? -1 : 0;
-            i++;
-        }
-    }
-    return ret;
-}
-
-// Return the command of the hook in hooks.UserPromptSubmit of the parsed
-// settings ROOT that runs llt with -snapshot on a repo, or an empty string when
-// no hook does.  That hook is the one -install -proxy writes, whatever llt
-// path and repo it names.
-static strptr GetSnapshotHook(lib_json::FNode *root) {
-    lib_json::FNode *hooks = lib_json::node_Find(root, "hooks");
-    lib_json::FNode *event = hooks ? lib_json::node_Find(hooks, "UserPromptSubmit") : NULL;
-    strptr ret;
-    if (event && event->type == lib_json_FNode_type_array) {
-        ind_beg(lib_json::node_c_child_curs, group, *event) {
-            lib_json::FNode *list = lib_json::node_GetArray(&group, "hooks");
-            if (list) {
-                ind_beg(lib_json::node_c_child_curs, hook, *list) {
-                    strptr command = lib_json::strptr_Get(&hook, "command");
-                    if (ret == "" && algo::FindStr(command, " -snapshot -repo:") >= 0) {
-                        ret = command;
-                    }
-                }ind_end;
-            }
-        }ind_end;
-    }
-    return ret;
-}
-
-// Return TEXT, the settings file at PATH, with a hook that runs COMMAND on
-// Claude Code's UserPromptSubmit event, spliced in the way the env edit is: the
-// group goes first in hooks.UserPromptSubmit, which is made when missing, as
-// is hooks.  A -snapshot hook that names another llt path or repo gets COMMAND
-// in place of its own, so the file keeps one such hook.  Every other byte
-// stays.  TEXT that has the hook already is returned as it is; an edit that
-// does not parse back with the hook ends the run, leaving the file unchanged.
-static tempstr AddPromptHook(strptr text, strptr path, strptr command) {
-    lib_json::FParser parser;
-    lib_json::FNode *root = ParseWhole(parser, text);
-    vrfy(root && root->type == lib_json_FNode_type_object, tempstr() << "llt.install: not a json object, left unchanged" << Keyval("path", path));
-    lib_json::FNode *hooks = lib_json::node_Find(root, "hooks");
-    lib_json::FNode *event = hooks ? lib_json::node_Find(hooks, "UserPromptSubmit") : NULL;
-    vrfy(!hooks || hooks->type == lib_json_FNode_type_object, tempstr() << "llt.install: hooks is not a json object" << Keyval("path", path));
-    vrfy(!event || event->type == lib_json_FNode_type_array, tempstr() << "llt.install: hooks.UserPromptSubmit is not a json array" << Keyval("path", path));
-    tempstr ret(text);
-    strptr prior = GetSnapshotHook(root);
-    tempstr value;
-    lib_json::JsonSerializeString(command, value);
-    if (prior != "" && prior != command) {
-        tempstr prior_value;
-        lib_json::JsonSerializeString(prior, prior_value);
-        int at = FindOnce(text, prior_value);
-        vrfy(at >= 0, tempstr() << "llt.install: the -snapshot hook is not one string in the text, left unchanged" << Keyval("path", path));
-        ret = SpliceText(text, at, ch_N(prior_value), value);
-    } else if (prior == "") {
-        tempstr group;
-        group << "{\"hooks\": [{\"type\": \"command\", \"command\": " << value << "}]}";
-        strptr hooks_key("\"hooks\"");
-        strptr event_key("\"UserPromptSubmit\"");
-        int at = -1;
-        tempstr insert;
-        if (event) {
-            int key = FindOnce(text, event_key);
-            vrfy(key >= 0, tempstr() << "llt.install: UserPromptSubmit is not one key in the text, left unchanged" << Keyval("path", path));
-            at = SkipSpace(text, key + elems_N(event_key), true) + 1;
-            insert << group << (lib_json::c_child_N(*event) ? "," : "");
-        } else if (hooks) {
-            int key = FindTopKey(text, hooks_key);
-            vrfy(key >= 0, tempstr() << "llt.install: hooks is not a key in the text, left unchanged" << Keyval("path", path));
-            at = SkipSpace(text, key + elems_N(hooks_key), true) + 1;
-            insert << "\n    " << event_key << ": [" << group << "]" << (lib_json::c_child_N(*hooks) ? "," : "\n  ");
-        } else {
-            at = SkipSpace(text, 0, false) + 1;
-            insert << "\n  " << hooks_key << ": {" << event_key << ": [" << group << "]}" << (lib_json::c_child_N(*root) ? "," : "\n");
-        }
-        ret = SpliceText(text, at, 0, insert);
-    }
-    lib_json::FParser check;
-    lib_json::FNode *result = ParseWhole(check, ret);
-    vrfy(result && GetSnapshotHook(result) == command, tempstr() << "llt.install: cannot place the hook, left unchanged" << Keyval("path", path));
-    return ret;
-}
-
 // Point Claude Code at llt -proxy: set env.ANTHROPIC_BASE_URL in
 // ~/.claude/settings.json to 127.0.0.1 at -port.  Claude Code reads the file
 // at the start of each session, the sessions of its daemon included, so every
@@ -1031,7 +884,7 @@ static void InstallProxy() {
         text = algo::FileToString(path, algo::FileFlags());
     }
     lib_json::FParser parser;
-    lib_json::FNode *root = ParseWhole(parser, text);
+    lib_json::FNode *root = lib_ccsettings::ParseWhole(parser, text);
     vrfy(root && root->type == lib_json_FNode_type_object, tempstr() << "llt.install: not a json object, left unchanged" << Keyval("path", path) << Keyval("error", parser.err_info) << Keyval("offset", parser.err_offset));
     lib_json::FNode *env = lib_json::node_Find(root, "env");
     lib_json::FNode *base = env ? lib_json::node_Find(env, "ANTHROPIC_BASE_URL") : NULL;
@@ -1051,12 +904,12 @@ static void InstallProxy() {
         strptr env_key("\"env\"");
         cstring out;
         if (base) {
-            int key = FindOnce(text, base_key);
+            int key = lib_ccsettings::FindOnce(text, base_key);
             vrfy(key >= 0, tempstr() << "llt.install: ANTHROPIC_BASE_URL is not one key in the text, left unchanged" << Keyval("path", path));
-            int at = SkipSpace(text, key + elems_N(base_key), true);
-            out = SpliceText(text, at, SkipJsonString(text, at) - at, value);
+            int at = lib_ccsettings::SkipSpace(text, key + elems_N(base_key), true);
+            out = lib_ccsettings::SpliceText(text, at, lib_ccsettings::SkipJsonString(text, at) - at, value);
             if (!orig) {
-                out = SpliceText(out, key, 0, tempstr() << keep << ", ");
+                out = lib_ccsettings::SpliceText(out, key, 0, tempstr() << keep << ", ");
             }
         } else {
             tempstr entry;
@@ -1067,19 +920,19 @@ static void InstallProxy() {
             tempstr insert;
             int at = -1;
             if (env) {
-                int key = FindOnce(text, env_key);
+                int key = lib_ccsettings::FindOnce(text, env_key);
                 vrfy(key >= 0, tempstr() << "llt.install: env is not one key in the text, left unchanged" << Keyval("path", path));
-                at = SkipSpace(text, key + elems_N(env_key), true) + 1;
+                at = lib_ccsettings::SkipSpace(text, key + elems_N(env_key), true) + 1;
                 insert << "\n    " << entry;
             } else {
-                at = SkipSpace(text, 0, false) + 1;
+                at = lib_ccsettings::SkipSpace(text, 0, false) + 1;
                 insert << "\n  " << env_key << ": {" << entry << "}";
             }
             insert << (lib_json::c_child_N(env ? *env : *root) ? "," : "\n");
-            out = SpliceText(text, at, 0, insert);
+            out = lib_ccsettings::SpliceText(text, at, 0, insert);
         }
         lib_json::FParser check;
-        lib_json::FNode *result = ParseWhole(check, out);
+        lib_json::FNode *result = lib_ccsettings::ParseWhole(check, out);
         bool placed = result && lib_json::strptr_Get(result, "env.ANTHROPIC_BASE_URL") == strptr(url);
         placed = placed && lib_json::node_Find(result, "env.ANTHROPIC_BASE_URL_orig") != NULL;
         vrfy(placed, tempstr() << "llt.install: cannot place the edit, left unchanged" << Keyval("path", path));
@@ -1090,7 +943,7 @@ static void InstallProxy() {
     algo::strptr_PrintSh(GetLltPath(), command);
     command << " -snapshot -repo:";
     algo::strptr_PrintSh(GetRepoPath(), command);
-    tempstr hooked(AddPromptHook(text, path, command));
+    tempstr hooked(lib_ccsettings::AddHook(text, path, "UserPromptSubmit", " -snapshot -repo:", command, false));
     bool hook_change = hooked != strptr(text);
     if (change || hook_change) {
         vrfy(algo::SafeStringToFile(hooked, path, 0600), tempstr() << "llt.install: cannot write" << Keyval("path", path) << Keyval("comment", algo::FromErrno(errno)));

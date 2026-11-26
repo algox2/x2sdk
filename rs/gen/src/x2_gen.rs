@@ -1958,7 +1958,7 @@ impl Encode for Runlevel {
 pub struct GUConnectMsg<'a> {
     /// 1 = heartbeats enabled by gateway
     pub heartbeat: u8,
-    /// Idle-drop deadline sec the gateway granted this connection
+    /// Idle-drop deadline sec in force; 0 = none (no heartbeats)
     pub hbtimeout: u32,
     /// Protocol signature
     pub signature: crate::algo::Signature,
@@ -7479,7 +7479,7 @@ impl Encode for UAAppmsgMsg<'_> {
 pub struct UAAuthOkMsg<'a> {
     /// Acklevel the cluster promises: 2 across nodes, 1 on one node
     pub acklevel: u8,
-    /// Idle-drop deadline the gateway granted, sec
+    /// Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
     pub hbtimeout: u32,
     /// Principal the gateway names
     pub user: &'a [u8],
@@ -8715,7 +8715,7 @@ impl Encode for UGCmdMsg<'_> {
 pub struct UGConnectMsg {
     /// 1 = request heartbeats on this connection
     pub heartbeat: u8,
-    /// Idle-drop deadline sec the client asks for; 0 = gateway default
+    /// Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
     pub hbtimeout: u32,
     /// Protocol signature
     pub signature: crate::algo::Signature,

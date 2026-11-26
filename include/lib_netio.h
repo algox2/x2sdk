@@ -219,6 +219,8 @@ namespace lib_netio { // update-hdr
 
     // get list of interface names as space-separated string
     tempstr GetInterfaces(algo::Fildes sock);
+
+    // Return the list of IPs of HOSTNAME as a space-separated string.
     tempstr GetHostAddr(strptr hostname);
 
     // ioctl with ifreq

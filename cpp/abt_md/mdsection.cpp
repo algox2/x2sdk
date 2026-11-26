@@ -83,7 +83,6 @@ void abt_md::DescribeCtype(abt_md::FCtype *ctype, cstring &out) {
 
 // -----------------------------------------------------------------------------
 
-// -----------------------------------------------------------------------------
 
 void abt_md::mdsection_Options(abt_md::FFileSection &section) {
     if (_db.c_readmefile->p_ns) {
@@ -228,5 +227,3 @@ void abt_md::mdsection_Caveats(abt_md::FFileSection &) {
 // Update copyright section
 void abt_md::mdsection_Copyright(abt_md::FFileSection &) {
 }
-
-//

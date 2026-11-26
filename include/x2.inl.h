@@ -25,7 +25,6 @@
 // The "absent" value of the partition axis: all ones (12 bits).  Zero
 // cannot serve -- partition 0 is valid -- so all-ones marks absence on
 // every axis and every position, matching SeqNone.
-
 inline u16 x2::PartNone() {
     return u16((1u<<12)-1);
 }

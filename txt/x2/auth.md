@@ -240,6 +240,13 @@ A client that names no principal and holds no token sends no credentials and
 becomes `anon`.  This is the ordinary case for a reader of public streams, and
 it costs no authentication round trip.
 
+Every connection with no credential shares the one `anon` row, so the caps on
+that row bound all of them together.  The genesis seeds `anon` with
+`maxstream:10000`: once anon owns that many streams, a create as anon is refused
+with `stream cap reached` until root deletes some or raises the cap with
+`user anon -update -maxstream:<n>`.  A cluster made before the seed carries
+`maxstream:0`, which means no cap, until root runs that command.
+
 Ports and credentials are fetched separately on purpose.  `x2cfg -p` prints
 ports and `x2cfg -token` prints credentials, and the documented
 `eval $(x2cfg -p)` idiom therefore puts no secret into a shell environment.
@@ -366,7 +373,8 @@ A cloud client reaches the gateway from the internet, so it needs a public
 HTTPS address in front of `/mcp`, `/oauth/` and `/.well-known/oauth-`.  The
 nginx of x2ui forwards all three and states the scheme in `X-Forwarded-Proto`.
 The front door of an env passes them past its company sign-in, because the
-client calls them from its own servers with no session.
+client calls them from its own servers with no session; an `x2rdb.cnamebypass`
+row of the env's cname names each path.
 The documents and the redirects name URLs on the host and scheme the request
 arrived with, so a proxy in front must pass the `Host` the client used.
 

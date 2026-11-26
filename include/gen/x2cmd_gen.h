@@ -188,6 +188,7 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_storereservemb
     ,x2cmd_FieldId_storereservepct
     ,x2cmd_FieldId_usageurl
+    ,x2cmd_FieldId_jsusesec
     ,x2cmd_FieldId_enabled
     ,x2cmd_FieldId_maxmsg
     ,x2cmd_FieldId_window
@@ -238,7 +239,7 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_value
 };
 
-enum { x2cmd_FieldIdEnum_N = 209 };
+enum { x2cmd_FieldIdEnum_N = 210 };
 
 namespace x2cmd { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -3263,6 +3264,7 @@ struct topo { // x2cmd.topo: Show the cluster's configuration, and change what m
     i64              storereservemb;    //   -1  (with -update) Free MB a committer keeps on each store volume
     i64              storereservepct;   //   -1  (with -update) Cap on the store reserve, percent of each volume
     algo::cstring    usageurl;          //   ""  (with -update) Where the usage reporter posts, read at its next filing
+    i64              jsusesec;          //   -1  (with -update) Seconds a JetStream stream stays in use after its last reader
     // func:x2cmd.topo..Ctor
     inline               topo() __attribute__((nothrow));
 };
@@ -3799,7 +3801,7 @@ struct userproc { // x2cmd.userproc: Run a program on a user's behalf, and keep 
     algo::cstring      session;        //   "background"  Owning session: self, background, or a session key; its end kills the proc
     u32                maxrestart;     //   0  How many times to re-fork the child after an unexpected death; 0 = never
     u32                shmkb;          //   2048  Bridge ring size in kbytes
-    u32                hbtimeout;      //   0  Gateway idle-drop deadline sec for a native-api child; 0 = gateway default
+    u32                hbtimeout;      //   0  Ask heartbeats with this idle-drop deadline sec; 0 = no heartbeats
     algo::cstring      backpressure;   //   ""  Lag band A-B in records behind the live edge, where reads hold publishers
     algo::cstring      prio;           //   ""  Reader priority, normal or high
     algo::cstring      cut;            //   ""  Cut entry: run one child per position of its cut; -create only

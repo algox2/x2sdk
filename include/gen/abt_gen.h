@@ -2790,6 +2790,7 @@ struct FTarget { // abt.FTarget: Build target
     bool                 wantprint;                //   false  abt -list prints this target
     bool                 sel_plain;                //   false  A target the command line named that is no shared object needs it
     bool                 sel_so;                   //   false  A shared object the command line named needs it
+    bool                 libdep_topo;              //   false  The topological pass of the link list (TopoLibs) has visited this target
     // reftype Ptrary of abt.FTarget.c_targsrc prohibits copy
     // reftype Ptrary of abt.FTarget.c_srcfile prohibits copy
     // reftype Ptrary of abt.FTarget.c_targdep prohibits copy

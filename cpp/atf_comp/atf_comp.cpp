@@ -17,6 +17,16 @@
 // Exceptions: yes
 // Source: cpp/atf_comp/atf_comp.cpp
 //
+// The tests of the runner itself each start an atf_comp from their tempdir, where the
+// nested run has temp/ and test/ of its own, and run atf_comp.Subject in it.
+//
+// A run empties temp/atf_comp/<test> before the test starts, so the next run of a test
+// that failed once erases what it left.  A failed run therefore copies its evidence to
+// temp/atf_comp.fail/<time>.<run>, which no run empties, and the end of the run deletes
+// the oldest directories beyond -keepfail, never one the run wrote.  Every file there
+// ends in .log, and the CI jobs that run comptests upload the directory with their
+// artifact.
+//
 
 #include "include/algo.h"
 #include "include/atf_comp.h"
@@ -203,14 +213,6 @@ static void AddMismatchDiff(strptr comptest_name, strptr diff, strptr path) {
 }
 
 // -----------------------------------------------------------------------------
-// The evidence of a failed run
-//
-// A run empties temp/atf_comp/<test> before the test starts, so the next run of a test
-// that failed once erases what it left.  A failed run therefore copies its evidence to
-// temp/atf_comp.fail/<time>.<run>, which no run empties, and the end of the run deletes
-// the oldest directories beyond -keepfail, never one the run wrote.  Every file there
-// ends in .log, and the CI jobs that run comptests upload the directory with their
-// artifact.
 
 // Return true when FILENAME, a file of a run's tempdir, is a log the evidence keeps: a
 // file ending in .log, which holds a process's own log, or a valgrind report, which
@@ -304,7 +306,6 @@ static tempstr KeepEvidence(strptr runname, strptr tempdir, strptr diff) {
 }
 
 // -----------------------------------------------------------------------------
-// The impls a comptest runs once more with
 
 // Plan one run of COMPTEST with the programs of IMPL.
 static void AddRun(atf_comp::FComptest &comptest, lib_impl::FImpl *impl) {
@@ -522,30 +523,6 @@ static int SkipUnavailable() {
     return ret;
 }
 
-// Take every selected comptest that names a platform other than the one the build
-// under test was made for off the selection, print an atf_comp.skip line for each,
-// and return how many were taken.
-// Some behavior exists on one platform alone: the jail (Landlock and seccomp) and
-// taskset are Linux only.  A test names its platform in atfdb.comptest.uname.  The
-// build's platform is the uname that begins the key of the builddir that
-// build/<cfg> links to.
-static int SkipOtherUname() {
-    tempstr builddir(algo::ReadLink(tempstr() << "build/" << atf_comp::_db.cmdline.cfg));
-    algo::strptr uname = dev::Builddir_uname_Get(builddir);
-    int ret = 0;
-    ind_beg(atf_comp::_db_comptest_curs, comptest, atf_comp::_db) {
-        if (atf_comp::zd_select_InLlistQ(comptest) && ch_N(comptest.uname) > 0 && algo::strptr(comptest.uname) != uname) {
-            atf_comp::zd_select_Remove(comptest);
-            prlog("atf_comp.skip"
-                  <<Keyval("comptest", comptest.comptest)
-                  <<Keyval("uname", comptest.uname)
-                  <<Keyval("comment", "the test runs on the platform uname names, and on no other"));
-            ret++;
-        }
-    }ind_end;
-    return ret;
-}
-
 // -----------------------------------------------------------------------------
 
 // Reclaim the segments an earlier cluster left in the segment directory, and say so
@@ -727,8 +704,7 @@ void atf_comp::Main() {
         int nrun = 0;
         int npass = 0;
         int nerr = 0;
-        int nskip = SkipOtherUname();
-        nskip += SkipUnavailable();
+        int nskip = SkipUnavailable();
         // A checkout's programs are under build/<cfg>; a tree unpacked from an SDK tarball has the
         // server's programs in bin/ alone, so its image names that directory with -bindir.
         tempstr bindir;
@@ -796,10 +772,6 @@ void atf_comp::Main() {
             SetVar("comptest", comptest.comptest);
             SetVar("timeout", tempstr() << comptest.timeout);
             SetImplVar(run);
-            // A test script that speaks a protocol by hand bounds its client with `timeout`.  Two
-            // seconds is too short for a gcov gateway on slow metal, so the bound scales.
-            SetVar("replytimeout", tempstr() << i32(2 * timeout_scale));
-            SetVar("holdtimeout", tempstr() << i32(8 * timeout_scale));
             Set(_db.R, "$$", "$", false);
             _db.t0 = algo::CurrSchedTime();
             algo::SchedTime t0 = _db.t0;
@@ -924,8 +896,6 @@ void atf_comp::comptest_atf_comp_EditSelect() {
 }
 
 // -----------------------------------------------------------------------------
-// The tests of the runner itself.  Each starts an atf_comp from its tempdir, where the
-// nested run has temp/ and test/ of its own, and runs atf_comp.Subject in it.
 
 // Write a log under the tempdir, sub/proc.log, and a data file beside it, data.bin, and
 // record one check.  The atf_comp tests run this test in a nested atf_comp, and its

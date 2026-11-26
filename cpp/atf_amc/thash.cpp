@@ -21,8 +21,6 @@
 
 #include "include/atf_amc.h"
 
-// THASH SLL
-
 void atf_amc::amctest_ThashEmpty() {
     thash_elem_RemoveAll();// establish the empty table the asserts below expect
     // predicates
@@ -190,8 +188,6 @@ void atf_amc::amctest_ThashXref() {
     vrfyeq_(thash_elem_N(),100);
     thash_elem_RemoveAll();
 }
-
-// THASH DLL
 
 void atf_amc::amctest_PerfThashRemove() {
     // used for generation Modulo-length

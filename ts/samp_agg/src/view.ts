@@ -70,7 +70,7 @@ function El(tag: string, cls = '', text = ''): HTMLElement {
 // Make the element TAG with class CLS holding the markup HTML, for an icon.
 function Icon(html: string): HTMLElement {
   const ret = El('span', 'ico')
-  ret.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${html}</svg>`
+  ret.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${html}</svg>`  // ignore:inner_html icon paths from a constant table
   return ret
 }
 

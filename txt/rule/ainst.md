@@ -79,6 +79,34 @@ refuses a plugin of another ioengine version; fio is a package of its own,
 because one package pins one version.  The cost is an order: an image takes
 fio before spdk, and `-check` fails spdk on a host without fio.
 
+### A package compiles for its platform, never for the build host
+<a href="#a-package-compiles-for-its-platform-never-for-the-build-host"></a>
+
+Say a release host has AVX-512, and a customer runs the release on an AMD EPYC
+of Zen 2.  SPDK's configure defaults to `--target-arch=native`, so SPDK and the
+DPDK inside it compile for the release host's CPU.  A program that links them
+then stops with SIGILL on the customer's host, and every test on the release
+host passes.  So the spdk stage gives configure `--target-arch=x86-64-v2` on
+x86_64, the SSE4.2 baseline that abt compiles the tree for.  DPDK still
+compiles a few functions for AVX and AVX-512, with the extension in the
+function's name, and calls them only after a CPU flag check.
+
+An aarch64 build has the same defect.  On a Graviton4, DPDK compiles for
+Neoverse V2 and SPDK's base64 for SVE, so the program stops at startup on a
+Graviton2.  DPDK takes its ARM flags from its `platform` option, and SPDK sets
+that option to `native` on a known core whatever configure says.  So the stage
+adds `-Dplatform=generic` to the DPDK options line of SPDK's
+`dpdkbuild/Makefile`, which compiles DPDK for `armv8-a+crc`, and gives SPDK
+`--target-arch=armv8.2-a`, a subset of the Neoverse N1 that abt compiles the
+tree for.  An SPDK release that moves that line stops the install with
+`ainst.spdk_platform`.
+
+A host that holds an SPDK from an older stage has spdk_tgt and the fio plugin,
+so a probe that looks only for them keeps the old build.  So the stage writes
+the pinned version to `/usr/local/share/spdk/ainst-baseline`, and the probe
+asks for that version there.  An older install has no such file, and ainst
+builds SPDK again.
+
 ### A payload is a file under conf/ainst
 <a href="#a-payload-is-a-file-under-conf-ainst"></a>
 

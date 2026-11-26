@@ -4,10 +4,10 @@
 > **Run this in a sandbox.**  The commands below create a unit
 > test and a citest and insert the rows that register them, so
 > they change the schema and the source tree of whichever
-> checkout runs them.  `wt tut_make -reset "bash -l"` gives you
+> checkout runs them.  `sandbox tut_make -reset "bash -l"` gives you
 > a shell in a sandbox, reset to match your current directory,
 > and nothing you do there reaches your working tree — see
-> [wt](/txt/exe/wt/README.md).
+> [sandbox](/txt/exe/sandbox/README.md).
 
 OpenACR has three concrete test runners — and one umbrella
 driver that wraps them all.
@@ -32,7 +32,7 @@ The cijobs of the openacr suite:
 | `normalize`                  | The pre-merge gate.  Fast invariants: gitfile/scanreadme/ssimfile checks, copyright headers, line endings, source-code police, generated-code freshness for selected targets, ssimdb round-trip via MariaDB, … |
 | `comp-0` to `comp-4`         | The component tests, split by `atfdb.comptest.cijob` so the jobs run side by side; `comp-1` also runs the unit tests, amc tests and sandboxed editor tests. |
 | `memcheck`                   | Re-runs component tests under Valgrind memcheck.  Citests with `memcheck:N` are skipped. |
-| `coverage-0` to `coverage-3` | Re-run the tests under `gcov` on four hosts, each uploading its line counts. |
+| `coverage-0` to `coverage-3` | Re-run the tests under `gcov` on four hosts after the merge, each uploading its line counts. |
 | `covfinal`                   | Merges the four jobs' line counts and checks each target against `dev.tgtcov`. |
 
 Each cijob is a regex over `atfdb.citest.cijob`.  Run a single

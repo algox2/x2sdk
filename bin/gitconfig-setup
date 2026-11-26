@@ -19,9 +19,9 @@
 # because it runs in a fresh clone, before any C++ tool is built.
 #
 # .gitattributes routes every *.ssim file through the merge driver acr_dm.
-# The installed line calls bin/acr_dm-merge, which runs acr_dm and merges the
-# file as text with markers when acr_dm is missing or fails; its header says
-# why.  The line holds no logic of its own, so it stays the same when the
+# The installed line calls bin/acr_dm-merge, which runs acr_dm, builds it
+# with bin/abt and runs it again when it is missing or fails, and merges the
+# file as text with markers when that fails too; its header says why.  The line holds no logic of its own, so it stays the same when the
 # driver changes, and a clone with an older line picks up the current one the
 # next time this script runs: every rebase gli makes runs it first.  A tree
 # that lacks bin/acr_dm-merge (one that predates it, or a rebase replaying the

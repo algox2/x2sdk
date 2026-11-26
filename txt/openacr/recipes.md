@@ -105,7 +105,7 @@ script instead of running it.
 | Delete an ssimfile                                           | `acr_ed -del -ssimfile <ns>.<name>` |
 | Delete a source file                                         | `acr_ed -del -srcfile cpp/...` |
 | Delete a target                                              | `acr_ed -del -target <target>` |
-| See the generated code a schema change produces              | `wt acr_ed -reset -diff -- acr_ed <args> -write` |
+| See the generated code a schema change produces              | `sandbox acr_ed -reset -diff -- acr_ed <args> -write` |
 
 ### Generate
 <a href="#generate"></a>
@@ -120,7 +120,7 @@ Reference: [amc](/txt/exe/amc/README.md),
 | Print the source of a generated function                | `amc <function>` |
 | Derive the amc-owned tables and generate no source      | `amc -derive` |
 | Trace code generation                                   | `amc -trace:<regx>` |
-| Run code generator in sandbox and examine difference    | `wt amc -reset -diff -- amc` |
+| Run code generator in sandbox and examine difference    | `sandbox amc -reset -diff -- amc` |
 | Refresh prototypes after adding or changing a function  | `update-hdr` |
 | Create the user functions amc declared and nobody wrote | `src_ed -where:target:<ns> -createmissing -write` |
 | Open functions matching pattern in editor               | `src_ed -where:name:<ns>.<function> -e` |
@@ -130,7 +130,7 @@ Reference: [amc](/txt/exe/amc/README.md),
 ### Build and debug
 <a href="#build-and-debug"></a>
 
-Reference: [abt](/txt/exe/abt/README.md), [wt](/txt/exe/wt/README.md).
+Reference: [abt](/txt/exe/abt/README.md), [sandbox](/txt/exe/sandbox/README.md).
 
 | What                                             | Command |
 | ------------------------------------------------ | ------- |
@@ -146,7 +146,7 @@ Reference: [abt](/txt/exe/abt/README.md), [wt](/txt/exe/wt/README.md).
 | Debug target with conditional breakpoint         | `mdbg <target> -b "function if <condition>"` |
 | Debug target with python scripting               | `mdbg <target> -py` |
 | Debug a whole process tree                       | `mdbg -nonstop <target> -- args` |
-| Create new sandbox                               | `wt <name> -create` |
+| Create new sandbox                               | `sandbox <name> -create` |
 
 ### Test
 <a href="#test"></a>

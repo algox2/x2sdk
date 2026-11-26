@@ -427,19 +427,19 @@ updates the headers and the documentation.
 <a href="#seeing-the-generated-code"></a>
 
 The printed script shows the records.  To see what they generate, run the edit in
-a sandbox with [wt](/txt/exe/wt/README.md), which resets it from the current tree,
-runs the command there and prints the diff.  The checkout you work in is left
+the `acr_ed` sandbox with [sandbox](/txt/exe/sandbox/README.md), which resets it from the
+current tree, runs the command there and prints the diff.  The checkout you work in is left
 alone:
 
 ```
-wt acr_ed -reset -diff -- acr_ed -create -field dmmeta.Ns.flag -arg bool -write
+sandbox acr_ed -reset -diff -- acr_ed -create -field dmmeta.Ns.flag -arg bool -write
 ```
 
 For a change to `amc` itself, rebuild it in the sandbox first, one command per
 line:
 
 ```
-printf 'ai amc\nacr_ed <args> -write\n' | wt acr_ed -reset -diff -i
+printf 'ai amc\nacr_ed <args> -write\n' | sandbox acr_ed -reset -diff -i
 ```
 
 ### Examples
@@ -502,7 +502,7 @@ acr_ed -del -srcfile cpp/samp_tool/read.cpp -write
 acr_ed -del -target samp_tool -write
 
 # See the generated code a schema change produces, in the sandbox
-wt acr_ed -reset -diff -- acr_ed -create -field dmmeta.Ns.flag -arg bool -write
+sandbox acr_ed -reset -diff -- acr_ed -create -field dmmeta.Ns.flag -arg bool -write
 ```
 
 Inspect the schema with `acr` before and after an edit:

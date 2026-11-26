@@ -26,14 +26,14 @@ that has not been built yet.
 ### Where each client lives
 <a href="#where-each-client-lives"></a>
 
-| language   | library                                         | example                     | guide |
-| ---------- | ----------------------------------------------- | --------------------------- | ----- |
-| C++        | `cpp/lib_x2cli`                                 | every tool and sample       |  |
-| Rust       | `rs/x2`                                         | `rs/x2/examples/chat.rs`    | `rs/x2/AGENTS.md` |
-| Go         | `go/x2`                                         | `go/examples/chat`          | `go/x2/AGENTS.md` |
-| Python     | `py/x2`, and `cpp/pyx2` loaded as `lib/pyx2.so` | `py/examples/chat.py`       | `py/x2/AGENTS.md` |
-| TypeScript | `ts/lib_x2cli`                                  | `ts/x2cli/examples/chat.ts` | `ts/lib_x2cli/AGENTS.md` |
-| Java       | `java/x2`                                       | `java/examples/Chat.java`   | `java/x2/AGENTS.md` |
+| language   | library                                                                                | example                     | guide |
+| ---------- | -------------------------------------------------------------------------------------- | --------------------------- | ----- |
+| C++        | `cpp/lib_x2cli`                                                                        | every tool and sample       |  |
+| Rust       | `rs/x2`                                                                                | `rs/x2/examples/chat.rs`    | `rs/x2/AGENTS.md` |
+| Go         | `go/x2`                                                                                | `go/examples/chat`          | `go/x2/AGENTS.md` |
+| Python     | `py/x2`, and `cpp/pyx2` loaded as `lib/pyx2.so`                                        | `py/examples/chat.py`       | `py/x2/AGENTS.md` |
+| TypeScript | `ts/lib_x2cli`, and `cpp/napix2` loaded as `lib/napix2.so` (`ts/napix2`, `@algox2/x2`) | `ts/x2cli/examples/chat.ts` | `ts/lib_x2cli/AGENTS.md` |
+| Java       | `java/x2`                                                                              | `java/examples/Chat.java`   | `java/x2/AGENTS.md` |
 
 Every language reads and writes the same messages, because `amc` generates them
 from the schema.  The C++ library is the full one, and every tool and sample

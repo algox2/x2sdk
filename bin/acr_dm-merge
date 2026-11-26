@@ -24,41 +24,63 @@
 # of the branch's rows and no marker.  acr_dm writes conflict markers whenever it
 # exits non-zero, so a non-zero exit that left the ours file as it was, or wrote
 # no marker into it, means acr_dm failed: not built, built before a flag this
-# line passes, refused (an input it cannot read), or crashed.  The first test
-# holds when upstream's file already has a committed marker line.  A marker is %L
-# characters long, git's conflict-marker-size.  The script then puts the ours
-# file back, merges it as text with git merge-file, which keeps the rows of both
-# sides and writes markers where they collide, prints one acr_dm-merge note
-# naming the remedy, and reports a conflict.
+# script passes, refused, or crashed.  The first test holds when upstream's file
+# already has a committed marker line.  A marker is %L characters long, git's
+# conflict-marker-size.
+#
+# On such a failure the script builds acr_dm with bin/abt and runs it once more.
+# During a merge the work tree holds HEAD's tree, the one that holds this script,
+# so the build takes every flag the script passes.  A build before every merge
+# would cost seconds per ssimfile.  When the second run fails too, the script puts
+# the ours file back, merges it as text with git merge-file, which keeps the rows
+# of both sides and writes markers where they collide, prints an
+# acr_dm-merge.textmerge note, and reports a conflict even when the text merged,
+# since a text merge skips acr_dm's checks (rule acr_dm.absent).
 #
 # This logic lives in the tree, and the installed line only calls it, so a
 # change here reaches every clone without a new git config.  This is a script
 # because it runs before any C++ tool is built.
 
-base=$1 ours=$2 theirs=$3 msize=$4 path=$5
+base=$1 ours=$2 theirs=$3 msize=$4 path=$5 save=
 case "$msize" in ''|*[!0-9]*) msize=7 ;; esac
 marker=$(printf "%${msize}s" "" | tr ' ' '<')
-build="build acr_dm with: ai acr_dm"
 redo="then git rebase --abort (or git merge --abort) and redo the merge"
 
-# Print note acr_dm-merge.NAME with REASON and REMEDY, merge the file as text, and report
-# a conflict.
+# Put the ours file back once it is saved, print note acr_dm-merge.textmerge with REASON and
+# REMEDY, merge the file as text, and report a conflict.
 textmerge() {
-    echo "acr_dm-merge.$1  path:$path  comment:\"$2, so the ssimfile is merged as text; $3, $redo\"" >&2
+    if [ -n "$save" ] && ! cp "$save" "$ours"; then
+        echo "acr_dm-merge.restore  path:$path  comment:\"the ours file could not be restored; check $ours, $redo\"" >&2
+        exit 1
+    fi
+    echo "acr_dm-merge.textmerge  path:$path  comment:\"$1, so the ssimfile is merged as text; $2, $redo\"" >&2
     git merge-file -L ours -L base -L theirs "$ours" "$base" "$theirs"
     exit 1
 }
 
-if ! command -v acr_dm >/dev/null 2>&1; then
-    textmerge missing "acr_dm is not built" "$build"
-fi
-save=$(mktemp "${TMPDIR:-/tmp}/acr_dm-merge.XXXXXX") || textmerge textmerge "mktemp failed" "free space in ${TMPDIR:-/tmp}"
-trap 'rm -f "$save"' EXIT
-cp "$ours" "$save" || textmerge textmerge "the ours file could not be saved before acr_dm ran" "check $ours"
-acr_dm -write_ours -msize "$msize" -path "$path" -- "$base" "$ours" "$theirs"
-rc=$?
-if [ "$rc" -ne 0 ] && { cmp -s "$save" "$ours" || ! grep -q "^$marker" "$ours"; }; then
-    cp "$save" "$ours" || textmerge textmerge "acr_dm exited $rc and the ours file could not be restored" "check $ours"
-    textmerge textmerge "acr_dm exited $rc and left no conflict marker of its own" "read acr_dm's error above and fix its cause ($build when it predates this driver)"
+# Put the ours file back and merge with acr_dm binary $1, setting rc, 127 when $1 is not
+# found.  Succeed when acr_dm merged or wrote its markers.
+merge() {
+    cp "$save" "$ours" || textmerge "the ours file could not be restored" "check $ours"
+    rc=127
+    if command -v "$1" >/dev/null; then
+        "$1" -write_ours -msize "$msize" -path "$path" -- "$base" "$ours" "$theirs"
+        rc=$?
+    fi
+    [ "$rc" -eq 0 ] || { ! cmp -s "$save" "$ours" && grep -q "^$marker" "$ours"; }
+}
+
+tmp=$(mktemp "${TMPDIR:-/tmp}/acr_dm-merge.XXXXXX") || textmerge "mktemp failed" "free space in ${TMPDIR:-/tmp}"
+trap 'rm -f "$tmp"' EXIT
+cp "$ours" "$tmp" || textmerge "the ours file could not be saved before acr_dm ran" "check $ours"
+save=$tmp
+if ! merge acr_dm; then
+    if [ ! -x bin/abt ]; then
+        textmerge "acr_dm exited $rc (127: not built) with no conflict marker, and bin/abt is not built" "build both with: ai"
+    fi
+    echo "acr_dm-merge.build  path:$path  comment:\"acr_dm exited $rc (127: not built) with no conflict marker; building it with bin/abt\"" >&2
+    if ! { bin/abt acr_dm -build -install >&2 && merge bin/acr_dm; }; then
+        textmerge "acr_dm failed again after bin/abt acr_dm -build -install" "read the errors above and fix their cause"
+    fi
 fi
 exit "$rc"

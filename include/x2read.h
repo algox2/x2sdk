@@ -44,6 +44,10 @@ namespace x2read { // update-hdr
     // -format:cut: print each x2.Cutcomp component of a KV map record's value as its tuple.
     // The printer hands this every byte field; only the data holds components.
     void Print_Cut(algo::MsgFmt &fmt);
+
+    // Return the request id of x2read's next request, from the library's count of the app's
+    // ids (lib_x2cli::NextAppRequestId), which the library's reads draw from too, so no two
+    // requests of the process share an id.
     x2::RequestId NextRequestId();
 
     // Tell the gateway the rate this session paces its watches at: -rate reports a second on
@@ -56,10 +60,15 @@ namespace x2read { // update-hdr
     // opened and no record fetched, so the call goes out as soon as the connection authenticates.
     void SendWatch();
 
+    // Send again, under a new request id, each flush that a lost connection took with it, so
+    // the history read waiting for it does not wait for good.
+    void FlushResend();
+
     // A stream's open answered.  The per-open record found by the answer MSG's request id
     // holds the parsed @-suffix range, and stays alive until the open's end-of-request because
     // one open can match several streams.  An answer with no record is the library re-opening
-    // a stream this reader holds; a keyed read or key range under way asks again (ResumeQuery).
+    // a stream this reader holds, which carries the read on itself, a key read's lost query
+    // included.
     //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg); // dmmeta.dispatch_msg:x2read.In/x2.GUOpenStreamResponseMsg
     void FetchSuspend(bool suspend);
@@ -69,16 +78,17 @@ namespace x2read { // update-hdr
 
     // Issue the work each fetch holds once the open that carried it finished.  A ranged fetch
     // at opened sends its UGFetchMsg and advances to inprogress; a done window is not
-    // re-fetched.  A keyed fetch queries its pending keys only once no open is outstanding,
-    // because the gateway ends each open separately and a query per end would send one key
-    // each and exceed the committer's cursor limit.  Under -inorder a ranged fetch also waits for
-    // the last open, so the gateway's merge holds every stream's fetch before it serves a record.
+    // re-fetched.  A key read is the library's, which sends its queries itself.  Under -inorder
+    // a ranged fetch waits for the last open of a range, so the gateway's merge holds every
+    // stream's fetch before it serves a record.
     void IssueHeldWork();
 
     // Mark as ended the request this end-of-request names, and exit the main loop once no
     // fetch is outstanding.  An empty bounded window (@0..eof on an empty stream) delivers
     // no record, so the end-of-request is the only completion signal; it follows the fetch's
-    // records on one ordered channel, so ending the fetch there loses none.
+    // records on one ordered channel, so ending the fetch there loses none.  The end of a
+    // range read's open sends its fetches; the end of a flush opens the history read waiting
+    // for it; the one end of a key read (lib_x2cli::ReadOpenList) ends each fetch of it.
     //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUEndRequestMsg(x2::GUEndRequestMsg &msg); // dmmeta.dispatch_msg:x2read.In/x2.GUEndRequestMsg
 
@@ -97,9 +107,9 @@ namespace x2read { // update-hdr
     // message, or the reason it is absent.
     void PrintField(x2::Txnmsg &msg);
 
-    // True when every window and key query has been answered, the reader's exit condition.  A
-    // finished fetch stays in state done, because its consumed position stops a reconnect's
-    // re-open from reading the window twice.
+    // True when every window and key read has been answered, the reader's exit condition: no
+    // open or key read is out, and every fetch is done.  A finished fetch stays in state done,
+    // because its consumed position stops a reconnect's re-open from reading the window twice.
     bool AllDoneQ();
 
     // The name a watch report prints STREAM_ID under: the path the gateway's echo gave it, or
@@ -143,9 +153,8 @@ namespace x2read { // update-hdr
     // read's format, or bar by bar with -bars.
     // void In_MetricBlockMsg(x2::MetricBlockMsg &msg); // dmmeta.dispatch_msg:x2read.In/x2.MetricBlockMsg
 
-    // One record of a key or key range answer MSG: read it as a fetched record or a key miss.
-    // An x2.Key closing a full page names the key the next page resumes at; keep it on the
-    // fetch that asked.
+    // One answer MSG of a key read: each record it carries is read as a fetched record or a
+    // key miss.  An x2.Key closing a full page is the library's, which asks for the next page.
     // void In_GUQueryRecMsg(x2::GUQueryRecMsg &msg); // dmmeta.dispatch_msg:x2read.In/x2.GUQueryRecMsg
 
     // A gap MSG: positions [beg,end) of a stream this read asked for are gone, freed by
@@ -156,7 +165,7 @@ namespace x2read { // update-hdr
     // Print data from Fetch Response
     // each record could contain Record, KeyedMsg, or another X2 message.
     //
-    // A record that a key read or a follow answers with a row of an ssim table, as
+    // A record that a key read of anything but plain keys answers with a row of an ssim table, as
     // every key of /sys/cmd is, prints the way a row of the cluster's tables prints:
     // a report.x2read_ssim line with the record's position, its stream, its verb and
     // the row, one line for each row the record carries (PrintRows).  A read of a partition prints the rows its keyed streams carry the
@@ -171,10 +180,14 @@ namespace x2read { // update-hdr
     // void In_Txnmsg(x2::Txnmsg &msg); // dmmeta.dispatch_msg:x2read.In/x2.Txnmsg
 
     // Iterate cmdline.stream Tary; for each entry parse name, name@range, or a key
-    // address (name[key], name[a]..[b], name:index[...]), allocate an FOpenreq
-    // keyed by a fresh request_id, and send the open.  An argument list that names a
-    // stream with two different addresses is refused first, unless both name plain
-    // keys (CheckStreamArgs).
+    // address (name[key], name[a]..[b], name:index[...]), allocate an FOpenreq, and send
+    // the open.  An argument list that names a stream with two different addresses is
+    // refused first, unless both name plain keys (CheckStreamArgs).  A key address the
+    // library refuses (lib_x2cli::KeyAddrRefusal) is refused here, before any read, and so
+    // is a key address under -parent, since a key read reads its stream by key.  The plain
+    // keys of one stream name ride one key read, in the order of the arguments, opened at
+    // the first of them; any other key address is a key read of its own, and with -flush a
+    // history read waits for its flush (SendFlush).  Cost: O(args x streams with plain keys).
     void SendOpenStream();
 
     // Renew the boost on every boostable metric this read has seen defined, every

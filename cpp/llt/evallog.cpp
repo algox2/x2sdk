@@ -17,15 +17,14 @@
 // Exceptions: yes
 // Source: cpp/llt/evallog.cpp
 //
-
-#include "include/algo.h"
-#include "include/llt.h"
-
-//
 // The eval log and HEAD.  Each turn that -eval, -i or -proxy evaluates
 // appends one report.llt_eval row to <repo>/evallog; -evallog prints the
 // rows.  HEAD is a ref that each worktree keeps for itself, under its git dir,
 // and that each -eval turn moves.
+//
+
+#include "include/algo.h"
+#include "include/llt.h"
 
 #include "include/algo.h"
 #include "include/llt.h"

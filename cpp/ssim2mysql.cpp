@@ -69,9 +69,8 @@ static void ProcessLine_Ssimfile(ssim2mysql::FInput *input, ssim2mysql::FSsimfil
             val = attr_GetString(input->tuple, name_Get(column), column.defval);
         }
         ssim2mysql::_db.c_cmd_cur->cmd << field_sep;
-        if (elems_N(val) && column.is_int) {
-            ssim2mysql::_db.c_cmd_cur->cmd << val;
-        } else if (ssim2mysql::_db.cmdline.dry_run) {
+        // every value is quoted, an int column's too: MySQL converts '5' for an int column
+        if (ssim2mysql::_db.cmdline.dry_run) {
             strptr_PrintCppQuoted(val, ssim2mysql::_db.c_cmd_cur->cmd, '\''); // some escaping
         } else {
             lib_mysql::MPrintQuoted(ssim2mysql::_db.c_cmd_cur->cmd,lib_mysql::_db.mysql,val,'\'');
@@ -365,7 +364,6 @@ void ssim2mysql::Main() {
             ssim2mysql::FColumn   &col     = ssim2mysql::ind_column_GetOrCreate(colkey);
             col.p_field     = &field;
             col.defval      = strptr(field.dflt.value);
-            col.is_int      = ctype.c_sqltype ? range_N(substr_FindFirst(ctype.c_sqltype->expr, "int"))>0 : false;
         }ind_end;
     }ind_end;
 

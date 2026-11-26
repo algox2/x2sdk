@@ -272,6 +272,7 @@ namespace src_ed { // update-hdr
     src_ed::FBlock *AddBlock(src_ed::FGitfile &gitfile, strptr blocktype, int from, int to);
 
     // True when the functions of GITFILE go into blocks: a .cpp or .inl.h source of a target.
+    // The suffix decides, since a basename may hold dots of its own (cpp/<tool>/a.b.cpp).
     bool FuncscanQ(src_ed::FGitfile &gitfile);
 
     // Read GITFILE, unless an action has rewritten its text, and split it into blocks.  A file

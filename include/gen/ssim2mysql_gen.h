@@ -133,7 +133,6 @@ struct FColumn { // ssim2mysql.FColumn
     algo::Smallstr100      column;                     // Column name
     algo::cstring          defval;                     // Default value (sql expression)
     ssim2mysql::FField*    p_field;                    // reference to parent row
-    bool                   is_int;                     //   false
     bool                   is_pkey;                    //   false
     bool                   ssimfile_c_column_in_ary;   //   false  membership flag
     // func:ssim2mysql.FColumn..AssignOp

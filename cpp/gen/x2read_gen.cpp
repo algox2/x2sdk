@@ -29,10 +29,12 @@
 #include "include/gen/report_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
-#include "include/gen/x2_gen.h"
-#include "include/gen/x2_gen.inl.h"
 #include "include/gen/ietf_gen.h"
 #include "include/gen/ietf_gen.inl.h"
+#include "include/gen/x2_gen.h"
+#include "include/gen/x2_gen.inl.h"
+#include "include/gen/lib_x2cli_gen.h"
+#include "include/gen/lib_x2cli_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -53,8 +55,6 @@
 #include "include/gen/lib_crypto_gen.inl.h"
 #include "include/gen/lib_x2prot_gen.h"
 #include "include/gen/lib_x2prot_gen.inl.h"
-#include "include/gen/lib_x2cli_gen.h"
-#include "include/gen/lib_x2cli_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
@@ -499,6 +499,9 @@ void x2read::Steps() {
     lib_x2cli::cd_conn_read_Call(); // fstep:lib_x2cli.FDb.cd_conn_read  stepband:input
     lib_ams::cd_fdin_read_Call(); // fstep:lib_ams.FDb.cd_fdin_read  stepband:input
     lib_ams::cd_poll_read_Call(); // fstep:lib_ams.FDb.cd_poll_read  stepband:input
+    lib_x2cli::zd_write_drop_Call(); // fstep:lib_x2cli.FDb.zd_write_drop  stepband:work
+    lib_x2cli::zd_write_held_Call(); // fstep:lib_x2cli.FDb.zd_write_held  stepband:work
+    lib_x2cli::zd_read_drop_Call(); // fstep:lib_x2cli.FDb.zd_read_drop  stepband:work
     lib_x2cli::cd_conn_eof_Call(); // fstep:lib_x2cli.FDb.cd_conn_eof  stepband:work
     lib_x2cli::cd_conn_hb_Call(); // fstep:lib_x2cli.FDb.cd_conn_hb  stepband:work
     lib_x2cli::ckpt_sig_check_Call(); // fstep:lib_x2cli.FDb.ckpt_sig_check  stepband:work
@@ -509,6 +512,7 @@ void x2read::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output
@@ -637,6 +641,10 @@ bool x2read::openreq_XrefMaybe(x2read::FOpenreq &row) {
             algo_lib::_db.errtext << "x2read.duplicate_key  xref:x2read.FDb.ind_openreq"; // check for duplicate key
             return false;
         }
+    }
+    // insert openreq into index zd_openreq
+    if (true) { // user-defined insert condition
+        zd_openreq_Insert(row);
     }
     return retval;
 }
@@ -997,110 +1005,6 @@ void x2read::ind_fetch_AbsReserve(int n) {
         _db.ind_fetch_buckets_elems = new_buckets;
         _db.ind_fetch_buckets_n = new_nbuckets;
     }
-}
-
-// --- x2read.FDb.keyreq.Alloc
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-x2read::FKeyreq& x2read::keyreq_Alloc() {
-    x2read::FKeyreq* row = keyreq_AllocMaybe();
-    if (UNLIKELY(row == NULL)) {
-        FatalErrorExit("x2read.out_of_mem  field:x2read.FDb.keyreq  comment:'Alloc failed'");
-    }
-    return *row;
-}
-
-// --- x2read.FDb.keyreq.AllocMaybe
-// Allocate memory for new element. If out of memory, return NULL.
-x2read::FKeyreq* x2read::keyreq_AllocMaybe() {
-    x2read::FKeyreq *row = (x2read::FKeyreq*)keyreq_AllocMem();
-    if (row) {
-        new (row) x2read::FKeyreq; // call constructor
-    }
-    return row;
-}
-
-// --- x2read.FDb.keyreq.Delete
-// Remove row from all global and cross indices, then deallocate row
-void x2read::keyreq_Delete(x2read::FKeyreq &row) {
-    row.~FKeyreq();
-    keyreq_FreeMem(row);
-}
-
-// --- x2read.FDb.keyreq.AllocMem
-// Allocate space for one element
-// If no memory available, return NULL.
-void* x2read::keyreq_AllocMem() {
-    x2read::FKeyreq *row = _db.keyreq_free;
-    if (UNLIKELY(!row)) {
-        keyreq_Reserve(1);
-        row = _db.keyreq_free;
-    }
-    if (row) {
-        _db.keyreq_free = row->keyreq_next;
-    }
-    return row;
-}
-
-// --- x2read.FDb.keyreq.FreeMem
-// Remove mem from all global and cross indices, then deallocate mem
-void x2read::keyreq_FreeMem(x2read::FKeyreq &row) {
-    if (UNLIKELY(row.keyreq_next != (x2read::FKeyreq*)-1)) {
-        FatalErrorExit("x2read.tpool_double_delete  pool:x2read.FDb.keyreq  comment:'double deletion caught'");
-    }
-    row.keyreq_next = _db.keyreq_free; // insert into free list
-    _db.keyreq_free  = &row;
-}
-
-// --- x2read.FDb.keyreq.Reserve
-// Preallocate memory for N more elements
-// Return number of elements actually reserved.
-u64 x2read::keyreq_Reserve(u64 n_elems) {
-    u64 ret = 0;
-    while (ret < n_elems) {
-        u64 size = _db.keyreq_blocksize; // underlying allocator is probably Lpool
-        u64 reserved = keyreq_ReserveMem(size);
-        ret += reserved;
-        if (reserved == 0) {
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- x2read.FDb.keyreq.ReserveMem
-// Allocate block of given size, break up into small elements and append to free list.
-// Return number of elements reserved.
-u64 x2read::keyreq_ReserveMem(u64 size) {
-    u64 ret = 0;
-    if (size >= sizeof(x2read::FKeyreq)) {
-        x2read::FKeyreq *mem = (x2read::FKeyreq*)algo_lib::malloc_AllocMem(size);
-        ret = mem ? size / sizeof(x2read::FKeyreq) : 0;
-        // add newly allocated elements to the free list;
-        for (u64 i=0; i < ret; i++) {
-            mem[i].keyreq_next = _db.keyreq_free;
-            _db.keyreq_free = mem+i;
-        }
-    }
-    return ret;
-}
-
-// --- x2read.FDb.keyreq.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool x2read::keyreq_XrefMaybe(x2read::FKeyreq &row) {
-    bool retval = true;
-    (void)row;
-    x2read::FFetch* p_p_fetch = row.p_fetch;
-    if (UNLIKELY(!p_p_fetch)) {
-        algo_lib::ResetErrtext() << "x2read.null_ref  xref:x2read.FFetch.zd_keyreq";
-        return false;
-    }
-    // insert keyreq into index zd_keyreq
-    if (true) { // user-defined insert condition
-        zd_keyreq_Insert(*p_p_fetch, row);
-    }
-    return retval;
 }
 
 // --- x2read.FDb.watchstream.Alloc
@@ -1681,6 +1585,96 @@ void x2read::zd_fetch_InsertBefore(x2read::FFetch& row, x2read::FFetch* before) 
     }
 }
 
+// --- x2read.FDb.zd_openreq.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void x2read::zd_openreq_Insert(x2read::FOpenreq& row) {
+    if (!zd_openreq_InLlistQ(row)) {
+        x2read::FOpenreq* old_tail = _db.zd_openreq_tail;
+        row.zd_openreq_next = NULL;
+        row.zd_openreq_prev = old_tail;
+        _db.zd_openreq_tail = &row;
+        x2read::FOpenreq **new_row_a = &old_tail->zd_openreq_next;
+        x2read::FOpenreq **new_row_b = &_db.zd_openreq_head;
+        x2read::FOpenreq **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_openreq_n++;
+    }
+}
+
+// --- x2read.FDb.zd_openreq.Remove
+// Remove element from index. If element is not in index, do nothing.
+void x2read::zd_openreq_Remove(x2read::FOpenreq& row) {
+    if (zd_openreq_InLlistQ(row)) {
+        x2read::FOpenreq* old_head       = _db.zd_openreq_head;
+        (void)old_head; // in case it's not used
+        x2read::FOpenreq* prev = row.zd_openreq_prev;
+        x2read::FOpenreq* next = row.zd_openreq_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        x2read::FOpenreq **new_next_a = &prev->zd_openreq_next;
+        x2read::FOpenreq **new_next_b = &_db.zd_openreq_head;
+        x2read::FOpenreq **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        x2read::FOpenreq **new_prev_a = &next->zd_openreq_prev;
+        x2read::FOpenreq **new_prev_b = &_db.zd_openreq_tail;
+        x2read::FOpenreq **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_openreq_n--;
+        row.zd_openreq_next=(x2read::FOpenreq*)-1; // not-in-list
+    }
+}
+
+// --- x2read.FDb.zd_openreq.RemoveAll
+// Empty the index. (The rows are not deleted)
+void x2read::zd_openreq_RemoveAll() {
+    x2read::FOpenreq* row = _db.zd_openreq_head;
+    _db.zd_openreq_head = NULL;
+    _db.zd_openreq_tail = NULL;
+    _db.zd_openreq_n = 0;
+    while (row) {
+        x2read::FOpenreq* row_next = row->zd_openreq_next;
+        row->zd_openreq_next  = (x2read::FOpenreq*)-1;
+        row->zd_openreq_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- x2read.FDb.zd_openreq.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+x2read::FOpenreq* x2read::zd_openreq_RemoveFirst() {
+    x2read::FOpenreq *row = NULL;
+    row = _db.zd_openreq_head;
+    if (row) {
+        x2read::FOpenreq *next = row->zd_openreq_next;
+        _db.zd_openreq_head = next;
+        x2read::FOpenreq **new_end_a = &next->zd_openreq_prev;
+        x2read::FOpenreq **new_end_b = &_db.zd_openreq_tail;
+        x2read::FOpenreq **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_openreq_n--;
+        row->zd_openreq_next = (x2read::FOpenreq*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- x2read.FDb.zd_openreq.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void x2read::zd_openreq_InsertBefore(x2read::FOpenreq& row, x2read::FOpenreq* before) {
+    if (!zd_openreq_InLlistQ(row) && &row != before) {
+        x2read::FOpenreq* next = before;
+        x2read::FOpenreq* prev = next ? next->zd_openreq_prev : _db.zd_openreq_tail;
+        row.zd_openreq_next = next;
+        row.zd_openreq_prev = prev;
+        x2read::FOpenreq **prev_link_a = &prev->zd_openreq_next;
+        x2read::FOpenreq **prev_link_b = &_db.zd_openreq_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        x2read::FOpenreq **next_link_a = &next->zd_openreq_prev;
+        x2read::FOpenreq **next_link_b = &_db.zd_openreq_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_openreq_n++;
+    }
+}
+
 // --- x2read.FDb.trace.RowidFind
 // find trace by row id (used to implement reflection)
 static algo::ImrowPtr x2read::trace_RowidFind(int t) {
@@ -1718,9 +1712,6 @@ void x2read::FDb_Init() {
         FatalErrorExit("out of memory"); // (x2read.FDb.ind_fetch)
     }
     memset(_db.ind_fetch_buckets_elems, 0, sizeof(x2read::FFetch*)*_db.ind_fetch_buckets_n); // (x2read.FDb.ind_fetch)
-    // keyreq: initialize Tpool
-    _db.keyreq_free      = NULL;
-    _db.keyreq_blocksize = algo::BumpToPow2(64 * sizeof(x2read::FKeyreq)); // allocate 64-127 elements at a time
     // watchstream: initialize Tpool
     _db.watchstream_free      = NULL;
     _db.watchstream_blocksize = algo::BumpToPow2(64 * sizeof(x2read::FWatchstream)); // allocate 64-127 elements at a time
@@ -1749,6 +1740,9 @@ void x2read::FDb_Init() {
     _db.zd_fetch_head = NULL; // (x2read.FDb.zd_fetch)
     _db.zd_fetch_n = 0; // (x2read.FDb.zd_fetch)
     _db.zd_fetch_tail = NULL; // (x2read.FDb.zd_fetch)
+    _db.zd_openreq_head = NULL; // (x2read.FDb.zd_openreq)
+    _db.zd_openreq_n = 0; // (x2read.FDb.zd_openreq)
+    _db.zd_openreq_tail = NULL; // (x2read.FDb.zd_openreq)
     _db.test_race_done = bool(false);
 
     x2read::InitReflection();
@@ -1844,207 +1838,16 @@ void x2read::value_SetStrptr(x2read::FetchState& parent, algo::strptr rhs, x2rea
     if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
 }
 
-// --- x2read.FFetch.zd_keyreq.Cascdel
-// Delete all elements in the linked list.
-void x2read::zd_keyreq_Cascdel(x2read::FFetch& parent) {
-    while (x2read::FKeyreq *zd_keyreq_first = zd_keyreq_First(parent)) {
-        keyreq_Delete(*zd_keyreq_first);
-    }
-}
-
-// --- x2read.FFetch.zd_keyreq.Insert
-// Insert row into linked list. If row is already in linked list, do nothing.
-void x2read::zd_keyreq_Insert(x2read::FFetch& parent, x2read::FKeyreq& row) {
-    if (!fetch_zd_keyreq_InLlistQ(row)) {
-        x2read::FKeyreq* old_tail = parent.zd_keyreq_tail;
-        row.fetch_zd_keyreq_next = NULL;
-        row.fetch_zd_keyreq_prev = old_tail;
-        parent.zd_keyreq_tail = &row;
-        x2read::FKeyreq **new_row_a = &old_tail->fetch_zd_keyreq_next;
-        x2read::FKeyreq **new_row_b = &parent.zd_keyreq_head;
-        x2read::FKeyreq **new_row = old_tail ? new_row_a : new_row_b;
-        *new_row = &row;
-        parent.zd_keyreq_n++;
-    }
-}
-
-// --- x2read.FFetch.zd_keyreq.Remove
-// Remove element from index. If element is not in index, do nothing.
-void x2read::zd_keyreq_Remove(x2read::FFetch& parent, x2read::FKeyreq& row) {
-    if (fetch_zd_keyreq_InLlistQ(row)) {
-        x2read::FKeyreq* old_head       = parent.zd_keyreq_head;
-        (void)old_head; // in case it's not used
-        x2read::FKeyreq* prev = row.fetch_zd_keyreq_prev;
-        x2read::FKeyreq* next = row.fetch_zd_keyreq_next;
-        // if element is first, adjust list head; otherwise, adjust previous element's next
-        x2read::FKeyreq **new_next_a = &prev->fetch_zd_keyreq_next;
-        x2read::FKeyreq **new_next_b = &parent.zd_keyreq_head;
-        x2read::FKeyreq **new_next = prev ? new_next_a : new_next_b;
-        *new_next = next;
-        // if element is last, adjust list tail; otherwise, adjust next element's prev
-        x2read::FKeyreq **new_prev_a = &next->fetch_zd_keyreq_prev;
-        x2read::FKeyreq **new_prev_b = &parent.zd_keyreq_tail;
-        x2read::FKeyreq **new_prev = next ? new_prev_a : new_prev_b;
-        *new_prev = prev;
-        parent.zd_keyreq_n--;
-        row.fetch_zd_keyreq_next=(x2read::FKeyreq*)-1; // not-in-list
-    }
-}
-
-// --- x2read.FFetch.zd_keyreq.RemoveAll
-// Empty the index. (The rows are not deleted)
-void x2read::zd_keyreq_RemoveAll(x2read::FFetch& parent) {
-    x2read::FKeyreq* row = parent.zd_keyreq_head;
-    parent.zd_keyreq_head = NULL;
-    parent.zd_keyreq_tail = NULL;
-    parent.zd_keyreq_n = 0;
-    while (row) {
-        x2read::FKeyreq* row_next = row->fetch_zd_keyreq_next;
-        row->fetch_zd_keyreq_next  = (x2read::FKeyreq*)-1;
-        row->fetch_zd_keyreq_prev  = NULL;
-        row = row_next;
-    }
-}
-
-// --- x2read.FFetch.zd_keyreq.RemoveFirst
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-x2read::FKeyreq* x2read::zd_keyreq_RemoveFirst(x2read::FFetch& parent) {
-    x2read::FKeyreq *row = NULL;
-    row = parent.zd_keyreq_head;
-    if (row) {
-        x2read::FKeyreq *next = row->fetch_zd_keyreq_next;
-        parent.zd_keyreq_head = next;
-        x2read::FKeyreq **new_end_a = &next->fetch_zd_keyreq_prev;
-        x2read::FKeyreq **new_end_b = &parent.zd_keyreq_tail;
-        x2read::FKeyreq **new_end = next ? new_end_a : new_end_b;
-        *new_end = NULL;
-        parent.zd_keyreq_n--;
-        row->fetch_zd_keyreq_next = (x2read::FKeyreq*)-1; // mark as not-in-list
-    }
-    return row;
-}
-
-// --- x2read.FFetch.zd_keyreq.InsertBefore
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-void x2read::zd_keyreq_InsertBefore(x2read::FFetch& parent, x2read::FKeyreq& row, x2read::FKeyreq* before) {
-    if (!fetch_zd_keyreq_InLlistQ(row) && &row != before) {
-        x2read::FKeyreq* next = before;
-        x2read::FKeyreq* prev = next ? next->fetch_zd_keyreq_prev : parent.zd_keyreq_tail;
-        row.fetch_zd_keyreq_next = next;
-        row.fetch_zd_keyreq_prev = prev;
-        x2read::FKeyreq **prev_link_a = &prev->fetch_zd_keyreq_next;
-        x2read::FKeyreq **prev_link_b = &parent.zd_keyreq_head;
-        *(prev ? prev_link_a : prev_link_b) = &row;
-        x2read::FKeyreq **next_link_a = &next->fetch_zd_keyreq_prev;
-        x2read::FKeyreq **next_link_b = &parent.zd_keyreq_tail;
-        *(next ? next_link_a : next_link_b) = &row;
-        parent.zd_keyreq_n++;
-    }
-}
-
-// --- x2read.FFetch..Init
-// Set all fields to initial values.
-void x2read::FFetch_Init(x2read::FFetch& parent) {
-    parent.end_seq = i64(0);
-    parent.beg_seq = i64(0);
-    parent.zd_keyreq_head = NULL; // (x2read.FFetch.zd_keyreq)
-    parent.zd_keyreq_n = 0; // (x2read.FFetch.zd_keyreq)
-    parent.zd_keyreq_tail = NULL; // (x2read.FFetch.zd_keyreq)
-    parent.more = bool(false);
-    parent.flushed = bool(false);
-    parent.reposted = bool(false);
-    parent.fetch_next = (x2read::FFetch*)-1; // (x2read.FDb.fetch) not-in-tpool's freelist
-    parent.ind_fetch_next = (x2read::FFetch*)-1; // (x2read.FDb.ind_fetch) not-in-hash
-    parent.ind_fetch_hashval = 0; // stored hash value
-    parent.zd_fetch_next = (x2read::FFetch*)-1; // (x2read.FDb.zd_fetch) not-in-list
-    parent.zd_fetch_prev = NULL; // (x2read.FDb.zd_fetch)
-}
-
 // --- x2read.FFetch..Uninit
 void x2read::FFetch_Uninit(x2read::FFetch& parent) {
-    zd_keyreq_Cascdel(parent); // dmmeta.cascdel:x2read.FFetch.zd_keyreq
     zd_fetch_Remove(parent); // remove fetch from index zd_fetch
     ind_fetch_Remove(parent); // remove fetch from index ind_fetch
-}
-
-// --- x2read.KeyreqState.value.ToCstr
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-const char* x2read::value_ToCstr(const x2read::KeyreqState& parent) {
-    const char *ret = NULL;
-    switch(value_GetEnum(parent)) {
-        case x2read_KeyreqState_pending    : ret = "pending";  break;
-        case x2read_KeyreqState_sent       : ret = "sent";  break;
-        case x2read_KeyreqState_answered   : ret = "answered";  break;
-    }
-    return ret;
-}
-
-// --- x2read.KeyreqState.value.Print
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-void x2read::value_Print(const x2read::KeyreqState& parent, algo::cstring &lhs) {
-    const char *strval = value_ToCstr(parent);
-    if (strval) {
-        lhs << strval;
-    } else {
-        lhs << parent.value;
-    }
-}
-
-// --- x2read.KeyreqState.value.SetStrptrMaybe
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-bool x2read::value_SetStrptrMaybe(x2read::KeyreqState& parent, algo::strptr rhs) {
-    bool ret = false;
-    switch (elems_N(rhs)) {
-        case 4: {
-            switch (u64(algo::ReadLE32(rhs.elems))) {
-                case LE_STR4('s','e','n','t'): {
-                    value_SetEnum(parent,x2read_KeyreqState_sent); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 7: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
-                case LE_STR7('p','e','n','d','i','n','g'): {
-                    value_SetEnum(parent,x2read_KeyreqState_pending); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 8: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('a','n','s','w','e','r','e','d'): {
-                    value_SetEnum(parent,x2read_KeyreqState_answered); ret = true; break;
-                }
-            }
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- x2read.KeyreqState.value.SetStrptr
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-void x2read::value_SetStrptr(x2read::KeyreqState& parent, algo::strptr rhs, x2read_KeyreqStateEnum dflt) {
-    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
-}
-
-// --- x2read.FKeyreq..Uninit
-void x2read::FKeyreq_Uninit(x2read::FKeyreq& parent) {
-    x2read::FFetch* p_p_fetch = parent.p_fetch;
-    if (p_p_fetch)  {
-        zd_keyreq_Remove(*p_p_fetch, parent);// remove keyreq from index zd_keyreq
-    }
 }
 
 // --- x2read.FOpenreq..Uninit
 void x2read::FOpenreq_Uninit(x2read::FOpenreq& parent) {
     ind_openreq_Remove(parent); // remove openreq from index ind_openreq
+    zd_openreq_Remove(parent); // remove openreq from index zd_openreq
 }
 
 // --- x2read.FWatchstream..Uninit
@@ -2587,24 +2390,6 @@ void x2read::StaticCheck() {
     algo_assert(_offset_of(x2read::FieldId, value) + sizeof(((x2read::FieldId*)0)->value) == sizeof(x2read::FieldId));
 }
 
-// --- x2read...Key_FmtAppend
-// Construct a new x2::Key in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::Key * x2read::Key_FmtAppend(algo::ByteAry &buf, algo::aryptr<char > key) {
-    x2::Key  *msg = NULL;
-    size_t len = sizeof(x2::Key);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    msg = (x2::Key*)ary_AllocN(buf,len).elems;
-    msg->type = u32(640);
-    msg->length = u32(len);
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
 // --- x2read...UGAuthMsg_FmtByteAry
 // Construct a new x2::UGAuthMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
@@ -2737,131 +2522,6 @@ x2::UGFlushMetricMsg * x2read::UGFlushMetricMsg_FmtByteAry(algo::ByteAry &buf, x
     msg->request_id = request_id;
     msg->x2node = x2node;
     memcpy(metric_regx_Addr(*msg), metric_regx.elems, metric_regx_ary_len);
-    return msg;
-}
-
-// --- x2read...UGFollowKeyMsg_FmtByteAry
-// Construct a new x2::UGFollowKeyMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGFollowKeyMsg * x2read::UGFollowKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, bool prefix, bool once, algo::aryptr<char > key) {
-    x2::UGFollowKeyMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGFollowKeyMsg);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGFollowKeyMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(3303);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    msg->index = index;
-    msg->prefix = prefix;
-    msg->once = once;
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
-// --- x2read...UGQueryIndexRecMsg_FmtByteAry
-// Construct a new x2::UGQueryIndexRecMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGQueryIndexRecMsg * x2read::UGQueryIndexRecMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u64 id, u64 lastn, u64 start, bool tomb, u64 end, algo::aryptr<char > key) {
-    x2::UGQueryIndexRecMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGQueryIndexRecMsg);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGQueryIndexRecMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(3003);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    msg->index = index;
-    msg->id = id;
-    msg->lastn = lastn;
-    msg->start = start;
-    msg->tomb = tomb;
-    msg->end = end;
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
-// --- x2read...UGQueryIndexTimeMsg_FmtByteAry
-// Construct a new x2::UGQueryIndexTimeMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGQueryIndexTimeMsg * x2read::UGQueryIndexTimeMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u64 id, u64 lastn, u64 start, bool tomb, u64 end, algo::UnTime tbeg, algo::UnTime tend, algo::aryptr<char > key) {
-    x2::UGQueryIndexTimeMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGQueryIndexTimeMsg);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGQueryIndexTimeMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(3008);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    msg->index = index;
-    msg->id = id;
-    msg->lastn = lastn;
-    msg->start = start;
-    msg->tomb = tomb;
-    msg->end = end;
-    msg->tbeg = tbeg;
-    msg->tend = tend;
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
-// --- x2read...UGQueryKeyMsg_FmtByteAry
-// Construct a new x2::UGQueryKeyMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGQueryKeyMsg * x2read::UGQueryKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, algo::memptr key) {
-    x2::UGQueryKeyMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGQueryKeyMsg);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(u8);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGQueryKeyMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(609);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
-// --- x2read...UGQueryRangeMsg_FmtByteAry
-// Construct a new x2::UGQueryRangeMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGQueryRangeMsg * x2read::UGQueryRangeMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u32 max_key, bool rev, algo::memptr bound) {
-    x2::UGQueryRangeMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGQueryRangeMsg);
-    u64 bound_ary_len = u64(elems_N(bound)) * sizeof(u8);
-    len += bound_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGQueryRangeMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(3125);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    msg->index = index;
-    msg->max_key = max_key;
-    msg->rev = rev;
-    memcpy(bound_Addr(*msg), bound.elems, bound_ary_len);
     return msg;
 }
 

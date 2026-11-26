@@ -44,7 +44,7 @@ report.acr  n_select:2  n_insert:0  n_delete:0  n_ignore:0  n_update:0  n_file_m
 
 `skip_inputs` first collects every record the target reads with `acr_in -data`,
 into `temp/atf_fuzz.in`, unless `-inputfile` names a file.  It resets the
-`atf_fuzz` sandbox, `wt/atf_fuzz`.  Then, for each record, it deletes that one
+`atf_fuzz` sandbox, `temp/sandbox/atf_fuzz`.  Then, for each record, it deletes that one
 record from the sandbox's data and runs the target there with `-args`.  A run
 that dies of SIGSEGV counts as a crash: `atf_fuzz` prints `CRASH` with the
 command and appends the command to `-reprofile`.  `atf_fuzz` cleans the sandbox

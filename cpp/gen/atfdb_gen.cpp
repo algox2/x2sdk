@@ -298,6 +298,18 @@ bool atfdb::Benchcap_ReadFieldMaybe(atfdb::Benchcap& parent, algo::strptr field,
         case atfdb_FieldId_cold: {
             retval = bool_ReadStrptrMaybe(parent.cold, strval);
         } break;
+        case atfdb_FieldId_nrun: {
+            retval = u32_ReadStrptrMaybe(parent.nrun, strval);
+        } break;
+        case atfdb_FieldId_npass: {
+            retval = u32_ReadStrptrMaybe(parent.npass, strval);
+        } break;
+        case atfdb_FieldId_pub_thresh: {
+            retval = double_ReadStrptrMaybe(parent.pub_thresh, strval);
+        } break;
+        case atfdb_FieldId_sub_thresh: {
+            retval = double_ReadStrptrMaybe(parent.sub_thresh, strval);
+        } break;
         case atfdb_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -334,6 +346,10 @@ void atfdb::Benchcap_Init(atfdb::Benchcap& parent) {
     parent.lat_p50_us = double(0);
     parent.lat_p99_us = double(0);
     parent.cold = bool(false);
+    parent.nrun = u32(0);
+    parent.npass = u32(0);
+    parent.pub_thresh = double(0);
+    parent.sub_thresh = double(0);
 }
 
 // --- atfdb.Benchcap..Print
@@ -360,6 +376,18 @@ void atfdb::Benchcap_Print(atfdb::Benchcap& row, algo::cstring& str) {
 
     bool_Print(row.cold, temp);
     PrintAttrSpaceReset(str,"cold", temp);
+
+    u32_Print(row.nrun, temp);
+    PrintAttrSpaceReset(str,"nrun", temp);
+
+    u32_Print(row.npass, temp);
+    PrintAttrSpaceReset(str,"npass", temp);
+
+    double_Print(row.pub_thresh, temp);
+    PrintAttrSpaceReset(str,"pub_thresh", temp);
+
+    double_Print(row.sub_thresh, temp);
+    PrintAttrSpaceReset(str,"sub_thresh", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -688,6 +716,33 @@ bool atfdb::Benchhost_ReadFieldMaybe(atfdb::Benchhost& parent, algo::strptr fiel
         case atfdb_FieldId_dir: {
             retval = algo::cstring_ReadStrptrMaybe(parent.dir, strval);
         } break;
+        case atfdb_FieldId_imgtag: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.imgtag, strval);
+        } break;
+        case atfdb_FieldId_runopt: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.runopt, strval);
+        } break;
+        case atfdb_FieldId_netns: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.netns, strval);
+        } break;
+        case atfdb_FieldId_vfpci: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.vfpci, strval);
+        } break;
+        case atfdb_FieldId_slice: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.slice, strval);
+        } break;
+        case atfdb_FieldId_cpuset: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.cpuset, strval);
+        } break;
+        case atfdb_FieldId_mems: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.mems, strval);
+        } break;
+        case atfdb_FieldId_netstack: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.netstack, strval);
+        } break;
+        case atfdb_FieldId_topo: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.topo, strval);
+        } break;
         case atfdb_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -728,6 +783,33 @@ void atfdb::Benchhost_Print(atfdb::Benchhost& row, algo::cstring& str) {
 
     algo::cstring_Print(row.dir, temp);
     PrintAttrSpaceReset(str,"dir", temp);
+
+    algo::cstring_Print(row.imgtag, temp);
+    PrintAttrSpaceReset(str,"imgtag", temp);
+
+    algo::cstring_Print(row.runopt, temp);
+    PrintAttrSpaceReset(str,"runopt", temp);
+
+    algo::Smallstr50_Print(row.netns, temp);
+    PrintAttrSpaceReset(str,"netns", temp);
+
+    algo::cstring_Print(row.vfpci, temp);
+    PrintAttrSpaceReset(str,"vfpci", temp);
+
+    algo::Smallstr50_Print(row.slice, temp);
+    PrintAttrSpaceReset(str,"slice", temp);
+
+    algo::cstring_Print(row.cpuset, temp);
+    PrintAttrSpaceReset(str,"cpuset", temp);
+
+    algo::cstring_Print(row.mems, temp);
+    PrintAttrSpaceReset(str,"mems", temp);
+
+    algo::Smallstr50_Print(row.netstack, temp);
+    PrintAttrSpaceReset(str,"netstack", temp);
+
+    algo::Smallstr50_Print(row.topo, temp);
+    PrintAttrSpaceReset(str,"topo", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -965,6 +1047,112 @@ void atfdb::Benchratio_Print(atfdb::Benchratio& row, algo::cstring& str) {
 
     double_Print(row.minratio, temp);
     PrintAttrSpaceReset(str,"minratio", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- atfdb.Benchrun.benchcap.Get
+algo::strptr atfdb::benchcap_Get(atfdb::Benchrun& parent) {
+    return algo::Pathcomp(parent.benchrun, "@LL");
+}
+
+// --- atfdb.Benchrun.benchcap.Get2
+algo::strptr atfdb::Benchrun_benchcap_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, "@LL");
+}
+
+// --- atfdb.Benchrun.run.Get
+algo::strptr atfdb::run_Get(atfdb::Benchrun& parent) {
+    return algo::Pathcomp(parent.benchrun, "@LR");
+}
+
+// --- atfdb.Benchrun.run.Get2
+algo::strptr atfdb::Benchrun_run_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, "@LR");
+}
+
+// --- atfdb.Benchrun..Concat_benchcap_run
+tempstr atfdb::Benchrun_Concat_benchcap_run( const algo::strptr& benchcap ,const algo::strptr& run ) {
+    return tempstr() << benchcap <<'@'<< run ;
+}
+
+// --- atfdb.Benchrun..ReadFieldMaybe
+bool atfdb::Benchrun_ReadFieldMaybe(atfdb::Benchrun& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atfdb::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atfdb_FieldId_benchrun: {
+            retval = algo::Smallstr100_ReadStrptrMaybe(parent.benchrun, strval);
+        } break;
+        case atfdb_FieldId_benchcap: {
+            retval = false;
+        } break;
+        case atfdb_FieldId_run: {
+            retval = false;
+        } break;
+        case atfdb_FieldId_pub_mbsec: {
+            retval = double_ReadStrptrMaybe(parent.pub_mbsec, strval);
+        } break;
+        case atfdb_FieldId_sub_mbsec: {
+            retval = double_ReadStrptrMaybe(parent.sub_mbsec, strval);
+        } break;
+        case atfdb_FieldId_npass: {
+            retval = u32_ReadStrptrMaybe(parent.npass, strval);
+        } break;
+        case atfdb_FieldId_cold: {
+            retval = bool_ReadStrptrMaybe(parent.cold, strval);
+        } break;
+        case atfdb_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atfdb.Benchrun..ReadStrptrMaybe
+// Read fields of atfdb::Benchrun from an ascii string.
+// The format of the string is an ssim Tuple
+bool atfdb::Benchrun_ReadStrptrMaybe(atfdb::Benchrun &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "atfdb.benchrun") || algo::StripTypeTag(in_str, "atfdb.Benchrun");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Benchrun_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- atfdb.Benchrun..Print
+// print string representation of ROW to string STR
+// cfmt:atfdb.Benchrun.String  printfmt:Tuple
+void atfdb::Benchrun_Print(atfdb::Benchrun& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "atfdb.benchrun";
+
+    algo::Smallstr100_Print(row.benchrun, temp);
+    PrintAttrSpaceReset(str,"benchrun", temp);
+
+    double_Print(row.pub_mbsec, temp);
+    PrintAttrSpaceReset(str,"pub_mbsec", temp);
+
+    double_Print(row.sub_mbsec, temp);
+    PrintAttrSpaceReset(str,"sub_mbsec", temp);
+
+    u32_Print(row.npass, temp);
+    PrintAttrSpaceReset(str,"npass", temp);
+
+    bool_Print(row.cold, temp);
+    PrintAttrSpaceReset(str,"cold", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -1352,9 +1540,6 @@ bool atfdb::Comptest_ReadFieldMaybe(atfdb::Comptest& parent, algo::strptr field,
         case atfdb_FieldId_stablefld: {
             retval = bool_ReadStrptrMaybe(parent.stablefld, strval);
         } break;
-        case atfdb_FieldId_uname: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.uname, strval);
-        } break;
         case atfdb_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -1383,15 +1568,6 @@ bool atfdb::Comptest_ReadStrptrMaybe(atfdb::Comptest &parent, algo::strptr in_st
     return retval;
 }
 
-// --- atfdb.Comptest..Init
-// Set all fields to initial values.
-void atfdb::Comptest_Init(atfdb::Comptest& parent) {
-    parent.timeout = i32(10);
-    parent.cijob = algo::strptr("comp-1");
-    parent.coverage = algo::strptr("coverage-0");
-    parent.stablefld = bool(false);
-}
-
 // --- atfdb.Comptest..Print
 // print string representation of ROW to string STR
 // cfmt:atfdb.Comptest.String  printfmt:Tuple
@@ -1416,9 +1592,6 @@ void atfdb::Comptest_Print(atfdb::Comptest& row, algo::cstring& str) {
 
     bool_Print(row.stablefld, temp);
     PrintAttrSpaceReset(str,"stablefld", temp);
-
-    algo::Smallstr50_Print(row.uname, temp);
-    PrintAttrSpaceReset(str,"uname", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -1530,6 +1703,10 @@ const char* atfdb::value_ToCstr(const atfdb::FieldId& parent) {
         case atfdb_FieldId_sub_mbsec       : ret = "sub_mbsec";  break;
         case atfdb_FieldId_lat_p50_us      : ret = "lat_p50_us";  break;
         case atfdb_FieldId_lat_p99_us      : ret = "lat_p99_us";  break;
+        case atfdb_FieldId_nrun            : ret = "nrun";  break;
+        case atfdb_FieldId_npass           : ret = "npass";  break;
+        case atfdb_FieldId_pub_thresh      : ret = "pub_thresh";  break;
+        case atfdb_FieldId_sub_thresh      : ret = "sub_thresh";  break;
         case atfdb_FieldId_env             : ret = "env";  break;
         case atfdb_FieldId_topo_opts       : ret = "topo_opts";  break;
         case atfdb_FieldId_benchflow       : ret = "benchflow";  break;
@@ -1551,6 +1728,15 @@ const char* atfdb::value_ToCstr(const atfdb::FieldId& parent) {
         case atfdb_FieldId_benchgate       : ret = "benchgate";  break;
         case atfdb_FieldId_benchhost       : ret = "benchhost";  break;
         case atfdb_FieldId_dir             : ret = "dir";  break;
+        case atfdb_FieldId_imgtag          : ret = "imgtag";  break;
+        case atfdb_FieldId_runopt          : ret = "runopt";  break;
+        case atfdb_FieldId_netns           : ret = "netns";  break;
+        case atfdb_FieldId_vfpci           : ret = "vfpci";  break;
+        case atfdb_FieldId_slice           : ret = "slice";  break;
+        case atfdb_FieldId_cpuset          : ret = "cpuset";  break;
+        case atfdb_FieldId_mems            : ret = "mems";  break;
+        case atfdb_FieldId_netstack        : ret = "netstack";  break;
+        case atfdb_FieldId_topo            : ret = "topo";  break;
         case atfdb_FieldId_benchprofile    : ret = "benchprofile";  break;
         case atfdb_FieldId_period          : ret = "period";  break;
         case atfdb_FieldId_duty            : ret = "duty";  break;
@@ -1559,6 +1745,7 @@ const char* atfdb::value_ToCstr(const atfdb::FieldId& parent) {
         case atfdb_FieldId_denom           : ret = "denom";  break;
         case atfdb_FieldId_side            : ret = "side";  break;
         case atfdb_FieldId_minratio        : ret = "minratio";  break;
+        case atfdb_FieldId_benchrun        : ret = "benchrun";  break;
         case atfdb_FieldId_benchside       : ret = "benchside";  break;
         case atfdb_FieldId_nmsg            : ret = "nmsg";  break;
         case atfdb_FieldId_msgsize         : ret = "msgsize";  break;
@@ -1578,7 +1765,6 @@ const char* atfdb::value_ToCstr(const atfdb::FieldId& parent) {
         case atfdb_FieldId_memcheck        : ret = "memcheck";  break;
         case atfdb_FieldId_coverage        : ret = "coverage";  break;
         case atfdb_FieldId_stablefld       : ret = "stablefld";  break;
-        case atfdb_FieldId_uname           : ret = "uname";  break;
         case atfdb_FieldId_comptestdep     : ret = "comptestdep";  break;
         case atfdb_FieldId_fuzzstrat       : ret = "fuzzstrat";  break;
         case atfdb_FieldId_gljob           : ret = "gljob";  break;
@@ -1619,11 +1805,6 @@ const char* atfdb::value_ToCstr(const atfdb::FieldId& parent) {
         case atfdb_FieldId_unstableattr    : ret = "unstableattr";  break;
         case atfdb_FieldId_unstableline    : ret = "unstableline";  break;
         case atfdb_FieldId_x2test          : ret = "x2test";  break;
-        case atfdb_FieldId_freshenv        : ret = "freshenv";  break;
-        case atfdb_FieldId_once            : ret = "once";  break;
-        case atfdb_FieldId_working         : ret = "working";  break;
-        case atfdb_FieldId_manual          : ret = "manual";  break;
-        case atfdb_FieldId_tlsconf         : ret = "tlsconf";  break;
     }
     return ret;
 }
@@ -1713,14 +1894,17 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('i','m','p','l'): {
                     value_SetEnum(parent,atfdb_FieldId_impl); ret = true; break;
                 }
+                case LE_STR4('m','e','m','s'): {
+                    value_SetEnum(parent,atfdb_FieldId_mems); ret = true; break;
+                }
                 case LE_STR4('n','m','s','g'): {
                     value_SetEnum(parent,atfdb_FieldId_nmsg); ret = true; break;
                 }
                 case LE_STR4('n','o','d','e'): {
                     value_SetEnum(parent,atfdb_FieldId_node); ret = true; break;
                 }
-                case LE_STR4('o','n','c','e'): {
-                    value_SetEnum(parent,atfdb_FieldId_once); ret = true; break;
+                case LE_STR4('n','r','u','n'): {
+                    value_SetEnum(parent,atfdb_FieldId_nrun); ret = true; break;
                 }
                 case LE_STR4('p','a','t','h'): {
                     value_SetEnum(parent,atfdb_FieldId_path); ret = true; break;
@@ -1739,6 +1923,9 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('s','p','e','c'): {
                     value_SetEnum(parent,atfdb_FieldId_spec); ret = true; break;
+                }
+                case LE_STR4('t','o','p','o'): {
+                    value_SetEnum(parent,atfdb_FieldId_topo); ret = true; break;
                 }
             }
             break;
@@ -1769,17 +1956,26 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR5('g','l','j','o','b'): {
                     value_SetEnum(parent,atfdb_FieldId_gljob); ret = true; break;
                 }
+                case LE_STR5('n','e','t','n','s'): {
+                    value_SetEnum(parent,atfdb_FieldId_netns); ret = true; break;
+                }
+                case LE_STR5('n','p','a','s','s'): {
+                    value_SetEnum(parent,atfdb_FieldId_npass); ret = true; break;
+                }
                 case LE_STR5('q','u','i','e','t'): {
                     value_SetEnum(parent,atfdb_FieldId_quiet); ret = true; break;
                 }
                 case LE_STR5('s','h','a','p','e'): {
                     value_SetEnum(parent,atfdb_FieldId_shape); ret = true; break;
                 }
-                case LE_STR5('u','n','a','m','e'): {
-                    value_SetEnum(parent,atfdb_FieldId_uname); ret = true; break;
+                case LE_STR5('s','l','i','c','e'): {
+                    value_SetEnum(parent,atfdb_FieldId_slice); ret = true; break;
                 }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,atfdb_FieldId_value); ret = true; break;
+                }
+                case LE_STR5('v','f','p','c','i'): {
+                    value_SetEnum(parent,atfdb_FieldId_vfpci); ret = true; break;
                 }
             }
             break;
@@ -1798,6 +1994,9 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('c','o','s','t','m','b'): {
                     value_SetEnum(parent,atfdb_FieldId_costmb); ret = true; break;
                 }
+                case LE_STR6('c','p','u','s','e','t'): {
+                    value_SetEnum(parent,atfdb_FieldId_cpuset); ret = true; break;
+                }
                 case LE_STR6('e','x','p','e','c','t'): {
                     value_SetEnum(parent,atfdb_FieldId_expect); ret = true; break;
                 }
@@ -1807,8 +2006,8 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('f','i','l','t','e','r'): {
                     value_SetEnum(parent,atfdb_FieldId_filter); ret = true; break;
                 }
-                case LE_STR6('m','a','n','u','a','l'): {
-                    value_SetEnum(parent,atfdb_FieldId_manual); ret = true; break;
+                case LE_STR6('i','m','g','t','a','g'): {
+                    value_SetEnum(parent,atfdb_FieldId_imgtag); ret = true; break;
                 }
                 case LE_STR6('m','s','g','d','i','r'): {
                     value_SetEnum(parent,atfdb_FieldId_msgdir); ret = true; break;
@@ -1824,6 +2023,9 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('p','e','r','i','o','d'): {
                     value_SetEnum(parent,atfdb_FieldId_period); ret = true; break;
+                }
+                case LE_STR6('r','u','n','o','p','t'): {
+                    value_SetEnum(parent,atfdb_FieldId_runopt); ret = true; break;
                 }
                 case LE_STR6('s','o','u','r','c','e'): {
                     value_SetEnum(parent,atfdb_FieldId_source); ret = true; break;
@@ -1869,12 +2071,6 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('t','i','m','e','o','u','t'): {
                     value_SetEnum(parent,atfdb_FieldId_timeout); ret = true; break;
                 }
-                case LE_STR7('t','l','s','c','o','n','f'): {
-                    value_SetEnum(parent,atfdb_FieldId_tlsconf); ret = true; break;
-                }
-                case LE_STR7('w','o','r','k','i','n','g'): {
-                    value_SetEnum(parent,atfdb_FieldId_working); ret = true; break;
-                }
             }
             break;
         }
@@ -1886,6 +2082,9 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('b','e','n','c','h','e','n','v'): {
                     value_SetEnum(parent,atfdb_FieldId_benchenv); ret = true; break;
                 }
+                case LE_STR8('b','e','n','c','h','r','u','n'): {
+                    value_SetEnum(parent,atfdb_FieldId_benchrun); ret = true; break;
+                }
                 case LE_STR8('c','o','m','p','t','e','s','t'): {
                     value_SetEnum(parent,atfdb_FieldId_comptest); ret = true; break;
                 }
@@ -1894,9 +2093,6 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('f','a','i','l','f','a','s','t'): {
                     value_SetEnum(parent,atfdb_FieldId_failfast); ret = true; break;
-                }
-                case LE_STR8('f','r','e','s','h','e','n','v'): {
-                    value_SetEnum(parent,atfdb_FieldId_freshenv); ret = true; break;
                 }
                 case LE_STR8('g','l','j','o','b','d','e','p'): {
                     value_SetEnum(parent,atfdb_FieldId_gljobdep); ret = true; break;
@@ -1918,6 +2114,9 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('n','e','t','p','r','o','t','o'): {
                     value_SetEnum(parent,atfdb_FieldId_netproto); ret = true; break;
+                }
+                case LE_STR8('n','e','t','s','t','a','c','k'): {
+                    value_SetEnum(parent,atfdb_FieldId_netstack); ret = true; break;
                 }
                 case LE_STR8('s','l','o','w','o','n','l','y'): {
                     value_SetEnum(parent,atfdb_FieldId_slowonly); ret = true; break;
@@ -2010,6 +2209,14 @@ bool atfdb::value_SetStrptrMaybe(atfdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('m','a','t','c','h','o','r','d'): {
                     if (memcmp(rhs.elems+8,"er",2)==0) { value_SetEnum(parent,atfdb_FieldId_matchorder); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('p','u','b','_','t','h','r','e'): {
+                    if (memcmp(rhs.elems+8,"sh",2)==0) { value_SetEnum(parent,atfdb_FieldId_pub_thresh); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('s','u','b','_','t','h','r','e'): {
+                    if (memcmp(rhs.elems+8,"sh",2)==0) { value_SetEnum(parent,atfdb_FieldId_sub_thresh); ret = true; break; }
                     break;
                 }
                 case LE_STR8('t','l','a','v','e','r','d','i'): {
@@ -3673,29 +3880,14 @@ bool atfdb::X2test_ReadFieldMaybe(atfdb::X2test& parent, algo::strptr field, alg
         case atfdb_FieldId_x2test: {
             retval = algo::Smallstr50_ReadStrptrMaybe(parent.x2test, strval);
         } break;
-        case atfdb_FieldId_freshenv: {
-            retval = bool_ReadStrptrMaybe(parent.freshenv, strval);
-        } break;
-        case atfdb_FieldId_once: {
-            retval = bool_ReadStrptrMaybe(parent.once, strval);
-        } break;
-        case atfdb_FieldId_working: {
-            retval = bool_ReadStrptrMaybe(parent.working, strval);
-        } break;
-        case atfdb_FieldId_coverage: {
-            retval = bool_ReadStrptrMaybe(parent.coverage, strval);
-        } break;
-        case atfdb_FieldId_manual: {
-            retval = bool_ReadStrptrMaybe(parent.manual, strval);
-        } break;
-        case atfdb_FieldId_topo_opts: {
-            retval = algo::Smallstr100_ReadStrptrMaybe(parent.topo_opts, strval);
-        } break;
-        case atfdb_FieldId_tlsconf: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.tlsconf, strval);
-        } break;
         case atfdb_FieldId_cijob: {
             retval = algo::Smallstr50_ReadStrptrMaybe(parent.cijob, strval);
+        } break;
+        case atfdb_FieldId_coverage: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.coverage, strval);
+        } break;
+        case atfdb_FieldId_memcheck: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.memcheck, strval);
         } break;
         case atfdb_FieldId_timeout: {
             retval = i32_ReadStrptrMaybe(parent.timeout, strval);
@@ -3728,17 +3920,6 @@ bool atfdb::X2test_ReadStrptrMaybe(atfdb::X2test &parent, algo::strptr in_str) {
     return retval;
 }
 
-// --- atfdb.X2test..Init
-// Set all fields to initial values.
-void atfdb::X2test_Init(atfdb::X2test& parent) {
-    parent.freshenv = bool(false);
-    parent.once = bool(false);
-    parent.working = bool(false);
-    parent.coverage = bool(true);
-    parent.manual = bool(false);
-    parent.timeout = i32(300);
-}
-
 // --- atfdb.X2test..Print
 // print string representation of ROW to string STR
 // cfmt:atfdb.X2test.String  printfmt:Tuple
@@ -3749,29 +3930,14 @@ void atfdb::X2test_Print(atfdb::X2test& row, algo::cstring& str) {
     algo::Smallstr50_Print(row.x2test, temp);
     PrintAttrSpaceReset(str,"x2test", temp);
 
-    bool_Print(row.freshenv, temp);
-    PrintAttrSpaceReset(str,"freshenv", temp);
-
-    bool_Print(row.once, temp);
-    PrintAttrSpaceReset(str,"once", temp);
-
-    bool_Print(row.working, temp);
-    PrintAttrSpaceReset(str,"working", temp);
-
-    bool_Print(row.coverage, temp);
-    PrintAttrSpaceReset(str,"coverage", temp);
-
-    bool_Print(row.manual, temp);
-    PrintAttrSpaceReset(str,"manual", temp);
-
-    algo::Smallstr100_Print(row.topo_opts, temp);
-    PrintAttrSpaceReset(str,"topo_opts", temp);
-
-    algo::Smallstr50_Print(row.tlsconf, temp);
-    PrintAttrSpaceReset(str,"tlsconf", temp);
-
     algo::Smallstr50_Print(row.cijob, temp);
     PrintAttrSpaceReset(str,"cijob", temp);
+
+    algo::Smallstr50_Print(row.coverage, temp);
+    PrintAttrSpaceReset(str,"coverage", temp);
+
+    algo::Smallstr50_Print(row.memcheck, temp);
+    PrintAttrSpaceReset(str,"memcheck", temp);
 
     i32_Print(row.timeout, temp);
     PrintAttrSpaceReset(str,"timeout", temp);

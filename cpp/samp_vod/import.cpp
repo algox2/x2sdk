@@ -184,6 +184,12 @@ static bool WaitSeg(u64 segno) {
     return ret;
 }
 
+// True when a directory of the PATH holds ffmpeg, the program GetEncodeCmd runs
+// through bash, whose lookup reads the PATH alone.
+static bool FfmpegQ() {
+    return ch_N(algo_lib::PathSearch("ffmpeg")) > 0;
+}
+
 // Encode the video file -import names into the channel's HLS directory and cut a clip
 // over its segments, named by -clip or after the file.  -premiere encodes at the
 // video's own pace.  A bare file name is a file of the directory's upload/, where
@@ -191,9 +197,10 @@ static bool WaitSeg(u64 segno) {
 // upload/imp-<clip>.src<ext>.  An X2 that runs no channel gets one first, reading
 // vod/<chan> in the instance's directory.  The import is refused when the channel
 // cannot be set up, when another import or a clear holds the channel's lock, when an
-// encoder keeps writing the playlist through WaitPlaylistQuiet's wait, and when the
-// encode would take the imports past -import_max_mb.  A refusal a retry can clear
-// (setup, lock, busy playlist) and a failed encode keep the upload, so a retry needs
+// encoder keeps writing the playlist through WaitPlaylistQuiet's wait, when the
+// encode would take the imports past -import_max_mb, and when no directory of the
+// PATH holds ffmpeg.  A refusal a retry can clear (setup, lock, busy playlist,
+// ffmpeg) and a failed encode keep the upload, so a retry needs
 // no second upload; a failed encode prints ffmpeg's own error.  Any other refusal
 // deletes the upload.  A file outside upload/ is never moved or deleted.  Exit 1 on
 // any refusal or failure.
@@ -245,6 +252,9 @@ void samp_vod::RunImport() {
         retry = true;
     } else if (used + u64(srcsize) > max) {
         refusal << "the channel's imports would take more than " << cmd.import_max_mb << " MB; delete an imported clip with -del";
+    } else if (!FfmpegQ()) {
+        refusal << "ffmpeg not found: put ffmpeg on the PATH of samp_vod, then try again";
+        retry = true;
     }
     tempstr out;
     int status = 0;

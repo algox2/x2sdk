@@ -293,7 +293,10 @@ void amc::tfunc_Thash_GetOrCreate() {
     amc::FField *inst = FirstInst(*field.p_arg);
     amc::FThash &thash = *field.c_thash;
     // CanGetOrCreateQ-clean fields: the xref always succeeds, so return a reference.  Iffy fields:
-    // return a pointer, and the caller checks for NULL.
+    // return a pointer, and the caller checks for NULL.  The row is allocated in the pool INST,
+    // which the function reaches only when INST is global or lives in the index's own parent;
+    // an index on FDb over rows pooled inside another record gets no GetOrCreate.
+    inst = inst && (GlobalQ(*inst->p_ctype) || inst->p_ctype == field.p_ctype) ? inst : NULL;
     bool always   = field.c_xref && inst && !FldfuncQ(*thash.p_hashfld)
         && CanGetOrCreateQ(field);
     // the pointer variant needs the same shape constraints as the always-succeeds case,

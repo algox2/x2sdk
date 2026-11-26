@@ -162,8 +162,6 @@ enum ams_FieldIdEnum {    // ams.FieldId.value
     ,ams_FieldId_nonce
     ,ams_FieldId_amount
     ,ams_FieldId_ok
-    ,ams_FieldId_want
-    ,ams_FieldId_seat
     ,ams_FieldId_seg_from
     ,ams_FieldId_seg_to
     ,ams_FieldId_title
@@ -236,7 +234,7 @@ enum ams_FieldIdEnum {    // ams.FieldId.value
     ,ams_FieldId_ptr
 };
 
-enum { ams_FieldIdEnum_N = 148 };
+enum { ams_FieldIdEnum_N = 146 };
 
 
 // --- ams_ShmemberFlagsEnum
@@ -288,10 +286,6 @@ enum ams_MsgHeader_type_Enum {                                  // ams.MsgHeader
     ,ams_MsgHeader_type_ams_SampRpcAcctMsg             = 2023   // samp_rpc: one account of the service's snapshot
     ,ams_MsgHeader_type_ams_SampRpcReplyMsg            = 2022   // samp_rpc: the answer to one call, naming its client and nonce
     ,ams_MsgHeader_type_ams_SampRpcReqMsg              = 2021   // samp_rpc: a call that moves an amount into an account
-    ,ams_MsgHeader_type_ams_SampTixReplyMsg            = 2042   // The box office answers one request: the seat sold, or a refusal
-    ,ams_MsgHeader_type_ams_SampTixReqMsg              = 2041   // A buyer asks for one seat, or the best free seat
-    ,ams_MsgHeader_type_ams_SampTixResetMsg            = 2044   // A request to free every seat of the hall, as a new sale opens
-    ,ams_MsgHeader_type_ams_SampTixSeatMsg             = 2043   // One sold seat and the buyer who holds it
     ,ams_MsgHeader_type_ams_SampVodChatMsg             = 2031   // samp_vod chat line: who typed it and what
     ,ams_MsgHeader_type_ams_SampVodClearMsg            = 2036   // samp_vod clear: the channel was cleared; its chat reads anew from here
     ,ams_MsgHeader_type_ams_SampVodClipMsg             = 2030   // samp_vod clip: a named range of segments, the payload of a keyed record on the clip stream
@@ -423,7 +417,7 @@ enum ams_MsgHeader_type_Enum {                                  // ams.MsgHeader
     ,ams_MsgHeader_type_x2_UpdateMetricMsg             = 650    // Update metric - bounding box since last update
 };
 
-enum { ams_MsgHeader_type_Enum_N = 169 };
+enum { ams_MsgHeader_type_Enum_N = 165 };
 
 
 // --- ams_MsgHeaderMsgsEnum
@@ -465,10 +459,6 @@ enum ams_MsgHeaderMsgsEnum {                                  // ams.MsgHeaderMs
     ,ams_MsgHeaderMsgs_ams_SampRpcAcctMsg             = 2023
     ,ams_MsgHeaderMsgs_ams_SampRpcReplyMsg            = 2022
     ,ams_MsgHeaderMsgs_ams_SampRpcReqMsg              = 2021
-    ,ams_MsgHeaderMsgs_ams_SampTixReplyMsg            = 2042
-    ,ams_MsgHeaderMsgs_ams_SampTixReqMsg              = 2041
-    ,ams_MsgHeaderMsgs_ams_SampTixResetMsg            = 2044
-    ,ams_MsgHeaderMsgs_ams_SampTixSeatMsg             = 2043
     ,ams_MsgHeaderMsgs_ams_SampVodChatMsg             = 2031
     ,ams_MsgHeaderMsgs_ams_SampVodClearMsg            = 2036
     ,ams_MsgHeaderMsgs_ams_SampVodClipMsg             = 2030
@@ -600,7 +590,7 @@ enum ams_MsgHeaderMsgsEnum {                                  // ams.MsgHeaderMs
     ,ams_MsgHeaderMsgs_x2_UpdateMetricMsg             = 650
 };
 
-enum { ams_MsgHeaderMsgsEnum_N = 169 };
+enum { ams_MsgHeaderMsgsEnum_N = 165 };
 
 
 // --- ams_ShmFlagsEnum
@@ -667,10 +657,6 @@ namespace ams { struct SampPcapjoinStateMsg; }
 namespace ams { struct SampRpcAcctMsg; }
 namespace ams { struct SampRpcReplyMsg; }
 namespace ams { struct SampRpcReqMsg; }
-namespace ams { struct SampTixReplyMsg; }
-namespace ams { struct SampTixReqMsg; }
-namespace ams { struct SampTixResetMsg; }
-namespace ams { struct SampTixSeatMsg; }
 namespace ams { struct SampVodChatMsg; }
 namespace ams { struct SampVodClearMsg; }
 namespace ams { struct SampVodClipMsg; }
@@ -817,10 +803,6 @@ namespace ams { struct SampMengTextMsg_text_curs; }
 namespace ams { struct SampPcapjoinStateMsg_data_curs; }
 namespace ams { struct SampRpcReplyMsg_client_curs; }
 namespace ams { struct SampRpcReqMsg_client_curs; }
-namespace ams { struct SampTixReplyMsg_client_curs; }
-namespace ams { struct SampTixReqMsg_client_curs; }
-namespace ams { struct SampTixResetMsg_client_curs; }
-namespace ams { struct SampTixSeatMsg_client_curs; }
 namespace ams { struct SampVodChatMsg_text_curs; }
 namespace ams { struct SampVodClipMsg_title_curs; }
 namespace ams { struct SampVodPollOpenMsg_options_curs; }
@@ -3488,294 +3470,6 @@ inline void          SampRpcReqMsg_Init(ams::SampRpcReqMsg& parent);
 // func:ams.SampRpcReqMsg..Print
 void                 SampRpcReqMsg_Print(ams::SampRpcReqMsg& row, algo::cstring& str) __attribute__((nothrow));
 
-// --- ams.SampTixReplyMsg
-#pragma pack(push,1)
-struct SampTixReplyMsg { // ams.SampTixReplyMsg: The box office answers one request: the seat sold, or a refusal
-    u32    type;     //   2042
-    u32    length;   //   ssizeof(parent)
-    u64    nonce;    //   0  Nonce of the request this reply answers
-    u32    want;     //   0  Seat the request asked for; 0 is the best free seat
-    u32    seat;     //   0  Seat sold to the buyer; 0 when the request is refused
-    bool   ok;       //   false  Y when the seat is sold to this buyer
-    // var-length field ams.SampTixReplyMsg.client starts here. access it with client_Addr
-    // func:ams.SampTixReplyMsg..Ctor
-    inline               SampTixReplyMsg() __attribute__((nothrow));
-};
-#pragma pack(pop)
-// Copy fields out of row
-// func:ams.SampTixReplyMsg.base.CopyOut
-void                 samp_tix_reply_msg_CopyOut(ams::SampTixReplyMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
-// Check if ams::MsgHeader is an instance of SampTixReplyMsg by checking the type field
-// If it is, return the pointer of target type.
-// Additionally, check if the length field permits valid instance of SampTixReplyMsg.
-// If not successful, quietly return NULL.
-// func:ams.SampTixReplyMsg.base.Castdown
-inline ams::SampTixReplyMsg* SampTixReplyMsg_Castdown(ams::MsgHeader &hdr);
-// func:ams.SampTixReplyMsg.base.Castbase
-inline ams::MsgHeader& Castbase(ams::SampTixReplyMsg& parent);
-
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-// func:ams.SampTixReplyMsg.client.Getary
-algo::aryptr<char>   client_Getary(ams::SampTixReplyMsg& parent) __attribute__((nothrow));
-// func:ams.SampTixReplyMsg.client.Addr
-char*                client_Addr(ams::SampTixReplyMsg& parent);
-// Return number of elements in varlen field
-// func:ams.SampTixReplyMsg.client.N
-inline u32           client_N(const ams::SampTixReplyMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Convert string to field. Return success value
-// func:ams.SampTixReplyMsg.client.ReadStrptrMaybe
-bool                 client_ReadStrptrMaybe(ams::SampTixReplyMsg& parent, algo::strptr in_str) __attribute__((nothrow));
-// Convert client to a string.
-// Array is printed as a regular string.
-// func:ams.SampTixReplyMsg.client.Print
-void                 client_Print(ams::SampTixReplyMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
-
-// func:ams.SampTixReplyMsg.client_curs.Reset
-inline void          SampTixReplyMsg_client_curs_Reset(SampTixReplyMsg_client_curs &curs, ams::SampTixReplyMsg &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:ams.SampTixReplyMsg.client_curs.ValidQ
-inline bool          SampTixReplyMsg_client_curs_ValidQ(SampTixReplyMsg_client_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:ams.SampTixReplyMsg.client_curs.Next
-inline void          SampTixReplyMsg_client_curs_Next(SampTixReplyMsg_client_curs &curs) __attribute__((nothrow));
-// item access
-// func:ams.SampTixReplyMsg.client_curs.Access
-inline char&         SampTixReplyMsg_client_curs_Access(SampTixReplyMsg_client_curs &curs) __attribute__((nothrow));
-// func:ams.SampTixReplyMsg..ReadFieldMaybe
-bool                 SampTixReplyMsg_ReadFieldMaybe(ams::SampTixReplyMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixReplyMsg from an ascii string.
-// The format of the string is an ssim Tuple
-// func:ams.SampTixReplyMsg..ReadStrptrMaybe
-bool                 SampTixReplyMsg_ReadStrptrMaybe(ams::SampTixReplyMsg &parent, algo::strptr in_str) __attribute__((nothrow));
-// Message length (uses length field)
-// func:ams.SampTixReplyMsg..GetMsgLength
-inline i32           GetMsgLength(const ams::SampTixReplyMsg& parent) __attribute__((nothrow));
-// Memptr encompassing the message (uses length field)
-// func:ams.SampTixReplyMsg..GetMsgMemptr
-inline algo::memptr  GetMsgMemptr(const ams::SampTixReplyMsg& row) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:ams.SampTixReplyMsg..Init
-inline void          SampTixReplyMsg_Init(ams::SampTixReplyMsg& parent);
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixReplyMsg.String  printfmt:Tuple
-// func:ams.SampTixReplyMsg..Print
-void                 SampTixReplyMsg_Print(ams::SampTixReplyMsg& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- ams.SampTixReqMsg
-#pragma pack(push,1)
-struct SampTixReqMsg { // ams.SampTixReqMsg: A buyer asks for one seat, or the best free seat
-    u32   type;     //   2041
-    u32   length;   //   ssizeof(parent)
-    u64   nonce;    //   0  Number the buyer picks to find its reply
-    u32   seat;     //   0  Seat asked for, 1 to the seat count; 0 asks for the best free seat
-    // var-length field ams.SampTixReqMsg.client starts here. access it with client_Addr
-    // func:ams.SampTixReqMsg..Ctor
-    inline               SampTixReqMsg() __attribute__((nothrow));
-};
-#pragma pack(pop)
-// Copy fields out of row
-// func:ams.SampTixReqMsg.base.CopyOut
-void                 samp_tix_req_msg_CopyOut(ams::SampTixReqMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
-// Check if ams::MsgHeader is an instance of SampTixReqMsg by checking the type field
-// If it is, return the pointer of target type.
-// Additionally, check if the length field permits valid instance of SampTixReqMsg.
-// If not successful, quietly return NULL.
-// func:ams.SampTixReqMsg.base.Castdown
-inline ams::SampTixReqMsg* SampTixReqMsg_Castdown(ams::MsgHeader &hdr);
-// func:ams.SampTixReqMsg.base.Castbase
-inline ams::MsgHeader& Castbase(ams::SampTixReqMsg& parent);
-
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-// func:ams.SampTixReqMsg.client.Getary
-algo::aryptr<char>   client_Getary(ams::SampTixReqMsg& parent) __attribute__((nothrow));
-// func:ams.SampTixReqMsg.client.Addr
-char*                client_Addr(ams::SampTixReqMsg& parent);
-// Return number of elements in varlen field
-// func:ams.SampTixReqMsg.client.N
-inline u32           client_N(const ams::SampTixReqMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Convert string to field. Return success value
-// func:ams.SampTixReqMsg.client.ReadStrptrMaybe
-bool                 client_ReadStrptrMaybe(ams::SampTixReqMsg& parent, algo::strptr in_str) __attribute__((nothrow));
-// Convert client to a string.
-// Array is printed as a regular string.
-// func:ams.SampTixReqMsg.client.Print
-void                 client_Print(ams::SampTixReqMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
-
-// func:ams.SampTixReqMsg.client_curs.Reset
-inline void          SampTixReqMsg_client_curs_Reset(SampTixReqMsg_client_curs &curs, ams::SampTixReqMsg &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:ams.SampTixReqMsg.client_curs.ValidQ
-inline bool          SampTixReqMsg_client_curs_ValidQ(SampTixReqMsg_client_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:ams.SampTixReqMsg.client_curs.Next
-inline void          SampTixReqMsg_client_curs_Next(SampTixReqMsg_client_curs &curs) __attribute__((nothrow));
-// item access
-// func:ams.SampTixReqMsg.client_curs.Access
-inline char&         SampTixReqMsg_client_curs_Access(SampTixReqMsg_client_curs &curs) __attribute__((nothrow));
-// func:ams.SampTixReqMsg..ReadFieldMaybe
-bool                 SampTixReqMsg_ReadFieldMaybe(ams::SampTixReqMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixReqMsg from an ascii string.
-// The format of the string is an ssim Tuple
-// func:ams.SampTixReqMsg..ReadStrptrMaybe
-bool                 SampTixReqMsg_ReadStrptrMaybe(ams::SampTixReqMsg &parent, algo::strptr in_str) __attribute__((nothrow));
-// Message length (uses length field)
-// func:ams.SampTixReqMsg..GetMsgLength
-inline i32           GetMsgLength(const ams::SampTixReqMsg& parent) __attribute__((nothrow));
-// Memptr encompassing the message (uses length field)
-// func:ams.SampTixReqMsg..GetMsgMemptr
-inline algo::memptr  GetMsgMemptr(const ams::SampTixReqMsg& row) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:ams.SampTixReqMsg..Init
-inline void          SampTixReqMsg_Init(ams::SampTixReqMsg& parent);
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixReqMsg.String  printfmt:Tuple
-// func:ams.SampTixReqMsg..Print
-void                 SampTixReqMsg_Print(ams::SampTixReqMsg& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- ams.SampTixResetMsg
-#pragma pack(push,1)
-struct SampTixResetMsg { // ams.SampTixResetMsg: A request to free every seat of the hall, as a new sale opens
-    u32   type;     //   2044
-    u32   length;   //   ssizeof(parent)
-    u64   nonce;    //   0  Number the sender picks; the box office echoes it back
-    // var-length field ams.SampTixResetMsg.client starts here. access it with client_Addr
-    // func:ams.SampTixResetMsg..Ctor
-    inline               SampTixResetMsg() __attribute__((nothrow));
-};
-#pragma pack(pop)
-// Copy fields out of row
-// func:ams.SampTixResetMsg.base.CopyOut
-void                 samp_tix_reset_msg_CopyOut(ams::SampTixResetMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
-// Check if ams::MsgHeader is an instance of SampTixResetMsg by checking the type field
-// If it is, return the pointer of target type.
-// Additionally, check if the length field permits valid instance of SampTixResetMsg.
-// If not successful, quietly return NULL.
-// func:ams.SampTixResetMsg.base.Castdown
-inline ams::SampTixResetMsg* SampTixResetMsg_Castdown(ams::MsgHeader &hdr);
-// func:ams.SampTixResetMsg.base.Castbase
-inline ams::MsgHeader& Castbase(ams::SampTixResetMsg& parent);
-
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-// func:ams.SampTixResetMsg.client.Getary
-algo::aryptr<char>   client_Getary(ams::SampTixResetMsg& parent) __attribute__((nothrow));
-// func:ams.SampTixResetMsg.client.Addr
-char*                client_Addr(ams::SampTixResetMsg& parent);
-// Return number of elements in varlen field
-// func:ams.SampTixResetMsg.client.N
-inline u32           client_N(const ams::SampTixResetMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Convert string to field. Return success value
-// func:ams.SampTixResetMsg.client.ReadStrptrMaybe
-bool                 client_ReadStrptrMaybe(ams::SampTixResetMsg& parent, algo::strptr in_str) __attribute__((nothrow));
-// Convert client to a string.
-// Array is printed as a regular string.
-// func:ams.SampTixResetMsg.client.Print
-void                 client_Print(ams::SampTixResetMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
-
-// func:ams.SampTixResetMsg.client_curs.Reset
-inline void          SampTixResetMsg_client_curs_Reset(SampTixResetMsg_client_curs &curs, ams::SampTixResetMsg &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:ams.SampTixResetMsg.client_curs.ValidQ
-inline bool          SampTixResetMsg_client_curs_ValidQ(SampTixResetMsg_client_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:ams.SampTixResetMsg.client_curs.Next
-inline void          SampTixResetMsg_client_curs_Next(SampTixResetMsg_client_curs &curs) __attribute__((nothrow));
-// item access
-// func:ams.SampTixResetMsg.client_curs.Access
-inline char&         SampTixResetMsg_client_curs_Access(SampTixResetMsg_client_curs &curs) __attribute__((nothrow));
-// func:ams.SampTixResetMsg..ReadFieldMaybe
-bool                 SampTixResetMsg_ReadFieldMaybe(ams::SampTixResetMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixResetMsg from an ascii string.
-// The format of the string is an ssim Tuple
-// func:ams.SampTixResetMsg..ReadStrptrMaybe
-bool                 SampTixResetMsg_ReadStrptrMaybe(ams::SampTixResetMsg &parent, algo::strptr in_str) __attribute__((nothrow));
-// Message length (uses length field)
-// func:ams.SampTixResetMsg..GetMsgLength
-inline i32           GetMsgLength(const ams::SampTixResetMsg& parent) __attribute__((nothrow));
-// Memptr encompassing the message (uses length field)
-// func:ams.SampTixResetMsg..GetMsgMemptr
-inline algo::memptr  GetMsgMemptr(const ams::SampTixResetMsg& row) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:ams.SampTixResetMsg..Init
-inline void          SampTixResetMsg_Init(ams::SampTixResetMsg& parent);
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixResetMsg.String  printfmt:Tuple
-// func:ams.SampTixResetMsg..Print
-void                 SampTixResetMsg_Print(ams::SampTixResetMsg& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- ams.SampTixSeatMsg
-#pragma pack(push,1)
-struct SampTixSeatMsg { // ams.SampTixSeatMsg: One sold seat and the buyer who holds it
-    u32   type;     //   2043
-    u32   length;   //   ssizeof(parent)
-    u32   seat;     //   0  Seat number, 1 to the seat count, nearest the stage first
-    // var-length field ams.SampTixSeatMsg.client starts here. access it with client_Addr
-    // func:ams.SampTixSeatMsg..Ctor
-    inline               SampTixSeatMsg() __attribute__((nothrow));
-};
-#pragma pack(pop)
-// Copy fields out of row
-// func:ams.SampTixSeatMsg.base.CopyOut
-void                 samp_tix_seat_msg_CopyOut(ams::SampTixSeatMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
-// Check if ams::MsgHeader is an instance of SampTixSeatMsg by checking the type field
-// If it is, return the pointer of target type.
-// Additionally, check if the length field permits valid instance of SampTixSeatMsg.
-// If not successful, quietly return NULL.
-// func:ams.SampTixSeatMsg.base.Castdown
-inline ams::SampTixSeatMsg* SampTixSeatMsg_Castdown(ams::MsgHeader &hdr);
-// func:ams.SampTixSeatMsg.base.Castbase
-inline ams::MsgHeader& Castbase(ams::SampTixSeatMsg& parent);
-
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-// func:ams.SampTixSeatMsg.client.Getary
-algo::aryptr<char>   client_Getary(ams::SampTixSeatMsg& parent) __attribute__((nothrow));
-// func:ams.SampTixSeatMsg.client.Addr
-char*                client_Addr(ams::SampTixSeatMsg& parent);
-// Return number of elements in varlen field
-// func:ams.SampTixSeatMsg.client.N
-inline u32           client_N(const ams::SampTixSeatMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Convert string to field. Return success value
-// func:ams.SampTixSeatMsg.client.ReadStrptrMaybe
-bool                 client_ReadStrptrMaybe(ams::SampTixSeatMsg& parent, algo::strptr in_str) __attribute__((nothrow));
-// Convert client to a string.
-// Array is printed as a regular string.
-// func:ams.SampTixSeatMsg.client.Print
-void                 client_Print(ams::SampTixSeatMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
-
-// func:ams.SampTixSeatMsg.client_curs.Reset
-inline void          SampTixSeatMsg_client_curs_Reset(SampTixSeatMsg_client_curs &curs, ams::SampTixSeatMsg &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:ams.SampTixSeatMsg.client_curs.ValidQ
-inline bool          SampTixSeatMsg_client_curs_ValidQ(SampTixSeatMsg_client_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:ams.SampTixSeatMsg.client_curs.Next
-inline void          SampTixSeatMsg_client_curs_Next(SampTixSeatMsg_client_curs &curs) __attribute__((nothrow));
-// item access
-// func:ams.SampTixSeatMsg.client_curs.Access
-inline char&         SampTixSeatMsg_client_curs_Access(SampTixSeatMsg_client_curs &curs) __attribute__((nothrow));
-// func:ams.SampTixSeatMsg..ReadFieldMaybe
-bool                 SampTixSeatMsg_ReadFieldMaybe(ams::SampTixSeatMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixSeatMsg from an ascii string.
-// The format of the string is an ssim Tuple
-// func:ams.SampTixSeatMsg..ReadStrptrMaybe
-bool                 SampTixSeatMsg_ReadStrptrMaybe(ams::SampTixSeatMsg &parent, algo::strptr in_str) __attribute__((nothrow));
-// Message length (uses length field)
-// func:ams.SampTixSeatMsg..GetMsgLength
-inline i32           GetMsgLength(const ams::SampTixSeatMsg& parent) __attribute__((nothrow));
-// Memptr encompassing the message (uses length field)
-// func:ams.SampTixSeatMsg..GetMsgMemptr
-inline algo::memptr  GetMsgMemptr(const ams::SampTixSeatMsg& row) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:ams.SampTixSeatMsg..Init
-inline void          SampTixSeatMsg_Init(ams::SampTixSeatMsg& parent);
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixSeatMsg.String  printfmt:Tuple
-// func:ams.SampTixSeatMsg..Print
-void                 SampTixSeatMsg_Print(ams::SampTixSeatMsg& row, algo::cstring& str) __attribute__((nothrow));
-
 // --- ams.SampVodChatMsg
 #pragma pack(push,1)
 struct SampVodChatMsg { // ams.SampVodChatMsg: samp_vod chat line: who typed it and what
@@ -5008,42 +4702,6 @@ struct SampRpcReqMsg_client_curs {// cursor
 };
 
 
-struct SampTixReplyMsg_client_curs {// cursor
-    typedef char ChildType;
-    u8 *ptr;
-    int length;
-    int index;
-    SampTixReplyMsg_client_curs() { ptr=NULL; length=0; index=0; }
-};
-
-
-struct SampTixReqMsg_client_curs {// cursor
-    typedef char ChildType;
-    u8 *ptr;
-    int length;
-    int index;
-    SampTixReqMsg_client_curs() { ptr=NULL; length=0; index=0; }
-};
-
-
-struct SampTixResetMsg_client_curs {// cursor
-    typedef char ChildType;
-    u8 *ptr;
-    int length;
-    int index;
-    SampTixResetMsg_client_curs() { ptr=NULL; length=0; index=0; }
-};
-
-
-struct SampTixSeatMsg_client_curs {// cursor
-    typedef char ChildType;
-    u8 *ptr;
-    int length;
-    int index;
-    SampTixSeatMsg_client_curs() { ptr=NULL; length=0; index=0; }
-};
-
-
 struct SampVodChatMsg_text_curs {// cursor
     typedef char ChildType;
     u8 *ptr;
@@ -5223,10 +4881,6 @@ inline algo::cstring &operator <<(algo::cstring &str, const ams::SampPcapjoinSta
 inline algo::cstring &operator <<(algo::cstring &str, const ams::SampRpcAcctMsg &row);// cfmt:ams.SampRpcAcctMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const ams::SampRpcReplyMsg &row);// cfmt:ams.SampRpcReplyMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const ams::SampRpcReqMsg &row);// cfmt:ams.SampRpcReqMsg.String
-inline algo::cstring &operator <<(algo::cstring &str, const ams::SampTixReplyMsg &row);// cfmt:ams.SampTixReplyMsg.String
-inline algo::cstring &operator <<(algo::cstring &str, const ams::SampTixReqMsg &row);// cfmt:ams.SampTixReqMsg.String
-inline algo::cstring &operator <<(algo::cstring &str, const ams::SampTixResetMsg &row);// cfmt:ams.SampTixResetMsg.String
-inline algo::cstring &operator <<(algo::cstring &str, const ams::SampTixSeatMsg &row);// cfmt:ams.SampTixSeatMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const ams::SampVodChatMsg &row);// cfmt:ams.SampVodChatMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const ams::SampVodClearMsg &row);// cfmt:ams.SampVodClearMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const ams::SampVodClipMsg &row);// cfmt:ams.SampVodClipMsg.String

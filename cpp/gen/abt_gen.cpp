@@ -1483,7 +1483,7 @@ static void abt::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt.Input'  signature:'c0725ae2b5a627f97b5e32f86ef8aa7e8ea5e666'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt.Input'  signature:'c0e75f6d40728efa1dddeeac08454befa9e9afb8'");
 }
 
 // --- abt.FDb._db.InsertStrptrMaybe
@@ -1609,8 +1609,8 @@ bool abt::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = abt::LoadTuplesFd(algo::Fildes(0),"(stdin)",recursive);
     } else if (DirectoryQ(root)) {
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ns"),recursive);
-        retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.uname"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
+        retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.uname"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.tool_opt"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.target"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.syslib"),recursive);
@@ -6565,6 +6565,7 @@ void abt::FTarget_Init(abt::FTarget& parent) {
     parent.wantprint = bool(false);
     parent.sel_plain = bool(false);
     parent.sel_so = bool(false);
+    parent.libdep_topo = bool(false);
     parent.ind_target_next = (abt::FTarget*)-1; // (abt.FDb.ind_target) not-in-hash
     parent.ind_target_hashval = 0; // stored hash value
     parent.zs_origsel_target_next = (abt::FTarget*)-1; // (abt.FDb.zs_origsel_target) not-in-list

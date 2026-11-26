@@ -17,8 +17,6 @@
 // Exceptions: yes
 // Source: cpp/src_ed/check.cpp -- Checks that -check runs over the selected files
 //
-
-//
 // Each check is a dev.srccheck row.  A check prints each finding with the location it
 // names and counts it in the exit code; a check that finds nothing prints nothing.
 
@@ -58,6 +56,23 @@ static void CheckIffy(src_ed::FGitfile &gitfile) {
     ind_beg(src_ed::gitfile_zd_block_curs,block,gitfile) if (block.select && block.c_func) {
         src_ed::ComputeIffy(*block.c_func);
         algo_lib::_db.exit_code += block.c_func->iffy;
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
+// Check that GITFILE holds no loosecomment block: a run of comment lines that a blank line
+// separates from the code below, which a refactor leaves behind.  Delete the block, or
+// attach it to the code it describes.
+static void CheckLoosecomment(src_ed::FGitfile &gitfile) {
+    ind_beg(src_ed::gitfile_zd_block_curs,block,gitfile) {
+        if (block.srcblocktype == dev_Srcblocktype_srcblocktype_loosecomment) {
+            prerr(gitfile.gitfile<<":"<<block.line<<": src_ed.loosecomment"
+                  <<Keyval("text",algo::LimitLengthEllipsis(algo::Trimmed(algo::ch_GetRegion(gitfile.text,block.beg,block.end-block.beg)),100))
+                  <<Keyval("comment","a comment that describes no code: delete it, or attach it to the line it describes"));
+            src_ed::_db.report.n_loosecomment++;
+            algo_lib::_db.exit_code++;
+        }
     }ind_end;
 }
 
@@ -377,6 +392,8 @@ void src_ed::Main_Check() {
                 CheckIffy(gitfile);
             } else if (srccheck.srccheck == dev_Srccheck_srccheck_baddecl) {
                 CheckBaddecl(gitfile);
+            } else if (srccheck.srccheck == dev_Srccheck_srccheck_loosecomment) {
+                CheckLoosecomment(gitfile);
             }
         }ind_end;
     }ind_end;

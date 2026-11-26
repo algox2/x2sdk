@@ -17,16 +17,16 @@
 // Exceptions: yes
 // Source: cpp/llt/config.cpp
 //
-
-#include "include/algo.h"
-#include "include/llt.h"
-
 // The repo's options.  <repo>/config holds one lltdb.opts tuple, written one
 // attr per line as `name: value`, under a line holding the field's comment,
 // so a person reads and edits it as text.  It may also hold lltdb.model
 // tuples, one per line, each giving a model the url of another server.  Every
 // command that uses the repo reads it; a missing file means every option takes
 // its default.  -config prints the file in that form, and -config -e edits it.
+//
+
+#include "include/algo.h"
+#include "include/llt.h"
 
 #include "include/lib_ctype.h"
 #include "include/lib_prefix.h"

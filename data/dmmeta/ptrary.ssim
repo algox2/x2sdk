@@ -147,6 +147,8 @@ dmmeta.ptrary  field:lib_sqlite.FCtype.c_field  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_sqlite.FCtype.c_row  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_sqlite.FNs.c_ssimfile  unique:Y  heaplike:N
 dmmeta.ptrary  field:lib_sqlite.Vtab.c_curs  unique:Y  heaplike:N
+dmmeta.ptrary  field:lib_x2cli.FCkpt.c_member  unique:N  heaplike:N
+dmmeta.ptrary  field:lib_x2cli.FDb.c_ckptout  unique:N  heaplike:N
 dmmeta.ptrary  field:lib_x2cli.FDb.c_shm_req  unique:N  heaplike:N
 dmmeta.ptrary  field:llrule.FDb.c_sel  unique:Y  heaplike:N
 dmmeta.ptrary  field:llrule.FDb.c_want  unique:Y  heaplike:N
@@ -162,7 +164,6 @@ dmmeta.ptrary  field:llrule.FTarget.c_llruleset  unique:N  heaplike:N
 dmmeta.ptrary  field:llt.FModel.c_price  unique:Y  heaplike:N
 dmmeta.ptrary  field:mdbg.FCfg.c_builddir  unique:Y  heaplike:N
 dmmeta.ptrary  field:orgfile.FFilehash.c_filename  unique:Y  heaplike:N
-dmmeta.ptrary  field:pyx2.FDb.c_ckptout  unique:N  heaplike:N
 dmmeta.ptrary  field:samp_make.FDb.c_target  unique:Y  heaplike:N
 dmmeta.ptrary  field:samp_make.FTarget.c_targdep  unique:Y  heaplike:N
 dmmeta.ptrary  field:samp_make.FTarget.c_targsrc  unique:Y  heaplike:N
@@ -180,6 +181,8 @@ dmmeta.ptrary  field:x2bench.FDb.c_otraf  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FDb.c_roster  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FDb.c_stream  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FHome.c_stream  unique:Y  heaplike:N
+dmmeta.ptrary  field:x2bench.FNetstack.c_netstackvar  unique:Y  heaplike:N
+dmmeta.ptrary  field:x2bench.FNetstack.c_toponetstackvar  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FProc.c_gwport  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2bench.FStreamgrp.c_stream  unique:Y  heaplike:N
 dmmeta.ptrary  field:x2write.FDb.c_stream  unique:Y  heaplike:N

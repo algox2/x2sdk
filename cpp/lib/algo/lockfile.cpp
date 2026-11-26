@@ -51,11 +51,61 @@ static int FlockTimeout(int fd, algo::UnDiff wait_timeout) {
 
 // -----------------------------------------------------------------------------
 
+// True when the open file FD is the file the path NAME names now: one device and inode.
+static bool SameInodeQ(int fd, strptr name) {
+    struct stat fdstat;
+    struct stat namestat;
+    return fstat(fd, &fdstat) == 0 && stat(Zeroterm(tempstr(name)), &namestat) == 0
+        && fdstat.st_dev == namestat.st_dev && fdstat.st_ino == namestat.st_ino;
+}
+
+// Return true when an account other than the caller may create entries in the directory
+// that holds lock path FNAME: another owner, or write permission for others (a shared slot directory under /tmp).
+// A directory that stat cannot read counts as shared.
+static bool SharedDirQ(strptr fname) {
+    strptr dir = algo::GetDirName(fname);
+    struct stat st;
+    bool ok = stat(Zeroterm(tempstr(dir == "" ? strptr(".") : dir)), &st) == 0;
+    return !ok || st.st_uid != geteuid() || (st.st_mode & S_IWOTH) != 0;
+}
+
+// Append to ERR why the lock file locked as FD, which the path FNAME still reaches, may not
+// be written: a file of another type, or, in a directory that another account writes
+// (SharedDirQ), a file with a second hard link, which that account may have planted over a
+// file of the caller.
+// O_NOFOLLOW already refused a symlink at the last path component.  A hard link in the
+// caller's own directory is accepted, since a wt cow farm hard-links build/*/abt.lock.
+// A lock file in a shared directory stays shared, so a regular file of another owner
+// is accepted; its content is only a pid.
+static void CheckLockFd(int fd, strptr fname, cstring &err) {
+    struct stat st;
+    if (fstat(fd, &st) != 0) {
+        err << "algo_lib.flock_stat"
+            <<Keyval("filename",fname)
+            <<Keyval("comment",strerror(errno));
+    } else if (!S_ISREG(st.st_mode)) {
+        err << "algo_lib.flock_notfile"
+            <<Keyval("filename",fname)
+            <<Keyval("comment","the lock path names something other than a regular file");
+    } else if (st.st_nlink != 1 && SharedDirQ(fname)) {
+        err << "algo_lib.flock_hardlink"
+            <<Keyval("filename",fname)
+            <<Keyval("nlink",u64(st.st_nlink))
+            <<Keyval("comment","a lock file in a directory that another account writes has another hard link");
+    }
+}
+
+// -----------------------------------------------------------------------------
+
 // Write the pid to file NAME and lock it with flock(), updating LOCKFILE.  Return
 // TRUE on success.  FAIL_OK false makes an error throw with the description in the
 // text (the function then always returns true); otherwise
 // algo_lib::_db.errtext (DetachBadTags()) holds it.  A nonzero WAIT_TIMEOUT blocks up
-// to that many seconds before failing.
+// to that many seconds before failing.  The lock holds only on the file NAME names when the
+// call returns, so a holder that unlinks NAME at its cleanup (FLockfile.keep false) never
+// leaves a waiter on a file nobody else can reach.
+// The lock opens no symlink or special file, and in a directory that another account
+// writes no hard-linked file, so such a lock path reaches only a file of its own.
 bool algo_lib::LockFileInit(algo_lib::FLockfile &lockfile, strptr name, algo::FailokQ fail_ok DFLTVAL(algo::FailokQ(false)), algo::UnDiff wait_timeout DFLTVAL(algo::UnDiff())) {
     cstring &err = algo_lib::ResetErrtext();
     bool was_open = ValidQ(lockfile.fildes.fd);
@@ -66,32 +116,53 @@ bool algo_lib::LockFileInit(algo_lib::FLockfile &lockfile, strptr name, algo::Fa
     }
     if (err == "") {
         lockfile.filename = name;
-        int old_mask = umask(0);
-        //mode 666 so that different users can try to lock the resource
-        int os_flags = O_RDWR | O_CREAT;
+        // A holder unlinks the file at its cleanup, so a waiter that opened the file before the
+        // unlink would lock an inode the name no longer reaches, beside a newcomer that locks a
+        // new file of that name.  A lock counts only while NAME still names the locked inode;
+        // a stale one reopens NAME and waits again, within what is left of WAIT_TIMEOUT.
+        algo::UnTime deadline = algo::CurrUnTime() + wait_timeout;
+        bool locked = false;
+        for (int ntry = 0; err == "" && !locked; ntry++) {
+            int old_mask = umask(0);
+            //mode 666 so that different users can try to lock the resource
+            int os_flags = O_RDWR | O_CREAT | O_NOFOLLOW | O_NOCTTY;
 #ifndef WIN32
-        // win32 doesn't seem to support O_CLOEXEC
-        os_flags |= O_CLOEXEC;
+            // win32 doesn't seem to support O_CLOEXEC
+            os_flags |= O_CLOEXEC;
 #endif
-        lockfile.fildes.fd.value = open(Zeroterm(lockfile.filename), os_flags, 0666);
-        umask(old_mask);
-    }
-    if (lockfile.fildes.fd.value == -1) {
-        err << "algo_lib.flock_open"
-            <<Keyval("filename",lockfile.filename)
-            <<Keyval("comment",strerror(errno));
-    }
-    if (err == "") {
-        // attempt to lock the file
-        if (FlockTimeout(lockfile.fildes.fd.value, wait_timeout) != 0) {
-            err << "algo_lib.flock"
-                <<Keyval("filename",lockfile.filename)
-                <<Keyval("comment",strerror(errno));
+            lockfile.fildes.fd.value = open(Zeroterm(lockfile.filename), os_flags, 0666);
+            umask(old_mask);
+            algo::UnDiff left = deadline - algo::CurrUnTime();
+            if (lockfile.fildes.fd.value == -1) {
+                err << "algo_lib.flock_open"
+                    <<Keyval("filename",lockfile.filename)
+                    <<Keyval("comment",strerror(errno));
+            } else if (FlockTimeout(lockfile.fildes.fd.value, left.value > 0 ? left : algo::UnDiff()) != 0) {
+                err << "algo_lib.flock"
+                    <<Keyval("filename",lockfile.filename)
+                    <<Keyval("comment",strerror(errno));
+            } else if (SameInodeQ(lockfile.fildes.fd.value, lockfile.filename)) {
+                // judge the inode the lock holds and the pid write reaches
+                CheckLockFd(lockfile.fildes.fd.value, lockfile.filename, err);
+                locked = err == "";
+            } else {
+                close(lockfile.fildes.fd.value);
+                lockfile.fildes.fd = algo::Fildes();
+                if (ntry >= 1000) {
+                    err << "algo_lib.flock_stale"
+                        <<Keyval("filename",lockfile.filename)
+                        <<Keyval("ntry",ntry+1)
+                        <<Keyval("comment","each lock taken was on a file another holder had unlinked");
+                }
+            }
         }
     }
     if (err == "") {
-        // set the mode in case the file existed with a bad mode
-        fchmod(lockfile.fildes.fd.value, 0666);
+        // set the mode in case the file existed with a bad mode; only the owner may
+        struct stat st;
+        if (fstat(lockfile.fildes.fd.value, &st) == 0 && st.st_uid == geteuid()) {
+            (void)fchmod(lockfile.fildes.fd.value, 0666);
+        }
         // write file -- only after successful lock
         WritePid(lockfile);
     }

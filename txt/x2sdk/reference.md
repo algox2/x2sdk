@@ -27,6 +27,8 @@ planned and not written yet.
 - [lib_x2cli](/txt/lib/lib_x2cli/README.md): the C++ client library, which
   every tool and sample uses.
 - [pyx2](/txt/so/pyx2/README.md): the C++ client library loaded into Python.
+- [napix2](/txt/so/napix2/README.md): the C++ client library loaded into Node, as
+  the package `@algox2/x2`.
 - The API of each language's client: [Go](/txt/x2sdk/reference/go.md),
   [Rust](/txt/x2sdk/reference/rs.md), [Python](/txt/x2sdk/reference/py.md),
   [TypeScript](/txt/x2sdk/reference/ts.md) and

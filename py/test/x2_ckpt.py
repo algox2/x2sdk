@@ -19,7 +19,7 @@
 #
 
 """Run a py/x2 checkpoint reader over /public/ckin, and print what it reads.
-This is py/test/pyx2_ckpt.py on x2.Ckpt, and the comptest x2.PyCkpt runs it as
+This is py/test/pyx2_ckpt.py on x2.Ckpt, and the pyckpt step of x2test ckpt.func runs it as
 pyx2.Ckpt runs that script, so the two print the same lines.  The first run
 takes a checkpoint after the fourth input and fails on the sixth.  The second
 run resumes from that checkpoint and reads on from the fifth input.  After the

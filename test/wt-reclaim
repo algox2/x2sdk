@@ -1,31 +1,30 @@
 #!/usr/bin/env bash
-# Reclaim the merged branch worktrees of a scratch checkout with wt -reclaim, once from inside one
-# of its worktrees with -llp and once from the checkout, and check each report.
+# Reclaim the worktrees of a scratch checkout with wt -prune, once while a shell works in one of
+# them and once after, and check each.
 # Usage: test/wt-reclaim <wt-binary>
 #
 # 1. Build a checkout with no .branch whose worktrees cover each verdict: done and here merged,
 #    live unmerged, dirty merged with an untracked file, and busy merged with a sleep running
 #    inside.  wt/done holds a .branch directory of its own with its branch file.
-# 2. From a shell in wt/here, run wt -reclaim -llp; check that it prints one llp.tell whose
-#    report marks done removed:Y and keeps here busy, since the shell that started wt works
-#    there, live unmerged, dirty dirty and busy busy, and names the sleep and the shell under
-#    wt.busy, and that the tell names the checkout that wt % -clean runs in.
-# 3. Check that wt/done is gone, the branch done stays, and the checkout's .branch holds the
-#    branch file wt/done held.
-# 4. Add merged worktree clash, whose own .branch holds a done.md that differs from the
-#    checkout's.  From the checkout, run wt -reclaim without -llp; check that it refuses clash
-#    with wt.branchfile and keeps it, prints the report as plain lines, and still removes here,
-#    which no shell holds now.
-# 5. Check that wt refuses -reclaim with -list, and keeps every worktree.
+# 2. From a shell in wt/here, run wt -list -verdict in the checkout; check that it reads done
+#    merged and idle, here busy, since the shell that started wt works there, live unmerged and
+#    idle, dirty dirty and busy busy, and names the sleep and the shell under wt.busy.  From the
+#    same shell run wt -prune; check that it deletes done with its branch and prints the sha,
+#    and removes live's worktree and keeps its branch.
+# 3. Check that wt/done, wt/live and the branch done are gone, the branch live stays, and the
+#    checkout's .branch holds the branch file wt/done held.
+# 4. Merge branch clash and add its worktree, whose own .branch holds a done.md that differs
+#    from the checkout's.  Run wt -prune; check that it refuses clash with wt.branchfile and
+#    keeps it with its branch, deletes here, which no shell holds now, with its branch, and
+#    exits 1.
 #
-# The report drops the sizes, which depend on the filesystem.  The sleep's pid prints as
+# A deletion's sha prints as SHA.  The sleep's pid prints as
 # sleeper, the shell's as shell, their parent pid, this script's, as test, with no age or
 # command line, and the repo's data/ as DATA.  The checkout lives in a temporary directory
 # outside the repo's tree, so its worktrees are the only ones wt sees.
 set -eo pipefail
 wt="$PWD/$1"
 data="$PWD/data"
-ssimfilt="$PWD/bin/ssimfilt"
 export GIT_AUTHOR_NAME=wt GIT_AUTHOR_EMAIL=wt@scratch GIT_COMMITTER_NAME=wt GIT_COMMITTER_EMAIL=wt@scratch
 dir=$(mktemp -d "${TMPDIR:-/tmp}/wt_reclaim.XXXXXX")
 sleeper=
@@ -40,7 +39,7 @@ echo base > file
 printf 'wt/\n.branch\n' > .gitignore
 git add file .gitignore
 git commit -qm base
-for b in done here dirty busy clash; do
+for b in done here dirty busy; do
     git checkout -q -b $b master
     echo $b >> file
     git commit -qam "finish $b" -m "closes #1 ($b)"
@@ -66,30 +65,34 @@ for i in $(seq 50); do
     sleep 0.1
 done
 
-# Print stdin with the sizes, pids, ages and command lines masked
+# Print stdin with the pids, ages, command lines, shas, the checkout's path and data/ masked
 mask() {
-    sed -E -e 's/size:[^ ]+/size:-/' \
-        -e "s/pid:$sleeper  ppid:$$  age:[0-9:-]+  cmd:.*/pid:sleeper  ppid:test  age:-  cmd:-/" \
-        -e "s/pid:${shell:-none}  ppid:$$  age:[0-9:-]+  cmd:.*/pid:shell  ppid:test  age:-  cmd:-/" \
-        -e "s|$dir/co|CO|g"
+    sed -E -e "s/pid:$sleeper  ppid:$$  age:[0-9:-]+  cmd:(\"[^\"]*\"|[^ ']+)/pid:sleeper  ppid:test  age:-  cmd:-/" \
+        -e "s/pid:${shell:-none}  ppid:$$  age:[0-9:-]+  cmd:(\"[^\"]*\"|[^ ']+)/pid:shell  ppid:test  age:-  cmd:-/" \
+        -e "s|$dir/co|CO|g" -e "s|$data|DATA|g" -e 's/was:[0-9a-f]+/was:SHA/'
 }
 
-echo "wt/here: wt -reclaim -llp"
-out=$(cd wt/here && echo $BASHPID > "$dir/shell" && "$wt" -in:"$data" -reclaim -llp; :)
+echo "wt/here: wt -list -verdict"
+(cd wt/here && echo $BASHPID > "$dir/shell" \
+    && sh -c 'cd ../.. && exec "$0" -in:"$1" -list -verdict -f:ssim' "$wt" "$data"; :) > "$dir/list" 2>&1
 shell=$(cat "$dir/shell")
-printf '%s\n' "$out" | awk '{print $1}'
-printf '%s\n' "$out" | "$ssimfilt" -in:"$data" llp.tell -f:text | mask
+mask < "$dir/list"
+echo "wt/here: wt -prune"
+(cd wt/here && sh -c 'cd ../.. && exec "$0" -in:"$1" -prune' "$wt" "$data" || echo "exit:$?") 2>&1 | mask
 ls wt
-git branch --list done
+git branch --list done here live
 cat .branch/done.md
 
+git checkout -q -b clash master
+echo clash >> file
+git commit -qam "finish clash" -m "closes #1 (clash)"
+git checkout -q master
+git merge -q --ff-only clash
+git push -q origin master
 git worktree add -q wt/clash clash
 mkdir wt/clash/.branch
 echo "clash's notes" > wt/clash/.branch/done.md
-echo "CO: wt -reclaim"
-{ "$wt" -in:"$data" -reclaim 2>&1 || echo "exit:$?"; } | mask
+echo "CO: wt -prune"
+{ "$wt" -in:"$data" -prune || echo "exit:$?"; } 2>&1 | mask
 ls wt
-
-echo "CO: wt -reclaim -list"
-{ "$wt" -in:"$data" -reclaim -list 2>&1 || echo "exit:$?"; } | sed "s|$data|DATA|"
-ls wt
+git branch --format='%(refname:short)'

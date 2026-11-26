@@ -86,6 +86,16 @@ namespace ainst { // update-hdr
     // void extpkg_chrome(ainst::FExtpkg &extpkg); // dev.extpkg:chrome
 
     // -------------------------------------------------------------------
+    // cpp/ainst/clickhouse.cpp
+    //
+
+    // Install the ClickHouse binary of the LTS release into $PREFIX/bin, with the server and
+    // client names that select its mode, for the Langfuse trace store.  The binary is the
+    // whole program; the omcli script of the clickhouse node writes its config and starts it.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_clickhouse(ainst::FExtpkg &extpkg); // dev.extpkg:clickhouse
+
+    // -------------------------------------------------------------------
     // cpp/ainst/cosign.cpp
     //
 
@@ -189,6 +199,17 @@ namespace ainst { // update-hdr
     // void extpkg_go(ainst::FExtpkg &extpkg); // dev.extpkg:go
 
     // -------------------------------------------------------------------
+    // cpp/ainst/golang_migrate.cpp
+    //
+
+    // Build the migrate cli of golang-migrate from the release source, with the clickhouse
+    // driver, which the Langfuse web runs to apply its ClickHouse migrations.  The version
+    // goes into the binary, so migrate -version answers the probe.  go build downloads the
+    // module dependencies, into a cache it leaves writable so the scratch directory goes on exit.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_golang_migrate(ainst::FExtpkg &extpkg); // dev.extpkg:golang_migrate
+
+    // -------------------------------------------------------------------
     // cpp/ainst/grpcurl.cpp
     //
 
@@ -284,6 +305,22 @@ namespace ainst { // update-hdr
     // remove it, since nothing downstream wants cargo on the machine.
     //     (user-implemented function, prototype is in amc-generated header)
     // void extpkg_kdi(ainst::FExtpkg &extpkg); // dev.extpkg:kdi
+
+    // -------------------------------------------------------------------
+    // cpp/ainst/langfuse.cpp
+    //
+
+    // Build the Langfuse web and worker from the release source, as that release's web and
+    // worker Dockerfiles build them, and lay them out under /opt/langfuse/<version>: web/
+    // holds the Next.js standalone server with the Prisma schema and the ClickHouse
+    // migrations, which web/entrypoint.sh applies before it starts the server; worker/ holds
+    // the production deploy of the worker.  /opt/langfuse/current names the version.
+    // The build runs on the nodejs and rust packages (the worker's @langfuse/native addon), with
+    // the pnpm the source's engines.pnpm names, put first on PATH, and turbo from the source's
+    // own lockfile.  The web entrypoint runs the prisma and golang_migrate packages.  pnpm
+    // install downloads the locked dependencies, as mvn does in the openmessaging build.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_langfuse(ainst::FExtpkg &extpkg); // dev.extpkg:langfuse
 
     // -------------------------------------------------------------------
     // cpp/ainst/librdkafka.cpp
@@ -456,6 +493,16 @@ namespace ainst { // update-hdr
     // void extpkg_postgresql(ainst::FExtpkg &extpkg); // dev.extpkg:postgresql
 
     // -------------------------------------------------------------------
+    // cpp/ainst/prisma.cpp
+    //
+
+    // Install the prisma cli into $PREFIX with the npm of the nodejs package; the Langfuse
+    // web runs it to apply its Postgres migrations.  npm writes outside any staging root, so
+    // the install is a post step on the target system, as the pnpm package's is.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_prisma(ainst::FExtpkg &extpkg); // dev.extpkg:prisma
+
+    // -------------------------------------------------------------------
     // cpp/ainst/redis.cpp
     //
 
@@ -493,6 +540,17 @@ namespace ainst { // update-hdr
     // out the same on every system.
     //     (user-implemented function, prototype is in amc-generated header)
     // void extpkg_rsync(ainst::FExtpkg &extpkg); // dev.extpkg:rsync
+
+    // -------------------------------------------------------------------
+    // cpp/ainst/runsc.cpp
+    //
+
+    // Install gVisor's runsc under /opt/gvisor/<version> from the pinned release tarball,
+    // with the gvisor-bin directory this release keeps beside the binary (runsc finds its
+    // helpers there), point /opt/gvisor/current at it, and link runsc into $PREFIX/bin.
+    // Sandbox hosts run it as root with cgroups.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_runsc(ainst::FExtpkg &extpkg); // dev.extpkg:runsc
 
     // -------------------------------------------------------------------
     // cpp/ainst/rust.cpp
@@ -665,6 +723,30 @@ namespace ainst { // update-hdr
     // and the script stops with ainst.nofio when that tree is missing.  Look for the tree under
     // the staging root first, where an install of both packages under one -root put it, and on
     // the live system second, where an rpm of fio put it.
+    //
+    // Say a release machine has AVX-512, and a customer's host is an AMD EPYC of Zen 2,
+    // which has none.  SPDK's configure targets the CPU that builds it unless told
+    // otherwise, so SPDK and the DPDK inside it would carry AVX-512 into every binary that
+    // links them, and such a binary would stop with SIGILL on the customer's host.  A
+    // binary's instruction set is a property of the platform it ships for, never of the
+    // machine that built it.  So an x86_64 build targets x86-64-v2, the SSE4.2 baseline that
+    // abt compiles the tree for.  DPDK still compiles a few handlers for AVX and AVX-512, and
+    // picks them at run time only on a CPU that has them.
+    //
+    // An aarch64 build has the same defect in a second form.  A build on a Graviton4 compiles
+    // DPDK for Neoverse V2 and SPDK's base64 for SVE, and the program then stops with SIGILL
+    // at startup on a Graviton2.  DPDK takes its ARM compiler flags from its platform option,
+    // which SPDK sets to native on a known core whatever configure says.  So the stage adds
+    // -Dplatform=generic to SPDK's DPDK options, and gives SPDK armv8.2-a, a subset of the
+    // Neoverse N1 that abt compiles the tree for.  The edit names the line it changes, and a
+    // release of SPDK that moves the line stops the install.
+    //
+    // Say a build host has an SPDK that an older stage compiled for the host's CPU.  spdk_tgt
+    // and the fio plugin are there, so a probe that looks for them skips the step, and the
+    // host keeps the old build.  So the stage writes the pinned version to
+    // /usr/local/share/spdk/ainst-baseline, and the probe asks for that version there.  An
+    // install from an older stage, or of an older pin, has no such file, and ainst builds
+    // SPDK again.
     //     (user-implemented function, prototype is in amc-generated header)
     // void extpkg_spdk(ainst::FExtpkg &extpkg); // dev.extpkg:spdk
 
@@ -740,6 +822,16 @@ namespace ainst { // update-hdr
     // day; 9.8.84 is the newest upstream release and is newer than the OFED beside it.
     //     (user-implemented function, prototype is in amc-generated header)
     // void extpkg_vma(ainst::FExtpkg &extpkg); // dev.extpkg:vma
+
+    // -------------------------------------------------------------------
+    // cpp/ainst/workerd.cpp
+    //
+
+    // Install Cloudflare's workerd binary from the pinned npm package of the platform build,
+    // laid out as the worker runner looks for it: <dir>/node_modules/workerd/bin/workerd,
+    // where <dir> is /opt/workerd/<version>, with /opt/workerd/current pointing at it.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_workerd(ainst::FExtpkg &extpkg); // dev.extpkg:workerd
 
     // -------------------------------------------------------------------
     // cpp/ainst/wstunnel.cpp

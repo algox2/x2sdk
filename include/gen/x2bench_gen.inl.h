@@ -27,6 +27,7 @@
 #include "include/gen/command_gen.inl.h"
 #include "include/gen/lib_ams_gen.inl.h"
 #include "include/gen/x2db_gen.inl.h"
+#include "include/gen/dev_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 //#pragma endinclude
 
@@ -235,8 +236,21 @@ inline  x2bench::FBenchflow::~FBenchflow() {
     x2bench::FBenchflow_Uninit(*this);
 }
 
+// --- x2bench.FBenchhost..Init
+// Set all fields to initial values.
+inline void x2bench::FBenchhost_Init(x2bench::FBenchhost& parent) {
+    parent.ind_benchhost_next = (x2bench::FBenchhost*)-1; // (x2bench.FDb.ind_benchhost) not-in-hash
+    parent.ind_benchhost_hashval = 0; // stored hash value
+}
+
 // --- x2bench.FBenchhost..Ctor
 inline  x2bench::FBenchhost::FBenchhost() {
+    x2bench::FBenchhost_Init(*this);
+}
+
+// --- x2bench.FBenchhost..Dtor
+inline  x2bench::FBenchhost::~FBenchhost() {
+    x2bench::FBenchhost_Uninit(*this);
 }
 
 // --- x2bench.FBenchprofile..Init
@@ -272,6 +286,27 @@ inline void x2bench::FBenchratio_Init(x2bench::FBenchratio& parent) {
 // --- x2bench.FBenchratio..Ctor
 inline  x2bench::FBenchratio::FBenchratio() {
     x2bench::FBenchratio_Init(*this);
+}
+
+// --- x2bench.FBenchrun..Init
+// Set all fields to initial values.
+inline void x2bench::FBenchrun_Init(x2bench::FBenchrun& parent) {
+    parent.pub_mbsec = double(0);
+    parent.sub_mbsec = double(0);
+    parent.npass = u32(0);
+    parent.cold = bool(false);
+    parent.ind_benchrun_next = (x2bench::FBenchrun*)-1; // (x2bench.FDb.ind_benchrun) not-in-hash
+    parent.ind_benchrun_hashval = 0; // stored hash value
+}
+
+// --- x2bench.FBenchrun..Ctor
+inline  x2bench::FBenchrun::FBenchrun() {
+    x2bench::FBenchrun_Init(*this);
+}
+
+// --- x2bench.FBenchrun..Dtor
+inline  x2bench::FBenchrun::~FBenchrun() {
+    x2bench::FBenchrun_Uninit(*this);
 }
 
 // --- x2bench.FBenchtest.c_benchtopo.InsertMaybe
@@ -2177,6 +2212,511 @@ inline i32 x2bench::ind_trafwait_N() {
     return _db.ind_trafwait_n;
 }
 
+// --- x2bench.FDb.benchrun.EmptyQ
+// Return true if index is empty
+inline bool x2bench::benchrun_EmptyQ() {
+    return _db.benchrun_n == 0;
+}
+
+// --- x2bench.FDb.benchrun.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FBenchrun* x2bench::benchrun_Find(u64 t) {
+    x2bench::FBenchrun *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.benchrun_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.benchrun_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.benchrun.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline x2bench::FBenchrun* x2bench::benchrun_Last() {
+    return benchrun_Find(u64(_db.benchrun_n-1));
+}
+
+// --- x2bench.FDb.benchrun.N
+// Return number of items in the pool
+inline i64 x2bench::benchrun_N() {
+    return _db.benchrun_n;
+}
+
+// --- x2bench.FDb.benchrun.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline x2bench::FBenchrun& x2bench::benchrun_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.benchrun_lary[bsr][index];
+}
+
+// --- x2bench.FDb.ind_benchrun.EmptyQ
+// Return true if hash is empty
+inline bool x2bench::ind_benchrun_EmptyQ() {
+    return _db.ind_benchrun_n == 0;
+}
+
+// --- x2bench.FDb.ind_benchrun.N
+// Return number of items in the hash
+inline i32 x2bench::ind_benchrun_N() {
+    return _db.ind_benchrun_n;
+}
+
+// --- x2bench.FDb.baserun.EmptyQ
+// Return true if index is empty
+inline bool x2bench::baserun_EmptyQ() {
+    return _db.baserun_n == 0;
+}
+
+// --- x2bench.FDb.baserun.Find
+// Look up row by row id. Return NULL if out of range
+inline algo::cstring* x2bench::baserun_Find(u64 t) {
+    u64 idx = t;
+    u64 lim = _db.baserun_n;
+    if (idx >= lim) return NULL;
+    return _db.baserun_elems + idx;
+}
+
+// --- x2bench.FDb.baserun.Getary
+// Return array pointer by value
+inline algo::aryptr<algo::cstring> x2bench::baserun_Getary() {
+    return algo::aryptr<algo::cstring>(_db.baserun_elems, _db.baserun_n);
+}
+
+// --- x2bench.FDb.baserun.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline algo::cstring* x2bench::baserun_Last() {
+    return baserun_Find(u64(_db.baserun_n-1));
+}
+
+// --- x2bench.FDb.baserun.Max
+// Return max. number of items in the array
+inline i64 x2bench::baserun_Max() {
+    return _db.baserun_max;
+}
+
+// --- x2bench.FDb.baserun.N
+// Return number of items in the array
+inline i64 x2bench::baserun_N() {
+    return _db.baserun_n;
+}
+
+// --- x2bench.FDb.baserun.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void x2bench::baserun_Reserve(i64 n) {
+    u64 new_n = _db.baserun_n + n;
+    if (UNLIKELY(new_n > _db.baserun_max)) {
+        baserun_AbsReserve(new_n);
+    }
+}
+
+// --- x2bench.FDb.baserun.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline algo::cstring& x2bench::baserun_qFind(u64 t) {
+    return _db.baserun_elems[t];
+}
+
+// --- x2bench.FDb.baserun.qLast
+// Return reference to last element of array. No bounds checking
+inline algo::cstring& x2bench::baserun_qLast() {
+    return baserun_qFind(u64(_db.baserun_n-1));
+}
+
+// --- x2bench.FDb.baserun.rowid_Get
+// Return row id of specified element
+inline u64 x2bench::baserun_rowid_Get(algo::cstring &elem) {
+    u64 id = &elem - _db.baserun_elems;
+    return u64(id);
+}
+
+// --- x2bench.FDb.netstack.EmptyQ
+// Return true if index is empty
+inline bool x2bench::netstack_EmptyQ() {
+    return _db.netstack_n == 0;
+}
+
+// --- x2bench.FDb.netstack.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FNetstack* x2bench::netstack_Find(u64 t) {
+    x2bench::FNetstack *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.netstack_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.netstack_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.netstack.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline x2bench::FNetstack* x2bench::netstack_Last() {
+    return netstack_Find(u64(_db.netstack_n-1));
+}
+
+// --- x2bench.FDb.netstack.N
+// Return number of items in the pool
+inline i64 x2bench::netstack_N() {
+    return _db.netstack_n;
+}
+
+// --- x2bench.FDb.netstack.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline x2bench::FNetstack& x2bench::netstack_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.netstack_lary[bsr][index];
+}
+
+// --- x2bench.FDb.ind_netstack.EmptyQ
+// Return true if hash is empty
+inline bool x2bench::ind_netstack_EmptyQ() {
+    return _db.ind_netstack_n == 0;
+}
+
+// --- x2bench.FDb.ind_netstack.N
+// Return number of items in the hash
+inline i32 x2bench::ind_netstack_N() {
+    return _db.ind_netstack_n;
+}
+
+// --- x2bench.FDb.netstackvar.EmptyQ
+// Return true if index is empty
+inline bool x2bench::netstackvar_EmptyQ() {
+    return _db.netstackvar_n == 0;
+}
+
+// --- x2bench.FDb.netstackvar.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FNetstackvar* x2bench::netstackvar_Find(u64 t) {
+    x2bench::FNetstackvar *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.netstackvar_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.netstackvar_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.netstackvar.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline x2bench::FNetstackvar* x2bench::netstackvar_Last() {
+    return netstackvar_Find(u64(_db.netstackvar_n-1));
+}
+
+// --- x2bench.FDb.netstackvar.N
+// Return number of items in the pool
+inline i64 x2bench::netstackvar_N() {
+    return _db.netstackvar_n;
+}
+
+// --- x2bench.FDb.netstackvar.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline x2bench::FNetstackvar& x2bench::netstackvar_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.netstackvar_lary[bsr][index];
+}
+
+// --- x2bench.FDb.toponetstackvar.EmptyQ
+// Return true if index is empty
+inline bool x2bench::toponetstackvar_EmptyQ() {
+    return _db.toponetstackvar_n == 0;
+}
+
+// --- x2bench.FDb.toponetstackvar.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FToponetstackvar* x2bench::toponetstackvar_Find(u64 t) {
+    x2bench::FToponetstackvar *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.toponetstackvar_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.toponetstackvar_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.toponetstackvar.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline x2bench::FToponetstackvar* x2bench::toponetstackvar_Last() {
+    return toponetstackvar_Find(u64(_db.toponetstackvar_n-1));
+}
+
+// --- x2bench.FDb.toponetstackvar.N
+// Return number of items in the pool
+inline i64 x2bench::toponetstackvar_N() {
+    return _db.toponetstackvar_n;
+}
+
+// --- x2bench.FDb.toponetstackvar.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline x2bench::FToponetstackvar& x2bench::toponetstackvar_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.toponetstackvar_lary[bsr][index];
+}
+
+// --- x2bench.FDb.ind_benchhost.EmptyQ
+// Return true if hash is empty
+inline bool x2bench::ind_benchhost_EmptyQ() {
+    return _db.ind_benchhost_n == 0;
+}
+
+// --- x2bench.FDb.ind_benchhost.N
+// Return number of items in the hash
+inline i32 x2bench::ind_benchhost_N() {
+    return _db.ind_benchhost_n;
+}
+
+// --- x2bench.FDb.netprotocarrier.EmptyQ
+// Return true if index is empty
+inline bool x2bench::netprotocarrier_EmptyQ() {
+    return _db.netprotocarrier_n == 0;
+}
+
+// --- x2bench.FDb.netprotocarrier.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FNetprotocarrier* x2bench::netprotocarrier_Find(u64 t) {
+    x2bench::FNetprotocarrier *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.netprotocarrier_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.netprotocarrier_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.netprotocarrier.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline x2bench::FNetprotocarrier* x2bench::netprotocarrier_Last() {
+    return netprotocarrier_Find(u64(_db.netprotocarrier_n-1));
+}
+
+// --- x2bench.FDb.netprotocarrier.N
+// Return number of items in the pool
+inline i64 x2bench::netprotocarrier_N() {
+    return _db.netprotocarrier_n;
+}
+
+// --- x2bench.FDb.netprotocarrier.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline x2bench::FNetprotocarrier& x2bench::netprotocarrier_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.netprotocarrier_lary[bsr][index];
+}
+
+// --- x2bench.FDb.ind_netprotocarrier.EmptyQ
+// Return true if hash is empty
+inline bool x2bench::ind_netprotocarrier_EmptyQ() {
+    return _db.ind_netprotocarrier_n == 0;
+}
+
+// --- x2bench.FDb.ind_netprotocarrier.N
+// Return number of items in the hash
+inline i32 x2bench::ind_netprotocarrier_N() {
+    return _db.ind_netprotocarrier_n;
+}
+
+// --- x2bench.FDb.lfbucket.EmptyQ
+// Return true if index is empty
+inline bool x2bench::lfbucket_EmptyQ() {
+    return _db.lfbucket_n == 0;
+}
+
+// --- x2bench.FDb.lfbucket.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FLfbucket* x2bench::lfbucket_Find(u64 t) {
+    x2bench::FLfbucket *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.lfbucket_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.lfbucket_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.lfbucket.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline x2bench::FLfbucket* x2bench::lfbucket_Last() {
+    return lfbucket_Find(u64(_db.lfbucket_n-1));
+}
+
+// --- x2bench.FDb.lfbucket.N
+// Return number of items in the pool
+inline i64 x2bench::lfbucket_N() {
+    return _db.lfbucket_n;
+}
+
+// --- x2bench.FDb.lfbucket.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline x2bench::FLfbucket& x2bench::lfbucket_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.lfbucket_lary[bsr][index];
+}
+
+// --- x2bench.FDb.ind_lfbucket.EmptyQ
+// Return true if hash is empty
+inline bool x2bench::ind_lfbucket_EmptyQ() {
+    return _db.ind_lfbucket_n == 0;
+}
+
+// --- x2bench.FDb.ind_lfbucket.N
+// Return number of items in the hash
+inline i32 x2bench::ind_lfbucket_N() {
+    return _db.ind_lfbucket_n;
+}
+
+// --- x2bench.FDb.lflandlat.EmptyQ
+// Return true if index is empty
+inline bool x2bench::lflandlat_EmptyQ() {
+    return _db.lflandlat_n == 0;
+}
+
+// --- x2bench.FDb.lflandlat.Find
+// Look up row by row id. Return NULL if out of range
+inline double* x2bench::lflandlat_Find(u64 t) {
+    u64 idx = t;
+    u64 lim = _db.lflandlat_n;
+    if (idx >= lim) return NULL;
+    return _db.lflandlat_elems + idx;
+}
+
+// --- x2bench.FDb.lflandlat.Getary
+// Return array pointer by value
+inline algo::aryptr<double> x2bench::lflandlat_Getary() {
+    return algo::aryptr<double>(_db.lflandlat_elems, _db.lflandlat_n);
+}
+
+// --- x2bench.FDb.lflandlat.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline double* x2bench::lflandlat_Last() {
+    return lflandlat_Find(u64(_db.lflandlat_n-1));
+}
+
+// --- x2bench.FDb.lflandlat.Max
+// Return max. number of items in the array
+inline i64 x2bench::lflandlat_Max() {
+    return _db.lflandlat_max;
+}
+
+// --- x2bench.FDb.lflandlat.N
+// Return number of items in the array
+inline i64 x2bench::lflandlat_N() {
+    return _db.lflandlat_n;
+}
+
+// --- x2bench.FDb.lflandlat.RemoveAll
+inline void x2bench::lflandlat_RemoveAll() {
+    _db.lflandlat_n = 0;
+}
+
+// --- x2bench.FDb.lflandlat.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void x2bench::lflandlat_Reserve(i64 n) {
+    u64 new_n = _db.lflandlat_n + n;
+    if (UNLIKELY(new_n > _db.lflandlat_max)) {
+        lflandlat_AbsReserve(new_n);
+    }
+}
+
+// --- x2bench.FDb.lflandlat.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline double& x2bench::lflandlat_qFind(u64 t) {
+    return _db.lflandlat_elems[t];
+}
+
+// --- x2bench.FDb.lflandlat.qLast
+// Return reference to last element of array. No bounds checking
+inline double& x2bench::lflandlat_qLast() {
+    return lflandlat_qFind(u64(_db.lflandlat_n-1));
+}
+
+// --- x2bench.FDb.lflandlat.rowid_Get
+// Return row id of specified element
+inline u64 x2bench::lflandlat_rowid_Get(double &elem) {
+    u64 id = &elem - _db.lflandlat_elems;
+    return u64(id);
+}
+
+// --- x2bench.FDb.otlptoken.EmptyQ
+// Return true if index is empty
+inline bool x2bench::otlptoken_EmptyQ() {
+    return _db.otlptoken_n == 0;
+}
+
+// --- x2bench.FDb.otlptoken.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FOtlptoken* x2bench::otlptoken_Find(u64 t) {
+    x2bench::FOtlptoken *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.otlptoken_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.otlptoken_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- x2bench.FDb.otlptoken.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline x2bench::FOtlptoken* x2bench::otlptoken_Last() {
+    return otlptoken_Find(u64(_db.otlptoken_n-1));
+}
+
+// --- x2bench.FDb.otlptoken.N
+// Return number of items in the pool
+inline i64 x2bench::otlptoken_N() {
+    return _db.otlptoken_n;
+}
+
+// --- x2bench.FDb.otlptoken.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline x2bench::FOtlptoken& x2bench::otlptoken_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.otlptoken_lary[bsr][index];
+}
+
+// --- x2bench.FDb.ind_otlptoken.EmptyQ
+// Return true if hash is empty
+inline bool x2bench::ind_otlptoken_EmptyQ() {
+    return _db.ind_otlptoken_n == 0;
+}
+
+// --- x2bench.FDb.ind_otlptoken.N
+// Return number of items in the hash
+inline i32 x2bench::ind_otlptoken_N() {
+    return _db.ind_otlptoken_n;
+}
+
 // --- x2bench.FDb.cd_stream.EmptyQ
 // Return true if index is empty
 inline bool x2bench::cd_stream_EmptyQ() {
@@ -3530,6 +4070,231 @@ inline x2bench::FBenchhost& x2bench::_db_benchhost_curs_Access(_db_benchhost_cur
     return benchhost_qFind(u64(curs.index));
 }
 
+// --- x2bench.FDb.benchrun_curs.Reset
+// cursor points to valid item
+inline void x2bench::_db_benchrun_curs_Reset(_db_benchrun_curs &curs, x2bench::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.benchrun_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_benchrun_curs_ValidQ(_db_benchrun_curs &curs) {
+    return curs.index < _db.benchrun_n;
+}
+
+// --- x2bench.FDb.benchrun_curs.Next
+// proceed to next item
+inline void x2bench::_db_benchrun_curs_Next(_db_benchrun_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.benchrun_curs.Access
+// item access
+inline x2bench::FBenchrun& x2bench::_db_benchrun_curs_Access(_db_benchrun_curs &curs) {
+    return benchrun_qFind(u64(curs.index));
+}
+
+// --- x2bench.FDb.baserun_curs.Next
+// proceed to next item
+inline void x2bench::_db_baserun_curs_Next(_db_baserun_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.baserun_curs.Reset
+inline void x2bench::_db_baserun_curs_Reset(_db_baserun_curs &curs, x2bench::FDb &parent) {
+    curs.elems = parent.baserun_elems;
+    curs.n_elems = parent.baserun_n;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.baserun_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_baserun_curs_ValidQ(_db_baserun_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- x2bench.FDb.baserun_curs.Access
+// item access
+inline algo::cstring& x2bench::_db_baserun_curs_Access(_db_baserun_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- x2bench.FDb.netstack_curs.Reset
+// cursor points to valid item
+inline void x2bench::_db_netstack_curs_Reset(_db_netstack_curs &curs, x2bench::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.netstack_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_netstack_curs_ValidQ(_db_netstack_curs &curs) {
+    return curs.index < _db.netstack_n;
+}
+
+// --- x2bench.FDb.netstack_curs.Next
+// proceed to next item
+inline void x2bench::_db_netstack_curs_Next(_db_netstack_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.netstack_curs.Access
+// item access
+inline x2bench::FNetstack& x2bench::_db_netstack_curs_Access(_db_netstack_curs &curs) {
+    return netstack_qFind(u64(curs.index));
+}
+
+// --- x2bench.FDb.netstackvar_curs.Reset
+// cursor points to valid item
+inline void x2bench::_db_netstackvar_curs_Reset(_db_netstackvar_curs &curs, x2bench::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.netstackvar_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_netstackvar_curs_ValidQ(_db_netstackvar_curs &curs) {
+    return curs.index < _db.netstackvar_n;
+}
+
+// --- x2bench.FDb.netstackvar_curs.Next
+// proceed to next item
+inline void x2bench::_db_netstackvar_curs_Next(_db_netstackvar_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.netstackvar_curs.Access
+// item access
+inline x2bench::FNetstackvar& x2bench::_db_netstackvar_curs_Access(_db_netstackvar_curs &curs) {
+    return netstackvar_qFind(u64(curs.index));
+}
+
+// --- x2bench.FDb.toponetstackvar_curs.Reset
+// cursor points to valid item
+inline void x2bench::_db_toponetstackvar_curs_Reset(_db_toponetstackvar_curs &curs, x2bench::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.toponetstackvar_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_toponetstackvar_curs_ValidQ(_db_toponetstackvar_curs &curs) {
+    return curs.index < _db.toponetstackvar_n;
+}
+
+// --- x2bench.FDb.toponetstackvar_curs.Next
+// proceed to next item
+inline void x2bench::_db_toponetstackvar_curs_Next(_db_toponetstackvar_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.toponetstackvar_curs.Access
+// item access
+inline x2bench::FToponetstackvar& x2bench::_db_toponetstackvar_curs_Access(_db_toponetstackvar_curs &curs) {
+    return toponetstackvar_qFind(u64(curs.index));
+}
+
+// --- x2bench.FDb.netprotocarrier_curs.Reset
+// cursor points to valid item
+inline void x2bench::_db_netprotocarrier_curs_Reset(_db_netprotocarrier_curs &curs, x2bench::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.netprotocarrier_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_netprotocarrier_curs_ValidQ(_db_netprotocarrier_curs &curs) {
+    return curs.index < _db.netprotocarrier_n;
+}
+
+// --- x2bench.FDb.netprotocarrier_curs.Next
+// proceed to next item
+inline void x2bench::_db_netprotocarrier_curs_Next(_db_netprotocarrier_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.netprotocarrier_curs.Access
+// item access
+inline x2bench::FNetprotocarrier& x2bench::_db_netprotocarrier_curs_Access(_db_netprotocarrier_curs &curs) {
+    return netprotocarrier_qFind(u64(curs.index));
+}
+
+// --- x2bench.FDb.lfbucket_curs.Reset
+// cursor points to valid item
+inline void x2bench::_db_lfbucket_curs_Reset(_db_lfbucket_curs &curs, x2bench::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.lfbucket_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_lfbucket_curs_ValidQ(_db_lfbucket_curs &curs) {
+    return curs.index < _db.lfbucket_n;
+}
+
+// --- x2bench.FDb.lfbucket_curs.Next
+// proceed to next item
+inline void x2bench::_db_lfbucket_curs_Next(_db_lfbucket_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.lfbucket_curs.Access
+// item access
+inline x2bench::FLfbucket& x2bench::_db_lfbucket_curs_Access(_db_lfbucket_curs &curs) {
+    return lfbucket_qFind(u64(curs.index));
+}
+
+// --- x2bench.FDb.lflandlat_curs.Next
+// proceed to next item
+inline void x2bench::_db_lflandlat_curs_Next(_db_lflandlat_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.lflandlat_curs.Reset
+inline void x2bench::_db_lflandlat_curs_Reset(_db_lflandlat_curs &curs, x2bench::FDb &parent) {
+    curs.elems = parent.lflandlat_elems;
+    curs.n_elems = parent.lflandlat_n;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.lflandlat_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_lflandlat_curs_ValidQ(_db_lflandlat_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- x2bench.FDb.lflandlat_curs.Access
+// item access
+inline double& x2bench::_db_lflandlat_curs_Access(_db_lflandlat_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- x2bench.FDb.otlptoken_curs.Reset
+// cursor points to valid item
+inline void x2bench::_db_otlptoken_curs_Reset(_db_otlptoken_curs &curs, x2bench::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- x2bench.FDb.otlptoken_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::_db_otlptoken_curs_ValidQ(_db_otlptoken_curs &curs) {
+    return curs.index < _db.otlptoken_n;
+}
+
+// --- x2bench.FDb.otlptoken_curs.Next
+// proceed to next item
+inline void x2bench::_db_otlptoken_curs_Next(_db_otlptoken_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FDb.otlptoken_curs.Access
+// item access
+inline x2bench::FOtlptoken& x2bench::_db_otlptoken_curs_Access(_db_otlptoken_curs &curs) {
+    return otlptoken_qFind(u64(curs.index));
+}
+
 // --- x2bench.FDb.cd_stream_curs.Reset
 // cursor points to valid item
 inline void x2bench::_db_cd_stream_curs_Reset(_db_cd_stream_curs &curs, x2bench::FDb &parent) {
@@ -4016,6 +4781,271 @@ inline  x2bench::FHome::~FHome() {
     x2bench::FHome_Uninit(*this);
 }
 
+// --- x2bench.FLfbucket..Init
+// Set all fields to initial values.
+inline void x2bench::FLfbucket_Init(x2bench::FLfbucket& parent) {
+    parent.bucket = i64(0);
+    parent.nspan = u64(0);
+    parent.nbase = u64(0);
+    parent.ind_lfbucket_next = (x2bench::FLfbucket*)-1; // (x2bench.FDb.ind_lfbucket) not-in-hash
+    parent.ind_lfbucket_hashval = 0; // stored hash value
+}
+
+// --- x2bench.FLfbucket..Ctor
+inline  x2bench::FLfbucket::FLfbucket() {
+    x2bench::FLfbucket_Init(*this);
+}
+
+// --- x2bench.FLfbucket..Dtor
+inline  x2bench::FLfbucket::~FLfbucket() {
+    x2bench::FLfbucket_Uninit(*this);
+}
+
+// --- x2bench.FNetprotocarrier..Init
+// Set all fields to initial values.
+inline void x2bench::FNetprotocarrier_Init(x2bench::FNetprotocarrier& parent) {
+    parent.ind_netprotocarrier_next = (x2bench::FNetprotocarrier*)-1; // (x2bench.FDb.ind_netprotocarrier) not-in-hash
+    parent.ind_netprotocarrier_hashval = 0; // stored hash value
+}
+
+// --- x2bench.FNetprotocarrier..Ctor
+inline  x2bench::FNetprotocarrier::FNetprotocarrier() {
+    x2bench::FNetprotocarrier_Init(*this);
+}
+
+// --- x2bench.FNetprotocarrier..Dtor
+inline  x2bench::FNetprotocarrier::~FNetprotocarrier() {
+    x2bench::FNetprotocarrier_Uninit(*this);
+}
+
+// --- x2bench.FNetstack.c_netstackvar.EmptyQ
+// Return true if index is empty
+inline bool x2bench::c_netstackvar_EmptyQ(x2bench::FNetstack& parent) {
+    return parent.c_netstackvar_n == 0;
+}
+
+// --- x2bench.FNetstack.c_netstackvar.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FNetstackvar* x2bench::c_netstackvar_Find(x2bench::FNetstack& parent, u64 t) {
+    x2bench::FNetstackvar *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_netstackvar_n;
+    if (idx < lim) {
+        retval = parent.c_netstackvar_elems[idx];
+    }
+    return retval;
+}
+
+// --- x2bench.FNetstack.c_netstackvar.Getary
+// Return array of pointers
+inline algo::aryptr<x2bench::FNetstackvar*> x2bench::c_netstackvar_Getary(x2bench::FNetstack& parent) {
+    return algo::aryptr<x2bench::FNetstackvar*>(parent.c_netstackvar_elems, parent.c_netstackvar_n);
+}
+
+// --- x2bench.FNetstack.c_netstackvar.N
+// Return number of items in the pointer array
+inline i64 x2bench::c_netstackvar_N(const x2bench::FNetstack& parent) {
+    return parent.c_netstackvar_n;
+}
+
+// --- x2bench.FNetstack.c_netstackvar.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void x2bench::c_netstackvar_RemoveAll(x2bench::FNetstack& parent) {
+    for (u64 i = 0; i < parent.c_netstackvar_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_netstackvar_elems[i]->netstack_c_netstackvar_in_ary = false;
+    }
+    parent.c_netstackvar_n = 0;
+}
+
+// --- x2bench.FNetstack.c_netstackvar.qFind
+// Return reference without bounds checking
+inline x2bench::FNetstackvar& x2bench::c_netstackvar_qFind(x2bench::FNetstack& parent, u64 idx) {
+    return *parent.c_netstackvar_elems[idx];
+}
+
+// --- x2bench.FNetstack.c_netstackvar.InAryQ
+// True if row is in any ptrary instance
+inline bool x2bench::netstack_c_netstackvar_InAryQ(x2bench::FNetstackvar& row) {
+    return row.netstack_c_netstackvar_in_ary;
+}
+
+// --- x2bench.FNetstack.c_netstackvar.qLast
+// Reference to last element without bounds checking
+inline x2bench::FNetstackvar& x2bench::c_netstackvar_qLast(x2bench::FNetstack& parent) {
+    return *parent.c_netstackvar_elems[parent.c_netstackvar_n-1];
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.EmptyQ
+// Return true if index is empty
+inline bool x2bench::c_toponetstackvar_EmptyQ(x2bench::FNetstack& parent) {
+    return parent.c_toponetstackvar_n == 0;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.Find
+// Look up row by row id. Return NULL if out of range
+inline x2bench::FToponetstackvar* x2bench::c_toponetstackvar_Find(x2bench::FNetstack& parent, u64 t) {
+    x2bench::FToponetstackvar *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_toponetstackvar_n;
+    if (idx < lim) {
+        retval = parent.c_toponetstackvar_elems[idx];
+    }
+    return retval;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.Getary
+// Return array of pointers
+inline algo::aryptr<x2bench::FToponetstackvar*> x2bench::c_toponetstackvar_Getary(x2bench::FNetstack& parent) {
+    return algo::aryptr<x2bench::FToponetstackvar*>(parent.c_toponetstackvar_elems, parent.c_toponetstackvar_n);
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.N
+// Return number of items in the pointer array
+inline i64 x2bench::c_toponetstackvar_N(const x2bench::FNetstack& parent) {
+    return parent.c_toponetstackvar_n;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void x2bench::c_toponetstackvar_RemoveAll(x2bench::FNetstack& parent) {
+    for (u64 i = 0; i < parent.c_toponetstackvar_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_toponetstackvar_elems[i]->netstack_c_toponetstackvar_in_ary = false;
+    }
+    parent.c_toponetstackvar_n = 0;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.qFind
+// Return reference without bounds checking
+inline x2bench::FToponetstackvar& x2bench::c_toponetstackvar_qFind(x2bench::FNetstack& parent, u64 idx) {
+    return *parent.c_toponetstackvar_elems[idx];
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.InAryQ
+// True if row is in any ptrary instance
+inline bool x2bench::netstack_c_toponetstackvar_InAryQ(x2bench::FToponetstackvar& row) {
+    return row.netstack_c_toponetstackvar_in_ary;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar.qLast
+// Reference to last element without bounds checking
+inline x2bench::FToponetstackvar& x2bench::c_toponetstackvar_qLast(x2bench::FNetstack& parent) {
+    return *parent.c_toponetstackvar_elems[parent.c_toponetstackvar_n-1];
+}
+
+// --- x2bench.FNetstack..Init
+// Set all fields to initial values.
+inline void x2bench::FNetstack_Init(x2bench::FNetstack& parent) {
+    parent.preload = algo::strptr("");
+    parent.memmb = u32(0);
+    parent.signalok = bool(false);
+    parent.spawnok = bool(false);
+    parent.zerocopy = bool(false);
+    parent.c_netstackvar_elems = NULL; // (x2bench.FNetstack.c_netstackvar)
+    parent.c_netstackvar_n = 0; // (x2bench.FNetstack.c_netstackvar)
+    parent.c_netstackvar_max = 0; // (x2bench.FNetstack.c_netstackvar)
+    parent.c_toponetstackvar_elems = NULL; // (x2bench.FNetstack.c_toponetstackvar)
+    parent.c_toponetstackvar_n = 0; // (x2bench.FNetstack.c_toponetstackvar)
+    parent.c_toponetstackvar_max = 0; // (x2bench.FNetstack.c_toponetstackvar)
+    parent.ind_netstack_next = (x2bench::FNetstack*)-1; // (x2bench.FDb.ind_netstack) not-in-hash
+    parent.ind_netstack_hashval = 0; // stored hash value
+}
+
+// --- x2bench.FNetstack.c_netstackvar_curs.Reset
+inline void x2bench::netstack_c_netstackvar_curs_Reset(netstack_c_netstackvar_curs &curs, x2bench::FNetstack &parent) {
+    curs.elems = parent.c_netstackvar_elems;
+    curs.n_elems = parent.c_netstackvar_n;
+    curs.index = 0;
+}
+
+// --- x2bench.FNetstack.c_netstackvar_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::netstack_c_netstackvar_curs_ValidQ(netstack_c_netstackvar_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- x2bench.FNetstack.c_netstackvar_curs.Next
+// proceed to next item
+inline void x2bench::netstack_c_netstackvar_curs_Next(netstack_c_netstackvar_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FNetstack.c_netstackvar_curs.Access
+// item access
+inline x2bench::FNetstackvar& x2bench::netstack_c_netstackvar_curs_Access(netstack_c_netstackvar_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar_curs.Reset
+inline void x2bench::netstack_c_toponetstackvar_curs_Reset(netstack_c_toponetstackvar_curs &curs, x2bench::FNetstack &parent) {
+    curs.elems = parent.c_toponetstackvar_elems;
+    curs.n_elems = parent.c_toponetstackvar_n;
+    curs.index = 0;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar_curs.ValidQ
+// cursor points to valid item
+inline bool x2bench::netstack_c_toponetstackvar_curs_ValidQ(netstack_c_toponetstackvar_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar_curs.Next
+// proceed to next item
+inline void x2bench::netstack_c_toponetstackvar_curs_Next(netstack_c_toponetstackvar_curs &curs) {
+    curs.index++;
+}
+
+// --- x2bench.FNetstack.c_toponetstackvar_curs.Access
+// item access
+inline x2bench::FToponetstackvar& x2bench::netstack_c_toponetstackvar_curs_Access(netstack_c_toponetstackvar_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- x2bench.FNetstack..Ctor
+inline  x2bench::FNetstack::FNetstack() {
+    x2bench::FNetstack_Init(*this);
+}
+
+// --- x2bench.FNetstack..Dtor
+inline  x2bench::FNetstack::~FNetstack() {
+    x2bench::FNetstack_Uninit(*this);
+}
+
+// --- x2bench.FNetstackvar..Init
+// Set all fields to initial values.
+inline void x2bench::FNetstackvar_Init(x2bench::FNetstackvar& parent) {
+    parent.value = algo::strptr("");
+    parent.netstack_c_netstackvar_in_ary = bool(false);
+}
+
+// --- x2bench.FNetstackvar..Ctor
+inline  x2bench::FNetstackvar::FNetstackvar() {
+    x2bench::FNetstackvar_Init(*this);
+}
+
+// --- x2bench.FNetstackvar..Dtor
+inline  x2bench::FNetstackvar::~FNetstackvar() {
+    x2bench::FNetstackvar_Uninit(*this);
+}
+
+// --- x2bench.FOtlptoken..Init
+// Set all fields to initial values.
+inline void x2bench::FOtlptoken_Init(x2bench::FOtlptoken& parent) {
+    parent.ind_otlptoken_next = (x2bench::FOtlptoken*)-1; // (x2bench.FDb.ind_otlptoken) not-in-hash
+    parent.ind_otlptoken_hashval = 0; // stored hash value
+}
+
+// --- x2bench.FOtlptoken..Ctor
+inline  x2bench::FOtlptoken::FOtlptoken() {
+    x2bench::FOtlptoken_Init(*this);
+}
+
+// --- x2bench.FOtlptoken..Dtor
+inline  x2bench::FOtlptoken::~FOtlptoken() {
+    x2bench::FOtlptoken_Uninit(*this);
+}
+
 // --- x2bench.FPart..Init
 // Set all fields to initial values.
 inline void x2bench::FPart_Init(x2bench::FPart& parent) {
@@ -4153,22 +5183,6 @@ inline  x2bench::FStage::FStage() {
     x2bench::FStage_Init(*this);
 }
 
-// --- x2bench.FStream..Init
-// Set all fields to initial values.
-inline void x2bench::FStream_Init(x2bench::FStream& parent) {
-    parent.base_eof = u64(0);
-    parent.batch_write = u64(0);
-    parent.p_part = NULL;
-    parent.eof_known = bool(false);
-    parent.c_stream_in_ary = bool(false);
-    parent.home_c_stream_in_ary = bool(false);
-    parent.streamgrp_c_stream_in_ary = bool(false);
-    parent.ind_stream_next = (x2bench::FStream*)-1; // (x2bench.FDb.ind_stream) not-in-hash
-    parent.ind_stream_hashval = 0; // stored hash value
-    parent.cd_stream_next = (x2bench::FStream*)-1; // (x2bench.FDb.cd_stream) not-in-list
-    parent.cd_stream_prev = NULL; // (x2bench.FDb.cd_stream)
-}
-
 // --- x2bench.FStream..Ctor
 inline  x2bench::FStream::FStream() {
     x2bench::FStream_Init(*this);
@@ -4284,6 +5298,23 @@ inline  x2bench::FStreamgrp::FStreamgrp() {
 // --- x2bench.FStreamgrp..Dtor
 inline  x2bench::FStreamgrp::~FStreamgrp() {
     x2bench::FStreamgrp_Uninit(*this);
+}
+
+// --- x2bench.FToponetstackvar..Init
+// Set all fields to initial values.
+inline void x2bench::FToponetstackvar_Init(x2bench::FToponetstackvar& parent) {
+    parent.value = algo::strptr("");
+    parent.netstack_c_toponetstackvar_in_ary = bool(false);
+}
+
+// --- x2bench.FToponetstackvar..Ctor
+inline  x2bench::FToponetstackvar::FToponetstackvar() {
+    x2bench::FToponetstackvar_Init(*this);
+}
+
+// --- x2bench.FToponetstackvar..Dtor
+inline  x2bench::FToponetstackvar::~FToponetstackvar() {
+    x2bench::FToponetstackvar_Uninit(*this);
 }
 
 // --- x2bench.FTraf..Ctor

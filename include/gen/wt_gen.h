@@ -19,47 +19,93 @@
 
 
 #pragma once
-#include "include/gen/command_gen.h"
 #include "include/gen/algo_gen.h"
-#include "include/gen/dev_gen.h"
+#include "include/gen/command_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
 // --- wt_FieldIdEnum
 
 enum wt_FieldIdEnum {    // wt.FieldId.value
-     wt_FieldId_value
+     wt_FieldId_name
+    ,wt_FieldId_worktree
+    ,wt_FieldId_size
+    ,wt_FieldId_merged
+    ,wt_FieldId_idle
+    ,wt_FieldId_value
 };
 
-enum { wt_FieldIdEnum_N = 1 };
-
-
-// --- wt_TableIdEnum
-
-enum wt_TableIdEnum {               // wt.TableId.value
-     wt_TableId_dev_Sandbox   = 0   // dev.Sandbox -> wt.FSandbox
-    ,wt_TableId_dev_sandbox   = 0   // dev.sandbox -> wt.FSandbox
-    ,wt_TableId_dev_Sbpath    = 1   // dev.Sbpath -> wt.FSbpath
-    ,wt_TableId_dev_sbpath    = 1   // dev.sbpath -> wt.FSbpath
-};
-
-enum { wt_TableIdEnum_N = 4 };
+enum { wt_FieldIdEnum_N = 6 };
 
 namespace wt { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
 namespace wt { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
-namespace wt { struct _db_sandbox_curs; }
-namespace wt { struct _db_sbpath_curs; }
+namespace wt { struct _db_branch_curs; }
+namespace wt { struct Branch; }
+namespace wt { struct FBranch; }
 namespace wt { struct trace; }
 namespace wt { struct FDb; }
-namespace wt { struct FSandbox; }
-namespace wt { struct FSbpath; }
 namespace wt { struct FieldId; }
-namespace wt { struct TableId; }
 namespace wt { extern struct wt::FDb _db; }
 namespace wt { // gen:ns_print_struct
+
+// --- wt.Branch
+struct Branch { // wt.Branch: One row of wt -list: a branch and its worktree
+    algo::cstring   name;       // Name of the branch, which the path of its worktree below wt/ repeats
+    algo::cstring   worktree;   // Directory of its worktree below the main checkout: wt/<name>; empty with none
+    algo::cstring   size;       // Disk usage of the worktree in du's form under -size, N/A with none; empty without -size
+    algo::cstring   merged;     // Under -verdict, Y when the upstream branch holds the branch's change, else N
+    algo::cstring   idle;       // Under -verdict, Y when removing the worktree loses nothing, else dirty or busy; empty with no worktree
+    // func:wt.Branch..Ctor
+    inline               Branch() __attribute__((nothrow));
+};
+// func:wt.Branch..ReadFieldMaybe
+bool                 Branch_ReadFieldMaybe(wt::Branch& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of wt::Branch from an ascii string.
+// The format of the string is an ssim Tuple
+// func:wt.Branch..ReadStrptrMaybe
+bool                 Branch_ReadStrptrMaybe(wt::Branch &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:wt.Branch.String  printfmt:Tuple
+// func:wt.Branch..Print
+void                 Branch_Print(wt::Branch& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- wt.FBranch
+// create: wt.FDb.branch (Lary)
+// global access: branch (Lary, by rowid)
+// global access: ind_branch (Thash, hash field name)
+struct FBranch { // wt.FBranch: A local branch of the repository other than master, and its worktree under wt/ when one checks it out
+    wt::FBranch*    ind_branch_next;      // hash next
+    algo::cstring   dir;                  // Directory of its worktree: wt/<name>; empty when no worktree checks it out
+    algo::cstring   merged;               // Y when the upstream branch holds the branch's change, N when not, empty until judged
+    algo::cstring   holder;               // One line per process in the worktree: pid, ppid, age, cmd as key-value pairs
+    algo::cstring   size;                 // Disk usage du gives under -size, or N/A with no worktree
+    algo::cstring   gitbranch;            // The branch the verdict judged, which -prune deletes
+    algo::cstring   name;                 // Name of the branch, which the path of its worktree below wt/ repeats
+    algo::cstring   idle;                 // Y when removing the worktree loses nothing, else dirty or busy; empty with no worktree or until judged
+    u32             ind_branch_hashval;   // hash value
+    bool            select;               //   false  The name selects the branch
+    // func:wt.FBranch..AssignOp
+    inline wt::FBranch&  operator =(const wt::FBranch &rhs) = delete;
+    // func:wt.FBranch..CopyCtor
+    inline               FBranch(const wt::FBranch &rhs) = delete;
+private:
+    // func:wt.FBranch..Ctor
+    inline               FBranch() __attribute__((nothrow));
+    // func:wt.FBranch..Dtor
+    inline               ~FBranch() __attribute__((nothrow));
+    friend wt::FBranch&         branch_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend wt::FBranch*         branch_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 branch_RemoveAll() __attribute__((nothrow));
+    friend void                 branch_RemoveLast() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:wt.FBranch..Init
+inline void          FBranch_Init(wt::FBranch& parent);
+// func:wt.FBranch..Uninit
+void                 FBranch_Uninit(wt::FBranch& parent) __attribute__((nothrow));
 
 // --- wt.trace
 #pragma pack(push,1)
@@ -75,18 +121,17 @@ void                 trace_Print(wt::trace& row, algo::cstring& str) __attribute
 
 // --- wt.FDb
 // create: wt.FDb._db (Global)
-struct FDb { // wt.FDb: In-memory database for sandbox
-    command::wt      cmdline;                     //
-    wt::FSandbox*    sandbox_lary[36];            // level array
-    i64              sandbox_n;                   // number of elements in array
-    wt::FSandbox**   ind_sandbox_buckets_elems;   // pointer to bucket array
-    i32              ind_sandbox_buckets_n;       // number of elements in bucket array
-    i32              ind_sandbox_n;               // number of elements in the hash table
-    wt::FSbpath*     sbpath_lary[36];             // level array
-    i64              sbpath_n;                    // number of elements in array
-    algo::cstring    remote;                      // Remote whose master the branches merge into
-    bool             compact;                     //   false  Session start after compaction: answer with the branch file
-    wt::trace        trace;                       //
+struct FDb { // wt.FDb: In-memory database for wt
+    command::wt     cmdline;                    //
+    wt::FBranch*    branch_lary[36];            // level array
+    i64             branch_n;                   // number of elements in array
+    wt::FBranch**   ind_branch_buckets_elems;   // pointer to bucket array
+    i32             ind_branch_buckets_n;       // number of elements in bucket array
+    i32             ind_branch_n;               // number of elements in the hash table
+    algo::cstring   remote;                     // Remote whose master the branches merge into
+    algo::cstring   out;                        // Tuples of a listing, which -f prints as is or as aligned tables
+    bool            compact;                    //   false  Session start after compaction: answer with the branch file
+    wt::trace       trace;                      //
 };
 // Read argc,argv into the fields of wt.FDb.cmdline (and any base command line)
 // via wt_ReadArgv; then apply the common options and load floadtuples input.
@@ -135,206 +180,85 @@ bool                 _db_XrefMaybe();
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
-// func:wt.FDb.sandbox.Alloc
-wt::FSandbox&        sandbox_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// func:wt.FDb.branch.Alloc
+wt::FBranch&         branch_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Allocate memory for new element. If out of memory, return NULL.
-// func:wt.FDb.sandbox.AllocMaybe
-wt::FSandbox*        sandbox_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-// func:wt.FDb.sandbox.InsertMaybe
-wt::FSandbox*        sandbox_InsertMaybe(const dev::Sandbox &value) __attribute__((nothrow));
+// func:wt.FDb.branch.AllocMaybe
+wt::FBranch*         branch_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
 // Allocate space for one element. If no memory available, return NULL.
-// func:wt.FDb.sandbox.AllocMem
-void*                sandbox_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// func:wt.FDb.branch.AllocMem
+void*                branch_AllocMem() __attribute__((__warn_unused_result__, nothrow));
 // Return true if index is empty
-// func:wt.FDb.sandbox.EmptyQ
-inline bool          sandbox_EmptyQ() __attribute__((nothrow, pure));
+// func:wt.FDb.branch.EmptyQ
+inline bool          branch_EmptyQ() __attribute__((nothrow, pure));
 // Look up row by row id. Return NULL if out of range
-// func:wt.FDb.sandbox.Find
-inline wt::FSandbox* sandbox_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// func:wt.FDb.branch.Find
+inline wt::FBranch*  branch_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
 // Return pointer to last element of array, or NULL if array is empty
-// func:wt.FDb.sandbox.Last
-inline wt::FSandbox* sandbox_Last() __attribute__((nothrow, pure));
+// func:wt.FDb.branch.Last
+inline wt::FBranch*  branch_Last() __attribute__((nothrow, pure));
 // Return number of items in the pool
-// func:wt.FDb.sandbox.N
-inline i64           sandbox_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// func:wt.FDb.branch.N
+inline i64           branch_N() __attribute__((__warn_unused_result__, nothrow, pure));
 // Remove all elements from Lary
-// func:wt.FDb.sandbox.RemoveAll
-void                 sandbox_RemoveAll() __attribute__((nothrow));
+// func:wt.FDb.branch.RemoveAll
+void                 branch_RemoveAll() __attribute__((nothrow));
 // Delete last element of array. Do nothing if array is empty.
-// func:wt.FDb.sandbox.RemoveLast
-void                 sandbox_RemoveLast() __attribute__((nothrow));
+// func:wt.FDb.branch.RemoveLast
+void                 branch_RemoveLast() __attribute__((nothrow));
 // 'quick' Access row by row id. No bounds checking.
-// func:wt.FDb.sandbox.qFind
-inline wt::FSandbox& sandbox_qFind(u64 t) __attribute__((nothrow, pure));
+// func:wt.FDb.branch.qFind
+inline wt::FBranch&  branch_qFind(u64 t) __attribute__((nothrow, pure));
 // Insert row into all appropriate indices. If error occurs, store error
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:wt.FDb.sandbox.XrefMaybe
-bool                 sandbox_XrefMaybe(wt::FSandbox &row);
+// func:wt.FDb.branch.XrefMaybe
+bool                 branch_XrefMaybe(wt::FBranch &row);
 
 // Return true if hash is empty
-// func:wt.FDb.ind_sandbox.EmptyQ
-inline bool          ind_sandbox_EmptyQ() __attribute__((nothrow));
+// func:wt.FDb.ind_branch.EmptyQ
+inline bool          ind_branch_EmptyQ() __attribute__((nothrow));
 // Find row by key. Return NULL if not found.
-// func:wt.FDb.ind_sandbox.Find
-wt::FSandbox*        ind_sandbox_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// func:wt.FDb.ind_branch.Find
+wt::FBranch*         ind_branch_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
 // Look up row by key and return reference. Throw exception if not found
-// func:wt.FDb.ind_sandbox.FindX
-wt::FSandbox&        ind_sandbox_FindX(const algo::strptr& key);
+// func:wt.FDb.ind_branch.FindX
+wt::FBranch&         ind_branch_FindX(const algo::strptr& key);
 // Find row by key. If not found, create and x-reference a new row with with this key.
-// func:wt.FDb.ind_sandbox.GetOrCreate
-wt::FSandbox&        ind_sandbox_GetOrCreate(const algo::strptr& key);
+// func:wt.FDb.ind_branch.GetOrCreate
+wt::FBranch&         ind_branch_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
 // Return number of items in the hash
-// func:wt.FDb.ind_sandbox.N
-inline i32           ind_sandbox_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// func:wt.FDb.ind_branch.N
+inline i32           ind_branch_N() __attribute__((__warn_unused_result__, nothrow, pure));
 // Insert row into hash table. Return true if row is reachable through the hash after the function completes.
-// func:wt.FDb.ind_sandbox.InsertMaybe
-bool                 ind_sandbox_InsertMaybe(wt::FSandbox& row) __attribute__((nothrow));
+// func:wt.FDb.ind_branch.InsertMaybe
+bool                 ind_branch_InsertMaybe(wt::FBranch& row) __attribute__((nothrow));
 // Remove reference to element from hash index. If element is not in hash, do nothing
-// func:wt.FDb.ind_sandbox.Remove
-void                 ind_sandbox_Remove(wt::FSandbox& row) __attribute__((nothrow));
+// func:wt.FDb.ind_branch.Remove
+void                 ind_branch_Remove(wt::FBranch& row) __attribute__((nothrow));
 // Reserve enough room in the hash for N more elements. Return success code.
-// func:wt.FDb.ind_sandbox.Reserve
-void                 ind_sandbox_Reserve(int n) __attribute__((nothrow));
+// func:wt.FDb.ind_branch.Reserve
+void                 ind_branch_Reserve(int n) __attribute__((nothrow));
 // Reserve enough room for exacty N elements. Return success code.
-// func:wt.FDb.ind_sandbox.AbsReserve
-void                 ind_sandbox_AbsReserve(int n) __attribute__((nothrow));
-
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-// func:wt.FDb.sbpath.Alloc
-wt::FSbpath&         sbpath_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:wt.FDb.sbpath.AllocMaybe
-wt::FSbpath*         sbpath_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-// func:wt.FDb.sbpath.InsertMaybe
-wt::FSbpath*         sbpath_InsertMaybe(const dev::Sbpath &value) __attribute__((nothrow));
-// Allocate space for one element. If no memory available, return NULL.
-// func:wt.FDb.sbpath.AllocMem
-void*                sbpath_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:wt.FDb.sbpath.EmptyQ
-inline bool          sbpath_EmptyQ() __attribute__((nothrow, pure));
-// Look up row by row id. Return NULL if out of range
-// func:wt.FDb.sbpath.Find
-inline wt::FSbpath*  sbpath_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to last element of array, or NULL if array is empty
-// func:wt.FDb.sbpath.Last
-inline wt::FSbpath*  sbpath_Last() __attribute__((nothrow, pure));
-// Return number of items in the pool
-// func:wt.FDb.sbpath.N
-inline i64           sbpath_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove all elements from Lary
-// func:wt.FDb.sbpath.RemoveAll
-void                 sbpath_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:wt.FDb.sbpath.RemoveLast
-void                 sbpath_RemoveLast() __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:wt.FDb.sbpath.qFind
-inline wt::FSbpath&  sbpath_qFind(u64 t) __attribute__((nothrow, pure));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:wt.FDb.sbpath.XrefMaybe
-bool                 sbpath_XrefMaybe(wt::FSbpath &row);
+// func:wt.FDb.ind_branch.AbsReserve
+void                 ind_branch_AbsReserve(int n) __attribute__((nothrow));
 
 // cursor points to valid item
-// func:wt.FDb.sandbox_curs.Reset
-inline void          _db_sandbox_curs_Reset(_db_sandbox_curs &curs, wt::FDb &parent) __attribute__((nothrow));
+// func:wt.FDb.branch_curs.Reset
+inline void          _db_branch_curs_Reset(_db_branch_curs &curs, wt::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
-// func:wt.FDb.sandbox_curs.ValidQ
-inline bool          _db_sandbox_curs_ValidQ(_db_sandbox_curs &curs) __attribute__((nothrow));
+// func:wt.FDb.branch_curs.ValidQ
+inline bool          _db_branch_curs_ValidQ(_db_branch_curs &curs) __attribute__((nothrow));
 // proceed to next item
-// func:wt.FDb.sandbox_curs.Next
-inline void          _db_sandbox_curs_Next(_db_sandbox_curs &curs) __attribute__((nothrow));
+// func:wt.FDb.branch_curs.Next
+inline void          _db_branch_curs_Next(_db_branch_curs &curs) __attribute__((nothrow));
 // item access
-// func:wt.FDb.sandbox_curs.Access
-inline wt::FSandbox& _db_sandbox_curs_Access(_db_sandbox_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
-// func:wt.FDb.sbpath_curs.Reset
-inline void          _db_sbpath_curs_Reset(_db_sbpath_curs &curs, wt::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:wt.FDb.sbpath_curs.ValidQ
-inline bool          _db_sbpath_curs_ValidQ(_db_sbpath_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:wt.FDb.sbpath_curs.Next
-inline void          _db_sbpath_curs_Next(_db_sbpath_curs &curs) __attribute__((nothrow));
-// item access
-// func:wt.FDb.sbpath_curs.Access
-inline wt::FSbpath&  _db_sbpath_curs_Access(_db_sbpath_curs &curs) __attribute__((nothrow));
+// func:wt.FDb.branch_curs.Access
+inline wt::FBranch&  _db_branch_curs_Access(_db_branch_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:wt.FDb..Init
 void                 FDb_Init();
 // func:wt.FDb..Uninit
 void                 FDb_Uninit() __attribute__((nothrow));
-
-// --- wt.FSandbox
-// create: wt.FDb.sandbox (Lary)
-// global access: sandbox (Lary, by rowid)
-// global access: ind_sandbox (Thash, hash field sandbox)
-struct FSandbox { // wt.FSandbox
-    wt::FSandbox*      ind_sandbox_next;      // hash next
-    u32                ind_sandbox_hashval;   // hash value
-    algo::Smallstr50   sandbox;               //
-    bool               cow;                   //   false  Materialize as cow farm when the host has cowdancer; worktree otherwise
-    algo::cstring      comment;               //
-    algo::cstring      dir;                   //
-    algo::cstring      merged;                // Y when the branch merged and the worktree is idle, else why it is kept
-    algo::cstring      holder;                // One line per process in the worktree: pid, ppid, age, cmd as key-value pairs
-    algo::cstring      size;                  // Disk usage du gives before -reclaim removes the worktree, or N/A
-    bool               select;                //   false
-    bool               branch;                //   false  Branch worktree read from git
-    // func:wt.FSandbox..AssignOp
-    wt::FSandbox&        operator =(const wt::FSandbox &rhs) = delete;
-    // func:wt.FSandbox..CopyCtor
-    FSandbox(const wt::FSandbox &rhs) = delete;
-private:
-    // func:wt.FSandbox..Ctor
-    inline               FSandbox() __attribute__((nothrow));
-    // func:wt.FSandbox..Dtor
-    inline               ~FSandbox() __attribute__((nothrow));
-    friend wt::FSandbox&        sandbox_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend wt::FSandbox*        sandbox_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 sandbox_RemoveAll() __attribute__((nothrow));
-    friend void                 sandbox_RemoveLast() __attribute__((nothrow));
-};
-// Copy fields out of row
-// func:wt.FSandbox.base.CopyOut
-void                 sandbox_CopyOut(wt::FSandbox &row, dev::Sandbox &out) __attribute__((nothrow));
-// Copy fields in to row
-// func:wt.FSandbox.base.CopyIn
-void                 sandbox_CopyIn(wt::FSandbox &row, dev::Sandbox &in) __attribute__((nothrow));
-
-// Set all fields to initial values.
-// func:wt.FSandbox..Init
-inline void          FSandbox_Init(wt::FSandbox& parent);
-// func:wt.FSandbox..Uninit
-void                 FSandbox_Uninit(wt::FSandbox& parent) __attribute__((nothrow));
-
-// --- wt.FSbpath
-// create: wt.FDb.sbpath (Lary)
-// global access: sbpath (Lary, by rowid)
-struct FSbpath { // wt.FSbpath
-    algo::Smallstr50   sbpath;    //
-    algo::cstring      comment;   //
-private:
-    // func:wt.FSbpath..Ctor
-    inline               FSbpath() __attribute__((nothrow));
-    friend wt::FSbpath&         sbpath_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend wt::FSbpath*         sbpath_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 sbpath_RemoveAll() __attribute__((nothrow));
-    friend void                 sbpath_RemoveLast() __attribute__((nothrow));
-};
-// Copy fields out of row
-// func:wt.FSbpath.base.CopyOut
-void                 sbpath_CopyOut(wt::FSbpath &row, dev::Sbpath &out) __attribute__((nothrow));
-// Copy fields in to row
-// func:wt.FSbpath.base.CopyIn
-void                 sbpath_CopyIn(wt::FSbpath &row, dev::Sbpath &in) __attribute__((nothrow));
-
 
 // --- wt.FieldId
 #pragma pack(push,1)
@@ -388,73 +312,14 @@ inline void          FieldId_Init(wt::FieldId& parent);
 // cfmt:wt.FieldId.String  printfmt:Raw
 // func:wt.FieldId..Print
 void                 FieldId_Print(wt::FieldId row, algo::cstring& str) __attribute__((nothrow));
-
-// --- wt.TableId
-struct TableId { // wt.TableId: Index of table in this namespace
-    i32   value;   //   -1  index of table
-    // func:wt.TableId.value.Cast
-    inline               operator wt_TableIdEnum() const __attribute__((nothrow));
-    // func:wt.TableId..Ctor
-    inline               TableId() __attribute__((nothrow));
-    // func:wt.TableId..FieldwiseCtor
-    explicit inline               TableId(i32 in_value) __attribute__((nothrow));
-    // func:wt.TableId..EnumCtor
-    inline               TableId(wt_TableIdEnum arg) __attribute__((nothrow));
-};
-// Get value of field as enum type
-// func:wt.TableId.value.GetEnum
-inline wt_TableIdEnum value_GetEnum(const wt::TableId& parent) __attribute__((nothrow));
-// Set value of field from enum type.
-// func:wt.TableId.value.SetEnum
-inline void          value_SetEnum(wt::TableId& parent, wt_TableIdEnum rhs) __attribute__((nothrow));
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-// func:wt.TableId.value.ToCstr
-const char*          value_ToCstr(const wt::TableId& parent) __attribute__((nothrow));
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-// func:wt.TableId.value.Print
-void                 value_Print(const wt::TableId& parent, algo::cstring &lhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-// func:wt.TableId.value.SetStrptrMaybe
-bool                 value_SetStrptrMaybe(wt::TableId& parent, algo::strptr rhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-// func:wt.TableId.value.SetStrptr
-void                 value_SetStrptr(wt::TableId& parent, algo::strptr rhs, wt_TableIdEnum dflt) __attribute__((nothrow));
-// Convert string to field. Return success value
-// func:wt.TableId.value.ReadStrptrMaybe
-bool                 value_ReadStrptrMaybe(wt::TableId& parent, algo::strptr rhs) __attribute__((nothrow));
-
-// Read fields of wt::TableId from an ascii string.
-// The format of the string is the format of the wt::TableId's only field
-// func:wt.TableId..ReadStrptrMaybe
-bool                 TableId_ReadStrptrMaybe(wt::TableId &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:wt.TableId..Init
-inline void          TableId_Init(wt::TableId& parent);
-// print string representation of ROW to string STR
-// cfmt:wt.TableId.String  printfmt:Raw
-// func:wt.TableId..Print
-void                 TableId_Print(wt::TableId row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
 namespace wt { // gen:ns_curstext
 
-struct _db_sandbox_curs {// cursor
-    typedef wt::FSandbox ChildType;
+struct _db_branch_curs {// cursor
+    typedef wt::FBranch ChildType;
     wt::FDb *parent;
     i64 index;
-    _db_sandbox_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_sbpath_curs {// cursor
-    typedef wt::FSbpath ChildType;
-    wt::FDb *parent;
-    i64 index;
-    _db_sbpath_curs(){ parent=NULL; index=0; }
+    _db_branch_curs(){ parent=NULL; index=0; }
 };
 
 } // gen:ns_curstext
@@ -470,7 +335,7 @@ int WINAPI           WinMain(HINSTANCE,HINSTANCE,LPSTR,int);
 #endif
 // gen:ns_operators
 namespace algo {
+inline algo::cstring &operator <<(algo::cstring &str, const wt::Branch &row);// cfmt:wt.Branch.String
 inline algo::cstring &operator <<(algo::cstring &str, const wt::trace &row);// cfmt:wt.trace.String
 inline algo::cstring &operator <<(algo::cstring &str, const wt::FieldId &row);// cfmt:wt.FieldId.String
-inline algo::cstring &operator <<(algo::cstring &str, const wt::TableId &row);// cfmt:wt.TableId.String
 }

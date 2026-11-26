@@ -730,6 +730,45 @@ void algo::strptr_PrintTexString(strptr str, algo::cstring &out) {
 
 // -----------------------------------------------------------------------------
 
+// Append C to OUT as HTML text: a character HTML reserves becomes its entity.
+// Every HTML page of the tree escapes its text through here, so a `<` that arrives
+// as data never leaves as markup.  An XML document uses char_PrintXml, whose
+// apostrophe entity HTML 4 lacks.
+void algo::char_PrintHtml(char c, algo::cstring &out) {
+    switch (c) {
+    case '&':
+        out << "&amp;";
+        break;
+    case '<':
+        out << "&lt;";
+        break;
+    case '>':
+        out << "&gt;";
+        break;
+    case '"':
+        out << "&quot;";
+        break;
+    case '\'':
+        out << "&#39;";
+        break;
+    default:
+        out << c;
+        break;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Append TEXT to OUT as HTML text, each character through char_PrintHtml.  The
+// result is safe both between tags and inside a quoted attribute value.
+void algo::strptr_PrintHtml(algo::strptr text, algo::cstring &out) {
+    frep_(i, elems_N(text)) {
+        char_PrintHtml(text[i], out);
+    }
+}
+
+// -----------------------------------------------------------------------------
+
 // Print string using XML rules.
 void algo::strptr_PrintXml(algo::strptr s, algo::cstring &out, bool quoted) {
     strptr q;
@@ -746,7 +785,6 @@ void algo::strptr_PrintXml(algo::strptr s, algo::cstring &out, bool quoted) {
 // -----------------------------------------------------------------------------
 
 // Append N instances of character C to string OUT.
-
 void algo::char_PrintNTimes(char c, algo::cstring &out, int n) {
     if (n>0) {
         Fill(ch_AllocN(out, n),c);
@@ -1393,8 +1431,48 @@ void algo::strptr_PrintSql(algo::strptr str, algo::cstring &out, char q) {
 
 // -----------------------------------------------------------------------------
 
+// Append STR to OUT as an SQL string in single quotes, escaped by strptr_PrintSql.
 void algo::strptr_PrintSql(algo::strptr str, algo::cstring &out) {
     strptr_PrintSql(str,out,'\'');
+}
+
+// -----------------------------------------------------------------------------
+
+// Append STR to OUT as a MySQL identifier in backticks, each backtick doubled.  A
+// backslash is literal inside an identifier, so the backtick is the one byte escaped.
+void algo::strptr_PrintSqlIdent(algo::strptr str, algo::cstring &out) {
+    out << '`';
+    frep_(i,elems_N(str)) {
+        if (str[i] == '`') {
+            out << '`';
+        }
+        out << str[i];
+    }
+    out << '`';
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the index of the first ? in QUERY outside a quoted literal or identifier,
+// or -1 when there is none.  A ' or " literal takes backslash escapes as MySQL reads
+// them; a doubled quote closes and reopens the region, so it needs no special case.
+// A bound value is quoted, so a ? inside one is never found as the next parameter.
+int algo::FindSqlParam(algo::strptr query) {
+    int ret = -1;
+    char quote = 0;
+    for (int i = 0; i < elems_N(query) && ret < 0; i++) {
+        char c = query[i];
+        if (quote && c == '\\' && quote != '`') {
+            i++;
+        } else if (quote && c == quote) {
+            quote = 0;
+        } else if (!quote && (c == '\'' || c == '"' || c == '`')) {
+            quote = c;
+        } else if (!quote && c == '?') {
+            ret = i;
+        }
+    }
+    return ret;
 }
 
 // -----------------------------------------------------------------------------
@@ -1917,6 +1995,45 @@ void algo::strptr_PrintCppQuoted(algo::strptr str, algo::cstring &out, char quot
     }
     buf[n++] = quote_char;// closing quote
     out.ch_n = n;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the length of the SGR sequence at POS in STR when it is one of the codes
+// FTxttbl_Print writes (bold, red, green, blue, reset), else 0.
+static int TxttblSgrLen(algo::strptr str, int pos) {
+    algo::strptr rest = algo::RestFrom(str, pos);
+    int ret = 0;
+    if (algo::StartsWithQ(rest, "\033[1m") || algo::StartsWithQ(rest, "\033[0m")) {
+        ret = 4;
+    } else if (algo::StartsWithQ(rest, "\033[91m") || algo::StartsWithQ(rest, "\033[92m") || algo::StartsWithQ(rest, "\033[94m")) {
+        ret = 5;
+    }
+    return ret;
+}
+
+// Append TEXT to OUT so that a terminal shows it and acts on none of it.  A control
+// byte other than tab and newline, DEL, a C1 control in UTF-8 (U+0080-U+009F) and a
+// byte of no valid UTF-8 sequence are written as \xHH; the rest is copied.  With SGR
+// set, the color codes FTxttbl_Print writes pass through, so a table keeps its color.
+// Every log line and table cell of a tool that called EscapeTerm goes through here; a binary
+// record format no escape may change goes only to a pipe or a file: its tool refuses a terminal.
+void algo::strptr_PrintTerm(algo::strptr text, algo::cstring &out, bool sgr) {
+    int i = 0;
+    while (i < elems_N(text)) {
+        u8 c = u8(text[i]);
+        int seq_len = algo::Utf8SeqLen(text, i);
+        int sgr_len = sgr && c == 0x1b ? TxttblSgrLen(text, i) : 0;
+        bool c1 = seq_len == 2 && c == 0xc2 && u8(text[i+1]) < 0xa0;
+        int n = sgr_len > 0 ? sgr_len : seq_len > 0 && !c1 ? seq_len : 1;
+        if (n > 1 || (c >= 0x20 && c < 0x7f) || c == '\t' || c == '\n') {
+            out << algo::GetRegion(text, i, n);
+        } else {
+            out << "\\x";
+            u64_PrintHex(c, out, 2, false, false);
+        }
+        i += n;
+    }
 }
 
 // -----------------------------------------------------------------------------

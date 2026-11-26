@@ -73,6 +73,7 @@ another credential.
 inline-command: acr creddb.kind -report:N | ssimfilt -t -field:kind -field:prefix -field:comment
 KIND            PREFIX                   COMMENT
 anthropic       sk-ant-api sk-ant-admin  Anthropic API key: a workspace key for the Messages API, or an admin key for the usage and cost reports
+apikey                                   An API key of any service, which a tool sends as a header; the kind names no vendor
 aws                                      AWS access key id, secret and session token, held as one shell fragment
 cloudflare      cfut_ cfat_              Cloudflare API token, a user's or an account's
 github          ghp_ github_pat_         GitHub classic personal access token

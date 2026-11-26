@@ -267,8 +267,23 @@ inline  x2db::Netstack::Netstack() {
     x2db::Netstack_Init(*this);
 }
 
+// --- x2db.Netstackvar..Init
+// Set all fields to initial values.
+inline void x2db::Netstackvar_Init(x2db::Netstackvar& parent) {
+    parent.value = algo::strptr("");
+}
+
+// --- x2db.Netstackvar..Ctor
+inline  x2db::Netstackvar::Netstackvar() {
+    x2db::Netstackvar_Init(*this);
+}
+
 // --- x2db.Nettype..Ctor
 inline  x2db::Nettype::Nettype() {
+}
+
+// --- x2db.Otlpsink..Ctor
+inline  x2db::Otlpsink::Otlpsink() {
 }
 
 // --- x2db.Path..Init
@@ -376,6 +391,17 @@ inline void x2db::Topoattr_Init(x2db::Topoattr& parent) {
 // --- x2db.Topoattr..Ctor
 inline  x2db::Topoattr::Topoattr() {
     x2db::Topoattr_Init(*this);
+}
+
+// --- x2db.Toponetstackvar..Init
+// Set all fields to initial values.
+inline void x2db::Toponetstackvar_Init(x2db::Toponetstackvar& parent) {
+    parent.value = algo::strptr("");
+}
+
+// --- x2db.Toponetstackvar..Ctor
+inline  x2db::Toponetstackvar::Toponetstackvar() {
+    x2db::Toponetstackvar_Init(*this);
 }
 
 // --- x2db.Unit..Ctor
@@ -512,8 +538,18 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Netstack
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Netstackvar &row) {// cfmt:x2db.Netstackvar.String
+    x2db::Netstackvar_Print(const_cast<x2db::Netstackvar&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Nettype &row) {// cfmt:x2db.Nettype.String
     x2db::Nettype_Print(const_cast<x2db::Nettype&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpsink &row) {// cfmt:x2db.Otlpsink.String
+    x2db::Otlpsink_Print(const_cast<x2db::Otlpsink&>(row), str);
     return str;
 }
 
@@ -584,6 +620,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Topo &ro
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Topoattr &row) {// cfmt:x2db.Topoattr.String
     x2db::Topoattr_Print(const_cast<x2db::Topoattr&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Toponetstackvar &row) {// cfmt:x2db.Toponetstackvar.String
+    x2db::Toponetstackvar_Print(const_cast<x2db::Toponetstackvar&>(row), str);
     return str;
 }
 

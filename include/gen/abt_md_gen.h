@@ -616,7 +616,6 @@ struct FComptest { // abt_md.FComptest
     algo::Smallstr50   memcheck;               // The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     algo::Smallstr50   coverage;               //   "coverage-0"  The cijob that runs this test under the coverage build; none = by hand, -cijob:none
     bool               stablefld;              //   false  Replace unstable fields with ***
-    algo::Smallstr50   uname;                  // The one platform that runs this test, as uname -s names it; empty = every one
     algo::cstring      comment;                //
     bool               ns_c_comptest_in_ary;   //   false  membership flag
     // func:abt_md.FComptest..AssignOp

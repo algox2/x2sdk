@@ -30,7 +30,7 @@ Usage: userproc [[-name:]<string>] [options]
     -session       string  "background"           Owning session: self, background, or a session key; its end kills the proc
     -maxrestart    int     0                      How many times to re-fork the child after an unexpected death; 0 = never
     -shmkb         int     2048                   Bridge ring size in kbytes
-    -hbtimeout     int     0                      Gateway idle-drop deadline sec for a native-api child; 0 = gateway default
+    -hbtimeout     int     0                      Ask heartbeats with this idle-drop deadline sec; 0 = no heartbeats
     -backpressure  string  ""                     Lag band A-B in records behind the live edge, where reads hold publishers
     -prio          string  ""                     Reader priority, normal or high
     -cut           string  ""                     Cut entry: run one child per position of its cut; -create only
@@ -157,7 +157,7 @@ Every endpoint below takes these parameters, as URL query parameters:
 | session      | `string`  | "background"          | Owning session: self, background, or a session key; its end kills the proc |
 | maxrestart   | `u32`     | 0                     | How many times to re-fork the child after an unexpected death; 0 = never |
 | shmkb        | `u32`     | 2048                  | Bridge ring size in kbytes |
-| hbtimeout    | `u32`     | 0                     | Gateway idle-drop deadline sec for a native-api child; 0 = gateway default |
+| hbtimeout    | `u32`     | 0                     | Ask heartbeats with this idle-drop deadline sec; 0 = no heartbeats |
 | backpressure | `string`  | ""                    | Lag band A-B in records behind the live edge, where reads hold publishers |
 | prio         | `string`  | ""                    | Reader priority, normal or high |
 | cut          | `string`  | ""                    | Cut entry: run one child per position of its cut; -create only |

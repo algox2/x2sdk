@@ -7,5 +7,6 @@ Copyright 2013-2019 NYSE | Intercontinental Exchange
 
 Third-party code that keeps the license its own files state:
   extern/gnumake
+  extern/node-api-v24.21.0
   extern/sqlite-3500400
   extern/tsc_freq_khz

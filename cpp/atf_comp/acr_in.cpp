@@ -35,21 +35,24 @@ void atf_comp::comptest_acr_in_Tree() {
 
 // Write the -standalone output of one program to a directory, and check that
 // acr_in reads that program's inputs from the directory alone as it reads them
-// from the tree.  atf_soak reads no schema table, so its inputs come back whole:
-// 1. Run acr_in atf_soak -data -standalone, and write its rows into the test's
+// from the tree.  atf_cov reads no schema table, so its inputs come back whole, and
+// its tables name one another: a targsrc names its target and its gitfile, and a
+// covfile its gitfile.  atf_cov is in the openacr package, so the test runs in every
+// tree that holds acr_in:
+// 1. Run acr_in atf_cov -data -standalone, and write its rows into the test's
 //    tempdir with acr -insert.
-// 2. Run acr_in atf_soak -list -data against data, and again with the tempdir as
+// 2. Run acr_in atf_cov -list -data against data, and again with the tempdir as
 //    the data and the schema.  Check that the two outputs agree.
-// 3. Check that the tempdir holds no ctype of amc, a namespace atf_soak does not
+// 3. Check that the tempdir holds no ctype of amc, a namespace atf_cov does not
 //    link.
 // 4. Write the -standalone output of abt, which reads the schema table
 //    dev.target and rows that name other targets, and check that abt loads it.
 void atf_comp::comptest_acr_in_Standalone() {
     atf_comp::ProcStart("bash -c 'set -o pipefail && mkdir -p $tempdir/d"
-                        " && $bindir/acr_in atf_soak -data -standalone -sigcheck:N"
+                        " && $bindir/acr_in atf_cov -data -standalone -sigcheck:N"
                         " | $bindir/acr -in:$tempdir/d -insert -write -print:N -report:N"
-                        " && $bindir/acr_in atf_soak -list -data > $tempdir/tree.ssim"
-                        " && $bindir/acr_in atf_soak -list -data -data_dir:$tempdir/d -schema:$tempdir/d > $tempdir/dir.ssim"
+                        " && $bindir/acr_in atf_cov -list -data > $tempdir/tree.ssim"
+                        " && $bindir/acr_in atf_cov -list -data -data_dir:$tempdir/d -schema:$tempdir/d > $tempdir/dir.ssim"
                         " && cmp $tempdir/tree.ssim $tempdir/dir.ssim && echo acr_in.standalone  same:Y"
                         " && echo acr_in.standalone  ctype_amc:$$(grep -c ^dmmeta.ctype.*ctype:amc[.] $tempdir/d/dmmeta/ctype.ssim)"
                         " && mkdir -p $tempdir/abt"

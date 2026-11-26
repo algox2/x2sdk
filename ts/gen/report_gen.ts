@@ -233,6 +233,7 @@ export interface src_ed {
     n_filemod: number; // Number of files written
     n_baddecl: number; // Number of signatures split over lines, which src_ed reads as plaintext
     comment: Comment;
+    n_loosecomment: number; // Number of comment blocks that describe no code
 }
 
 export interface x2bench {
@@ -817,6 +818,7 @@ export const ReportSrcEd = {
   n_filemod: "number",
   n_baddecl: "number",
   comment: "string",
+  n_loosecomment: "number",
 } as const;
 
 export interface ReportSrcEdRow {
@@ -828,6 +830,7 @@ export interface ReportSrcEdRow {
   readonly n_filemod: number;
   readonly n_baddecl: number;
   readonly comment: string;
+  readonly n_loosecomment: number;
 }
 
 // report.x2bench: Unified per-worker report on cmd_stream (pub or sub)

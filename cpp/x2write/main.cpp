@@ -130,6 +130,7 @@ static void SendCommitWatch(x2write::FStream &stream) {
         algo::ByteAry buf;
         x2::UGWatchMsg_FmtAlloc(ary_GetAlloc(buf), x2write::NextRequestId(), x2::Watchverb(x2_Watchverb_add), x2::Watchtype(x2_Watchtype_eof), lib_x2cli::_db.cluster_acklevel, stream.name);
         lib_x2cli::out_WriteReserve(*conn, buf.ary_elems, buf.ary_n);
+        lib_x2cli::ConnRoomSync(*conn);
     }
 }
 
@@ -405,7 +406,7 @@ void x2write::PubMsg(strptr msg) {
 void x2write::cd_fdin_read_Step() {
     bool more = true;
     while (more) {
-        FFdin *fdin = lib_x2cli::OutRoomQ(64<<20) && lib_x2cli::PubReadyQ() ? cd_fdin_read_RotateFirst() : NULL;
+        FFdin *fdin = lib_x2cli::OutRoomQ() && lib_x2cli::PubReadyQ() ? cd_fdin_read_RotateFirst() : NULL;
         strptr msg = fdin ? in_GetMsg(*fdin) : strptr();
         more = fdin && fdin->in_msgvalid;
         if (more) {
@@ -623,7 +624,6 @@ void x2write::In_GUEofMsg(x2::GUEofMsg &msg) {
 }
 
 // -----------------------------------------------------------------------------
-// lib_x2cli hooks
 
 // h_msg: forward to the amc-generated x2write.In dispatch.
 static void MsgCb(int& /*ctx*/, ams::MsgHeader &msg) {
@@ -716,12 +716,16 @@ void x2write::Main() {
     lib_x2cli::_db.cmdline.hb             = _db.cmdline.hb;
     lib_x2cli::_db.cmdline.hbtimeout      = _db.cmdline.hbtimeout;
     lib_x2cli::_db.cmdline.tlsconf_name   = _db.cmdline.tlsconf;
+    lib_x2cli::_db.cmdline.env            = _db.cmdline.env;
     lib_x2cli::_db.cmdline.test_sig       = _db.cmdline.test_sig;
     lib_x2cli::_db.cmdline.conn_timeout   = _db.cmdline.conn_timeout;
     lib_x2cli::_db.cmdline.conn_backoff   = _db.cmdline.conn_backoff;
     lib_x2cli::_db.cmdline.conn_max_retry = _db.cmdline.conn_max_retry;
     lib_x2cli::_db.cmdline.quiet          = _db.cmdline.q;
     lib_x2cli::_db.cmdline.procname       = "x2write";
+    // a file streams through in large bursts, so each connection may hold 64 MB before
+    // the input waits (OutRoomQ)
+    lib_x2cli::_db.high_water             = 64 << 20;
     static int h_msg_ctx;
     lib_x2cli::h_msg_Set2(h_msg_ctx, MsgCb);
     lib_x2cli::h_auth_ok_Set0(AuthOkCb);

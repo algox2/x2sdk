@@ -31,7 +31,6 @@
 #include "include/lib_x2cli.h"
 
 // -----------------------------------------------------------------------------
-// The service
 
 // h_ckpt_state hook: restore one account MSG from the predecessor's snapshot.
 static void CkptStateCb(samp_rpc::FDb &, ams::MsgHeader &msg) {
@@ -87,7 +86,6 @@ static void SetupServe() {
 }
 
 // -----------------------------------------------------------------------------
-// The client
 
 // Return the next request id the client asks with, and advance the counter.
 static x2::RequestId NextRequestId() {

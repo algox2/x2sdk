@@ -18,10 +18,10 @@
 // Source: cpp/lib_prot/tracker.cpp
 //
 // The notes section of a GitLab release.  The description of an SDK release holds
-// a section headed `## Release notes`.  x2sdk writes it with a marker, a
-// tracker.Notesmark row in an HTML comment, which says the notes are pending; the
-// release-notes skill replaces the marker with the notes; x2sdk -publish reads the
-// notes back.  These functions find and replace the section, read and print its marker,
+// a section headed `## Release notes`.  x2sdk -release writes the notes there, and
+// x2sdk -notes writes them again; x2sdk -publish reads them back.  A release made by
+// an older x2sdk holds a marker instead, a tracker.Notesmark row in an HTML comment,
+// which says the notes are pending.  These functions find and replace the section, read and print its marker,
 // and link the notes' file paths.
 
 #include "include/algo.h"
@@ -108,8 +108,7 @@ tempstr tracker::SetNotesSection(algo::strptr description, algo::strptr body) {
 // notes themselves.
 // A marker that an older x2sdk wrote, such as `<!-- gitlab.Notesmark
 // state:pending ... -->`, stays on the server after the type was renamed.  Read
-// under the new name alone, that release would wait for a notes round forever and
-// -publish would take the bare comment for the notes.  So the reader takes both
+// under the new name alone, -publish would take the bare comment for the notes.  So the reader takes both
 // names, and every new marker carries the new one.
 bool tracker::ReadNotesmark(algo::strptr body, tracker::Notesmark &mark) {
     bool ret = false;

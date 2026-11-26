@@ -19,7 +19,8 @@ So every action is a list of `acr` commands, and `acr` has no dependency on
 script runs.  The imperfection is that the script is a transaction only in the
 weak sense of `set -e`: a failure in its second command leaves the tree as the
 first command left it.  To see the generated code an action produces, run it
-with `-write` in a scratch worktree (`wt`) and read `git diff`.
+with `-write` in a sandbox: `sandbox acr_ed -reset -diff -- acr_ed <args> -write`
+prints the diff.
 
 ### A schema edit carries its data consequence
 <a href="#a-schema-edit-carries-its-data-consequence"></a>

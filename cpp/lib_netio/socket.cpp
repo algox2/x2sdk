@@ -472,8 +472,7 @@ tempstr lib_netio::GetInterfaces(algo::Fildes sock) {
     return ret;
 }
 
-// get list of ips for a give hostname as space-separated string
-//------------------------------------------------------------------------------
+// Return the list of IPs of HOSTNAME as a space-separated string.
 tempstr lib_netio::GetHostAddr(strptr hostname) {
     tempstr ret;
     tempstr host(hostname);

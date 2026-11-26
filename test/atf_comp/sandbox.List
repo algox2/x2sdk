@@ -1,0 +1,8 @@
+# start sandbox cmd:"$bindir/sandbox -in:- -list test%"
+sandbox <- dev.sandbox  sandbox:test1  comment:"Test sandbox 1"
+sandbox <- dev.sandbox  sandbox:test2  cow:Y  comment:"Test sandbox 2"
+# eof sandbox
+sandbox -> SANDBOX  COW  PATH                SIZE  COMMENT
+sandbox -> test1    N    temp/sandbox/test1  -     Test sandbox 1
+sandbox -> test2    Y    temp/sandbox/test2  -     Test sandbox 2
+# exit sandbox code:0

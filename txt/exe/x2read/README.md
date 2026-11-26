@@ -32,8 +32,8 @@ Usage: x2read [[-stream:]<string>] [options]
     -test_sig        string  ""        (test only) override X2 protocol signature
     -test_refetch    int     0         (test only) re-send each range fetch N extra times, same request id
     -rate            int     1000      Most reports a second on each watch
-    -hb                      Y         Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
-    -hbtimeout       int     0         Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    -hb                      Y         Ask for heartbeats and an idle deadline; -hb:N: none
+    -hbtimeout       int     0         Idle-drop deadline sec to ask for with -hb; 0 = framing default
     -boost           int     0         With -watch:metric, sample each watched metric this many times faster
     -schema          enum    none      Load the payload schemas avro records name: none, lazy, or preload a snapshot (none|lazy|preload)
     -field           string  ""        Print this field of each message, by dotted path, in place of the message
@@ -43,6 +43,7 @@ Usage: x2read [[-stream:]<string>] [options]
     -test_repost     int     0         (test only) post each range fetch again at its head after N messages
     -test_placed     int     -1        (test only) post the first begin of a direct read placed, at txn index N
     -bars                              Print metric blocks bar by bar, each value in decimal
+    -term                              Escape control bytes of remote text even when output is not a tty
     -test_race       string  ""        (test only) MODE:STREAM_ID: race the txn on the native-api request lane
     -test_prmon      string  ""        (test only) def|pub: write a slot-reuse metric on the prmon ring
     -verbose         flag              Verbosity level (0..255); alias -v; cumulative
@@ -208,7 +209,13 @@ so it may hold `..`, `@`, `:` or spaces, and the whole argument wants quoting in
 the shell.  Write a `]`, a `%` or any other byte as `%` and two hex digits:
 `%5D`, `%25`.  The index name after `:` is optional for the stream's keyed
 index, which a stream has at most one of.  A key address takes no position
-range.
+range, and no `-parent`, which `x2read.parent_key` refuses.  x2read reads a key
+address through lib_x2cli's read, as x2cli, pyx2 and napix2 do: the plain keys
+of one stream ride one read, which asks them in key queries of up to 4096 keys
+and 64KB, and a key that stands nowhere prints
+`x2read.error key:<key>  comment:"Record not found"`.  A key read the library
+fails itself, such as an address whose stream another argument reads, prints
+`x2read.error  addr:<address>  comment:<reason>` and exits 1.
 
 `@` after one key reads that key's history, the values in the order the stream
 wrote them, on an index declared `-history`; any other index refuses the read.
@@ -419,6 +426,9 @@ With -format:human (the default), output is printed as ssim tuples decoded and i
 With -format:ssim, the same tuples are printed compact (one per line), terminal-safe and fully quoted for machine parsing.
 With -format:bin, data is printed as binary: whole X2 messages back to back, which `x2dump` and other tools that read native X2 messages accept.
 Each record is its committed x2.Txnmsg with `-hdr`, and each message it carries without it.
+The bytes are another party's and no escape may change them, so x2read refuses
+-format:bin and -format:trafmsg, which writes TrafMsg records raw too, when standard output
+is a terminal (x2read.bin_tty): pipe it or redirect it to a file.
 
 #### -inc -- Print only messages whose printed text contains a match of this regx
 <a href="#-inc"></a>
@@ -521,10 +531,10 @@ drops and counts (`n_userproc_badmsg`).
 #### -rate -- Most reports a second on each watch
 <a href="#-rate"></a>
 
-#### -hb -- Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
+#### -hb -- Ask for heartbeats and an idle deadline; -hb:N: none
 <a href="#-hb"></a>
 
-#### -hbtimeout -- Gateway idle-drop deadline sec to ask for; 0 = gateway default
+#### -hbtimeout -- Idle-drop deadline sec to ask for with -hb; 0 = framing default
 <a href="#-hbtimeout"></a>
 
 #### -boost -- With -watch:metric, sample each watched metric this many times faster
@@ -671,6 +681,9 @@ print nothing.
 x2read -bars '/public/tsdb/bar-1s:1m[gb.freq]@-1..'
 ```
 
+#### -term -- Escape control bytes of remote text even when output is not a tty
+<a href="#-term"></a>
+
 #### -test_race -- (test only) MODE:STREAM_ID: race the txn on the native-api request lane
 <a href="#-test_race"></a>
 
@@ -693,7 +706,7 @@ drops or parks each.
 #### -test_prmon -- (test only) def|pub: write a slot-reuse metric on the prmon ring
 <a href="#-test_prmon"></a>
 
-A native-api userproc's metric messages, for the x2test `userprocslotmetric`.  At
+A native-api userproc's metric messages, for step `metric.func/userprocslotmetric`.  At
 startup x2read writes on its `prmon` ring, under metric index 0xfffffff1 of its proc id:
 `def` defines the gauge `<owner>.slottest` and samples it at 1; `pub` samples the same
 id at 777 with no definition, then writes the status definition that x2mon refuses.  A

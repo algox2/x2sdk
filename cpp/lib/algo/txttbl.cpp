@@ -186,9 +186,27 @@ static void Normalize(algo_lib::FTxttbl &txttbl) {
 
 // -----------------------------------------------------------------------------
 
+// Write each cell's text as a terminal shows it, so a column's width counts the
+// escaped text and no cell reaches the terminal as a control sequence.
+static void EscapeCell(algo_lib::FTxttbl &txttbl) {
+    ind_beg(algo_lib::txttbl_c_txtrow_curs,txtrow,txttbl) {
+        ind_beg(algo_lib::txtrow_c_txtcell_curs, txtcell, txtrow) {
+            tempstr text;
+            algo::strptr_PrintTerm(txtcell.text, text, false);
+            txtcell.text = text;
+        }ind_end;
+    }ind_end;
+}
+
+// Print table TXTTBL to STR, aligned, with color when the table or the terminal
+// asks for it.  A cell's text is escaped first when stdout is a terminal that
+// EscapeTerm marked.
 void algo_lib::FTxttbl_Print(algo_lib::FTxttbl &txttbl, algo::cstring &str) {
     bool use_style = txttbl.style || algo::SaneTerminalQ();
     if (bool_Update(txttbl.normalized,true)) {
+        if (algo_lib::_db.escape_stdout) {
+            EscapeCell(txttbl);
+        }
         Normalize(txttbl);
     }
     ind_beg(algo_lib::txttbl_c_txtrow_curs,txtrow,txttbl) if (txtrow.select) {

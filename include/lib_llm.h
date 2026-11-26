@@ -47,8 +47,9 @@ namespace lib_llm { // update-hdr
     // The process runs in its own process group, so one signal asks claude to stop.  Claude
     // Code starts each Bash-tool command in a group of its own; each command inherits claude's
     // environment, which carries `LLM_SESSION=<session>`, so the session's processes are those
-    // whose environment names it (see KillSession).  The command is bash, which sets the mark
-    // and becomes SESSION.claude, so the pid is claude's.  Task, wake-up and timer tools are
+    // whose environment names it (see KillSession).  The environment also carries
+    // `LLM_TOOL=<program>` (see GetTool), which a hook reads.  The command is bash, which sets
+    // the mark and becomes SESSION.claude, so the pid is claude's.  Task, wake-up and timer tools are
     // withheld, since a turn ends with its answer.  Only the command line's settings apply
     // (see GetTurnSettings); MCP servers and slash commands are off.
     bool StartEval(lib_llm::FSession &session, algo::strptr in_file, algo::strptr out_file, algo::strptr err_file, algo::strptr schema);
@@ -81,6 +82,7 @@ namespace lib_llm { // update-hdr
     // of the whole session, its earlier turns included, so an answer that names its cost sets
     // SESSION's dollars and the tokens of every model, subagents included.  Its models join
     // SESSION.model_list.  A cut answer, or one with no cost, leaves the totals as they were.
+    // First, the person's async Stop hooks run once more (RunStopHooks).
     void FinishEval(lib_llm::FSession &session, algo::strptr out_file);
 
     // Run one turn of SESSION to its end: ask PROMPT, with the answer fitting SCHEMA when it is

@@ -1065,8 +1065,6 @@ const char* ams::value_ToCstr(const ams::FieldId& parent) {
         case ams_FieldId_nonce             : ret = "nonce";  break;
         case ams_FieldId_amount            : ret = "amount";  break;
         case ams_FieldId_ok                : ret = "ok";  break;
-        case ams_FieldId_want              : ret = "want";  break;
-        case ams_FieldId_seat              : ret = "seat";  break;
         case ams_FieldId_seg_from          : ret = "seg_from";  break;
         case ams_FieldId_seg_to            : ret = "seg_to";  break;
         case ams_FieldId_title             : ret = "title";  break;
@@ -1300,9 +1298,6 @@ bool ams::value_SetStrptrMaybe(ams::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('r','e','a','d'): {
                     value_SetEnum(parent,ams_FieldId_read); ret = true; break;
                 }
-                case LE_STR4('s','e','a','t'): {
-                    value_SetEnum(parent,ams_FieldId_seat); ret = true; break;
-                }
                 case LE_STR4('s','l','o','t'): {
                     value_SetEnum(parent,ams_FieldId_slot); ret = true; break;
                 }
@@ -1317,9 +1312,6 @@ bool ams::value_SetStrptrMaybe(ams::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('u','s','e','r'): {
                     value_SetEnum(parent,ams_FieldId_user); ret = true; break;
-                }
-                case LE_STR4('w','a','n','t'): {
-                    value_SetEnum(parent,ams_FieldId_want); ret = true; break;
                 }
                 case LE_STR4('w','l','i','m'): {
                     value_SetEnum(parent,ams_FieldId_wlim); ret = true; break;
@@ -2235,10 +2227,6 @@ const char* ams::type_ToCstr(const ams::MsgHeader& parent) {
         case ams_MsgHeader_type_ams_SampRpcAcctMsg: ret = "ams.SampRpcAcctMsg";  break;
         case ams_MsgHeader_type_ams_SampRpcReplyMsg: ret = "ams.SampRpcReplyMsg";  break;
         case ams_MsgHeader_type_ams_SampRpcReqMsg: ret = "ams.SampRpcReqMsg";  break;
-        case ams_MsgHeader_type_ams_SampTixReplyMsg: ret = "ams.SampTixReplyMsg";  break;
-        case ams_MsgHeader_type_ams_SampTixReqMsg: ret = "ams.SampTixReqMsg";  break;
-        case ams_MsgHeader_type_ams_SampTixResetMsg: ret = "ams.SampTixResetMsg";  break;
-        case ams_MsgHeader_type_ams_SampTixSeatMsg: ret = "ams.SampTixSeatMsg";  break;
         case ams_MsgHeader_type_ams_SampVodChatMsg: ret = "ams.SampVodChatMsg";  break;
         case ams_MsgHeader_type_ams_SampVodClearMsg: ret = "ams.SampVodClearMsg";  break;
         case ams_MsgHeader_type_ams_SampVodClipMsg: ret = "ams.SampVodClipMsg";  break;
@@ -2805,7 +2793,6 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeader& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('a','m','s','.','S','a','m','p'): {
                     if (memcmp(rhs.elems+8,"RpcReqMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampRpcReqMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixReqMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampTixReqMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodSegMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampVodSegMsg); ret = true; break; }
                     break;
                 }
@@ -2864,7 +2851,6 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeader& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"MdOrderMsg",10)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampMdOrderMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"MdTradeMsg",10)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampMdTradeMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"RpcAcctMsg",10)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampRpcAcctMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixSeatMsg",10)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampTixSeatMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodChatMsg",10)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampVodChatMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodClipMsg",10)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampVodClipMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodViewMsg",10)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampVodViewMsg); ret = true; break; }
@@ -2909,8 +2895,6 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeader& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"MengBookMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampMengBookMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"MengTextMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampMengTextMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"RpcReplyMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampRpcReplyMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixReplyMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampTixReplyMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixResetMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampTixResetMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodClearMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_ams_SampVodClearMsg); ret = true; break; }
                     break;
                 }
@@ -3186,10 +3170,6 @@ const char* ams::type_ToCstr(const ams::MsgHeaderMsgs& parent) {
         case ams_MsgHeaderMsgs_ams_SampRpcAcctMsg: ret = "ams.SampRpcAcctMsg";  break;
         case ams_MsgHeaderMsgs_ams_SampRpcReplyMsg: ret = "ams.SampRpcReplyMsg";  break;
         case ams_MsgHeaderMsgs_ams_SampRpcReqMsg: ret = "ams.SampRpcReqMsg";  break;
-        case ams_MsgHeaderMsgs_ams_SampTixReplyMsg: ret = "ams.SampTixReplyMsg";  break;
-        case ams_MsgHeaderMsgs_ams_SampTixReqMsg: ret = "ams.SampTixReqMsg";  break;
-        case ams_MsgHeaderMsgs_ams_SampTixResetMsg: ret = "ams.SampTixResetMsg";  break;
-        case ams_MsgHeaderMsgs_ams_SampTixSeatMsg: ret = "ams.SampTixSeatMsg";  break;
         case ams_MsgHeaderMsgs_ams_SampVodChatMsg: ret = "ams.SampVodChatMsg";  break;
         case ams_MsgHeaderMsgs_ams_SampVodClearMsg: ret = "ams.SampVodClearMsg";  break;
         case ams_MsgHeaderMsgs_ams_SampVodClipMsg: ret = "ams.SampVodClipMsg";  break;
@@ -3756,7 +3736,6 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeaderMsgs& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('a','m','s','.','S','a','m','p'): {
                     if (memcmp(rhs.elems+8,"RpcReqMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampRpcReqMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixReqMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampTixReqMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodSegMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampVodSegMsg); ret = true; break; }
                     break;
                 }
@@ -3815,7 +3794,6 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeaderMsgs& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"MdOrderMsg",10)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampMdOrderMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"MdTradeMsg",10)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampMdTradeMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"RpcAcctMsg",10)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampRpcAcctMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixSeatMsg",10)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampTixSeatMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodChatMsg",10)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampVodChatMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodClipMsg",10)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampVodClipMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodViewMsg",10)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampVodViewMsg); ret = true; break; }
@@ -3860,8 +3838,6 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeaderMsgs& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"MengBookMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampMengBookMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"MengTextMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampMengTextMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"RpcReplyMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampRpcReplyMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixReplyMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampTixReplyMsg); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"TixResetMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampTixResetMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VodClearMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_ams_SampVodClearMsg); ret = true; break; }
                     break;
                 }
@@ -4304,34 +4280,6 @@ bool ams::MsgHeaderMsgs_PrintMsg(algo::cstring &str, ams::MsgHeader &msg, u32 ms
             ams::SampRpcReqMsg *row = (sizeof(ams::SampRpcReqMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : ams::SampRpcReqMsg_Castdown(msg);
             if (row) {
                 SampRpcReqMsg_Print(*row, str);
-            }
-            return row != NULL;
-        }
-        case 2042: {
-            ams::SampTixReplyMsg *row = (sizeof(ams::SampTixReplyMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : ams::SampTixReplyMsg_Castdown(msg);
-            if (row) {
-                SampTixReplyMsg_Print(*row, str);
-            }
-            return row != NULL;
-        }
-        case 2041: {
-            ams::SampTixReqMsg *row = (sizeof(ams::SampTixReqMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : ams::SampTixReqMsg_Castdown(msg);
-            if (row) {
-                SampTixReqMsg_Print(*row, str);
-            }
-            return row != NULL;
-        }
-        case 2044: {
-            ams::SampTixResetMsg *row = (sizeof(ams::SampTixResetMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : ams::SampTixResetMsg_Castdown(msg);
-            if (row) {
-                SampTixResetMsg_Print(*row, str);
-            }
-            return row != NULL;
-        }
-        case 2043: {
-            ams::SampTixSeatMsg *row = (sizeof(ams::SampTixSeatMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : ams::SampTixSeatMsg_Castdown(msg);
-            if (row) {
-                SampTixSeatMsg_Print(*row, str);
             }
             return row != NULL;
         }
@@ -5650,126 +5598,6 @@ void ams::MsgHeaderMsgs_PrintFmt(algo::MsgFmt &fmt, ams::MsgHeader &msg, algo::c
 
                         i64_Print(row.amount, temp);
                         PrintAttrSpaceReset(str,"amount", temp);
-                        algo_lib::MsgFmt_Showlen(fmt, i32(msg.length), out);
-                    }
-                    algo_lib::MsgFmt_PrintBytes(fmt, "client", ams::client_Getary(row), out);
-                    fmt.strip = strip;
-                }
-                printed = true;
-            }
-            break;
-        }
-        case 2042: {
-            if (ams::SampTixReplyMsg *castrow = ams::SampTixReplyMsg_Castdown(msg)) {
-                ams::SampTixReplyMsg &row = *castrow;
-                if (fmt.format == algo_MsgFmt_format_bin) {
-                    out << algo::strptr((char*)&msg, i32(msg.length));
-                } else if (!fmt.pretty) {
-                    ams::SampTixReplyMsg_Print(row, out);
-                } else {
-                    i32 strip = fmt.strip;
-                    fmt.strip = 0;
-                    algo_lib::MsgFmt_Indent(fmt, out);
-                    if (fmt.strip == 0) {
-                        algo::cstring &str = out;
-                        algo::tempstr temp;
-                        str << "ams.SampTixReplyMsg";
-
-                        u64_Print(row.nonce, temp);
-                        PrintAttrSpaceReset(str,"nonce", temp);
-
-                        u32_Print(row.want, temp);
-                        PrintAttrSpaceReset(str,"want", temp);
-
-                        u32_Print(row.seat, temp);
-                        PrintAttrSpaceReset(str,"seat", temp);
-
-                        bool_Print(row.ok, temp);
-                        PrintAttrSpaceReset(str,"ok", temp);
-                        algo_lib::MsgFmt_Showlen(fmt, i32(msg.length), out);
-                    }
-                    algo_lib::MsgFmt_PrintBytes(fmt, "client", ams::client_Getary(row), out);
-                    fmt.strip = strip;
-                }
-                printed = true;
-            }
-            break;
-        }
-        case 2041: {
-            if (ams::SampTixReqMsg *castrow = ams::SampTixReqMsg_Castdown(msg)) {
-                ams::SampTixReqMsg &row = *castrow;
-                if (fmt.format == algo_MsgFmt_format_bin) {
-                    out << algo::strptr((char*)&msg, i32(msg.length));
-                } else if (!fmt.pretty) {
-                    ams::SampTixReqMsg_Print(row, out);
-                } else {
-                    i32 strip = fmt.strip;
-                    fmt.strip = 0;
-                    algo_lib::MsgFmt_Indent(fmt, out);
-                    if (fmt.strip == 0) {
-                        algo::cstring &str = out;
-                        algo::tempstr temp;
-                        str << "ams.SampTixReqMsg";
-
-                        u64_Print(row.nonce, temp);
-                        PrintAttrSpaceReset(str,"nonce", temp);
-
-                        u32_Print(row.seat, temp);
-                        PrintAttrSpaceReset(str,"seat", temp);
-                        algo_lib::MsgFmt_Showlen(fmt, i32(msg.length), out);
-                    }
-                    algo_lib::MsgFmt_PrintBytes(fmt, "client", ams::client_Getary(row), out);
-                    fmt.strip = strip;
-                }
-                printed = true;
-            }
-            break;
-        }
-        case 2044: {
-            if (ams::SampTixResetMsg *castrow = ams::SampTixResetMsg_Castdown(msg)) {
-                ams::SampTixResetMsg &row = *castrow;
-                if (fmt.format == algo_MsgFmt_format_bin) {
-                    out << algo::strptr((char*)&msg, i32(msg.length));
-                } else if (!fmt.pretty) {
-                    ams::SampTixResetMsg_Print(row, out);
-                } else {
-                    i32 strip = fmt.strip;
-                    fmt.strip = 0;
-                    algo_lib::MsgFmt_Indent(fmt, out);
-                    if (fmt.strip == 0) {
-                        algo::cstring &str = out;
-                        algo::tempstr temp;
-                        str << "ams.SampTixResetMsg";
-
-                        u64_Print(row.nonce, temp);
-                        PrintAttrSpaceReset(str,"nonce", temp);
-                        algo_lib::MsgFmt_Showlen(fmt, i32(msg.length), out);
-                    }
-                    algo_lib::MsgFmt_PrintBytes(fmt, "client", ams::client_Getary(row), out);
-                    fmt.strip = strip;
-                }
-                printed = true;
-            }
-            break;
-        }
-        case 2043: {
-            if (ams::SampTixSeatMsg *castrow = ams::SampTixSeatMsg_Castdown(msg)) {
-                ams::SampTixSeatMsg &row = *castrow;
-                if (fmt.format == algo_MsgFmt_format_bin) {
-                    out << algo::strptr((char*)&msg, i32(msg.length));
-                } else if (!fmt.pretty) {
-                    ams::SampTixSeatMsg_Print(row, out);
-                } else {
-                    i32 strip = fmt.strip;
-                    fmt.strip = 0;
-                    algo_lib::MsgFmt_Indent(fmt, out);
-                    if (fmt.strip == 0) {
-                        algo::cstring &str = out;
-                        algo::tempstr temp;
-                        str << "ams.SampTixSeatMsg";
-
-                        u32_Print(row.seat, temp);
-                        PrintAttrSpaceReset(str,"seat", temp);
                         algo_lib::MsgFmt_Showlen(fmt, i32(msg.length), out);
                     }
                     algo_lib::MsgFmt_PrintBytes(fmt, "client", ams::client_Getary(row), out);
@@ -8854,58 +8682,6 @@ ams::MsgHeaderMsgs ams::MsgHeaderMsgs_ReadMsg(algo::strptr str, algo::ByteAry &b
             ary_Addary(buf, ary_Getary(varlenbuf));
             algo_lib::_db.varlenbuf = varlenbuf_save;
         } break; // ams::SampRpcReqMsg case
-
-        case ams_MsgHeaderMsgs_ams_SampTixReplyMsg: {
-            int len = sizeof(ams::SampTixReplyMsg);
-            ams::SampTixReplyMsg *ctype = new(ary_AllocN(buf, len).elems) ams::SampTixReplyMsg; // default values
-            algo::ByteAry varlenbuf;
-            algo::ByteAry *varlenbuf_save = algo_lib::_db.varlenbuf;
-            algo_lib::_db.varlenbuf = &varlenbuf;
-            ok = SampTixReplyMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
-            len += ary_N(varlenbuf);
-            ctype->length = u32(len);
-            ary_Addary(buf, ary_Getary(varlenbuf));
-            algo_lib::_db.varlenbuf = varlenbuf_save;
-        } break; // ams::SampTixReplyMsg case
-
-        case ams_MsgHeaderMsgs_ams_SampTixReqMsg: {
-            int len = sizeof(ams::SampTixReqMsg);
-            ams::SampTixReqMsg *ctype = new(ary_AllocN(buf, len).elems) ams::SampTixReqMsg; // default values
-            algo::ByteAry varlenbuf;
-            algo::ByteAry *varlenbuf_save = algo_lib::_db.varlenbuf;
-            algo_lib::_db.varlenbuf = &varlenbuf;
-            ok = SampTixReqMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
-            len += ary_N(varlenbuf);
-            ctype->length = u32(len);
-            ary_Addary(buf, ary_Getary(varlenbuf));
-            algo_lib::_db.varlenbuf = varlenbuf_save;
-        } break; // ams::SampTixReqMsg case
-
-        case ams_MsgHeaderMsgs_ams_SampTixResetMsg: {
-            int len = sizeof(ams::SampTixResetMsg);
-            ams::SampTixResetMsg *ctype = new(ary_AllocN(buf, len).elems) ams::SampTixResetMsg; // default values
-            algo::ByteAry varlenbuf;
-            algo::ByteAry *varlenbuf_save = algo_lib::_db.varlenbuf;
-            algo_lib::_db.varlenbuf = &varlenbuf;
-            ok = SampTixResetMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
-            len += ary_N(varlenbuf);
-            ctype->length = u32(len);
-            ary_Addary(buf, ary_Getary(varlenbuf));
-            algo_lib::_db.varlenbuf = varlenbuf_save;
-        } break; // ams::SampTixResetMsg case
-
-        case ams_MsgHeaderMsgs_ams_SampTixSeatMsg: {
-            int len = sizeof(ams::SampTixSeatMsg);
-            ams::SampTixSeatMsg *ctype = new(ary_AllocN(buf, len).elems) ams::SampTixSeatMsg; // default values
-            algo::ByteAry varlenbuf;
-            algo::ByteAry *varlenbuf_save = algo_lib::_db.varlenbuf;
-            algo_lib::_db.varlenbuf = &varlenbuf;
-            ok = SampTixSeatMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
-            len += ary_N(varlenbuf);
-            ctype->length = u32(len);
-            ary_Addary(buf, ary_Getary(varlenbuf));
-            algo_lib::_db.varlenbuf = varlenbuf_save;
-        } break; // ams::SampTixSeatMsg case
 
         case ams_MsgHeaderMsgs_ams_SampVodChatMsg: {
             int len = sizeof(ams::SampVodChatMsg);
@@ -12833,426 +12609,6 @@ void ams::SampRpcReqMsg_Print(ams::SampRpcReqMsg& row, algo::cstring& str) {
 
     i64_Print(row.amount, temp);
     PrintAttrSpaceReset(str,"amount", temp);
-
-    ams::client_Print(row, temp);
-    PrintAttrSpaceReset(str,"client", temp);
-}
-
-// --- ams.SampTixReplyMsg.base.CopyOut
-// Copy fields out of row
-void ams::samp_tix_reply_msg_CopyOut(ams::SampTixReplyMsg &row, ams::MsgHeader &out) {
-    // type: field value is computed
-    // length: field value is computed
-    (void)row;//only to avoid -Wunused-parameter
-    (void)out;//only to avoid -Wunused-parameter
-}
-
-// --- ams.SampTixReplyMsg.client.Getary
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-algo::aryptr<char> ams::client_Getary(ams::SampTixReplyMsg& parent) {
-    return algo::aryptr<char>(client_Addr(parent), client_N(parent));
-}
-
-// --- ams.SampTixReplyMsg.client.Addr
-char* ams::client_Addr(ams::SampTixReplyMsg& parent) {
-    return (char*)((u8*)&parent + sizeof(ams::SampTixReplyMsg)); // address of varlen portion
-}
-
-// --- ams.SampTixReplyMsg.client.ReadStrptrMaybe
-// Convert string to field. Return success value
-bool ams::client_ReadStrptrMaybe(ams::SampTixReplyMsg& parent, algo::strptr in_str) {
-    bool retval = true;
-    if (algo_lib::_db.varlenbuf) {
-        ary_Addary(*algo_lib::_db.varlenbuf, strptr_ToMemptr(in_str));
-    }
-    (void)parent;//only to avoid -Wunused-parameter
-    return retval;
-}
-
-// --- ams.SampTixReplyMsg.client.Print
-// Convert client to a string.
-// Array is printed as a regular string.
-void ams::client_Print(ams::SampTixReplyMsg& parent, algo::cstring &rhs) {
-    rhs << client_Getary(parent);
-}
-
-// --- ams.SampTixReplyMsg..ReadFieldMaybe
-bool ams::SampTixReplyMsg_ReadFieldMaybe(ams::SampTixReplyMsg& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    ams::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
-    switch(field_id) {
-        case ams_FieldId_base: {
-            retval = false;
-        } break;
-        case ams_FieldId_type: {
-            retval = false;
-        } break;
-        case ams_FieldId_length: {
-            retval = false;
-        } break;
-        case ams_FieldId_nonce: {
-            retval = u64_ReadStrptrMaybe(parent.nonce, strval);
-        } break;
-        case ams_FieldId_want: {
-            retval = u32_ReadStrptrMaybe(parent.want, strval);
-        } break;
-        case ams_FieldId_seat: {
-            retval = u32_ReadStrptrMaybe(parent.seat, strval);
-        } break;
-        case ams_FieldId_ok: {
-            retval = bool_ReadStrptrMaybe(parent.ok, strval);
-        } break;
-        case ams_FieldId_client: {
-            retval = client_ReadStrptrMaybe(parent, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- ams.SampTixReplyMsg..ReadStrptrMaybe
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixReplyMsg from an ascii string.
-// The format of the string is an ssim Tuple
-bool ams::SampTixReplyMsg_ReadStrptrMaybe(ams::SampTixReplyMsg &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "ams.SampTixReplyMsg");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && SampTixReplyMsg_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- ams.SampTixReplyMsg..Print
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixReplyMsg.String  printfmt:Tuple
-void ams::SampTixReplyMsg_Print(ams::SampTixReplyMsg& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "ams.SampTixReplyMsg";
-
-    u64_Print(row.nonce, temp);
-    PrintAttrSpaceReset(str,"nonce", temp);
-
-    u32_Print(row.want, temp);
-    PrintAttrSpaceReset(str,"want", temp);
-
-    u32_Print(row.seat, temp);
-    PrintAttrSpaceReset(str,"seat", temp);
-
-    bool_Print(row.ok, temp);
-    PrintAttrSpaceReset(str,"ok", temp);
-
-    ams::client_Print(row, temp);
-    PrintAttrSpaceReset(str,"client", temp);
-}
-
-// --- ams.SampTixReqMsg.base.CopyOut
-// Copy fields out of row
-void ams::samp_tix_req_msg_CopyOut(ams::SampTixReqMsg &row, ams::MsgHeader &out) {
-    // type: field value is computed
-    // length: field value is computed
-    (void)row;//only to avoid -Wunused-parameter
-    (void)out;//only to avoid -Wunused-parameter
-}
-
-// --- ams.SampTixReqMsg.client.Getary
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-algo::aryptr<char> ams::client_Getary(ams::SampTixReqMsg& parent) {
-    return algo::aryptr<char>(client_Addr(parent), client_N(parent));
-}
-
-// --- ams.SampTixReqMsg.client.Addr
-char* ams::client_Addr(ams::SampTixReqMsg& parent) {
-    return (char*)((u8*)&parent + sizeof(ams::SampTixReqMsg)); // address of varlen portion
-}
-
-// --- ams.SampTixReqMsg.client.ReadStrptrMaybe
-// Convert string to field. Return success value
-bool ams::client_ReadStrptrMaybe(ams::SampTixReqMsg& parent, algo::strptr in_str) {
-    bool retval = true;
-    if (algo_lib::_db.varlenbuf) {
-        ary_Addary(*algo_lib::_db.varlenbuf, strptr_ToMemptr(in_str));
-    }
-    (void)parent;//only to avoid -Wunused-parameter
-    return retval;
-}
-
-// --- ams.SampTixReqMsg.client.Print
-// Convert client to a string.
-// Array is printed as a regular string.
-void ams::client_Print(ams::SampTixReqMsg& parent, algo::cstring &rhs) {
-    rhs << client_Getary(parent);
-}
-
-// --- ams.SampTixReqMsg..ReadFieldMaybe
-bool ams::SampTixReqMsg_ReadFieldMaybe(ams::SampTixReqMsg& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    ams::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
-    switch(field_id) {
-        case ams_FieldId_base: {
-            retval = false;
-        } break;
-        case ams_FieldId_type: {
-            retval = false;
-        } break;
-        case ams_FieldId_length: {
-            retval = false;
-        } break;
-        case ams_FieldId_nonce: {
-            retval = u64_ReadStrptrMaybe(parent.nonce, strval);
-        } break;
-        case ams_FieldId_seat: {
-            retval = u32_ReadStrptrMaybe(parent.seat, strval);
-        } break;
-        case ams_FieldId_client: {
-            retval = client_ReadStrptrMaybe(parent, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- ams.SampTixReqMsg..ReadStrptrMaybe
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixReqMsg from an ascii string.
-// The format of the string is an ssim Tuple
-bool ams::SampTixReqMsg_ReadStrptrMaybe(ams::SampTixReqMsg &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "ams.SampTixReqMsg");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && SampTixReqMsg_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- ams.SampTixReqMsg..Print
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixReqMsg.String  printfmt:Tuple
-void ams::SampTixReqMsg_Print(ams::SampTixReqMsg& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "ams.SampTixReqMsg";
-
-    u64_Print(row.nonce, temp);
-    PrintAttrSpaceReset(str,"nonce", temp);
-
-    u32_Print(row.seat, temp);
-    PrintAttrSpaceReset(str,"seat", temp);
-
-    ams::client_Print(row, temp);
-    PrintAttrSpaceReset(str,"client", temp);
-}
-
-// --- ams.SampTixResetMsg.base.CopyOut
-// Copy fields out of row
-void ams::samp_tix_reset_msg_CopyOut(ams::SampTixResetMsg &row, ams::MsgHeader &out) {
-    // type: field value is computed
-    // length: field value is computed
-    (void)row;//only to avoid -Wunused-parameter
-    (void)out;//only to avoid -Wunused-parameter
-}
-
-// --- ams.SampTixResetMsg.client.Getary
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-algo::aryptr<char> ams::client_Getary(ams::SampTixResetMsg& parent) {
-    return algo::aryptr<char>(client_Addr(parent), client_N(parent));
-}
-
-// --- ams.SampTixResetMsg.client.Addr
-char* ams::client_Addr(ams::SampTixResetMsg& parent) {
-    return (char*)((u8*)&parent + sizeof(ams::SampTixResetMsg)); // address of varlen portion
-}
-
-// --- ams.SampTixResetMsg.client.ReadStrptrMaybe
-// Convert string to field. Return success value
-bool ams::client_ReadStrptrMaybe(ams::SampTixResetMsg& parent, algo::strptr in_str) {
-    bool retval = true;
-    if (algo_lib::_db.varlenbuf) {
-        ary_Addary(*algo_lib::_db.varlenbuf, strptr_ToMemptr(in_str));
-    }
-    (void)parent;//only to avoid -Wunused-parameter
-    return retval;
-}
-
-// --- ams.SampTixResetMsg.client.Print
-// Convert client to a string.
-// Array is printed as a regular string.
-void ams::client_Print(ams::SampTixResetMsg& parent, algo::cstring &rhs) {
-    rhs << client_Getary(parent);
-}
-
-// --- ams.SampTixResetMsg..ReadFieldMaybe
-bool ams::SampTixResetMsg_ReadFieldMaybe(ams::SampTixResetMsg& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    ams::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
-    switch(field_id) {
-        case ams_FieldId_base: {
-            retval = false;
-        } break;
-        case ams_FieldId_type: {
-            retval = false;
-        } break;
-        case ams_FieldId_length: {
-            retval = false;
-        } break;
-        case ams_FieldId_nonce: {
-            retval = u64_ReadStrptrMaybe(parent.nonce, strval);
-        } break;
-        case ams_FieldId_client: {
-            retval = client_ReadStrptrMaybe(parent, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- ams.SampTixResetMsg..ReadStrptrMaybe
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixResetMsg from an ascii string.
-// The format of the string is an ssim Tuple
-bool ams::SampTixResetMsg_ReadStrptrMaybe(ams::SampTixResetMsg &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "ams.SampTixResetMsg");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && SampTixResetMsg_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- ams.SampTixResetMsg..Print
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixResetMsg.String  printfmt:Tuple
-void ams::SampTixResetMsg_Print(ams::SampTixResetMsg& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "ams.SampTixResetMsg";
-
-    u64_Print(row.nonce, temp);
-    PrintAttrSpaceReset(str,"nonce", temp);
-
-    ams::client_Print(row, temp);
-    PrintAttrSpaceReset(str,"client", temp);
-}
-
-// --- ams.SampTixSeatMsg.base.CopyOut
-// Copy fields out of row
-void ams::samp_tix_seat_msg_CopyOut(ams::SampTixSeatMsg &row, ams::MsgHeader &out) {
-    // type: field value is computed
-    // length: field value is computed
-    (void)row;//only to avoid -Wunused-parameter
-    (void)out;//only to avoid -Wunused-parameter
-}
-
-// --- ams.SampTixSeatMsg.client.Getary
-// Access var-length portion as an aryptr. Length is determined from one of the fields.
-algo::aryptr<char> ams::client_Getary(ams::SampTixSeatMsg& parent) {
-    return algo::aryptr<char>(client_Addr(parent), client_N(parent));
-}
-
-// --- ams.SampTixSeatMsg.client.Addr
-char* ams::client_Addr(ams::SampTixSeatMsg& parent) {
-    return (char*)((u8*)&parent + sizeof(ams::SampTixSeatMsg)); // address of varlen portion
-}
-
-// --- ams.SampTixSeatMsg.client.ReadStrptrMaybe
-// Convert string to field. Return success value
-bool ams::client_ReadStrptrMaybe(ams::SampTixSeatMsg& parent, algo::strptr in_str) {
-    bool retval = true;
-    if (algo_lib::_db.varlenbuf) {
-        ary_Addary(*algo_lib::_db.varlenbuf, strptr_ToMemptr(in_str));
-    }
-    (void)parent;//only to avoid -Wunused-parameter
-    return retval;
-}
-
-// --- ams.SampTixSeatMsg.client.Print
-// Convert client to a string.
-// Array is printed as a regular string.
-void ams::client_Print(ams::SampTixSeatMsg& parent, algo::cstring &rhs) {
-    rhs << client_Getary(parent);
-}
-
-// --- ams.SampTixSeatMsg..ReadFieldMaybe
-bool ams::SampTixSeatMsg_ReadFieldMaybe(ams::SampTixSeatMsg& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    ams::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
-    switch(field_id) {
-        case ams_FieldId_base: {
-            retval = false;
-        } break;
-        case ams_FieldId_type: {
-            retval = false;
-        } break;
-        case ams_FieldId_length: {
-            retval = false;
-        } break;
-        case ams_FieldId_seat: {
-            retval = u32_ReadStrptrMaybe(parent.seat, strval);
-        } break;
-        case ams_FieldId_client: {
-            retval = client_ReadStrptrMaybe(parent, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- ams.SampTixSeatMsg..ReadStrptrMaybe
-// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
-// Read fields of ams::SampTixSeatMsg from an ascii string.
-// The format of the string is an ssim Tuple
-bool ams::SampTixSeatMsg_ReadStrptrMaybe(ams::SampTixSeatMsg &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "ams.SampTixSeatMsg");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && SampTixSeatMsg_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- ams.SampTixSeatMsg..Print
-// print string representation of ROW to string STR
-// cfmt:ams.SampTixSeatMsg.String  printfmt:Tuple
-void ams::SampTixSeatMsg_Print(ams::SampTixSeatMsg& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "ams.SampTixSeatMsg";
-
-    u32_Print(row.seat, temp);
-    PrintAttrSpaceReset(str,"seat", temp);
 
     ams::client_Print(row, temp);
     PrintAttrSpaceReset(str,"client", temp);

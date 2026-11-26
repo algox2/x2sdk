@@ -119,9 +119,17 @@
           ctx.font = "11px system-ui";
           ctx.fillText(String(v.id), x + 7, y + 4);
         }
-        const rows = [...vehicle.values()].sort((a, b) => a.id - b.id)
-          .map(v => `<tr><td>${v.id}</td><td>${v.zone || ""}</td><td>${v.spd ?? ""}</td></tr>`);
-        document.getElementById("vehicle").innerHTML = rows.join("");
+        // a field from the stream is text: each cell takes it through textContent
+        const rows = [...vehicle.values()].sort((a, b) => a.id - b.id).map(v => {
+          const tr = document.createElement("tr");
+          for (const text of [v.id, v.zone || "", v.spd ?? ""]) {
+            const td = document.createElement("td");
+            td.textContent = String(text);
+            tr.append(td);
+          }
+          return tr;
+        });
+        document.getElementById("vehicle").replaceChildren(...rows);
       }
 
       // The attributes of an ssim tuple TEXT, as an object; the head is "_".

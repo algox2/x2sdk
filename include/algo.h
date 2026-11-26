@@ -882,6 +882,16 @@ namespace algo { // update-hdr
     // Print STR to OUT, escaping the TeX mode-switch characters _, #, &, $.
     void strptr_PrintTexString(strptr str, algo::cstring &out);
 
+    // Append C to OUT as HTML text: a character HTML reserves becomes its entity.
+    // Every HTML page of the tree escapes its text through here, so a `<` that arrives
+    // as data never leaves as markup.  An XML document uses char_PrintXml, whose
+    // apostrophe entity HTML 4 lacks.
+    void char_PrintHtml(char c, algo::cstring &out);
+
+    // Append TEXT to OUT as HTML text, each character through char_PrintHtml.  The
+    // result is safe both between tags and inside a quoted attribute value.
+    void strptr_PrintHtml(algo::strptr text, algo::cstring &out);
+
     // Print string using XML rules.
     void strptr_PrintXml(algo::strptr s, algo::cstring &out, bool quoted);
 
@@ -982,7 +992,19 @@ namespace algo { // update-hdr
     // Append STR to OUT as an SQL string with quote character Q.  Escapes backslash,
     // NUL, \n, \r, \t, and Q by doubling (MariaDB and T-SQL compatible).
     void strptr_PrintSql(algo::strptr str, algo::cstring &out, char q);
+
+    // Append STR to OUT as an SQL string in single quotes, escaped by strptr_PrintSql.
     void strptr_PrintSql(algo::strptr str, algo::cstring &out);
+
+    // Append STR to OUT as a MySQL identifier in backticks, each backtick doubled.  A
+    // backslash is literal inside an identifier, so the backtick is the one byte escaped.
+    void strptr_PrintSqlIdent(algo::strptr str, algo::cstring &out);
+
+    // Return the index of the first ? in QUERY outside a quoted literal or identifier,
+    // or -1 when there is none.  A ' or " literal takes backslash escapes as MySQL reads
+    // them; a doubled quote closes and reopens the region, so it needs no special case.
+    // A bound value is quoted, so a ? inside one is never found as the next parameter.
+    int FindSqlParam(algo::strptr query);
     //     (user-implemented function, prototype is in amc-generated header)
     // void Attr_Print(algo::Attr &attr, algo::cstring &str); // dmmeta.cfmt:algo.Attr.String
     // bool Attr_ReadStrptrMaybe(algo::Attr &parent, algo::strptr in_str); // dmmeta.cfmt:algo.Attr.String
@@ -1069,6 +1091,14 @@ namespace algo { // update-hdr
 
     // Print STR to OUT as a C++ string in QUOTE_CHAR quotes, escaped by char_PrintCppEsc.
     void strptr_PrintCppQuoted(algo::strptr str, algo::cstring &out, char quote_char, bool multiline = false);
+
+    // Append TEXT to OUT so that a terminal shows it and acts on none of it.  A control
+    // byte other than tab and newline, DEL, a C1 control in UTF-8 (U+0080-U+009F) and a
+    // byte of no valid UTF-8 sequence are written as \xHH; the rest is copied.  With SGR
+    // set, the color codes FTxttbl_Print writes pass through, so a table keeps its color.
+    // Every log line and table cell of a tool that called EscapeTerm goes through here; a binary
+    // record format no escape may change goes only to a pipe or a file: its tool refuses a terminal.
+    void strptr_PrintTerm(algo::strptr text, algo::cstring &out, bool sgr);
 
     // Print STR as a C++ string to OUT.
     void strptr_PrintCpp(algo::strptr str, algo::cstring &out);
@@ -1201,6 +1231,12 @@ namespace algo { // update-hdr
     // ECHO: print CMD (always printed in verbose mode).
     int SysCmd(strptr cmd, FailokQ fail_ok = FailokQ(true), DryrunQ dry_run = DryrunQ(false), EchoQ echo = EchoQ(false));
 
+    // Return the command that runs the toolchain BIN, taken from environment variable
+    // ENVVAR where that is set and from the path otherwise, or an empty string when BIN
+    // is nowhere.  A toolchain installed off the path is what the variable is for.  A
+    // test of a client in another language (Go, Rust) runs only where its toolchain is.
+    tempstr NativeTool(strptr envvar, strptr bin);
+
     // Return a human-readable description of STATUS as returned by wait() / waitpid()
     tempstr DescribeWaitStatus(int status);
 
@@ -1327,8 +1363,9 @@ namespace algo { // update-hdr
     // cpp/lib/algo/prlog.cpp -- prlog macro
     //
 
-    // Write STR, the text of one log call on LOGCAT stamped TSTAMP, to stdout or stderr
-    // as LOGCAT says, whatever the filter.  A named (non-builtin) category prefixes each
+    // Write STR_IN, the text of one log call on LOGCAT stamped TSTAMP, to stdout or stderr
+    // as LOGCAT says, whatever the filter.  A stream that EscapeTerm marked gets the line
+    // through strptr_PrintTerm, so a terminal acts on none of its bytes.  A named (non-builtin) category prefixes each
     // line with its name, and show_tstamp prefixes the time.  It writes with WriteFile,
     // which loops to write all bytes, because some terminals push back and refuse the
     // data.
@@ -1337,7 +1374,7 @@ namespace algo { // update-hdr
     // output was lost has not done its job.
     // A run of dots that algo::PrlogDot left open (FDb.dotline) is ended before any other
     // line, so no line lands after the dots; a replacement handler takes this on itself.
-    void PrlogWrite(algo_lib::FLogcat *logcat, algo::SchedTime tstamp, strptr str);
+    void PrlogWrite(algo_lib::FLogcat *logcat, algo::SchedTime tstamp, strptr str_in);
 
     // Default prlog handler, called through algo_lib::_db.Prlog, which an application may
     // replace: write STR, logged on LOGCAT at TSTAMP, when LogcatFilterQ passes it.  The
@@ -2103,8 +2140,15 @@ namespace algo_lib { // update-hdr
     // Return true if file exists
     bool TryExeSuffix(algo::cstring &path);
 
+    // Return the first file named FNAME in a directory of the PATH, in PATH order, or an
+    // empty string when no directory holds one.  A relative PATH entry yields a relative
+    // path, and the current directory is searched only where the PATH names it, as a
+    // shell's lookup of a command name does.  Use it to ask whether a program is installed.
+    tempstr PathSearch(strptr fname);
+
     // Update FNAME to be a filename that can be passed to Unix exec call.
-    // An absolute FNAME is kept; a relative one is searched on PATH, and the first executable wins.
+    // An absolute FNAME is kept; a relative one names a file of the current directory when
+    // one exists, else the first file PathSearch finds, else it is kept.
     void ResolveExecFname(algo::cstring &fname);
 
     // Close every descriptor above stderr but KEEP, leaving an exec'd program its
@@ -2174,6 +2218,13 @@ namespace algo_lib { // update-hdr
 
     // De-register interest in iohook
     void IohookRemove(algo_lib::FIohook& iohook) __attribute__((nothrow));
+
+    // Deliver the i/o events the platform's queue holds now, without waiting, and
+    // return how many it delivered.  A process whose waiting an outer event loop owns
+    // overrides the giveup_time step with a step of its own (an Alias field and an
+    // fstep on it, rule cpp.hook) that polls here and reports when the loop next has
+    // work; the count tells it whether to run another pass at once.
+    int IohookPoll();
 
     // Give up unused time to the OS: compute the clocks to sleep before the next
     // scheduling cycle, up to algo_lib::_db.limit.  The sleep is zero when the previous
@@ -2418,9 +2469,19 @@ namespace algo_lib { // update-hdr
     // Return directory of the worktree named NAME (empty name -> empty result)
     tempstr WtDir(algo::strptr name);
 
-    // True when the current directory is in a worktree and not the main checkout.  A
-    // linked worktree's .git is a gitdir-pointer file, the main checkout's a directory.
-    // A cow-farm sandbox has its own .git directory, so the wt/ path component finds it.
+    // Return directory of the sandbox named NAME, below the checkout that makes it (empty name
+    // -> empty result).  A sandbox lives under temp/, since it holds only what a reset makes again.
+    tempstr SandboxDir(algo::strptr name);
+
+    // Shrink the checkout at DIR, a sandbox, to its source and programs: build directories lose
+    // their objects, and temp/sandbox/, temp/ and wt/ lose every entry no process works in, so a
+    // busy sandbox keeps only itself.  A TOOL.keep line names each kept entry.  Source stays, so a
+    // strip loses no work.
+    void StripCheckout(strptr dir, strptr tool);
+
+    // True when the current directory is in a worktree or a sandbox and not the main checkout.
+    // A linked worktree's .git is a gitdir-pointer file, the main checkout's a directory.  A
+    // cow-farm sandbox has its own .git directory, so its temp/sandbox/ path component finds it.
     bool WorktreeQ();
 
     // True when TEXT is a pattern: it holds a `%`, which no project path, account name or
@@ -2489,7 +2550,11 @@ namespace algo_lib { // update-hdr
     // TRUE on success.  FAIL_OK false makes an error throw with the description in the
     // text (the function then always returns true); otherwise
     // algo_lib::_db.errtext (DetachBadTags()) holds it.  A nonzero WAIT_TIMEOUT blocks up
-    // to that many seconds before failing.
+    // to that many seconds before failing.  The lock holds only on the file NAME names when the
+    // call returns, so a holder that unlinks NAME at its cleanup (FLockfile.keep false) never
+    // leaves a waiter on a file nobody else can reach.
+    // The lock opens no symlink or special file, and in a directory that another account
+    // writes no hard-linked file, so such a lock path reaches only a file of its own.
     bool LockFileInit(algo_lib::FLockfile &lockfile, strptr name, algo::FailokQ fail_ok = algo::FailokQ(false), algo::UnDiff wait_timeout = algo::UnDiff());
 
     // Write the pid of the calling process, the one that took the lock on LOCKFILE, to
@@ -2620,6 +2685,12 @@ namespace algo_lib { // update-hdr
     // cpp/lib/algo/prlog.cpp -- prlog macro
     //
 
+    // Make Prlog escape each line written to a terminal, so remote text shows and the
+    // terminal acts on none of its bytes.  The escape is on for stdout and for stderr each
+    // when that fd is a tty, or for both when FORCE is set; output to a pipe or a file
+    // keeps its bytes.  A tool that prints bytes a remote party wrote calls this in Main.
+    void EscapeTerm(bool force);
+
     // Enable or disable logcat tracing per trace expression WHAT, a comma-separated list
     // of logcat regexes, e.g. a,b,c.  A component may be a pair a:<filter>, where the
     // optional regex <filter> may start with ! for a negative match.  Components
@@ -2697,6 +2768,16 @@ namespace algo_lib { // update-hdr
     // Replace OUT with the CPUs of FROM that DROP does not name, as ascending ranges.  A CPU past
     // CPU_SETSIZE is dropped from the result.
     void CpuSubtract(algo::I32RangeAry &from, algo::I32RangeAry &drop, algo::I32RangeAry &out);
+
+    // Replace OUT with the CPUs that A or B names, as ascending, merged ranges.  OUT may be A or
+    // B.  A CPU past CPU_SETSIZE is dropped from the result.
+    void CpuUnion(algo::I32RangeAry &a, algo::I32RangeAry &b, algo::I32RangeAry &out);
+
+    // Append the CPUs of CPUS to OUT as the hex mask the kernel reads from
+    // /proc/irq/default_smp_affinity and /sys/devices/virtual/workqueue/cpumask: 32-bit groups,
+    // most significant first, separated by commas, as many groups as the highest CPU needs ("0" for
+    // an empty set).  A CPU past CPU_SETSIZE is dropped.
+    void CpuMaskPrint(algo::I32RangeAry &cpus, algo::cstring &out);
 
     // Turn this process, a child made for SPAWN, into the program that SPAWN names.  On success it
     // does not return.  On failure it returns the errno of the step that failed, and the caller exits
@@ -2837,6 +2918,30 @@ namespace algo_lib { // update-hdr
     // On destruction of an FProc, kill and reap the child for forward progress.
     //     (user-implemented function, prototype is in amc-generated header)
     // void pid_Cleanup(algo_lib::FProc &proc); // dmmeta.ffunc:algo_lib.FProc.pid.Cleanup
+
+    // Return the parent pid of process PID, or 0 when it cannot be read.  Linux reads
+    // /proc/<pid>/stat, whose fourth field follows the command name in parentheses; another host
+    // asks ps.
+    i32 GetParentPid(i32 pid);
+
+    // Return one line per path a running process holds: pid, tab, path.  A process holds its
+    // current directory and executable, and with OPENFILE its open files too.  Linux reads the
+    // links under /proc; another host asks lsof, whose -F lines name a pid (p) and its paths (n).
+    tempstr GetProcPath(bool openfile);
+
+    // True when PATH is DIR or lies inside it; both are absolute.
+    bool PathInsideQ(strptr path, strptr dir);
+
+    // Return the pids, separated by commas, of the processes whose path in PROCPATH (lines of
+    // pid, tab, path, as GetProcPath prints them) lies inside the absolute directory DIR, each
+    // once, leaving out those in SKIP (pids separated by spaces, with a space at either end).
+    tempstr GetPathPid(strptr procpath, strptr dir, strptr skip);
+
+    // Return one line per process working in the directory at DIR, as pid, ppid, age and cmd, or
+    // "" when none.  A process works there when its current directory or executable lies inside
+    // DIR.  With SKIP_CALLER, the calling process and every process above it are left out, since
+    // they asked for the removal.  wt and sandbox call it before they delete a directory.
+    tempstr GetHolder(strptr dir, bool skip_caller);
 
     // -------------------------------------------------------------------
     // cpp/lib/algo/regx.cpp -- Sql Regx implementation
@@ -2989,6 +3094,10 @@ namespace algo_lib { // update-hdr
 
     // Add a comma-separated list of columns to the table
     void AddCols(algo_lib::FTxttbl &txttbl, algo::strptr csv, algo_TextJustEnum justify = algo_TextJust_j_left);
+
+    // Print table TXTTBL to STR, aligned, with color when the table or the terminal
+    // asks for it.  A cell's text is escaped first when stdout is a terminal that
+    // EscapeTerm marked.
     //     (user-implemented function, prototype is in amc-generated header)
     // void FTxttbl_Print(algo_lib::FTxttbl &txttbl, algo::cstring &str); // dmmeta.cfmt:algo_lib.FTxttbl.String
 

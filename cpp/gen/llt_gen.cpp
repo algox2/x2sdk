@@ -35,10 +35,14 @@
 #include "include/gen/report_gen.inl.h"
 #include "include/gen/lltdb_gen.h"
 #include "include/gen/lltdb_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
+#include "include/gen/lib_ccsettings_gen.h"
+#include "include/gen/lib_ccsettings_gen.inl.h"
 #include "include/gen/lib_cred_gen.h"
 #include "include/gen/lib_cred_gen.inl.h"
 #include "include/gen/lib_crypto_gen.h"
@@ -49,8 +53,6 @@
 #include "include/gen/lib_ctype_gen.inl.h"
 #include "include/gen/lib_http_gen.h"
 #include "include/gen/lib_http_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_netio_gen.h"
 #include "include/gen/lib_netio_gen.inl.h"
 #include "include/gen/lib_prefix_gen.h"
@@ -61,18 +63,19 @@
 
 // Instantiate all libraries linked into this executable,
 // in dependency order
-algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
-lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
-lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
-lib_crypto::FDb   lib_crypto::_db;    // dependency found via dev.targdep
-lib_ctype::FDb    lib_ctype::_db;     // dependency found via dev.targdep
-lib_curl::FDb     lib_curl::_db;      // dependency found via dev.targdep
-lib_http::FDb     lib_http::_db;      // dependency found via dev.targdep
-lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
-lib_netio::FDb    lib_netio::_db;     // dependency found via dev.targdep
-lib_prefix::FDb   lib_prefix::_db;    // dependency found via dev.targdep
-lib_rl::FDb       lib_rl::_db;        // dependency found via dev.targdep
-llt::FDb          llt::_db;           // dependency found via dev.targdep
+algo_lib::FDb         algo_lib::_db;          // dependency found via dev.targdep
+lib_json::FDb         lib_json::_db;          // dependency found via dev.targdep
+lib_pb::FDb           lib_pb::_db;            // dependency found via dev.targdep
+lib_ccsettings::FDb   lib_ccsettings::_db;    // dependency found via dev.targdep
+lib_cred::FDb         lib_cred::_db;          // dependency found via dev.targdep
+lib_crypto::FDb       lib_crypto::_db;        // dependency found via dev.targdep
+lib_ctype::FDb        lib_ctype::_db;         // dependency found via dev.targdep
+lib_curl::FDb         lib_curl::_db;          // dependency found via dev.targdep
+lib_http::FDb         lib_http::_db;          // dependency found via dev.targdep
+lib_netio::FDb        lib_netio::_db;         // dependency found via dev.targdep
+lib_prefix::FDb       lib_prefix::_db;        // dependency found via dev.targdep
+lib_rl::FDb           lib_rl::_db;            // dependency found via dev.targdep
+llt::FDb              llt::_db;               // dependency found via dev.targdep
 
 llt::_db_bh_stat_curs::~_db_bh_stat_curs() {
     algo_lib::malloc_FreeMem(temp_elems, sizeof(void*) * temp_max);
@@ -8519,13 +8522,14 @@ void llt::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_ccsettings::FDb_Init();
         lib_cred::FDb_Init();
         lib_crypto::FDb_Init();
         lib_ctype::FDb_Init();
         lib_curl::FDb_Init();
         lib_http::FDb_Init();
-        lib_json::FDb_Init();
         lib_netio::FDb_Init();
         lib_prefix::FDb_Init();
         lib_rl::FDb_Init();
@@ -8548,13 +8552,14 @@ int main(int argc, char **argv) {
         lib_rl::FDb_Uninit();
         lib_prefix::FDb_Uninit();
         lib_netio::FDb_Uninit();
-        lib_json::FDb_Uninit();
         lib_http::FDb_Uninit();
         lib_curl::FDb_Uninit();
         lib_ctype::FDb_Uninit();
         lib_crypto::FDb_Uninit();
         lib_cred::FDb_Uninit();
+        lib_ccsettings::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

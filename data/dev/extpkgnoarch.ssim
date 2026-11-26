@@ -1,2 +1,4 @@
 dev.extpkgnoarch  extpkgnoarch:chrome/aarch64  comment:"Google publishes no Linux ARM build of Chrome"
+dev.extpkgnoarch  extpkgnoarch:runsc/aarch64  comment:"pinned for the x86_64 worker hosts only; add the arm64 tarball with its sum"
 dev.extpkgnoarch  extpkgnoarch:tsc_freq_khz/aarch64  comment:"reads the x86 TSC rate; the ARM timer states its own rate in cntfrq_el0"
+dev.extpkgnoarch  extpkgnoarch:workerd/aarch64  comment:"pinned for the x86_64 worker hosts only; add workerd-linux-arm64 with its sum"

@@ -246,7 +246,7 @@ export interface Fldstyle {
 export interface Framing {
     framing: string;
     create_session: boolean;
-    hbtimeout: number; // Drop a conn of this framing after this many sec of peer silence
+    hbtimeout: number; // Drop a conn after this many sec of peer silence (x2: if it heartbeats)
     maxframe: number; // Largest frame this framing accepts; the kafka framer grows its input buffer up to it
     wholerec: boolean; // Y: the outflow writes a record whole, every message it carries; N: one message at a time
     gap: boolean; // The framing tells its client of positions that hold no record for it (x2.GapMsg)
@@ -328,8 +328,22 @@ export interface Netstack {
     comment: Comment;
 }
 
+export interface Netstackvar {
+    netstackvar: string;
+    netstack: string; // The netstack this variable belongs to
+    name: string; // Name of the environment variable
+    value: string; // Value to set the variable to
+    comment: Comment;
+}
+
 export interface Nettype {
     nettype: string;
+    comment: Comment;
+}
+
+export interface Otlpsink {
+    principal: string;
+    stream: string; // Stream each batch is appended to
     comment: Comment;
 }
 
@@ -507,6 +521,7 @@ export interface Topo {
     maxdecodemb: number; // MB of decoded Kafka frames one gateway holds at once; past it a frame waits (0=unlimited)
     storereservemb: number; // Free MB (10^6) a committer keeps on each store volume, at most storereservepct of it; below it the volume goes under storage hold
     storereservepct: number; // Cap on the store reserve, percent of each volume: a committer keeps the smaller of storereservemb and this share free
+    jsusesec: number; // Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer
 }
 
 export interface Topoattr {
@@ -514,6 +529,15 @@ export interface Topoattr {
     update: boolean; // topo -update may change the attribute on a running cluster
     min: bigint; // Smallest value -update accepts for the attribute; 0 = no floor
     max: bigint; // Largest value -update accepts for the attribute; 0 = no ceiling
+    comment: Comment;
+}
+
+export interface Toponetstackvar {
+    toponetstackvar: string;
+    topo: string; // The topology whose procs get the variable
+    netstack: string; // The netstack a proc runs on to get the variable
+    name: string; // Name of the environment variable
+    value: string; // Value to set the variable to
     comment: Comment;
 }
 
@@ -868,12 +892,34 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
+  // x2db.Netstackvar: Environment variable a netstack needs at spawn
+  "x2db.netstackvar": {
+    ssimfile: "x2db.netstackvar",
+    pkey: "netstackvar",
+    fields: [
+      { field: "netstackvar", type: "string", dflt: "", substr: null },
+      { field: "netstack", type: "string", dflt: "", substr: { srcfield: "netstackvar", expr: "/LL" } },
+      { field: "name", type: "string", dflt: "", substr: { srcfield: "netstackvar", expr: "/LR" } },
+      { field: "value", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
   // x2db.Nettype: Network plane x2 carries traffic on
   "x2db.nettype": {
     ssimfile: "x2db.nettype",
     pkey: "nettype",
     fields: [
       { field: "nettype", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpsink: The stream that takes one principal's OTLP trace batches
+  "x2db.otlpsink": {
+    ssimfile: "x2db.otlpsink",
+    pkey: "principal",
+    fields: [
+      { field: "principal", type: "string", dflt: "", substr: null },
+      { field: "stream", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -1103,6 +1149,7 @@ export const X2dbSsimfile = {
       { field: "maxdecodemb", type: "number", dflt: "1024", substr: null },
       { field: "storereservemb", type: "number", dflt: "4096", substr: null },
       { field: "storereservepct", type: "number", dflt: "5", substr: null },
+      { field: "jsusesec", type: "number", dflt: "60", substr: null },
     ],
   },
   // x2db.Topoattr: One row per x2db.Topo field: when a change to it takes effect, and what it does
@@ -1114,6 +1161,19 @@ export const X2dbSsimfile = {
       { field: "update", type: "boolean", dflt: "false", substr: null },
       { field: "min", type: "number", dflt: "0", substr: null },
       { field: "max", type: "number", dflt: "0", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Toponetstackvar: Environment variable a topology's procs on one netstack get at spawn; wins over the netstack's own value
+  "x2db.toponetstackvar": {
+    ssimfile: "x2db.toponetstackvar",
+    pkey: "toponetstackvar",
+    fields: [
+      { field: "toponetstackvar", type: "string", dflt: "", substr: null },
+      { field: "topo", type: "string", dflt: "", substr: { srcfield: "toponetstackvar", expr: "/LL" } },
+      { field: "netstack", type: "string", dflt: "", substr: { srcfield: "toponetstackvar", expr: "/LR/LL" } },
+      { field: "name", type: "string", dflt: "", substr: { srcfield: "toponetstackvar", expr: "/RR" } },
+      { field: "value", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },

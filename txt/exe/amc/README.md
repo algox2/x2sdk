@@ -133,7 +133,7 @@ amc 'amc.FDb.ind_ctype.%' -proto        # list the functions of one index, with 
 amc 'func:dmmeta.Ctype..%' -proto -showcomment:N   # bare prototypes, one per line
 amc -e ctype:dmmeta.Ns                  # edit a ctype and its fields, then regenerate
 amc -out_dir:                           # load and generate without writing, to check the schema
-wt amc -reset -diff -- amc              # run amc in the amc sandbox and show the diff
+sandbox amc -reset -diff -- amc         # run amc in the amc sandbox and show the diff
 ```
 
 A query prints the code and then the report line:
@@ -164,7 +164,7 @@ report.amc  n_cppfile:0  n_cppline:9  n_ctype:5135  n_func:165827  n_xref:2547  
   the test ([txt/rule/openacr.md](/txt/rule/openacr.md) has the bootstrap for a
   build that fails).
 - When you change `amc` itself, run the new binary in the `amc` sandbox with
-  `wt amc -reset -diff -- amc`.  A broken generator run in the main tree
+  `sandbox amc -reset -diff -- amc`.  A broken generator run in the main tree
   overwrites its own generated source, and it can then no longer rebuild
   itself.
 

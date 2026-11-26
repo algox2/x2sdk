@@ -94,6 +94,7 @@ static void ComplBegin(algo::strptr dir) {
     x2cli::UGCmdMsg_FmtByteAry(x2cli::_db.msgbuf, x2cli::_db.compl_request_id, ams::ProcId(), cmd);
     x2cli::_db.compl_pending = out_WriteAll(*lib_x2cli::_db.cur_conn
                                             , x2cli::_db.msgbuf.ary_elems, x2cli::_db.msgbuf.ary_n);
+    lib_x2cli::ConnRoomSync(*lib_x2cli::_db.cur_conn);
     u64_UpdateMax(x2cli::_db.done_request_id.value, x2cli::_db.compl_request_id.value);
 }
 

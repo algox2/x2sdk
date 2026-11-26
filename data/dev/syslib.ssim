@@ -1,6 +1,6 @@
 dev.syslib  syslib:crypt  license:LGPL  deb:libcrypt-dev  rundeb:libcrypt1  brew:libxcrypt  comment:"Object files for development using standard C libraries."
 dev.syslib  syslib:crypto  license:Apache  deb:libssl-dev  rundeb:libssl3t64  brew:openssl@3  comment:"Files for development of applications which will use OpenSSL"
-dev.syslib  syslib:curl  license:MIT  deb:libcurl4-openssl-dev  rundeb:libcurl4t64  brew:""  comment:"Files needed for building applications with libcurl"
+dev.syslib  syslib:curl  license:MIT  deb:libcurl4-gnutls-dev  rundeb:libcurl3t64-gnutls  brew:""  comment:"Files needed for building applications with libcurl"
 dev.syslib  syslib:dl  license:LGPL  deb:""  rundeb:""  brew:""  comment:"Object files for development using standard C libraries."
 dev.syslib  syslib:execinfo  license:BSD  deb:""  rundeb:""  brew:""  comment:"FreeBSD library providing backtrace()"
 dev.syslib  syslib:inotify  license:GPL-syscall  deb:""  rundeb:""  brew:""  comment:"Linux inotify file-change notification"

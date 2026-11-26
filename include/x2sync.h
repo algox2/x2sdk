@@ -218,7 +218,6 @@ namespace x2sync { // update-hdr
     // never finishes, so this does nothing for it.
     void ExitMaybe();
 
-    // Inbound dispatch
     // Output of a stream create.  The reply's status footer (x2rest.Cmdstat) says whether
     // it succeeded; a refused one fails the file it was sent for.  Stderr text is printed
     // as it arrives, so the refusal carries its reason.

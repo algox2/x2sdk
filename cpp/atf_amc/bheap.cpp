@@ -24,9 +24,6 @@
 
 #include "include/atf_amc.h"
 
-// =============================================================================
-// BHEAP
-
 //
 // Insert 100 ascending values in bheap
 //    - ascending

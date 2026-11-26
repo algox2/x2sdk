@@ -2973,17 +2973,9 @@ void                 citest_atf_unit_cov();
 // this function is 'extrn' and implemented by user
 void                 citest_atf_comp_cov();
 // User-implemented function from gstatic:atf_ci.FDb.citest
-// func:atf_ci...citest_cov_gcov_0
-// this function is 'extrn' and implemented by user
-void                 citest_cov_gcov_0();
-// User-implemented function from gstatic:atf_ci.FDb.citest
 // func:atf_ci...citest_cov_prep_1
 // this function is 'extrn' and implemented by user
 void                 citest_cov_prep_1();
-// User-implemented function from gstatic:atf_ci.FDb.citest
-// func:atf_ci...citest_cov_gcov_1
-// this function is 'extrn' and implemented by user
-void                 citest_cov_gcov_1();
 // User-implemented function from gstatic:atf_ci.FDb.citest
 // func:atf_ci...citest_cov_finalize
 // this function is 'extrn' and implemented by user
@@ -3069,10 +3061,6 @@ void                 citest_cov_prep_2();
 // this function is 'extrn' and implemented by user
 void                 citest_atf_comp_cov_2();
 // User-implemented function from gstatic:atf_ci.FDb.citest
-// func:atf_ci...citest_cov_gcov_2
-// this function is 'extrn' and implemented by user
-void                 citest_cov_gcov_2();
-// User-implemented function from gstatic:atf_ci.FDb.citest
 // func:atf_ci...citest_atf_comp_2
 // this function is 'extrn' and implemented by user
 void                 citest_atf_comp_2();
@@ -3116,6 +3104,18 @@ void                 citest_cov_prep_3();
 // func:atf_ci...citest_atf_comp_cov_3
 // this function is 'extrn' and implemented by user
 void                 citest_atf_comp_cov_3();
+// User-implemented function from gstatic:atf_ci.FDb.citest
+// func:atf_ci...citest_cov_gcov_0
+// this function is 'extrn' and implemented by user
+void                 citest_cov_gcov_0();
+// User-implemented function from gstatic:atf_ci.FDb.citest
+// func:atf_ci...citest_cov_gcov_1
+// this function is 'extrn' and implemented by user
+void                 citest_cov_gcov_1();
+// User-implemented function from gstatic:atf_ci.FDb.citest
+// func:atf_ci...citest_cov_gcov_2
+// this function is 'extrn' and implemented by user
+void                 citest_cov_gcov_2();
 // User-implemented function from gstatic:atf_ci.FDb.citest
 // func:atf_ci...citest_cov_gcov_3
 // this function is 'extrn' and implemented by user

@@ -110,7 +110,7 @@ the same.
 | native-api userproc with a checkpoint | the bar reader and the event reader       | [checkpoint.md](/txt/x2/checkpoint.md) |
 | a shadow of a checkpointed reader     | the event reader from a pinned cut        | [checkpoint.md](/txt/x2/checkpoint.md#shadowing-a-reader) |
 | text userproc                         | the grid source                           | [userproc.md](/txt/x2/userproc.md#adapter-modes) |
-| a multires index                      | `bar-1s:10s` to `bar-1s:1d`               | [index.md](/txt/x2/index.md#a-multires-index) |
+| a multires index                      | `bar-1s:1s` to `bar-1s:1d`                | [index.md](/txt/x2/index.md#a-multires-index) |
 | a key's history read by window        | `bar-1s[gb.freq]@-2..`                    | [index.md](/txt/x2/index.md#reading-a-key-s-history) |
 | MQTT, Kafka and NATS on one stream    | the point and the event streams           | [protocols.md](/txt/x2/protocols.md) |
 | ACL on a stream                       | `acl /public/tsdb/bar-1s -addperm:all:-w` | [acl.md](/txt/x2/acl.md) |

@@ -3861,6 +3861,7 @@ static void src_ed::srccheck_LoadStatic() {
         ,{ "dev.srccheck  srccheck:badperms  origin:%  comment:\"A source file is executable exactly when it opens with #!\"" }
         ,{ "dev.srccheck  srccheck:encoding  origin:%  comment:\"A C++ source holds only valid UTF-8\"" }
         ,{ "dev.srccheck  srccheck:iffy  origin:hand  comment:\"A function signature avoids big by-value types and stray namespaces\"" }
+        ,{ "dev.srccheck  srccheck:loosecomment  origin:hand  comment:\"Every comment block describes the code directly below it\"" }
         ,{ "dev.srccheck  srccheck:roundtrip  origin:%  comment:\"The blocks of a file, joined, give the file back byte for byte\"" }
         ,{ "dev.srccheck  srccheck:shebang  origin:%  comment:\"A script's #! line names /usr/bin/env or /bin/sh\"" }
         ,{ "dev.srccheck  srccheck:stray_include  origin:\"(hand|gen)\"  comment:\"Some source includes each tracked .h file outside extern/\"" }

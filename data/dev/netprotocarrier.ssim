@@ -1,0 +1,1 @@
+dev.netprotocarrier  netproto:otlp  carrier:http  comment:"x2gw serves POST /v1/traces on its http ports"

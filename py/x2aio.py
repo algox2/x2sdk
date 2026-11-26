@@ -167,32 +167,19 @@ async def publish_all(s, sid, seq, recs):
     return stalls
 
 
-async def fetch_all(s, sid, beg, end, cut_at=None):
-    """The messages of [BEG, END) of SID, fetched in one fetch, with the
-    connection cut once CUT_AT messages arrived.  A cut that the fetch saw no
-    Disconnected for, because its range was in before the cut, fails."""
+async def fetch_all(s, sid, beg, end):
+    """The messages of [BEG, END) of SID, fetched in one fetch."""
     rid = await s.call(lambda c: c.rid())
     await s.request(lambda c: c.fetch(rid, sid, beg, end))
     got = []
-    cut = False
-    lost = False
     while True:
-        e = await s.until(lambda e: e if ((isinstance(e, (x2.Records, x2.FetchEnd)) and e.rid == rid)
-                                          or isinstance(e, x2.Disconnected))
+        e = await s.until(lambda e: e if (isinstance(e, (x2.Records, x2.FetchEnd)) and e.rid == rid)
                           else _refusal(e, rid), 'records')
-        if isinstance(e, x2.Disconnected):
-            lost = True
-            continue
         if isinstance(e, x2.FetchEnd):
             if e.retcode != 0:
                 raise Fail('the fetch ended early: %d %s' % (e.retcode, e.text))
-            if cut and not lost:
-                raise Fail('the fetch was done before the cut reached it')
             return got
         got.extend(e.messages(sid))
-        if cut_at is not None and not cut and len(got) >= cut_at:
-            s.cut()
-            cut = True
 
 
 async def check(name, fn):
@@ -273,10 +260,39 @@ async def run(args):
     ok &= await check('pubcredit_refused_then_pubroom', pubcredit)
 
     async def fetch_cut():
-        # the pubcredit check wrote megabytes, more than the socket buffers
-        # hold, so the cut lands while the fetch is still delivering
-        beg, end = st['base'] + N, st['eof']
-        got = await fetch_all(s, st['rsid'], beg, end, cut_at=(end - beg) // 4)
+        # the fetch's range ends TAIL records past the eof, and those are
+        # published only after the cut's Disconnected, so the fetch is still
+        # open when the cut lands, however fast the range before it arrived
+        tail = [x2.raw(b'x2aio-tail-%d' % i) for i in range(16)]
+        beg, end = st['base'] + N, st['eof'] + len(tail)
+        rid = await s.call(lambda c: c.rid())
+        await s.request(lambda c: c.fetch(rid, st['rsid'], beg, end))
+        got = []
+        cut = False
+        lost = False
+        # the writer's reopen and the resumed fetch answer in either order, so one wait takes
+        # both, and the tail goes out on the writer's Opened
+        while True:
+            e = await s.until(lambda e: e if ((isinstance(e, (x2.Records, x2.FetchEnd)) and e.rid == rid)
+                                              or (isinstance(e, x2.Opened) and e.rid == st['w'])
+                                              or isinstance(e, x2.Disconnected))
+                              else _refusal(e, rid) or _refusal(e, st['w']), 'records')
+            if isinstance(e, x2.Disconnected):
+                lost = True
+            elif isinstance(e, x2.Opened):
+                await publish_all(s, st['sid'], st['eof'], tail)
+            elif isinstance(e, x2.FetchEnd):
+                if e.retcode != 0:
+                    raise Fail('the fetch ended early: %d %s' % (e.retcode, e.text))
+                break
+            else:
+                got.extend(e.messages(st['rsid']))
+                if not cut and len(got) >= (st['eof'] - beg) // 4:
+                    s.cut()
+                    cut = True
+        st['eof'] = end
+        if not lost:
+            raise Fail('the fetch ended with no Disconnected for the cut')
         seqs = [m.seq for m in got]
         if seqs != list(range(beg, end)):
             raise Fail('%d messages, %d distinct, of %d' % (len(seqs), len(set(seqs)), end - beg))

@@ -1838,7 +1838,7 @@ export interface RunlevelJson {
 
 export class GUConnectMsg {
     heartbeat: number; // 1 = heartbeats enabled by gateway
-    hbtimeout: number; // Idle-drop deadline sec the gateway granted this connection
+    hbtimeout: number; // Idle-drop deadline sec in force; 0 = none (no heartbeats)
     signature: Signature; // Protocol signature
     protover: Protover; // Protocol version the gateway speaks
     fsid: Uuid; // Filesystem GUID
@@ -1907,7 +1907,7 @@ export function GUConnectMsg_Print(parent: GUConnectMsg): string {
 
 export interface GUConnectMsgJson {
     heartbeat: number; // 1 = heartbeats enabled by gateway
-    hbtimeout: number; // Idle-drop deadline sec the gateway granted this connection
+    hbtimeout: number; // Idle-drop deadline sec in force; 0 = none (no heartbeats)
     signature: SignatureJson; // Protocol signature
     protover: ProtoverJson; // Protocol version the gateway speaks
     fsid: string; // Filesystem GUID
@@ -6077,7 +6077,7 @@ export interface UAAppmsgMsgJson {
 
 export class UAAuthOkMsg {
     acklevel: number; // Acklevel the cluster promises: 2 across nodes, 1 on one node
-    hbtimeout: number; // Idle-drop deadline the gateway granted, sec
+    hbtimeout: number; // Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
     user: string; // Principal the gateway names
     clustername: string; // Cluster nickname
     static size(): number {
@@ -6137,7 +6137,7 @@ export const UAAuthOkMsg_Openacr = "gendb.msg  ctype:x2.UAAuthOkMsg  payloadhdr:
 
 export interface UAAuthOkMsgJson {
     acklevel: number; // Acklevel the cluster promises: 2 across nodes, 1 on one node
-    hbtimeout: number; // Idle-drop deadline the gateway granted, sec
+    hbtimeout: number; // Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
     user: string; // Principal the gateway names
     clustername: string; // Cluster nickname
 }
@@ -7142,7 +7142,7 @@ export interface UGCmdMsgJson {
 
 export class UGConnectMsg {
     heartbeat: number; // 1 = request heartbeats on this connection
-    hbtimeout: number; // Idle-drop deadline sec the client asks for; 0 = gateway default
+    hbtimeout: number; // Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
     signature: Signature; // Protocol signature
     protover: Protover; // Protocol version the client speaks
     fsid: Uuid; // Filesystem GUID
@@ -7192,7 +7192,7 @@ export function UGConnectMsg_Print(parent: UGConnectMsg): string {
 
 export interface UGConnectMsgJson {
     heartbeat: number; // 1 = request heartbeats on this connection
-    hbtimeout: number; // Idle-drop deadline sec the client asks for; 0 = gateway default
+    hbtimeout: number; // Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
     signature: SignatureJson; // Protocol signature
     protover: ProtoverJson; // Protocol version the client speaks
     fsid: string; // Filesystem GUID

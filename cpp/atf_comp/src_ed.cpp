@@ -554,33 +554,6 @@ void atf_comp::comptest_src_ed_BadlineLib() {
     atf_comp::ProcStart("$bindir/src_ed -in:test/src_ed/badlinelib -check:badline");
 }
 
-// Run the tree's badline cmd_splice over a file of splices, and check which lines it flags:
-// 1. Read the cmd_splice row from the tree, and write it into a dataset under the tempdir with
-//    its gitfile_regx widened to every file and its exemptions dropped.
-// 2. Write a source file holding a raw name before a `<<`, a raw name that ends its line, a
-//    quoted name, and a call with arguments.
-// 3. Run src_ed -check:badline on the dataset, and check that it flags the first two lines alone and exits
-//    2, one for each finding.
-void atf_comp::comptest_src_ed_CmdSplice() {
-    algo::Tuple badline;
-    vrfy_(algo::Tuple_ReadStrptrMaybe(badline, atf_comp::ProcEval("$bindir/acr dev.badline:cmd_splice -report:N")));
-    algo::attr_Find(badline, "gitfile_regx")->value = "%";
-    algo::attr_Find(badline, "exempt_regx")->value = "";
-    tempstr src(atf_comp::TempPath("src.cpp"));
-    algo::CreateDirRecurse(atf_comp::TempPath("d/dev"));
-    algo::StringToFile(tempstr() << badline << "\n", atf_comp::TempPath("d/dev/badline.ssim"));
-    algo::StringToFile(tempstr() << "dev.targsrc  targsrc:x/" << src << "  comment:\"\"\n", atf_comp::TempPath("d/dev/targsrc.ssim"));
-    algo::StringToFile(tempstr() << "dev.gitfile  gitfile:" << src << "\n", atf_comp::TempPath("d/dev/gitfile.ssim"));
-    algo::StringToFile("dev.target  target:x\n", atf_comp::TempPath("d/dev/target.ssim"));
-    algo::StringToFile("", atf_comp::TempPath("d/dev/targdep.ssim"));
-    algo::StringToFile("", atf_comp::TempPath("d/dev/include.ssim"));
-    algo::StringToFile("    ret << \"userproc \" << name << \" -create\";\n"
-                       "    ret << \"userproc \" << name\n"
-                       "    ret << \"userproc \" << algo::strptr_ToSsimWord(name)\n"
-                       "    ret << \"userproc \" << Name(proc)\n", src);
-    atf_comp::ProcWait(atf_comp::ProcStart("$bindir/src_ed -in:$tempdir/d -check:badline -badline:cmd_splice"), 2);
-}
-
 // -----------------------------------------------------------------------------
 
 // Write the dataset of target xx, whose sources are the files SRCFILES, comma-separated

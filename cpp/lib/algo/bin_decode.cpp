@@ -20,9 +20,7 @@
 
 #include "include/algo.h"
 
-////////////////////////////////////////////////////////////////////////////////
-//                           FIXED-LENGTH INTEGERS                            //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // single byte
 bool algo::DecodeU8(algo::memptr &buf, u8 &result) {
@@ -173,9 +171,7 @@ bool algo::DecodeLEI64(algo::memptr &buf, i64 &result) {
     return ok;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                                    FLOAT                                   //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 bool algo::DecodeBEF64(algo::memptr &buf, double &result) {
 #if defined(__STDC_IEC_559__) || defined(__APPLE__)
@@ -211,9 +207,7 @@ bool algo::DecodeLEF64(algo::memptr &buf, double &result) {
 #endif
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                           VARIABLE-LENGTH INTEGERS                         //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // continuation bit (bit 7 of each byte), little-endian, u32.
 // A value above 0xffffffff, a varint over five bytes or an unterminated one leaves BUF and RESULT alone.
@@ -299,9 +293,7 @@ bool algo::DecodeVLCLEI64Z(algo::memptr &buf, i64 &result) {
     return ok;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                                 RAW BYTES                                  //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // N bytes, raw.  N comes from the wire, so it is accepted only in [0,bytes remaining in BUF];
 // anything else leaves BUF and RESULT alone.  N is signed 64-bit so no caller's length wraps in.
@@ -316,9 +308,7 @@ bool algo::DecodeNBytes(algo::memptr &buf, i64 n, algo::memptr &result) {
     return ok;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                                 STRINGS                                    //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // N bytes as chars, accepting the same range of N as DecodeNBytes.
 bool algo::DecodeNChars(algo::memptr &buf, i64 n, strptr &result) {
@@ -353,9 +343,7 @@ bool algo::DecodeZeroterm(algo::memptr &buf, strptr &result) {
     return ok;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                                SPECIFIC TYPES                              //
-////////////////////////////////////////////////////////////////////////////////
+// -----------------------------------------------------------------------------
 
 // UUID - raw bytes
 bool algo::DecodeUuid(algo::memptr &buf, algo::Uuid &result) {

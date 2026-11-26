@@ -15,6 +15,8 @@ dmmeta.substr  field:atfdb.Benchcap.netproto  expr:/LL-LL  srcfield:atfdb.Benchc
 dmmeta.substr  field:atfdb.Benchenv.env  expr:.LL  srcfield:atfdb.Benchenv.benchenv
 dmmeta.substr  field:atfdb.Benchflow.benchtest  expr::LL  srcfield:atfdb.Benchflow.benchflow
 dmmeta.substr  field:atfdb.Benchflow.idx  expr::LR  srcfield:atfdb.Benchflow.benchflow
+dmmeta.substr  field:atfdb.Benchrun.benchcap  expr:@LL  srcfield:atfdb.Benchrun.benchrun
+dmmeta.substr  field:atfdb.Benchrun.run  expr:@LR  srcfield:atfdb.Benchrun.benchrun
 dmmeta.substr  field:atfdb.Comptest.target  expr:.LL  srcfield:atfdb.Comptest.comptest
 dmmeta.substr  field:atfdb.Comptest.testname  expr:.LR  srcfield:atfdb.Comptest.comptest
 dmmeta.substr  field:atfdb.Comptestdep.comptest  expr:/RL  srcfield:atfdb.Comptestdep.comptestdep
@@ -241,6 +243,8 @@ dmmeta.substr  field:x2db.Gwport.suffix  expr:/RR-LR  srcfield:x2db.Gwport.gwpor
 dmmeta.substr  field:x2db.Gwport.topo  expr:.LL  srcfield:x2db.Gwport.gwport
 dmmeta.substr  field:x2db.Gwprotonet.gwproto  expr:/RL  srcfield:x2db.Gwprotonet.gwprotonet
 dmmeta.substr  field:x2db.Gwprotonet.nettype  expr:/RR  srcfield:x2db.Gwprotonet.gwprotonet
+dmmeta.substr  field:x2db.Netstackvar.name  expr:/LR  srcfield:x2db.Netstackvar.netstackvar
+dmmeta.substr  field:x2db.Netstackvar.netstack  expr:/LL  srcfield:x2db.Netstackvar.netstackvar
 dmmeta.substr  field:x2db.Path.name  expr:/RR  srcfield:x2db.Path.path
 dmmeta.substr  field:x2db.Path.parent  expr:/RL  srcfield:x2db.Path.path
 dmmeta.substr  field:x2db.Proc.bareproc  expr:.LR  srcfield:x2db.Proc.proc
@@ -255,6 +259,9 @@ dmmeta.substr  field:x2db.Session.proc  expr:@LL  srcfield:x2db.Session.session
 dmmeta.substr  field:x2db.Storage.name  expr::LR  srcfield:x2db.Storage.storage
 dmmeta.substr  field:x2db.Storage.topo  expr:.LL  srcfield:x2db.Storage.storage
 dmmeta.substr  field:x2db.Storage.x2node  expr::LL  srcfield:x2db.Storage.storage
+dmmeta.substr  field:x2db.Toponetstackvar.name  expr:/RR  srcfield:x2db.Toponetstackvar.toponetstackvar
+dmmeta.substr  field:x2db.Toponetstackvar.netstack  expr:/LR/LL  srcfield:x2db.Toponetstackvar.toponetstackvar
+dmmeta.substr  field:x2db.Toponetstackvar.topo  expr:/LL  srcfield:x2db.Toponetstackvar.toponetstackvar
 dmmeta.substr  field:x2db.X2node.name  expr:.RR  srcfield:x2db.X2node.x2node
 dmmeta.substr  field:x2db.X2node.nodeidx  expr:-RR  srcfield:x2db.X2node.x2node
 dmmeta.substr  field:x2db.X2node.topo  expr:.RL  srcfield:x2db.X2node.x2node

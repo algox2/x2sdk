@@ -37,6 +37,7 @@ dmmeta.sortfld  field:lib_snf.FDb.bh_req  sortfld:lib_snf.FReq.age
 dmmeta.sortfld  field:lib_snf.FFlow.bh_frame  sortfld:lib_snf.FFrame.seq
 dmmeta.sortfld  field:lib_snf.FVantage.bh_flow_gap  sortfld:lib_snf.FFlow.gap_key
 dmmeta.sortfld  field:lib_snf.FVantage.bh_flow_pend  sortfld:lib_snf.FFlow.pend_key
+dmmeta.sortfld  field:lib_x2cli.FDb.bh_wait_due  sortfld:lib_x2cli.FWait.seq
 dmmeta.sortfld  field:lib_x2s3.FDb.bh_object  sortfld:lib_x2s3.FObject.start_seq
 dmmeta.sortfld  field:llt.FDb.bh_import  sortfld:llt.FImport.path
 dmmeta.sortfld  field:llt.FDb.bh_listref  sortfld:llt.FListref.logkey

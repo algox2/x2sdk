@@ -139,7 +139,7 @@ export interface Connstat {
     inbuf: bigint; // input buffer bytes
     outbuf: bigint; // output buffer bytes
     idle: number; // Seconds since last byte/HbMsg received from peer
-    hbtimeout: number; // Idle deadline in force, seconds: negotiated or framing default, clamped by topo
+    hbtimeout: number; // Idle deadline in force, seconds: negotiated or framing default, clamped by topo; 0 = none (native x2 without heartbeats)
     hold: string; // What the conn's read waits for (ReadHold); empty when it reads
     hold_sec: number; // Seconds the conn has been held with no input consumed
     rewake: number; // Times the one-second re-check woke this conn with room: missed wakers

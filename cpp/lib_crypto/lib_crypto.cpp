@@ -17,7 +17,6 @@
 // Exceptions: yes
 // Source: cpp/lib_crypto/lib_crypto.cpp
 //
-
 // The libcrypto calls that tools share: random bytes, digests, HMAC, PBKDF2,
 // scrypt, AES-256-GCM, a constant-time compare, raw RSA and RS256 signatures.  A
 // new hand-written use of libcrypto goes here; TLS (libssl) stays with its users.  A hash is named as OpenSSL names it (sha1, sha256,

@@ -72,6 +72,9 @@ namespace algo_lib { // gen:ns_gsymbol
     const char* dev_envvar_HTTPS_PROXY("HTTPS_PROXY");
     const char* dev_envvar_HTTP_PROXY("HTTP_PROXY");
     const char* dev_envvar_LD_PRELOAD("LD_PRELOAD");
+    const char* dev_envvar_OTEL_BSP_MAX_EXPORT_BATCH_SIZE("OTEL_BSP_MAX_EXPORT_BATCH_SIZE");
+    const char* dev_envvar_OTEL_BSP_MAX_QUEUE_SIZE("OTEL_BSP_MAX_QUEUE_SIZE");
+    const char* dev_envvar_OTEL_EXPORTER_OTLP_TRACES_HEADERS("OTEL_EXPORTER_OTLP_TRACES_HEADERS");
     const char* dev_envvar_PATH("PATH");
     const char* dev_envvar_PORT("PORT");
     const char* dev_envvar_SHELL("SHELL");
@@ -5323,6 +5326,8 @@ void algo_lib::FDb_Init() {
     _db.payload_lim = i32(1000000000);
     _db.die_with = i32(0);
     _db.max_regx_len = i32(0);
+    _db.escape_stdout = bool(false);
+    _db.escape_stderr = bool(false);
     _db.use_epoll_pwait2 = bool(false);
     _db.pending_eol = bool(false);
     _db.giveup_time = bool(true);

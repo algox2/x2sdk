@@ -29,12 +29,14 @@
 // same bytes at the same positions and the appender keeps one copy.  Every input must
 // ride one partition, since inputs on several partitions arrive in an unrecorded order.
 //
-// The sequence runs five phases (lib_x2cli.Ckptphase), each ending when the gateway
+// The sequence runs in the phases of lib_x2cli.Ckptphase, each ending when the gateway
 // answers the step it waits for:
+// hold    -- (hot-warm member) waiting for the lease on the state stream
 // resume  -- opened <cut>/, collecting the components the cut names
 // resolve -- opening each input and the snapshot for read, to learn their ids
 // snap    -- fetching the snapshot, delivering it up to its terminator
 // write   -- taking the append opens that let this incarnation write
+// sync    -- (shadow) learning the end of each input and of the output
 // fold    -- delivering input, checkpointing when the app or an x2.SnapReqMsg asks
 // Opens go out one at a time; c_pending names the record an answer belongs to.  A cut
 // entry with no checkpoint skips snap: Reason:No_checkpoint is the one refusal read as
@@ -43,19 +45,18 @@
 #include "include/algo.h"
 #include "include/lib_x2cli.h"
 
-// Allocate the next request id for a checkpoint protocol message.
+// Allocate the next request id for a checkpoint protocol message: the checkpoint
+// reader is the library's own, so its ids come from the library's counter, apart
+// from the app's (NextLibRequestId).
 static x2::RequestId CkptRequestId() {
-    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    x2::RequestId ret = ckpt.next_req;
-    ckpt.next_req.value++;
-    return ret;
+    return lib_x2cli::NextLibRequestId();
 }
 
 // Send the message accumulated in the checkpoint sequence's scratch buffer to the
 // gateway.
 static void CkptSend() {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    lib_x2cli::out_WriteReserve(*lib_x2cli::_db.cur_conn, ckpt.msgbuf.ary_elems, ckpt.msgbuf.ary_n);
+    lib_x2cli::SendMsg(*lib_x2cli::_db.cur_conn, ary_Getary(ckpt.msgbuf));
 }
 
 // Ask the gateway to open SPEC in MODE.  A spec ending in '/' is a reference open:
@@ -100,30 +101,41 @@ bool lib_x2cli::CkptOutPartQ(x2::StreamId stream_id) {
 // INT64_MAX reads on past the live edge.  Input on the partition every output
 // shares is read at the reader's acklevel, everything else at the cluster's
 // promise, because a record derived from speculative input and written to another
-// partition survives a forced close that cancels the input.
+// partition survives a forced close that cancels the input.  The read goes out as
+// every read does (SendFetch), on the direct lanes of a native-api client.
 static void CkptSendFetch(x2::RequestId request_id, x2::StreamId stream_id, algo::SeqType beg, u64 end) {
-    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     bool own = lib_x2cli::CkptOutPartQ(stream_id);
-    ary_RemoveAll(ckpt.msgbuf);
     x2::FetchFlags flags;
     x2::acklevel_Set(flags, own ? CkptAcklevel() : lib_x2cli::_db.cluster_acklevel);
-    lib_x2cli::UGFetchMsg_FmtByteAry(ckpt.msgbuf, request_id, stream_id, beg.value, end, ams::ProcId(), flags);
-    CkptSend();
+    lib_x2cli::SendFetch(*lib_x2cli::_db.cur_conn, request_id, stream_id, beg.value, end, flags);
 }
 
 // The declaration standing on STREAM_ID, or NULL when this client declared none.
 // The null id never matches: a declaration carries it until its open answers.
 static lib_x2cli::FCkptstream *CkptFindId(x2::StreamId stream_id) {
+    return x2::IdPresentQ(stream_id) ? lib_x2cli::ind_ckptstream_Find(stream_id) : NULL;
+}
+
+// Make STREAM_ID the id of checkpoint stream STREAM, the null id while it has none.  This
+// is the one place a checkpoint stream's id changes, so FDb.ind_ckptstream finds each
+// stream by id, and each stream with an id points at the row of its partition (p_log),
+// which CkptClearBook empties.
+void lib_x2cli::CkptStreamIdSet(lib_x2cli::FCkptstream &stream, x2::StreamId stream_id) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    lib_x2cli::FCkptstream *ret = NULL;
+    lib_x2cli::ind_ckptstream_Remove(stream);
+    lib_x2cli::c_member_RemoveAll(ckpt);
+    stream.stream_id = stream_id;
+    stream.p_log = NULL;
     if (x2::IdPresentQ(stream_id)) {
-        ind_beg(lib_x2cli::c_ckpt_stream_curs, stream, ckpt) {
-            if (!ret && stream.stream_id == stream_id) {
-                ret = &stream;
-            }
-        }ind_end;
+        (void)lib_x2cli::ind_ckptstream_InsertMaybe(stream);
+        stream.p_log = lib_x2cli::ind_ckptlog_Find(x2::LogOf(stream_id));
     }
-    return ret;
+    if (x2::IdPresentQ(stream_id) && !stream.p_log) {
+        lib_x2cli::FCkptlog &log = lib_x2cli::log_Alloc(ckpt);
+        log.log = x2::LogOf(stream_id);
+        vrfy_(lib_x2cli::ind_ckptlog_InsertMaybe(log));
+        stream.p_log = &log;
+    }
 }
 
 // The component of the cut standing on STREAM_ID, or NULL when the cut named no
@@ -133,28 +145,20 @@ static lib_x2cli::FCkptstream *CkptFindId(x2::StreamId stream_id) {
 // the stream's canonical name, so the client sees a name it never typed.  Comparing
 // paths would read the input from its beginning over the restored state.
 static lib_x2cli::Ckptcomp *CkptFindComp(x2::StreamId stream_id) {
-    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    lib_x2cli::Ckptcomp *ret = NULL;
-    if (x2::IdPresentQ(stream_id)) {
-        ind_beg(lib_x2cli::c_ckpt_comp_curs, comp, ckpt) {
-            if (!ret && comp.stream_id == stream_id) {
-                ret = &comp;
-            }
-        }ind_end;
-    }
-    return ret;
+    return x2::IdPresentQ(stream_id) ? lib_x2cli::ind_ckptcomp_Find(stream_id) : NULL;
 }
 
-// The declaration standing on a stream that an earlier declaration already stands
-// on, or NULL.  A path becomes a stream only at the gateway, so the collision shows
+// A declaration standing on a stream that another declaration already stands on, or
+// NULL; the other one is CkptFindId's answer for the id.  A path becomes a stream only at the gateway, so the collision shows
 // once every declaration holds an id, after the output's append open answers.
 static lib_x2cli::FCkptstream *CkptFindDup() {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     lib_x2cli::FCkptstream *ret = NULL;
     ind_beg(lib_x2cli::c_ckpt_stream_curs, stream, ckpt) {
         lib_x2cli::FCkptstream *first = CkptFindId(stream.stream_id);
-        if (!ret && first && first != &stream) {
+        if (first && first != &stream) {
             ret = &stream;
+            break;
         }
     }ind_end;
     return ret;
@@ -217,15 +221,26 @@ static void ShadowFinish() {
     algo_lib::ReqExitMainLoop();
 }
 
+// Put input IN on FCkpt.zd_in_short while the sync has answered for it and it is read
+// short of the end the answer named.  Every change to an input's resume or shadow_end
+// calls this.
+static void CkptShortSync(lib_x2cli::FCkptstream &in) {
+    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
+    bool shorted = lib_x2cli::ckpt_zd_in_InLlistQ(in) && in.shadow_synced && in.resume.value < in.shadow_end;
+    if (shorted) {
+        lib_x2cli::zd_in_short_Insert(ckpt, in);
+    } else {
+        lib_x2cli::zd_in_short_Remove(ckpt, in);
+    }
+}
+
 // Finish the shadow once every input has been read to the end its appender answered
-// a sync with, and the stored output has arrived up to its own.  A shadow that has
+// a sync with (FCkpt.zd_in_short), and the stored output has arrived up to its own.  A shadow that has
 // begun leaving is not finished twice.
 static void ShadowFinishMaybe() {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    bool done = ckpt.stop_time == algo::UnTime() && ckpt.shadow_stored >= lib_x2cli::zd_out_First(ckpt)->shadow_end;
-    ind_beg(lib_x2cli::c_ckpt_zd_in_curs, in, ckpt) {
-        done = done && in.resume.value >= in.shadow_end;
-    }ind_end;
+    bool done = ckpt.stop_time == algo::UnTime() && ckpt.shadow_stored >= lib_x2cli::zd_out_First(ckpt)->shadow_end
+        && lib_x2cli::zd_in_short_EmptyQ(ckpt);
     if (done) {
         ShadowFinish();
     }
@@ -264,7 +279,9 @@ static void CkptInputFetchMaybe(lib_x2cli::FCkptstream &in) {
     in.defer = due && in.pause;
     if (due && !in.pause) {
         lib_x2cli::_db.trace.n_ckpt_fetch++;
+        lib_x2cli::ind_ckptstream_fetch_Remove(in);
         in.fetch_req = CkptRequestId();
+        vrfy_(lib_x2cli::ind_ckptstream_fetch_InsertMaybe(in));
         in.fetch_open = true;
         CkptSendFetch(in.fetch_req, in.stream_id, algo::SeqType(in.fetch_end), end);
         in.fetch_end = end;
@@ -314,9 +331,12 @@ static void CkptBeginSync() {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     ckpt.phase = lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_sync);
     ind_beg(lib_x2cli::c_ckpt_zd_in_curs, in, ckpt) {
+        lib_x2cli::zd_unsynced_Insert(ckpt, in);
         CkptSendSync(in);
     }ind_end;
-    CkptSendSync(*lib_x2cli::zd_out_First(ckpt));
+    lib_x2cli::FCkptstream &out = *lib_x2cli::zd_out_First(ckpt);
+    lib_x2cli::zd_unsynced_Insert(ckpt, out);
+    CkptSendSync(out);
 }
 
 // True when this client is a hot-warm member: one of two twins of a cut position
@@ -357,12 +377,14 @@ static void CkptRefuse(algo::strptr text) {
 // exits on it leaves the streams as it found them.
 static void CkptOpenNext() {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    lib_x2cli::FCkptstream *out = NULL;
-    ind_beg(lib_x2cli::c_ckpt_zd_out_curs, row, ckpt) {
-        if (!out && !x2::IdPresentQ(row.next_id.stream_id)) {
-            out = &row;
-        }
-    }ind_end;
+    // outputs open one at a time in declaration order, so the next one to open follows
+    // the output just answered (c_pending): the phase walks the outputs once
+    lib_x2cli::FCkptstream *pending = ckpt.c_pending;
+    bool after = pending && lib_x2cli::ckpt_zd_out_InLlistQ(*pending);
+    lib_x2cli::FCkptstream *out = after ? lib_x2cli::ckpt_zd_out_Next(*pending) : lib_x2cli::zd_out_First(ckpt);
+    while (out && x2::IdPresentQ(out->next_id.stream_id)) {
+        out = lib_x2cli::ckpt_zd_out_Next(*out);
+    }
     lib_x2cli::FCkptstream *state = ckpt.c_snap;
     bool want_out = out != NULL;
     bool want_state = !ShadowQ() && state && !x2::IdPresentQ(state->next_id.stream_id);
@@ -524,15 +546,41 @@ static void CkptBeginResolve() {
 // partition that needs something older.  An input that has read nothing counts at
 // its open's start position, so retention keeps the records it is about to read.
 static algo::SeqType CkptPartFloor(lib_x2cli::FCkptstream &stream) {
-    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     algo::SeqType ret = stream.part_resume;
+    if (stream.p_log && stream.p_log->part_floor.value < ret.value) {
+        ret = stream.p_log->part_floor;
+    }
+    return ret;
+}
+
+// Set the part_floor of each partition to the lowest part_resume of the inputs on it,
+// for CkptPartFloor.  Cost: O(inputs + partitions), once per cut.
+static void CkptPartFloorSet() {
+    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
+    ind_beg(lib_x2cli::c_ckpt_log_curs, log, ckpt) {
+        log.part_floor = algo::SeqType(~u64(0));
+    }ind_end;
     ind_beg(lib_x2cli::c_ckpt_zd_in_curs, in, ckpt) {
-        bool same = x2::LogOf(in.stream_id) == x2::LogOf(stream.stream_id);
-        if (same && in.part_resume.value < ret.value) {
-            ret = in.part_resume;
+        if (in.p_log && in.part_resume.value < in.p_log->part_floor.value) {
+            in.p_log->part_floor = in.part_resume;
         }
     }ind_end;
-    return ret;
+}
+
+// Fill FCkpt.c_member, unless it is filled, with the members of a cut: every input and the
+// state stream that holds an id, sorted by id.  CkptStreamIdSet empties it, since the ids
+// decide both who is a member and the order.  Cost: O(N log N) after an id changes, else O(1).
+static void CkptMemberSort() {
+    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
+    if (lib_x2cli::c_member_EmptyQ(ckpt)) {
+        ind_beg(lib_x2cli::c_ckpt_stream_curs, stream, ckpt) {
+            bool member = &stream == ckpt.c_snap || lib_x2cli::ckpt_zd_in_InLlistQ(stream);
+            if (member && x2::IdPresentQ(stream.stream_id)) {
+                lib_x2cli::c_member_Insert(ckpt, stream);
+            }
+        }ind_end;
+        lib_x2cli::c_member_QuickSort(ckpt);
+    }
 }
 
 // Emit this checkpoint's cut into COMP: one component per input at the position
@@ -551,30 +599,15 @@ static algo::SeqType CkptPartFloor(lib_x2cli::FCkptstream &stream) {
 // state stream is a member must never narrow to "the id names a stream".
 static void CkptBuildComp(algo::ByteAry &comp) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    u64 prev = 0;
-    bool first = true;
-    bool more = true;
-    while (more) {
-        lib_x2cli::FCkptstream *next = NULL;
-        ind_beg(lib_x2cli::c_ckpt_stream_curs, stream, ckpt) {
-            bool member = &stream == ckpt.c_snap || lib_x2cli::ckpt_zd_in_InLlistQ(stream);
-            bool above = first || stream.stream_id.value > prev;
-            bool least = !next || stream.stream_id.value < next->stream_id.value;
-            if (member && above && least && x2::IdPresentQ(stream.stream_id)) {
-                next = &stream;
-            }
-        }ind_end;
-        more = next != NULL;
-        if (next) {
-            bool state = next == ckpt.c_snap;
-            algo::SeqType seq = state ? ckpt.snap_beg : next->resume;
-            algo::SeqType part_seq = state ? x2::SeqNone() : CkptPartFloor(*next);
-            x2::Cutcomp row(next->stream_id, seq, part_seq);
-            ary_Addary(comp, algo::BytesOf(row));
-            prev = next->stream_id.value;
-            first = false;
-        }
-    }
+    CkptMemberSort();
+    CkptPartFloorSet();
+    ind_beg(lib_x2cli::c_ckpt_c_member_curs, next, ckpt) {
+        bool state = &next == ckpt.c_snap;
+        algo::SeqType seq = state ? ckpt.snap_beg : next.resume;
+        algo::SeqType part_seq = state ? x2::SeqNone() : CkptPartFloor(next);
+        x2::Cutcomp row(next.stream_id, seq, part_seq);
+        ary_Addary(comp, algo::BytesOf(row));
+    }ind_end;
 }
 
 // Point the cut entry's reference at the cut SEAL holds: frame its components into
@@ -757,9 +790,10 @@ static void CkptTake() {
 
 // Ask for the stop, which ckpt_sig_check_Step performs once the client's
 // publishes have left.  This is the client's h_terminate, so a SIGTERM, a SIGINT,
-// an ams.TerminateMsg and the stdin EOF of a parent's exit all reach it.  It may
-// run inside a signal handler, so it only sets a flag.  A client whose
-// checkpoint sequence is gone takes lib_ams's default and ends its main loop.
+// an ams.TerminateMsg and the stdin EOF of a parent's exit all reach it.  It runs
+// from the main loop: lib_ams routes the signals of a process that sets
+// h_terminate, and its Terminate calls the hook.  A client whose checkpoint
+// sequence is gone takes lib_ams's default and ends its main loop.
 //
 // A stop takes no checkpoint.  A snapshot taken when the signal arrives would
 // land at an input position nothing in the log records, and a twin or a replay
@@ -862,7 +896,8 @@ void lib_x2cli::CkptInputPause(lib_x2cli::FCkptstream &in, bool pause) {
 // Empty the book a resume fills, so the next resume starts as a new process's does.
 // The declarations keep their names and the app's settings.  Everything learned from
 // a session goes: the components, each stream's id and positions, the fetches and
-// seals in flight, the open snapshot run and each output's frontier.  A stale book
+// seals in flight, a shadow's sync answers, the open snapshot run and the frontier of
+// each output partition (FCkptlog).  A stale book
 // would reinstall the snapshot while the input reads on, and send no opens because
 // the ids look resolved.
 static void CkptClearBook() {
@@ -878,16 +913,23 @@ static void CkptClearBook() {
     ckpt.seal_next = lib_x2cli::Ckptseal();
     ckpt.run = lib_x2cli::Ckptseal();
     ind_beg(lib_x2cli::c_ckpt_stream_curs, stream, ckpt) {
-        stream.stream_id = x2::StreamId();
+        lib_x2cli::CkptStreamIdSet(stream, x2::StreamId());
         stream.resume = algo::SeqType(0);
+        // a shadow's sync phase waits for every stream's answer, so an answer from the last
+        // login would start the fold before this login's ends arrive
+        stream.shadow_synced = false;
+        stream.shadow_end = 0;
+        stream.fetch_end = 0;
+        CkptShortSync(stream);
         stream.next_id = x2::SeqmsgId();
         stream.incut = false;
         stream.part_resume = algo::SeqType(0);
         stream.fetch_open = false;
         stream.defer = false;
-        stream.frontier = x2::EpochEof();
         stream.stamp_sent = x2::EpochEof();
     }ind_end;
+    lib_x2cli::log_RemoveAll(ckpt);
+    lib_x2cli::zd_unsynced_RemoveAll(ckpt);
 }
 
 // Enter the resume phase: open the cut entry with a trailing slash, which asks the
@@ -984,7 +1026,6 @@ void lib_x2cli::CkptBegin() {
     } else {
         CkptClearBook();
         lib_x2cli::h_ckpt_reset_Call(ckpt);
-        ckpt.next_req = x2::RequestId(lib_ams::_db.proc_id, 1);
         if (CkptHotwarmQ()) {
             // the lease first: a resume before the grant would restore a snapshot that the hot
             // twin goes on superseding
@@ -1018,10 +1059,11 @@ void lib_x2cli::CkptEmit(lib_x2cli::FCkptstream *out, ams::MsgHeader *payload) {
     if (shadow) {
         ShadowEmit(*payload);
     }
-    if (publish && out->frontier != out->stamp_sent) {
-        out->stamp_sent = out->frontier;
+    x2::EpochEof frontier = out && out->p_log ? out->p_log->frontier : x2::EpochEof();
+    if (publish && frontier != out->stamp_sent) {
+        out->stamp_sent = frontier;
         ary_RemoveAll(ckpt->msgbuf);
-        lib_x2cli::UGStampMsg_FmtByteAry(ckpt->msgbuf, x2::LogOf(out->stream_id), out->frontier);
+        lib_x2cli::UGStampMsg_FmtByteAry(ckpt->msgbuf, x2::LogOf(out->stream_id), frontier);
         CkptSend();
     }
     if (publish) {
@@ -1122,25 +1164,25 @@ void lib_x2cli::CkptFail() {
         ckpt->failed = true;
         ckpt->run = lib_x2cli::Ckptseal();
     }
+    lib_x2cli::WaitDueProc();
 }
 
 // A sync answer, MSG, carrying the eof the appender of one of a shadow's streams
-// holds.  It becomes that stream's end, and once every input and the output has one,
-// the fold begins.  An answer outside the sync phase, or for an unmanaged stream, is
-// ignored.
+// holds.  It becomes that stream's end, and once every input and the output has one
+// (FCkpt.zd_unsynced is empty), the fold begins.  An answer outside the sync phase, or
+// for a stream the phase does not wait for, is ignored.  Cost: O(1).
 void lib_x2cli::CkptSync(x2::GUSyncMsg &msg) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     bool sync = ckpt.phase == lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_sync);
     lib_x2cli::FCkptstream *stream = sync ? CkptFindId(msg.stream_id) : NULL;
-    if (stream) {
+    bool waited = stream && lib_x2cli::ckpt_zd_unsynced_InLlistQ(*stream);
+    if (waited) {
         stream->shadow_end = msg.eof;
         stream->shadow_synced = true;
+        lib_x2cli::zd_unsynced_Remove(ckpt, *stream);
+        CkptShortSync(*stream);
     }
-    bool done = stream && lib_x2cli::zd_out_First(ckpt)->shadow_synced;
-    ind_beg(lib_x2cli::c_ckpt_zd_in_curs, in, ckpt) {
-        done = done && in.shadow_synced;
-    }ind_end;
-    if (done) {
+    if (waited && lib_x2cli::zd_unsynced_EmptyQ(ckpt)) {
         CkptBeginFold();
     }
 }
@@ -1182,7 +1224,7 @@ void lib_x2cli::CkptOpenResponse(x2::GUOpenStreamResponseMsg &msg) {
     // Every open answers the partition position its stream starts at, which is what the
     // stream contributes to its partition's hold.  A component states where the cut left it.
     if (pending) {
-        pending->stream_id = msg.stream_id;
+        lib_x2cli::CkptStreamIdSet(*pending, msg.stream_id);
         pending->part_resume = comp ? comp->part_seq : algo::SeqType(msg.part_beg_seq);
     }
     if (resume) {
@@ -1190,8 +1232,10 @@ void lib_x2cli::CkptOpenResponse(x2::GUOpenStreamResponseMsg &msg) {
         row.stream_id = msg.stream_id;
         row.seq = algo::SeqType(msg.beg_seq);
         row.part_seq = algo::SeqType(msg.part_beg_seq);
+        (void)lib_x2cli::ind_ckptcomp_InsertMaybe(row);
     } else if (resolve && pending) {
         pending->resume = comp ? comp->seq : algo::SeqType(0);
+        CkptShortSync(*pending);
         pending->incut = comp != NULL;
     } else if (state) {
         // Where a stream may have a second writer the cursor follows from the input: two past
@@ -1226,7 +1270,7 @@ void lib_x2cli::CkptOpenResponse(x2::GUOpenStreamResponseMsg &msg) {
               <<Keyval("eof", msg.end_seq));
         // The write cursor and the watch stand from the grant.  Resolve still opens the stream
         // for read to pair it with the cut's component, so clear the id or the twin skips that open.
-        pending->stream_id = x2::StreamId();
+        lib_x2cli::CkptStreamIdSet(*pending, x2::StreamId());
         CkptSendResume();
     } else if (pending) {
         CkptOpenNext();
@@ -1244,12 +1288,10 @@ void lib_x2cli::CkptOpenResponse(x2::GUOpenStreamResponseMsg &msg) {
 void lib_x2cli::CkptEndRequest(x2::GUEndRequestMsg &msg) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     bool resume = ckpt.phase == lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_resume);
-    lib_x2cli::FCkptstream *fetched = NULL;
-    ind_beg(lib_x2cli::c_ckpt_zd_in_curs, in, ckpt) {
-        if (in.fetch_open && in.fetch_req == msg.request_id) {
-            fetched = &in;
-        }
-    }ind_end;
+    lib_x2cli::FCkptstream *fetched = lib_x2cli::ind_ckptstream_fetch_Find(msg.request_id);
+    if (fetched && !fetched->fetch_open) {
+        fetched = NULL;
+    }
     if (resume && msg.request_id == ckpt.resume_req) {
         CkptBeginResolve();
     } else if (fetched) {
@@ -1327,6 +1369,25 @@ void lib_x2cli::CkptAck(x2::GUAckMsg &msg) {
     }
 }
 
+// The input that record MSG belongs to, or NULL, and in SEQ the position MSG holds on
+// it.  A record names at most three streams (lib_x2prot::StreamSeq): its stream, its
+// partition and its lane, asked in that order.  Cost: three hash lookups.
+static lib_x2cli::FCkptstream *CkptInputOf(x2::Txnmsg &msg, algo::SeqType &seq) {
+    x2::StreamId axis[3] = {x2::StreamOf(msg.stream_id), x2::LogOf(msg.stream_id), x2::LaneOf(msg.stream_id)};
+    lib_x2cli::FCkptstream *ret = NULL;
+    seq = x2::SeqNone();
+    for (int i = 0; i < 3; i++) {
+        lib_x2cli::FCkptstream *in = ret ? NULL : CkptFindId(axis[i]);
+        bool input = in && lib_x2cli::ckpt_zd_in_InLlistQ(*in);
+        algo::SeqType at = input ? lib_x2prot::StreamSeq(msg, in->stream_id) : x2::SeqNone();
+        if (x2::SeqPresentQ(at)) {
+            ret = in;
+            seq = at;
+        }
+    }
+    return ret;
+}
+
 // Advance the reader's frontier on each output's partition past MSG, an input record
 // just delivered.  An output's frontier is the source stamp of its next record: one
 // past the highest position consumed on that partition, in that position's epoch.
@@ -1336,12 +1397,11 @@ void lib_x2cli::CkptAck(x2::GUAckMsg &msg) {
 static void CkptAdvanceFrontier(x2::Txnmsg &msg) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     bool fold = ckpt.phase == lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_fold);
-    ind_beg(lib_x2cli::c_ckpt_zd_out_curs, out, ckpt) {
-        algo::SeqType run_end = fold ? lib_x2prot::RunEnd(msg, x2::LogOf(out.stream_id)) : x2::SeqNone();
-        if (x2::SeqPresentQ(run_end)) {
-            x2::EpochEof_UpdateMax(out.frontier, x2::EpochEof(msg.epoch, run_end.value));
-        }
-    }ind_end;
+    lib_x2cli::FCkptlog *log = fold ? lib_x2cli::ind_ckptlog_Find(x2::LogOf(msg.stream_id)) : NULL;
+    algo::SeqType run_end = log ? lib_x2prot::RunEnd(msg, log->log) : x2::SeqNone();
+    if (x2::SeqPresentQ(run_end)) {
+        x2::EpochEof_UpdateMax(log->frontier, x2::EpochEof(msg.epoch, run_end.value));
+    }
 }
 
 // Compare SNAPIN, the position one input had been read to when the restored snapshot
@@ -1370,7 +1430,7 @@ static void CkptSnapInCheck(x2::SnapInMsg &snapin) {
 // A fetched record.  Its container says what it is: the snapshot in the state phase,
 // input in the fold phase, and for a shadow the output as production stored it.
 // An input's resume position advances past the record just delivered, so a checkpoint
-// taken now is exact.  c_ckptcur names the record's stream for the duration of the
+// taken now is exact.  FCkpt.c_cur names the record's stream for the duration of the
 // hook, so a client with several inputs tells them apart.
 // ckpt_seq_time is the record's sequencing time.  A fold that stamps output from it
 // reproduces across a restart and a twin, where the wall clock would not.
@@ -1389,15 +1449,8 @@ void lib_x2cli::CkptRecord(x2::Txnmsg &msg) {
     lib_x2cli::FCkptstream *state = ckpt.c_snap;
     bool in_state = ckpt.phase == lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_snap);
     bool in_fold = ckpt.phase == lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_fold);
-    lib_x2cli::FCkptstream *from = NULL;
     algo::SeqType from_seq = x2::SeqNone();
-    ind_beg(lib_x2cli::c_ckpt_zd_in_curs, in, ckpt) {
-        algo::SeqType seq = lib_x2prot::StreamSeq(msg, in.stream_id);
-        if (!from && x2::SeqPresentQ(seq)) {
-            from = &in;
-            from_seq = seq;
-        }
-    }ind_end;
+    lib_x2cli::FCkptstream *from = CkptInputOf(msg, from_seq);
     // The snapshot comes from snap_from when the resume named one, else from the
     // client's own state stream.
     x2::StreamId snap_id = x2::IdPresentQ(ckpt.snap_from) ? ckpt.snap_from : state ? state->stream_id : x2::StreamId();
@@ -1432,6 +1485,7 @@ void lib_x2cli::CkptRecord(x2::Txnmsg &msg) {
         }
         if (input) {
             from->resume = algo::SeqType(from_seq.value + idx + 1);
+            CkptShortSync(*from);
         }
         if (end && own_snap) {
             state->resume = algo::SeqType(snap_seq.value + idx + 2);
@@ -1504,7 +1558,7 @@ void lib_x2cli::CkptLost() {
 // next pass of the open snapshot run (CkptSnapPass) and acts on a stop signal, at a
 // point where acting is safe: the handler only sets a flag.  Only a client that holds
 // its state stream keeps a run open past its take (CkptSnapMore).
-// A stop takes no checkpoint (CkptOnSigstop).  Its deadline says the leaving has
+// A stop takes no checkpoint (CkptOnTerminate).  Its deadline says the leaving has
 // begun, so a second signal cannot restart the sequence.  The exit comes half a
 // second after the last held cut left, because a publish completes only when the
 // cluster sequences it, and an earlier exit would drop the connection first.  While

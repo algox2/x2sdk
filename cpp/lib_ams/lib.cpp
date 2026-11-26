@@ -94,7 +94,11 @@ bool lib_ams::InitProcspec(ams::Procspec &spec, lib_ams::MsgCb msg_cb DFLTVAL(NU
         algo_lib::RaiseFdLimit();
     }
     if (ok && bridged) {
-        // Bridged-child path: open the existing shm pair.
+        // Bridged-child path: open the existing shm pair.  A group may be keyed
+        // by the parent (CreateShmPair), and an FShm's xref requires the FProc
+        // its group id names.
+        lib_ams::ind_proc_GetOrCreate(spec.in.proc_id);
+        lib_ams::ind_proc_GetOrCreate(spec.out.proc_id);
         lib_ams::FShm *in_shm  = lib_ams::ind_shm_GetOrCreate(spec.in);
         lib_ams::FShm *out_shm = lib_ams::ind_shm_GetOrCreate(spec.out);
         ams::ShmFlags rflags;

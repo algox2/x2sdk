@@ -20,8 +20,8 @@
 #
 
 """Read each key address on the command line with pyx2, one Reader after
-another, and print every record as x2read prints it.  The comptest x2.PyKeyRead
-holds the output to x2read's for the same addresses.
+another, and print every record as x2read prints it.  The x2test index_key.func step
+pykeyread holds the output to x2read's for the same addresses.
 
 A read of anything but one plain key, name[key], is a row read, and each of
 its records prints as the C++ x2read's report.x2read_record line, its text
@@ -37,6 +37,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+# the tree's pyx2.so, after any PYTHONPATH that names another build's (py/pyx2read.py does the same)
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'lib'))
 
 import pyx2
 from algo_lib import keyval, ssim_val

@@ -24,6 +24,10 @@
 // them at every step.  The feature tests cover a Bheap with a head owned by a
 // record.  The benchmark drives each structure alone.  Rows of c_heap_elem are
 // never deleted, because deleting one removes it from c_heap_elem with a scan.
+//
+// The structures are numbered by KIND: 0 is the Bheap, 1 the Bheap with a head and 2 the
+// Atree.  The functions below dispatch one operation on KIND.
+//
 
 #include "include/atf_amc.h"
 
@@ -99,9 +103,6 @@ static atf_amc::FHeapElem &RandElem(u64 &seed, i32 n) {
 }
 
 // -----------------------------------------------------------------------------
-
-// The structures are numbered by KIND: 0 is the Bheap, 1 the Bheap with a head and 2 the
-// Atree.  The functions below dispatch one operation on KIND.
 
 // Insert ROW into the structure KIND.
 static void HeapInsert(i32 kind, atf_amc::FHeapElem &row) {
@@ -206,9 +207,6 @@ static u64 WalkTop(i32 kind, i32 k) {
     }
     return sum;
 }
-
-// =============================================================================
-// ORDER: the Bheap with a head against its twin without one
 
 // Walk the Bheap with a head with its sorted cursor and check that the keys come
 // out in order and that the walk visits every row once.  Walk it again with the
@@ -435,9 +433,6 @@ void atf_amc::amctest_BheapHeadFillcurs() {
         PopBoth();
     }
 }
-
-// =============================================================================
-// FEATURES
 
 // Walk the group's Bheap with its sorted cursor, check that the keys come out
 // in order, and return how many rows the walk visited.
@@ -744,9 +739,6 @@ void atf_amc::amctest_BheapHeadUpdateMaybe() {
     vrfy_(last == row);
 }
 
-// =============================================================================
-// BENCHMARK
-
 // Give ROW the key value VALUE.  The low 23 bits of a key hold the row's
 // number, so no two rows tie: every structure pops the same row, and the
 // scenario stays the same scenario for all of them.
@@ -862,7 +854,6 @@ static void RunScenario(i32 kind, i32 n, i32 nop, u64 *cycles, u64 &checksum) {
 
 // -----------------------------------------------------------------------------
 
-// -----------------------------------------------------------------------------
 
 // Benchmark the Bheap, the Bheap with a head and the Atree as priority queues at
 // sizes from 16 rows to 4M rows.  Each structure builds the heap, runs 500K

@@ -55,6 +55,7 @@ enum creddb_FieldIdEnum {    // creddb.FieldId.value
 
 enum { creddb_FieldIdEnum_N = 25 };
 
+extern const char *  creddb_Kind_kind_apikey;           // apikey            fconst:creddb.Kind.kind/apikey
 extern const char *  creddb_Kind_kind_aws;              // aws               fconst:creddb.Kind.kind/aws
 extern const char *  creddb_Kind_kind_cloudflare;       // cloudflare        fconst:creddb.Kind.kind/cloudflare
 extern const char *  creddb_Kind_kind_github;           // github            fconst:creddb.Kind.kind/github
@@ -69,19 +70,20 @@ extern const char *  creddb_Kind_kind_sshkey;           // sshkey            fco
 // --- creddb_KindCaseEnum
 
 enum creddb_KindCaseEnum {                   // creddb.KindCase.kind
-     creddb_KindCase_aws              = 1    // AWS access key id, secret and session token, held as one shell fragment
-    ,creddb_KindCase_cloudflare       = 2    // Cloudflare API token, a user's or an account's
-    ,creddb_KindCase_github           = 3    // GitHub classic personal access token
-    ,creddb_KindCase_gitlab           = 4    // GitLab personal access token
-    ,creddb_KindCase_gitlab_group     = 5    // GitLab group access token, acting as a bot member of every project in the group
-    ,creddb_KindCase_gitlab_project   = 6    // GitLab project access token, acting as a bot member of one project
-    ,creddb_KindCase_latitude         = 7    // Latitude.sh API key, held as one shell fragment
-    ,creddb_KindCase_link             = 8    // A name that stands for another credential; the linkto column names it, and there is no secret
-    ,creddb_KindCase_openai           = 9    // OpenAI organization, project, project key and admin key, held as one shell fragment
-    ,creddb_KindCase_sshkey           = 10   // An ssh key pair; the public half is the pubkey column, the private half the secret
+     creddb_KindCase_apikey           = 1    // An API key of any service, which a tool sends as a header; the kind names no vendor
+    ,creddb_KindCase_aws              = 2    // AWS access key id, secret and session token, held as one shell fragment
+    ,creddb_KindCase_cloudflare       = 3    // Cloudflare API token, a user's or an account's
+    ,creddb_KindCase_github           = 4    // GitHub classic personal access token
+    ,creddb_KindCase_gitlab           = 5    // GitLab personal access token
+    ,creddb_KindCase_gitlab_group     = 6    // GitLab group access token, acting as a bot member of every project in the group
+    ,creddb_KindCase_gitlab_project   = 7    // GitLab project access token, acting as a bot member of one project
+    ,creddb_KindCase_latitude         = 8    // Latitude.sh API key, held as one shell fragment
+    ,creddb_KindCase_link             = 9    // A name that stands for another credential; the linkto column names it, and there is no secret
+    ,creddb_KindCase_openai           = 10   // OpenAI organization, project, project key and admin key, held as one shell fragment
+    ,creddb_KindCase_sshkey           = 11   // An ssh key pair; the public half is the pubkey column, the private half the secret
 };
 
-enum { creddb_KindCaseEnum_N = 10 };
+enum { creddb_KindCaseEnum_N = 11 };
 
 namespace creddb { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 CredPkey;

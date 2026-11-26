@@ -805,7 +805,7 @@ inst_aws() {
 # The Ubuntu packages a build and bin/normalize need: the compiler and the tools
 # they run, and the headers of every system library a target links
 # (dev.syslib, dev.targsyslib).
-PREREQ_DEB="g++ make git pkg-config python3 python3-pip curl ca-certificates file patchelf unzip mariadb-server mariadb-client cppcheck libaio-dev libbpf-dev libcrypt-dev libssl-dev libcurl4-openssl-dev libfuse3-dev libibverbs-dev libkeyutils-dev liblz4-dev libmariadb-dev libnuma-dev libpq-dev python3-dev librdmacm-dev librocksdb-dev libtinyxml2-dev uuid-dev zlib1g-dev libzstd-dev"
+PREREQ_DEB="g++ make git pkg-config python3 python3-pip curl ca-certificates file patchelf unzip mariadb-server mariadb-client cppcheck libaio-dev libbpf-dev libcrypt-dev libssl-dev libcurl4-gnutls-dev libfuse3-dev libibverbs-dev libkeyutils-dev liblz4-dev libmariadb-dev libnuma-dev libpq-dev python3-dev librdmacm-dev librocksdb-dev libtinyxml2-dev uuid-dev zlib1g-dev libzstd-dev"
 inst_ubuntu() {
     if [[ $DARWIN == N ]]; then
         apt-get update

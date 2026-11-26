@@ -457,10 +457,6 @@ const char* command::value_ToCstr(const command::FieldId& parent) {
         case command_FieldId_statedir      : ret = "statedir";  break;
         case command_FieldId_snap_mbps     : ret = "snap_mbps";  break;
         case command_FieldId_rate_mb       : ret = "rate_mb";  break;
-        case command_FieldId_ctl           : ret = "ctl";  break;
-        case command_FieldId_seatout       : ret = "seatout";  break;
-        case command_FieldId_nseat         : ret = "nseat";  break;
-        case command_FieldId_seat          : ret = "seat";  break;
         case command_FieldId_days          : ret = "days";  break;
         case command_FieldId_gbgrid        : ret = "gbgrid";  break;
         case command_FieldId_stale         : ret = "stale";  break;
@@ -486,6 +482,10 @@ const char* command::value_ToCstr(const command::FieldId& parent) {
         case command_FieldId_from          : ret = "from";  break;
         case command_FieldId_to            : ret = "to";  break;
         case command_FieldId_play          : ret = "play";  break;
+        case command_FieldId_cow           : ret = "cow";  break;
+        case command_FieldId_files         : ret = "files";  break;
+        case command_FieldId_pull          : ret = "pull";  break;
+        case command_FieldId_size          : ret = "size";  break;
         case command_FieldId_gitfile       : ret = "gitfile";  break;
         case command_FieldId_nextfile      : ret = "nextfile";  break;
         case command_FieldId_other         : ret = "other";  break;
@@ -510,16 +510,13 @@ const char* command::value_ToCstr(const command::FieldId& parent) {
         case command_FieldId_outseparator  : ret = "outseparator";  break;
         case command_FieldId_header        : ret = "header";  break;
         case command_FieldId_prefer_signed : ret = "prefer_signed";  break;
+        case command_FieldId_llp           : ret = "llp";  break;
         case command_FieldId_enter         : ret = "enter";  break;
         case command_FieldId_task          : ret = "task";  break;
         case command_FieldId_resume        : ret = "resume";  break;
-        case command_FieldId_reclaim       : ret = "reclaim";  break;
-        case command_FieldId_merged        : ret = "merged";  break;
-        case command_FieldId_cow           : ret = "cow";  break;
+        case command_FieldId_verdict       : ret = "verdict";  break;
         case command_FieldId_claudesess    : ret = "claudesess";  break;
-        case command_FieldId_files         : ret = "files";  break;
-        case command_FieldId_llp           : ret = "llp";  break;
-        case command_FieldId_pull          : ret = "pull";  break;
+        case command_FieldId_prune         : ret = "prune";  break;
         case command_FieldId_flow          : ret = "flow";  break;
         case command_FieldId_wname         : ret = "wname";  break;
         case command_FieldId_nbatch        : ret = "nbatch";  break;
@@ -527,17 +524,24 @@ const char* command::value_ToCstr(const command::FieldId& parent) {
         case command_FieldId_msg_size      : ret = "msg_size";  break;
         case command_FieldId_cmd_stream    : ret = "cmd_stream";  break;
         case command_FieldId_benchtest     : ret = "benchtest";  break;
+        case command_FieldId_benchhost     : ret = "benchhost";  break;
+        case command_FieldId_worker        : ret = "worker";  break;
         case command_FieldId_local         : ret = "local";  break;
         case command_FieldId_cmplat        : ret = "cmplat";  break;
         case command_FieldId_cmplat99      : ret = "cmplat99";  break;
         case command_FieldId_cmptime       : ret = "cmptime";  break;
         case command_FieldId_cmpthresh     : ret = "cmpthresh";  break;
+        case command_FieldId_runid         : ret = "runid";  break;
+        case command_FieldId_nkeep         : ret = "nkeep";  break;
         case command_FieldId_hbtimeout     : ret = "hbtimeout";  break;
         case command_FieldId_backpressure  : ret = "backpressure";  break;
         case command_FieldId_netproto      : ret = "netproto";  break;
         case command_FieldId_datagw        : ret = "datagw";  break;
         case command_FieldId_pubcredit     : ret = "pubcredit";  break;
         case command_FieldId_ack           : ret = "ack";  break;
+        case command_FieldId_lfch          : ret = "lfch";  break;
+        case command_FieldId_lfchfile      : ret = "lfchfile";  break;
+        case command_FieldId_lfdrain       : ret = "lfdrain";  break;
         case command_FieldId_dst           : ret = "dst";  break;
         case command_FieldId_slot          : ret = "slot";  break;
         case command_FieldId_publication   : ret = "publication";  break;
@@ -550,6 +554,7 @@ const char* command::value_ToCstr(const command::FieldId& parent) {
         case command_FieldId_u             : ret = "u";  break;
         case command_FieldId_hb            : ret = "hb";  break;
         case command_FieldId_cluster       : ret = "cluster";  break;
+        case command_FieldId_term          : ret = "term";  break;
         case command_FieldId_stream        : ret = "stream";  break;
         case command_FieldId_progress      : ret = "progress";  break;
         case command_FieldId_hdronly       : ret = "hdronly";  break;
@@ -583,6 +588,7 @@ const char* command::value_ToCstr(const command::FieldId& parent) {
         case command_FieldId_retry_max     : ret = "retry_max";  break;
         case command_FieldId_retry_cap_sec : ret = "retry_cap_sec";  break;
         case command_FieldId_seal_sec      : ret = "seal_sec";  break;
+        case command_FieldId_holdslot      : ret = "holdslot";  break;
         case command_FieldId_temp          : ret = "temp";  break;
         case command_FieldId_topo_opts     : ret = "topo_opts";  break;
         case command_FieldId_reusefs       : ret = "reusefs";  break;
@@ -750,9 +756,6 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR3('c','o','w'): {
                     value_SetEnum(parent,command_FieldId_cow); ret = true; break;
-                }
-                case LE_STR3('c','t','l'): {
-                    value_SetEnum(parent,command_FieldId_ctl); ret = true; break;
                 }
                 case LE_STR3('c','u','t'): {
                     value_SetEnum(parent,command_FieldId_cut); ret = true; break;
@@ -1002,6 +1005,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('k','i','n','d'): {
                     value_SetEnum(parent,command_FieldId_kind); ret = true; break;
                 }
+                case LE_STR4('l','f','c','h'): {
+                    value_SetEnum(parent,command_FieldId_lfch); ret = true; break;
+                }
                 case LE_STR4('l','i','n','e'): {
                     value_SetEnum(parent,command_FieldId_line); ret = true; break;
                 }
@@ -1089,9 +1095,6 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('r','o','o','t'): {
                     value_SetEnum(parent,command_FieldId_root); ret = true; break;
                 }
-                case LE_STR4('s','e','a','t'): {
-                    value_SetEnum(parent,command_FieldId_seat); ret = true; break;
-                }
                 case LE_STR4('s','e','e','d'): {
                     value_SetEnum(parent,command_FieldId_seed); ret = true; break;
                 }
@@ -1113,6 +1116,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('s','i','t','e'): {
                     value_SetEnum(parent,command_FieldId_site); ret = true; break;
                 }
+                case LE_STR4('s','i','z','e'): {
+                    value_SetEnum(parent,command_FieldId_size); ret = true; break;
+                }
                 case LE_STR4('s','l','o','t'): {
                     value_SetEnum(parent,command_FieldId_slot); ret = true; break;
                 }
@@ -1133,6 +1139,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('t','e','m','p'): {
                     value_SetEnum(parent,command_FieldId_temp); ret = true; break;
+                }
+                case LE_STR4('t','e','r','m'): {
+                    value_SetEnum(parent,command_FieldId_term); ret = true; break;
                 }
                 case LE_STR4('t','e','s','t'): {
                     value_SetEnum(parent,command_FieldId_test); ret = true; break;
@@ -1298,11 +1307,11 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR5('n','d','o','w','n'): {
                     value_SetEnum(parent,command_FieldId_ndown); ret = true; break;
                 }
+                case LE_STR5('n','k','e','e','p'): {
+                    value_SetEnum(parent,command_FieldId_nkeep); ret = true; break;
+                }
                 case LE_STR5('n','p','a','r','t'): {
                     value_SetEnum(parent,command_FieldId_npart); ret = true; break;
-                }
-                case LE_STR5('n','s','e','a','t'): {
-                    value_SetEnum(parent,command_FieldId_nseat); ret = true; break;
                 }
                 case LE_STR5('o','t','h','e','r'): {
                     value_SetEnum(parent,command_FieldId_other); ret = true; break;
@@ -1322,6 +1331,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR5('p','r','o','x','y'): {
                     value_SetEnum(parent,command_FieldId_proxy); ret = true; break;
                 }
+                case LE_STR5('p','r','u','n','e'): {
+                    value_SetEnum(parent,command_FieldId_prune); ret = true; break;
+                }
                 case LE_STR5('q','u','e','r','y'): {
                     value_SetEnum(parent,command_FieldId_query); ret = true; break;
                 }
@@ -1336,6 +1348,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR5('r','o','w','i','d'): {
                     value_SetEnum(parent,command_FieldId_rowid); ret = true; break;
+                }
+                case LE_STR5('r','u','n','i','d'): {
+                    value_SetEnum(parent,command_FieldId_runid); ret = true; break;
                 }
                 case LE_STR5('s','e','r','v','e'): {
                     value_SetEnum(parent,command_FieldId_serve); ret = true; break;
@@ -1534,9 +1549,6 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('m','a','x','e','r','r'): {
                     value_SetEnum(parent,command_FieldId_maxerr); ret = true; break;
                 }
-                case LE_STR6('m','e','r','g','e','d'): {
-                    value_SetEnum(parent,command_FieldId_merged); ret = true; break;
-                }
                 case LE_STR6('m','i','n','t','e','r'): {
                     value_SetEnum(parent,command_FieldId_minter); ret = true; break;
                 }
@@ -1663,6 +1675,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('w','i','n','d','o','w'): {
                     value_SetEnum(parent,command_FieldId_window); ret = true; break;
                 }
+                case LE_STR6('w','o','r','k','e','r'): {
+                    value_SetEnum(parent,command_FieldId_worker); ret = true; break;
+                }
             }
             break;
         }
@@ -1788,6 +1803,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('i','n','s','t','a','l','l'): {
                     value_SetEnum(parent,command_FieldId_install); ret = true; break;
                 }
+                case LE_STR7('l','f','d','r','a','i','n'): {
+                    value_SetEnum(parent,command_FieldId_lfdrain); ret = true; break;
+                }
                 case LE_STR7('l','i','c','e','n','s','e'): {
                     value_SetEnum(parent,command_FieldId_license); ret = true; break;
                 }
@@ -1854,9 +1872,6 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('r','a','t','e','_','m','s'): {
                     value_SetEnum(parent,command_FieldId_rate_ms); ret = true; break;
                 }
-                case LE_STR7('r','e','c','l','a','i','m'): {
-                    value_SetEnum(parent,command_FieldId_reclaim); ret = true; break;
-                }
                 case LE_STR7('r','e','f','t','y','p','e'): {
                     value_SetEnum(parent,command_FieldId_reftype); ret = true; break;
                 }
@@ -1874,9 +1889,6 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('r','e','u','s','e','f','s'): {
                     value_SetEnum(parent,command_FieldId_reusefs); ret = true; break;
-                }
-                case LE_STR7('s','e','a','t','o','u','t'): {
-                    value_SetEnum(parent,command_FieldId_seatout); ret = true; break;
                 }
                 case LE_STR7('s','e','c','t','i','o','n'): {
                     value_SetEnum(parent,command_FieldId_section); ret = true; break;
@@ -1919,6 +1931,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('t','y','p','e','t','a','g'): {
                     value_SetEnum(parent,command_FieldId_typetag); ret = true; break;
+                }
+                case LE_STR7('v','e','r','d','i','c','t'): {
+                    value_SetEnum(parent,command_FieldId_verdict); ret = true; break;
                 }
             }
             break;
@@ -1979,6 +1994,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('g','e','n','e','r','a','t','e'): {
                     value_SetEnum(parent,command_FieldId_generate); ret = true; break;
                 }
+                case LE_STR8('h','o','l','d','s','l','o','t'): {
+                    value_SetEnum(parent,command_FieldId_holdslot); ret = true; break;
+                }
                 case LE_STR8('i','d','l','e','_','s','e','c'): {
                     value_SetEnum(parent,command_FieldId_idle_sec); ret = true; break;
                 }
@@ -1987,6 +2005,9 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('k','e','e','p','t','e','m','p'): {
                     value_SetEnum(parent,command_FieldId_keeptemp); ret = true; break;
+                }
+                case LE_STR8('l','f','c','h','f','i','l','e'): {
+                    value_SetEnum(parent,command_FieldId_lfchfile); ret = true; break;
                 }
                 case LE_STR8('l','i','s','t','i','n','c','l'): {
                     value_SetEnum(parent,command_FieldId_listincl); ret = true; break;
@@ -2082,6 +2103,10 @@ bool command::value_SetStrptrMaybe(command::FieldId& parent, algo::strptr rhs) {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('b','a','t','c','h','_','s','e'): {
                     if (memcmp(rhs.elems+8,"c",1)==0) { value_SetEnum(parent,command_FieldId_batch_sec); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('b','e','n','c','h','h','o','s'): {
+                    if (memcmp(rhs.elems+8,"t",1)==0) { value_SetEnum(parent,command_FieldId_benchhost); ret = true; break; }
                     break;
                 }
                 case LE_STR8('b','e','n','c','h','t','e','s'): {
@@ -44676,898 +44701,6 @@ void command::samp_state_proc_Uninit(command::samp_state_proc& parent) {
     // command.samp_state_proc.samp_state.Uninit (Exec)  //
     samp_state_Kill(parent); // kill child, ensure forward progress
 }
-const char *command::samp_tix_help = "samp_tix: Sample box office: sells each seat of a concert once, in request stream order\n"
-"Usage: samp_tix [options]\n"
-"    OPTION       TYPE    DFLT                 COMMENT\n"
-"    -serve                                    Run as the box office: read requests in order, sell seats, write replies\n"
-"    -sim                                      Print robot requests for the best free seat, for x2write -payload:x2msg\n"
-"    -reset                                    Free every seat, as a new sale opens, by a reset on the control stream\n"
-"    -req         string  \"/public/tix/req\"    Request stream\n"
-"    -ctl         string  \"/public/tix/ctl\"    Control stream: an operator writes the resets the box office takes\n"
-"    -reply       string  \"/public/tix/reply\"  Reply stream\n"
-"    -seatout     string  \"/public/tix/seat\"   (with -serve) Keyed stream of sold seats; empty writes none\n"
-"    -proc        string  \"\"                   How this process attaches: <proc_id>, or a key:value list\n"
-"    -cut         string  \"/cut/tix\"           (with -serve) Cut entry the box office stands on; a restart resumes from it\n"
-"    -snap        string  \"/public/tix/state\"  (with -serve) Stream the box office writes its snapshot of sold seats to\n"
-"    -ckpt_every  int     0                    (with -serve) Take a checkpoint every N records read; 0 = never\n"
-"    -nseat       int     1000                 (with -serve) Seats in the hall, numbered from the stage outward\n"
-"    -client      string  \"cli\"                Name the request is made under; with -sim, the prefix of each robot name\n"
-"    -seat        int     0                    Seat to ask for; 0 asks for the best free seat\n"
-"    -nmsg        int     5000                 (with -sim) Robot requests to print before exiting\n"
-"    -rate        double  1000.0               (with -sim) Robot requests per second\n"
-"    -timeout     double  10.0                 Seconds to wait for the reply\n"
-"    -gw          string  \"\"                   X2 gateway address(es), comma-separated (empty: every gateway node)\n"
-"    -r                                        Authenticate as root\n"
-"    -tlsconf     string  \"\"                   TLS configuration to dial the gateway with\n"
-"    -verbose     flag                         Verbosity level (0..255); alias -v; cumulative\n"
-"    -debug       flag                         Debug level (0..255); alias -d; cumulative\n"
-"    -trace       string  \"\"                   Trace expression: log categories to enable, as category[:filter],...\n"
-"    -help                                     Print help and exit; alias -h\n"
-"    -version                                  Print version and exit\n"
-"    -signature                                Show signatures and exit; alias -sig\n";
-
-// --- command.samp_tix..ReadFieldMaybe
-bool command::samp_tix_ReadFieldMaybe(command::samp_tix& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    command::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case command_FieldId_serve: {
-            retval = bool_ReadStrptrMaybe(parent.serve, strval);
-        } break;
-        case command_FieldId_sim: {
-            retval = bool_ReadStrptrMaybe(parent.sim, strval);
-        } break;
-        case command_FieldId_reset: {
-            retval = bool_ReadStrptrMaybe(parent.reset, strval);
-        } break;
-        case command_FieldId_req: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.req, strval);
-        } break;
-        case command_FieldId_ctl: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.ctl, strval);
-        } break;
-        case command_FieldId_reply: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.reply, strval);
-        } break;
-        case command_FieldId_seatout: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.seatout, strval);
-        } break;
-        case command_FieldId_proc: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.proc, strval);
-        } break;
-        case command_FieldId_cut: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.cut, strval);
-        } break;
-        case command_FieldId_snap: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.snap, strval);
-        } break;
-        case command_FieldId_ckpt_every: {
-            retval = u32_ReadStrptrMaybe(parent.ckpt_every, strval);
-        } break;
-        case command_FieldId_nseat: {
-            retval = u32_ReadStrptrMaybe(parent.nseat, strval);
-        } break;
-        case command_FieldId_client: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.client, strval);
-        } break;
-        case command_FieldId_seat: {
-            retval = u32_ReadStrptrMaybe(parent.seat, strval);
-        } break;
-        case command_FieldId_nmsg: {
-            retval = u32_ReadStrptrMaybe(parent.nmsg, strval);
-        } break;
-        case command_FieldId_rate: {
-            retval = double_ReadStrptrMaybe(parent.rate, strval);
-        } break;
-        case command_FieldId_timeout: {
-            retval = double_ReadStrptrMaybe(parent.timeout, strval);
-        } break;
-        case command_FieldId_gw: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.gw, strval);
-        } break;
-        case command_FieldId_r: {
-            retval = bool_ReadStrptrMaybe(parent.r, strval);
-        } break;
-        case command_FieldId_tlsconf: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.tlsconf, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- command.samp_tix..Init
-// Set all fields to initial values.
-void command::samp_tix_Init(command::samp_tix& parent) {
-    parent.serve = bool(false);
-    parent.sim = bool(false);
-    parent.reset = bool(false);
-    parent.req = algo::strptr("/public/tix/req");
-    parent.ctl = algo::strptr("/public/tix/ctl");
-    parent.reply = algo::strptr("/public/tix/reply");
-    parent.seatout = algo::strptr("/public/tix/seat");
-    parent.proc = algo::strptr("");
-    parent.cut = algo::strptr("/cut/tix");
-    parent.snap = algo::strptr("/public/tix/state");
-    parent.ckpt_every = u32(0);
-    parent.nseat = u32(1000);
-    parent.client = algo::strptr("cli");
-    parent.seat = u32(0);
-    parent.nmsg = u32(5000);
-    parent.rate = double(1000.0);
-    parent.timeout = double(10.0);
-    parent.gw = algo::strptr("");
-    parent.r = bool(false);
-    parent.tlsconf = algo::strptr("");
-}
-
-// --- command.samp_tix..ToCmdline
-// Convenience function that returns a full command line
-// Assume command is in a directory called bin
-tempstr command::samp_tix_ToCmdline(command::samp_tix& row) {
-    tempstr ret;
-    ret << "bin/samp_tix ";
-    samp_tix_PrintArgv(row, ret);
-    // inherit less intense verbose, debug options
-    for (int i = 1; i < algo_lib::_db.cmdline.verbose; i++) {
-        ret << " -verbose";
-    }
-    for (int i = 1; i < algo_lib::_db.cmdline.debug; i++) {
-        ret << " -debug";
-    }
-    // a trace expression names categories, so the child receives it whole
-    if (algo_lib::_db.cmdline.trace != "") {
-        ret << " -trace:";
-        strptr_PrintBash(algo_lib::_db.cmdline.trace, ret);
-    }
-    return ret;
-}
-
-// --- command.samp_tix..PrintArgv
-// print string representation of ROW to string STR
-// cfmt:command.samp_tix.Argv  printfmt:Tuple
-void command::samp_tix_PrintArgv(command::samp_tix& row, algo::cstring& str) {
-    algo::tempstr temp;
-    (void)temp;
-    (void)str;
-    if (!(row.serve == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.serve, temp);
-        str << " -serve:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.sim == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.sim, temp);
-        str << " -sim:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.reset == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.reset, temp);
-        str << " -reset:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.req == "/public/tix/req")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.req, temp);
-        str << " -req:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.ctl == "/public/tix/ctl")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.ctl, temp);
-        str << " -ctl:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.reply == "/public/tix/reply")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.reply, temp);
-        str << " -reply:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.seatout == "/public/tix/seat")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.seatout, temp);
-        str << " -seatout:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.proc == "")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.proc, temp);
-        str << " -proc:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.cut == "/cut/tix")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.cut, temp);
-        str << " -cut:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.snap == "/public/tix/state")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.snap, temp);
-        str << " -snap:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.ckpt_every == 0)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.ckpt_every, temp);
-        str << " -ckpt_every:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.nseat == 1000)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.nseat, temp);
-        str << " -nseat:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.client == "cli")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.client, temp);
-        str << " -client:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.seat == 0)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.seat, temp);
-        str << " -seat:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.nmsg == 5000)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.nmsg, temp);
-        str << " -nmsg:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.rate == 1000.0)) {
-        ch_RemoveAll(temp);
-        double_Print(row.rate, temp);
-        str << " -rate:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.timeout == 10.0)) {
-        ch_RemoveAll(temp);
-        double_Print(row.timeout, temp);
-        str << " -timeout:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.gw == "")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.gw, temp);
-        str << " -gw:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.r == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.r, temp);
-        str << " -r:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.tlsconf == "")) {
-        ch_RemoveAll(temp);
-        Smallstr50_Print(row.tlsconf, temp);
-        str << " -tlsconf:";
-        strptr_PrintBash(temp,str);
-    }
-}
-
-// --- command.samp_tix..ToArgv
-// Build argv from ROW into ARGS; args[0] is the command name
-// cfmt:command.samp_tix.Argv  printfmt:Tuple
-void command::samp_tix_ToArgv(command::samp_tix& row, algo::StringAry& args) {
-    algo::tempstr temp;
-    (void)temp;
-    ary_RemoveAll(args);
-    ary_Alloc(args) << "bin/samp_tix"; // command path
-    if (!(row.serve == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.serve, temp);
-        ary_Alloc(args) << "-serve:" << temp;
-    }
-    if (!(row.sim == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.sim, temp);
-        ary_Alloc(args) << "-sim:" << temp;
-    }
-    if (!(row.reset == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.reset, temp);
-        ary_Alloc(args) << "-reset:" << temp;
-    }
-    if (!(row.req == "/public/tix/req")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.req, temp);
-        ary_Alloc(args) << "-req:" << temp;
-    }
-    if (!(row.ctl == "/public/tix/ctl")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.ctl, temp);
-        ary_Alloc(args) << "-ctl:" << temp;
-    }
-    if (!(row.reply == "/public/tix/reply")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.reply, temp);
-        ary_Alloc(args) << "-reply:" << temp;
-    }
-    if (!(row.seatout == "/public/tix/seat")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.seatout, temp);
-        ary_Alloc(args) << "-seatout:" << temp;
-    }
-    if (!(row.proc == "")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.proc, temp);
-        ary_Alloc(args) << "-proc:" << temp;
-    }
-    if (!(row.cut == "/cut/tix")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.cut, temp);
-        ary_Alloc(args) << "-cut:" << temp;
-    }
-    if (!(row.snap == "/public/tix/state")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.snap, temp);
-        ary_Alloc(args) << "-snap:" << temp;
-    }
-    if (!(row.ckpt_every == 0)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.ckpt_every, temp);
-        ary_Alloc(args) << "-ckpt_every:" << temp;
-    }
-    if (!(row.nseat == 1000)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.nseat, temp);
-        ary_Alloc(args) << "-nseat:" << temp;
-    }
-    if (!(row.client == "cli")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.client, temp);
-        ary_Alloc(args) << "-client:" << temp;
-    }
-    if (!(row.seat == 0)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.seat, temp);
-        ary_Alloc(args) << "-seat:" << temp;
-    }
-    if (!(row.nmsg == 5000)) {
-        ch_RemoveAll(temp);
-        u32_Print(row.nmsg, temp);
-        ary_Alloc(args) << "-nmsg:" << temp;
-    }
-    if (!(row.rate == 1000.0)) {
-        ch_RemoveAll(temp);
-        double_Print(row.rate, temp);
-        ary_Alloc(args) << "-rate:" << temp;
-    }
-    if (!(row.timeout == 10.0)) {
-        ch_RemoveAll(temp);
-        double_Print(row.timeout, temp);
-        ary_Alloc(args) << "-timeout:" << temp;
-    }
-    if (!(row.gw == "")) {
-        ch_RemoveAll(temp);
-        cstring_Print(row.gw, temp);
-        ary_Alloc(args) << "-gw:" << temp;
-    }
-    if (!(row.r == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.r, temp);
-        ary_Alloc(args) << "-r:" << temp;
-    }
-    if (!(row.tlsconf == "")) {
-        ch_RemoveAll(temp);
-        Smallstr50_Print(row.tlsconf, temp);
-        ary_Alloc(args) << "-tlsconf:" << temp;
-    }
-    for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
-        ary_Alloc(args) << "-verbose";
-    }
-    for (int i=1; i < algo_lib::_db.cmdline.debug; ++i) {
-        ary_Alloc(args) << "-debug";
-    }
-    if (algo_lib::_db.cmdline.trace != "") {
-        ary_Alloc(args) << "-trace:" << algo_lib::_db.cmdline.trace;
-    }
-}
-
-// --- command.samp_tix..NArgs
-// Used with command lines
-// Return # of command-line arguments that must follow this argument
-// If FIELD is invalid, return -1
-i32 command::samp_tix_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) {
-    i32 retval = 1;
-    switch (field) {
-        case command_FieldId_serve: { // bool: no argument required but value may be specified as serve:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_sim: { // bool: no argument required but value may be specified as sim:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_reset: { // bool: no argument required but value may be specified as reset:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_req: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_ctl: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_reply: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_seatout: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_proc: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_cut: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_snap: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_ckpt_every: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_nseat: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_client: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_seat: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_nmsg: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_rate: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_timeout: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_gw: { //
-            *out_anon = false;
-        } break;
-        case command_FieldId_r: { // bool: no argument required but value may be specified as r:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_tlsconf: { //
-            *out_anon = false;
-        } break;
-        default:
-        retval=-1; // unrecognized
-    }
-    return retval;
-}
-
-// --- command.samp_tix..ReadArgv
-// Field-aware command-line reader over a word array
-// Read command-line ARGS (already split into words) into the fields of PARENT.
-// Field-aware: a value-taking option consumes the next word; errors go to ERR.
-bool command::samp_tix_ReadArgv(command::samp_tix &parent, algo::StringAry &args, algo::cstring &err) {
-    bool retval = true;
-    algo_lib::Cmdline &base = algo_lib::_db.cmdline;
-    int needarg=-1;// how many args the current option still wants
-    algo::strptr attrname;
-    bool isanon=false; // true if attrname is anonfld (positional)
-    algo_lib::FieldId baseattrid;
-    command::FieldId attrid;
-    bool endopt=false;
-    int whichns=0;// 0=base, 1=leaf
-    for (int argidx=0; argidx < ary_N(args); argidx++) {
-        algo::strptr arg = ary_qFind(args, argidx);
-        algo::strptr attrval;
-        algo::strptr dfltval;
-        bool haveval=false;
-        bool dash=elems_N(arg)>1 && arg.elems[0]=='-'; // a single dash is not an option
-        if (endopt || needarg>0 || !dash) {
-            attrval=arg;
-            haveval=true;
-        } else {
-            bool dashdash = elems_N(arg) >= 2 && arg.elems[1]=='-';
-            int skip = int(dash) + dashdash;
-            attrname=ch_RestFrom(arg,skip);
-            if (skip==2 && elems_N(arg)==2) {
-                endopt=true;
-                continue;
-            }
-            algo::i32_Range colon = TFind(attrname,':');
-            if (colon.beg < colon.end) {
-                attrval=ch_RestFrom(attrname,colon.end);
-                attrname=ch_FirstN(attrname,colon.beg);
-                haveval=true;
-            }
-            whichns=0;
-            needarg=-1;
-            if (algo_lib::FieldId_ReadStrptrMaybe(baseattrid,attrname)) {
-                needarg = algo_lib::Cmdline_NArgs(baseattrid,dfltval,&isanon);
-            }
-            if (needarg<0) {
-                whichns=1;
-                if (command::FieldId_ReadStrptrMaybe(attrid,attrname)) {
-                    needarg = command::samp_tix_NArgs(attrid,dfltval,&isanon);
-                }
-            }
-            if (attrval == "" && dfltval != "") {
-                attrval=dfltval;
-                haveval=true;
-            }
-            if (needarg<0) {
-                err<<"samp_tix: unknown option "<<Keyval("value",arg)<<eol;
-            } else {
-            }
-        }
-        if (ch_N(attrname) == 0) {
-            err << "samp_tix: too many arguments. error at "<<algo::strptr_ToSsim(arg)<<eol;
-        } else if (haveval) {
-            bool ret=false;
-            if (whichns == 0) {
-                ret=algo_lib::Cmdline_ReadFieldMaybe(base, attrname, attrval);
-            }
-            if (whichns==1) {
-                ret=command::samp_tix_ReadFieldMaybe(parent, attrname, attrval);
-                switch(attrid.value) {
-                    default:break;
-                }
-            }
-            if (!ret) {
-                err<<"samp_tix: error in "<<Keyval("option",attrname)<<Keyval("value",attrval)<<eol;
-            }
-            needarg--;
-            if (needarg <= 0) {
-                attrname="";// forget which argument was being filled
-            }
-        }
-    }
-    retval = (ch_N(err) == 0);
-    return retval;
-}
-
-// --- command.samp_tix_proc.samp_tix.Start
-// Start subprocess
-// If subprocess already running, do nothing. Otherwise, start it
-int command::samp_tix_Start(command::samp_tix_proc& parent) {
-    int retval = 0;
-    if (parent.pid == 0) {
-        verblog(samp_tix_ToCmdline(parent)); // maybe print command
-#ifdef WIN32
-        algo_lib::ResolveExecFname(parent.path);
-        tempstr cmdline(samp_tix_ToCmdline(parent));
-        parent.pid = dospawn(Zeroterm(parent.path),Zeroterm(cmdline),parent.timeout,parent.fstdin,parent.fstdout,parent.fstderr);
-#else
-        algo_lib::Spawn spawn;
-        spawn.path = parent.path;
-        samp_tix_ToArgv(parent, spawn.args);
-        spawn.pgid = parent.pgroup && !parent.reaper ? 0 : -1; // own process group: a kill by the child's pid alone would orphan its descendants alive
-        spawn.timeout = parent.timeout;
-        spawn.memlimitmb = parent.memlimitmb;
-        spawn.coreaffinity = parent.coreaffinity;
-        (void)algo_lib::SpawnRedirect(spawn, parent.fstdin, 0, parent.to_stdin);
-        (void)algo_lib::SpawnRedirect(spawn, parent.fstdout, 1, parent.from_stdout);
-        (void)algo_lib::SpawnRedirect(spawn, parent.fstderr, 2, parent.from_stderr);
-        int report_pipe[2] = {-1,-1}; // [0]=command pid (read), [1]=command (write)
-        if (parent.reaper && pipe(report_pipe) != 0) {
-            report_pipe[0] = -1; // no report: the command pid reads as the relay's
-            report_pipe[1] = -1;
-        }
-        if (parent.reaper) {
-            algo_lib::SpawnPrep(spawn);
-            parent.pid = spawn.err == 0 ? algo_lib::ForkChild() : -1;
-            if (parent.pid == 0) {
-                algo_lib::DieWithParent();
-                if (parent.pgroup) {
-                    (void)setpgid(0, 0);
-                }
-                // the child becomes the relay of the incarnation, which forks its init; only the command returns
-                if (report_pipe[0] >= 0) (void)close(report_pipe[0]);
-                algo_lib::ReaperFork(report_pipe[1]);
-                int err = algo_lib::SpawnExec(spawn);
-                prerr("command.samp_tix_execv"
-                <<Keyval("errno",err)
-                <<Keyval("errstr",strerror(err))
-                <<Keyval("comment","Execv failed"));
-                _exit(127); // if failed to start, exit anyway
-            } else if (parent.pid == -1 && spawn.err == 0) {
-                spawn.err = errno; // failed to fork
-            } else if (parent.pid > 0 && parent.pgroup) {
-                // mirror the relay's setpgid: the group must exist the moment the fork
-                // returns, or a group kill racing the relay's first quantum finds no group.
-                // EACCES -- the relay's own setpgid won -- is the benign side of the race.
-                (void)setpgid(parent.pid, parent.pid);
-            }
-            algo_lib::SpawnCloseFd(spawn);
-        } else {
-            parent.pid = algo_lib::SpawnStart(spawn);
-        }
-        if (spawn.err != 0) { // the child failed to start or to exec
-            prerr("command.samp_tix_execv"
-            <<Keyval("errno",spawn.err)
-            <<Keyval("errstr",strerror(spawn.err))
-            <<Keyval("comment","Execv failed"));
-        }
-        if (parent.pid == -1) {
-            retval = spawn.err; // no child was made
-        }
-        parent.cmdpid = parent.pid > 0 ? algo_lib::GetChildHostPid(parent.pid) : parent.pid; // published pids are host pids
-        if (report_pipe[1] >= 0) (void)close(report_pipe[1]);
-        if (report_pipe[0] >= 0) {
-            i32 cmdpid = 0;
-            ssize_t nread = -1;
-            do {
-                nread = parent.pid > 0 ? read(report_pipe[0], &cmdpid, sizeof(cmdpid)) : 0;
-            } while (nread == -1 && errno == EINTR);
-            parent.cmdpid = nread == ssize_t(sizeof(cmdpid)) ? cmdpid : 0;
-            (void)close(report_pipe[0]);
-        }
-#endif
-    }
-    parent.status = parent.pid > 0 ? 0 : -1; // if didn't start, set error status
-    return retval;
-}
-
-// --- command.samp_tix_proc.samp_tix.Kill
-// Kill subprocess and wait
-void command::samp_tix_Kill(command::samp_tix_proc& parent) {
-    if (parent.pid > 0) {
-        if (parent.reaper) {
-            (void)algo_lib::ReaperSignal(parent.pid, 9, true); // the init kills every descendant
-        } else {
-            kill(parent.pgroup ? -parent.pid : parent.pid,9); // pgroup child dies as a whole group
-        }
-        samp_tix_Wait(parent);
-    }
-}
-
-// --- command.samp_tix_proc.samp_tix.Wait
-// Wait for subprocess to return
-void command::samp_tix_Wait(command::samp_tix_proc& parent) {
-    algo_lib::Close(parent.to_stdin);
-    if (parent.pid > 0) {
-        int wait_flags = 0;
-        int wait_status = 0;
-        int rc = -1;
-        do {
-            // really wait for subprocess to exit
-            rc = waitpid(parent.pid,&wait_status,wait_flags);
-        } while (rc==-1 && errno==EINTR);
-        if (rc == parent.pid) {
-            parent.status = wait_status;
-            parent.pid = 0;
-        }
-    }
-    algo_lib::Close(parent.from_stdout);
-    algo_lib::Close(parent.from_stderr);
-}
-
-// --- command.samp_tix_proc.samp_tix.Exec
-// Start + Wait
-// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
-int command::samp_tix_Exec(command::samp_tix_proc& parent) {
-    samp_tix_Start(parent);
-    samp_tix_Wait(parent);
-    return parent.status;
-}
-
-// --- command.samp_tix_proc.samp_tix.ExecX
-// Start + Wait, throw exception on error
-// Execute subprocess; throw human-readable exception on error
-void command::samp_tix_ExecX(command::samp_tix_proc& parent) {
-    int rc = samp_tix_Exec(parent);
-    vrfy(rc==0, tempstr() << "algo_lib.exec" << Keyval("cmd",samp_tix_ToCmdline(parent))
-    << Keyval("comment",algo::DescribeWaitStatus(parent.status)));
-}
-
-// --- command.samp_tix_proc.samp_tix.Execv
-// Call execv()
-// Call execv with specified parameters
-int command::samp_tix_Execv(command::samp_tix_proc& parent) {
-    int ret = 0;
-    algo::StringAry args;
-    samp_tix_ToArgv(parent, args);
-    char **argv = (char**)alloca((ary_N(args)+1)*sizeof(*argv));
-    ind_beg(algo::StringAry_ary_curs,arg,args) {
-        argv[ind_curs(arg).index] = Zeroterm(arg);
-    }ind_end;
-    argv[ary_N(args)] = NULL;
-    // if parent.path is relative, search for it in PATH
-    algo_lib::ResolveExecFname(parent.path);
-    ret = execv(Zeroterm(parent.path),argv);
-    return ret;
-}
-
-// --- command.samp_tix_proc.samp_tix.ToCmdline
-algo::tempstr command::samp_tix_ToCmdline(command::samp_tix_proc& parent) {
-    algo::tempstr retval;
-    retval << parent.path << " ";
-    command::samp_tix_PrintArgv(parent.cmd,retval);
-    if (algo_lib::RedirectFileQ(parent.fstdin)) {
-        retval << " " << parent.fstdin;
-    }
-    if (algo_lib::RedirectFileQ(parent.fstdout)) {
-        retval << " " << parent.fstdout;
-    }
-    if (algo_lib::RedirectFileQ(parent.fstderr)) {
-        retval << " 2" << parent.fstderr;
-    }
-    return retval;
-}
-
-// --- command.samp_tix_proc.samp_tix.ToArgv
-// Form array from the command line
-void command::samp_tix_ToArgv(command::samp_tix_proc& parent, algo::StringAry& args) {
-    ary_RemoveAll(args);
-    ary_Alloc(args) << parent.path;
-
-    if (parent.cmd.serve != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-serve:";
-        bool_Print(parent.cmd.serve, *arg);
-    }
-
-    if (parent.cmd.sim != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-sim:";
-        bool_Print(parent.cmd.sim, *arg);
-    }
-
-    if (parent.cmd.reset != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-reset:";
-        bool_Print(parent.cmd.reset, *arg);
-    }
-
-    if (parent.cmd.req != "/public/tix/req") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-req:";
-        cstring_Print(parent.cmd.req, *arg);
-    }
-
-    if (parent.cmd.ctl != "/public/tix/ctl") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-ctl:";
-        cstring_Print(parent.cmd.ctl, *arg);
-    }
-
-    if (parent.cmd.reply != "/public/tix/reply") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-reply:";
-        cstring_Print(parent.cmd.reply, *arg);
-    }
-
-    if (parent.cmd.seatout != "/public/tix/seat") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-seatout:";
-        cstring_Print(parent.cmd.seatout, *arg);
-    }
-
-    if (parent.cmd.proc != "") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-proc:";
-        cstring_Print(parent.cmd.proc, *arg);
-    }
-
-    if (parent.cmd.cut != "/cut/tix") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-cut:";
-        cstring_Print(parent.cmd.cut, *arg);
-    }
-
-    if (parent.cmd.snap != "/public/tix/state") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-snap:";
-        cstring_Print(parent.cmd.snap, *arg);
-    }
-
-    if (parent.cmd.ckpt_every != 0) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-ckpt_every:";
-        u32_Print(parent.cmd.ckpt_every, *arg);
-    }
-
-    if (parent.cmd.nseat != 1000) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-nseat:";
-        u32_Print(parent.cmd.nseat, *arg);
-    }
-
-    if (parent.cmd.client != "cli") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-client:";
-        cstring_Print(parent.cmd.client, *arg);
-    }
-
-    if (parent.cmd.seat != 0) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-seat:";
-        u32_Print(parent.cmd.seat, *arg);
-    }
-
-    if (parent.cmd.nmsg != 5000) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-nmsg:";
-        u32_Print(parent.cmd.nmsg, *arg);
-    }
-
-    if (parent.cmd.rate != 1000.0) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-rate:";
-        double_Print(parent.cmd.rate, *arg);
-    }
-
-    if (parent.cmd.timeout != 10.0) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-timeout:";
-        double_Print(parent.cmd.timeout, *arg);
-    }
-
-    if (parent.cmd.gw != "") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-gw:";
-        cstring_Print(parent.cmd.gw, *arg);
-    }
-
-    if (parent.cmd.r != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-r:";
-        bool_Print(parent.cmd.r, *arg);
-    }
-
-    if (parent.cmd.tlsconf != "") {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-tlsconf:";
-        Smallstr50_Print(parent.cmd.tlsconf, *arg);
-    }
-    for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
-        ary_Alloc(args) << "-verbose";
-    }
-    for (int i=1; i < algo_lib::_db.cmdline.debug; ++i) {
-        ary_Alloc(args) << "-debug";
-    }
-    if (algo_lib::_db.cmdline.trace != "") {
-        ary_Alloc(args) << "-trace:" << algo_lib::_db.cmdline.trace;
-    }
-}
-
-// --- command.samp_tix_proc..Init
-// Set all fields to initial values.
-void command::samp_tix_proc_Init(command::samp_tix_proc& parent) {
-    parent.path = algo::strptr("bin/samp_tix");
-    parent.pid = pid_t(0);
-    parent.timeout = i32(0);
-    parent.memlimitmb = u32(0);
-    parent.status = i32(0);
-    parent.pgroup = bool(false);
-    parent.reaper = bool(false);
-    parent.cmdpid = i32(0);
-}
-
-// --- command.samp_tix_proc..Uninit
-void command::samp_tix_proc_Uninit(command::samp_tix_proc& parent) {
-
-    // command.samp_tix_proc.samp_tix.Uninit (Exec)  //
-    samp_tix_Kill(parent); // kill child, ensure forward progress
-}
 const char *command::samp_tsdb_help = "samp_tsdb: Sample time-series database: text points into one-second bars and multires rollups\n"
 "Usage: samp_tsdb [options]\n"
 "    OPTION       TYPE    DFLT   COMMENT\n"
@@ -47540,6 +46673,1474 @@ void command::samp_vod_proc_Uninit(command::samp_vod_proc& parent) {
 
     // command.samp_vod_proc.samp_vod.Uninit (Exec)  //
     samp_vod_Kill(parent); // kill child, ensure forward progress
+}
+const char *command::sandbox_help = "sandbox: Make, reset, run and delete sandboxes: scratch copies of the checkout under temp/sandbox/\n"
+"Usage: sandbox [[-name:]<regx>] [[-cmd:]<string>] [options]\n"
+"    OPTION      TYPE    DFLT    COMMENT\n"
+"    -in         string  \"data\"  Input directory or filename, - for stdin\n"
+"    [name]      regx    \"\"      Sandbox name, an acr regx\n"
+"    -create                     Insert its dev.sandbox row, then reset it to this tree\n"
+"    -cow                        A copy-on-write farm of hardlinks, with -create or an unregistered name\n"
+"    -reset                      Reset it to the current tree at -ref, discarding what it held\n"
+"    -ref        string  \"HEAD\"  Commit the sandbox resets to\n"
+"    [cmd]...    string          Command to run inside; its exit code becomes sandbox's\n"
+"    -i                          Read the command script from stdin, one command per line\n"
+"    -shell                      Open an interactive login shell inside, in place of a command\n"
+"    -diff                       Show the diff since its reset, after the command runs\n"
+"    -files...   string          (with -diff) Shell regx of the paths to diff\n"
+"    -pull                       Pull its HEAD into the current branch of the checkout\n"
+"    -clean                      Strip it of build objects and temp/, keeping the rest; the name defaults to %\n"
+"    -del                        Delete its dev.sandbox row and its directory; several print the commands\n"
+"    -list                       List the selected sandboxes, the default action; the name defaults to %\n"
+"    -size                       (with -list) Report the disk usage of each sandbox, as du measures it\n"
+"    -f          enum    table   (with -list) Format: an aligned table, or one ssim tuple per row (table|ssim)\n"
+"    -q                          Quiet mode: print no progress line, such as sandbox.reset or sandbox.anon\n"
+"    -verbose    flag            Verbosity level (0..255); alias -v; cumulative\n"
+"    -debug      flag            Debug level (0..255); alias -d; cumulative\n"
+"    -trace      string  \"\"      Trace expression: log categories to enable, as category[:filter],...\n"
+"    -help                       Print help and exit; alias -h\n"
+"    -version                    Print version and exit\n"
+"    -signature                  Show signatures and exit; alias -sig\n";
+
+// --- command.sandbox.name.Print
+// Print back to string
+void command::name_Print(command::sandbox& parent, algo::cstring &out) {
+    Regx_Print(parent.name, out);
+}
+
+// --- command.sandbox.name.ReadStrptrMaybe
+// Read Regx from string
+// Convert string to field. Return success value
+bool command::name_ReadStrptrMaybe(command::sandbox& parent, algo::strptr in) {
+    bool retval = true;
+    Regx_ReadAcr(parent.name, in, true);
+    return retval;
+}
+
+// --- command.sandbox.cmd.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<algo::cstring> command::cmd_Addary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.cmd_elems && rhs.elems < parent.cmd_elems + parent.cmd_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("command.tary_alias  field:command.sandbox.cmd  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    cmd_Reserve(parent, nnew); // reserve space
+    i64 at = parent.cmd_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (parent.cmd_elems + at + i) algo::cstring(rhs[i]);
+        parent.cmd_n++;
+    }
+    return algo::aryptr<algo::cstring>(parent.cmd_elems + at, nnew);
+}
+
+// --- command.sandbox.cmd.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+algo::cstring& command::cmd_Alloc(command::sandbox& parent) {
+    cmd_Reserve(parent, 1);
+    i64 n  = parent.cmd_n;
+    i64 at = n;
+    algo::cstring *elems = parent.cmd_elems;
+    new (elems + at) algo::cstring(); // construct new element, default initializer
+    parent.cmd_n = n+1;
+    return elems[at];
+}
+
+// --- command.sandbox.cmd.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::cstring& command::cmd_AllocAt(command::sandbox& parent, i64 at) {
+    cmd_Reserve(parent, 1);
+    i64 n  = parent.cmd_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("command.bad_alloc_at  field:command.sandbox.cmd  comment:'index out of range'");
+    }
+    algo::cstring *elems = parent.cmd_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
+    new (elems + at) algo::cstring(); // construct element, default initializer
+    parent.cmd_n = n+1;
+    return elems[at];
+}
+
+// --- command.sandbox.cmd.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> command::cmd_AllocN(command::sandbox& parent, i64 n_elems) {
+    cmd_Reserve(parent, n_elems);
+    i64 old_n  = parent.cmd_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = parent.cmd_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(); // construct new element, default initialize
+    }
+    parent.cmd_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- command.sandbox.cmd.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<algo::cstring> command::cmd_AllocNAt(command::sandbox& parent, i64 n_elems, i64 at) {
+    cmd_Reserve(parent, n_elems);
+    i64 n  = parent.cmd_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("command.bad_alloc_n_at  field:command.sandbox.cmd  comment:'index out of range'");
+    }
+    algo::cstring *elems = parent.cmd_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) algo::cstring(); // construct new element, default initialize
+    }
+    parent.cmd_n = n+n_elems;
+    return algo::aryptr<algo::cstring>(elems+at,n_elems);
+}
+
+// --- command.sandbox.cmd.Remove
+// Remove item by index. If index outside of range, do nothing.
+void command::cmd_Remove(command::sandbox& parent, u64 i) {
+    u64 lim = parent.cmd_n;
+    algo::cstring *elems = parent.cmd_elems;
+    if (i < lim) {
+        elems[i].~cstring(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
+        parent.cmd_n = lim - 1;
+    }
+}
+
+// --- command.sandbox.cmd.RemoveAll
+void command::cmd_RemoveAll(command::sandbox& parent) {
+    u64 n = parent.cmd_n;
+    for (u64 i=0; i<n; i++) {
+        parent.cmd_elems[i].~cstring();
+    }
+    parent.cmd_n = 0;
+}
+
+// --- command.sandbox.cmd.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void command::cmd_RemoveLast(command::sandbox& parent) {
+    u64 n = parent.cmd_n;
+    if (n > 0) {
+        n -= 1;
+        cmd_qFind(parent, u64(n)).~cstring();
+        parent.cmd_n = n;
+    }
+}
+
+// --- command.sandbox.cmd.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void command::cmd_AbsReserve(command::sandbox& parent, i64 n) {
+    u64 old_max  = parent.cmd_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.cmd_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("command.tary_nomem  field:command.sandbox.cmd  comment:'out of memory'");
+        }
+        parent.cmd_elems = (algo::cstring*)new_mem;
+        parent.cmd_max = new_max;
+    }
+}
+
+// --- command.sandbox.cmd.Setary
+// Copy contents of RHS to PARENT.
+void command::cmd_Setary(command::sandbox& parent, command::sandbox &rhs) {
+    cmd_RemoveAll(parent);
+    i64 nnew = rhs.cmd_n;
+    cmd_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.cmd_elems + i) algo::cstring(cmd_qFind(rhs, i));
+        parent.cmd_n = i + 1;
+    }
+}
+
+// --- command.sandbox.cmd.Setary2
+// Copy specified array into cmd, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void command::cmd_Setary(command::sandbox& parent, const algo::aryptr<algo::cstring> &rhs) {
+    cmd_RemoveAll(parent);
+    cmd_Addary(parent, rhs);
+}
+
+// --- command.sandbox.cmd.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> command::cmd_AllocNVal(command::sandbox& parent, i64 n_elems, const algo::cstring& val) {
+    cmd_Reserve(parent, n_elems);
+    i64 old_n  = parent.cmd_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = parent.cmd_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(val);
+    }
+    parent.cmd_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- command.sandbox.cmd.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool command::cmd_ReadStrptrMaybe(command::sandbox& parent, algo::strptr in_str) {
+    bool retval = true;
+    algo::cstring &elem = cmd_Alloc(parent);
+    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        cmd_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- command.sandbox.cmd.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void command::cmd_Insary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.cmd_elems && rhs.elems < parent.cmd_elems + parent.cmd_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("command.tary_alias  field:command.sandbox.cmd  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.cmd_n+1))) {
+        FatalErrorExit("command.bad_insary  field:command.sandbox.cmd  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.cmd_n - at;
+    cmd_Reserve(parent, nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (parent.cmd_elems + at + nnew + i) algo::cstring(parent.cmd_elems[at + i]);
+        parent.cmd_elems[at + i].~cstring(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (parent.cmd_elems + at + i) algo::cstring(rhs[i]);
+    }
+    parent.cmd_n += nnew;
+}
+
+// --- command.sandbox.cmd.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void command::cmd_RemRegion(command::sandbox& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.cmd_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            parent.cmd_elems[i].~cstring();
+        }
+        memmove(parent.cmd_elems+beg, parent.cmd_elems+end, sizeof(algo::cstring) * (parent.cmd_n-end));
+        parent.cmd_n -= n;
+    }
+}
+
+// --- command.sandbox.files.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<algo::cstring> command::files_Addary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.files_elems && rhs.elems < parent.files_elems + parent.files_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("command.tary_alias  field:command.sandbox.files  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    files_Reserve(parent, nnew); // reserve space
+    i64 at = parent.files_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (parent.files_elems + at + i) algo::cstring(rhs[i]);
+        parent.files_n++;
+    }
+    return algo::aryptr<algo::cstring>(parent.files_elems + at, nnew);
+}
+
+// --- command.sandbox.files.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+algo::cstring& command::files_Alloc(command::sandbox& parent) {
+    files_Reserve(parent, 1);
+    i64 n  = parent.files_n;
+    i64 at = n;
+    algo::cstring *elems = parent.files_elems;
+    new (elems + at) algo::cstring(); // construct new element, default initializer
+    parent.files_n = n+1;
+    return elems[at];
+}
+
+// --- command.sandbox.files.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::cstring& command::files_AllocAt(command::sandbox& parent, i64 at) {
+    files_Reserve(parent, 1);
+    i64 n  = parent.files_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("command.bad_alloc_at  field:command.sandbox.files  comment:'index out of range'");
+    }
+    algo::cstring *elems = parent.files_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
+    new (elems + at) algo::cstring(); // construct element, default initializer
+    parent.files_n = n+1;
+    return elems[at];
+}
+
+// --- command.sandbox.files.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> command::files_AllocN(command::sandbox& parent, i64 n_elems) {
+    files_Reserve(parent, n_elems);
+    i64 old_n  = parent.files_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = parent.files_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(); // construct new element, default initialize
+    }
+    parent.files_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- command.sandbox.files.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<algo::cstring> command::files_AllocNAt(command::sandbox& parent, i64 n_elems, i64 at) {
+    files_Reserve(parent, n_elems);
+    i64 n  = parent.files_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("command.bad_alloc_n_at  field:command.sandbox.files  comment:'index out of range'");
+    }
+    algo::cstring *elems = parent.files_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) algo::cstring(); // construct new element, default initialize
+    }
+    parent.files_n = n+n_elems;
+    return algo::aryptr<algo::cstring>(elems+at,n_elems);
+}
+
+// --- command.sandbox.files.Remove
+// Remove item by index. If index outside of range, do nothing.
+void command::files_Remove(command::sandbox& parent, u64 i) {
+    u64 lim = parent.files_n;
+    algo::cstring *elems = parent.files_elems;
+    if (i < lim) {
+        elems[i].~cstring(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
+        parent.files_n = lim - 1;
+    }
+}
+
+// --- command.sandbox.files.RemoveAll
+void command::files_RemoveAll(command::sandbox& parent) {
+    u64 n = parent.files_n;
+    for (u64 i=0; i<n; i++) {
+        parent.files_elems[i].~cstring();
+    }
+    parent.files_n = 0;
+}
+
+// --- command.sandbox.files.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void command::files_RemoveLast(command::sandbox& parent) {
+    u64 n = parent.files_n;
+    if (n > 0) {
+        n -= 1;
+        files_qFind(parent, u64(n)).~cstring();
+        parent.files_n = n;
+    }
+}
+
+// --- command.sandbox.files.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void command::files_AbsReserve(command::sandbox& parent, i64 n) {
+    u64 old_max  = parent.files_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.files_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("command.tary_nomem  field:command.sandbox.files  comment:'out of memory'");
+        }
+        parent.files_elems = (algo::cstring*)new_mem;
+        parent.files_max = new_max;
+    }
+}
+
+// --- command.sandbox.files.Setary
+// Copy contents of RHS to PARENT.
+void command::files_Setary(command::sandbox& parent, command::sandbox &rhs) {
+    files_RemoveAll(parent);
+    i64 nnew = rhs.files_n;
+    files_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.files_elems + i) algo::cstring(files_qFind(rhs, i));
+        parent.files_n = i + 1;
+    }
+}
+
+// --- command.sandbox.files.Setary2
+// Copy specified array into files, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void command::files_Setary(command::sandbox& parent, const algo::aryptr<algo::cstring> &rhs) {
+    files_RemoveAll(parent);
+    files_Addary(parent, rhs);
+}
+
+// --- command.sandbox.files.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> command::files_AllocNVal(command::sandbox& parent, i64 n_elems, const algo::cstring& val) {
+    files_Reserve(parent, n_elems);
+    i64 old_n  = parent.files_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = parent.files_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(val);
+    }
+    parent.files_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- command.sandbox.files.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool command::files_ReadStrptrMaybe(command::sandbox& parent, algo::strptr in_str) {
+    bool retval = true;
+    algo::cstring &elem = files_Alloc(parent);
+    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        files_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- command.sandbox.files.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void command::files_Insary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.files_elems && rhs.elems < parent.files_elems + parent.files_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("command.tary_alias  field:command.sandbox.files  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.files_n+1))) {
+        FatalErrorExit("command.bad_insary  field:command.sandbox.files  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.files_n - at;
+    files_Reserve(parent, nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (parent.files_elems + at + nnew + i) algo::cstring(parent.files_elems[at + i]);
+        parent.files_elems[at + i].~cstring(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (parent.files_elems + at + i) algo::cstring(rhs[i]);
+    }
+    parent.files_n += nnew;
+}
+
+// --- command.sandbox.files.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void command::files_RemRegion(command::sandbox& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.files_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            parent.files_elems[i].~cstring();
+        }
+        memmove(parent.files_elems+beg, parent.files_elems+end, sizeof(algo::cstring) * (parent.files_n-end));
+        parent.files_n -= n;
+    }
+}
+
+// --- command.sandbox.f.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* command::f_ToCstr(const command::sandbox& parent) {
+    const char *ret = NULL;
+    switch(f_GetEnum(parent)) {
+        case command_sandbox_f_table       : ret = "table";  break;
+        case command_sandbox_f_ssim        : ret = "ssim";  break;
+    }
+    return ret;
+}
+
+// --- command.sandbox.f.Print
+// Convert f to a string. First, attempt conversion to a known string.
+// If no string matches, print f as a numeric value.
+void command::f_Print(const command::sandbox& parent, algo::cstring &lhs) {
+    const char *strval = f_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.f;
+    }
+}
+
+// --- command.sandbox.f.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool command::f_SetStrptrMaybe(command::sandbox& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('s','s','i','m'): {
+                    f_SetEnum(parent,command_sandbox_f_ssim); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('t','a','b','l','e'): {
+                    f_SetEnum(parent,command_sandbox_f_table); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- command.sandbox.f.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void command::f_SetStrptr(command::sandbox& parent, algo::strptr rhs, command_sandbox_f_Enum dflt) {
+    if (!f_SetStrptrMaybe(parent,rhs)) f_SetEnum(parent,dflt);
+}
+
+// --- command.sandbox.f.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool command::f_ReadStrptrMaybe(command::sandbox& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = f_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u8_ReadStrptrMaybe(parent.f,rhs);
+    }
+    return retval;
+}
+
+// --- command.sandbox..ReadFieldMaybe
+bool command::sandbox_ReadFieldMaybe(command::sandbox& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    command::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
+    switch(field_id) {
+        case command_FieldId_in: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.in, strval);
+        } break;
+        case command_FieldId_name: {
+            retval = name_ReadStrptrMaybe(parent, strval);
+        } break;
+        case command_FieldId_create: {
+            retval = bool_ReadStrptrMaybe(parent.create, strval);
+        } break;
+        case command_FieldId_cow: {
+            retval = bool_ReadStrptrMaybe(parent.cow, strval);
+        } break;
+        case command_FieldId_reset: {
+            retval = bool_ReadStrptrMaybe(parent.reset, strval);
+        } break;
+        case command_FieldId_ref: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.ref, strval);
+        } break;
+        case command_FieldId_cmd: {
+            retval = cmd_ReadStrptrMaybe(parent, strval);
+        } break;
+        case command_FieldId_i: {
+            retval = bool_ReadStrptrMaybe(parent.i, strval);
+        } break;
+        case command_FieldId_shell: {
+            retval = bool_ReadStrptrMaybe(parent.shell, strval);
+        } break;
+        case command_FieldId_diff: {
+            retval = bool_ReadStrptrMaybe(parent.diff, strval);
+        } break;
+        case command_FieldId_files: {
+            retval = files_ReadStrptrMaybe(parent, strval);
+        } break;
+        case command_FieldId_pull: {
+            retval = bool_ReadStrptrMaybe(parent.pull, strval);
+        } break;
+        case command_FieldId_clean: {
+            retval = bool_ReadStrptrMaybe(parent.clean, strval);
+        } break;
+        case command_FieldId_del: {
+            retval = bool_ReadStrptrMaybe(parent.del, strval);
+        } break;
+        case command_FieldId_list: {
+            retval = bool_ReadStrptrMaybe(parent.list, strval);
+        } break;
+        case command_FieldId_size: {
+            retval = bool_ReadStrptrMaybe(parent.size, strval);
+        } break;
+        case command_FieldId_f: {
+            retval = f_ReadStrptrMaybe(parent, strval);
+        } break;
+        case command_FieldId_q: {
+            retval = bool_ReadStrptrMaybe(parent.q, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- command.sandbox..Init
+// Set all fields to initial values.
+void command::sandbox_Init(command::sandbox& parent) {
+    parent.in = algo::strptr("data");
+    Regx_ReadAcr(parent.name, "", true);
+    parent.create = bool(false);
+    parent.cow = bool(false);
+    parent.reset = bool(false);
+    parent.ref = algo::strptr("HEAD");
+    parent.cmd_elems 	= 0; // (command.sandbox.cmd)
+    parent.cmd_n     	= 0; // (command.sandbox.cmd)
+    parent.cmd_max   	= 0; // (command.sandbox.cmd)
+    parent.i = bool(false);
+    parent.shell = bool(false);
+    parent.diff = bool(false);
+    parent.files_elems 	= 0; // (command.sandbox.files)
+    parent.files_n     	= 0; // (command.sandbox.files)
+    parent.files_max   	= 0; // (command.sandbox.files)
+    parent.pull = bool(false);
+    parent.clean = bool(false);
+    parent.del = bool(false);
+    parent.list = bool(false);
+    parent.size = bool(false);
+    parent.f = u8(0);
+    parent.q = bool(false);
+}
+
+// --- command.sandbox..Uninit
+void command::sandbox_Uninit(command::sandbox& parent) {
+
+    // command.sandbox.files.Uninit (Tary)  //(with -diff) Shell regx of the paths to diff
+    // remove all elements from command.sandbox.files
+    files_RemoveAll(parent);
+    // free memory for Tary command.sandbox.files
+    algo_lib::malloc_FreeMem(parent.files_elems, sizeof(algo::cstring)*parent.files_max); // (command.sandbox.files)
+
+    // command.sandbox.cmd.Uninit (Tary)  //Command to run inside; its exit code becomes sandbox's
+    // remove all elements from command.sandbox.cmd
+    cmd_RemoveAll(parent);
+    // free memory for Tary command.sandbox.cmd
+    algo_lib::malloc_FreeMem(parent.cmd_elems, sizeof(algo::cstring)*parent.cmd_max); // (command.sandbox.cmd)
+}
+
+// --- command.sandbox..ToCmdline
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+tempstr command::sandbox_ToCmdline(command::sandbox& row) {
+    tempstr ret;
+    ret << "bin/sandbox ";
+    sandbox_PrintArgv(row, ret);
+    // inherit less intense verbose, debug options
+    for (int i = 1; i < algo_lib::_db.cmdline.verbose; i++) {
+        ret << " -verbose";
+    }
+    for (int i = 1; i < algo_lib::_db.cmdline.debug; i++) {
+        ret << " -debug";
+    }
+    // a trace expression names categories, so the child receives it whole
+    if (algo_lib::_db.cmdline.trace != "") {
+        ret << " -trace:";
+        strptr_PrintBash(algo_lib::_db.cmdline.trace, ret);
+    }
+    return ret;
+}
+
+// --- command.sandbox..PrintArgv
+// print string representation of ROW to string STR
+// cfmt:command.sandbox.Argv  printfmt:Tuple
+void command::sandbox_PrintArgv(command::sandbox& row, algo::cstring& str) {
+    algo::tempstr temp;
+    (void)temp;
+    (void)str;
+    if (!(row.in == "data")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.in, temp);
+        str << " -in:";
+        strptr_PrintBash(temp,str);
+    }
+    ch_RemoveAll(temp);
+    command::name_Print(row, temp);
+    str << " -name:";
+    strptr_PrintBash(temp,str);
+    if (!(row.create == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.create, temp);
+        str << " -create:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.cow == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.cow, temp);
+        str << " -cow:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.reset == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.reset, temp);
+        str << " -reset:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.ref == "HEAD")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.ref, temp);
+        str << " -ref:";
+        strptr_PrintBash(temp,str);
+    }
+    ind_beg(sandbox_cmd_curs,value,row) {
+        ch_RemoveAll(temp);
+        cstring_Print(value, temp);
+        str << " -cmd:";
+        strptr_PrintBash(temp,str);
+    }ind_end;
+    if (!(row.i == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.i, temp);
+        str << " -i:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.shell == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.shell, temp);
+        str << " -shell:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.diff == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.diff, temp);
+        str << " -diff:";
+        strptr_PrintBash(temp,str);
+    }
+    ind_beg(sandbox_files_curs,value,row) {
+        ch_RemoveAll(temp);
+        cstring_Print(value, temp);
+        str << " -files:";
+        strptr_PrintBash(temp,str);
+    }ind_end;
+    if (!(row.pull == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.pull, temp);
+        str << " -pull:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.clean == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.clean, temp);
+        str << " -clean:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.del == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.del, temp);
+        str << " -del:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.list == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.list, temp);
+        str << " -list:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.size == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.size, temp);
+        str << " -size:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.f == 0)) {
+        ch_RemoveAll(temp);
+        command::f_Print(row, temp);
+        str << " -f:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.q == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.q, temp);
+        str << " -q:";
+        strptr_PrintBash(temp,str);
+    }
+}
+
+// --- command.sandbox..ToArgv
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.sandbox.Argv  printfmt:Tuple
+void command::sandbox_ToArgv(command::sandbox& row, algo::StringAry& args) {
+    algo::tempstr temp;
+    (void)temp;
+    ary_RemoveAll(args);
+    ary_Alloc(args) << "bin/sandbox"; // command path
+    if (!(row.in == "data")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.in, temp);
+        ary_Alloc(args) << "-in:" << temp;
+    }
+    ch_RemoveAll(temp);
+    command::name_Print(row, temp);
+    ary_Alloc(args) << "-name:" << temp;
+    if (!(row.create == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.create, temp);
+        ary_Alloc(args) << "-create:" << temp;
+    }
+    if (!(row.cow == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.cow, temp);
+        ary_Alloc(args) << "-cow:" << temp;
+    }
+    if (!(row.reset == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.reset, temp);
+        ary_Alloc(args) << "-reset:" << temp;
+    }
+    if (!(row.ref == "HEAD")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.ref, temp);
+        ary_Alloc(args) << "-ref:" << temp;
+    }
+    ind_beg(sandbox_cmd_curs,value,row) {
+        ch_RemoveAll(temp);
+        cstring_Print(value, temp);
+        ary_Alloc(args) << "-cmd:" << temp;
+    }ind_end;
+    if (!(row.i == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.i, temp);
+        ary_Alloc(args) << "-i:" << temp;
+    }
+    if (!(row.shell == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.shell, temp);
+        ary_Alloc(args) << "-shell:" << temp;
+    }
+    if (!(row.diff == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.diff, temp);
+        ary_Alloc(args) << "-diff:" << temp;
+    }
+    ind_beg(sandbox_files_curs,value,row) {
+        ch_RemoveAll(temp);
+        cstring_Print(value, temp);
+        ary_Alloc(args) << "-files:" << temp;
+    }ind_end;
+    if (!(row.pull == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.pull, temp);
+        ary_Alloc(args) << "-pull:" << temp;
+    }
+    if (!(row.clean == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.clean, temp);
+        ary_Alloc(args) << "-clean:" << temp;
+    }
+    if (!(row.del == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.del, temp);
+        ary_Alloc(args) << "-del:" << temp;
+    }
+    if (!(row.list == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.list, temp);
+        ary_Alloc(args) << "-list:" << temp;
+    }
+    if (!(row.size == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.size, temp);
+        ary_Alloc(args) << "-size:" << temp;
+    }
+    if (!(row.f == 0)) {
+        ch_RemoveAll(temp);
+        command::f_Print(row, temp);
+        ary_Alloc(args) << "-f:" << temp;
+    }
+    if (!(row.q == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.q, temp);
+        ary_Alloc(args) << "-q:" << temp;
+    }
+    for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
+        ary_Alloc(args) << "-verbose";
+    }
+    for (int i=1; i < algo_lib::_db.cmdline.debug; ++i) {
+        ary_Alloc(args) << "-debug";
+    }
+    if (algo_lib::_db.cmdline.trace != "") {
+        ary_Alloc(args) << "-trace:" << algo_lib::_db.cmdline.trace;
+    }
+}
+
+// --- command.sandbox..GetAnon
+algo::strptr command::sandbox_GetAnon(command::sandbox &parent, i32 idx) {
+    (void)parent;//only to avoid -Wunused-parameter
+    switch(idx) {
+        case(0): return strptr("name", 4);
+        default: return strptr("cmd", 3);
+    }
+}
+
+// --- command.sandbox..NArgs
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+i32 command::sandbox_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) {
+    i32 retval = 1;
+    switch (field) {
+        case command_FieldId_in: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_name: { //
+            *out_anon = true;
+        } break;
+        case command_FieldId_create: { // bool: no argument required but value may be specified as create:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_cow: { // bool: no argument required but value may be specified as cow:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_reset: { // bool: no argument required but value may be specified as reset:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_ref: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_cmd: { //
+            *out_anon = true;
+        } break;
+        case command_FieldId_i: { // bool: no argument required but value may be specified as i:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_shell: { // bool: no argument required but value may be specified as shell:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_diff: { // bool: no argument required but value may be specified as diff:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_files: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_pull: { // bool: no argument required but value may be specified as pull:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_clean: { // bool: no argument required but value may be specified as clean:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_del: { // bool: no argument required but value may be specified as del:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_list: { // bool: no argument required but value may be specified as list:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_size: { // bool: no argument required but value may be specified as size:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_f: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_q: { // bool: no argument required but value may be specified as q:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        default:
+        retval=-1; // unrecognized
+    }
+    return retval;
+}
+
+// --- command.sandbox..ReadArgv
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+bool command::sandbox_ReadArgv(command::sandbox &parent, algo::StringAry &args, algo::cstring &err) {
+    bool retval = true;
+    algo_lib::Cmdline &base = algo_lib::_db.cmdline;
+    int needarg=-1;// how many args the current option still wants
+    int anonidx=0;
+    algo::strptr nextanon = command::sandbox_GetAnon(parent, anonidx);
+    algo::strptr attrname;
+    bool isanon=false; // true if attrname is anonfld (positional)
+    algo_lib::FieldId baseattrid;
+    command::FieldId attrid;
+    bool endopt=false;
+    int whichns=0;// 0=base, 1=leaf
+    for (int argidx=0; argidx < ary_N(args); argidx++) {
+        algo::strptr arg = ary_qFind(args, argidx);
+        algo::strptr attrval;
+        algo::strptr dfltval;
+        bool haveval=false;
+        bool dash=elems_N(arg)>1 && arg.elems[0]=='-'; // a single dash is not an option
+        if (endopt || needarg>0 || !dash) {
+            attrval=arg;
+            haveval=true;
+        } else {
+            bool dashdash = elems_N(arg) >= 2 && arg.elems[1]=='-';
+            int skip = int(dash) + dashdash;
+            attrname=ch_RestFrom(arg,skip);
+            if (skip==2 && elems_N(arg)==2) {
+                endopt=true;
+                continue;
+            }
+            algo::i32_Range colon = TFind(attrname,':');
+            if (colon.beg < colon.end) {
+                attrval=ch_RestFrom(attrname,colon.end);
+                attrname=ch_FirstN(attrname,colon.beg);
+                haveval=true;
+            }
+            whichns=0;
+            needarg=-1;
+            if (algo_lib::FieldId_ReadStrptrMaybe(baseattrid,attrname)) {
+                needarg = algo_lib::Cmdline_NArgs(baseattrid,dfltval,&isanon);
+            }
+            if (needarg<0) {
+                whichns=1;
+                if (command::FieldId_ReadStrptrMaybe(attrid,attrname)) {
+                    needarg = command::sandbox_NArgs(attrid,dfltval,&isanon);
+                }
+            }
+            if (attrval == "" && dfltval != "") {
+                attrval=dfltval;
+                haveval=true;
+            }
+            if (needarg<0) {
+                err<<"sandbox: unknown option "<<Keyval("value",arg)<<eol;
+            } else {
+                if (isanon) {
+                    if (attrname == nextanon) { // named positional given as -name: treat as unnamed
+                        attrname = "";
+                    } else if (nextanon != "") { // disallow out-of-order positional
+                        err<<"sandbox: error at "<<algo::strptr_ToSsim(arg)<<": must be preceded by [-"<<nextanon<<"]"<<eol;
+                    }
+                }
+            }
+        }
+        if (ch_N(attrname) == 0) { // positional: assign to the next anonfld
+            attrname = nextanon;
+            nextanon = command::sandbox_GetAnon(parent, ++anonidx);
+            command::FieldId_ReadStrptrMaybe(attrid,attrname);
+            whichns=1;
+        }
+        if (ch_N(attrname) == 0) {
+            err << "sandbox: too many arguments. error at "<<algo::strptr_ToSsim(arg)<<eol;
+        } else if (haveval) {
+            bool ret=false;
+            if (whichns == 0) {
+                ret=algo_lib::Cmdline_ReadFieldMaybe(base, attrname, attrval);
+            }
+            if (whichns==1) {
+                ret=command::sandbox_ReadFieldMaybe(parent, attrname, attrval);
+                switch(attrid.value) {
+                    default:break;
+                }
+            }
+            if (!ret) {
+                err<<"sandbox: error in "<<Keyval("option",attrname)<<Keyval("value",attrval)<<eol;
+            }
+            needarg--;
+            if (needarg <= 0) {
+                attrname="";// forget which argument was being filled
+            }
+        }
+    }
+    retval = (ch_N(err) == 0);
+    return retval;
+}
+
+// --- command.sandbox..AssignOp
+command::sandbox& command::sandbox::operator =(const command::sandbox &rhs) {
+    in = rhs.in;
+    name = rhs.name;
+    create = rhs.create;
+    cow = rhs.cow;
+    reset = rhs.reset;
+    ref = rhs.ref;
+    cmd_Setary(*this, cmd_Getary(const_cast<command::sandbox&>(rhs)));
+    i = rhs.i;
+    shell = rhs.shell;
+    diff = rhs.diff;
+    files_Setary(*this, files_Getary(const_cast<command::sandbox&>(rhs)));
+    pull = rhs.pull;
+    clean = rhs.clean;
+    del = rhs.del;
+    list = rhs.list;
+    size = rhs.size;
+    f = rhs.f;
+    q = rhs.q;
+    return *this;
+}
+
+// --- command.sandbox..CopyCtor
+ command::sandbox::sandbox(const command::sandbox &rhs)
+    : in(rhs.in)
+    , name(rhs.name)
+    , create(rhs.create)
+    , cow(rhs.cow)
+    , reset(rhs.reset)
+    , ref(rhs.ref)
+    , i(rhs.i)
+    , shell(rhs.shell)
+    , diff(rhs.diff)
+    , pull(rhs.pull)
+    , clean(rhs.clean)
+    , del(rhs.del)
+    , list(rhs.list)
+    , size(rhs.size)
+    , f(rhs.f)
+    , q(rhs.q)
+ {
+    cmd_elems 	= 0; // (command.sandbox.cmd)
+    cmd_n     	= 0; // (command.sandbox.cmd)
+    cmd_max   	= 0; // (command.sandbox.cmd)
+    cmd_Setary(*this, cmd_Getary(const_cast<command::sandbox&>(rhs)));
+    files_elems 	= 0; // (command.sandbox.files)
+    files_n     	= 0; // (command.sandbox.files)
+    files_max   	= 0; // (command.sandbox.files)
+    files_Setary(*this, files_Getary(const_cast<command::sandbox&>(rhs)));
+}
+
+// --- command.sandbox_proc.sandbox.Start
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+int command::sandbox_Start(command::sandbox_proc& parent) {
+    int retval = 0;
+    if (parent.pid == 0) {
+        verblog(sandbox_ToCmdline(parent)); // maybe print command
+#ifdef WIN32
+        algo_lib::ResolveExecFname(parent.path);
+        tempstr cmdline(sandbox_ToCmdline(parent));
+        parent.pid = dospawn(Zeroterm(parent.path),Zeroterm(cmdline),parent.timeout,parent.fstdin,parent.fstdout,parent.fstderr);
+#else
+        algo_lib::Spawn spawn;
+        spawn.path = parent.path;
+        sandbox_ToArgv(parent, spawn.args);
+        spawn.pgid = parent.pgroup && !parent.reaper ? 0 : -1; // own process group: a kill by the child's pid alone would orphan its descendants alive
+        spawn.timeout = parent.timeout;
+        spawn.memlimitmb = parent.memlimitmb;
+        spawn.coreaffinity = parent.coreaffinity;
+        (void)algo_lib::SpawnRedirect(spawn, parent.fstdin, 0, parent.to_stdin);
+        (void)algo_lib::SpawnRedirect(spawn, parent.fstdout, 1, parent.from_stdout);
+        (void)algo_lib::SpawnRedirect(spawn, parent.fstderr, 2, parent.from_stderr);
+        int report_pipe[2] = {-1,-1}; // [0]=command pid (read), [1]=command (write)
+        if (parent.reaper && pipe(report_pipe) != 0) {
+            report_pipe[0] = -1; // no report: the command pid reads as the relay's
+            report_pipe[1] = -1;
+        }
+        if (parent.reaper) {
+            algo_lib::SpawnPrep(spawn);
+            parent.pid = spawn.err == 0 ? algo_lib::ForkChild() : -1;
+            if (parent.pid == 0) {
+                algo_lib::DieWithParent();
+                if (parent.pgroup) {
+                    (void)setpgid(0, 0);
+                }
+                // the child becomes the relay of the incarnation, which forks its init; only the command returns
+                if (report_pipe[0] >= 0) (void)close(report_pipe[0]);
+                algo_lib::ReaperFork(report_pipe[1]);
+                int err = algo_lib::SpawnExec(spawn);
+                prerr("command.sandbox_execv"
+                <<Keyval("errno",err)
+                <<Keyval("errstr",strerror(err))
+                <<Keyval("comment","Execv failed"));
+                _exit(127); // if failed to start, exit anyway
+            } else if (parent.pid == -1 && spawn.err == 0) {
+                spawn.err = errno; // failed to fork
+            } else if (parent.pid > 0 && parent.pgroup) {
+                // mirror the relay's setpgid: the group must exist the moment the fork
+                // returns, or a group kill racing the relay's first quantum finds no group.
+                // EACCES -- the relay's own setpgid won -- is the benign side of the race.
+                (void)setpgid(parent.pid, parent.pid);
+            }
+            algo_lib::SpawnCloseFd(spawn);
+        } else {
+            parent.pid = algo_lib::SpawnStart(spawn);
+        }
+        if (spawn.err != 0) { // the child failed to start or to exec
+            prerr("command.sandbox_execv"
+            <<Keyval("errno",spawn.err)
+            <<Keyval("errstr",strerror(spawn.err))
+            <<Keyval("comment","Execv failed"));
+        }
+        if (parent.pid == -1) {
+            retval = spawn.err; // no child was made
+        }
+        parent.cmdpid = parent.pid > 0 ? algo_lib::GetChildHostPid(parent.pid) : parent.pid; // published pids are host pids
+        if (report_pipe[1] >= 0) (void)close(report_pipe[1]);
+        if (report_pipe[0] >= 0) {
+            i32 cmdpid = 0;
+            ssize_t nread = -1;
+            do {
+                nread = parent.pid > 0 ? read(report_pipe[0], &cmdpid, sizeof(cmdpid)) : 0;
+            } while (nread == -1 && errno == EINTR);
+            parent.cmdpid = nread == ssize_t(sizeof(cmdpid)) ? cmdpid : 0;
+            (void)close(report_pipe[0]);
+        }
+#endif
+    }
+    parent.status = parent.pid > 0 ? 0 : -1; // if didn't start, set error status
+    return retval;
+}
+
+// --- command.sandbox_proc.sandbox.Kill
+// Kill subprocess and wait
+void command::sandbox_Kill(command::sandbox_proc& parent) {
+    if (parent.pid > 0) {
+        if (parent.reaper) {
+            (void)algo_lib::ReaperSignal(parent.pid, 9, true); // the init kills every descendant
+        } else {
+            kill(parent.pgroup ? -parent.pid : parent.pid,9); // pgroup child dies as a whole group
+        }
+        sandbox_Wait(parent);
+    }
+}
+
+// --- command.sandbox_proc.sandbox.Wait
+// Wait for subprocess to return
+void command::sandbox_Wait(command::sandbox_proc& parent) {
+    algo_lib::Close(parent.to_stdin);
+    if (parent.pid > 0) {
+        int wait_flags = 0;
+        int wait_status = 0;
+        int rc = -1;
+        do {
+            // really wait for subprocess to exit
+            rc = waitpid(parent.pid,&wait_status,wait_flags);
+        } while (rc==-1 && errno==EINTR);
+        if (rc == parent.pid) {
+            parent.status = wait_status;
+            parent.pid = 0;
+        }
+    }
+    algo_lib::Close(parent.from_stdout);
+    algo_lib::Close(parent.from_stderr);
+}
+
+// --- command.sandbox_proc.sandbox.Exec
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+int command::sandbox_Exec(command::sandbox_proc& parent) {
+    sandbox_Start(parent);
+    sandbox_Wait(parent);
+    return parent.status;
+}
+
+// --- command.sandbox_proc.sandbox.ExecX
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+void command::sandbox_ExecX(command::sandbox_proc& parent) {
+    int rc = sandbox_Exec(parent);
+    vrfy(rc==0, tempstr() << "algo_lib.exec" << Keyval("cmd",sandbox_ToCmdline(parent))
+    << Keyval("comment",algo::DescribeWaitStatus(parent.status)));
+}
+
+// --- command.sandbox_proc.sandbox.Execv
+// Call execv()
+// Call execv with specified parameters
+int command::sandbox_Execv(command::sandbox_proc& parent) {
+    int ret = 0;
+    algo::StringAry args;
+    sandbox_ToArgv(parent, args);
+    char **argv = (char**)alloca((ary_N(args)+1)*sizeof(*argv));
+    ind_beg(algo::StringAry_ary_curs,arg,args) {
+        argv[ind_curs(arg).index] = Zeroterm(arg);
+    }ind_end;
+    argv[ary_N(args)] = NULL;
+    // if parent.path is relative, search for it in PATH
+    algo_lib::ResolveExecFname(parent.path);
+    ret = execv(Zeroterm(parent.path),argv);
+    return ret;
+}
+
+// --- command.sandbox_proc.sandbox.ToCmdline
+algo::tempstr command::sandbox_ToCmdline(command::sandbox_proc& parent) {
+    algo::tempstr retval;
+    retval << parent.path << " ";
+    command::sandbox_PrintArgv(parent.cmd,retval);
+    if (algo_lib::RedirectFileQ(parent.fstdin)) {
+        retval << " " << parent.fstdin;
+    }
+    if (algo_lib::RedirectFileQ(parent.fstdout)) {
+        retval << " " << parent.fstdout;
+    }
+    if (algo_lib::RedirectFileQ(parent.fstderr)) {
+        retval << " 2" << parent.fstderr;
+    }
+    return retval;
+}
+
+// --- command.sandbox_proc.sandbox.ToArgv
+// Form array from the command line
+void command::sandbox_ToArgv(command::sandbox_proc& parent, algo::StringAry& args) {
+    ary_RemoveAll(args);
+    ary_Alloc(args) << parent.path;
+
+    if (parent.cmd.in != "data") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-in:";
+        cstring_Print(parent.cmd.in, *arg);
+    }
+
+    if (parent.cmd.name.expr != "") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-name:";
+        command::name_Print(parent.cmd, *arg);
+    }
+
+    if (parent.cmd.create != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-create:";
+        bool_Print(parent.cmd.create, *arg);
+    }
+
+    if (parent.cmd.cow != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-cow:";
+        bool_Print(parent.cmd.cow, *arg);
+    }
+
+    if (parent.cmd.reset != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-reset:";
+        bool_Print(parent.cmd.reset, *arg);
+    }
+
+    if (parent.cmd.ref != "HEAD") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-ref:";
+        cstring_Print(parent.cmd.ref, *arg);
+    }
+    ind_beg(command::sandbox_cmd_curs,value,parent.cmd) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-cmd:";
+        cstring_Print(value, *arg);
+    }ind_end;
+
+    if (parent.cmd.i != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-i:";
+        bool_Print(parent.cmd.i, *arg);
+    }
+
+    if (parent.cmd.shell != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-shell:";
+        bool_Print(parent.cmd.shell, *arg);
+    }
+
+    if (parent.cmd.diff != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-diff:";
+        bool_Print(parent.cmd.diff, *arg);
+    }
+    ind_beg(command::sandbox_files_curs,value,parent.cmd) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-files:";
+        cstring_Print(value, *arg);
+    }ind_end;
+
+    if (parent.cmd.pull != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-pull:";
+        bool_Print(parent.cmd.pull, *arg);
+    }
+
+    if (parent.cmd.clean != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-clean:";
+        bool_Print(parent.cmd.clean, *arg);
+    }
+
+    if (parent.cmd.del != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-del:";
+        bool_Print(parent.cmd.del, *arg);
+    }
+
+    if (parent.cmd.list != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-list:";
+        bool_Print(parent.cmd.list, *arg);
+    }
+
+    if (parent.cmd.size != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-size:";
+        bool_Print(parent.cmd.size, *arg);
+    }
+
+    if (parent.cmd.f != 0) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-f:";
+        command::f_Print(parent.cmd, *arg);
+    }
+
+    if (parent.cmd.q != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-q:";
+        bool_Print(parent.cmd.q, *arg);
+    }
+    for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
+        ary_Alloc(args) << "-verbose";
+    }
+    for (int i=1; i < algo_lib::_db.cmdline.debug; ++i) {
+        ary_Alloc(args) << "-debug";
+    }
+    if (algo_lib::_db.cmdline.trace != "") {
+        ary_Alloc(args) << "-trace:" << algo_lib::_db.cmdline.trace;
+    }
+}
+
+// --- command.sandbox_proc..Init
+// Set all fields to initial values.
+void command::sandbox_proc_Init(command::sandbox_proc& parent) {
+    parent.path = algo::strptr("bin/sandbox");
+    parent.pid = pid_t(0);
+    parent.timeout = i32(0);
+    parent.memlimitmb = u32(0);
+    parent.status = i32(0);
+    parent.pgroup = bool(false);
+    parent.reaper = bool(false);
+    parent.cmdpid = i32(0);
+}
+
+// --- command.sandbox_proc..Uninit
+void command::sandbox_proc_Uninit(command::sandbox_proc& parent) {
+
+    // command.sandbox_proc.sandbox.Uninit (Exec)  //
+    sandbox_Kill(parent); // kill child, ensure forward progress
 }
 const char *command::src_ed_help = "src_ed: Read, query, check and rewrite source files as blocks\n"
 "Usage: src_ed [[-gitfile:]<regx>] [options]\n"
@@ -52704,34 +53305,26 @@ void command::sv2ssim_proc_Uninit(command::sv2ssim_proc& parent) {
     // command.sv2ssim_proc.sv2ssim.Uninit (Exec)  //
     sv2ssim_Kill(parent); // kill child, ensure forward progress
 }
-const char *command::wt_help = "wt: Worktree manager - reset, run, diff, delete\n"
-"Usage: wt [[-name:]<regx>] [[-cmd:]<string>] [options]\n"
+const char *command::wt_help = "wt: Manage branches and their worktrees: list, create, prune, delete\n"
+"Usage: wt [[-name:]<regx>] [options]\n"
 "    OPTION       TYPE    DFLT    COMMENT\n"
 "    -in          string  \"data\"  Input directory or filename, - for stdin\n"
-"    [name]       regx    \"\"      Sandbox name; under -hook it comes from the hook's JSON\n"
+"    [name]       regx    \"\"      Branch name, an acr regx; under -hook, from the hook's JSON\n"
 "    -hook        string  \"\"      Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin\n"
-"    -enter                       Move the model session running wt into branch worktree NAME (needs -llp)\n"
-"    -task        string  \"\"      With -enter or -claudesess, under -llp: the task the session carries out\n"
-"    -resume                      With -enter: this run continues after the harness step the last run asked\n"
-"    -reclaim                     Remove the merged branch worktrees of the main checkout and report each\n"
-"    -create                      Create new sandbox and register in dev.sandbox\n"
-"    -b                           Branch worktree: create on new branch NAME; git-registered, no dev.sandbox row\n"
-"    -merged                      Select branch worktrees whose branch merged into the upstream branch\n"
-"    -cow                         Sandbox is a copy-on-write farm (with -create/anon name)\n"
-"    -list                        List existing sandboxes\n"
-"    -reset                       Reset sandbox to match current directory\n"
-"    -claudesess                  Start a background claude session named after the worktree\n"
-"    -clean                       Delete sandboxes; strip objects and temp/ from worktrees\n"
-"    -shell                       Open interactive shell inside sandbox\n"
-"    -del                         Permanently delete sandbox\n"
-"    -i                           Read the command script from stdin, one command per line\n"
-"    [cmd]...     string          Command to execute in sandbox\n"
-"    -diff                        Show diff after running command\n"
-"    -files...    string          Shell regx to diff\n"
-"    -ref         string  \"HEAD\"  Reset to this ref\n"
+"    -llp                         Enable printing of llp requests\n"
+"    -enter                       (with -llp) Move the model session running wt into branch worktree NAME\n"
+"    -task        string  \"\"      (with -llp, -enter or -claudesess) The task the session carries out\n"
+"    -resume                      (with -llp, -enter) This run continues after the harness step the last run asked\n"
+"    -create                      Create the worktree wt/NAME, on a new or an existing branch\n"
+"    -list                        List the selected branches, the default action; the name defaults to %\n"
+"    -size                        (with -list) Report the disk usage of each worktree, as du measures it\n"
+"    -verdict                     (with -list) Judge whether each branch merged and its worktree is idle\n"
+"    -f           enum    table   (output) Format of -list: an aligned table, or one ssim tuple per row (table|ssim)\n"
+"    -claudesess                  Start a background claude session in the worktree, named after it\n"
+"    -prune                       Remove idle worktrees and delete merged branches\n"
+"    -del                         Delete the branch and its worktree, whatever they hold\n"
+"    -ref         string  \"HEAD\"  Starting point for the new branch\n"
 "    -q                           Quiet mode\n"
-"    -llp                         The model session running wt obeys the llp requests it prints\n"
-"    -pull                        Pull changes from sandbox to main repo\n"
 "    -verbose     flag            Verbosity level (0..255); alias -v; cumulative\n"
 "    -debug       flag            Debug level (0..255); alias -d; cumulative\n"
 "    -trace       string  \"\"      Trace expression: log categories to enable, as category[:filter],...\n"
@@ -52754,447 +53347,80 @@ bool command::name_ReadStrptrMaybe(command::wt& parent, algo::strptr in) {
     return retval;
 }
 
-// --- command.wt.cmd.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> command::cmd_Addary(command::wt& parent, algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.cmd_elems && rhs.elems < parent.cmd_elems + parent.cmd_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("command.tary_alias  field:command.wt.cmd  comment:'alias error: sub-array is being appended to the whole'");
+// --- command.wt.f.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* command::f_ToCstr(const command::wt& parent) {
+    const char *ret = NULL;
+    switch(f_GetEnum(parent)) {
+        case command_wt_f_table            : ret = "table";  break;
+        case command_wt_f_ssim             : ret = "ssim";  break;
     }
-    i64 nnew = rhs.n_elems;
-    cmd_Reserve(parent, nnew); // reserve space
-    i64 at = parent.cmd_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (parent.cmd_elems + at + i) algo::cstring(rhs[i]);
-        parent.cmd_n++;
-    }
-    return algo::aryptr<algo::cstring>(parent.cmd_elems + at, nnew);
+    return ret;
 }
 
-// --- command.wt.cmd.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& command::cmd_Alloc(command::wt& parent) {
-    cmd_Reserve(parent, 1);
-    i64 n  = parent.cmd_n;
-    i64 at = n;
-    algo::cstring *elems = parent.cmd_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    parent.cmd_n = n+1;
-    return elems[at];
-}
-
-// --- command.wt.cmd.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& command::cmd_AllocAt(command::wt& parent, i64 at) {
-    cmd_Reserve(parent, 1);
-    i64 n  = parent.cmd_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("command.bad_alloc_at  field:command.wt.cmd  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.cmd_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    parent.cmd_n = n+1;
-    return elems[at];
-}
-
-// --- command.wt.cmd.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> command::cmd_AllocN(command::wt& parent, i64 n_elems) {
-    cmd_Reserve(parent, n_elems);
-    i64 old_n  = parent.cmd_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.cmd_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.cmd_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- command.wt.cmd.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> command::cmd_AllocNAt(command::wt& parent, i64 n_elems, i64 at) {
-    cmd_Reserve(parent, n_elems);
-    i64 n  = parent.cmd_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("command.bad_alloc_n_at  field:command.wt.cmd  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.cmd_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.cmd_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- command.wt.cmd.Remove
-// Remove item by index. If index outside of range, do nothing.
-void command::cmd_Remove(command::wt& parent, u64 i) {
-    u64 lim = parent.cmd_n;
-    algo::cstring *elems = parent.cmd_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        parent.cmd_n = lim - 1;
+// --- command.wt.f.Print
+// Convert f to a string. First, attempt conversion to a known string.
+// If no string matches, print f as a numeric value.
+void command::f_Print(const command::wt& parent, algo::cstring &lhs) {
+    const char *strval = f_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.f;
     }
 }
 
-// --- command.wt.cmd.RemoveAll
-void command::cmd_RemoveAll(command::wt& parent) {
-    u64 n = parent.cmd_n;
-    for (u64 i=0; i<n; i++) {
-        parent.cmd_elems[i].~cstring();
-    }
-    parent.cmd_n = 0;
-}
-
-// --- command.wt.cmd.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void command::cmd_RemoveLast(command::wt& parent) {
-    u64 n = parent.cmd_n;
-    if (n > 0) {
-        n -= 1;
-        cmd_qFind(parent, u64(n)).~cstring();
-        parent.cmd_n = n;
-    }
-}
-
-// --- command.wt.cmd.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void command::cmd_AbsReserve(command::wt& parent, i64 n) {
-    u64 old_max  = parent.cmd_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(parent.cmd_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("command.tary_nomem  field:command.wt.cmd  comment:'out of memory'");
+// --- command.wt.f.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool command::f_SetStrptrMaybe(command::wt& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('s','s','i','m'): {
+                    f_SetEnum(parent,command_wt_f_ssim); ret = true; break;
+                }
+            }
+            break;
         }
-        parent.cmd_elems = (algo::cstring*)new_mem;
-        parent.cmd_max = new_max;
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('t','a','b','l','e'): {
+                    f_SetEnum(parent,command_wt_f_table); ret = true; break;
+                }
+            }
+            break;
+        }
     }
+    return ret;
 }
 
-// --- command.wt.cmd.Setary
-// Copy contents of RHS to PARENT.
-void command::cmd_Setary(command::wt& parent, command::wt &rhs) {
-    cmd_RemoveAll(parent);
-    i64 nnew = rhs.cmd_n;
-    cmd_Reserve(parent, nnew); // reserve space
-    for (i64 i = 0; i < nnew; i++) { // copy elements over
-        new (parent.cmd_elems + i) algo::cstring(cmd_qFind(rhs, i));
-        parent.cmd_n = i + 1;
-    }
+// --- command.wt.f.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void command::f_SetStrptr(command::wt& parent, algo::strptr rhs, command_wt_f_Enum dflt) {
+    if (!f_SetStrptrMaybe(parent,rhs)) f_SetEnum(parent,dflt);
 }
 
-// --- command.wt.cmd.Setary2
-// Copy specified array into cmd, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-void command::cmd_Setary(command::wt& parent, const algo::aryptr<algo::cstring> &rhs) {
-    cmd_RemoveAll(parent);
-    cmd_Addary(parent, rhs);
-}
-
-// --- command.wt.cmd.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> command::cmd_AllocNVal(command::wt& parent, i64 n_elems, const algo::cstring& val) {
-    cmd_Reserve(parent, n_elems);
-    i64 old_n  = parent.cmd_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.cmd_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    parent.cmd_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- command.wt.cmd.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool command::cmd_ReadStrptrMaybe(command::wt& parent, algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = cmd_Alloc(parent);
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        cmd_RemoveLast(parent);
+// --- command.wt.f.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool command::f_ReadStrptrMaybe(command::wt& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = f_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u8_ReadStrptrMaybe(parent.f,rhs);
     }
     return retval;
-}
-
-// --- command.wt.cmd.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void command::cmd_Insary(command::wt& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.cmd_elems && rhs.elems < parent.cmd_elems + parent.cmd_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("command.tary_alias  field:command.wt.cmd  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(parent.cmd_n+1))) {
-        FatalErrorExit("command.bad_insary  field:command.wt.cmd  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = parent.cmd_n - at;
-    cmd_Reserve(parent, nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (parent.cmd_elems + at + nnew + i) algo::cstring(parent.cmd_elems[at + i]);
-        parent.cmd_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (parent.cmd_elems + at + i) algo::cstring(rhs[i]);
-    }
-    parent.cmd_n += nnew;
-}
-
-// --- command.wt.cmd.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void command::cmd_RemRegion(command::wt& parent, i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, parent.cmd_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            parent.cmd_elems[i].~cstring();
-        }
-        memmove(parent.cmd_elems+beg, parent.cmd_elems+end, sizeof(algo::cstring) * (parent.cmd_n-end));
-        parent.cmd_n -= n;
-    }
-}
-
-// --- command.wt.files.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> command::files_Addary(command::wt& parent, algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.files_elems && rhs.elems < parent.files_elems + parent.files_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("command.tary_alias  field:command.wt.files  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    files_Reserve(parent, nnew); // reserve space
-    i64 at = parent.files_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (parent.files_elems + at + i) algo::cstring(rhs[i]);
-        parent.files_n++;
-    }
-    return algo::aryptr<algo::cstring>(parent.files_elems + at, nnew);
-}
-
-// --- command.wt.files.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& command::files_Alloc(command::wt& parent) {
-    files_Reserve(parent, 1);
-    i64 n  = parent.files_n;
-    i64 at = n;
-    algo::cstring *elems = parent.files_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    parent.files_n = n+1;
-    return elems[at];
-}
-
-// --- command.wt.files.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& command::files_AllocAt(command::wt& parent, i64 at) {
-    files_Reserve(parent, 1);
-    i64 n  = parent.files_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("command.bad_alloc_at  field:command.wt.files  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.files_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    parent.files_n = n+1;
-    return elems[at];
-}
-
-// --- command.wt.files.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> command::files_AllocN(command::wt& parent, i64 n_elems) {
-    files_Reserve(parent, n_elems);
-    i64 old_n  = parent.files_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.files_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.files_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- command.wt.files.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> command::files_AllocNAt(command::wt& parent, i64 n_elems, i64 at) {
-    files_Reserve(parent, n_elems);
-    i64 n  = parent.files_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("command.bad_alloc_n_at  field:command.wt.files  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.files_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.files_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- command.wt.files.Remove
-// Remove item by index. If index outside of range, do nothing.
-void command::files_Remove(command::wt& parent, u64 i) {
-    u64 lim = parent.files_n;
-    algo::cstring *elems = parent.files_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        parent.files_n = lim - 1;
-    }
-}
-
-// --- command.wt.files.RemoveAll
-void command::files_RemoveAll(command::wt& parent) {
-    u64 n = parent.files_n;
-    for (u64 i=0; i<n; i++) {
-        parent.files_elems[i].~cstring();
-    }
-    parent.files_n = 0;
-}
-
-// --- command.wt.files.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void command::files_RemoveLast(command::wt& parent) {
-    u64 n = parent.files_n;
-    if (n > 0) {
-        n -= 1;
-        files_qFind(parent, u64(n)).~cstring();
-        parent.files_n = n;
-    }
-}
-
-// --- command.wt.files.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void command::files_AbsReserve(command::wt& parent, i64 n) {
-    u64 old_max  = parent.files_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(parent.files_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("command.tary_nomem  field:command.wt.files  comment:'out of memory'");
-        }
-        parent.files_elems = (algo::cstring*)new_mem;
-        parent.files_max = new_max;
-    }
-}
-
-// --- command.wt.files.Setary
-// Copy contents of RHS to PARENT.
-void command::files_Setary(command::wt& parent, command::wt &rhs) {
-    files_RemoveAll(parent);
-    i64 nnew = rhs.files_n;
-    files_Reserve(parent, nnew); // reserve space
-    for (i64 i = 0; i < nnew; i++) { // copy elements over
-        new (parent.files_elems + i) algo::cstring(files_qFind(rhs, i));
-        parent.files_n = i + 1;
-    }
-}
-
-// --- command.wt.files.Setary2
-// Copy specified array into files, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-void command::files_Setary(command::wt& parent, const algo::aryptr<algo::cstring> &rhs) {
-    files_RemoveAll(parent);
-    files_Addary(parent, rhs);
-}
-
-// --- command.wt.files.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> command::files_AllocNVal(command::wt& parent, i64 n_elems, const algo::cstring& val) {
-    files_Reserve(parent, n_elems);
-    i64 old_n  = parent.files_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.files_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    parent.files_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- command.wt.files.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool command::files_ReadStrptrMaybe(command::wt& parent, algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = files_Alloc(parent);
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        files_RemoveLast(parent);
-    }
-    return retval;
-}
-
-// --- command.wt.files.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void command::files_Insary(command::wt& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.files_elems && rhs.elems < parent.files_elems + parent.files_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("command.tary_alias  field:command.wt.files  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(parent.files_n+1))) {
-        FatalErrorExit("command.bad_insary  field:command.wt.files  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = parent.files_n - at;
-    files_Reserve(parent, nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (parent.files_elems + at + nnew + i) algo::cstring(parent.files_elems[at + i]);
-        parent.files_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (parent.files_elems + at + i) algo::cstring(rhs[i]);
-    }
-    parent.files_n += nnew;
-}
-
-// --- command.wt.files.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void command::files_RemRegion(command::wt& parent, i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, parent.files_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            parent.files_elems[i].~cstring();
-        }
-        memmove(parent.files_elems+beg, parent.files_elems+end, sizeof(algo::cstring) * (parent.files_n-end));
-        parent.files_n -= n;
-    }
 }
 
 // --- command.wt..ReadFieldMaybe
 bool command::wt_ReadFieldMaybe(command::wt& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
     command::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
+    (void)value_SetStrptrMaybe(field_id,field);
     switch(field_id) {
         case command_FieldId_in: {
             retval = algo::cstring_ReadStrptrMaybe(parent.in, strval);
@@ -53205,6 +53431,9 @@ bool command::wt_ReadFieldMaybe(command::wt& parent, algo::strptr field, algo::s
         case command_FieldId_hook: {
             retval = algo::cstring_ReadStrptrMaybe(parent.hook, strval);
         } break;
+        case command_FieldId_llp: {
+            retval = bool_ReadStrptrMaybe(parent.llp, strval);
+        } break;
         case command_FieldId_enter: {
             retval = bool_ReadStrptrMaybe(parent.enter, strval);
         } break;
@@ -53214,62 +53443,35 @@ bool command::wt_ReadFieldMaybe(command::wt& parent, algo::strptr field, algo::s
         case command_FieldId_resume: {
             retval = bool_ReadStrptrMaybe(parent.resume, strval);
         } break;
-        case command_FieldId_reclaim: {
-            retval = bool_ReadStrptrMaybe(parent.reclaim, strval);
-        } break;
         case command_FieldId_create: {
             retval = bool_ReadStrptrMaybe(parent.create, strval);
-        } break;
-        case command_FieldId_b: {
-            retval = bool_ReadStrptrMaybe(parent.b, strval);
-        } break;
-        case command_FieldId_merged: {
-            retval = bool_ReadStrptrMaybe(parent.merged, strval);
-        } break;
-        case command_FieldId_cow: {
-            retval = bool_ReadStrptrMaybe(parent.cow, strval);
         } break;
         case command_FieldId_list: {
             retval = bool_ReadStrptrMaybe(parent.list, strval);
         } break;
-        case command_FieldId_reset: {
-            retval = bool_ReadStrptrMaybe(parent.reset, strval);
+        case command_FieldId_size: {
+            retval = bool_ReadStrptrMaybe(parent.size, strval);
+        } break;
+        case command_FieldId_verdict: {
+            retval = bool_ReadStrptrMaybe(parent.verdict, strval);
+        } break;
+        case command_FieldId_f: {
+            retval = f_ReadStrptrMaybe(parent, strval);
         } break;
         case command_FieldId_claudesess: {
             retval = bool_ReadStrptrMaybe(parent.claudesess, strval);
         } break;
-        case command_FieldId_clean: {
-            retval = bool_ReadStrptrMaybe(parent.clean, strval);
-        } break;
-        case command_FieldId_shell: {
-            retval = bool_ReadStrptrMaybe(parent.shell, strval);
+        case command_FieldId_prune: {
+            retval = bool_ReadStrptrMaybe(parent.prune, strval);
         } break;
         case command_FieldId_del: {
             retval = bool_ReadStrptrMaybe(parent.del, strval);
-        } break;
-        case command_FieldId_i: {
-            retval = bool_ReadStrptrMaybe(parent.i, strval);
-        } break;
-        case command_FieldId_cmd: {
-            retval = cmd_ReadStrptrMaybe(parent, strval);
-        } break;
-        case command_FieldId_diff: {
-            retval = bool_ReadStrptrMaybe(parent.diff, strval);
-        } break;
-        case command_FieldId_files: {
-            retval = files_ReadStrptrMaybe(parent, strval);
         } break;
         case command_FieldId_ref: {
             retval = algo::cstring_ReadStrptrMaybe(parent.ref, strval);
         } break;
         case command_FieldId_q: {
             retval = bool_ReadStrptrMaybe(parent.q, strval);
-        } break;
-        case command_FieldId_llp: {
-            retval = bool_ReadStrptrMaybe(parent.llp, strval);
-        } break;
-        case command_FieldId_pull: {
-            retval = bool_ReadStrptrMaybe(parent.pull, strval);
         } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
@@ -53290,48 +53492,20 @@ void command::wt_Init(command::wt& parent) {
     parent.in = algo::strptr("data");
     Regx_ReadAcr(parent.name, "", true);
     parent.hook = algo::strptr("");
+    parent.llp = bool(false);
     parent.enter = bool(false);
     parent.task = algo::strptr("");
     parent.resume = bool(false);
-    parent.reclaim = bool(false);
     parent.create = bool(false);
-    parent.b = bool(false);
-    parent.merged = bool(false);
-    parent.cow = bool(false);
     parent.list = bool(false);
-    parent.reset = bool(false);
+    parent.size = bool(false);
+    parent.verdict = bool(false);
+    parent.f = u8(0);
     parent.claudesess = bool(false);
-    parent.clean = bool(false);
-    parent.shell = bool(false);
+    parent.prune = bool(false);
     parent.del = bool(false);
-    parent.i = bool(false);
-    parent.cmd_elems 	= 0; // (command.wt.cmd)
-    parent.cmd_n     	= 0; // (command.wt.cmd)
-    parent.cmd_max   	= 0; // (command.wt.cmd)
-    parent.diff = bool(false);
-    parent.files_elems 	= 0; // (command.wt.files)
-    parent.files_n     	= 0; // (command.wt.files)
-    parent.files_max   	= 0; // (command.wt.files)
     parent.ref = algo::strptr("HEAD");
     parent.q = bool(false);
-    parent.llp = bool(false);
-    parent.pull = bool(false);
-}
-
-// --- command.wt..Uninit
-void command::wt_Uninit(command::wt& parent) {
-
-    // command.wt.files.Uninit (Tary)  //Shell regx to diff
-    // remove all elements from command.wt.files
-    files_RemoveAll(parent);
-    // free memory for Tary command.wt.files
-    algo_lib::malloc_FreeMem(parent.files_elems, sizeof(algo::cstring)*parent.files_max); // (command.wt.files)
-
-    // command.wt.cmd.Uninit (Tary)  //Command to execute in sandbox
-    // remove all elements from command.wt.cmd
-    cmd_RemoveAll(parent);
-    // free memory for Tary command.wt.cmd
-    algo_lib::malloc_FreeMem(parent.cmd_elems, sizeof(algo::cstring)*parent.cmd_max); // (command.wt.cmd)
 }
 
 // --- command.wt..ToCmdline
@@ -53379,6 +53553,12 @@ void command::wt_PrintArgv(command::wt& row, algo::cstring& str) {
         str << " -hook:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.llp == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.llp, temp);
+        str << " -llp:";
+        strptr_PrintBash(temp,str);
+    }
     if (!(row.enter == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.enter, temp);
@@ -53397,34 +53577,10 @@ void command::wt_PrintArgv(command::wt& row, algo::cstring& str) {
         str << " -resume:";
         strptr_PrintBash(temp,str);
     }
-    if (!(row.reclaim == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.reclaim, temp);
-        str << " -reclaim:";
-        strptr_PrintBash(temp,str);
-    }
     if (!(row.create == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.create, temp);
         str << " -create:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.b == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.b, temp);
-        str << " -b:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.merged == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.merged, temp);
-        str << " -merged:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.cow == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.cow, temp);
-        str << " -cow:";
         strptr_PrintBash(temp,str);
     }
     if (!(row.list == false)) {
@@ -53433,10 +53589,22 @@ void command::wt_PrintArgv(command::wt& row, algo::cstring& str) {
         str << " -list:";
         strptr_PrintBash(temp,str);
     }
-    if (!(row.reset == false)) {
+    if (!(row.size == false)) {
         ch_RemoveAll(temp);
-        bool_Print(row.reset, temp);
-        str << " -reset:";
+        bool_Print(row.size, temp);
+        str << " -size:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.verdict == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.verdict, temp);
+        str << " -verdict:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.f == 0)) {
+        ch_RemoveAll(temp);
+        command::f_Print(row, temp);
+        str << " -f:";
         strptr_PrintBash(temp,str);
     }
     if (!(row.claudesess == false)) {
@@ -53445,16 +53613,10 @@ void command::wt_PrintArgv(command::wt& row, algo::cstring& str) {
         str << " -claudesess:";
         strptr_PrintBash(temp,str);
     }
-    if (!(row.clean == false)) {
+    if (!(row.prune == false)) {
         ch_RemoveAll(temp);
-        bool_Print(row.clean, temp);
-        str << " -clean:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.shell == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.shell, temp);
-        str << " -shell:";
+        bool_Print(row.prune, temp);
+        str << " -prune:";
         strptr_PrintBash(temp,str);
     }
     if (!(row.del == false)) {
@@ -53463,30 +53625,6 @@ void command::wt_PrintArgv(command::wt& row, algo::cstring& str) {
         str << " -del:";
         strptr_PrintBash(temp,str);
     }
-    if (!(row.i == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.i, temp);
-        str << " -i:";
-        strptr_PrintBash(temp,str);
-    }
-    ind_beg(wt_cmd_curs,value,row) {
-        ch_RemoveAll(temp);
-        cstring_Print(value, temp);
-        str << " -cmd:";
-        strptr_PrintBash(temp,str);
-    }ind_end;
-    if (!(row.diff == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.diff, temp);
-        str << " -diff:";
-        strptr_PrintBash(temp,str);
-    }
-    ind_beg(wt_files_curs,value,row) {
-        ch_RemoveAll(temp);
-        cstring_Print(value, temp);
-        str << " -files:";
-        strptr_PrintBash(temp,str);
-    }ind_end;
     if (!(row.ref == "HEAD")) {
         ch_RemoveAll(temp);
         cstring_Print(row.ref, temp);
@@ -53497,18 +53635,6 @@ void command::wt_PrintArgv(command::wt& row, algo::cstring& str) {
         ch_RemoveAll(temp);
         bool_Print(row.q, temp);
         str << " -q:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.llp == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.llp, temp);
-        str << " -llp:";
-        strptr_PrintBash(temp,str);
-    }
-    if (!(row.pull == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.pull, temp);
-        str << " -pull:";
         strptr_PrintBash(temp,str);
     }
 }
@@ -53534,6 +53660,11 @@ void command::wt_ToArgv(command::wt& row, algo::StringAry& args) {
         cstring_Print(row.hook, temp);
         ary_Alloc(args) << "-hook:" << temp;
     }
+    if (!(row.llp == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.llp, temp);
+        ary_Alloc(args) << "-llp:" << temp;
+    }
     if (!(row.enter == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.enter, temp);
@@ -53549,81 +53680,46 @@ void command::wt_ToArgv(command::wt& row, algo::StringAry& args) {
         bool_Print(row.resume, temp);
         ary_Alloc(args) << "-resume:" << temp;
     }
-    if (!(row.reclaim == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.reclaim, temp);
-        ary_Alloc(args) << "-reclaim:" << temp;
-    }
     if (!(row.create == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.create, temp);
         ary_Alloc(args) << "-create:" << temp;
-    }
-    if (!(row.b == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.b, temp);
-        ary_Alloc(args) << "-b:" << temp;
-    }
-    if (!(row.merged == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.merged, temp);
-        ary_Alloc(args) << "-merged:" << temp;
-    }
-    if (!(row.cow == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.cow, temp);
-        ary_Alloc(args) << "-cow:" << temp;
     }
     if (!(row.list == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.list, temp);
         ary_Alloc(args) << "-list:" << temp;
     }
-    if (!(row.reset == false)) {
+    if (!(row.size == false)) {
         ch_RemoveAll(temp);
-        bool_Print(row.reset, temp);
-        ary_Alloc(args) << "-reset:" << temp;
+        bool_Print(row.size, temp);
+        ary_Alloc(args) << "-size:" << temp;
+    }
+    if (!(row.verdict == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.verdict, temp);
+        ary_Alloc(args) << "-verdict:" << temp;
+    }
+    if (!(row.f == 0)) {
+        ch_RemoveAll(temp);
+        command::f_Print(row, temp);
+        ary_Alloc(args) << "-f:" << temp;
     }
     if (!(row.claudesess == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.claudesess, temp);
         ary_Alloc(args) << "-claudesess:" << temp;
     }
-    if (!(row.clean == false)) {
+    if (!(row.prune == false)) {
         ch_RemoveAll(temp);
-        bool_Print(row.clean, temp);
-        ary_Alloc(args) << "-clean:" << temp;
-    }
-    if (!(row.shell == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.shell, temp);
-        ary_Alloc(args) << "-shell:" << temp;
+        bool_Print(row.prune, temp);
+        ary_Alloc(args) << "-prune:" << temp;
     }
     if (!(row.del == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.del, temp);
         ary_Alloc(args) << "-del:" << temp;
     }
-    if (!(row.i == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.i, temp);
-        ary_Alloc(args) << "-i:" << temp;
-    }
-    ind_beg(wt_cmd_curs,value,row) {
-        ch_RemoveAll(temp);
-        cstring_Print(value, temp);
-        ary_Alloc(args) << "-cmd:" << temp;
-    }ind_end;
-    if (!(row.diff == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.diff, temp);
-        ary_Alloc(args) << "-diff:" << temp;
-    }
-    ind_beg(wt_files_curs,value,row) {
-        ch_RemoveAll(temp);
-        cstring_Print(value, temp);
-        ary_Alloc(args) << "-files:" << temp;
-    }ind_end;
     if (!(row.ref == "HEAD")) {
         ch_RemoveAll(temp);
         cstring_Print(row.ref, temp);
@@ -53633,16 +53729,6 @@ void command::wt_ToArgv(command::wt& row, algo::StringAry& args) {
         ch_RemoveAll(temp);
         bool_Print(row.q, temp);
         ary_Alloc(args) << "-q:" << temp;
-    }
-    if (!(row.llp == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.llp, temp);
-        ary_Alloc(args) << "-llp:" << temp;
-    }
-    if (!(row.pull == false)) {
-        ch_RemoveAll(temp);
-        bool_Print(row.pull, temp);
-        ary_Alloc(args) << "-pull:" << temp;
     }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";
@@ -53660,7 +53746,7 @@ algo::strptr command::wt_GetAnon(command::wt &parent, i32 idx) {
     (void)parent;//only to avoid -Wunused-parameter
     switch(idx) {
         case(0): return strptr("name", 4);
-        default: return strptr("cmd", 3);
+        default: return algo::strptr();
     }
 }
 
@@ -53680,6 +53766,11 @@ i32 command::wt_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_
         case command_FieldId_hook: { //
             *out_anon = false;
         } break;
+        case command_FieldId_llp: { // bool: no argument required but value may be specified as llp:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
         case command_FieldId_enter: { // bool: no argument required but value may be specified as enter:Y
             *out_anon = false;
             retval=0;
@@ -53693,27 +53784,7 @@ i32 command::wt_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_
             retval=0;
             out_dflt="Y";
         } break;
-        case command_FieldId_reclaim: { // bool: no argument required but value may be specified as reclaim:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
         case command_FieldId_create: { // bool: no argument required but value may be specified as create:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_b: { // bool: no argument required but value may be specified as b:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_merged: { // bool: no argument required but value may be specified as merged:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_cow: { // bool: no argument required but value may be specified as cow:Y
             *out_anon = false;
             retval=0;
             out_dflt="Y";
@@ -53723,22 +53794,25 @@ i32 command::wt_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_
             retval=0;
             out_dflt="Y";
         } break;
-        case command_FieldId_reset: { // bool: no argument required but value may be specified as reset:Y
+        case command_FieldId_size: { // bool: no argument required but value may be specified as size:Y
             *out_anon = false;
             retval=0;
             out_dflt="Y";
+        } break;
+        case command_FieldId_verdict: { // bool: no argument required but value may be specified as verdict:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_f: { //
+            *out_anon = false;
         } break;
         case command_FieldId_claudesess: { // bool: no argument required but value may be specified as claudesess:Y
             *out_anon = false;
             retval=0;
             out_dflt="Y";
         } break;
-        case command_FieldId_clean: { // bool: no argument required but value may be specified as clean:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_shell: { // bool: no argument required but value may be specified as shell:Y
+        case command_FieldId_prune: { // bool: no argument required but value may be specified as prune:Y
             *out_anon = false;
             retval=0;
             out_dflt="Y";
@@ -53748,36 +53822,10 @@ i32 command::wt_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_
             retval=0;
             out_dflt="Y";
         } break;
-        case command_FieldId_i: { // bool: no argument required but value may be specified as i:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_cmd: { //
-            *out_anon = true;
-        } break;
-        case command_FieldId_diff: { // bool: no argument required but value may be specified as diff:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_files: { //
-            *out_anon = false;
-        } break;
         case command_FieldId_ref: { //
             *out_anon = false;
         } break;
         case command_FieldId_q: { // bool: no argument required but value may be specified as q:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_llp: { // bool: no argument required but value may be specified as llp:Y
-            *out_anon = false;
-            retval=0;
-            out_dflt="Y";
-        } break;
-        case command_FieldId_pull: { // bool: no argument required but value may be specified as pull:Y
             *out_anon = false;
             retval=0;
             out_dflt="Y";
@@ -53884,72 +53932,6 @@ bool command::wt_ReadArgv(command::wt &parent, algo::StringAry &args, algo::cstr
     }
     retval = (ch_N(err) == 0);
     return retval;
-}
-
-// --- command.wt..AssignOp
-command::wt& command::wt::operator =(const command::wt &rhs) {
-    in = rhs.in;
-    name = rhs.name;
-    hook = rhs.hook;
-    enter = rhs.enter;
-    task = rhs.task;
-    resume = rhs.resume;
-    reclaim = rhs.reclaim;
-    create = rhs.create;
-    b = rhs.b;
-    merged = rhs.merged;
-    cow = rhs.cow;
-    list = rhs.list;
-    reset = rhs.reset;
-    claudesess = rhs.claudesess;
-    clean = rhs.clean;
-    shell = rhs.shell;
-    del = rhs.del;
-    i = rhs.i;
-    cmd_Setary(*this, cmd_Getary(const_cast<command::wt&>(rhs)));
-    diff = rhs.diff;
-    files_Setary(*this, files_Getary(const_cast<command::wt&>(rhs)));
-    ref = rhs.ref;
-    q = rhs.q;
-    llp = rhs.llp;
-    pull = rhs.pull;
-    return *this;
-}
-
-// --- command.wt..CopyCtor
- command::wt::wt(const command::wt &rhs)
-    : in(rhs.in)
-    , name(rhs.name)
-    , hook(rhs.hook)
-    , enter(rhs.enter)
-    , task(rhs.task)
-    , resume(rhs.resume)
-    , reclaim(rhs.reclaim)
-    , create(rhs.create)
-    , b(rhs.b)
-    , merged(rhs.merged)
-    , cow(rhs.cow)
-    , list(rhs.list)
-    , reset(rhs.reset)
-    , claudesess(rhs.claudesess)
-    , clean(rhs.clean)
-    , shell(rhs.shell)
-    , del(rhs.del)
-    , i(rhs.i)
-    , diff(rhs.diff)
-    , ref(rhs.ref)
-    , q(rhs.q)
-    , llp(rhs.llp)
-    , pull(rhs.pull)
- {
-    cmd_elems 	= 0; // (command.wt.cmd)
-    cmd_n     	= 0; // (command.wt.cmd)
-    cmd_max   	= 0; // (command.wt.cmd)
-    cmd_Setary(*this, cmd_Getary(const_cast<command::wt&>(rhs)));
-    files_elems 	= 0; // (command.wt.files)
-    files_n     	= 0; // (command.wt.files)
-    files_max   	= 0; // (command.wt.files)
-    files_Setary(*this, files_Getary(const_cast<command::wt&>(rhs)));
 }
 
 // --- command.wt_proc.wt.Start
@@ -54145,6 +54127,12 @@ void command::wt_ToArgv(command::wt_proc& parent, algo::StringAry& args) {
         cstring_Print(parent.cmd.hook, *arg);
     }
 
+    if (parent.cmd.llp != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-llp:";
+        bool_Print(parent.cmd.llp, *arg);
+    }
+
     if (parent.cmd.enter != false) {
         cstring *arg = &ary_Alloc(args);
         *arg << "-enter:";
@@ -54163,34 +54151,10 @@ void command::wt_ToArgv(command::wt_proc& parent, algo::StringAry& args) {
         bool_Print(parent.cmd.resume, *arg);
     }
 
-    if (parent.cmd.reclaim != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-reclaim:";
-        bool_Print(parent.cmd.reclaim, *arg);
-    }
-
     if (parent.cmd.create != false) {
         cstring *arg = &ary_Alloc(args);
         *arg << "-create:";
         bool_Print(parent.cmd.create, *arg);
-    }
-
-    if (parent.cmd.b != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-b:";
-        bool_Print(parent.cmd.b, *arg);
-    }
-
-    if (parent.cmd.merged != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-merged:";
-        bool_Print(parent.cmd.merged, *arg);
-    }
-
-    if (parent.cmd.cow != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-cow:";
-        bool_Print(parent.cmd.cow, *arg);
     }
 
     if (parent.cmd.list != false) {
@@ -54199,10 +54163,22 @@ void command::wt_ToArgv(command::wt_proc& parent, algo::StringAry& args) {
         bool_Print(parent.cmd.list, *arg);
     }
 
-    if (parent.cmd.reset != false) {
+    if (parent.cmd.size != false) {
         cstring *arg = &ary_Alloc(args);
-        *arg << "-reset:";
-        bool_Print(parent.cmd.reset, *arg);
+        *arg << "-size:";
+        bool_Print(parent.cmd.size, *arg);
+    }
+
+    if (parent.cmd.verdict != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-verdict:";
+        bool_Print(parent.cmd.verdict, *arg);
+    }
+
+    if (parent.cmd.f != 0) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-f:";
+        command::f_Print(parent.cmd, *arg);
     }
 
     if (parent.cmd.claudesess != false) {
@@ -54211,16 +54187,10 @@ void command::wt_ToArgv(command::wt_proc& parent, algo::StringAry& args) {
         bool_Print(parent.cmd.claudesess, *arg);
     }
 
-    if (parent.cmd.clean != false) {
+    if (parent.cmd.prune != false) {
         cstring *arg = &ary_Alloc(args);
-        *arg << "-clean:";
-        bool_Print(parent.cmd.clean, *arg);
-    }
-
-    if (parent.cmd.shell != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-shell:";
-        bool_Print(parent.cmd.shell, *arg);
+        *arg << "-prune:";
+        bool_Print(parent.cmd.prune, *arg);
     }
 
     if (parent.cmd.del != false) {
@@ -54228,28 +54198,6 @@ void command::wt_ToArgv(command::wt_proc& parent, algo::StringAry& args) {
         *arg << "-del:";
         bool_Print(parent.cmd.del, *arg);
     }
-
-    if (parent.cmd.i != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-i:";
-        bool_Print(parent.cmd.i, *arg);
-    }
-    ind_beg(command::wt_cmd_curs,value,parent.cmd) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-cmd:";
-        cstring_Print(value, *arg);
-    }ind_end;
-
-    if (parent.cmd.diff != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-diff:";
-        bool_Print(parent.cmd.diff, *arg);
-    }
-    ind_beg(command::wt_files_curs,value,parent.cmd) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-files:";
-        cstring_Print(value, *arg);
-    }ind_end;
 
     if (parent.cmd.ref != "HEAD") {
         cstring *arg = &ary_Alloc(args);
@@ -54261,18 +54209,6 @@ void command::wt_ToArgv(command::wt_proc& parent, algo::StringAry& args) {
         cstring *arg = &ary_Alloc(args);
         *arg << "-q:";
         bool_Print(parent.cmd.q, *arg);
-    }
-
-    if (parent.cmd.llp != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-llp:";
-        bool_Print(parent.cmd.llp, *arg);
-    }
-
-    if (parent.cmd.pull != false) {
-        cstring *arg = &ary_Alloc(args);
-        *arg << "-pull:";
-        bool_Print(parent.cmd.pull, *arg);
     }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";
@@ -54309,7 +54245,7 @@ const char *command::x2bench_help = "x2bench: X2 pub/sub benchmark tool\n"
 "    OPTION         TYPE    DFLT               COMMENT\n"
 "    -in            string  \"data\"             Input directory or filename, - for stdin\n"
 "    -proc          string  \"\"                 (worker) How this process attaches: <proc_id>, or a key:value list\n"
-"    -mode          enum    run                Operation mode (run|capture|cmp|list)\n"
+"    -mode          enum    run                Operation mode (run|capture|cmp|list|baseline)\n"
 "    -flow...       string                     One flow: SOURCE,DEST then any number of key:value attrs; repeat for a pipeline\n"
 "    -wname         string  \"x2bench-0-0\"      Proc id this process uses on cmd_stream and in reports\n"
 "    -nmsg          string  \"\"                 Total messages; overrides each selected benchtest's own count\n"
@@ -54319,26 +54255,34 @@ const char *command::x2bench_help = "x2bench: X2 pub/sub benchmark tool\n"
 "    -cmd_stream    string  \"/public/perfcmd\"  Command stream for worker coordination\n"
 "    -acklevel      int     1                  Ack level this run measures against: the level each reader fetches at\n"
 "    -benchtest     regx    \"\"                 Run benchtest records matching this regex; empty = one run from the cmdline\n"
+"    -benchhost     string  \"\"                 Run as the container worker a row of the instance's benchhost.ssim names\n"
+"    -worker        string  \"\"                 With -benchhost, the command line of the worker the container runs\n"
+"    -dry_run                                  With -benchhost, print the container's command and run nothing\n"
 "    -local                                    Spawn the workers on this host, one process per worker\n"
 "    -cmplat        double  1.5                cmp mode: p50 latency ceiling as a multiple of the captured lat_p50_us\n"
 "    -cmplat99      double  4                  cmp mode: p99 latency ceiling as a multiple of the captured lat_p99_us\n"
 "    -name          string  \"\"                 Benchcap env key that capture writes and cmp compares against\n"
 "    -cmptime       int     3600               cmp mode: cap each test's runtime in seconds, using the captured rate\n"
-"    -cmpthresh     double  0.85               cmp mode: floor on a test's median MB/s, as a fraction of the captured mbsec\n"
+"    -cmpthresh     double  0.85               cmp: floor on median MB/s, fraction of captured mbsec, where the row has none\n"
+"    -runid         string  \"\"                 capture: run id of the benchrun row; empty = the UTC time\n"
+"    -nkeep         int     10                 capture, baseline: newest benchrun rows kept per benchcap; older are deleted\n"
 "    -token         string  \"\"                 Present this token outright, instead of finding one for -user\n"
 "    -user          string  \"\"                 Authenticate as this principal, using a stored token; empty = bench\n"
 "    -r                                        Authenticate as root; shorthand for -user:root\n"
-"    -hbtimeout     int     0                  Gateway idle-drop deadline sec to ask for; 0 = gateway default\n"
+"    -hbtimeout     int     0                  Gateway idle-drop deadline sec to ask for; 0 = framing default\n"
 "    -cut                   Y                  Cut the partitions each test publishes to, so retention keeps its output\n"
 "    -backpressure  string  \"\"                 shm workers: lag band A-B, in records, of a reading worker's claim\n"
 "    -gw            string  \"\"                 (worker) Gateways the worker attaches to, derived from the flow\n"
-"    -netproto      string  \"x2\"               (worker) Protocol the worker's data plane speaks (x2|nats)\n"
+"    -netproto      string  \"x2\"               (worker) Protocol the worker's data plane speaks (x2|nats|otlp)\n"
 "    -datagw        string  \"\"                 (worker) Gateway dealt to this worker (intf:port)\n"
 "    -attach        enum    sock               (worker) What the worker's data plane rides on, from the flow's attach (sock|shm)\n"
 "    -pubcredit             Y                  (worker) Follow the gateway's pubcredit (Y) or write blindly (N)\n"
 "    -ack                                      (worker) Publish each record as a UGPubMsg and count its GUAckMsg\n"
 "    -env           string  \"\"                 Cluster an address -gw reaches; picks the stored token\n"
 "    -tlsconf       string  \"\"                 (orchestrator) x2db.tlsconf row: dial -gw over TLS\n"
+"    -lfch          string  \"\"                 (orchestrator) Langfuse ClickHouse HTTP server, as scheme://host:port/\n"
+"    -lfchfile      string  \"\"                 (with -lfch) File of the LF_CH_PASS line of ClickHouse's user default\n"
+"    -lfdrain       double  120                (with -lfch) Seconds after a test's last batch to wait for its spans to land\n"
 "    -verbose       flag                       Verbosity level (0..255); alias -v; cumulative\n"
 "    -debug         flag                       Debug level (0..255); alias -d; cumulative\n"
 "    -trace         string  \"\"                 Trace expression: log categories to enable, as category[:filter],...\n"
@@ -54356,6 +54300,7 @@ const char* command::mode_ToCstr(const command::x2bench& parent) {
         case command_x2bench_mode_capture  : ret = "capture";  break;
         case command_x2bench_mode_cmp      : ret = "cmp";  break;
         case command_x2bench_mode_list     : ret = "list";  break;
+        case command_x2bench_mode_baseline : ret = "baseline";  break;
     }
     return ret;
 }
@@ -54402,6 +54347,14 @@ bool command::mode_SetStrptrMaybe(command::x2bench& parent, algo::strptr rhs) {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
                 case LE_STR7('c','a','p','t','u','r','e'): {
                     mode_SetEnum(parent,command_x2bench_mode_capture); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 8: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('b','a','s','e','l','i','n','e'): {
+                    mode_SetEnum(parent,command_x2bench_mode_baseline); ret = true; break;
                 }
             }
             break;
@@ -54703,6 +54656,15 @@ bool command::x2bench_ReadFieldMaybe(command::x2bench& parent, algo::strptr fiel
         case command_FieldId_benchtest: {
             retval = benchtest_ReadStrptrMaybe(parent, strval);
         } break;
+        case command_FieldId_benchhost: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.benchhost, strval);
+        } break;
+        case command_FieldId_worker: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.worker, strval);
+        } break;
+        case command_FieldId_dry_run: {
+            retval = bool_ReadStrptrMaybe(parent.dry_run, strval);
+        } break;
         case command_FieldId_local: {
             retval = bool_ReadStrptrMaybe(parent.local, strval);
         } break;
@@ -54720,6 +54682,12 @@ bool command::x2bench_ReadFieldMaybe(command::x2bench& parent, algo::strptr fiel
         } break;
         case command_FieldId_cmpthresh: {
             retval = double_ReadStrptrMaybe(parent.cmpthresh, strval);
+        } break;
+        case command_FieldId_runid: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.runid, strval);
+        } break;
+        case command_FieldId_nkeep: {
+            retval = u32_ReadStrptrMaybe(parent.nkeep, strval);
         } break;
         case command_FieldId_token: {
             retval = algo::cstring_ReadStrptrMaybe(parent.token, strval);
@@ -54763,6 +54731,15 @@ bool command::x2bench_ReadFieldMaybe(command::x2bench& parent, algo::strptr fiel
         case command_FieldId_tlsconf: {
             retval = algo::Smallstr50_ReadStrptrMaybe(parent.tlsconf, strval);
         } break;
+        case command_FieldId_lfch: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.lfch, strval);
+        } break;
+        case command_FieldId_lfchfile: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.lfchfile, strval);
+        } break;
+        case command_FieldId_lfdrain: {
+            retval = double_ReadStrptrMaybe(parent.lfdrain, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -54793,12 +54770,17 @@ void command::x2bench_Init(command::x2bench& parent) {
     parent.cmd_stream = algo::strptr("/public/perfcmd");
     parent.acklevel = i32(1);
     Regx_ReadSql(parent.benchtest, "", true);
+    parent.benchhost = algo::strptr("");
+    parent.worker = algo::strptr("");
+    parent.dry_run = bool(false);
     parent.local = bool(false);
     parent.cmplat = double(1.5);
     parent.cmplat99 = double(4);
     parent.name = algo::strptr("");
     parent.cmptime = u32(3600);
     parent.cmpthresh = double(0.85);
+    parent.runid = algo::strptr("");
+    parent.nkeep = u32(10);
     parent.token = algo::strptr("");
     parent.user = algo::strptr("");
     parent.r = bool(false);
@@ -54812,6 +54794,9 @@ void command::x2bench_Init(command::x2bench& parent) {
     parent.ack = bool(false);
     parent.env = algo::strptr("");
     parent.tlsconf = algo::strptr("");
+    parent.lfch = algo::strptr("");
+    parent.lfchfile = algo::strptr("");
+    parent.lfdrain = double(120);
 }
 
 // --- command.x2bench..Uninit
@@ -54925,6 +54910,24 @@ void command::x2bench_PrintArgv(command::x2bench& row, algo::cstring& str) {
         str << " -benchtest:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.benchhost == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.benchhost, temp);
+        str << " -benchhost:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.worker == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.worker, temp);
+        str << " -worker:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.dry_run == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.dry_run, temp);
+        str << " -dry_run:";
+        strptr_PrintBash(temp,str);
+    }
     if (!(row.local == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.local, temp);
@@ -54959,6 +54962,18 @@ void command::x2bench_PrintArgv(command::x2bench& row, algo::cstring& str) {
         ch_RemoveAll(temp);
         double_Print(row.cmpthresh, temp);
         str << " -cmpthresh:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.runid == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.runid, temp);
+        str << " -runid:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.nkeep == 10)) {
+        ch_RemoveAll(temp);
+        u32_Print(row.nkeep, temp);
+        str << " -nkeep:";
         strptr_PrintBash(temp,str);
     }
     if (!(row.token == "")) {
@@ -55045,6 +55060,24 @@ void command::x2bench_PrintArgv(command::x2bench& row, algo::cstring& str) {
         str << " -tlsconf:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.lfch == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.lfch, temp);
+        str << " -lfch:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.lfchfile == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.lfchfile, temp);
+        str << " -lfchfile:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.lfdrain == 120)) {
+        ch_RemoveAll(temp);
+        double_Print(row.lfdrain, temp);
+        str << " -lfdrain:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- command.x2bench..ToArgv
@@ -55115,6 +55148,21 @@ void command::x2bench_ToArgv(command::x2bench& row, algo::StringAry& args) {
         command::benchtest_Print(row, temp);
         ary_Alloc(args) << "-benchtest:" << temp;
     }
+    if (!(row.benchhost == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.benchhost, temp);
+        ary_Alloc(args) << "-benchhost:" << temp;
+    }
+    if (!(row.worker == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.worker, temp);
+        ary_Alloc(args) << "-worker:" << temp;
+    }
+    if (!(row.dry_run == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.dry_run, temp);
+        ary_Alloc(args) << "-dry_run:" << temp;
+    }
     if (!(row.local == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.local, temp);
@@ -55144,6 +55192,16 @@ void command::x2bench_ToArgv(command::x2bench& row, algo::StringAry& args) {
         ch_RemoveAll(temp);
         double_Print(row.cmpthresh, temp);
         ary_Alloc(args) << "-cmpthresh:" << temp;
+    }
+    if (!(row.runid == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.runid, temp);
+        ary_Alloc(args) << "-runid:" << temp;
+    }
+    if (!(row.nkeep == 10)) {
+        ch_RemoveAll(temp);
+        u32_Print(row.nkeep, temp);
+        ary_Alloc(args) << "-nkeep:" << temp;
     }
     if (!(row.token == "")) {
         ch_RemoveAll(temp);
@@ -55215,6 +55273,21 @@ void command::x2bench_ToArgv(command::x2bench& row, algo::StringAry& args) {
         Smallstr50_Print(row.tlsconf, temp);
         ary_Alloc(args) << "-tlsconf:" << temp;
     }
+    if (!(row.lfch == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.lfch, temp);
+        ary_Alloc(args) << "-lfch:" << temp;
+    }
+    if (!(row.lfchfile == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.lfchfile, temp);
+        ary_Alloc(args) << "-lfchfile:" << temp;
+    }
+    if (!(row.lfdrain == 120)) {
+        ch_RemoveAll(temp);
+        double_Print(row.lfdrain, temp);
+        ary_Alloc(args) << "-lfdrain:" << temp;
+    }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";
     }
@@ -55269,6 +55342,17 @@ i32 command::x2bench_NArgs(command::FieldId field, algo::strptr& out_dflt, bool*
         case command_FieldId_benchtest: { //
             *out_anon = false;
         } break;
+        case command_FieldId_benchhost: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_worker: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_dry_run: { // bool: no argument required but value may be specified as dry_run:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
         case command_FieldId_local: { // bool: no argument required but value may be specified as local:Y
             *out_anon = false;
             retval=0;
@@ -55287,6 +55371,12 @@ i32 command::x2bench_NArgs(command::FieldId field, algo::strptr& out_dflt, bool*
             *out_anon = false;
         } break;
         case command_FieldId_cmpthresh: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_runid: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_nkeep: { //
             *out_anon = false;
         } break;
         case command_FieldId_token: { //
@@ -55337,6 +55427,15 @@ i32 command::x2bench_NArgs(command::FieldId field, algo::strptr& out_dflt, bool*
             *out_anon = false;
         } break;
         case command_FieldId_tlsconf: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_lfch: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_lfchfile: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_lfdrain: { //
             *out_anon = false;
         } break;
         default:
@@ -55442,12 +55541,17 @@ command::x2bench& command::x2bench::operator =(const command::x2bench &rhs) {
     cmd_stream = rhs.cmd_stream;
     acklevel = rhs.acklevel;
     benchtest = rhs.benchtest;
+    benchhost = rhs.benchhost;
+    worker = rhs.worker;
+    dry_run = rhs.dry_run;
     local = rhs.local;
     cmplat = rhs.cmplat;
     cmplat99 = rhs.cmplat99;
     name = rhs.name;
     cmptime = rhs.cmptime;
     cmpthresh = rhs.cmpthresh;
+    runid = rhs.runid;
+    nkeep = rhs.nkeep;
     token = rhs.token;
     user = rhs.user;
     r = rhs.r;
@@ -55462,6 +55566,9 @@ command::x2bench& command::x2bench::operator =(const command::x2bench &rhs) {
     ack = rhs.ack;
     env = rhs.env;
     tlsconf = rhs.tlsconf;
+    lfch = rhs.lfch;
+    lfchfile = rhs.lfchfile;
+    lfdrain = rhs.lfdrain;
     return *this;
 }
 
@@ -55478,12 +55585,17 @@ command::x2bench& command::x2bench::operator =(const command::x2bench &rhs) {
     , cmd_stream(rhs.cmd_stream)
     , acklevel(rhs.acklevel)
     , benchtest(rhs.benchtest)
+    , benchhost(rhs.benchhost)
+    , worker(rhs.worker)
+    , dry_run(rhs.dry_run)
     , local(rhs.local)
     , cmplat(rhs.cmplat)
     , cmplat99(rhs.cmplat99)
     , name(rhs.name)
     , cmptime(rhs.cmptime)
     , cmpthresh(rhs.cmpthresh)
+    , runid(rhs.runid)
+    , nkeep(rhs.nkeep)
     , token(rhs.token)
     , user(rhs.user)
     , r(rhs.r)
@@ -55498,6 +55610,9 @@ command::x2bench& command::x2bench::operator =(const command::x2bench &rhs) {
     , ack(rhs.ack)
     , env(rhs.env)
     , tlsconf(rhs.tlsconf)
+    , lfch(rhs.lfch)
+    , lfchfile(rhs.lfchfile)
+    , lfdrain(rhs.lfdrain)
  {
     flow_elems 	= 0; // (command.x2bench.flow)
     flow_n     	= 0; // (command.x2bench.flow)
@@ -55751,6 +55866,24 @@ void command::x2bench_ToArgv(command::x2bench_proc& parent, algo::StringAry& arg
         command::benchtest_Print(parent.cmd, *arg);
     }
 
+    if (parent.cmd.benchhost != "") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-benchhost:";
+        cstring_Print(parent.cmd.benchhost, *arg);
+    }
+
+    if (parent.cmd.worker != "") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-worker:";
+        cstring_Print(parent.cmd.worker, *arg);
+    }
+
+    if (parent.cmd.dry_run != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-dry_run:";
+        bool_Print(parent.cmd.dry_run, *arg);
+    }
+
     if (parent.cmd.local != false) {
         cstring *arg = &ary_Alloc(args);
         *arg << "-local:";
@@ -55785,6 +55918,18 @@ void command::x2bench_ToArgv(command::x2bench_proc& parent, algo::StringAry& arg
         cstring *arg = &ary_Alloc(args);
         *arg << "-cmpthresh:";
         double_Print(parent.cmd.cmpthresh, *arg);
+    }
+
+    if (parent.cmd.runid != "") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-runid:";
+        cstring_Print(parent.cmd.runid, *arg);
+    }
+
+    if (parent.cmd.nkeep != 10) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-nkeep:";
+        u32_Print(parent.cmd.nkeep, *arg);
     }
 
     if (parent.cmd.token != "") {
@@ -55869,6 +56014,24 @@ void command::x2bench_ToArgv(command::x2bench_proc& parent, algo::StringAry& arg
         cstring *arg = &ary_Alloc(args);
         *arg << "-tlsconf:";
         Smallstr50_Print(parent.cmd.tlsconf, *arg);
+    }
+
+    if (parent.cmd.lfch != "") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-lfch:";
+        cstring_Print(parent.cmd.lfch, *arg);
+    }
+
+    if (parent.cmd.lfchfile != "") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-lfchfile:";
+        cstring_Print(parent.cmd.lfchfile, *arg);
+    }
+
+    if (parent.cmd.lfdrain != 120) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-lfdrain:";
+        double_Print(parent.cmd.lfdrain, *arg);
     }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";
@@ -56710,11 +56873,12 @@ const char *command::x2cli_help = "x2cli: X2 command-line client\n"
 "    -e                                 Stop at the first command that fails, the way sh -e does\n"
 "    -u                                 (Troubleshooting) use unreliable messaging for commands\n"
 "    -token           string  \"\"        Present this token outright, instead of finding one for -user\n"
-"    -hb                      Y         Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)\n"
-"    -hbtimeout       int     0         Gateway idle-drop deadline sec to ask for; 0 = gateway default\n"
+"    -hb                      Y         Ask for heartbeats and an idle deadline; -hb:N: none\n"
+"    -hbtimeout       int     0         Idle-drop deadline sec to ask for with -hb; 0 = framing default\n"
 "    -ssim                              Print every reply as raw ssim tuples, as -ssim does for one command\n"
 "    -color           enum    auto      When a table carries color (auto|always|never)\n"
 "    -cluster                           Print the cluster name from the gateway hello, then exit\n"
+"    -term                              Escape control bytes of remote text even when output is not a tty\n"
 "    -verbose         flag              Verbosity level (0..255); alias -v; cumulative\n"
 "    -debug           flag              Debug level (0..255); alias -d; cumulative\n"
 "    -trace           string  \"\"        Trace expression: log categories to enable, as category[:filter],...\n"
@@ -56872,6 +57036,9 @@ bool command::x2cli_ReadFieldMaybe(command::x2cli& parent, algo::strptr field, a
         case command_FieldId_cluster: {
             retval = bool_ReadStrptrMaybe(parent.cluster, strval);
         } break;
+        case command_FieldId_term: {
+            retval = bool_ReadStrptrMaybe(parent.term, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -56910,6 +57077,7 @@ void command::x2cli_Init(command::x2cli& parent) {
     parent.ssim = bool(false);
     parent.color = u8(0);
     parent.cluster = bool(false);
+    parent.term = bool(false);
 }
 
 // --- command.x2cli..ToCmdline
@@ -57073,6 +57241,12 @@ void command::x2cli_PrintArgv(command::x2cli& row, algo::cstring& str) {
         str << " -cluster:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.term == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.term, temp);
+        str << " -term:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- command.x2cli..ToArgv
@@ -57193,6 +57367,11 @@ void command::x2cli_ToArgv(command::x2cli& row, algo::StringAry& args) {
         bool_Print(row.cluster, temp);
         ary_Alloc(args) << "-cluster:" << temp;
     }
+    if (!(row.term == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.term, temp);
+        ary_Alloc(args) << "-term:" << temp;
+    }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";
     }
@@ -57293,6 +57472,11 @@ i32 command::x2cli_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* o
             *out_anon = false;
         } break;
         case command_FieldId_cluster: { // bool: no argument required but value may be specified as cluster:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_term: { // bool: no argument required but value may be specified as term:Y
             *out_anon = false;
             retval=0;
             out_dflt="Y";
@@ -57692,6 +57876,12 @@ void command::x2cli_ToArgv(command::x2cli_proc& parent, algo::StringAry& args) {
         *arg << "-cluster:";
         bool_Print(parent.cmd.cluster, *arg);
     }
+
+    if (parent.cmd.term != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-term:";
+        bool_Print(parent.cmd.term, *arg);
+    }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";
     }
@@ -57750,8 +57940,8 @@ const char *command::x2read_help = "x2read: X2 - Read client\n"
 "    -test_sig        string  \"\"        (test only) override X2 protocol signature\n"
 "    -test_refetch    int     0         (test only) re-send each range fetch N extra times, same request id\n"
 "    -rate            int     1000      Most reports a second on each watch\n"
-"    -hb                      Y         Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)\n"
-"    -hbtimeout       int     0         Gateway idle-drop deadline sec to ask for; 0 = gateway default\n"
+"    -hb                      Y         Ask for heartbeats and an idle deadline; -hb:N: none\n"
+"    -hbtimeout       int     0         Idle-drop deadline sec to ask for with -hb; 0 = framing default\n"
 "    -boost           int     0         With -watch:metric, sample each watched metric this many times faster\n"
 "    -schema          enum    none      Load the payload schemas avro records name: none, lazy, or preload a snapshot (none|lazy|preload)\n"
 "    -field           string  \"\"        Print this field of each message, by dotted path, in place of the message\n"
@@ -57761,6 +57951,7 @@ const char *command::x2read_help = "x2read: X2 - Read client\n"
 "    -test_repost     int     0         (test only) post each range fetch again at its head after N messages\n"
 "    -test_placed     int     -1        (test only) post the first begin of a direct read placed, at txn index N\n"
 "    -bars                              Print metric blocks bar by bar, each value in decimal\n"
+"    -term                              Escape control bytes of remote text even when output is not a tty\n"
 "    -test_race       string  \"\"        (test only) MODE:STREAM_ID: race the txn on the native-api request lane\n"
 "    -test_prmon      string  \"\"        (test only) def|pub: write a slot-reuse metric on the prmon ring\n"
 "    -verbose         flag              Verbosity level (0..255); alias -v; cumulative\n"
@@ -58197,6 +58388,9 @@ bool command::x2read_ReadFieldMaybe(command::x2read& parent, algo::strptr field,
         case command_FieldId_bars: {
             retval = bool_ReadStrptrMaybe(parent.bars, strval);
         } break;
+        case command_FieldId_term: {
+            retval = bool_ReadStrptrMaybe(parent.term, strval);
+        } break;
         case command_FieldId_test_race: {
             retval = algo::cstring_ReadStrptrMaybe(parent.test_race, strval);
         } break;
@@ -58255,6 +58449,7 @@ void command::x2read_Init(command::x2read& parent) {
     parent.test_repost = u32(0);
     parent.test_placed = i32(-1);
     parent.bars = bool(false);
+    parent.term = bool(false);
     parent.test_race = algo::strptr("");
     parent.test_prmon = algo::strptr("");
 }
@@ -58512,6 +58707,12 @@ void command::x2read_PrintArgv(command::x2read& row, algo::cstring& str) {
         str << " -bars:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.term == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.term, temp);
+        str << " -term:";
+        strptr_PrintBash(temp,str);
+    }
     if (!(row.test_race == "")) {
         ch_RemoveAll(temp);
         cstring_Print(row.test_race, temp);
@@ -58712,6 +58913,11 @@ void command::x2read_ToArgv(command::x2read& row, algo::StringAry& args) {
         bool_Print(row.bars, temp);
         ary_Alloc(args) << "-bars:" << temp;
     }
+    if (!(row.term == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.term, temp);
+        ary_Alloc(args) << "-term:" << temp;
+    }
     if (!(row.test_race == "")) {
         ch_RemoveAll(temp);
         cstring_Print(row.test_race, temp);
@@ -58878,6 +59084,11 @@ i32 command::x2read_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* 
             retval=0;
             out_dflt="Y";
         } break;
+        case command_FieldId_term: { // bool: no argument required but value may be specified as term:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
         case command_FieldId_test_race: { //
             *out_anon = false;
         } break;
@@ -59026,6 +59237,7 @@ command::x2read& command::x2read::operator =(const command::x2read &rhs) {
     test_repost = rhs.test_repost;
     test_placed = rhs.test_placed;
     bars = rhs.bars;
+    term = rhs.term;
     test_race = rhs.test_race;
     test_prmon = rhs.test_prmon;
     return *this;
@@ -59068,6 +59280,7 @@ command::x2read& command::x2read::operator =(const command::x2read &rhs) {
     , test_repost(rhs.test_repost)
     , test_placed(rhs.test_placed)
     , bars(rhs.bars)
+    , term(rhs.term)
     , test_race(rhs.test_race)
     , test_prmon(rhs.test_prmon)
  {
@@ -59465,6 +59678,12 @@ void command::x2read_ToArgv(command::x2read_proc& parent, algo::StringAry& args)
         cstring *arg = &ary_Alloc(args);
         *arg << "-bars:";
         bool_Print(parent.cmd.bars, *arg);
+    }
+
+    if (parent.cmd.term != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-term:";
+        bool_Print(parent.cmd.term, *arg);
     }
 
     if (parent.cmd.test_race != "") {
@@ -60946,6 +61165,7 @@ const char *command::x2sup_help = "x2sup: X2 - Supervisor\n"
 "    -initdir    string  \"\"                    Instance dir; empty: $X2INITDIR, else a dir under temp/\n"
 "    -proc       string  \"dev1.x2sup-0-0\"      Proc id\n"
 "    -stop                                     Stop the supervisor and node that run on -initdir under -proc\n"
+"    -holdslot                                 Hold a free env slot until stdin closes, printing its port range\n"
 "    -i                                        Enable interactive (stdin) mode\n"
 "    -bindir     string  \"\"                    Directory with binaries\n"
 "    -tlsconf    string  \"\"                    TLS configuration to use\n"
@@ -60981,6 +61201,9 @@ bool command::x2sup_ReadFieldMaybe(command::x2sup& parent, algo::strptr field, a
         } break;
         case command_FieldId_stop: {
             retval = bool_ReadStrptrMaybe(parent.stop, strval);
+        } break;
+        case command_FieldId_holdslot: {
+            retval = bool_ReadStrptrMaybe(parent.holdslot, strval);
         } break;
         case command_FieldId_i: {
             retval = bool_ReadStrptrMaybe(parent.i, strval);
@@ -61043,6 +61266,7 @@ void command::x2sup_Init(command::x2sup& parent) {
     parent.initdir = algo::strptr("");
     parent.proc = algo::strptr("dev1.x2sup-0-0");
     parent.stop = bool(false);
+    parent.holdslot = bool(false);
     parent.i = bool(false);
     parent.bindir = algo::strptr("");
     parent.tlsconf = algo::strptr("");
@@ -61104,6 +61328,12 @@ void command::x2sup_PrintArgv(command::x2sup& row, algo::cstring& str) {
         ch_RemoveAll(temp);
         bool_Print(row.stop, temp);
         str << " -stop:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.holdslot == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.holdslot, temp);
+        str << " -holdslot:";
         strptr_PrintBash(temp,str);
     }
     if (!(row.i == false)) {
@@ -61215,6 +61445,11 @@ void command::x2sup_ToArgv(command::x2sup& row, algo::StringAry& args) {
         bool_Print(row.stop, temp);
         ary_Alloc(args) << "-stop:" << temp;
     }
+    if (!(row.holdslot == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.holdslot, temp);
+        ary_Alloc(args) << "-holdslot:" << temp;
+    }
     if (!(row.i == false)) {
         ch_RemoveAll(temp);
         bool_Print(row.i, temp);
@@ -61310,6 +61545,11 @@ i32 command::x2sup_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* o
             *out_anon = false;
         } break;
         case command_FieldId_stop: { // bool: no argument required but value may be specified as stop:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case command_FieldId_holdslot: { // bool: no argument required but value may be specified as holdslot:Y
             *out_anon = false;
             retval=0;
             out_dflt="Y";
@@ -61648,6 +61888,12 @@ void command::x2sup_ToArgv(command::x2sup_proc& parent, algo::StringAry& args) {
         cstring *arg = &ary_Alloc(args);
         *arg << "-stop:";
         bool_Print(parent.cmd.stop, *arg);
+    }
+
+    if (parent.cmd.holdslot != false) {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-holdslot:";
+        bool_Print(parent.cmd.holdslot, *arg);
     }
 
     if (parent.cmd.i != false) {
@@ -62607,13 +62853,14 @@ const char *command::x2write_help = "x2write: X2 - Write client\n"
 "    -test_sig        string  \"\"                (test only) override X2 protocol signature\n"
 "    -del                                       (with -payload:ssim) publish each row as a delete\n"
 "    -q                                         Quiet mode (don't print 'connected', 'disconnected' etc)\n"
-"    -hb                      Y                 Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)\n"
-"    -hbtimeout       int     0                 Gateway idle-drop deadline sec to ask for; 0 = gateway default\n"
+"    -hb                      Y                 Ask for heartbeats and an idle deadline; -hb:N: none\n"
+"    -hbtimeout       int     0                 Idle-drop deadline sec to ask for with -hb; 0 = framing default\n"
 "    -token           string  \"\"                Present this token outright, instead of finding one for -user\n"
 "    -user            string  \"\"                Authenticate as this principal, using a stored token\n"
 "    -r                                         Authenticate as root; shorthand for -user:root\n"
 "    -avsc            string  \"\"                With -payload:avro, the .avsc file holding the schema that encodes each record\n"
 "    -layout          string  \"\"                File of gendb.msg and gendb.msgfield rows: the layouts of app messages\n"
+"    -env             string  \"\"                Cluster an address -gw reaches; picks the stored token\n"
 "    -verbose         flag                      Verbosity level (0..255); alias -v; cumulative\n"
 "    -debug           flag                      Debug level (0..255); alias -d; cumulative\n"
 "    -trace           string  \"\"                Trace expression: log categories to enable, as category[:filter],...\n"
@@ -62834,6 +63081,9 @@ bool command::x2write_ReadFieldMaybe(command::x2write& parent, algo::strptr fiel
         case command_FieldId_layout: {
             retval = algo::cstring_ReadStrptrMaybe(parent.layout, strval);
         } break;
+        case command_FieldId_env: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.env, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -62879,6 +63129,7 @@ void command::x2write_Init(command::x2write& parent) {
     parent.r = bool(false);
     parent.avsc = algo::strptr("");
     parent.layout = algo::strptr("");
+    parent.env = algo::strptr("");
 }
 
 // --- command.x2write..ToCmdline
@@ -63082,6 +63333,12 @@ void command::x2write_PrintArgv(command::x2write& row, algo::cstring& str) {
         str << " -layout:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.env == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.env, temp);
+        str << " -env:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- command.x2write..ToArgv
@@ -63235,6 +63492,11 @@ void command::x2write_ToArgv(command::x2write& row, algo::StringAry& args) {
         cstring_Print(row.layout, temp);
         ary_Alloc(args) << "-layout:" << temp;
     }
+    if (!(row.env == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.env, temp);
+        ary_Alloc(args) << "-env:" << temp;
+    }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";
     }
@@ -63359,6 +63621,9 @@ i32 command::x2write_NArgs(command::FieldId field, algo::strptr& out_dflt, bool*
             *out_anon = false;
         } break;
         case command_FieldId_layout: { //
+            *out_anon = false;
+        } break;
+        case command_FieldId_env: { //
             *out_anon = false;
         } break;
         default:
@@ -63812,6 +64077,12 @@ void command::x2write_ToArgv(command::x2write_proc& parent, algo::StringAry& arg
         cstring *arg = &ary_Alloc(args);
         *arg << "-layout:";
         cstring_Print(parent.cmd.layout, *arg);
+    }
+
+    if (parent.cmd.env != "") {
+        cstring *arg = &ary_Alloc(args);
+        *arg << "-env:";
+        cstring_Print(parent.cmd.env, *arg);
     }
     for (int i=1; i < algo_lib::_db.cmdline.verbose; ++i) {
         ary_Alloc(args) << "-verbose";

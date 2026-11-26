@@ -28,7 +28,7 @@ Usage: x2bench [options]
     OPTION         TYPE    DFLT               COMMENT
     -in            string  "data"             Input directory or filename, - for stdin
     -proc          string  ""                 (worker) How this process attaches: <proc_id>, or a key:value list
-    -mode          enum    run                Operation mode (run|capture|cmp|list)
+    -mode          enum    run                Operation mode (run|capture|cmp|list|baseline)
     -flow...       string                     One flow: SOURCE,DEST then any number of key:value attrs; repeat for a pipeline
     -wname         string  "x2bench-0-0"      Proc id this process uses on cmd_stream and in reports
     -nmsg          string  ""                 Total messages; overrides each selected benchtest's own count
@@ -38,26 +38,34 @@ Usage: x2bench [options]
     -cmd_stream    string  "/public/perfcmd"  Command stream for worker coordination
     -acklevel      int     1                  Ack level this run measures against: the level each reader fetches at
     -benchtest     regx    ""                 Run benchtest records matching this regex; empty = one run from the cmdline
+    -benchhost     string  ""                 Run as the container worker a row of the instance's benchhost.ssim names
+    -worker        string  ""                 With -benchhost, the command line of the worker the container runs
+    -dry_run                                  With -benchhost, print the container's command and run nothing
     -local                                    Spawn the workers on this host, one process per worker
     -cmplat        double  1.5                cmp mode: p50 latency ceiling as a multiple of the captured lat_p50_us
     -cmplat99      double  4                  cmp mode: p99 latency ceiling as a multiple of the captured lat_p99_us
     -name          string  ""                 Benchcap env key that capture writes and cmp compares against
     -cmptime       int     3600               cmp mode: cap each test's runtime in seconds, using the captured rate
-    -cmpthresh     double  0.85               cmp mode: floor on a test's median MB/s, as a fraction of the captured mbsec
+    -cmpthresh     double  0.85               cmp: floor on median MB/s, fraction of captured mbsec, where the row has none
+    -runid         string  ""                 capture: run id of the benchrun row; empty = the UTC time
+    -nkeep         int     10                 capture, baseline: newest benchrun rows kept per benchcap; older are deleted
     -token         string  ""                 Present this token outright, instead of finding one for -user
     -user          string  ""                 Authenticate as this principal, using a stored token; empty = bench
     -r                                        Authenticate as root; shorthand for -user:root
-    -hbtimeout     int     0                  Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    -hbtimeout     int     0                  Gateway idle-drop deadline sec to ask for; 0 = framing default
     -cut                   Y                  Cut the partitions each test publishes to, so retention keeps its output
     -backpressure  string  ""                 shm workers: lag band A-B, in records, of a reading worker's claim
     -gw            string  ""                 (worker) Gateways the worker attaches to, derived from the flow
-    -netproto      string  "x2"               (worker) Protocol the worker's data plane speaks (x2|nats)
+    -netproto      string  "x2"               (worker) Protocol the worker's data plane speaks (x2|nats|otlp)
     -datagw        string  ""                 (worker) Gateway dealt to this worker (intf:port)
     -attach        enum    sock               (worker) What the worker's data plane rides on, from the flow's attach (sock|shm)
     -pubcredit             Y                  (worker) Follow the gateway's pubcredit (Y) or write blindly (N)
     -ack                                      (worker) Publish each record as a UGPubMsg and count its GUAckMsg
     -env           string  ""                 Cluster an address -gw reaches; picks the stored token
     -tlsconf       string  ""                 (orchestrator) x2db.tlsconf row: dial -gw over TLS
+    -lfch          string  ""                 (orchestrator) Langfuse ClickHouse HTTP server, as scheme://host:port/
+    -lfchfile      string  ""                 (with -lfch) File of the LF_CH_PASS line of ClickHouse's user default
+    -lfdrain       double  120                (with -lfch) Seconds after a test's last batch to wait for its spans to land
     -verbose       flag                       Verbosity level (0..255); alias -v; cumulative
     -debug         flag                       Debug level (0..255); alias -d; cumulative
     -trace         string  ""                 Trace expression: log categories to enable, as category[:filter],...
@@ -177,7 +185,7 @@ x2bench -flow:'2,P=/public/ping:2,attach:shm,impl:rs' -flow:'P,E=2,attach:shm,im
 ```
 
 A worker runs the program from its node's release directory, at the path the
-row names.  Only the C++ worker runs a nats flow.
+row names.  Only the C++ worker runs a facade flow (nats, otlp).
 
 `gw` says which gateways a flow uses.  A selector is a node index `N` or one
 gateway proc `N-P`, and several joined by `|` are one set: `gw:'1-1|2|3-1'` is
@@ -377,7 +385,8 @@ next deadline.  A reader whose deliveries arrive slower than its pace falls
 behind its schedule and restarts it, the way a publisher held back by a full out
 buffer does, so a long stall is never repaid as one burst.
 
-A nats run refuses a pace, since the client has no way to hold one.  A reader
+A facade run (nats, otlp) refuses a pace, since its client has no way to hold one, except a
+steady rate on an otlp pure producer, which telemetrygen holds with its `--rate`.  A reader
 attached over shm refuses one too, since its deliveries come in whole records
 of up to a hundred messages and overshoot every fetch.
 
@@ -505,15 +514,35 @@ tests and differ in what happens to the results; `list` runs nothing.
   written.
 - `-mode:capture` — run every selected test three times, or `-nrep` times when
   that is more, then upsert each test's figures into `ssimfile:atfdb.benchcap`
-  under the key `<netproto>-<test>/<name>`: a throughput test's MB/s and cache
-  regime, and a latency test's `lat_p50_us` and `lat_p99_us`.  Each figure is
-  its median over the passes, and the row reads cold only when every pass
-  did.  The
-  previous value is printed alongside the new one
-  (`x2bench.capture  benchcap:...  old_mbsec:...  new_mbsec:...`), so a
-  silent re-baseline can't slip by.  The write goes through `acr
+  under the key `<netproto>-<test>/<name>`.  A latency test's row takes its
+  `lat_p50_us` and `lat_p99_us`, each the median over the passes.  A throughput
+  test adds one `atfdb.benchrun` row, `<key>@<runid>`, with this run's median
+  MB/s, pass count and cache regime, and its benchcap row becomes the baseline
+  of the key's newest `-nkeep` (10) runs: the median of their medians, the run
+  and pass counts, the majority regime, and a floor fraction per side from the
+  runs' spread (`pub_thresh`, `sub_thresh`): the lowest run over the median,
+  less 0.08, at most 0.90, from three runs on.  A fraction from 0.75 up to
+  `-cmpthresh` stands, since a floor above a key's own clean runs fails them,
+  and x2bench prints `x2bench.spread_low`.  A fraction under 0.75 keeps the row
+  at 0, so the gate takes `-cmpthresh`, and x2bench prints
+  `x2bench.spread_wide` with exit code 1.  Older runs of the key are
+  deleted.  `-runid` names the run in the form of the UTC time,
+  `YYYYMMDDTHHMMSS`, which is the default; another form fails as
+  `x2bench.bad_runid`, since -nkeep keeps the ids that sort last.  Two
+  captures in one checkout race on `benchrun.ssim` and `benchcap.ssim`: run
+  one at a time (each CI job has its own checkout).  `x2bench.capture` prints each test's previous
+  figures beside this run's (`old_pub_mbsec:...  new_pub_mbsec:...`), and
+  `x2bench.baseline` the key's new baseline, so a silent re-baseline can't
+  slip by.  The write goes through `acr
   -merge`, so capturing a subset of tests, or capturing on a different
   environment, never drops other rows.
+- `-mode:baseline` — rebuild the benchcap row of each throughput key of
+  `-name` (and `-benchtest`) from its benchrun rows, as a capture does, and
+  delete its runs past `-nkeep`.  It runs nothing.  A CI capture prints each
+  benchrun row it writes, so the rows of a capture on a remote env load with
+  `acr -insert -write`, and `-mode:baseline` turns them into the baseline.
+  A `-name` with no `atfdb.benchenv` row fails as `x2bench.baseline_nokey`,
+  and one whose keys hold no benchrun row as `x2bench.baseline_norun`.
 - `-mode:cmp` — run, then gate.  cmp runs only the tests that have a
   captured baseline for `-name` (the benchcaps recorded for that
   environment); a benchtest with no baseline there has nothing to
@@ -521,7 +550,8 @@ tests and differ in what happens to the results; `list` runs nothing.
   `x2bench.nobaseline` line.  When no selected test has a baseline,
   cmp fails with `x2bench.cmp_nobaseline`.  cmp runs `-nrep` passes and
   judges each test on its median over them.  A throughput test whose median
-  MB/s falls below `-cmpthresh` (default 0.85) of its captured `mbsec`, or a
+  MB/s falls below its row's `pub_thresh` or `sub_thresh` of its captured
+  `mbsec`, or below `-cmpthresh` (default 0.85) when the row holds 0, or a
   latency test whose median `lat_p50_usec` rises above `-cmplat` (default 1.5)
   times its captured `lat_p50_us`, or whose median `lat_p99_usec` rises above
   `-cmplat99` (default 4) times its captured `lat_p99_us`, is marked FAIL and
@@ -532,7 +562,8 @@ tests and differ in what happens to the results; `list` runs nothing.
   and the rare pass collapses to a tenth, which the median ignores; the median
   of ten passes moves 5% (sd) from one deploy to the next.  A floor of 0.85
   passes a clean rerun and fails a drop of 25%; a drop of 10-15% fails only
-  some of the time.  A latency median moves more between deploys: on one
+  some of the time.  A floor fraction from the runs' spread fails a drop of
+  1 - fraction (10-15%) and passes every run it came from.  A latency median moves more between deploys: on one
   InfiniBand env `lat-ack_128_1k` read a p50 of 56 and 47 us and a p99 of 328 and 121 us on
   two deploys of one build, so p99 takes the looser ceiling.  The CI gate
   (atf_ci `envx2_perf%`) runs `ci-pingpong_128`, `ci-pub_txn_128`,
@@ -588,6 +619,10 @@ Three ssimfiles in `data/atfdb/` drive the table scopes:
   rows for the `-name` environment, so the table doubles as the gate's work
   list.  Every part is a reference: `<netproto>` to `dev.netproto`, `<test>`
   to `atfdb.benchtest`, `<env>` to `atfdb.benchenv`.
+- `atfdb.benchrun` — one throughput capture run, keyed `<benchcap>@<runid>`:
+  its median MB/s per side, its pass count and its regime.  A key holds at
+  most `-nkeep` (10) runs: a capture or `-mode:baseline` deletes the older
+  ones.
 - `atfdb.benchenv` — environment variants, keyed by the benchcap env
   label (`dc1-2`, `dc1-2.eth`, `dc1-2.ethuc`).  Each row records the base
   env (the key up to the first `.`) and the `topo_opts` that produce the
@@ -625,6 +660,40 @@ still connect to the cluster's gateways.
 Each worker host must hold the x2 binaries in its directory, the same release
 that runs the cluster.  x2bench uploads nothing, so refresh the worker binaries
 yourself when you point x2bench at a cluster.
+
+#### Container workers
+<a href="#container-workers"></a>
+
+A row that names an image (`imgtag`) runs each of its workers in a short-lived
+container of that image on the host.  x2bench then sends the host
+`bin/x2bench -benchhost:<row> -wname:<worker> -worker:<command>`.  That
+launcher reads the same row from its release's `data/atfdb/benchhost.ssim`
+and replaces itself with `sudo -n podman run --rm -i` of the worker, which:
+
+- joins the namespace `netns`, runs under the slice `slice` on the CPUs
+  `cpuset` and the memory node `mems`, and takes the podman options `runopt`;
+- gets the uverbs device of each function whose PCI address `vfpci` lists,
+  and `/dev/infiniband/rdma_cm`;
+- gets the environment of the network stack `netstack`: its library in
+  `LD_PRELOAD`, its `ssimfile:x2db.netstackvar` rows, then the
+  `ssimfile:x2db.toponetstackvar` rows of topology `topo`.  x2sup gives the
+  gateways the same rows, so one row sets a variable such as VMA's TCP timer
+  at both ends;
+- sees the release at its own path and runs the worker's command there,
+  named after the worker, replacing a container of an earlier pool still
+  exiting under that name.
+
+The worker reads its stdin through podman, so it ends when the run does.  Its
+stdout goes to the host journal (`journalctl CONTAINER_NAME=<worker>`), which
+keeps a stack library's own prints off the run's output; its stderr stays on
+the ssh session.  x2rel fills the fields from the x2w node's inventory: the
+image of the rspec its inventory names for worker containers and that rspec's
+podman options and volumes, less those naming a per-node value such as the node's
+name; the namespace and functions of its load generators; the slice, CPUs
+and memory node of its `poolcpu`; and the deployed topology and its stack.  The
+worker runs as the account that owns the release, with the capabilities the
+options add, so the instance check passes and the release stays the account's.
+That account needs passwordless sudo for `podman`.
 
 #### Two attachments: sock and shm
 <a href="#two-attachments-sock-and-shm"></a>
@@ -718,7 +787,9 @@ carries the client's latency spread, and the worker logs the average and the
 
 Two things a facade test cannot ask for, because the client cannot carry them:
 a shape and a rate, whose only counterpart is a sleep between publishes.  A test that
-names a pace is refused rather than run at a shape it would not hold.
+names a pace is refused rather than run at a shape it would not hold.  The one
+exception is an otlp producer at a steady rate, which telemetrygen's rate limiter
+holds.
 
 A facade publisher may run either mode.  The gateway holds a produce for every publish awaiting its
 ack, and it stops reading a session whose produce queue is at the bound, so an
@@ -726,6 +797,50 @@ unbounded publisher is held by TCP instead of growing the gateway: on dc1-3,
 five publishers sending a gigabyte in ten batches finish all ten at about
 250 MB/s.  An unbounded run raises `proc_mem_high` on the gateways it reaches,
 so give the producer `ack:Y` on a cluster somebody else is using.
+
+`-netproto:otlp` measures the gateway's OTLP route, POST `/v1/traces`, with
+telemetrygen, the OpenTelemetry load generator.  telemetrygen exports OTLP/HTTP
+protobuf, as most OTLP clients do.  The route rides the gateway's http ports
+(`ssimfile:dev.netprotocarrier`), so an otlp worker is dealt an http data port.
+One message is one trace of two spans: telemetrygen makes a root span `lets-go`
+and a child `okey-dokey-0`, so a span rate is twice the message rate.  For each
+stream and batch a worker runs telemetrygen in turns of at most 125,000 traces, at
+the flow's `rate:` or unthrottled, and credits the traces each run's log reports
+when it exits.  The bound keeps each process's span queue to a few hundred MB: a
+queue of a whole batch ran a load host out of memory.  A post carries 256 spans,
+about 38 KB, which fits the default message allowance of 64 KB.  A failed export is a
+reject.  telemetrygen reports no byte count, so the batch's bytes read 0, and no
+duration, so the batch is timed from the spawn, which counts its start.
+
+The route appends each export to the stream that the `x2db.otlpsink` row of the
+token's principal names.  So before the workers begin, the orchestrator makes one
+bench principal per stream, `otb` and the head of the path's hash: the user, a
+write grant on the stream, the sink row and a write token that expires in a day.
+The `open` directive hands each writer its stream's token, and the worker gives it
+to telemetrygen in its environment alone, never on its command line.  A second run
+finds the principals made.
+
+An otlp run has producers alone: an export lands in its stream as one record of
+many spans, which no reader of this worker counts yet.  The worker runs the
+release's `usr/bin/telemetrygen` when there is one, else the one on its `PATH`.
+
+`-lfch` times each span's landing in Langfuse, where an x2otlp relay that reads the
+test's streams posts it (x2otlp, a userproc of the server tree).  The relay posts a
+stream's spans under the user id that is the stream's last component, so the
+orchestrator asks Langfuse's ClickHouse every 250 ms how many distinct spans of
+those users each 10 ms bucket of start time holds.  The spans a bucket gains since
+the last count landed at this count, timed from the bucket's middle.  The time from a
+span's start counts the client's wait too: telemetrygen v0.140 holds a span up to 1 s
+until its export batch fills (a fixed batch timeout).  After the last
+batch the next test waits until every sent span landed, or `-lfdrain` seconds, and
+the orchestrator prints one `x2bench.lfland` line: spans sent, landed and lost, and
+the landing time at p50, p90, p99 and max.  Spans lost fail the run.  The relay lists
+its streams when it starts, so restart it once after a run first makes them:
+
+```bash
+x2bench -netproto:otlp -flow:'8,/otlpbench/lfb:8,rate:2K' -nmsg:960000 -nbatch:1 \
+  -lfch:http://<clickhouse>:<port>/ -lfchfile:<file of LF_CH_PASS>
+```
 
 ### Examples
 <a href="#examples"></a>
@@ -828,6 +943,29 @@ free the disk.
 #### -benchtest -- Run benchtest records matching this regex; empty = one run from the cmdline
 <a href="#-benchtest"></a>
 
+#### -benchhost -- Run as the container worker a row of the instance's benchhost.ssim names
+<a href="#-benchhost"></a>
+
+Run as the launcher of one container worker on a worker host: read the named row from
+`<in>/atfdb/benchhost.ssim` and replace this process with `podman run` of `-worker`
+([container workers](#container-workers)).  The orchestrator sends this command line
+to a host whose row names an image; a row the release lacks stops with
+`x2bench.launch_nohost`, and a row with no image with `x2bench.launch_noimage`.
+
+```bash
+x2bench -benchhost:x2w@bench-1.example.com -wname:x2bench-749-4 -dry_run -worker:'bin/x2bench -wname:x2bench-749-4'
+```
+
+#### -worker -- With -benchhost, the command line of the worker the container runs
+<a href="#-worker"></a>
+
+#### -dry_run -- With -benchhost, print the container's command and run nothing
+<a href="#-dry_run"></a>
+
+Print the podman command as `x2bench.launch  cmd:...` and exit 0, so you can read
+what a host would run without sudo or podman.  Off the worker host a function's
+uverbs device shows as `<uverbs of <pci>>`.
+
 #### -local -- Spawn the workers on this host, one process per worker
 <a href="#-local"></a>
 
@@ -847,8 +985,14 @@ x2bench caps a test by lowering its `nmsg` to what the captured rate sends in
 that time.  The default of 3600 seconds leaves nearly every test at its full
 length.
 
-#### -cmpthresh -- cmp mode: floor on a test's median MB/s, as a fraction of the captured mbsec
+#### -cmpthresh -- cmp: floor on median MB/s, fraction of captured mbsec, where the row has none
 <a href="#-cmpthresh"></a>
+
+#### -runid -- capture: run id of the benchrun row; empty = the UTC time
+<a href="#-runid"></a>
+
+#### -nkeep -- capture, baseline: newest benchrun rows kept per benchcap; older are deleted
+<a href="#-nkeep"></a>
 
 #### -token -- Present this token outright, instead of finding one for -user
 <a href="#-token"></a>
@@ -859,11 +1003,11 @@ length.
 #### -r -- Authenticate as root; shorthand for -user:root
 <a href="#-r"></a>
 
-#### -hbtimeout -- Gateway idle-drop deadline sec to ask for; 0 = gateway default
+#### -hbtimeout -- Gateway idle-drop deadline sec to ask for; 0 = framing default
 <a href="#-hbtimeout"></a>
 
 Every connection of the run, the orchestrator's and each worker's, asks the gateway to drop it
-after this many silent seconds.  `atf_x2 manystream` sets 2, shorter than its path create, to
+after this many silent seconds.  `atf_x2 stream.scale` sets 2, shorter than its path create, to
 check that the orchestrator keeps its connections alive while it waits on a child.
 
 #### -cut -- Cut the partitions each test publishes to, so retention keeps its output
@@ -879,7 +1023,7 @@ reader.  With the option empty, the workers claim nothing.
 #### -gw -- (worker) Gateways the worker attaches to, derived from the flow
 <a href="#-gw"></a>
 
-#### -netproto -- (worker) Protocol the worker's data plane speaks (x2|nats)
+#### -netproto -- (worker) Protocol the worker's data plane speaks (x2|nats|otlp)
 <a href="#-netproto"></a>
 
 #### -datagw -- (worker) Gateway dealt to this worker (intf:port)
@@ -903,3 +1047,12 @@ that `-gw` names.
 
 #### -tlsconf -- (orchestrator) x2db.tlsconf row: dial -gw over TLS
 <a href="#-tlsconf"></a>
+
+#### -lfch -- (orchestrator) Langfuse ClickHouse HTTP server, as scheme://host:port/
+<a href="#-lfch"></a>
+
+#### -lfchfile -- (with -lfch) File of the LF_CH_PASS line of ClickHouse's user default
+<a href="#-lfchfile"></a>
+
+#### -lfdrain -- (with -lfch) Seconds after a test's last batch to wait for its spans to land
+<a href="#-lfdrain"></a>

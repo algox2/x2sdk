@@ -132,7 +132,7 @@ public final class Chat implements Handler {
         } else if (ev instanceof Event.Records r && r.rid() == FETCH) {
             for (Message m : r.messages(sid)) {
                 String text = new String(m.data(), StandardCharsets.UTF_8);
-                out.println(text);
+                out.println(shown(text));
                 if (Long.compareUnsigned(m.seq, historyEnd) >= 0 && text.equals(pending.peek())) {
                     pending.poll();
                 }
@@ -233,6 +233,21 @@ public final class Chat implements Handler {
         if (r != null) {
             c.fail(new X2Exception(X2Exception.Kind.REFUSED, room + ": request refused, why " + x2.Refusal.why_print(r.why)));
         }
+    }
+
+    // Return TEXT, a record's text, as a terminal shows it and acts on none of it: a
+    // control character other than tab, DEL and a C1 control are written as \xHH.
+    static String shown(String text) {
+        StringBuilder ret = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c != '\t' && (c < 0x20 || (c >= 0x7f && c < 0xa0))) {
+                ret.append(String.format("\\x%02x", (int) c));
+            } else {
+                ret.append(c);
+            }
+        }
+        return ret.toString();
     }
 
     // Print MSG on standard error and exit with CODE.

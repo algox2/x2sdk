@@ -33,6 +33,8 @@
 #include "include/gen/x2rest_gen.inl.h"
 #include "include/gen/x2_gen.h"
 #include "include/gen/x2_gen.inl.h"
+#include "include/gen/lib_x2cli_gen.h"
+#include "include/gen/lib_x2cli_gen.inl.h"
 #include "include/gen/dmmeta_gen.h"
 #include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/ams_gen.h"
@@ -57,8 +59,6 @@
 #include "include/gen/lib_cred_gen.inl.h"
 #include "include/gen/lib_x2prot_gen.h"
 #include "include/gen/lib_x2prot_gen.inl.h"
-#include "include/gen/lib_x2cli_gen.h"
-#include "include/gen/lib_x2cli_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
@@ -499,6 +499,9 @@ void x2cli::Steps() {
     lib_ams::cd_poll_read_Call(); // fstep:lib_ams.FDb.cd_poll_read  stepband:input
     x2cli::cmd_step_Call(); // fstep:x2cli.FDb.cmd_step  stepband:work
     x2cli::sigint_Call(); // fstep:x2cli.FDb.sigint  stepband:work
+    lib_x2cli::zd_write_drop_Call(); // fstep:lib_x2cli.FDb.zd_write_drop  stepband:work
+    lib_x2cli::zd_write_held_Call(); // fstep:lib_x2cli.FDb.zd_write_held  stepband:work
+    lib_x2cli::zd_read_drop_Call(); // fstep:lib_x2cli.FDb.zd_read_drop  stepband:work
     lib_x2cli::cd_conn_eof_Call(); // fstep:lib_x2cli.FDb.cd_conn_eof  stepband:work
     lib_x2cli::cd_conn_hb_Call(); // fstep:lib_x2cli.FDb.cd_conn_hb  stepband:work
     lib_x2cli::ckpt_sig_check_Call(); // fstep:lib_x2cli.FDb.ckpt_sig_check  stepband:work
@@ -509,6 +512,7 @@ void x2cli::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output
@@ -2404,11 +2408,11 @@ void x2cli::FFetch_Init(x2cli::FFetch& parent) {
     parent.end_seq = i64(0);
     parent.nmsg = i64(0);
     parent.nbyte = i64(0);
+    parent.p_read = NULL;
     parent.requested = bool(false);
     parent.opening = bool(false);
     parent.quiet = bool(false);
     parent.bg = bool(false);
-    parent.more = bool(false);
     parent.fetch_next = (x2cli::FFetch*)-1; // (x2cli.FDb.fetch) not-in-tpool's freelist
     parent.ind_fetch_next = (x2cli::FFetch*)-1; // (x2cli.FDb.ind_fetch) not-in-hash
     parent.ind_fetch_hashval = 0; // stored hash value
@@ -2980,24 +2984,6 @@ void x2cli::StaticCheck() {
     algo_assert(_offset_of(x2cli::FieldId, value) + sizeof(((x2cli::FieldId*)0)->value) == sizeof(x2cli::FieldId));
 }
 
-// --- x2cli...Key_FmtAppend
-// Construct a new x2::Key in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::Key * x2cli::Key_FmtAppend(algo::ByteAry &buf, algo::aryptr<char > key) {
-    x2::Key  *msg = NULL;
-    size_t len = sizeof(x2::Key);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    msg = (x2::Key*)ary_AllocN(buf,len).elems;
-    msg->type = u32(640);
-    msg->length = u32(len);
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
 // --- x2cli...UGAuthMsg_FmtByteAry
 // Construct a new x2::UGAuthMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
@@ -3116,30 +3102,6 @@ x2::UGFetchMsg * x2cli::UGFetchMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId 
     return msg;
 }
 
-// --- x2cli...UGFollowKeyMsg_FmtByteAry
-// Construct a new x2::UGFollowKeyMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGFollowKeyMsg * x2cli::UGFollowKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, bool prefix, bool once, algo::aryptr<char > key) {
-    x2::UGFollowKeyMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGFollowKeyMsg);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGFollowKeyMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(3303);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    msg->index = index;
-    msg->prefix = prefix;
-    msg->once = once;
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
 // --- x2cli...UGOpenStreamMsg_FmtByteAry
 // Construct a new x2::UGOpenStreamMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
@@ -3159,57 +3121,6 @@ x2::UGOpenStreamMsg * x2cli::UGOpenStreamMsg_FmtByteAry(algo::ByteAry &buf, x2::
     msg->mode = mode;
     msg->replica = replica;
     memcpy(name_Addr(*msg), name.elems, name_ary_len);
-    return msg;
-}
-
-// --- x2cli...UGQueryIndexRecMsg_FmtByteAry
-// Construct a new x2::UGQueryIndexRecMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGQueryIndexRecMsg * x2cli::UGQueryIndexRecMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u64 id, u64 lastn, u64 start, bool tomb, u64 end, algo::aryptr<char > key) {
-    x2::UGQueryIndexRecMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGQueryIndexRecMsg);
-    u64 key_ary_len = u64(elems_N(key)) * sizeof(char);
-    len += key_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGQueryIndexRecMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(3003);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    msg->index = index;
-    msg->id = id;
-    msg->lastn = lastn;
-    msg->start = start;
-    msg->tomb = tomb;
-    msg->end = end;
-    memcpy(key_Addr(*msg), key.elems, key_ary_len);
-    return msg;
-}
-
-// --- x2cli...UGQueryRangeMsg_FmtByteAry
-// Construct a new x2::UGQueryRangeMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-x2::UGQueryRangeMsg * x2cli::UGQueryRangeMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u32 max_key, bool rev, algo::memptr bound) {
-    x2::UGQueryRangeMsg  *msg = NULL;
-    size_t len = sizeof(x2::UGQueryRangeMsg);
-    u64 bound_ary_len = u64(elems_N(bound)) * sizeof(u8);
-    len += bound_ary_len;
-    if (len > 0x7fffffff) {
-        return NULL; // a frame length is an i32, and so is every buffer size argument
-    }
-    ary_RemoveAll(buf);
-    msg = (x2::UGQueryRangeMsg*)ary_AllocN(buf,len).elems;
-    msg->type = u32(3125);
-    msg->length = u32(len);
-    msg->request_id = request_id;
-    msg->stream_id = stream_id;
-    msg->index = index;
-    msg->max_key = max_key;
-    msg->rev = rev;
-    memcpy(bound_Addr(*msg), bound.elems, bound_ary_len);
     return msg;
 }
 

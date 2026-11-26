@@ -141,6 +141,21 @@ int algo::SysCmd(strptr cmd, FailokQ fail_ok DFLTVAL(FailokQ(true)), DryrunQ dry
 
 // -----------------------------------------------------------------------------
 
+// Return the command that runs the toolchain BIN, taken from environment variable
+// ENVVAR where that is set and from the path otherwise, or an empty string when BIN
+// is nowhere.  A toolchain installed off the path is what the variable is for.  A
+// test of a client in another language (Go, Rust) runs only where its toolchain is.
+tempstr algo::NativeTool(strptr envvar, strptr bin) {
+    const char *value = getenv(Zeroterm(tempstr(envvar)));
+    tempstr ret(value && *value ? strptr(value) : bin);
+    if (algo::SysCmd(tempstr() << "command -v " << strptr_ToBash(ret) << " >/dev/null", FailokQ(true)) != 0) {
+        ret = tempstr();
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
 // Keep in FAIL the failure of command CMD, which ended with wait status STATUS, unless
 // STATUS is 0 or FAIL holds an earlier failure.  FAIL holds two keyvals, cmd and status
 // (DescribeWaitStatus), and no record head, so the caller's record carries them after
@@ -1271,13 +1286,81 @@ tempstr algo_lib::WtDir(algo::strptr name) {
 
 // -----------------------------------------------------------------------------
 
-// True when the current directory is in a worktree and not the main checkout.  A
-// linked worktree's .git is a gitdir-pointer file, the main checkout's a directory.
-// A cow-farm sandbox has its own .git directory, so the wt/ path component finds it.
+// Return directory of the sandbox named NAME, below the checkout that makes it (empty name
+// -> empty result).  A sandbox lives under temp/, since it holds only what a reset makes again.
+tempstr algo_lib::SandboxDir(algo::strptr name) {
+    tempstr ret;
+    if (name != "") {
+        ret << "temp/sandbox/" << name;
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Delete the object files, static archives and coverage notes under each build directory of
+// the checkout at DIR; executables and shared libraries stay.  Take abt's build lock and keep
+// the objects of a directory whose lock is taken, since a link would fail; a TOOL.keep line
+// names it.  Skip the build/release link and tools linked from the main checkout.
+static void StripBuild(strptr dir, strptr tool) {
+    ind_beg(algo::Dir_curs, entry, algo::DirFileJoin(dir,"build/*")) if (entry.is_dir) {
+        algo_lib::FLockfile lockfile;
+        if (algo_lib::LockFileInit(lockfile, algo::DirFileJoin(entry.pathname,"abt.lock"), algo::FailokQ(true))) {
+            algo::SysCmd(tempstr()<<"find "<<algo::strptr_ToBash(entry.pathname)<<" -type f"
+                         <<" \\( -name '*.o' -o -name '*.a' -o -name '*.gcno' \\) -delete", algo::FailokQ(true));
+        } else {
+            prlog(tool<<".keep"
+                  <<Keyval("dir",entry.pathname)
+                  <<Keyval("comment","abt builds here; objects kept"));
+        }
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
+// Remove each entry of DIR that holds no path a process holds in PROCPATH (GetProcPath lines),
+// and name each kept entry with a TOOL.keep line.  Dot entries stay.  rm deletes an entry, so a
+// link goes and its target stays.
+static void RemoveIdle(strptr dir, strptr procpath, strptr tool) {
+    tempstr abs(algo::DirectoryQ(dir) ? algo::GetFullPath(dir) : tempstr());
+    if (abs != "") {
+        // fnmatch's * matches a leading dot, and git tracks temp/.empty and temp/.ffskip
+        ind_beg(algo::Dir_curs, entry, tempstr()<<abs<<"/*") if (!algo::StartsWithQ(entry.filename, ".")) {
+            if (algo_lib::GetPathPid(procpath, entry.pathname, " ") != "") {
+                prlog(tool<<".keep"
+                      <<Keyval("dir",entry.pathname)
+                      <<Keyval("comment","a process holds a file inside; kept"));
+            } else {
+                algo::SysCmd(tempstr()<<"rm -rf "<<algo::strptr_ToBash(entry.pathname), algo::FailokQ(true));
+            }
+        }ind_end;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Shrink the checkout at DIR, a sandbox, to its source and programs: build directories lose
+// their objects, and temp/sandbox/, temp/ and wt/ lose every entry no process works in, so a
+// busy sandbox keeps only itself.  A TOOL.keep line names each kept entry.  Source stays, so a
+// strip loses no work.
+void algo_lib::StripCheckout(strptr dir, strptr tool) {
+    StripBuild(dir, tool);
+    tempstr procpath(GetProcPath(true));
+    RemoveIdle(algo::DirFileJoin(dir,"temp/sandbox"), procpath, tool);
+    RemoveIdle(algo::DirFileJoin(dir,"temp"), procpath, tool);
+    RemoveIdle(algo::DirFileJoin(dir,"wt"), procpath, tool);
+    algo::SysCmd(tempstr()<<"git -C "<<algo::strptr_ToBash(dir)<<" worktree prune", algo::FailokQ(true));
+}
+
+// -----------------------------------------------------------------------------
+
+// True when the current directory is in a worktree or a sandbox and not the main checkout.
+// A linked worktree's .git is a gitdir-pointer file, the main checkout's a directory.  A
+// cow-farm sandbox has its own .git directory, so its temp/sandbox/ path component finds it.
 bool algo_lib::WorktreeQ() {
     bool ret = algo::FileQ(".git");
     if (!ret) {
-        ret = FindStr(algo::GetCurDir(), "/wt/", true) >= 0;
+        ret = FindStr(algo::GetCurDir(), "/temp/sandbox/", true) >= 0;
     }
     return ret;
 }

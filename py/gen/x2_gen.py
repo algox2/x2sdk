@@ -1909,7 +1909,7 @@ _S_GUConnectMsg = struct.Struct('<IIBI20sHH16sBIB')
 class GUConnectMsg:
     __slots__ = (
         'heartbeat',  # 1 = heartbeats enabled by gateway
-        'hbtimeout',  # Idle-drop deadline sec the gateway granted this connection
+        'hbtimeout',  # Idle-drop deadline sec in force; 0 = none (no heartbeats)
         'signature',  # Protocol signature
         'protover',  # Protocol version the gateway speaks
         'fsid',  # Filesystem GUID
@@ -7519,7 +7519,7 @@ _S_UAAuthOkMsg = struct.Struct('<IIBII')
 class UAAuthOkMsg:
     __slots__ = (
         'acklevel',  # Acklevel the cluster promises: 2 across nodes, 1 on one node
-        'hbtimeout',  # Idle-drop deadline the gateway granted, sec
+        'hbtimeout',  # Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
         'user',  # Principal the gateway names
         'clustername',  # Cluster nickname
     )
@@ -8790,7 +8790,7 @@ _S_UGConnectMsg = struct.Struct('<IIBI20sHH16sB')
 class UGConnectMsg:
     __slots__ = (
         'heartbeat',  # 1 = request heartbeats on this connection
-        'hbtimeout',  # Idle-drop deadline sec the client asks for; 0 = gateway default
+        'hbtimeout',  # Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
         'signature',  # Protocol signature
         'protover',  # Protocol version the client speaks
         'fsid',  # Filesystem GUID

@@ -57,6 +57,10 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_sub_mbsec
     ,atfdb_FieldId_lat_p50_us
     ,atfdb_FieldId_lat_p99_us
+    ,atfdb_FieldId_nrun
+    ,atfdb_FieldId_npass
+    ,atfdb_FieldId_pub_thresh
+    ,atfdb_FieldId_sub_thresh
     ,atfdb_FieldId_env
     ,atfdb_FieldId_topo_opts
     ,atfdb_FieldId_benchflow
@@ -78,6 +82,15 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_benchgate
     ,atfdb_FieldId_benchhost
     ,atfdb_FieldId_dir
+    ,atfdb_FieldId_imgtag
+    ,atfdb_FieldId_runopt
+    ,atfdb_FieldId_netns
+    ,atfdb_FieldId_vfpci
+    ,atfdb_FieldId_slice
+    ,atfdb_FieldId_cpuset
+    ,atfdb_FieldId_mems
+    ,atfdb_FieldId_netstack
+    ,atfdb_FieldId_topo
     ,atfdb_FieldId_benchprofile
     ,atfdb_FieldId_period
     ,atfdb_FieldId_duty
@@ -86,6 +99,7 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_denom
     ,atfdb_FieldId_side
     ,atfdb_FieldId_minratio
+    ,atfdb_FieldId_benchrun
     ,atfdb_FieldId_benchside
     ,atfdb_FieldId_nmsg
     ,atfdb_FieldId_msgsize
@@ -105,7 +119,6 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_memcheck
     ,atfdb_FieldId_coverage
     ,atfdb_FieldId_stablefld
-    ,atfdb_FieldId_uname
     ,atfdb_FieldId_comptestdep
     ,atfdb_FieldId_fuzzstrat
     ,atfdb_FieldId_gljob
@@ -146,14 +159,9 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_unstableattr
     ,atfdb_FieldId_unstableline
     ,atfdb_FieldId_x2test
-    ,atfdb_FieldId_freshenv
-    ,atfdb_FieldId_once
-    ,atfdb_FieldId_working
-    ,atfdb_FieldId_manual
-    ,atfdb_FieldId_tlsconf
 };
 
-enum { atfdb_FieldIdEnum_N = 112 };
+enum { atfdb_FieldIdEnum_N = 120 };
 
 extern const char *  atfdb_Msgdir_msgdir_exp;   // exp    fconst:atfdb.Msgdir.msgdir/exp
 extern const char *  atfdb_Msgdir_msgdir_in;    // in     fconst:atfdb.Msgdir.msgdir/in
@@ -166,6 +174,7 @@ namespace atfdb { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 BenchgatePkey;
     typedef algo::Smallstr100 BenchhostPkey;
     typedef algo::Smallstr50 BenchprofilePkey;
+    typedef algo::Smallstr100 BenchrunPkey;
     typedef algo::Smallstr50 BenchsidePkey;
     typedef algo::Smallstr50 BenchtestPkey;
     typedef algo::Smallstr50 CijobPkey;
@@ -209,6 +218,7 @@ namespace atfdb { struct Benchgate; }
 namespace atfdb { struct Benchhost; }
 namespace atfdb { struct Benchprofile; }
 namespace atfdb { struct Benchratio; }
+namespace atfdb { struct Benchrun; }
 namespace atfdb { struct Benchside; }
 namespace atfdb { struct Benchtest; }
 namespace atfdb { struct Benchtopo; }
@@ -316,6 +326,10 @@ struct Benchcap { // atfdb.Benchcap
     double             lat_p50_us;   //   0  Reader p50 of arrival less send, worst batch, us; a ceiling at test time; 0 = ungated
     double             lat_p99_us;   //   0  Reader p99 of arrival less send, worst batch, us; a looser ceiling at test time; 0 = ungated
     bool               cold;         //   false  Y = captured with every receive cache emptied before the test (x2bench cold:Y); N = captured warm or before the regime
+    u32                nrun;         //   0  Runs (atfdb.benchrun) the throughput figures are the median of; 0 = no run rows
+    u32                npass;        //   0  Passes over those runs in all
+    double             pub_thresh;   //   0  cmp floor on pub_mbsec as a fraction, from the runs' spread; 0 = -cmpthresh
+    double             sub_thresh;   //   0  cmp floor on sub_mbsec as a fraction, from the runs' spread; 0 = -cmpthresh
     algo::Comment      comment;      //
     // func:atfdb.Benchcap..Ctor
     inline               Benchcap() __attribute__((nothrow));
@@ -447,6 +461,15 @@ void                 Benchgate_Print(atfdb::Benchgate& row, algo::cstring& str) 
 struct Benchhost { // atfdb.Benchhost: A host x2bench spawns socket workers on, as user@host
     algo::Smallstr100   benchhost;   // ssh destination, as user@host
     algo::cstring       dir;         // Directory a worker runs in; empty is the login directory
+    algo::cstring       imgtag;      // Image a worker runs in under podman; empty runs it on the host
+    algo::cstring       runopt;      // Podman options of the node's imgdb.rspec row, as x2rel renders them
+    algo::Smallstr50    netns;       // Network namespace the worker container joins; empty is the host's
+    algo::cstring       vfpci;       // PCI addresses, comma-separated, of the functions whose uverbs it gets
+    algo::Smallstr50    slice;       // Systemd slice the container runs under (--cgroup-parent)
+    algo::cstring       cpuset;      // CPUs the container runs on (--cpuset-cpus), from the node's poolcpu
+    algo::cstring       mems;        // Memory node the container allocates on (--cpuset-mems)
+    algo::Smallstr50    netstack;    // Network stack of the worker, whose library and variables it gets
+    algo::Smallstr50    topo;        // Topology whose x2db.toponetstackvar rows the worker gets
     algo::Comment       comment;     //
     // func:atfdb.Benchhost..Ctor
     inline               Benchhost() __attribute__((nothrow));
@@ -538,6 +561,43 @@ inline void          Benchratio_Init(atfdb::Benchratio& parent);
 // cfmt:atfdb.Benchratio.String  printfmt:Tuple
 // func:atfdb.Benchratio..Print
 void                 Benchratio_Print(atfdb::Benchratio& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atfdb.Benchrun
+struct Benchrun { // atfdb.Benchrun: One capture run of a benchcap key: the medians over that run's passes
+    algo::Smallstr100   benchrun;    // <benchcap>@<run>
+    double              pub_mbsec;   //   0  Median publish MB/s over the run's passes
+    double              sub_mbsec;   //   0  Median read MB/s over the run's passes, summed over every reader
+    u32                 npass;       //   0  Passes the run's medians are taken over
+    bool                cold;        //   false  Y = most passes ran with every receive cache emptied
+    algo::Comment       comment;     //
+    // func:atfdb.Benchrun..Ctor
+    inline               Benchrun() __attribute__((nothrow));
+};
+// func:atfdb.Benchrun.benchcap.Get
+algo::strptr         benchcap_Get(atfdb::Benchrun& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:atfdb.Benchrun.benchcap.Get2
+algo::strptr         Benchrun_benchcap_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:atfdb.Benchrun.run.Get
+algo::strptr         run_Get(atfdb::Benchrun& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:atfdb.Benchrun.run.Get2
+algo::strptr         Benchrun_run_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:atfdb.Benchrun..Concat_benchcap_run
+tempstr              Benchrun_Concat_benchcap_run( const algo::strptr& benchcap ,const algo::strptr& run );
+// func:atfdb.Benchrun..ReadFieldMaybe
+bool                 Benchrun_ReadFieldMaybe(atfdb::Benchrun& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atfdb::Benchrun from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atfdb.Benchrun..ReadStrptrMaybe
+bool                 Benchrun_ReadStrptrMaybe(atfdb::Benchrun &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atfdb.Benchrun..Init
+inline void          Benchrun_Init(atfdb::Benchrun& parent);
+// print string representation of ROW to string STR
+// cfmt:atfdb.Benchrun.String  printfmt:Tuple
+// func:atfdb.Benchrun..Print
+void                 Benchrun_Print(atfdb::Benchrun& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- atfdb.Benchside
 struct Benchside { // atfdb.Benchside: Which side of a benchtest's run a benchratio row compares
@@ -658,7 +718,6 @@ struct Comptest { // atfdb.Comptest: A component test
     algo::Smallstr50   memcheck;    // The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     algo::Smallstr50   coverage;    //   "coverage-0"  The cijob that runs this test under the coverage build; none = by hand, -cijob:none
     bool               stablefld;   //   false  Replace unstable fields with ***
-    algo::Smallstr50   uname;       // The one platform that runs this test, as uname -s names it; empty = every one
     algo::Comment      comment;     //
     // func:atfdb.Comptest..Ctor
     inline               Comptest() __attribute__((nothrow));
@@ -683,7 +742,7 @@ bool                 Comptest_ReadFieldMaybe(atfdb::Comptest& parent, algo::strp
 bool                 Comptest_ReadStrptrMaybe(atfdb::Comptest &parent, algo::strptr in_str) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:atfdb.Comptest..Init
-void                 Comptest_Init(atfdb::Comptest& parent);
+inline void          Comptest_Init(atfdb::Comptest& parent);
 // print string representation of ROW to string STR
 // cfmt:atfdb.Comptest.String  printfmt:Tuple
 // func:atfdb.Comptest..Print
@@ -1325,17 +1384,12 @@ void                 Var_Print(atfdb::Var& row, algo::cstring& str) __attribute_
 
 // --- atfdb.X2test
 struct X2test { // atfdb.X2test
-    algo::Smallstr50    x2test;      //
-    bool                freshenv;    //   false  Needs a fresh environment to run
-    bool                once;        //   false  Can only run once
-    bool                working;     //   false
-    bool                coverage;    //   true  Run this test under the coverage build (atf_x2_cov); N skips it to keep the gcov suite inside its budget
-    bool                manual;      //   false  Run only when selected explicitly by x2test name
-    algo::Smallstr100   topo_opts;   // Env topo_opts this test needs; env restarts when they differ
-    algo::Smallstr50    tlsconf;     // x2db.tlsconf row the test env serves TLS with; empty for none
-    algo::Smallstr50    cijob;       // CI partition used when this test joins automated runs
-    i32                 timeout;     //   300  Seconds one run of the test may take, 3x its measured CI time; atf_x2 fails a run past it
-    algo::Comment       comment;     //
+    algo::Smallstr50   x2test;     //
+    algo::Smallstr50   cijob;      // The cijob that runs this test outside the coverage build; none = by hand, -cijob:none
+    algo::Smallstr50   coverage;   //   "none"  The cijob that runs this test under the coverage build (-bindir); none = by hand, -cijob:none
+    algo::Smallstr50   memcheck;   //   "none"  The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
+    i32                timeout;    //   300  Seconds one run of the test may take, 3x its measured CI time; atf_x2 fails a run past it
+    algo::Comment      comment;    //
     // func:atfdb.X2test..Ctor
     inline               X2test() __attribute__((nothrow));
 };
@@ -1347,7 +1401,7 @@ bool                 X2test_ReadFieldMaybe(atfdb::X2test& parent, algo::strptr f
 bool                 X2test_ReadStrptrMaybe(atfdb::X2test &parent, algo::strptr in_str) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:atfdb.X2test..Init
-void                 X2test_Init(atfdb::X2test& parent);
+inline void          X2test_Init(atfdb::X2test& parent);
 // print string representation of ROW to string STR
 // cfmt:atfdb.X2test.String  printfmt:Tuple
 // func:atfdb.X2test..Print
@@ -1366,6 +1420,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchgate &ro
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchhost &row);// cfmt:atfdb.Benchhost.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchprofile &row);// cfmt:atfdb.Benchprofile.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchratio &row);// cfmt:atfdb.Benchratio.String
+inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchrun &row);// cfmt:atfdb.Benchrun.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchside &row);// cfmt:atfdb.Benchside.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchtest &row);// cfmt:atfdb.Benchtest.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchtopo &row);// cfmt:atfdb.Benchtopo.String

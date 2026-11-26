@@ -17,10 +17,6 @@
 // Exceptions: yes
 // Source: cpp/amc/proj.cpp
 //
-
-#include "include/algo.h"
-#include "include/amc.h"
-
 // A dmmeta.nslang row projects every ctype of a namespace into a language, and a
 // dmmeta.ctypelang row projects one ctype.  The projection is those ctypes plus
 // every ctype they are made of, and each ctype records the languages it is projected
@@ -31,6 +27,10 @@
 // projection already holds: the language gets the dispatch's signature constant, and
 // in Rust the dispatch's namespace roots the crate.  This file holds what every
 // language shares; each emitter is a file beside it.
+//
+
+#include "include/algo.h"
+#include "include/amc.h"
 
 // -----------------------------------------------------------------------------
 

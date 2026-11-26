@@ -164,14 +164,14 @@ static bool JsBigintValueQ(amc::FField &field) {
     return JsBigintFieldQ(field) || (first && JsBigintFieldQ(*first));
 }
 
+// Widen NUMEXPR for storing into LENFIELD, whose wire word may be bigint.
+//
 // A varlen frame's length and end offsets are JS numbers, because they come from
 // byte counts and buffer offsets.  The wire word may be a u64, which DataView
 // moves as bigint, and JS refuses to mix bigint with number or to index a
 // Uint8Array with one.  The conversion belongs at the accessor, the one place the
 // two representations meet.  Narrowing is exact: a frame length is bounded by its
 // buffer, so it is inside 2^53.
-
-// Widen NUMEXPR for storing into LENFIELD, whose wire word may be bigint.
 static tempstr TsFrameStoreExpr(amc::FField &lenfield, algo::strptr numexpr) {
     tempstr ret;
     if (JsBigintFieldQ(lenfield)) {
@@ -1093,8 +1093,6 @@ void amc::JsGenNs() {
 
 // -----------------------------------------------------------------------------
 
-
-// -----------------------------------------------------------------------------
 
 
 // Coercion kind a text-tuple attr of FIELD parses into on the TS side: numeric

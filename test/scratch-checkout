@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Build a small real checkout under temp/ and run a program inside it.
+# Usage: test/scratch-checkout <program> <arg>...
+# PROGRAM is a path below the top of the checkout, such as $bindir/sandbox, or a
+# command name the PATH finds, such as bash.
+#
+# Making a sandbox copies the checkout, so a sandbox or wt test that runs at
+# the top of the real repo pays for the whole tree -- ~30s on a CI runner
+# once the build directory exists. The tests' subject is the tool's behavior,
+# not the repo's size, so each test runs it in a scratch checkout: a git
+# repo holding one commit with a copy of data/ (the registry operations
+# run acr, which needs the ssim database) -- small enough that any
+# sandbox takes a fraction of a second on any host.
+#
+# exec keeps the program in this process, so a memcheck wrapper around the
+# test command stays attached to the program itself across the exec.
+#
+# The scratch checkout reads no global or system git config, as on a fresh CI
+# runner, so a git commit that a tool makes without an identity of its own
+# fails here too.
+set -e
+prog="$1"
+case "$prog" in
+    */*) prog="$PWD/$prog" ;;
+esac
+shift
+export PATH="$PWD/bin:$PATH"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+dir=temp/scratch_checkout
+rm -rf $dir
+mkdir -p $dir
+cp -r data $dir/
+cd $dir
+git init -q
+git add -A
+git -c user.email=wt@scratch -c user.name=wt commit -qm scratch
+exec "$prog" "$@"

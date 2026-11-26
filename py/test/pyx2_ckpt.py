@@ -109,6 +109,11 @@ def main():
     def on_input(rec):
         if not nread:
             print('first input', rec.stream, rec.seq)
+            try:
+                c.write('/public/ckout')
+                print('write from a callback: no error')
+            except pyx2.Error as e:
+                print('write from a callback:', e)
         nread.append(rec.seq)
         state.append(rec.data.decode())
         c.emit('n=%d' % len(state))

@@ -205,7 +205,8 @@ stands.  ffmpeg encodes H.264 in 4:2:0 with a keyframe
 every two seconds, and appends 2-second segments to the channel's playlist.
 Once the ingest has published them, the import cuts a clip over them, named
 by `-clip` or after the file.  The player and the clip picker then show the
-file as that clip.  ffmpeg has to be on the `PATH`.
+file as that clip.  ffmpeg has to be on the `PATH`; the import checks before
+it encodes.
 
 A bare file name is a file of the directory's `upload/`, where x2ui's Upload
 tile puts a file it sends.  The import keeps it as `upload/imp-<clip>.src<ext>`
@@ -222,8 +223,9 @@ be set up, when the file is missing, when another import or a clear of the
 channel runs, and when an encoder keeps writing the playlist for seven seconds;
 a playlist that an import just finished writing is waited out.  It is also
 refused when its encode would take the imports past `-import_max_mb`, 1024 by
-default.  An upload stays for a retry when the refusal is one a retry can
-clear, the setup, the other import or clear, or the busy playlist, and when the
+default, and when no directory of samp_vod's `PATH` holds ffmpeg.  An upload
+stays for a retry when the refusal is one a retry can clear, the setup, the
+other import or clear, the busy playlist, or the missing ffmpeg, and when the
 encode fails, with `samp_vod.import_failed` carrying ffmpeg's own error.  Any
 other refusal deletes the upload.  A file outside `upload/`
 is never deleted, so `-import:holiday.mp4` run where no channel is found

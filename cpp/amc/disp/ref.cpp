@@ -17,9 +17,6 @@
 // Exceptions: yes
 // Source: cpp/amc/disp/ref.cpp -- Fields of dispatch type: a pointer to one member and its case
 //
-
-#include "include/algo.h"
-#include "include/amc.h"
 // A value of a dispatch ctype refers to one member of the dispatch: its type field holds the
 // case and its ptr field points at the member.  A field of dispatch type is a Val.  It owns
 // its member with a cascdel, indexes its members with an xref, each member entering through
@@ -28,6 +25,10 @@
 // typed accessor: per member, a Get that returns NULL when another case holds, a Remove, a
 // Set for a field with no xref, an InsertMaybe for one with an xref, and a Cascdel through
 // the member's own pool.
+//
+
+#include "include/algo.h"
+#include "include/amc.h"
 
 // -----------------------------------------------------------------------------
 

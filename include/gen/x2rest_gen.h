@@ -776,7 +776,7 @@ struct Connstat { // x2rest.Connstat: Connection traffic and liveness counters
     u64                 inbuf;        //   0  input buffer bytes
     u64                 outbuf;       //   0  output buffer bytes
     u32                 idle;         //   0  Seconds since last byte/HbMsg received from peer
-    u32                 hbtimeout;    //   0  Idle deadline in force, seconds: negotiated or framing default, clamped by topo
+    u32                 hbtimeout;    //   0  Idle deadline in force, seconds: negotiated or framing default, clamped by topo; 0 = none (native x2 without heartbeats)
     algo::Smallstr20    hold;         // What the conn's read waits for (ReadHold); empty when it reads
     u32                 hold_sec;     //   0  Seconds the conn has been held with no input consumed
     u32                 rewake;       //   0  Times the one-second re-check woke this conn with room: missed wakers

@@ -25,6 +25,7 @@
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/x2rest_gen.inl.h"
 #include "include/gen/x2_gen.inl.h"
+#include "include/gen/lib_x2cli_gen.inl.h"
 #include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 //#pragma endinclude

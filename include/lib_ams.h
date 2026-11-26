@@ -238,17 +238,34 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // locally, since a live bridge owns it.
     int NextBridgeSlot(ams::Proctype proctype, int nodeidx);
 
-    // Allocate FProc and both shm files, writable, for a bridged user process at
-    // GRPIDX (pick one with NextBridgeGrpidx).  On success the inbound and outbound
-    // files exist on disk, so the forked child finds them by name.  The child is
-    // pre-registered as a reader of shm_out.  READER_PROC_ID is pre-registered as a
-    // reader of shm_in (the child->parent ring), so the ring is bounded from the
-    // start and a child that writes before the real reader opens it blocks on
-    // backpressure; the real reader's own AddReadShmember is then a no-op.  Pass
-    // proctype_ (the null proctype) when there is no distinct parent reader.  SHM_IN
-    // and SHM_OUT return the rings.  SIZE and MAXMSG state the geometry of both rings.
+    // Create the ring pair a parent shares with a child process it spawns, and
+    // return whether both shm files exist.  The parent reads GRP_IN, which the child
+    // writes, and writes GRP_OUT, which the child reads; SHM_IN and SHM_OUT receive
+    // the two rows.  CHILD_PROC_ID is registered as the reader of GRP_OUT, so its
+    // ShmOpen(read) succeeds.  READER_PROC_ID, the parent, is registered as the
+    // reader of GRP_IN, so the ring is bounded from the start: a child that writes
+    // before the parent opens the ring blocks on backpressure.  The null proctype
+    // skips this.  SIZE and MAXMSG give both rings' geometry; zero leaves the
+    // process-wide default.  The caller opens the rings it uses itself.
+    // ignore:ptr_byref
+    bool CreateShmPair(ams::GrpId grp_in, ams::GrpId grp_out, ams::ProcId child_proc_id, ams::ProcId reader_proc_id, lib_ams::FShm *&shm_in, lib_ams::FShm *&shm_out, i64 size = 0, i32 maxmsg = 0);
+
+    // Create the ring pair of a bridged user process CHILD_PROC_ID at GRPIDX (use
+    // NextBridgeSlot to pick one), keyed by the child, and return whether both shm
+    // files exist (CreateShmPair).  READER_PROC_ID is the parent that reads the
+    // child's ring; the real reader's own AddReadShmember on open is then a dedup
+    // no-op.  The caller opens the shms for its own reads and writes, or leaves
+    // them for another process to open (e.g. lib_x2).
     // ignore:ptr_byref
     bool CreateBridgeShms(ams::ProcId child_proc_id, int grpidx, ams::ProcId reader_proc_id, lib_ams::FShm *&shm_in, lib_ams::FShm *&shm_out, i64 size = 0, i32 maxmsg = 0);
+
+    // Return the -proc spec that initializes child CHILD_PROC_ID on a ring pair
+    // that this process created (CreateShmPair).  The rings are named from the
+    // child's side: it reads GRP_IN and writes GRP_OUT.  NICKNAME prefixes the
+    // child's published metrics in place of the proc id.  The prefix is a path, the
+    // segment directory and then the file prefix, so a child finds its rings from
+    // the spec alone.
+    ams::Procspec PairProcspec(ams::ProcId child_proc_id, ams::GrpId grp_in, ams::GrpId grp_out, algo::strptr nickname = algo::strptr());
 
     // Return the -proc spec that initializes a bridged child with CHILD_PROC_ID at
     // GRPIDX.  The child's rings are named from its own side: it reads `in`, the
@@ -633,6 +650,13 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // ShmOpen for writing opens one to lock.
     bool ShmCreate(lib_ams::FShm &shm, ams::ShmFlags flags);
 
+    // Return TRUE once a writer has mapped segment SHM: the writer stamps writer_pid when it takes
+    // the write lock (ShmOpen), and its close leaves the stamp.  A supervisor holding an ended
+    // bridge's rings reads its gateway's map this way: from the map on, the gateway's mapping outlives
+    // the files, so the rings may go.  A reaper clears the stamp of a writer that died (ProcExit),
+    // which reads as never mapped.
+    bool ShmWriterMappedQ(lib_ams::FShm &shm);
+
     // Open shm for reading or writing (or both).  Opening for writing creates a
     // missing segment; otherwise it must exist from ShmCreate.  A successful return
     // means attached, and on a read it includes holding a slot in the segment's member
@@ -838,10 +862,11 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
 
     // This process was asked to stop.  One definition serves every spelling of the
     // request: an inbound ams.TerminateMsg addressed to this proc, the stdin EOF that
-    // a parent's exit closes, and the SIGTERM or SIGINT a stop sends.  h_terminate is
-    // where a role says what stopping means.  The default ends the main loop, which
-    // suits every process except a supervisor, whose stop is the orderly shutdown of
-    // its node and whose own exit is the last step of it.
+    // a parent's exit closes, and a routed SIGTERM or SIGINT.  Each calls it from the
+    // main loop, since its flush and its hook allocate and write files, which a signal
+    // handler may not do.  h_terminate is where a role says what stopping means.  The
+    // default ends the main loop, which suits every process except a supervisor, whose
+    // stop is the orderly shutdown of its node and whose own exit is the last step of it.
     void Terminate();
 
     // Install a handler for SIG that writes one byte to a pipe, so the disposition
@@ -862,10 +887,11 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
 
     // Install this process's answer to SIGTERM and SIGINT, which its proctype
     // decides.  Call it once the proc id is known, since the proctype comes from it.
-    // A process that owns its own stop gets the graceful handler, so the signal means
-    // what an ams.TerminateMsg means.  A node's drain sends SIGTERM to a userproc group
-    // leader as the polite stop, and the default disposition would kill it mid-write.
-    // A process whose disposition is too large for a handler asks for RouteSignal.
+    // A process that owns its own stop gets a handler that ends its main loop.  A node's
+    // drain sends SIGTERM to a userproc group leader as the polite stop, and the default
+    // disposition would kill it mid-write.
+    // A process that is not a module and sets h_terminate has both routed, so Terminate
+    // runs the hook from the main loop.
     // A module of a node ignores both: Ctrl-C signals the whole foreground group, so
     // every module would exit while its supervisor is still on the first step of the
     // node's stop.  A module waits for an ams.TerminateMsg in stoprank order, and

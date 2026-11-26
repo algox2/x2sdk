@@ -675,6 +675,15 @@ static bool LockWriter(lib_ams::FShm &shm) {
     return ret;
 }
 
+// Return TRUE once a writer has mapped segment SHM: the writer stamps writer_pid when it takes
+// the write lock (ShmOpen), and its close leaves the stamp.  A supervisor holding an ended
+// bridge's rings reads its gateway's map this way: from the map on, the gateway's mapping outlives
+// the files, so the rings may go.  A reaper clears the stamp of a writer that died (ProcExit),
+// which reads as never mapped.
+bool lib_ams::ShmWriterMappedQ(lib_ams::FShm &shm) {
+    return shm.c_shmhdr && shm.c_shmhdr->writer_pid != 0;
+}
+
 // -----------------------------------------------------------------------------
 
 // Open shm for reading or writing (or both).  Opening for writing creates a

@@ -102,7 +102,9 @@ const char *dev_Netproto_netproto_mqtt     = "mqtt";
 const char *dev_Netproto_netproto_mqtts    = "mqtts";
 const char *dev_Netproto_netproto_nats     = "nats";
 const char *dev_Netproto_netproto_natss    = "natss";
-const char *dev_Netproto_netproto_pg       = "pg";
+const char *dev_Netproto_netproto_otlp     = "otlp";
+
+const char *dev_Netproto_netproto_pg   = "pg";
 
 const char *dev_Netproto_netproto_resp    = "resp";
 const char *dev_Netproto_netproto_resps   = "resps";
@@ -127,11 +129,12 @@ const char *dev_Sandbox_sandbox_atf_fuzz     = "atf_fuzz";
 const char *dev_Sandbox_sandbox_tut_make     = "tut_make";
 
 // compile-time string constants for dev.Srcblocktype.srcblocktype
-const char *dev_Srcblocktype_srcblocktype_copyright   = "copyright";
-const char *dev_Srcblocktype_srcblocktype_func        = "func";
-const char *dev_Srcblocktype_srcblocktype_license     = "license";
-const char *dev_Srcblocktype_srcblocktype_plaintext   = "plaintext";
-const char *dev_Srcblocktype_srcblocktype_protosect   = "protosect";
+const char *dev_Srcblocktype_srcblocktype_copyright      = "copyright";
+const char *dev_Srcblocktype_srcblocktype_func           = "func";
+const char *dev_Srcblocktype_srcblocktype_license        = "license";
+const char *dev_Srcblocktype_srcblocktype_loosecomment   = "loosecomment";
+const char *dev_Srcblocktype_srcblocktype_plaintext      = "plaintext";
+const char *dev_Srcblocktype_srcblocktype_protosect      = "protosect";
 
 const char *dev_Srcblocktype_srcblocktype_shebang      = "shebang";
 const char *dev_Srcblocktype_srcblocktype_srccomment   = "srccomment";
@@ -144,6 +147,7 @@ const char *dev_Srccheck_srccheck_badperms   = "badperms";
 
 const char *dev_Srccheck_srccheck_encoding              = "encoding";
 const char *dev_Srccheck_srccheck_iffy                  = "iffy";
+const char *dev_Srccheck_srccheck_loosecomment          = "loosecomment";
 const char *dev_Srccheck_srccheck_roundtrip             = "roundtrip";
 const char *dev_Srccheck_srccheck_shebang               = "shebang";
 const char *dev_Srccheck_srccheck_stray_include         = "stray_include";
@@ -2005,6 +2009,7 @@ const char* dev::value_ToCstr(const dev::FieldId& parent) {
         case dev_FieldId_netproto          : ret = "netproto";  break;
         case dev_FieldId_tls               : ret = "tls";  break;
         case dev_FieldId_local             : ret = "local";  break;
+        case dev_FieldId_carrier           : ret = "carrier";  break;
         case dev_FieldId_opt_type          : ret = "opt_type";  break;
         case dev_FieldId_sep               : ret = "sep";  break;
         case dev_FieldId_opensource        : ret = "opensource";  break;
@@ -2455,6 +2460,9 @@ bool dev::value_SetStrptrMaybe(dev::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('b','y','t','a','b','l','e'): {
                     value_SetEnum(parent,dev_FieldId_bytable); ret = true; break;
+                }
+                case LE_STR7('c','a','r','r','i','e','r'): {
+                    value_SetEnum(parent,dev_FieldId_carrier); ret = true; break;
                 }
                 case LE_STR7('c','o','m','m','a','n','d'): {
                     value_SetEnum(parent,dev_FieldId_command); ret = true; break;
@@ -3970,6 +3978,63 @@ void dev::Netproto_Print(dev::Netproto& row, algo::cstring& str) {
 
     bool_Print(row.local, temp);
     PrintAttrSpaceReset(str,"local", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- dev.Netprotocarrier..ReadFieldMaybe
+bool dev::Netprotocarrier_ReadFieldMaybe(dev::Netprotocarrier& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    dev::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case dev_FieldId_netproto: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.netproto, strval);
+        } break;
+        case dev_FieldId_carrier: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.carrier, strval);
+        } break;
+        case dev_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- dev.Netprotocarrier..ReadStrptrMaybe
+// Read fields of dev::Netprotocarrier from an ascii string.
+// The format of the string is an ssim Tuple
+bool dev::Netprotocarrier_ReadStrptrMaybe(dev::Netprotocarrier &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "dev.netprotocarrier") || algo::StripTypeTag(in_str, "dev.Netprotocarrier");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Netprotocarrier_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- dev.Netprotocarrier..Print
+// print string representation of ROW to string STR
+// cfmt:dev.Netprotocarrier.String  printfmt:Tuple
+void dev::Netprotocarrier_Print(dev::Netprotocarrier& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "dev.netprotocarrier";
+
+    algo::Smallstr50_Print(row.netproto, temp);
+    PrintAttrSpaceReset(str,"netproto", temp);
+
+    algo::Smallstr50_Print(row.carrier, temp);
+    PrintAttrSpaceReset(str,"carrier", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);

@@ -96,9 +96,10 @@ namespace samp_vod { // update-hdr
     // upload/imp-<clip>.src<ext>.  An X2 that runs no channel gets one first, reading
     // vod/<chan> in the instance's directory.  The import is refused when the channel
     // cannot be set up, when another import or a clear holds the channel's lock, when an
-    // encoder keeps writing the playlist through WaitPlaylistQuiet's wait, and when the
-    // encode would take the imports past -import_max_mb.  A refusal a retry can clear
-    // (setup, lock, busy playlist) and a failed encode keep the upload, so a retry needs
+    // encoder keeps writing the playlist through WaitPlaylistQuiet's wait, when the
+    // encode would take the imports past -import_max_mb, and when no directory of the
+    // PATH holds ffmpeg.  A refusal a retry can clear (setup, lock, busy playlist,
+    // ffmpeg) and a failed encode keep the upload, so a retry needs
     // no second upload; a failed encode prints ffmpeg's own error.  Any other refusal
     // deletes the upload.  A file outside upload/ is never moved or deleted.  Exit 1 on
     // any refusal or failure.

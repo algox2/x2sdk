@@ -23,9 +23,6 @@
 
 #include "include/atf_unit.h"
 
-// no test for -e, -report, -v, -h, -sig, -b, -my
-// no test for -pretty, -xref, -rename, -loose, -cmd, -meta
-
 // -----------------------------------------------------------------------------
 
 static void _CheckQuery(const char *file, int line, strptr source, strptr query, strptr extraargs, strptr expect) {

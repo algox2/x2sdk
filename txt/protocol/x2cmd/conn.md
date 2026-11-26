@@ -95,7 +95,7 @@ curl -s -X GET http://<gateway>:<httpport>/api/v1/conn/stats
 | inbuf      | `u64`    |         | input buffer bytes |
 | outbuf     | `u64`    |         | output buffer bytes |
 | idle       | `u32`    | 0       | Seconds since last byte/HbMsg received from peer |
-| hbtimeout  | `u32`    | 0       | Idle deadline in force, seconds: negotiated or framing default, clamped by topo |
+| hbtimeout  | `u32`    | 0       | Idle deadline in force, seconds: negotiated or framing default, clamped by topo; 0 = none (native x2 without heartbeats) |
 | hold       | `string` |         | What the conn's read waits for (ReadHold); empty when it reads |
 | hold_sec   | `u32`    | 0       | Seconds the conn has been held with no input consumed |
 | rewake     | `u32`    | 0       | Times the one-second re-check woke this conn with room: missed wakers |

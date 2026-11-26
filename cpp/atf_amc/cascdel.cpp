@@ -26,8 +26,6 @@
 
 // -----------------------------------------------------------------------------
 
-// utility functions for TestCascdel%
-
 static atf_amc::FCascdel &NewCascdel(atf_amc::FCascdel *parent, atf_amc_FCascdel_type_Enum type) {
     atf_amc::FCascdel &x = atf_amc::cascdel_Alloc();
     x.p_parent = parent ? parent : &x;

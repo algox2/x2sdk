@@ -25,22 +25,26 @@
 # literal and axb is another worktree; on a path outside the checkout's wt/
 # it refuses; on wt/team, the parent directory, and on wt/plain, a directory
 # that is no checkout, it refuses and leaves them, team/x and its file
-# included, as does `wt team -del -b` from the command line.  On wt/team/x it
+# included, as does `wt team -del` from the command line.  On wt/team/x it
 # refuses while the worktree holds an untracked file, and again while it
 # holds an edit to file, since a remove would lose either, and again while a
 # sleep runs inside it.  Once all three are gone, a remove run from inside the
 # worktree, where Claude Code runs it, takes that worktree although the shell
 # that started wt sits there, keeps its branch file in the checkout, and
-# leaves wt/x with its untracked file and its link; the branch team/x stays.  A worktree det whose HEAD is detached, as in the
+# leaves wt/x with its untracked file and its link; the branch team/x goes with
+# it, since it never committed, and the line names the sha it held, masked as
+# SHA.  A worktree det whose HEAD is detached, as in the
 # middle of a rebase, is still a branch worktree: a create answers its path,
-# and `wt det -del -b` removes it, after it gives back the file its own
-# .branch directory holds.  A sandbox anon made with no dev.sandbox row
-# is a detached worktree too, but no branch anon exists, so a create of anon
-# refuses it and `% -list -b` leaves it out.  A hook value other than create,
+# and `wt det -del` removes it with the branch det, after it gives back the
+# file its own .branch directory holds.  A worktree anon detached at
+# master is no branch worktree, since no branch anon exists, so a create of anon
+# refuses it with wt.notworktree and `% -list` leaves it out.  A hook value other than create,
 # remove or sessionstart, empty stdin, and JSON that names no worktree are
 # refused.  A name `<name>--<ref>` starts the branch at the ref:
 # feat--origin/feat makes wt/feat on branch feat at the remote branch, fetched
-# first, and loc--master at the local master; a name whose `--` is followed by
+# first, and loc--master at the local master; a remove of wt/feat, whose branch
+# holds a commit origin/master lacks, takes the worktree and keeps the branch
+# feat; a name whose `--` is followed by
 # nothing is refused.
 #
 # -hook:sessionstart titles a session after its worktree: a startup with no
@@ -84,7 +88,7 @@ hook() {
   mode=$1
   json=$2
   echo "$mode: ${json//$co/CO}"
-  echo -n "$json" | "$wt" -in:"$data" -hook:$mode 2>&1 | sed "s#$co#CO#g" || echo "exit:$?"
+  echo -n "$json" | "$wt" -in:"$data" -hook:$mode 2>&1 | sed -E -e "s#$co#CO#g" -e "s/was:[0-9a-f]+/was:SHA/" || echo "exit:$?"
 }
 # run the remove hook on worktree DIR from inside it, as Claude Code runs it:
 # the shell that starts wt waits in DIR while wt works
@@ -92,7 +96,7 @@ hookin() {
   json="{\"worktree_path\":\"$co/$1\"}"
   echo "remove from inside: ${json//$co/CO}"
   (cd $1 && "$wt" -in:"$data" -hook:remove <<< "$json" > $dir/out 2>&1 || echo "exit:$?" >> $dir/out)
-  sed "s#$co#CO#g" $dir/out
+  sed -E -e "s#$co#CO#g" -e "s/was:[0-9a-f]+/was:SHA/" $dir/out
 }
 mkdir -p .branch/team
 echo 'the branch file of team/x' > .branch/team/x.md
@@ -142,7 +146,7 @@ hook remove '{"worktree_path":"/elsewhere/wt/x"}'
 hook remove "{\"worktree_path\":\"$co/wt\"}"
 hook remove "{\"worktree_path\":\"$co/wt/team\"}"
 hook remove "{\"worktree_path\":\"$co/wt/plain\"}"
-"$wt" -in:"$data" team -del -b || echo "exit:$?"
+"$wt" -in:"$data" team -del || echo "exit:$?"
 ls wt/team wt/team/x
 hook remove "{\"worktree_path\":\"$co/wt/team/x\"}"
 rm wt/team/x/untracked
@@ -167,9 +171,9 @@ hook sessionstart "{\"source\":\"startup\",\"cwd\":\"$co/wt/det\"}"
 rm wt/det/.branch
 mkdir wt/det/.branch
 echo 'the branch file of det' > wt/det/.branch/det.md
-"$wt" -in:"$data" det -del -b || echo "exit:$?"
+{ "$wt" -in:"$data" det -del || echo "exit:$?"; } | sed -E "s/was:[0-9a-f]+/was:SHA/"
 cat .branch/det.md
-"$wt" -in:"$data" anon -q true || echo "exit:$?"
+git worktree add -q --detach wt/anon master
 hook create '{"name":"anon"}'
 hook sessionstart "{\"source\":\"startup\",\"cwd\":\"$co/wt/anon\"}"
 hook bogus '{}'
@@ -185,9 +189,11 @@ git branch -q -D feat
 hook create '{"name":"feat--origin/feat"}'
 git -C wt/feat branch --show-current
 git -C wt/feat log -1 --format=%s
+hook remove "{\"worktree_path\":\"$co/wt/feat\"}"
+git branch --list feat
 hook create '{"name":"loc--master"}'
 git -C wt/loc log -1 --format=%s
 hook create '{"name":"bad--"}'
-"$wt" -in:"$data" % -list -b | cut -f1,3,4
+"$wt" -in:"$data" % -list -verdict -f:ssim | sed -E 's/  size:[^ ]+//'
 ls wt wt/axb wt/plain wt/x
 git branch --format='%(refname:short)'

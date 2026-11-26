@@ -648,10 +648,14 @@ void x2bench::DeriveTopo(x2bench::FBenchtest &test) {
         vrfy(!paced || pure_producer || stage.read_pace,
              tempstr()<<"x2bench: a group that reads is paced on the flow it reads"
              <<Keyval("benchtest",test.benchtest)<<Keyval("rate",stage.rate)<<Keyval("shape",stage.shape));
-        // A nats client paces only by sleeping between publishes, so a facade pace would be
-        // dropped and the run would report an unpaced figure under a paced name.
-        vrfy(!paced || !x2bench::NatsNetprotoQ(),
-             tempstr()<<"x2bench: a nats client cannot hold a pace"
+        // A facade client paces only by its own means.  telemetrygen's rate limiter holds
+        // a steady rate (OtlpSpawnTraf); a nats client and every other shape have none, so
+        // a pace would be dropped and the run would report an unpaced figure under a
+        // paced name.
+        bool facade_pace = x2bench::OtlpNetprotoQ() && pure_producer
+            && stage.shape == x2bench::atfdb_benchprofile_steady;
+        vrfy(!paced || !x2bench::FacadeNetprotoQ() || facade_pace,
+             tempstr()<<"x2bench: a facade client holds only a steady rate on an otlp producer"
              <<Keyval("benchtest",test.benchtest)<<Keyval("rate",stage.rate)<<Keyval("shape",stage.shape));
         // Over shm the txn delivers whole records of up to a hundred messages, overshooting
         // a paced fetch, so a reader is paced only on a socket.
@@ -660,7 +664,7 @@ void x2bench::DeriveTopo(x2bench::FBenchtest &test) {
              <<Keyval("benchtest",test.benchtest)<<Keyval("attach",stage.attach)<<Keyval("rate",stage.rate));
         // Flow control is a native producer's choice to write only what its gateway's
         // pubcredit covers; pubcredit:N applies only to a native producer.
-        vrfy(stage.pubcredit || (pure_producer && !x2bench::NatsNetprotoQ()),
+        vrfy(stage.pubcredit || (pure_producer && !x2bench::FacadeNetprotoQ()),
              tempstr()<<"x2bench: pubcredit:N applies to a native producer on a gateway"
              <<Keyval("benchtest",test.benchtest)<<Keyval("attach",stage.attach));
         // An acked publish is a UGPubMsg answered with a GUAckMsg (over nats, pub sync), so
@@ -675,9 +679,15 @@ void x2bench::DeriveTopo(x2bench::FBenchtest &test) {
              tempstr()<<"x2bench: no x2bench worker in this impl"
              <<Keyval("benchtest",test.benchtest)<<Keyval("impl",stage.impl)
              <<Keyval("comment","cpp is x2bench itself; acr atfdb.impltarget:%/x2bench lists the others"));
-        vrfy(stage.impl == lib_impl::atfdb_impl_cpp || !x2bench::NatsNetprotoQ(),
+        vrfy(stage.impl == lib_impl::atfdb_impl_cpp || !x2bench::FacadeNetprotoQ(),
              tempstr()<<"x2bench: only the x2bench worker speaks a facade protocol"
              <<Keyval("benchtest",test.benchtest)<<Keyval("impl",stage.impl));
+        // An otlp run measures its producers: its spans land in a stream as export batches,
+        // which no reader of this worker counts yet.
+        vrfy(pure_producer || !x2bench::OtlpNetprotoQ(),
+             tempstr()<<"x2bench: an otlp run has producers alone"
+             <<Keyval("benchtest",test.benchtest)
+             <<Keyval("comment","give the otlp flow a stream group as its destination and no flow that reads it"));
         if (stage.p_out && !stage.p_in) {         // pure producer (endpoint)
             test.npub  += stage.nworker;
             test.fanin  = double_Max(test.fanin, stage.p_out->fanin);
@@ -719,13 +729,29 @@ void x2bench::DeriveTopo(x2bench::FBenchtest &test) {
     }
 }
 
-// twin's sibling TCP gw -- the roster is the same either way.
+// TRUE when this run moves its measured traffic over a facade protocol (nats, otlp):
+// any -netproto other than x2.  A facade worker's client moves its data, so it opens
+// no native stream and holds no pace.
+bool x2bench::FacadeNetprotoQ() {
+    return x2bench::_db.cmdline.netproto != dev_Netproto_netproto_x2;
+}
+
+// Return NETPROTO's carrier: the netproto whose gateway ports carry it, by its
+// dev.netprotocarrier row (otlp rides http), else NETPROTO itself.
+tempstr x2bench::CarrierNetproto(algo::strptr netproto) {
+    x2bench::FNetprotocarrier *row = x2bench::ind_netprotocarrier_Find(netproto);
+    return tempstr() << (row ? algo::strptr(row->carrier) : netproto);
+}
+
+// Return the SQL regex of the gwports a worker of ATTACH speaking NETPROTO uses: a socket
+// worker the ports of NETPROTO's carrier (CarrierNetproto), an shm worker the node's shm
+// twin of its sibling TCP gateway, which gives the same roster either way.
 tempstr x2bench::GwportRegxForNetproto(algo::strptr netproto, x2::Attach attach) {
     tempstr ret;
     if (attach != x2_Attach_sock) {
         ret = "%shm%";
     } else {
-        ret << "%/" << netproto << "-%";
+        ret << "%/" << x2bench::CarrierNetproto(netproto) << "-%";
     }
     return ret;
 }
@@ -775,27 +801,29 @@ static void CreateStreams() {
     } else {
         X2CreateStreams();
     }
+    // an otlp stream takes the exports of its own bench principal (OtlpProvision)
+    if (x2bench::OtlpNetprotoQ()) {
+        x2bench::OtlpProvision();
+    }
 }
 
-// Run the x2cli commands in TEXT, one to a line, against the bench's cluster, and
-// return the exit status.
-static int X2cliRun(algo::strptr text) {
+// Run TEXT, x2cli commands one to a line, against the bench's cluster as root, and return
+// the exit status.  OUT, when given, takes what they printed, and their stderr too with
+// ERR; without OUT, stderr goes to the bench's own.
+int x2bench::X2cliRun(algo::strptr text, algo::cstring *out, bool err) {
     command::x2cli x2cli;
     x2cli.r = true;
     command::bash_proc bash;
-    bash.cmd.c << "echo " << algo::strptr_ToBash(text) << " | " << x2bench::X2cliCmdline(x2cli) << " >/dev/null";
-    return lib_x2cli::ChildRun(bash);
+    bash.cmd.c << "echo " << algo::strptr_ToBash(text) << " | " << x2bench::X2cliCmdline(x2cli)
+               << (out ? (err ? " 2>&1" : " 2>/dev/null") : " >/dev/null");
+    return lib_x2cli::ChildRun(bash, out);
 }
 
 // Run the x2cli command TEXT against the bench's cluster and return what it
 // printed.
 static tempstr X2cliEval(algo::strptr text) {
-    command::x2cli x2cli;
-    x2cli.r = true;
-    command::bash_proc bash;
-    bash.cmd.c << "echo " << algo::strptr_ToBash(text) << " | " << x2bench::X2cliCmdline(x2cli) << " 2>/dev/null";
     algo::cstring printed;
-    (void)lib_x2cli::ChildRun(bash, &printed);
+    (void)x2bench::X2cliRun(text, &printed, false);
     tempstr ret;
     ind_beg(algo::Line_curs, line, printed) {
         ret << line << eol;
@@ -851,7 +879,7 @@ static void DeleteCutPrefix(algo::strptr prefix) {
         }
     }ind_end;
     if (ch_N(del) > 0) {
-        int status = X2cliRun(del);
+        int status = x2bench::X2cliRun(del, NULL, false);
         vrfy(status == 0, tempstr() << "x2bench: deleting bench cuts failed"
              << Keyval("cmd", del) << Keyval("status", algo::DescribeWaitStatus(status)));
     }
@@ -921,7 +949,7 @@ static void X2CutStreams(x2bench::FBenchtest &test) {
     }ind_end;
     if (create != "") {
         DeleteCutPrefix(tempstr() << GetBenchCutPath(test, "") << ".");
-        int status = X2cliRun(create);
+        int status = x2bench::X2cliRun(create, NULL, false);
         vrfy(status == 0, tempstr() << "x2bench: the cut of the test's partitions failed"
              << Keyval("create", create) << Keyval("status", algo::DescribeWaitStatus(status)));
     }
@@ -1037,10 +1065,10 @@ void x2bench::Main_Stream(x2bench::FBenchtest &test) {
     ExpandStreams();
     DiskRoomCheck(test);
     CreateStreams();
-    if (!x2bench::NatsNetprotoQ()) {
+    if (!x2bench::FacadeNetprotoQ()) {
         StreamHomeLoad();
     }
-    if (x2bench::_db.cmdline.cut && !x2bench::NatsNetprotoQ()) {
+    if (x2bench::_db.cmdline.cut && !x2bench::FacadeNetprotoQ()) {
         X2CutStreams(test);
     }
 
@@ -1332,7 +1360,8 @@ bool x2bench::CtrlGwportQ(x2bench::FGwport &gwport) {
 }
 
 // Select the worker roster for a placement class: c_gwport receives every known
-// native-x2 endpoint (gwproto x2 or the synthesized x2shm twin) matching GWPORT
+// data endpoint (gwproto x2, the synthesized x2shm twin, or the carrier of the run's
+// facade netproto: nats, or http for otlp) matching GWPORT
 // that is not on the control plane (CtrlGwportQ), and on the nodes NODES lists
 // alone when the list is not empty.  The gwport pool persists across pools and the
 // roster is rebuilt from it per class.  GWSET narrows it to the gateways its
@@ -1344,9 +1373,10 @@ void x2bench::BuildRoster(algo::strptr gwport_regx, algo::strptr nodes DFLTVAL(a
     ind_beg(x2bench::_db_gwport_curs, row, x2bench::_db) {
         x2db::GwprotoPkey gwproto(gwproto_Get(row));
         // A facade port carries data as the native one does, and the run's netproto regex
-        // selects between them.  The shm twin's gwproto "x2shm" is x2bench's own name.
+        // selects between them; a facade rides its carrier's ports (CarrierNetproto).  The
+        // shm twin's gwproto "x2shm" is x2bench's own name.
         bool dataproto = gwproto == dev_Netproto_netproto_x2 || gwproto == "x2shm"
-            || gwproto == dev_Netproto_netproto_nats;
+            || gwproto == x2bench::CarrierNetproto(x2bench::_db.cmdline.netproto);
         bool onnode = x2bench::NodeInSetQ(nodes, nodeno_Get(row))
             && x2bench::GwInSetQ(gwset, nodeno_Get(row), gwno_Get(row));
         if (dataproto && !x2bench::CtrlGwportQ(row) && onnode && Regx_Match(regx, row.gwport)) {

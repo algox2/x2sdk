@@ -9,12 +9,12 @@ The usage is in [/txt/exe/acr_compl/README.md](/txt/exe/acr_compl/README.md).
 ### Decisions
 <a href="#decisions"></a>
 
-**A name that is a directory completes from the directory.**  `wt -del -b`
-takes the name of a branch worktree, and a branch worktree has no row in any
-ssimfile, since git is its registry.  Git's registry still misses part of
-`wt/`: a sandbox made as a hardlink farm carries its own empty `.git`, so
-`git worktree list` never shows it.  The thing `wt` acts on is the directory
-`wt/<name>` itself, so the listing of `wt/` is the one source that holds every
-name `wt` accepts.  A registry kept beside it would go stale whenever a
-directory changed without `wt`, and a listing stays current.  The `acr` query
+**A name that is a directory completes from the directory.**  `sandbox -del`
+takes the name of a sandbox, and an unregistered sandbox has no `dev.sandbox`
+row, so the listing of `temp/sandbox/` is the one source that holds every name
+the tool accepts.  `wt` takes the name of a local branch, which has no row in
+any ssimfile, since git is its registry; the listing of `wt/` completes the
+branches that have a worktree, and `wt -list` names the rest.  A registry kept
+beside a listing would go stale whenever a directory changed without the tool,
+and a listing stays current.  The `acr` query
 is the one tool-specific branch left to move into the schema.

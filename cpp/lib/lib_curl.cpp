@@ -308,7 +308,7 @@ static CURLcode HttpJsonAttempt(lib_curl::FRequest &req, lib_curl::FResponse &ou
 bool lib_curl::Curl(lib_curl::FRequest &req, lib_curl::FResponse &out_resp){
     CURLcode out_cc(HttpJsonAttempt(req, out_resp));
     if (out_cc) {
-        algo::Throw(curl_easy_strerror(out_cc),(Errcode)out_cc);
+        algo::Throw(tempstr()<<curl_easy_strerror(out_cc)<<": "<<Keyval("curlcode",int(out_cc)), algo::Errcode());
     }
     return out_cc == CURLE_OK;
 }

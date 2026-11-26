@@ -7,7 +7,7 @@
 # setenv GIT_WORK_TREE:$tempdir/wt
 # start credd cmd:"$topdir/$bindir/credd -nostore -daemon"
 # quiet credd on
-# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"
+# start credd-2 cmd:"$topdir/$bindir/credd -nostore -seed:anthropic -kind:apikey -src:@$tempdir/key"
 # eof credd-2
 credd-2 -> lib_cred.Done  req:lib_cred.SeedReq
 # exit credd-2 code:0

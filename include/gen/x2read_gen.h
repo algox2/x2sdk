@@ -24,8 +24,9 @@
 #include "include/gen/command_gen.h"
 #include "include/gen/report_gen.h"
 #include "include/gen/algo_lib_gen.h"
-#include "include/gen/x2_gen.h"
 #include "include/gen/ietf_gen.h"
+#include "include/gen/x2_gen.h"
+#include "include/gen/lib_x2cli_gen.h"
 #include "include/gen/ams_gen.h"
 //#pragma endinclude
 // gen:ns_enums
@@ -39,17 +40,6 @@ enum x2read_FetchStateEnum {              // x2read.FetchState.value
 };
 
 enum { x2read_FetchStateEnum_N = 3 };
-
-
-// --- x2read_KeyreqStateEnum
-
-enum x2read_KeyreqStateEnum {                                                                                 // x2read.KeyreqState.value
-     x2read_KeyreqState_pending    // not yet queried on this connection; the next end-request sends it
-    ,x2read_KeyreqState_sent       // query out, awaiting the record or miss; a reconnect rewinds to pending
-    ,x2read_KeyreqState_answered   // record or miss returned; never re-queried
-};
-
-enum { x2read_KeyreqStateEnum_N = 3 };
 
 
 // --- x2read_FieldIdEnum
@@ -98,17 +88,15 @@ namespace x2read { // gen:ns_pkeytypedef
 namespace x2read { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
-namespace x2read { struct FFetch; }
 namespace x2read { struct _db_boost_id_curs; }
 namespace x2read { struct _db_watchend_curs; }
 namespace x2read { struct _db_zd_fetch_curs; }
-namespace x2read { struct fetch_zd_keyreq_curs; }
+namespace x2read { struct _db_zd_openreq_curs; }
 namespace x2read { struct Bar; }
 namespace x2read { struct trace; }
 namespace x2read { struct FDb; }
 namespace x2read { struct FetchState; }
-namespace x2read { struct KeyreqState; }
-namespace x2read { struct FKeyreq; }
+namespace x2read { struct FFetch; }
 namespace x2read { struct FOpenreq; }
 namespace x2read { struct FWatchend; }
 namespace x2read { struct FWatchstream; }
@@ -212,8 +200,6 @@ struct FDb { // x2read.FDb
     report::x2read           last_report;                     //
     algo_lib::FTimehook      th_progress;                     //
     algo_lib::Regx           regx_inc;                        // Compiled -inc filter
-    u64                      keyreq_blocksize;                // # bytes per block
-    x2read::FKeyreq*         keyreq_free;                     //
     u64                      watchstream_blocksize;           // # bytes per block
     x2read::FWatchstream*    watchstream_free;                //
     x2read::FWatchstream**   ind_watchstream_buckets_elems;   // pointer to bucket array
@@ -229,7 +215,9 @@ struct FDb { // x2read.FDb
     x2read::FFetch*          zd_fetch_head;                   // zero-terminated doubly linked list
     x2read::FFetch*          zd_fetch_tail;                   // pointer to last element
     i32                      zd_fetch_n;                      // zero-terminated doubly linked list
-    x2::RequestId            next_request_id;                 //
+    x2read::FOpenreq*        zd_openreq_head;                 // zero-terminated doubly linked list
+    x2read::FOpenreq*        zd_openreq_tail;                 // pointer to last element
+    i32                      zd_openreq_n;                    // zero-terminated doubly linked list
     ietf::Ipport             gw;                              //
     algo::UnTime             start_time;                      //
     bool                     test_race_done;                  //   false  -test_race ran; it runs once, ahead of the first direct read
@@ -395,36 +383,6 @@ void                 ind_fetch_Reserve(int n) __attribute__((nothrow));
 // Reserve enough room for exacty N elements. Return success code.
 // func:x2read.FDb.ind_fetch.AbsReserve
 void                 ind_fetch_AbsReserve(int n) __attribute__((nothrow));
-
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-// func:x2read.FDb.keyreq.Alloc
-x2read::FKeyreq&     keyreq_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:x2read.FDb.keyreq.AllocMaybe
-x2read::FKeyreq*     keyreq_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Remove row from all global and cross indices, then deallocate row
-// func:x2read.FDb.keyreq.Delete
-void                 keyreq_Delete(x2read::FKeyreq &row) __attribute__((nothrow));
-// Allocate space for one element
-// If no memory available, return NULL.
-// func:x2read.FDb.keyreq.AllocMem
-void*                keyreq_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Remove mem from all global and cross indices, then deallocate mem
-// func:x2read.FDb.keyreq.FreeMem
-void                 keyreq_FreeMem(x2read::FKeyreq &row) __attribute__((nothrow));
-// Preallocate memory for N more elements
-// Return number of elements actually reserved.
-// func:x2read.FDb.keyreq.Reserve
-u64                  keyreq_Reserve(u64 n_elems) __attribute__((nothrow));
-// Allocate block of given size, break up into small elements and append to free list.
-// Return number of elements reserved.
-// func:x2read.FDb.keyreq.ReserveMem
-u64                  keyreq_ReserveMem(u64 size) __attribute__((nothrow));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:x2read.FDb.keyreq.XrefMaybe
-bool                 keyreq_XrefMaybe(x2read::FKeyreq &row);
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -641,6 +599,46 @@ inline x2read::FFetch& zd_fetch_qLast() __attribute__((__warn_unused_result__, n
 // func:x2read.FDb.zd_fetch.InsertBefore
 void                 zd_fetch_InsertBefore(x2read::FFetch& row, x2read::FFetch* before) __attribute__((nothrow));
 
+// Return true if index is empty
+// func:x2read.FDb.zd_openreq.EmptyQ
+inline bool          zd_openreq_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:x2read.FDb.zd_openreq.First
+inline x2read::FOpenreq* zd_openreq_First() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:x2read.FDb.zd_openreq.InLlistQ
+inline bool          zd_openreq_InLlistQ(x2read::FOpenreq& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:x2read.FDb.zd_openreq.Insert
+void                 zd_openreq_Insert(x2read::FOpenreq& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:x2read.FDb.zd_openreq.Last
+inline x2read::FOpenreq* zd_openreq_Last() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:x2read.FDb.zd_openreq.N
+inline i32           zd_openreq_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:x2read.FDb.zd_openreq.Next
+inline x2read::FOpenreq* zd_openreq_Next(x2read::FOpenreq &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:x2read.FDb.zd_openreq.Prev
+inline x2read::FOpenreq* zd_openreq_Prev(x2read::FOpenreq &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:x2read.FDb.zd_openreq.Remove
+void                 zd_openreq_Remove(x2read::FOpenreq& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:x2read.FDb.zd_openreq.RemoveAll
+void                 zd_openreq_RemoveAll() __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:x2read.FDb.zd_openreq.RemoveFirst
+x2read::FOpenreq*    zd_openreq_RemoveFirst() __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:x2read.FDb.zd_openreq.qLast
+inline x2read::FOpenreq& zd_openreq_qLast() __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:x2read.FDb.zd_openreq.InsertBefore
+void                 zd_openreq_InsertBefore(x2read::FOpenreq& row, x2read::FOpenreq* before) __attribute__((nothrow));
+
 // proceed to next item
 // func:x2read.FDb.boost_id_curs.Next
 inline void          _db_boost_id_curs_Next(_db_boost_id_curs &curs) __attribute__((nothrow));
@@ -676,6 +674,18 @@ inline void          _db_zd_fetch_curs_Next(_db_zd_fetch_curs &curs) __attribute
 // item access
 // func:x2read.FDb.zd_fetch_curs.Access
 inline x2read::FFetch& _db_zd_fetch_curs_Access(_db_zd_fetch_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2read.FDb.zd_openreq_curs.Reset
+inline void          _db_zd_openreq_curs_Reset(_db_zd_openreq_curs &curs, x2read::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2read.FDb.zd_openreq_curs.ValidQ
+inline bool          _db_zd_openreq_curs_ValidQ(_db_zd_openreq_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:x2read.FDb.zd_openreq_curs.Next
+inline void          _db_zd_openreq_curs_Next(_db_zd_openreq_curs &curs) __attribute__((nothrow));
+// item access
+// func:x2read.FDb.zd_openreq_curs.Access
+inline x2read::FOpenreq& _db_zd_openreq_curs_Access(_db_zd_openreq_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:x2read.FDb..Init
 void                 FDb_Init();
@@ -758,7 +768,6 @@ inline bool          FetchState_Update(x2read::FetchState &lhs, x2read::FetchSta
 // create: x2read.FDb.fetch (Tpool)
 // global access: ind_fetch (Thash, hash field stream_id)
 // global access: zd_fetch (Llist)
-// access: x2read.FKeyreq.p_fetch (Upptr)
 struct FFetch { // x2read.FFetch
     x2read::FFetch*      fetch_next;          // Pointer to next free element int tpool
     x2read::FFetch*      ind_fetch_next;      // hash next
@@ -770,21 +779,14 @@ struct FFetch { // x2read.FFetch
     i64                  end_seq;             //   0
     i64                  beg_seq;             //   0
     x2::Keyspec          keyspec;             // Key range this fetch reads a page at a time; beg moves to each page's resume key
-    x2read::FKeyreq*     zd_keyreq_head;      // zero-terminated doubly linked list
-    x2read::FKeyreq*     zd_keyreq_tail;      // pointer to last element
-    i32                  zd_keyreq_n;         // zero-terminated doubly linked list
     x2::RequestId        request_id;          //
     x2read::FetchState   state;               // Where in its lifecycle this window stands; connection events advance it
-    bool                 more;                //   false  The last page ended with a resume key: the range has more keys to read
-    x2::RequestId        flush_request_id;    // The flush the history read waits for, with -flush
-    bool                 flushed;             //   false  The flush ended, so the history read may go
     bool                 reposted;            //   false  The fetch was posted again at its head (-test_repost)
-    // reftype Llist of x2read.FFetch.zd_keyreq prohibits copy
+    bool                 keyread;             //   false  The fetch reads key addresses through the library's read (FOpenreq.p_read), whose one end ends it
     // func:x2read.FFetch..AssignOp
-    x2read::FFetch&      operator =(const x2read::FFetch &rhs) = delete;
-    // reftype Llist of x2read.FFetch.zd_keyreq prohibits copy
+    inline x2read::FFetch& operator =(const x2read::FFetch &rhs) = delete;
     // func:x2read.FFetch..CopyCtor
-    FFetch(const x2read::FFetch &rhs) = delete;
+    inline               FFetch(const x2read::FFetch &rhs) = delete;
 private:
     // func:x2read.FFetch..Ctor
     inline               FFetch() __attribute__((nothrow));
@@ -794,178 +796,26 @@ private:
     friend x2read::FFetch*      fetch_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
     friend void                 fetch_Delete(x2read::FFetch &row) __attribute__((nothrow));
 };
-// Delete all elements in the linked list.
-// func:x2read.FFetch.zd_keyreq.Cascdel
-void                 zd_keyreq_Cascdel(x2read::FFetch& parent) __attribute__((nothrow));
-// Return true if index is empty
-// func:x2read.FFetch.zd_keyreq.EmptyQ
-inline bool          zd_keyreq_EmptyQ(x2read::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// If index empty, return NULL. Otherwise return pointer to first element in index
-// func:x2read.FFetch.zd_keyreq.First
-inline x2read::FKeyreq* zd_keyreq_First(x2read::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return true if row is in the linked list, false otherwise
-// func:x2read.FFetch.zd_keyreq.InLlistQ
-inline bool          fetch_zd_keyreq_InLlistQ(x2read::FKeyreq& row) __attribute__((__warn_unused_result__, nothrow));
-// Insert row into linked list. If row is already in linked list, do nothing.
-// func:x2read.FFetch.zd_keyreq.Insert
-void                 zd_keyreq_Insert(x2read::FFetch& parent, x2read::FKeyreq& row) __attribute__((nothrow));
-// If index empty, return NULL. Otherwise return pointer to last element in index
-// func:x2read.FFetch.zd_keyreq.Last
-inline x2read::FKeyreq* zd_keyreq_Last(x2read::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return number of items in the linked list
-// func:x2read.FFetch.zd_keyreq.N
-inline i32           zd_keyreq_N(const x2read::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to next element in the list
-// func:x2read.FFetch.zd_keyreq.Next
-inline x2read::FKeyreq* fetch_zd_keyreq_Next(x2read::FKeyreq &row) __attribute__((__warn_unused_result__, nothrow));
-// Return pointer to previous element in the list
-// func:x2read.FFetch.zd_keyreq.Prev
-inline x2read::FKeyreq* fetch_zd_keyreq_Prev(x2read::FKeyreq &row) __attribute__((__warn_unused_result__, nothrow));
-// Remove element from index. If element is not in index, do nothing.
-// func:x2read.FFetch.zd_keyreq.Remove
-void                 zd_keyreq_Remove(x2read::FFetch& parent, x2read::FKeyreq& row) __attribute__((nothrow));
-// Empty the index. (The rows are not deleted)
-// func:x2read.FFetch.zd_keyreq.RemoveAll
-void                 zd_keyreq_RemoveAll(x2read::FFetch& parent) __attribute__((nothrow));
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// func:x2read.FFetch.zd_keyreq.RemoveFirst
-x2read::FKeyreq*     zd_keyreq_RemoveFirst(x2read::FFetch& parent) __attribute__((nothrow));
-// Return reference to last element in the index. No bounds checking.
-// func:x2read.FFetch.zd_keyreq.qLast
-inline x2read::FKeyreq& zd_keyreq_qLast(x2read::FFetch& parent) __attribute__((__warn_unused_result__, nothrow));
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-// func:x2read.FFetch.zd_keyreq.InsertBefore
-void                 zd_keyreq_InsertBefore(x2read::FFetch& parent, x2read::FKeyreq& row, x2read::FKeyreq* before) __attribute__((nothrow));
-
 // Set all fields to initial values.
 // func:x2read.FFetch..Init
-void                 FFetch_Init(x2read::FFetch& parent);
-// cursor points to valid item
-// func:x2read.FFetch.zd_keyreq_curs.Reset
-inline void          fetch_zd_keyreq_curs_Reset(fetch_zd_keyreq_curs &curs, x2read::FFetch &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2read.FFetch.zd_keyreq_curs.ValidQ
-inline bool          fetch_zd_keyreq_curs_ValidQ(fetch_zd_keyreq_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2read.FFetch.zd_keyreq_curs.Next
-inline void          fetch_zd_keyreq_curs_Next(fetch_zd_keyreq_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2read.FFetch.zd_keyreq_curs.Access
-inline x2read::FKeyreq& fetch_zd_keyreq_curs_Access(fetch_zd_keyreq_curs &curs) __attribute__((nothrow));
+inline void          FFetch_Init(x2read::FFetch& parent);
 // func:x2read.FFetch..Uninit
 void                 FFetch_Uninit(x2read::FFetch& parent) __attribute__((nothrow));
-
-// --- x2read.KeyreqState
-struct KeyreqState { // x2read.KeyreqState: Keyreq state machine: one requested key from ask to answer
-    u8   value;   //   0
-    // func:x2read.KeyreqState..EqOp
-    inline bool          operator ==(const x2read::KeyreqState &rhs) const __attribute__((nothrow));
-    // func:x2read.KeyreqState..NeOp
-    inline bool          operator !=(const x2read::KeyreqState &rhs) const __attribute__((nothrow));
-    // func:x2read.KeyreqState..LtOp
-    inline bool          operator <(const x2read::KeyreqState &rhs) const __attribute__((nothrow));
-    // func:x2read.KeyreqState..GtOp
-    inline bool          operator >(const x2read::KeyreqState &rhs) const __attribute__((nothrow));
-    // func:x2read.KeyreqState..LeOp
-    inline bool          operator <=(const x2read::KeyreqState &rhs) const __attribute__((nothrow));
-    // func:x2read.KeyreqState..GeOp
-    inline bool          operator >=(const x2read::KeyreqState &rhs) const __attribute__((nothrow));
-    // define enum comparison operator to avoid ambiguity
-    // func:x2read.KeyreqState..EqEnum
-    inline bool          operator ==(x2read_KeyreqStateEnum rhs) const __attribute__((nothrow));
-    // func:x2read.KeyreqState..Ctor
-    inline               KeyreqState() __attribute__((nothrow));
-    // func:x2read.KeyreqState..EnumCtor
-    inline               KeyreqState(x2read_KeyreqStateEnum arg) __attribute__((nothrow));
-};
-// Get value of field as enum type
-// func:x2read.KeyreqState.value.GetEnum
-inline x2read_KeyreqStateEnum value_GetEnum(const x2read::KeyreqState& parent) __attribute__((nothrow));
-// Set value of field from enum type.
-// func:x2read.KeyreqState.value.SetEnum
-inline void          value_SetEnum(x2read::KeyreqState& parent, x2read_KeyreqStateEnum rhs) __attribute__((nothrow));
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-// func:x2read.KeyreqState.value.ToCstr
-const char*          value_ToCstr(const x2read::KeyreqState& parent) __attribute__((nothrow));
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-// func:x2read.KeyreqState.value.Print
-void                 value_Print(const x2read::KeyreqState& parent, algo::cstring &lhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-// func:x2read.KeyreqState.value.SetStrptrMaybe
-bool                 value_SetStrptrMaybe(x2read::KeyreqState& parent, algo::strptr rhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-// func:x2read.KeyreqState.value.SetStrptr
-void                 value_SetStrptr(x2read::KeyreqState& parent, algo::strptr rhs, x2read_KeyreqStateEnum dflt) __attribute__((nothrow));
-
-// func:x2read.KeyreqState..Lt
-inline bool          KeyreqState_Lt(x2read::KeyreqState lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-// func:x2read.KeyreqState..Cmp
-inline i32           KeyreqState_Cmp(x2read::KeyreqState lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:x2read.KeyreqState..Init
-inline void          KeyreqState_Init(x2read::KeyreqState& parent);
-// Attempt to make LHS bigger. Return true if it was changed
-// func:x2read.KeyreqState..UpdateMax
-inline bool          KeyreqState_UpdateMax(x2read::KeyreqState &lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-// Return the lesser of two values
-// func:x2read.KeyreqState..Min
-inline x2read::KeyreqState KeyreqState_Min(x2read::KeyreqState lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-// Attempt to make LHS smaller. Return true if it was changed
-// func:x2read.KeyreqState..UpdateMin
-inline bool          KeyreqState_UpdateMin(x2read::KeyreqState &lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-// Return the greater of two values
-// func:x2read.KeyreqState..Max
-inline x2read::KeyreqState KeyreqState_Max(x2read::KeyreqState lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-// func:x2read.KeyreqState..Eq
-inline bool          KeyreqState_Eq(x2read::KeyreqState lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-// Set value. Return true if new value is different from old value.
-// func:x2read.KeyreqState..Update
-inline bool          KeyreqState_Update(x2read::KeyreqState &lhs, x2read::KeyreqState rhs) __attribute__((nothrow));
-
-// --- x2read.FKeyreq
-// create: x2read.FDb.keyreq (Tpool)
-// access: x2read.FFetch.zd_keyreq (Llist)
-struct FKeyreq { // x2read.FKeyreq: One requested key of a keyed fetch (name[key]); answered by the end of its request
-    x2read::FKeyreq*      keyreq_next;            // Pointer to next free element int tpool
-    x2read::FKeyreq*      fetch_zd_keyreq_next;   // zslist link; -1 means not-in-list
-    x2read::FKeyreq*      fetch_zd_keyreq_prev;   // previous element
-    x2read::FFetch*       p_fetch;                // reference to parent row
-    algo::cstring         key;                    // Raw cmdline key; kafka tuple keys re-encode at send time
-    x2read::KeyreqState   state;                  // Where between ask and answer this key stands
-    x2::RequestId         request_id;             // Request the key was asked under; its end-of-request answers the key
-    // func:x2read.FKeyreq..AssignOp
-    inline x2read::FKeyreq& operator =(const x2read::FKeyreq &rhs) = delete;
-    // func:x2read.FKeyreq..CopyCtor
-    inline               FKeyreq(const x2read::FKeyreq &rhs) = delete;
-private:
-    // func:x2read.FKeyreq..Ctor
-    inline               FKeyreq() __attribute__((nothrow));
-    // func:x2read.FKeyreq..Dtor
-    inline               ~FKeyreq() __attribute__((nothrow));
-    friend x2read::FKeyreq&     keyreq_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend x2read::FKeyreq*     keyreq_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 keyreq_Delete(x2read::FKeyreq &row) __attribute__((nothrow));
-};
-// Set all fields to initial values.
-// func:x2read.FKeyreq..Init
-inline void          FKeyreq_Init(x2read::FKeyreq& parent);
-// func:x2read.FKeyreq..Uninit
-void                 FKeyreq_Uninit(x2read::FKeyreq& parent) __attribute__((nothrow));
 
 // --- x2read.FOpenreq
 // create: x2read.FDb.openreq (Tpool)
 // global access: ind_openreq (Thash, hash field request_id)
+// global access: zd_openreq (Llist)
 struct FOpenreq { // x2read.FOpenreq: Per-open-request range parsed from cmdline.stream; resolved against msg.end_seq when the open-ack arrives.
     x2read::FOpenreq*   openreq_next;          // Pointer to next free element int tpool
     x2read::FOpenreq*   ind_openreq_next;      // hash next
+    x2read::FOpenreq*   zd_openreq_next;       // zslist link; -1 means not-in-list
+    x2read::FOpenreq*   zd_openreq_prev;       // previous element
     u32                 ind_openreq_hashval;   // hash value
     x2::RequestId       request_id;            //
     x2::Keyspec         keyspec;               // Parsed key part of the spec: one key, or a range of an index's keys
+    lib_x2cli::FRead*   p_read;                // The library's read of the key addresses (lib_x2cli::ReadOpenList); its one end ends the openreq. optional pointer
+    algo::cstring       spec;                  // A key read's address, the first of grouped plain keys; with -flush, read once the flush under request_id ends
     x2::Msgrange        range;                 // Parsed @-suffix range, resolved against msg.end_seq when ack arrives
     // func:x2read.FOpenreq..AssignOp
     inline x2read::FOpenreq& operator =(const x2read::FOpenreq &rhs) = delete;
@@ -1223,10 +1073,10 @@ struct _db_zd_fetch_curs {// fcurs:x2read.FDb.zd_fetch/curs
 };
 
 
-struct fetch_zd_keyreq_curs {// fcurs:x2read.FFetch.zd_keyreq/curs
-    typedef x2read::FKeyreq ChildType;
-    x2read::FKeyreq* row;
-    fetch_zd_keyreq_curs() {
+struct _db_zd_openreq_curs {// fcurs:x2read.FDb.zd_openreq/curs
+    typedef x2read::FOpenreq ChildType;
+    x2read::FOpenreq* row;
+    _db_zd_openreq_curs() {
         row = NULL;
     }
 };
@@ -1235,10 +1085,6 @@ struct fetch_zd_keyreq_curs {// fcurs:x2read.FFetch.zd_keyreq/curs
 namespace x2read { // gen:ns_func
 // func:x2read...StaticCheck
 void                 StaticCheck();
-// Construct a new x2::Key in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2read...Key_FmtAppend
-x2::Key *            Key_FmtAppend(algo::ByteAry &buf, algo::aryptr<char > key);
 // Construct a new x2::UGAuthMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:x2read...UGAuthMsg_FmtByteAry
@@ -1264,26 +1110,6 @@ x2::UGFetchSuspendMsg * UGFetchSuspendMsg_FmtByteAry(algo::ByteAry &buf, bool su
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:x2read...UGFlushMetricMsg_FmtByteAry
 x2::UGFlushMetricMsg * UGFlushMetricMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, const algo::strptr& x2node, algo::aryptr<char > metric_regx);
-// Construct a new x2::UGFollowKeyMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2read...UGFollowKeyMsg_FmtByteAry
-x2::UGFollowKeyMsg * UGFollowKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, bool prefix, bool once, algo::aryptr<char > key);
-// Construct a new x2::UGQueryIndexRecMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2read...UGQueryIndexRecMsg_FmtByteAry
-x2::UGQueryIndexRecMsg * UGQueryIndexRecMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u64 id, u64 lastn, u64 start, bool tomb, u64 end, algo::aryptr<char > key);
-// Construct a new x2::UGQueryIndexTimeMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2read...UGQueryIndexTimeMsg_FmtByteAry
-x2::UGQueryIndexTimeMsg * UGQueryIndexTimeMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u64 id, u64 lastn, u64 start, bool tomb, u64 end, algo::UnTime tbeg, algo::UnTime tend, algo::aryptr<char > key);
-// Construct a new x2::UGQueryKeyMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2read...UGQueryKeyMsg_FmtByteAry
-x2::UGQueryKeyMsg *  UGQueryKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, algo::memptr key);
-// Construct a new x2::UGQueryRangeMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2read...UGQueryRangeMsg_FmtByteAry
-x2::UGQueryRangeMsg * UGQueryRangeMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u32 max_key, bool rev, algo::memptr bound);
 // Construct a new x2::UGSetInorderMsg in the space provided by BUF.
 // func:x2read...UGSetInorderMsg_FmtByteAry
 x2::UGSetInorderMsg * UGSetInorderMsg_FmtByteAry(algo::ByteAry &buf, bool inorder);

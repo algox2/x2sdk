@@ -26,6 +26,7 @@
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/x2rest_gen.h"
 #include "include/gen/x2_gen.h"
+#include "include/gen/lib_x2cli_gen.h"
 #include "include/gen/dmmeta_gen.h"
 #include "include/gen/ams_gen.h"
 //#pragma endinclude
@@ -327,7 +328,7 @@ struct FDb { // x2cli.FDb
     x2cli::FFetch*        zd_bgfetch_tail;              // pointer to last element
     i32                   zd_bgfetch_n;                 // zero-terminated doubly linked list
     bool                  eof;                          //   false
-    x2::RequestId         next_request_id;              //
+    x2::RequestId         next_request_id;              // One past the last request id x2cli waits on (NoteRequestId)
     x2::RequestId         done_request_id;              //
     bool                  cmd_step;                     //   false
     bool                  cmd_suspend;                  //   false  Not ready to execute (pre-auth / request in flight); typed lines queue in zd_cmdq
@@ -1039,27 +1040,26 @@ void                 FDb_Uninit() __attribute__((nothrow));
 // global access: zd_fetch (Llist)
 // global access: zd_bgfetch (Llist)
 struct FFetch { // x2cli.FFetch: In-flight fetch backing one client-side 'read' command
-    x2cli::FFetch*   fetch_next;          // Pointer to next free element int tpool
-    x2cli::FFetch*   ind_fetch_next;      // hash next
-    x2cli::FFetch*   zd_fetch_next;       // zslist link; -1 means not-in-list
-    x2cli::FFetch*   zd_fetch_prev;       // previous element
-    x2cli::FFetch*   zd_bgfetch_next;     // zslist link; -1 means not-in-list
-    x2cli::FFetch*   zd_bgfetch_prev;     // previous element
-    u32              ind_fetch_hashval;   // hash value
-    x2::StreamId     stream_id;           //
-    algo::cstring    name;                // Resolved stream name from the open-ack
-    i64              beg_seq;             //   0
-    i64              end_seq;             //   0
-    i64              nmsg;                //   0  Messages received on this fetch
-    i64              nbyte;               //   0  Bytes received on this fetch
-    x2::Keyspec      keyspec;             // Key range this read pages through; beg moves to each full page's resume key
-    x2::RequestId    request_id;          // request_id of the UGFetchMsg; matches the completion GUEndRequestMsg
-    bool             requested;           //   false  True once this fetch's UGFetchMsg has been sent
-    bool             opening;             //   false  Open-request placeholder: holds the parsed range until the open-ack resolves it into real fetches
-    x2::Msgrange     range;               // Parsed @-range (opening placeholder only), resolved per stream against its eof
-    bool             quiet;               //   false  Suppress per-message data output (only print the summary)
-    bool             bg;                  //   false  Background fetch: lives in zd_bgfetch and keeps running after the prompt returns
-    bool             more;                //   false  The last page ended with a resume key: the range has more keys to read
+    x2cli::FFetch*      fetch_next;          // Pointer to next free element int tpool
+    x2cli::FFetch*      ind_fetch_next;      // hash next
+    x2cli::FFetch*      zd_fetch_next;       // zslist link; -1 means not-in-list
+    x2cli::FFetch*      zd_fetch_prev;       // previous element
+    x2cli::FFetch*      zd_bgfetch_next;     // zslist link; -1 means not-in-list
+    x2cli::FFetch*      zd_bgfetch_prev;     // previous element
+    u32                 ind_fetch_hashval;   // hash value
+    x2::StreamId        stream_id;           //
+    algo::cstring       name;                // Resolved stream name from the open-ack; for a key read, the address's name, which may be a pattern
+    i64                 beg_seq;             //   0
+    i64                 end_seq;             //   0
+    i64                 nmsg;                //   0  Messages received on this fetch
+    i64                 nbyte;               //   0  Bytes received on this fetch
+    lib_x2cli::FRead*   p_read;              // The library's read of a key address (lib_x2cli::ReadOpenList); its one end ends the fetch. optional pointer
+    x2::RequestId       request_id;          // request_id of the UGFetchMsg; matches the completion GUEndRequestMsg
+    bool                requested;           //   false  True once this fetch's UGFetchMsg has been sent, or the library's key read was opened
+    bool                opening;             //   false  Open-request placeholder: holds the parsed range until the open-ack resolves it into real fetches
+    x2::Msgrange        range;               // Parsed @-range (opening placeholder only), resolved per stream against its eof
+    bool                quiet;               //   false  Suppress per-message data output (only print the summary)
+    bool                bg;                  //   false  Background fetch: lives in zd_bgfetch and keeps running after the prompt returns
     // func:x2cli.FFetch..AssignOp
     x2cli::FFetch&       operator =(const x2cli::FFetch &rhs) = delete;
     // func:x2cli.FFetch..CopyCtor
@@ -1467,10 +1467,6 @@ void                 cmd_passwd(x2cli::Localcmd& arg);
 void                 cmd_read(x2cli::Localcmd& arg);
 // func:x2cli...StaticCheck
 void                 StaticCheck();
-// Construct a new x2::Key in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2cli...Key_FmtAppend
-x2::Key *            Key_FmtAppend(algo::ByteAry &buf, algo::aryptr<char > key);
 // Construct a new x2::UGAuthMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:x2cli...UGAuthMsg_FmtByteAry
@@ -1492,22 +1488,10 @@ x2::UGFetchMsg *     UGFetchMsg_FmtAppend(algo::ByteAry &buf, x2::RequestId requ
 // Construct a new x2::UGFetchMsg in the space provided by BUF.
 // func:x2cli...UGFetchMsg_FmtByteAry
 x2::UGFetchMsg *     UGFetchMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, u64 beg_seq, u64 end_seq, ams::ProcId pref_proc_id, x2::FetchFlags flags);
-// Construct a new x2::UGFollowKeyMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2cli...UGFollowKeyMsg_FmtByteAry
-x2::UGFollowKeyMsg * UGFollowKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, bool prefix, bool once, algo::aryptr<char > key);
 // Construct a new x2::UGOpenStreamMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:x2cli...UGOpenStreamMsg_FmtByteAry
 x2::UGOpenStreamMsg * UGOpenStreamMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::Openmode mode, char replica, algo::aryptr<char > name);
-// Construct a new x2::UGQueryIndexRecMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2cli...UGQueryIndexRecMsg_FmtByteAry
-x2::UGQueryIndexRecMsg * UGQueryIndexRecMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u64 id, u64 lastn, u64 start, bool tomb, u64 end, algo::aryptr<char > key);
-// Construct a new x2::UGQueryRangeMsg in the space provided by BUF.
-// A total beyond the i32 frame length domain constructs nothing and returns NULL.
-// func:x2cli...UGQueryRangeMsg_FmtByteAry
-x2::UGQueryRangeMsg * UGQueryRangeMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::StreamId stream_id, const algo::strptr& index, u32 max_key, bool rev, algo::memptr bound);
 // Construct a new x2::UGSubscribeMetricRegxMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:x2cli...UGSubscribeMetricRegxMsg_FmtByteAry

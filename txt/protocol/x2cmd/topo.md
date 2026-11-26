@@ -47,6 +47,7 @@ Usage: topo [[-name:]<regx>] [options]
     -storereservemb   int     -1    (with -update) Free MB a committer keeps on each store volume
     -storereservepct  int     -1    (with -update) Cap on the store reserve, percent of each volume
     -usageurl         string  ""    (with -update) Where the usage reporter posts, read at its next filing
+    -jsusesec         int     -1    (with -update) Seconds a JetStream stream stays in use after its last reader
 ```
 
 ### Description
@@ -135,6 +136,7 @@ Every endpoint below takes these parameters, as URL query parameters:
 | storereservemb  | `i64`    | -1      | (with -update) Free MB a committer keeps on each store volume |
 | storereservepct | `i64`    | -1      | (with -update) Cap on the store reserve, percent of each volume |
 | usageurl        | `string` | ""      | (with -update) Where the usage reporter posts, read at its next filing |
+| jsusesec        | `i64`    | -1      | (with -update) Seconds a JetStream stream stays in use after its last reader |
 
 #### GET /api/v1/topo
 <a href="#get-api-v1-topo"></a>

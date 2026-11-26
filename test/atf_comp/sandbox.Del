@@ -1,0 +1,4 @@
+# start scratch-checkout cmd:"test/scratch-checkout $bindir/sandbox test.del.none -del"
+# eof scratch-checkout
+scratch-checkout -> sandbox.nomatch  name:test.del.none  comment:"no sandbox of this name exists; nothing deleted (sandbox -list shows them)"
+# exit scratch-checkout code:1

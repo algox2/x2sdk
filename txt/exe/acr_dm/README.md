@@ -131,11 +131,13 @@ cannot be mistaken for a merged one.  An empty input is a valid file with no row
 and `git config --get merge.acr_dm.driver` prints it.  The line runs `bin/acr_dm-merge`,
 which runs `acr_dm -write_ours` on git's three files.  When `acr_dm` is not built, or
 exits non-zero and leaves the file unchanged or without a conflict marker (a crash, a
-refusal, or a build that predates a flag of the line), `bin/acr_dm-merge` merges the file
-as text with `git merge-file`, which keeps the rows of both sides, prints
-`acr_dm-merge.missing` or `acr_dm-merge.textmerge` with the remedy, and reports a
-conflict.  So a failed driver leaves an unmerged file that holds
-every row, never upstream's file alone.  Every rebase gli makes runs `gitconfig-setup`
+refusal, or a build that predates a flag of the script), `bin/acr_dm-merge` prints
+`acr_dm-merge.build`, builds `acr_dm` with `bin/abt` from the work tree, which during a
+merge holds the script's own tree, and runs it once more.  When that fails too, it merges
+the file as text with `git merge-file`, which keeps the rows of both sides, prints
+`acr_dm-merge.textmerge` with the remedy, and reports a conflict, since a text merge skips
+`acr_dm`'s checks.  So a failed driver leaves an unmerged file that holds every row, never
+upstream's file alone.  Every rebase gli makes runs `gitconfig-setup`
 first, so a clone with an older line takes the current one.  In a
 tree that lacks `bin/acr_dm-merge`, as one that predates it does, the line runs `acr_dm`
 when PATH finds it and merges as text with a conflict otherwise, so taking the line

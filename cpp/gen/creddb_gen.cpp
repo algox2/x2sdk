@@ -25,7 +25,8 @@
 #include "include/gen/algo_gen.inl.h"
 //#pragma endinclude
 // compile-time string constants for creddb.Kind.kind
-const char *creddb_Kind_kind_aws   = "aws";
+const char *creddb_Kind_kind_apikey   = "apikey";
+const char *creddb_Kind_kind_aws      = "aws";
 
 const char *creddb_Kind_kind_cloudflare   = "cloudflare";
 const char *creddb_Kind_kind_github       = "github";
@@ -529,6 +530,7 @@ void creddb::Kind_Print(creddb::Kind& row, algo::cstring& str) {
 const char* creddb::kind_ToCstr(const creddb::KindCase& parent) {
     const char *ret = NULL;
     switch(kind_GetEnum(parent)) {
+        case creddb_KindCase_apikey        : ret = "apikey";  break;
         case creddb_KindCase_aws           : ret = "aws";  break;
         case creddb_KindCase_cloudflare    : ret = "cloudflare";  break;
         case creddb_KindCase_github        : ret = "github";  break;
@@ -580,6 +582,9 @@ bool creddb::kind_SetStrptrMaybe(creddb::KindCase& parent, algo::strptr rhs) {
         }
         case 6: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('a','p','i','k','e','y'): {
+                    kind_SetEnum(parent,creddb_KindCase_apikey); ret = true; break;
+                }
                 case LE_STR6('g','i','t','h','u','b'): {
                     kind_SetEnum(parent,creddb_KindCase_github); ret = true; break;
                 }

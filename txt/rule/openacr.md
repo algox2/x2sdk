@@ -317,9 +317,10 @@ it writes `amc_gen` from the merged schema, which holds the branch's fields.
 Then build amc here and run it again:
 
 ```bash
-wt amcboot -create -b -ref:master@{u}
-(cd wt/amcboot && abt amc -build)
-wt/amcboot/build/release/amc
+main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")   # wt makes every worktree here
+wt amcboot -create -ref:master@{u}
+(cd "$main/wt/amcboot" && abt amc -build)
+"$main/wt/amcboot/build/release/amc"
 abt amc -build -install && amc
 ```
 
@@ -428,12 +429,11 @@ Stage 3 is the branch's arm, stage 1 the merge base and stage 2 master's arm.
 A `UU` ssim path can come from a missing driver.  Rule this out first, because
 it costs a rebase.
 
-- `bin/acr_dm` is a symlink into `build/release`, so a checkout without that
-  build has no driver.
-- The driver line runs `bin/acr_dm-merge`, which prints `acr_dm-merge.missing` per
-  ssim path (or `acr_dm-merge.textmerge` when `acr_dm` exits non-zero and leaves
-  the file unchanged or without a marker), merges as text with `git merge-file`, and every
-  ssim file both arms touched comes out `UU` with every row of both arms.
+- The driver line runs `bin/acr_dm-merge`, which builds `acr_dm` with `bin/abt` when
+  it is missing or fails (`acr_dm-merge.build`).  When `bin/abt` is missing or the
+  build fails, it prints `acr_dm-merge.textmerge` per ssim path, merges as text with
+  `git merge-file`, and every ssim file both arms touched comes out `UU` with every
+  row of both arms.
 - Do not resolve those with the stage recipe.  Abort the rebase, run `ai`, and
   redo the rebase.
 - A genuine driver refusal hits one or two paths and prints `acr_dm.error`.
@@ -868,12 +868,12 @@ the old spelling is cosmetic, and code with it is broken.
 `ts/` holds no ssim and no handler, but a single-page app composes command
 lines as strings, so it calls the option table as `cpp/` does.  Sweep it.
 
-Sweep for the *old* name over code and docs, excluding `*/gen/*` and `wt/`:
+Sweep for the *old* name over code and docs, excluding `*/gen/*`, `wt/` and `temp/`:
 
 ```bash
 grep -rInE -- '-oldname' --include='*.cpp' --include='*.h' --include='*.ts' \
     --include='*.tsx' --include='*.md' --include='*.ssim' . \
-  | grep -vE '/gen/|/node_modules/|^\./wt/'
+  | grep -vE '/gen/|/node_modules/|^\./wt/|^\./temp/'
 ```
 
 Read every survivor instead of substituting over it.  A hit under `cpp/gen/` is
@@ -1254,7 +1254,7 @@ name duplicated rows in `glidb.label` and `dev.pkgkey`.
 <a href="#a-wait-loop-on-pgrep-f-never-ends"></a>
 
 ```
-until ! pgrep -f "atf_x2 stress_msgsize" >/dev/null; do sleep 20; done
+until ! pgrep -f "atf_x2 stream.bound" >/dev/null; do sleep 20; done
 ```
 
 `pgrep -f` matches whole command lines, and the loop's own `bash -c` carries

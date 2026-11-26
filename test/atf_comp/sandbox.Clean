@@ -1,0 +1,13 @@
+# start sandbox-clean cmd:"test/sandbox-clean $bindir/sandbox"
+# eof sandbox-clean
+sandbox-clean -> before:
+sandbox-clean -> build/x/a.o
+sandbox-clean -> build/x/prog
+sandbox-clean -> temp/sandbox
+sandbox-clean -> temp/sandbox/n
+sandbox-clean -> temp/t
+sandbox-clean -> temp/t/f
+sandbox-clean -> after:
+sandbox-clean -> build/x/prog
+sandbox-clean -> sandbox.Sandbox  sandbox:s  cow:N  path:temp/sandbox/s  size:""  comment:""
+# exit sandbox-clean code:0

@@ -1113,6 +1113,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.CheckShiftMask  comment:\"\"", atf_unit::unittest_algo_lib_CheckShiftMask }
         ,{ "atfdb.unittest  unittest:algo_lib.Clipped  comment:\"\"", atf_unit::unittest_algo_lib_Clipped }
         ,{ "atfdb.unittest  unittest:algo_lib.Cmp  comment:\"\"", atf_unit::unittest_algo_lib_Cmp }
+        ,{ "atfdb.unittest  unittest:algo_lib.CpuMask  comment:\"\"", atf_unit::unittest_algo_lib_CpuMask }
         ,{ "atfdb.unittest  unittest:algo_lib.Crc32cSw  comment:\"The software CRC32Step computes CRC-32C, as the CRC32 instruction does\"", atf_unit::unittest_algo_lib_Crc32cSw }
         ,{ "atfdb.unittest  unittest:algo_lib.CurrentTime  comment:\"\"", atf_unit::unittest_algo_lib_CurrentTime }
         ,{ "atfdb.unittest  unittest:algo_lib.Datecache  comment:\"\"", atf_unit::unittest_algo_lib_Datecache }
@@ -1143,11 +1144,13 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.I32Dec3Fmt  comment:\"Formatting of Dec number\"", atf_unit::unittest_algo_lib_I32Dec3Fmt }
         ,{ "atfdb.unittest  unittest:algo_lib.IntPrice  comment:\"\"", atf_unit::unittest_algo_lib_IntPrice }
         ,{ "atfdb.unittest  unittest:algo_lib.IohookBlocking  comment:\"Register a hook on a blocking pipe in a child and check it exits nonzero, then on a non-blocking one\"", atf_unit::unittest_algo_lib_IohookBlocking }
+        ,{ "atfdb.unittest  unittest:algo_lib.IohookPoll  comment:\"\"", atf_unit::unittest_algo_lib_IohookPoll }
         ,{ "atfdb.unittest  unittest:algo_lib.IohookRegularFile  comment:\"A read hook on an empty regular file is called back at once\"", atf_unit::unittest_algo_lib_IohookRegularFile }
         ,{ "atfdb.unittest  unittest:algo_lib.Keyval  comment:\"\"", atf_unit::unittest_algo_lib_Keyval }
         ,{ "atfdb.unittest  unittest:algo_lib.KillRecurse  comment:\"\"", atf_unit::unittest_algo_lib_KillRecurse }
         ,{ "atfdb.unittest  unittest:algo_lib.LocalTimeJump  comment:\"Read back every local time printed across clock changes in several zones\"", atf_unit::unittest_algo_lib_LocalTimeJump }
         ,{ "atfdb.unittest  unittest:algo_lib.Lockfile  comment:\"\"", atf_unit::unittest_algo_lib_Lockfile }
+        ,{ "atfdb.unittest  unittest:algo_lib.LockfileUnlink  comment:\"A waiter that opened a lock file before its holder unlinked it and a newcomer never both hold the lock\"", atf_unit::unittest_algo_lib_LockfileUnlink }
         ,{ "atfdb.unittest  unittest:algo_lib.LongStr  comment:\"Allocate 8GB string (test lpool)\"", atf_unit::unittest_algo_lib_LongStr }
         ,{ "atfdb.unittest  unittest:algo_lib.MinMax  comment:\"\"", atf_unit::unittest_algo_lib_MinMax }
         ,{ "atfdb.unittest  unittest:algo_lib.Mmap  comment:\"\"", atf_unit::unittest_algo_lib_Mmap }
@@ -1165,6 +1168,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.ParseOct3  comment:\"\"", atf_unit::unittest_algo_lib_ParseOct3 }
         ,{ "atfdb.unittest  unittest:algo_lib.ParseURL1  comment:\"\"", atf_unit::unittest_algo_lib_ParseURL1 }
         ,{ "atfdb.unittest  unittest:algo_lib.ParseUnTime  comment:\"\"", atf_unit::unittest_algo_lib_ParseUnTime }
+        ,{ "atfdb.unittest  unittest:algo_lib.PathSearch  comment:\"A PATH search finds the PATH directory's file, never the current directory's, and answers empty on a miss\"", atf_unit::unittest_algo_lib_PathSearch }
         ,{ "atfdb.unittest  unittest:algo_lib.Pathcomp  comment:\"Select numbered separators, and check both sides and chained expressions\"", atf_unit::unittest_algo_lib_Pathcomp }
         ,{ "atfdb.unittest  unittest:algo_lib.PerfIntrinsics  comment:\"\"", atf_unit::unittest_algo_lib_PerfIntrinsics }
         ,{ "atfdb.unittest  unittest:algo_lib.PerfMinMaxAvg  comment:\"\"", atf_unit::unittest_algo_lib_PerfMinMaxAvg }
@@ -1276,6 +1280,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:lib_exec.Timeout  comment:\"\"", atf_unit::unittest_lib_exec_Timeout }
         ,{ "atfdb.unittest  unittest:lib_exec.TooManyFds  comment:\"\"", atf_unit::unittest_lib_exec_TooManyFds }
         ,{ "atfdb.unittest  unittest:lib_http.DuplicateHeader  comment:\"A repeated list header joins; a repeated single header is refused\"", atf_unit::unittest_lib_http_DuplicateHeader }
+        ,{ "atfdb.unittest  unittest:lib_http.HeaderInject  comment:\"A CR LF in any response field adds no header line\"", atf_unit::unittest_lib_http_HeaderInject }
         ,{ "atfdb.unittest  unittest:lib_http.MsgLen  comment:\"Every way an HTTP head ends, measured whole and a byte at a time\"", atf_unit::unittest_lib_http_MsgLen }
         ,{ "atfdb.unittest  unittest:lib_http.QueryVal  comment:\"A repeated query parameter answers with its first non-empty value\"", atf_unit::unittest_lib_http_QueryVal }
         ,{ "atfdb.unittest  unittest:lib_http.ReadRequest  comment:\"A request is read whole within its time limit; a stalled, oversized or cut body is refused\"", atf_unit::unittest_lib_http_ReadRequest }

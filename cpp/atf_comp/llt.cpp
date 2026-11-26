@@ -260,7 +260,7 @@ static tempstr ReadJournalWith(strptr needle) {
 
 // Set HOME to a scratch directory and git to a scratch repository, so llt's
 // HEAD lives in the test's own git dir.
-static void IsolateHome() {
+void atf_comp::LltIsolateHome() {
     atf_comp::SetEnv(algo_lib::dev_envvar_HOME, "$tempdir/home");
     atf_comp::ProcEval("git init -q $tempdir/wt");
     atf_comp::SetEnv(algo_lib::dev_envvar_GIT_DIR, "$tempdir/wt/.git");
@@ -268,15 +268,17 @@ static void IsolateHome() {
 }
 
 // Isolate HOME and git as IsolateHome does; start credd with no store, wait
-// until it listens, seed it with a test key named anthropic, and return the
-// running credd.
+// until it listens, seed it with a test key named anthropic, the credential llt
+// sends by default, and return the running credd.  The key is of kind apikey, a key
+// of any service: the SDK holds no anthropic credential kind, so a test that names
+// that kind fails in the SDK's CI.
 static atf_comp::FProc &StartCredd() {
-    IsolateHome();
+    atf_comp::LltIsolateHome();
     atf_comp::FProc &credd = atf_comp::ProcStart("$topdir/$bindir/credd -nostore -daemon");
     atf_comp::ProcQuiet(credd, true);
     atf_comp::ProcRead(credd, "credd.listen");
-    algo::StringToFile("sk-ant-api03-test\n", atf_comp::TempPath("key"));
-    atf_comp::ProcWait(atf_comp::ProcStart("$topdir/$bindir/credd -nostore -seed:anthropic -kind:anthropic -src:@$tempdir/key"));
+    algo::StringToFile("llt-test-key-0001\n", atf_comp::TempPath("key"));
+    atf_comp::ProcWait(atf_comp::ProcStart("$topdir/$bindir/credd -nostore -seed:anthropic -kind:apikey -src:@$tempdir/key"));
     return credd;
 }
 
@@ -339,7 +341,7 @@ void atf_comp::comptest_llt_Eval() {
     }
     atf_comp::Check("roles", roles);
     atf_comp::Check("signature", algo::FindStr(text, "c2lnbmF0dXJl") >= 0 ? "kept" : "lost");
-    atf_comp::Check("key", algo::FindStr(text, "sk-ant-api03-test") >= 0 ? "journaled" : "stripped");
+    atf_comp::Check("key", algo::FindStr(text, "llt-test-key-0001") >= 0 ? "journaled" : "stripped");
     algo::StringToFile("One\nTwo\n", atf_comp::TempPath("lines"));
     algo::StringAry rows = ReadEvalRows(atf_comp::ProcEval(tempstr() << "$topdir/$bindir/llt -i -ref:main " << args << " < $tempdir/lines"));
     report::llt_eval one;
@@ -592,7 +594,7 @@ void atf_comp::comptest_llt_Graph() {
 //    Check that d~1 is named c, as the bad line says.  Run -reindex, and check
 //    that d~1 is named a again, as the segment says.
 void atf_comp::comptest_llt_Index() {
-    IsolateHome();
+    atf_comp::LltIsolateHome();
     tempstr repo("-repo:$tempdir/repo");
     algo::StringToFile("one", atf_comp::TempPath("one"));
     algo::StringToFile("two", atf_comp::TempPath("two"));
@@ -1317,7 +1319,7 @@ void atf_comp::comptest_llt_Session() {
 //    names the file.
 // 9. Kill the proxy and llt -replay.
 void atf_comp::comptest_llt_Fork() {
-    IsolateHome();
+    atf_comp::LltIsolateHome();
     atf_comp::FProc &replay = atf_comp::StartListener("-replay:$topdir/test/llt/tooluse.json", "$replay_port");
     SetServer("repo", "claude-opus-5-5", "http://127.0.0.1:$replay_port");
     algo::StringToFile("", atf_comp::TempPath("repo/secret"));
@@ -1550,7 +1552,7 @@ static tempstr RunSnapshot(strptr name, strptr prompt) {
 //    line of step 4 again.
 // 7. Kill the proxy and llt -replay.
 void atf_comp::comptest_llt_Snapshot() {
-    IsolateHome();
+    atf_comp::LltIsolateHome();
     tempstr wt(algo::GetFullPath(atf_comp::TempPath("wt")));
     atf_comp::SetVar("WTABS", wt);
     atf_comp::SetEnv(algo_lib::dev_envvar_GIT_DIR, "$WTABS/.git");
@@ -1733,7 +1735,7 @@ static tempstr ProbeHead(algo::StringAry &ids, algo::StringAry &names) {
 // 6. Run -attach HEAD and -attach with no expression.  Check that each run
 //    fails.
 void atf_comp::comptest_llt_Attach() {
-    IsolateHome();
+    atf_comp::LltIsolateHome();
     algo::StringAry ids;
     algo::StringAry names;
     for (int i = 0; i < 2; i++) {
@@ -1955,7 +1957,7 @@ static tempstr ReplaceText(strptr text, strptr from, strptr to) {
 
 // Return the path of the directory DIR with every link resolved, as a process that stands in
 // it reads its own directory.
-static tempstr GetRealDir(strptr dir) {
+tempstr atf_comp::LltRealDir(strptr dir) {
     char *real = realpath(Zeroterm(tempstr() << dir), NULL);
     tempstr ret(real ? strptr(real) : dir);
     free(real);
@@ -1966,10 +1968,10 @@ static tempstr GetRealDir(strptr dir) {
 // exits EXIT, and check under NAME each line it prints, with the test's directory and the
 // checkout written as $tempdir and $topdir.  An llt.run_step row of an llp.invoke leaves out
 // the size of its answer, a path whose length differs between hosts.
-static void CheckRun(strptr name, strptr prefix, strptr args, int exit) {
+void atf_comp::LltCheckRun(strptr name, strptr prefix, strptr args, int exit) {
     tempstr out(atf_comp::ProcEval(tempstr() << "cd $tempdir/wt && " << prefix << "$topdir/$bindir/llt " << args, exit));
-    tempstr tempdir(GetRealDir(atf_comp::Subst("$tempdir")));
-    tempstr topdir(GetRealDir(atf_comp::Subst("$topdir")));
+    tempstr tempdir(atf_comp::LltRealDir(atf_comp::Subst("$tempdir")));
+    tempstr topdir(atf_comp::LltRealDir(atf_comp::Subst("$topdir")));
     ind_beg(algo::Line_curs, line, out) {
         algo::Tuple tuple;
         bool invoke = algo::Tuple_ReadStrptrMaybe(tuple, line) && tuple.head.value == "llt.run_step"
@@ -1997,8 +1999,7 @@ static void CheckRun(strptr name, strptr prefix, strptr args, int exit) {
 // 5. Start llt -replay of test/llt/tooluse.json, a reply that stops for a tool call, for a
 //    second repo, and run one aieval there.  Check that it fails with llt.run_tooluse.
 // 6. Check that each refusal prints its error and exits 1: a second request over -maxstep:1
-//    (llt.run_maxstep); an answer holding the value of GITLAB_API_TOKEN, the variable of a
-//    dev.cred row (llt.run_secret); an agent answer that lacks the key its schema requires
+//    (llt.run_maxstep); an agent answer that lacks the key its schema requires
 //    (llt.run_schema); a row of another kind (llt.run_answerkind); a row left over
 //    (llt.run_unused); an ask with no terminal, under setsid (llt.run_noterminal);
 //    SendMessage (llt.run_tool); two requests (llt.run_tworequest); a line that begins with
@@ -2006,7 +2007,7 @@ static void CheckRun(strptr name, strptr prefix, strptr args, int exit) {
 // 7. Kill both llt -replay and credd.
 void atf_comp::comptest_llt_Run() {
     atf_comp::FProc &credd = StartCredd();
-    algo_lib::Set(atf_comp::_db.R, "$abstemp", GetRealDir(atf_comp::Subst("$tempdir")));
+    algo_lib::Set(atf_comp::_db.R, "$abstemp", atf_comp::LltRealDir(atf_comp::Subst("$tempdir")));
     atf_comp::SetEnv(algo_lib::dev_envvar_HOME, "$abstemp/home");
     atf_comp::SetEnv(algo_lib::dev_envvar_GIT_DIR, "$abstemp/wt/.git");
     atf_comp::SetEnv(algo_lib::dev_envvar_GIT_WORK_TREE, "$abstemp/wt");
@@ -2026,25 +2027,24 @@ void atf_comp::comptest_llt_Run() {
     algo::StringToFile(ask, atf_comp::TempPath("wrongkind"));
     algo::StringToFile(tempstr() << aieval << ask << agent << ask, atf_comp::TempPath("extra"));
     tempstr repo("-repo:$abstemp/repo -run:'$topdir/test/llt/stub/tool ");
-    CheckRun("script", "", tempstr() << repo << "start' -answer:$abstemp/answer", 0);
-    CheckRun("agent", "PATH=$topdir/test/llt/stub:$$PATH ", tempstr() << repo << "agent'", 0);
-    CheckRun("judge", "", tempstr() << repo << "judge' -ref:judge", 0);
+    atf_comp::LltCheckRun("script", "", tempstr() << repo << "start' -answer:$abstemp/answer", 0);
+    atf_comp::LltCheckRun("agent", "PATH=$topdir/test/llt/stub:$$PATH ", tempstr() << repo << "agent'", 0);
+    atf_comp::LltCheckRun("judge", "", tempstr() << repo << "judge' -ref:judge", 0);
     tempstr chain(atf_comp::ProcEval("$topdir/$bindir/llt judge -log -f:ssim -repo:$tempdir/repo | grep -c llt_log"));
     atf_comp::Check("judge.chain", algo::Trimmed(chain));
     atf_comp::Check("judge.HEAD", algo::FileQ(atf_comp::TempPath("wt/.git/llt/HEAD")) ? "written" : "absent");
     atf_comp::FProc &tooluse = atf_comp::StartListener("-replay:$topdir/test/llt/tooluse.json", "$tooluse_port");
     SetServer("repo2", "claude-opus-5-5", "http://127.0.0.1:$tooluse_port");
-    CheckRun("tooluse", "", "-repo:$abstemp/repo2 -ref:judge -run:'$topdir/test/llt/stub/tool judge'", 1);
-    CheckRun("maxstep", "", tempstr() << repo << "start' -answer:$abstemp/answer -maxstep:1", 1);
-    CheckRun("secret", "GITLAB_API_TOKEN=hello ", tempstr() << repo << "start' -answer:$abstemp/answer", 1);
-    CheckRun("schema", "", tempstr() << repo << "ask' -answer:$abstemp/badschema", 1);
-    CheckRun("answerkind", "", tempstr() << repo << "start' -answer:$abstemp/wrongkind", 1);
-    CheckRun("unused", "", tempstr() << repo << "start' -answer:$abstemp/extra", 1);
-    CheckRun("noterminal", "setsid -w ", tempstr() << repo << "ask'", 1);
-    CheckRun("send", "", tempstr() << repo << "send'", 1);
-    CheckRun("two", "", tempstr() << repo << "two'", 1);
-    CheckRun("bad", "", tempstr() << repo << "bad'", 1);
-    CheckRun("norun", "", "-repo:$abstemp/repo -answer:$abstemp/answer", 1);
+    atf_comp::LltCheckRun("tooluse", "", "-repo:$abstemp/repo2 -ref:judge -run:'$topdir/test/llt/stub/tool judge'", 1);
+    atf_comp::LltCheckRun("maxstep", "", tempstr() << repo << "start' -answer:$abstemp/answer -maxstep:1", 1);
+    atf_comp::LltCheckRun("schema", "", tempstr() << repo << "ask' -answer:$abstemp/badschema", 1);
+    atf_comp::LltCheckRun("answerkind", "", tempstr() << repo << "start' -answer:$abstemp/wrongkind", 1);
+    atf_comp::LltCheckRun("unused", "", tempstr() << repo << "start' -answer:$abstemp/extra", 1);
+    atf_comp::LltCheckRun("noterminal", "setsid -w ", tempstr() << repo << "ask'", 1);
+    atf_comp::LltCheckRun("send", "", tempstr() << repo << "send'", 1);
+    atf_comp::LltCheckRun("two", "", tempstr() << repo << "two'", 1);
+    atf_comp::LltCheckRun("bad", "", tempstr() << repo << "bad'", 1);
+    atf_comp::LltCheckRun("norun", "", "-repo:$abstemp/repo -answer:$abstemp/answer", 1);
     atf_comp::ProcKill(tooluse, SIGTERM);
     atf_comp::ProcWait(tooluse, -1);
     atf_comp::ProcKill(replay, SIGTERM);

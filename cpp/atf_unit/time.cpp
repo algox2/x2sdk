@@ -42,15 +42,12 @@ struct Counter { // ignore:struct_in_src
 // 4,400   - leap year cycles
 // 146097  - days (20871 weeks, 400 years) of full circle of Gregorian calendar
 // so the combinations spread wider than for a binary run
-
 enum {
     GEN_MULTIPLY = 11
     ,GEN_ADD      = 1
 };
 
 // ----------------------------------------------------------------------------
-
-// Linear congruential generator
 
 struct GenNum { // ignore:struct_in_src
     const i64 a;
@@ -125,8 +122,6 @@ bool   TimeTestIter::EndQ() {
 }
 
 
-// helper macros to iterate time
-
 #define time_test_beg(in_ut,in_frac,in_ft,in_ups,in_off) {  \
     TimeTestIter v##Iter(in_ups,in_off);                    \
     for (;!v##Iter.EndQ();v##Iter.Next()) {                 \
@@ -135,8 +130,6 @@ bool   TimeTestIter::EndQ() {
     const i64    &in_ft   = v##Iter.ft;    (void)in_ft;
 
 #define time_test_end }}
-
-// helper macros to iterate time diff
 
 #define timediff_test_beg(in_dft,in_ups,in_off) {           \
     TimeTestIter v##Iter(in_ups,in_off);                    \
@@ -150,7 +143,6 @@ bool   TimeTestIter::EndQ() {
 // ----------------------------------------------------------------------------
 
 // Template function to facilitate tests for conversion to TimeStruct
-
 template <typename T> void TestTimeToTimeStruct(i64 units_per_sec, i64 offset_sec) {
     time_test_beg(ut,frac,test_time,units_per_sec,offset_sec) {
         T t(test_time);
@@ -169,8 +161,6 @@ template <typename T> void TestTimeToTimeStruct(i64 units_per_sec, i64 offset_se
         vrfyeq_(S.tm_nsec  ,frac*(1000000000/units_per_sec));
     } time_test_end;
 }
-
-// The same for diff types
 
 template <typename T> void TestDiffToTimeStruct(i64 units_per_sec, i64 offset_sec) {
     timediff_test_beg(td,units_per_sec,offset_sec) {
@@ -191,7 +181,6 @@ template <typename T> void TestDiffToTimeStruct(i64 units_per_sec, i64 offset_se
 // ----------------------------------------------------------------------------
 
 // Template function to facilitate tests for conversion from TimeStruct
-
 template <typename T> void TestTimeStructToTime(i64 units_per_sec, i64 offset_sec, T conv(const TimeStruct&)) {
     time_test_beg(ut,frac,test_time,units_per_sec,offset_sec) {
         TimeStruct S;
@@ -201,8 +190,6 @@ template <typename T> void TestTimeStructToTime(i64 units_per_sec, i64 offset_se
         vrfyeq_(t.value,test_time);
     } time_test_end;
 }
-
-// The same for diff types
 
 template <typename T> void TestTimeStructToDiff(i64 units_per_sec, i64 offset_sec, T conv(const TimeStruct&)) {
     timediff_test_beg(td,units_per_sec,offset_sec) {
@@ -224,7 +211,6 @@ template <typename T> void TestTimeStructToDiff(i64 units_per_sec, i64 offset_se
 // ----------------------------------------------------------------------------
 
 // Template function to facilitate tests for conversion from one type to another T1==>T2
-
 template <typename T1, typename T2> void TestTimeConv(i64 units_per_sec, i64 offset_sec, i64 div, i64 mul, i64 shift, T2 conv(const T1)) {
     time_test_beg(ut,frac,test_time,units_per_sec,offset_sec) {
         i64 res_test_time = test_time;

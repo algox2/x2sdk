@@ -191,13 +191,6 @@ namespace atf_unit { // update-hdr
     // void unittest_algo_lib_CheckShiftMask(); // atfdb.unittest:algo_lib.CheckShiftMask
     // void unittest_algo_lib_ReadLine(); // atfdb.unittest:algo_lib.ReadLine
     // void unittest_algo_lib_Ceiling(); // atfdb.unittest:algo_lib.Ceiling
-
-    //
-    // GetCSVToken, GetCSVTokens
-    //
-    //
-    //
-    //
     // void unittest_algo_lib_CSVTokens(); // atfdb.unittest:algo_lib.CSVTokens
     // void unittest_algo_lib_Strfind(); // atfdb.unittest:algo_lib.Strfind
     // void unittest_algo_lib_PrintSsim(); // atfdb.unittest:algo_lib.PrintSsim
@@ -508,6 +501,13 @@ namespace atf_unit { // update-hdr
     // the poll set.
     // void unittest_algo_lib_IohookBlocking(); // atfdb.unittest:algo_lib.IohookBlocking
 
+    // Poll a registered pipe with IohookPoll, which waits for nothing:
+    // 1. Make a non-blocking pipe and register a read hook on its read end.
+    // 2. Poll with nothing written.  Check that it returns 0 and runs no hook.
+    // 3. Write one byte and poll.  Check that it returns 1 and runs the hook once.
+    // 4. Write a second byte and poll.  Check that it returns 1 and runs the hook again.
+    // void unittest_algo_lib_IohookPoll(); // atfdb.unittest:algo_lib.IohookPoll
+
     // A process's own host pid maps to its getpid, and a reaped child maps to 0, which no
     // caller may pass to kill.
     // void unittest_algo_lib_GetLocalPid(); // atfdb.unittest:algo_lib.GetLocalPid
@@ -581,6 +581,24 @@ namespace atf_unit { // update-hdr
     // to an empty one; check that each append returns false, names
     // algo_lib.regx_alt_term, and leaves its selection as it was.
     // void unittest_algo_lib_RegxAltAppend(); // atfdb.unittest:algo_lib.RegxAltAppend
+
+    // Print CPU lists as the kernel's hex mask, and join two lists, and check the text:
+    // 1. Check that an empty list prints 0, 0-1 prints 00000003, 31 prints 80000000, 32
+    // prints 00000001,00000000, and 0-1,14-15,24-63 prints ffffffff,ff00c003: one
+    // group per 32 CPUs, the highest first.
+    // 2. Join 0-3,8 with 2-5 into a third list, then into the first, and check that each
+    // reads 0-5,8.
+    // void unittest_algo_lib_CpuMask(); // atfdb.unittest:algo_lib.CpuMask
+
+    // Search the PATH for a name that the current directory, the top of the tree, holds too,
+    // and check that the search finds the PATH directory's file and answers empty on a miss:
+    // 1. Make temp/atf_unit.pathsearch holding a file named AGENTS.md.
+    // 2. Set the PATH to that directory alone, and check that PathSearch of AGENTS.md
+    // names the directory's file.
+    // 3. Check that PathSearch of a name no PATH directory holds is empty.
+    // 4. Check that ResolveExecFname still takes the current directory's AGENTS.md first.
+    // 5. Restore the PATH.
+    // void unittest_algo_lib_PathSearch(); // atfdb.unittest:algo_lib.PathSearch
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/algo_txttbl.cpp
@@ -742,6 +760,14 @@ namespace atf_unit { // update-hdr
     // value, and answers empty for a name the query does not carry.
     // void unittest_lib_http_QueryVal(); // atfdb.unittest:lib_http.QueryVal
 
+    // Set every string field of a response, one at a time, to a value carrying CR LF and a
+    // header of its own, and check that no encoded head carries that header.
+    // 1. For each field id, set the field to the value; skip an id the response lacks.
+    // 2. Encode the response; check that its head holds no X-Evil line.
+    // 3. Add an extension header with CR LF in its value; check the same.
+    // 4. Encode a Location with no control byte; check that it still goes out.
+    // void unittest_lib_http_HeaderInject(); // atfdb.unittest:lib_http.HeaderInject
+
     // -------------------------------------------------------------------
     // cpp/atf_unit/lib_json.cpp
     //
@@ -894,11 +920,14 @@ namespace atf_unit { // update-hdr
 
     // Run two turns of a session on the stub claude, and check what each turn ran and read:
     // 1. Point HOME at temp/atf_unit/lib_llm, whose .claude/settings.json routes Claude Code
-    // to a proxy at http://127.0.0.1:9, and create a session on model opus that runs the
+    // to a proxy at http://127.0.0.1:9 and holds an async Stop hook that records its input and
+    // a blocking one, and create a session on model opus that runs the
     // stub.  Check that the session's id is a uuid the index finds.
     // 2. Ask one turn with no schema.  Check that it answered `turn0`, ran with
-    // `--session-id <id>`, carried the proxy url in its --settings env and the session's
-    // mark in its environment.
+    // `--session-id <id>`, carried the proxy url in its --settings env, the async hook
+    // alone in its --settings hooks, and the session's mark in its environment.  Check that
+    // the async Stop hook ran after the turn with the session id and transcript path, and
+    // the blocking one did not.
     // 3. Give the session settings that name another url, and ask a turn with a schema.  Check
     // that it ran with `--resume <id>` and that url only, and that the answer is the
     // structured_output.
@@ -1150,6 +1179,19 @@ namespace atf_unit { // update-hdr
     //
     //     (user-implemented function, prototype is in amc-generated header)
     // void unittest_algo_lib_Lockfile(); // atfdb.unittest:algo_lib.Lockfile
+
+    // Take a lock, let a child wait on the file, release the lock, which unlinks the file, and
+    // lock the name again as a newcomer.  Check that exactly one of the two waiters holds it:
+    // 1. Lock temp/lock_unlink as the holder.
+    // 2. Fork a waiter that closes the descriptor it inherits from the holder and reports that on
+    // a pipe, then waits up to 10 seconds for the lock and holds it for 2 seconds.  Read the
+    // report, and check that the waiter has the holder's file open before the holder lets go.
+    // 3. Release the holder's lock, which unlinks the file.  Wait until the waiter reports its
+    // lock on the pipe.
+    // 4. Lock the name without waiting, as a newcomer, and check that the lock is refused,
+    // since the waiter holds the file the name names.
+    // 5. Reap the waiter, check that it exited 0, and check that the newcomer now takes the lock.
+    // void unittest_algo_lib_LockfileUnlink(); // atfdb.unittest:algo_lib.LockfileUnlink
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/main.cpp

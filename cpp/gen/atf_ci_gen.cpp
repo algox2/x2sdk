@@ -790,9 +790,7 @@ static void atf_ci::citest_LoadStatic() {
         ,{ "atfdb.citest  citest:cov_prep_0  cijob:coverage-0  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Build the coverage binaries (must run first)\"", atf_ci::citest_cov_prep_0 }
         ,{ "atfdb.citest  citest:atf_unit_cov  cijob:coverage-0  sandbox:N  timeout:600  failfast:N  gcov:Y  genpath:\"\"  comment:\"Run C++ unit tests against the coverage build\"", atf_ci::citest_atf_unit_cov }
         ,{ "atfdb.citest  citest:atf_comp_cov  cijob:coverage-0  sandbox:N  timeout:1200  failfast:N  gcov:Y  genpath:\"\"  comment:\"Run the comptests tagged coverage:coverage-0 against the coverage build\"", atf_ci::citest_atf_comp_cov }
-        ,{ "atfdb.citest  citest:cov_gcov_0  cijob:coverage-0  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"gcov this job's profile dirs into temp/cov/coverage-0 (must run last)\"", atf_ci::citest_cov_gcov_0 }
         ,{ "atfdb.citest  citest:cov_prep_1  cijob:coverage-1  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Build the coverage binaries (must run first)\"", atf_ci::citest_cov_prep_1 }
-        ,{ "atfdb.citest  citest:cov_gcov_1  cijob:coverage-1  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"gcov this job's profile dirs into temp/cov/coverage-1 (must run last)\"", atf_ci::citest_cov_gcov_1 }
         ,{ "atfdb.citest  citest:cov_finalize  cijob:covfinal  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Merge the line counts of the coverage jobs into one measurement; check dev.tgtcov\"", atf_ci::citest_cov_finalize }
         ,{ "atfdb.citest  citest:acr_ed_ssimfile  cijob:comp-1  sandbox:Y  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Create a new ssimfile\"", atf_ci::citest_acr_ed_ssimfile }
         ,{ "atfdb.citest  citest:acr_ed_ssimdb  cijob:comp-1  sandbox:Y  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Create a new ssimdb\"", atf_ci::citest_acr_ed_ssimdb }
@@ -814,7 +812,6 @@ static void atf_ci::citest_LoadStatic() {
         ,{ "atfdb.citest  citest:nvd_vendorlib  cijob:secscan  sandbox:N  timeout:300  failfast:N  gcov:N  genpath:\"\"  comment:\"Look up each dev.vendorlib release in the NVD\"", atf_ci::citest_nvd_vendorlib }
         ,{ "atfdb.citest  citest:cov_prep_2  cijob:coverage-2  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Build the coverage binaries (must run first)\"", atf_ci::citest_cov_prep_2 }
         ,{ "atfdb.citest  citest:atf_comp_cov_2  cijob:coverage-2  sandbox:N  timeout:1800  failfast:N  gcov:Y  genpath:\"\"  comment:\"Run the comptests tagged coverage:coverage-2 against the coverage build\"", atf_ci::citest_atf_comp_cov_2 }
-        ,{ "atfdb.citest  citest:cov_gcov_2  cijob:coverage-2  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"gcov this job's profile dirs into temp/cov/coverage-2 (must run last)\"", atf_ci::citest_cov_gcov_2 }
         ,{ "atfdb.citest  citest:atf_comp_2  cijob:comp-2  sandbox:N  timeout:1800  failfast:N  gcov:N  genpath:\"\"  comment:\"Run the comptests tagged cijob:comp-2\"", atf_ci::citest_atf_comp_2 }
         ,{ "atfdb.citest  citest:atf_comp_3  cijob:comp-3  sandbox:N  timeout:1800  failfast:N  gcov:N  genpath:\"\"  comment:\"Run the comptests tagged cijob:comp-3\"", atf_ci::citest_atf_comp_3 }
         ,{ "atfdb.citest  citest:gitinfo  cijob:normalize  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Check that data/dev/gitinfo.ssim names no commit in a checkout\"", atf_ci::citest_gitinfo }
@@ -826,6 +823,9 @@ static void atf_ci::citest_LoadStatic() {
         ,{ "atfdb.citest  citest:atf_comp_4  cijob:comp-4  sandbox:N  timeout:1800  failfast:N  gcov:N  genpath:\"\"  comment:\"Run the comptests tagged cijob:comp-4\"", atf_ci::citest_atf_comp_4 }
         ,{ "atfdb.citest  citest:cov_prep_3  cijob:coverage-3  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"Build the coverage binaries (must run first)\"", atf_ci::citest_cov_prep_3 }
         ,{ "atfdb.citest  citest:atf_comp_cov_3  cijob:coverage-3  sandbox:N  timeout:1800  failfast:N  gcov:Y  genpath:\"\"  comment:\"Run the comptests tagged coverage:coverage-3 against the coverage build\"", atf_ci::citest_atf_comp_cov_3 }
+        ,{ "atfdb.citest  citest:cov_gcov_0  cijob:coverage-0  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"gcov this job's profile dirs into temp/cov/coverage-0 (must run last)\"", atf_ci::citest_cov_gcov_0 }
+        ,{ "atfdb.citest  citest:cov_gcov_1  cijob:coverage-1  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"gcov this job's profile dirs into temp/cov/coverage-1 (must run last)\"", atf_ci::citest_cov_gcov_1 }
+        ,{ "atfdb.citest  citest:cov_gcov_2  cijob:coverage-2  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"gcov this job's profile dirs into temp/cov/coverage-2 (must run last)\"", atf_ci::citest_cov_gcov_2 }
         ,{ "atfdb.citest  citest:cov_gcov_3  cijob:coverage-3  sandbox:N  timeout:600  failfast:N  gcov:N  genpath:\"\"  comment:\"gcov this job's profile dirs into temp/cov/coverage-3 (must run last)\"", atf_ci::citest_cov_gcov_3 }
         ,{NULL, NULL}
     };

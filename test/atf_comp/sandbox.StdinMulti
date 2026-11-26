@@ -1,0 +1,9 @@
+# start scratch-checkout cmd:"test/scratch-checkout $bindir/sandbox test.stdin.xyz -cow -q -i -del"
+scratch-checkout <- echo line1
+scratch-checkout <- echo line2
+# eof scratch-checkout
+scratch-checkout -> line1
+scratch-checkout -> line2
+scratch-checkout -> report.acr  n_select:0  n_insert:0  n_delete:0  n_ignore:1  n_update:0  n_file_mod:0  n_badline:0
+scratch-checkout -> sandbox.del  sandbox:test.stdin.xyz  dir:temp/sandbox/test.stdin.xyz
+# exit scratch-checkout code:0

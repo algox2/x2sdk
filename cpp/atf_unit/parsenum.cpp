@@ -133,7 +133,6 @@ template <u32 N, typename argtype, typename rettype> static void TestStrNumConv(
 
 // -----------------------------------------------------------------------------
 // ParseNum4 / ParseNum8 / ParseNum16 / aParseNum8 / aParseNum16
-
 static void TestNumber(u64 n) {
     tempstr s;
     s<<n;

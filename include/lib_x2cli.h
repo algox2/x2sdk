@@ -53,6 +53,10 @@ namespace lib_x2cli { // update-hdr
     // cpp/lib_x2cli/appmsg.cpp
     //
 
+    // Make REQUEST_ID the id of the appmsg command out for layout ROW, the null id when none
+    // is out.  This is the one place the id changes, so FDb.ind_appmsg_req finds each ask.
+    void AppmsgReqSet(lib_x2cli::FAppmsg &row, x2::RequestId request_id);
+
     // The main connection logged in.  An ask out on a connection that is gone is answered
     // nowhere, so every layout with neither a number nor a refusal is asked for again
     // (AppmsgAskDrain); an answer to an earlier ask names a request id no layout holds, and is
@@ -126,6 +130,12 @@ namespace lib_x2cli { // update-hdr
     // that derived records land where that partition's epoch ends judge them.  A
     // client with no output returns false.
     bool CkptOutPartQ(x2::StreamId stream_id);
+
+    // Make STREAM_ID the id of checkpoint stream STREAM, the null id while it has none.  This
+    // is the one place a checkpoint stream's id changes, so FDb.ind_ckptstream finds each
+    // stream by id, and each stream with an id points at the row of its partition (p_log),
+    // which CkptClearBook empties.
+    void CkptStreamIdSet(lib_x2cli::FCkptstream &stream, x2::StreamId stream_id);
 
     // Return TRUE when PROC, the -proc argument a supervisor gave this process, makes it
     // a member of a shared cut: a template's child.  An app reads the answer before
@@ -263,9 +273,9 @@ namespace lib_x2cli { // update-hdr
     void CkptFail();
 
     // A sync answer, MSG, carrying the eof the appender of one of a shadow's streams
-    // holds.  It becomes that stream's end, and once every input and the output has one,
-    // the fold begins.  An answer outside the sync phase, or for an unmanaged stream, is
-    // ignored.
+    // holds.  It becomes that stream's end, and once every input and the output has one
+    // (FCkpt.zd_unsynced is empty), the fold begins.  An answer outside the sync phase, or
+    // for a stream the phase does not wait for, is ignored.  Cost: O(1).
     void CkptSync(x2::GUSyncMsg &msg);
 
     // An open response.  In the resume phase it is a cut component, written down as it
@@ -320,7 +330,7 @@ namespace lib_x2cli { // update-hdr
     // A fetched record.  Its container says what it is: the snapshot in the state phase,
     // input in the fold phase, and for a shadow the output as production stored it.
     // An input's resume position advances past the record just delivered, so a checkpoint
-    // taken now is exact.  c_ckptcur names the record's stream for the duration of the
+    // taken now is exact.  FCkpt.c_cur names the record's stream for the duration of the
     // hook, so a client with several inputs tells them apart.
     // ckpt_seq_time is the record's sequencing time.  A fold that stamps output from it
     // reproduces across a restart and a twin, where the wall clock would not.
@@ -351,7 +361,7 @@ namespace lib_x2cli { // update-hdr
     // next pass of the open snapshot run (CkptSnapPass) and acts on a stop signal, at a
     // point where acting is safe: the handler only sets a flag.  Only a client that holds
     // its state stream keeps a run open past its take (CkptSnapMore).
-    // A stop takes no checkpoint (CkptOnSigstop).  Its deadline says the leaving has
+    // A stop takes no checkpoint (CkptOnTerminate).  Its deadline says the leaving has
     // begun, so a second signal cannot restart the sequence.  The exit comes half a
     // second after the last held cut left, because a publish completes only when the
     // cluster sequences it, and an earlier exit would drop the connection first.  While
@@ -367,6 +377,105 @@ namespace lib_x2cli { // update-hdr
     // own SIGTERM handler.
     //     (user-implemented function, prototype is in amc-generated header)
     // void ckpt_sig_check_Step(); // dmmeta.fstep:lib_x2cli.FDb.ckpt_sig_check
+
+    // -------------------------------------------------------------------
+    // cpp/lib_x2cli/ckptcall.cpp
+    //
+
+    // Return true when the checkpoint sequence can go on: a callback has not failed.
+    bool CkptLiveQ();
+
+    // Return true when the library has finished the stop that CkptStop or a SIGTERM
+    // asked for.  A stop takes no checkpoint: it waits for an open snapshot run to
+    // close and a held cut to go out, and gives the client's records their time to
+    // leave.
+    bool CkptStoppedQ();
+
+    // Arm the checkpoint reader: the client's callbacks are in place, so the sequence
+    // may begin.  It begins now when a session is logged in, else at the login.  Before
+    // the arm no record reaches the client, so none is taken while no callback can
+    // read it, and no checkpoint counts it as read.
+    void CkptArm();
+
+    // Ask the checkpoint reader to stop, as a SIGTERM does: the library finishes an
+    // open snapshot run, lets a held cut go out and then ends the main loop.  A
+    // client whose signals its language handles (napix2) calls it from its handler.
+    void CkptStop();
+
+    // Add NAME to the streams the checkpoint reader emits to, as the next output:
+    // CkptOut numbers them in the order they are added.
+    void CkptOutput(algo::strptr name);
+
+    // Return output OUT, an index into the outputs in the order CkptOutput added
+    // them, or NULL when there is no such output.
+    lib_x2cli::FCkptstream *CkptOut(i64 out);
+
+    // -------------------------------------------------------------------
+    // cpp/lib_x2cli/cmd.cpp
+    //
+
+    // One GUCmdOutputMsg MSG of a command: stderr text is kept for the error, and the
+    // status of an x2rest.Cmdstat line on stdout is the command's verdict.  A footer
+    // that does not read as a Cmdstat counts as status -1.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void ReqIn_GUCmdOutputMsg(x2::GUCmdOutputMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUCmdOutputMsg
+
+    // End the command REQUEST_ID, whose end-of-request arrived, and wake the caller
+    // that waits for it.  Return true when REQUEST_ID names a command.
+    bool CmdEnd(x2::RequestId request_id);
+
+    // Refuse CMD with TEXT, the gateway's words: an error message answered it, and the
+    // end-of-request that follows carries retcode 0, so the command must not read as
+    // a success.  Its status becomes -1 when the command printed none.
+    void CmdRefuse(lib_x2cli::FCmd &cmd, algo::strptr text);
+
+    // The connection CONN retires (ConnRetire, which every connection passes before
+    // its delete): end each command that went out on it as lost, since its answer went
+    // with the connection, and unlink it.  The cost is one step per command of CONN.
+    void CmdDisconnect(lib_x2cli::FConn &conn);
+
+    // The library hangs up CONN: mark the wait on each of its commands due, since the
+    // command ends as lost (CmdCheckConn).  The cost is one step per command of CONN.
+    void CmdHangup(lib_x2cli::FConn &conn);
+
+    // End CMD as lost when the connection it went out on can no longer answer it: the
+    // library dropped it or is hanging it up.  A hung-up connection, as -gw:lb leaves
+    // behind when it moves to the hinted gateway, is retired without h_disconnect, and
+    // the gateway drops the command with it.  A caller waiting on CMD checks it after
+    // each pass.
+    void CmdCheckConn(lib_x2cli::FCmd &cmd);
+
+    // Send the command LINE on CONN, the main connection, and return its record, which
+    // ends when its end-of-request arrives (done) or its connection drops (lost).
+    lib_x2cli::FCmd &CmdStart(lib_x2cli::FConn &conn, algo::strptr line);
+
+    // Send the command line of each cmd wait on zd_wait_cmdheld, once the main
+    // connection is logged in: a caller may ask before the login, and its command goes
+    // out at it.  The cost is one step per held command.
+    void CmdStartHeld();
+
+    // Return the error of CMD, which has ended, or an empty string when its status is
+    // 0: a lost connection leaves the effect unknown, and any other status names the
+    // line, the status and the command's stderr text.
+    tempstr CmdError(lib_x2cli::FCmd &cmd);
+
+    // Return the command line that creates the stream PATH.  A stream that exists is
+    // no error for a token that may create.
+    tempstr CmdLineCreateStream(algo::strptr path);
+
+    // Return the command line that creates the directory PATH, which holds streams.
+    tempstr CmdLineCreateDir(algo::strptr path);
+
+    // Return the command line that creates the directory PATH holding NPART partition
+    // streams, which a directory open reads as one partitioned stream.
+    tempstr CmdLineCreatePart(algo::strptr path, u32 npart);
+
+    // Return the command line that sets the rule of principal USER on PATH to PERM,
+    // which adds bits with + and takes them away with -, as "+rw" or "-c".
+    tempstr CmdLineAclAdd(algo::strptr path, algo::strptr user, algo::strptr perm);
+
+    // Return the command line that removes the rule of principal USER from PATH.
+    tempstr CmdLineAclDel(algo::strptr path, algo::strptr user);
 
     // -------------------------------------------------------------------
     // cpp/lib_x2cli/cred.cpp
@@ -606,16 +715,42 @@ namespace lib_x2cli { // update-hdr
 
     // Return the next request id of the library's own, for the re-opens, closes and schema
     // lookups it sends; they count from a base far above the apps' so the two sets never
-    // meet on one session.
+    // meet on one session.  An id carries the process's proc id, as an app's does
+    // (NextAppRequestId): a txn stamps a userproc's direct read with the writer of its lane and
+    // answers under that id (lib_x2prot::UserprocReadreqStamp), so a read under an id of
+    // another proc id never finds its answer.
     x2::RequestId NextLibRequestId();
 
-    // Hand the app the gateway message MSG through h_msg, and print it under the x2cli
-    // trace category.  Every message the app hears passes here, so -trace:x2cli lists in
-    // order what lib_x2cli told its app, beside the login (lib_x2cli.auth_ok) and each lost
-    // connection (lib_x2cli.disconnected).  A message the library keeps as its own business
+    // Hand the gateway message MSG to the app: first to its requests (ReqIn), then, unless a
+    // request keeps it (FDb.untold), through h_msg, printed under the x2cli trace category.
+    // Every message the app hears passes here, so -trace:x2cli lists in order what lib_x2cli
+    // told its app, beside the login (lib_x2cli.auth_ok) and each lost connection
+    // (lib_x2cli.disconnected).  A message the library keeps as its own business
     // (FDb.withhold) is not printed.  A path to h_msg that bypasses this function leaves the
-    // trace, and the comptest x2.X2cliTrace that reads it, blind to what the app was told.
+    // trace, and the x2_client.func step trace that reads it, blind to what the app was told.
     void AppTell(ams::MsgHeader &msg);
+
+    // Send MSG, one framed request of the library's, on CONN: print it under the verbose log
+    // category, then write it to the connection's outbound buffer.  Every request passes here
+    // but two: the login (UGAuthMsg), which carries the token and so is never printed, and the
+    // heartbeat, which would print once a second; an app's publish goes through PubWrite.
+    void SendMsg(lib_x2cli::FConn &conn, algo::memptr msg);
+
+    // Put CONN on FDb.zd_conn_full while its out-buffer holds the high-water mark or more
+    // (GetHighWater), and take it off once it holds less.  Every write the library makes to
+    // an out-buffer and every outflow calls this, so OutRoomQ reads one list.
+    void ConnRoomSync(lib_x2cli::FConn &conn);
+
+    // Make REQUEST_ID the id of the app's read on stream OS, the null id when OS carries no
+    // read.  This is the one place fetch_req changes, so FDb.ind_openstream_fetch holds each
+    // stream that carries a read, under that read's id.  The app picks the id, so two streams
+    // may share one.
+    void OpenstreamFetchSet(lib_x2cli::FOpenstream &os, x2::RequestId request_id);
+
+    // Make CONN the connection of gateway GW, or give GW no connection when CONN is NULL.
+    // This is the one place a gateway's connection changes, so FGw.p_conn and FConn.p_gw
+    // always name each other, and the streams of both gateways are synced (GwSync).
+    void GwConnSet(lib_x2cli::FGw &gw, lib_x2cli::FConn *conn);
 
     // TRUE when stream OS is read through a parent open: the open that leads its
     // read role asked for parent.  Such a stream is the partition the open's streams
@@ -927,6 +1062,13 @@ namespace lib_x2cli { // update-hdr
     // is closed when its gateway's connection logs in (GwReconcile).
     void CloseStream(x2::StreamId stream_id);
 
+    // Return the connection a key query of stream STREAM_ID may go out on: that of the gateway
+    // the stream is attached to, when that gateway's connection holds the stream open and no
+    // read re-open of it is out there (the same test StreamFollow makes before ReadFollow).  NULL otherwise,
+    // and the stream's next answer there sends the query.  A read needs no settled stream: a
+    // close still draining on another gateway does not race a query.
+    lib_x2cli::FConn *ReadConn(x2::StreamId stream_id);
+
     // Return the connection to publish stream STREAM_ID on: the one held by the gateway the
     // stream is assigned to, or by the gateway the app is connected to for a stream the
     // library knows nothing of.  NULL while that gateway has no authenticated connection or
@@ -938,13 +1080,13 @@ namespace lib_x2cli { // update-hdr
     // authenticated connection and the stream is open on it.  A producer gates its input on
     // this, so a gateway that goes away pauses the run; the streams attached there are
     // opened again when it answers (GwReconcile), and the app is told each new handle.
+    // Cost: O(1); FDb.zd_unready holds the streams that fail the test (StreamSync).
     bool PubReadyQ();
 
-    // TRUE when there is a connection and every connection holds fewer than MAX unflushed
-    // outbound bytes, so a producer on several connections pauses while any one is behind.
-    bool OutRoomQ(i64 max);
-
-    // Inbound dispatch handlers.
+    // TRUE when there is a connection and every connection holds fewer unflushed outbound
+    // bytes than the high-water mark (GetHighWater), so a producer on several connections
+    // pauses while any one is behind.  Cost: O(1); FDb.zd_conn_full holds the ones behind.
+    bool OutRoomQ();
     //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUConnectMsg(x2::GUConnectMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUConnectMsg
 
@@ -955,6 +1097,12 @@ namespace lib_x2cli { // update-hdr
     // connection can fail over to it; a rotation the user named stays what -gw named.
     // void In_GUGatewayMsg(x2::GUGatewayMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUGatewayMsg
     // void In_GUAuthMsg(x2::GUAuthMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUAuthMsg
+
+    // The read REQUEST_ID the library aborted (FDb.abort) on the gateway of the connection
+    // being read, or NULL when there is none.  A read aborted on the gateway its stream left
+    // goes on under the same request id where the stream opens next, so only the answers of
+    // the gateway that carries the abort are the abort's.  Cost: one hash lookup.
+    lib_x2cli::FAbort *AbortFind(x2::RequestId request_id);
 
     // An error from the gateway.  One answering a re-open the library sent is the app's to
     // hear: a stream re-opened after its gateway comes back can be refused (deleted while the
@@ -976,6 +1124,7 @@ namespace lib_x2cli { // update-hdr
     // The error policy says what the library does beside handing the error on
     // (PolicyReport): exit prints and ends; report prints and goes on; app prints nothing,
     // because the app reports it itself.
+    //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUErrorMsg(x2::GUErrorMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUErrorMsg
 
     // An open answered, and the request id says whose.  A re-open the library sent
@@ -999,6 +1148,10 @@ namespace lib_x2cli { // update-hdr
     // stream brings that end to the txn.
     // void In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUOpenStreamResponseMsg
 
+    // Return the stream attached to a gateway that carries the read the app made under
+    // REQUEST_ID (Fetch), or NULL.  Cost: one hash lookup.
+    lib_x2cli::FOpenstream *FetchStreamFind(x2::RequestId request_id);
+
     // An end-of-request.  The end of a re-open the library sent is withheld.  When the gateway
     // refused that re-open, the opens that held the stream through the refused role lose their
     // holds, the other role's opens keep the stream, and a stream no open holds is dropped by
@@ -1010,6 +1163,7 @@ namespace lib_x2cli { // update-hdr
     // from a gateway the stream is leaving is withheld, since the read goes on where the
     // stream opens next.  The end of a read the library aborted itself (FetchEnd) is withheld,
     // because the app has heard it.
+    //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUEndRequestMsg(x2::GUEndRequestMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUEndRequestMsg
 
     // Armed step: deliver to the app the end-of-request of every open on zd_open_end, after
@@ -1030,6 +1184,11 @@ namespace lib_x2cli { // update-hdr
     // stray took is withheld.  A checkpoint shadow learns from it where each of its streams
     // ends before replaying it.
     // void In_GUSyncMsg(x2::GUSyncMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUSyncMsg
+
+    // True when a close for REASON takes every role of the session on the stream, its read
+    // role too: the app's own close (userreq) and a preempt.  A revoke, a delete or a
+    // partclose takes the write role alone.
+    bool CloseEveryQ(x2::Closereason reason);
 
     // The gateway closed a stream we held.  An involuntary close (preempted by an xwrite
     // open, ACL revoked, or the stream deleted) gets a normal log, so the app sees it without
@@ -1053,6 +1212,7 @@ namespace lib_x2cli { // update-hdr
     // the write role, and a read open keeps reading.  The app hears the close when an open
     // of the app's loses something by it, except a close of a stream no write open holds
     // while the client keeps its read role (UAWriteEndMsg).
+    //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUCloseStreamMsg(x2::GUCloseStreamMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUCloseStreamMsg
     // void In_GUAckMsg(x2::GUAckMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUAckMsg
 
@@ -1071,7 +1231,6 @@ namespace lib_x2cli { // update-hdr
     // void In_GapMsg(x2::GapMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GapMsg
     // void In_HbMsg(x2::HbMsg &); // dmmeta.dispatch_msg:lib_x2cli.In/x2.HbMsg
 
-    // Main-loop steps.
     // Step on cd_conn_read: dispatch a bounded chunk of the conn's framed inbound messages,
     // then yield to the rest of the main loop.  A shm conn's transport hands over up to its
     // slot's burst of messages every cycle, so a step that retired one would fall behind and
@@ -1224,8 +1383,10 @@ namespace lib_x2cli { // update-hdr
     // the client survives.  Only a TCP connection judges its gateway's silence.  A
     // native-api userproc reaches its one gateway over the shm bridge, and a gateway that
     // stalls for twelve seconds behind an I/O storm would otherwise exit a client that has
-    // no other gateway to rotate to and, with no restart budget, stays down.  A bridged
-    // connection still sends the heartbeat, which the gateway judges the child by.
+    // no other gateway to rotate to and, with no restart budget, stays down.  A connection is
+    // on this step's list only when the gateway's connect reply grants heartbeats: a socket
+    // client's -hb asks for them, and a bridged child has them only when its userproc
+    // definition sets -hbtimeout, since its supervisor, as its parent, sees it end.
     // The silence counts only once the client itself has run for those ten seconds.  A step
     // or hook that stops the main loop stops the heartbeat with it, so a gap of more than
     // two seconds since this step's last run logs lib_x2cli.loop_stall to the slowness log
@@ -1265,8 +1426,346 @@ namespace lib_x2cli { // update-hdr
     // void In_GUPubcreditMsg(x2::GUPubcreditMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUPubcreditMsg
 
     // -------------------------------------------------------------------
+    // cpp/lib_x2cli/read.cpp
+    //
+
+    // Append MSG to BATCH, as the message at position SEQ of STREAM_ID, at PART_SEQ
+    // of its partition, sequenced at SEQ_TIME and produced at EVENT_TIME, one of the
+    // NMSG messages of the record that carried it.  The entry is padded to 8 bytes
+    // so the next one is aligned.
+    void AppendEntry(lib_x2cli::FBatch &batch, x2::StreamId stream_id, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time, ams::MsgHeader &msg, u32 nmsg = 1);
+
+    // Return the entry at index IDX of BATCH, the layout AppendEntry writes.
+    lib_x2cli::Entry &GetEntry(lib_x2cli::FBatch &batch, u32 idx);
+
+    // Return the message ENTRY describes, which AppendEntry wrote right after it.
+    ams::MsgHeader &GetEntryMsg(lib_x2cli::Entry &entry);
+
+    // Append MSG to the batch READ is filling, as AppendEntry describes it with
+    // STREAM_ID, SEQ, PART_SEQ, SEQ_TIME, EVENT_TIME and NMSG.  A read that took its
+    // last batch to its caller starts a new one.
+    void AppendMsg(lib_x2cli::FRead &read, x2::StreamId stream_id, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time, ams::MsgHeader &msg, u32 nmsg = 1);
+
+    // Mark READ done once every stream it reads has reached the end of its range.
+    // A read the app hears through h_msg (tell) is owed its one end (zd_read_end).
+    void ReadDoneMaybe(lib_x2cli::FRead &read);
+
+    // Mark READSTREAM done: its fetch reached the end of its range or ended.  It
+    // leaves the index of live fetches, so the stream is free for another read.
+    void ReadstreamDone(lib_x2cli::FReadstream &readstream);
+
+    // Fail READ with TEXT: the gateway refused it, and nothing more arrives for it.  A read
+    // the app hears through h_msg (tell) is owed its one end (zd_read_end).
+    void ReadFail(lib_x2cli::FRead &read, algo::strptr text);
+
+    // Inline step, which runs in each pass while zd_read_end is not empty: tell the app the
+    // one end of the first read on the list, a read it hears through h_msg (tell), under the
+    // read's open_req, with retcode 0 once the read took every answer and 1 when it failed:
+    // with the reason when the library failed it, and with no text when the gateway's error,
+    // which the app heard, refused it (FRead.refused).  The read leaves the list.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void zd_read_end_Step(); // dmmeta.fstep:lib_x2cli.FDb.zd_read_end
+
+    // True when KEYSPEC, the key part of an address, names one plain key of the keyed index,
+    // s[k]: no range, history, prefix or named index.  Several such addresses of one stream
+    // read together (ReadOpenList), and one key query looks them all up.
+    bool KeyPlainQ(x2::Keyspec &keyspec);
+
+    // Return why the address with key part KEYSPEC and position range RANGE, as
+    // lib_x2prot::SplitKeyAddr split it, cannot be read by key, or an empty string when a read
+    // takes it.  A key names no position, so a position range beside it is refused; a history
+    // window must be one KeyWindowMaybe reads; and a window beside a prefix must be the follow
+    // `@..`, since every other window names the history of one key.  A plain key longer than
+    // a key query's chunk (max_key_get_bytes) is refused too, since no chunk could carry it;
+    // the gateway may refuse a shorter one by its own bound, as Message_too_large, which fails
+    // the read.  An address that names no key is no key read, and is not judged here.
+    tempstr KeyAddrRefusal(x2::Keyspec &keyspec, algo::strptr range);
+
+    // Return the offset in KEY, packed x2.Key records, past the chunk of keys that starts at
+    // offset BEG: as many keys as one query carries, at most max_key_get of them in at most
+    // max_key_get_bytes.  The gateway refuses a query of more keys, and tears the connection
+    // down for a frame past its inbound cap.  A chunk holds one key at least, which
+    // KeyAddrRefusal bounded; BEG at the end of KEY returns BEG.
+    u32 KeyChunkEnd(algo::ByteAry &key, u32 beg);
+
+    // The connection named CONN was lost.  The key query of each read out on it is owed a
+    // send: at once when the stream is attached to a gateway still connected, or with the
+    // stream's next answer there (ReadFollow).  The answers of the page or the chunk out may
+    // arrive twice.
+    void ReadConnLost(algo::strptr conn);
+
+    // Stream OS just answered on CONN, the connection of the gateway it is attached to, and
+    // no read re-open of it is out there.  The key query of each read of OS owed a send goes
+    // out on CONN.
+    // One stream carries one live read (ind_readstream), so the lookup is O(1).
+    void ReadFollow(lib_x2cli::FConn &conn, lib_x2cli::FOpenstream &os);
+
+    // Stream STREAM_ID will not open again: its read re-open was refused, or it was dropped.
+    // The one read of it (ind_readstream), when its key query is owed a send, fails with TEXT,
+    // so no caller waits on a query nothing sends.
+    void ReadStreamEnd(x2::StreamId stream_id, algo::strptr text);
+
+    // Return the read whose key query REQUEST_ID is, or NULL: a tool that hears a read through
+    // h_msg (tell) finds the read an answer belongs to.
+    lib_x2cli::FRead *ReadOfQuery(x2::RequestId request_id);
+
+    // An answer MSG to the open of READ: one stream the spec names.  The stream joins
+    // the read with the range the spec states, resolved against the positions the
+    // answer gives, or with the key part of its key address.  A stream the read
+    // already holds is the library re-opening it after a lost connection, which
+    // carries a fetch on (Fetch) and asks a lost key query again (ReadConnLost,
+    // ReadFollow).  A stream another read of this connector holds fails this one: the
+    // gateway labels records with their stream alone, so two reads of one stream on
+    // one session could not tell their records apart.
+    void ReadOpenAnswer(lib_x2cli::FRead &read, x2::GUOpenStreamResponseMsg &msg);
+
+    // The open of READ ended, with RETCODE and TEXT when the gateway refused it: every
+    // stream it answered with is known, so each one starts.  An open that matched no
+    // stream fails.
+    void ReadOpenEnd(lib_x2cli::FRead &read, i32 retcode, algo::strptr text);
+
+    // The fetch or key query of READSTREAM ended, with RETCODE and TEXT when the
+    // gateway refused it.  The gateway writes a request's records before its end, so
+    // every record it asked for has arrived.  A chunk of plain keys is followed by the
+    // next chunk, and a page that closed with a resume key by the next page, each on the
+    // connection of the gateway the stream is attached to now.  A range raised while the fetch was out
+    // (ReadExtend) is fetched on from there.  The request of a closed read was
+    // aborted, and its end means no record of it is still on the way, so the row goes.
+    void ReadFetchEnd(lib_x2cli::FReadstream &readstream, i32 retcode, algo::strptr text);
+
+    // Release READ: abort each fetch or key query that has not ended, end its open so
+    // no lost connection opens its streams again, and delete it with what it buffered.
+    //
+    // A fetch that is aborted still delivers the records the gateway had on the way,
+    // and a record names its stream alone, so a new read of the stream would take
+    // them for its own.  So the stream of an aborted fetch stays held, by a row that
+    // belongs to no read and drops what arrives, until the gateway ends the fetch
+    // (ReadFetchEnd).  A key query's records name its request id, which no later read
+    // takes, so its row goes at once, and its stream is free even when the lost
+    // session took the query's end with it; the query is aborted on the connection it
+    // is out on (ReadstreamAbort).  A read the app hears through h_msg hears no end
+    // once it is released.
+    void ReadRelease(lib_x2cli::FRead &read);
+
+    // Open a read of SPEC, name[@range] or a key address as x2read takes it, with the
+    // fetch asking for ACKLEVEL, and return it.  A bare name reads from the beginning
+    // and follows the stream, name@0..eof reads what the stream holds at the open and
+    // ends, name@eof.. follows new records only.  A name that matches several streams
+    // reads each.  SPEC may be a key address instead:
+    //
+    // name[k]          the newest record of key k; a key that stands nowhere answers at
+    // once and adds no record
+    // name[a]..[b]     the newest record of each key from a up to b, in key order;
+    // name[p%] each key that starts with p, name[] every key
+    // name[k]@window   the history of key k: positions (N, N..M, ..M, -N.., eof-1) or
+    // a time window (<time>..<time>)
+    // name[k]@..       a follow: the newest record, then each newer one as it lands;
+    // name[p%]@.. follows every key under p
+    // name:index[...]  the same over a declared index, a dense index taking an id
+    //
+    // A key read ends at its last answer, and a follow never ends.  A key query that a lost
+    // connection took is asked again, so its answers may arrive twice.  The open goes out on
+    // the next pass of the main loop.  Throw with the reason when SPEC does not parse, or names
+    // a key part KeyAddrRefusal refuses.
+    lib_x2cli::FRead &ReadOpen(algo::strptr spec, u8 acklevel);
+
+    // Open one read of every address in SPECS, as ReadOpen opens one, with the fetch asking
+    // for ACKLEVEL, and return it.  Several addresses read together when each names one
+    // plain key of one stream name, s[k] (KeyPlainQ), as x2read reads `s[a] s[b]`: their keys
+    // ride one key query, a chunk at a time (max_key_get, max_key_get_bytes), and a key given
+    // twice is asked once.  With TELL the app hears the read through h_msg in place of a
+    // batch: each record as the gateway sent it, a key's miss as a del-flagged x2.KeyedMsg,
+    // and one x2.GUEndRequestMsg under the read's open_req once the read ends (zd_read_end),
+    // retcode 0, or 1 with the reason when the library failed it (zd_read_end_Step); the ends
+    // of the read's open and queries are the library's.  Throw with the reason for an empty SPECS, a spec that does not parse or
+    // that KeyAddrRefusal refuses, and several specs that are not all plain keys of one name.
+    lib_x2cli::FRead &ReadOpenList(algo::aryptr<algo::cstring> specs, u8 acklevel, bool tell);
+
+    // Subscribe to the metrics whose names match REGX, from every node of the gateway
+    // set, coalesced to RATE reports a second, and return the read that receives the
+    // definitions and updates.  A process subscribes once; throw when it has.
+    lib_x2cli::FRead &MetricOpen(algo::strptr regx, u32 rate);
+
+    // Return true when READ holds something for its caller: a batch, or its end.
+    bool ReadReadyQ(lib_x2cli::FRead &read);
+
+    // Raise the end of READ, a range read of one stream, to END, and return an empty
+    // string, or the reason READ takes no raise.  The positions the raise adds are
+    // fetched at once, or once the fetch that is out ends.  A read that took its range
+    // waits for more instead of ending, so a program that paces its reading asks for
+    // each step its pace releases, and the gateway delivers at that pace.  A read whose
+    // open has not answered, a failed read, a read of several streams and a key read
+    // take no raise.
+    tempstr ReadExtend(lib_x2cli::FRead &read, u64 end);
+
+    // Return the body MSG carries for a program: the data of a raw, a text or a JSON
+    // message, looking through every wrapper lib_x2cli::UnwrapMsg removes (a keyed
+    // record, headers, an event time), and the whole message for any other.  The span
+    // points into MSG.
+    algo::strptr GetMsgData(ams::MsgHeader &msg);
+
+    // Return why a read that has nothing may not wait: the other reads hold readbuf
+    // bytes that no caller has taken, and it names them.  Its records come over the
+    // same connection, so waiting for them would let the others grow past the bound.
+    tempstr GetReadFullText();
+
+    // Hold the connections' input while the reads hold readbuf bytes or more that no
+    // caller has taken, and read on once a caller took some (lib_x2cli::ReadPause).  A
+    // client calls it before each pass of the main loop.
+    void ReadHoldUpdate();
+
+    // Take the batch READ is filling, for its caller, who owns it from then on and
+    // deletes it; the read starts a new one with its next message.  Return NULL when
+    // the read holds no batch.
+    lib_x2cli::FBatch *ReadTake(lib_x2cli::FRead &read);
+
+    // The client dropped READ: release it now, or once the checkpoint callback that runs
+    // has returned, since a release aborts fetches and closes the open, which a callback
+    // running inside a step must not do (zd_read_drop).
+    void ReadDrop(lib_x2cli::FRead &read);
+
+    // Inline step, which runs in each pass while zd_read_drop is not empty; ReadDrop
+    // arms it inside a checkpoint callback.  Release the first read on the list, which a
+    // client dropped while the callback ran.  The release deletes the read, and the list
+    // with it.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void zd_read_drop_Step(); // dmmeta.fstep:lib_x2cli.FDb.zd_read_drop
+
+    // -------------------------------------------------------------------
+    // cpp/lib_x2cli/req.cpp
+    //
+
+    // Return the request id of the app's next request: the process's proc id, which
+    // lib_ams::InitProcspec sets for a -proc attach and which is 0 over a socket, and the next
+    // number from 2.  Value 1 is the default request id,
+    // which names no request, so under proc id 0 an issued id never equals an unissued one.  A txn stamps a userproc's direct read
+    // with the proc id of its lane and answers under that id (lib_x2prot::UserprocReadreqStamp),
+    // so an id under another proc id never finds its answer.
+    x2::RequestId NextAppRequestId();
+
+    // Tell the client that a handler changed what a caller may wait on (h_wake).
+    void Wake();
+
+    // Return the bytes the reads hold that no caller has taken: the batch each read is
+    // filling.  A batch the client took is the client's, and is not counted.
+    u64 UntakenBytes();
+
+    // Return true when the reads hold readbuf bytes or more untaken.
+    bool ReadFullQ();
+
+    // A connection drained its out-buffer: a publish may wait for it, held or in a
+    // caller, and it reaches the app as no message.
+    void ReqOutflow();
+
+    // A connection logged in: wake, since a caller may wait for the login, send the
+    // commands that waited for it (CmdStartHeld), and start
+    // the resume of a checkpoint reader whose run the client armed (CkptArm), whose
+    // first request may go out now and not before.
+    void ReqAuthOk();
+
+    // The connection CONN dropped: settle the acked publishes.  When it retires, its
+    // commands end (CmdDisconnect), the writers stalled on its grants wake, and the
+    // room its out-buffer held comes free (WriteWakeRoom), all in ConnRetire.
+    void ReqDisconnect(lib_x2cli::FConn &conn);
+
+    // Return why the reads may not hold READBUF bytes that no caller has taken, or an
+    // empty string when they may: a batch indexes its records by u32 offset, and a pass
+    // may read past readbuf, so readbuf stays at half the range.  A client asks before
+    // it loads anything, so a refused connect leaves the process as it was.
+    tempstr GetReadbufError(u64 readbuf);
+
+    // Start serving requests once the client began its connect: the reads may hold READBUF
+    // bytes no caller has taken (GetReadbufError).
+    void ReqStart(u64 readbuf);
+
+    // Ask to leave the cluster once every writer has sent what it holds, or at
+    // DEADLINE (none when zero), whichever comes first (LeaveMaybe).
+    void LeaveRequest(algo::SchedTime deadline);
+
+    // Leave the cluster when a leave was asked for and no writer holds or owes
+    // anything, or its deadline came: every connection is closed and none is dialed
+    // again.  A client whose caller never waits calls it before and after each pass.
+    void LeaveMaybe();
+
+    // Record whether the library gave up the connection for good (ENDED), as the
+    // client that runs the loop learns it; the change marks every wait due, since
+    // each fails once the connection ended.
+    void ReqEndSet(bool ended);
+
+    // -------------------------------------------------------------------
+    // cpp/lib_x2cli/reqin.cpp
+    //
+
+    // An open answered with stream MSG, and the request id says whose: a read's or a
+    // writer's.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void ReqIn_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUOpenStreamResponseMsg
+
+    // An end-of-request MSG: the end of a read's open, of the fetch of one of its
+    // streams, of a writer's open, or of a command.  A read the app hears through h_msg
+    // (tell) hears one end, the library's (zd_read_end_Step), so the ends of its open and
+    // of its queries are kept from h_msg (FDb.untold).
+    // void ReqIn_GUEndRequestMsg(x2::GUEndRequestMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUEndRequestMsg
+
+    // An error MSG from the gateway, which refuses the request it names: a read's
+    // open or fetch, a writer's open, or a command.  The read, the writer or the
+    // command fails with the gateway's words.
+    // void ReqIn_GUErrorMsg(x2::GUErrorMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUErrorMsg
+
+    // A record MSG: each message it carries joins the batch of the read that reads
+    // one of its streams -- the stream, its partition or its lane -- at the position
+    // it holds there, and the read moves past every position the record covers.  A
+    // message below the position the read has reached was delivered already.
+    // void ReqIn_Txnmsg(x2::Txnmsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.Txnmsg
+
+    // One answer MSG to a stream's key query, found by the query's request id.  Each
+    // record joins the batch of the stream's read at the position it holds, in the order
+    // the index answers, unless the app hears the read through h_msg (tell).  A key that
+    // stands nowhere answers as a del-flagged x2.KeyedMsg, which adds no record to a batch.
+    // An x2.Key closing a full page is the key the stream's next page starts at, which its
+    // end sends (ReadFetchEnd).
+    // void ReqIn_GUQueryRecMsg(x2::GUQueryRecMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUQueryRecMsg
+
+    // A gap MSG: positions of a stream a read reads are gone, freed by retention, and
+    // the read resumes past them.
+    // void ReqIn_GapMsg(x2::GapMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GapMsg
+
+    // A metric definition MSG, for the metric subscription.
+    // void ReqIn_GUDefMetricMsg(x2::GUDefMetricMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUDefMetricMsg
+
+    // A metric update MSG, for the metric subscription.
+    // void ReqIn_GUUpdateMetricMsg(x2::GUUpdateMetricMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUUpdateMetricMsg
+
+    // A metric withdrawal MSG, for the metric subscription.
+    // void ReqIn_GUUndefMetricMsg(x2::GUUndefMetricMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUUndefMetricMsg
+
+    // An ack MSG.  The gateway answers each publish of an acked writer with one, and
+    // a publish of any other writer only when it rejects it.  A repeat of a record
+    // the gateway already holds is no rejection.  Any other reason is counted, with
+    // the first one's reason kept (FWrite.nreject, FWrite.reject_reason), and fails the
+    // writer of the stream, since the records after the rejected one would not
+    // follow on.
+    // void ReqIn_GUAckMsg(x2::GUAckMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUAckMsg
+
+    // A sync answer MSG: every publish of the connection on the stream reached its
+    // txn, and the stream's eof then.
+    // void ReqIn_GUSyncMsg(x2::GUSyncMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUSyncMsg
+
+    // The gateway closed a stream, MSG says why.  The app's own close is expected.
+    // Any other close fails the writer that holds the stream, and fails the read only
+    // when the close takes the read role (CloseEveryQ), as In_GUCloseStreamMsg decides.
+    // A read of a revoked, deleted or partclose stream stays open, as the C++ client's
+    // does (atf_x2cli.Hold): the app hears the close through the writer's failure, and
+    // a deleted stream's read ends when a reconnect's reopen is refused.
+    // void ReqIn_GUCloseStreamMsg(x2::GUCloseStreamMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.ReqIn/x2.GUCloseStreamMsg
+
+    // -------------------------------------------------------------------
     // cpp/lib_x2cli/schema.cpp
     //
+
+    // Make REQUEST_ID the id of the key query out for SCHEMA, the null id when none is out.
+    // This is the one place the id changes, so FDb.ind_schema_req finds each query out.
+    void SchemaReqSet(lib_x2cli::FSchema &schema, x2::RequestId request_id);
 
     // Begin loading schemas the way LOAD says, for a client that reads records naming them.  The
     // call opens /sys/schema for read under a request id of the library's own and returns; the
@@ -1343,6 +1842,239 @@ namespace lib_x2cli { // update-hdr
     // query names no position, and it is checked for a schema still missing like any record, so
     // the app is handed MSG now or once the schema is learned.
     // void In_GUQueryRecMsg(x2::GUQueryRecMsg &msg); // dmmeta.dispatch_msg:lib_x2cli.In/x2.GUQueryRecMsg
+
+    // -------------------------------------------------------------------
+    // cpp/lib_x2cli/wait.cpp
+    //
+
+    // Put WAIT on the due heap, so the next WaitDecide decides it.  The cost is
+    // logarithmic in the due waits.
+    void WaitDue(lib_x2cli::FWait &wait);
+
+    // The subject READ changed: mark each wait on it due.  The cost is one step per
+    // wait on READ.
+    void WaitDueRead(lib_x2cli::FRead &read);
+
+    // The subject WRITE changed: mark each wait on it due.  The cost is one step per
+    // wait on WRITE.
+    void WaitDueWrite(lib_x2cli::FWrite &write);
+
+    // The command CMD ended or lost its connection: mark its wait due.
+    void WaitDueCmd(lib_x2cli::FCmd &cmd);
+
+    // The process changed (a login, a close, the checkpoint run): mark each wait on it
+    // due.  The cost is one step per process wait.
+    void WaitDueProc();
+
+    // Something every wait reads changed (the connection ended, readbuf filled): mark
+    // every wait due.  It runs once per such event, and the cost is one step per wait.
+    void WaitDueAll();
+
+    // Out-buffer room came: mark each room wait that waited for it due.  The caller
+    // calls it only when the out-buffers hold less than the high-water mark, so each
+    // wait it marks goes on, unless its writer published or failed since.
+    void WaitDueRoom();
+
+    // Make a wait for KIND that ends at DEADLINE (no deadline when zero), for the
+    // caller the client names TOKEN, and return it.
+    lib_x2cli::FWait &WaitMake(lib_x2cli::WaitKind kind, algo::SchedTime deadline, u64 token);
+
+    // Make a wait for KIND, room or flush, on WRITE, as WaitMake makes one; a flush
+    // waits for the sync after every publish made so far (FlushStart).
+    lib_x2cli::FWait &WaitMakeWrite(lib_x2cli::WaitKind kind, algo::SchedTime deadline, u64 token, lib_x2cli::FWrite &write);
+
+    // Make a wait for KIND, batch or open, on READ, as WaitMake makes one.
+    lib_x2cli::FWait &WaitMakeRead(lib_x2cli::WaitKind kind, algo::SchedTime deadline, u64 token, lib_x2cli::FRead &read);
+
+    // Make a wait for the cluster command LINE, as WaitMake makes one.  The command
+    // goes out now when the main connection is logged in, else it waits on
+    // zd_wait_cmdheld for the login (CmdStartHeld).
+    lib_x2cli::FWait &WaitMakeCmd(algo::SchedTime deadline, u64 token, algo::strptr line);
+
+    // Decide the due waits after a pass of the main loop, in two rounds.  The first
+    // settles what the pass decided, and the batches it hands out leave the reads; the
+    // second refuses a batch wait that would wait behind a full readbuf, so the
+    // refusal reads the bytes left untaken once every caller took its batch, whatever
+    // the order of the waits.  A wait whose deadline has come is late, never refused,
+    // so a program polls several reads with a timeout of 0.  The end of a checkpoint
+    // stop, which a clock decides, is read once here (FDb.ckpt_stopped), so the
+    // decision and its check see one instant, and its edge marks the process waits.
+    // The due waits leave the heap in the order they were made.  The cost is
+    // logarithmic per due wait.
+    void WaitDecide();
+
+    // -------------------------------------------------------------------
+    // cpp/lib_x2cli/write.cpp
+    //
+
+    // Send a sync on WRITE's stream: the gateway answers once every publish this
+    // connection made on the stream has reached its txn, with the stream's eof.  The
+    // sync goes out on the connection that carries the stream; while there is none,
+    // the re-open answer sends it again (WriteOpenAnswer).
+    void WriteSync(lib_x2cli::FWrite &write);
+
+    // Fail WRITE with TEXT: its open was refused, a publish was rejected, or the
+    // gateway closed the stream.  Every later publish raises TEXT, and what the writer
+    // holds stays unsent: it leaves the drain lists.  A writer its client dropped
+    // (release_drained) goes to zd_write_drop, whose step releases it, since the
+    // caller still reads WRITE.
+    void WriteFail(lib_x2cli::FWrite &write, algo::strptr text);
+
+    // An answer MSG to the open of WRITE.  The first names the stream, its write
+    // handle and the position the first publish takes.  A later one is the library
+    // opening the stream again, with a new handle, and publishing goes on there.  An
+    // append writer numbers its own records, so an answer whose eof stands below the
+    // next position means records it published into the outage reached no
+    // sequencer: the stream would read as whole and hold a hole, so the writer fails.
+    // A sync that was out is sent again, since its answer went with the old session.
+    void WriteOpenAnswer(lib_x2cli::FWrite &write, x2::GUOpenStreamResponseMsg &msg);
+
+    // The open of WRITE ended, with RETCODE and TEXT when the gateway refused it.  An
+    // open that answered with no stream fails the writer.
+    void WriteOpenEnd(lib_x2cli::FWrite &write, i32 retcode, algo::strptr text);
+
+    // The connection CONN dropped.  An acked publish that went out on it gets no
+    // answer now, so every acked writer whose stream rides CONN moves the answers it
+    // still waits for to nlost.  A writer whose stream rides another connection
+    // keeps them, since that connection still answers.  The library reports the
+    // drop of the control and pinned connections alone, so a writer on a placement
+    // connection that drops keeps its pending answers, and the app judges them by
+    // a deadline of its own, as pyx2bench does.
+    void WriteDisconnect(lib_x2cli::FConn &conn);
+
+    // Release WRITE: end its open, which closes the stream on the gateway, and delete
+    // it.  A wait on WRITE loses its writer and fails, except a flush wait whose sync
+    // the gateway answered (FWait.flushed).  Records already in an out-buffer still go
+    // out; publishes the writer holds are dropped (WriteDrop keeps them).
+    void WriteRelease(lib_x2cli::FWrite &write);
+
+    // Open PATH for publishing and return its writer.  MODE is lane, where many
+    // writers publish and the partition appender merges them, or append, where this
+    // writer numbers its records and the gateway drops a repeat, so a producer that
+    // publishes a record twice stores it once.  ACK sends each publish as a UGPubMsg,
+    // which the gateway answers with a GUAckMsg once the appender has placed it, and
+    // the writer counts the answers (nack, npending, nlost).  An acked publish carries
+    // no position, so ACK takes the lane mode alone.  The open goes out at once; the
+    // first publish waits for its answer.  Throw with the reason when MODE is wrong.
+    lib_x2cli::FWrite &WriteOpen(algo::strptr path, algo::strptr mode, bool ack);
+
+    // Return the connection that carries WRITE's stream while the stream is open on a
+    // logged-in session, else NULL: the open has not answered, the session is gone,
+    // or the writer failed.
+    lib_x2cli::FConn *WriteConn(lib_x2cli::FWrite &write);
+
+    // Return the bytes a publish of MSG on WRITE puts in the out-buffer, the measure
+    // the gateway's pubcredit counts.
+    i64 PublishBytes(lib_x2cli::FWrite &write, ams::MsgHeader &msg);
+
+    // Format MSG into the out-buffer of CONN as WRITE's next record: a Seqmsg at the
+    // writer's next position, or on an acked writer a UGPubMsg, which owes an answer
+    // (npending).  The caller has checked the pubcredit (lib_x2cli::PubRoomQ); the
+    // main loop sends the buffer.
+    void PublishOut(lib_x2cli::FWrite &write, lib_x2cli::FConn &conn, ams::MsgHeader &msg);
+
+    // Format BYTES in BUF as a raw message, which a reader gets back as the record's
+    // data, and return the message, or NULL when it is too large for one frame.
+    ams::MsgHeader *FmtRaw(algo::ByteAry &buf, algo::strptr bytes);
+
+    // Format TEXT, one JSON value, in BUF as an x2 JSON message, whose members a
+    // reader reads by path, and return the message, or NULL when it is too large for
+    // one frame.
+    ams::MsgHeader *FmtJson(algo::ByteAry &buf, algo::strptr text);
+
+    // Format VALUE under KEY in BUF as an x2 keyed record, as x2write -payload:keyval
+    // writes it, and return the record, or NULL when it is too large for one frame.
+    // The record sets the key whether or not it exists.  A keyed index over the
+    // stream serves the record by its key.
+    ams::MsgHeader *FmtKeyed(algo::ByteAry &buf, algo::strptr key, algo::strptr value);
+
+    // Format in BUF the x2 keyed record that deletes KEY, a tombstone that a keyed
+    // index over the stream reads as the key's removal, and return it, or NULL when
+    // it is too large for one frame.
+    ams::MsgHeader *FmtKeyedDel(algo::ByteAry &buf, algo::strptr key);
+
+    // Return true when BYTES are one whole framed x2 message: a header whose length
+    // is the size of BYTES.  A publish then copies the message once, into the
+    // out-buffer.
+    bool MsgFrameQ(algo::strptr bytes);
+
+    // Return the bytes the out-buffers, and a writer's held publishes, may hold before
+    // a publish waits: a caller that waits in the loop waits above it, and a caller
+    // that never waits is told to wait for room.  It is FDb.high_water, 1 MB unless the
+    // client raised it before it connected.
+    i64 GetHighWater();
+
+    // Return true while WRITE holds publishes or owes a flush its sync.
+    bool WriteOwesQ(lib_x2cli::FWrite &write);
+
+    // Return true while any writer holds publishes or owes a flush: a client whose
+    // caller never waits keeps its process alive until they went out.
+    bool WriteBusyQ();
+
+    // The client dropped WRITE: release it now when it owes nothing, else once the
+    // drain step has sent what it holds and its flush's sync (release_drained).  A
+    // failed writer, or one whose connection ended, releases now.  Inside a checkpoint
+    // callback, which runs inside a step, the drop waits until the callback returned
+    // (zd_write_drop).
+    void WriteDrop(lib_x2cli::FWrite &write);
+
+    // Return the bytes WRITE holds that have not gone out yet.
+    i64 HeldBytes(lib_x2cli::FWrite &write);
+
+    // Hold MSG as WRITE's next publish, for a client whose caller never waits: the
+    // drain step sends it once the stream is open, the pubcredit admits it and the
+    // out-buffers have room.  Each held publish is padded to 8 bytes, so the next
+    // header is aligned.
+    void PublishHold(lib_x2cli::FWrite &write, ams::MsgHeader &msg);
+
+    // Ask WRITE's caller to be told once every publish made so far reached the
+    // cluster: the drain step sends a sync after the held publishes, and the answer to
+    // it ends the flush.  Return the sync the caller waits for (FWait.nsync).
+    u64 FlushStart(lib_x2cli::FWrite &write);
+
+    // Put WRITE back on the drain list, off the stall lists, once the event it waited
+    // for came (its open answered, its sync answered, its grant rose, room came, a
+    // login).  The cost is one step.
+    void WriteWake(lib_x2cli::FWrite &write);
+
+    // Take WRITE off zd_write_stalled and off the list of the event it waits for.
+    void WriteUnstall(lib_x2cli::FWrite &write);
+
+    // The gateways of stream OS changed (StreamOn, StreamOff): once OS is settled on
+    // one connection again, wake its writer that stalled for lack of one.
+    void WriteSettleWake(lib_x2cli::FOpenstream &os);
+
+    // The grant PUBCREDIT rose, or its connection retires: wake each writer stalled on
+    // it.  The cost is one step per such writer.
+    void WriteWakeCredit(lib_x2cli::FPubcredit &pubcredit);
+
+    // The out-buffers drained: when they hold less than the high-water mark, wake each
+    // writer and mark each room wait that waits for room, all of which go on.
+    void WriteWakeRoom();
+
+    // A connection logged in: wake each writer whose stream had no connection.  It runs
+    // once per login, and the cost is one step per such writer.
+    void WriteWakeNoconn();
+
+    // Inline step, which runs in each pass of the main loop while zd_write_held is not
+    // empty; PublishHold, FlushStart and WriteWake arm it.  Each run takes one
+    // writer and costs one PublishOut per publish it sends.
+    // Send what the first writer on the drain list holds, its oldest publish first,
+    // while the stream is open, the pubcredit admits the next publish and the
+    // out-buffers hold less than the high-water mark; a publish the pubcredit stops
+    // calls PubStall, so the grant wakes the writer.  Then compact held, and send the
+    // sync a flush waits for once nothing is held and no earlier sync is unanswered,
+    // since a sync's answer names no request.  The writer then leaves the list; one
+    // that still holds work stalls on the list of the event it waits for (WriteStall),
+    // and that event alone puts it back (WriteWake).  The waits on the writer are then
+    // due.  A writer its client dropped is released once it owes nothing (WriteDrop).
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void zd_write_held_Step(); // dmmeta.fstep:lib_x2cli.FDb.zd_write_held
+
+    // Inline step, which runs in each pass while zd_write_drop is not empty; WriteDrop
+    // arms it inside a checkpoint callback, and WriteFail for a dropped writer.  Drop
+    // the first writer on the list as WriteDrop does outside a callback.
+    // void zd_write_drop_Step(); // dmmeta.fstep:lib_x2cli.FDb.zd_write_drop
 
     // -------------------------------------------------------------------
     // include/lib_x2cli.inl.h

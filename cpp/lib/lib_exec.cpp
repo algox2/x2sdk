@@ -215,20 +215,8 @@ static void MarkStoppedInorder() {
 
 // -----------------------------------------------------------------------------
 
-// Execute all commands in lib_exec::syscmd by fork/exec, in the order of
-// lib_exec::cmddep, keeping MAX_JOBS running at a time.  Return the number of
-// failed commands.
-// Each command's stdout/stderr goes to temporary files.  A command that fails or
-// writes stderr has its output printed, and output appears in spawning order, so
-// it is free of races between commands.
-// A command whose prerequisite failed fails too, with fail_prereq set.  A
-// dependency loop, or a child that never exits, throws.
-// Limitation: runs the entire syscmd table.  Clean the table and its indices
-// (ind_running, ind_syscmd, cmddep, bh_syscmd) before the next use.
-
 // BUGS: this is a copy of the code in abt.cpp. UNIFY??
 // This function blocks.  It could use SIGCHLD and a non-blocking step function.
-
 static void SyscmdExecuteStep() {
     // Determine next command that can potentially run
     lib_exec::FSyscmd *potential_cmd = lib_exec::bh_syscmd_First();
@@ -322,9 +310,20 @@ static void AbsoluteShell() {
 
 // -----------------------------------------------------------------------------
 
-// Run the command graph and return the number of failed commands (0 on success).
-// Each command's status code stays readable.  To reset the graph, call
-// syscmd_RemoveAll().  The children inherit an absolute SHELL (AbsoluteShell).
+// Execute all commands in lib_exec::syscmd by fork/exec, in the order of
+// lib_exec::cmddep, keeping MAX_JOBS running at a time.  Return the number of
+// failed commands (0 on success).  Each command's status code stays readable.
+//
+// Each command's stdout/stderr goes to temporary files.  A command that fails or
+// writes stderr has its output printed, and output appears in spawning order, so
+// it is free of races between commands.
+// A command whose prerequisite failed fails too, with fail_prereq set.  A
+// dependency loop, or a child that never exits, throws.
+//
+// The children inherit an absolute SHELL (AbsoluteShell).
+// Limitation: runs the entire syscmd table.  To reset it before the next use, call
+// syscmd_RemoveAll(), which cleans the table and its indices (ind_running,
+// ind_syscmd, cmddep, bh_syscmd).
 int lib_exec::SyscmdExecute() {
     AbsoluteShell();
     // compute the execution heap

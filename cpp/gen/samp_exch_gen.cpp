@@ -132,7 +132,7 @@ static void samp_exch::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'samp_exch.Input'  signature:'15eaec629a18f9b6639ac12622fbcc299e4dea06'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'samp_exch.Input'  signature:'d26359c3b4f3ebdab649b60fcbe7725528e0d7f1'");
 }
 
 // --- samp_exch.FDb._db.InsertStrptrMaybe
@@ -708,6 +708,7 @@ void samp_exch::topo_CopyOut(samp_exch::FTopo &row, x2db::Topo &out) {
     out.maxdecodemb = row.maxdecodemb;
     out.storereservemb = row.storereservemb;
     out.storereservepct = row.storereservepct;
+    out.jsusesec = row.jsusesec;
 }
 
 // --- samp_exch.FTopo.base.CopyIn
@@ -784,6 +785,7 @@ void samp_exch::topo_CopyIn(samp_exch::FTopo &row, x2db::Topo &in) {
     row.maxdecodemb = in.maxdecodemb;
     row.storereservemb = in.storereservemb;
     row.storereservepct = in.storereservepct;
+    row.jsusesec = in.jsusesec;
 }
 
 // --- samp_exch.FTopo.gwproto.Print
@@ -859,6 +861,7 @@ void samp_exch::FTopo_Init(samp_exch::FTopo& parent) {
     parent.maxdecodemb = u32(1024);
     parent.storereservemb = u32(4096);
     parent.storereservepct = u32(5);
+    parent.jsusesec = u32(60);
     parent.ind_topo_next = (samp_exch::FTopo*)-1; // (samp_exch.FDb.ind_topo) not-in-hash
     parent.ind_topo_hashval = 0; // stored hash value
 }

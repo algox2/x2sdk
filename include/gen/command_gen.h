@@ -446,10 +446,6 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_statedir
     ,command_FieldId_snap_mbps
     ,command_FieldId_rate_mb
-    ,command_FieldId_ctl
-    ,command_FieldId_seatout
-    ,command_FieldId_nseat
-    ,command_FieldId_seat
     ,command_FieldId_days
     ,command_FieldId_gbgrid
     ,command_FieldId_stale
@@ -475,6 +471,10 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_from
     ,command_FieldId_to
     ,command_FieldId_play
+    ,command_FieldId_cow
+    ,command_FieldId_files
+    ,command_FieldId_pull
+    ,command_FieldId_size
     ,command_FieldId_gitfile
     ,command_FieldId_nextfile
     ,command_FieldId_other
@@ -499,16 +499,13 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_outseparator
     ,command_FieldId_header
     ,command_FieldId_prefer_signed
+    ,command_FieldId_llp
     ,command_FieldId_enter
     ,command_FieldId_task
     ,command_FieldId_resume
-    ,command_FieldId_reclaim
-    ,command_FieldId_merged
-    ,command_FieldId_cow
+    ,command_FieldId_verdict
     ,command_FieldId_claudesess
-    ,command_FieldId_files
-    ,command_FieldId_llp
-    ,command_FieldId_pull
+    ,command_FieldId_prune
     ,command_FieldId_flow
     ,command_FieldId_wname
     ,command_FieldId_nbatch
@@ -516,17 +513,24 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_msg_size
     ,command_FieldId_cmd_stream
     ,command_FieldId_benchtest
+    ,command_FieldId_benchhost
+    ,command_FieldId_worker
     ,command_FieldId_local
     ,command_FieldId_cmplat
     ,command_FieldId_cmplat99
     ,command_FieldId_cmptime
     ,command_FieldId_cmpthresh
+    ,command_FieldId_runid
+    ,command_FieldId_nkeep
     ,command_FieldId_hbtimeout
     ,command_FieldId_backpressure
     ,command_FieldId_netproto
     ,command_FieldId_datagw
     ,command_FieldId_pubcredit
     ,command_FieldId_ack
+    ,command_FieldId_lfch
+    ,command_FieldId_lfchfile
+    ,command_FieldId_lfdrain
     ,command_FieldId_dst
     ,command_FieldId_slot
     ,command_FieldId_publication
@@ -539,6 +543,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_u
     ,command_FieldId_hb
     ,command_FieldId_cluster
+    ,command_FieldId_term
     ,command_FieldId_stream
     ,command_FieldId_progress
     ,command_FieldId_hdronly
@@ -572,6 +577,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_retry_max
     ,command_FieldId_retry_cap_sec
     ,command_FieldId_seal_sec
+    ,command_FieldId_holdslot
     ,command_FieldId_temp
     ,command_FieldId_topo_opts
     ,command_FieldId_reusefs
@@ -593,7 +599,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_value
 };
 
-enum { command_FieldIdEnum_N = 563 };
+enum { command_FieldIdEnum_N = 569 };
 
 
 // --- command_abt_cache_Enum
@@ -698,6 +704,16 @@ enum command_llt_f_Enum {                                                   // c
 enum { command_llt_f_Enum_N = 2 };
 
 
+// --- command_sandbox_f_Enum
+
+enum command_sandbox_f_Enum {                                                   // command.sandbox.f
+     command_sandbox_f_table   // An aligned table, an empty cell printed as -
+    ,command_sandbox_f_ssim    // One sandbox.Sandbox tuple per row
+};
+
+enum { command_sandbox_f_Enum_N = 2 };
+
+
 // --- command_src_ed_select_Enum
 
 enum command_src_ed_select_Enum {                          // command.src_ed.select
@@ -724,16 +740,27 @@ enum command_ssimfilt_format_Enum {            // command.ssimfilt.format
 enum { command_ssimfilt_format_Enum_N = 8 };
 
 
-// --- command_x2bench_mode_Enum
+// --- command_wt_f_Enum
 
-enum command_x2bench_mode_Enum {                                                                                           // command.x2bench.mode
-     command_x2bench_mode_run       // Run matched tests; report, no gate, no capture
-    ,command_x2bench_mode_capture   // Run and capture achieved mbsec to benchcap.ssim under <test>/<-name>
-    ,command_x2bench_mode_cmp       // Run and gate: fail a test whose median over the passes misses its floor or ceiling
-    ,command_x2bench_mode_list      // Print matched tests and their captured baselines; don't run
+enum command_wt_f_Enum {                                                                     // command.wt.f
+     command_wt_f_table   // An aligned table, one per row type, an empty cell printed as -
+    ,command_wt_f_ssim    // One ssim tuple per row: wt.Branch, wt.busy
 };
 
-enum { command_x2bench_mode_Enum_N = 4 };
+enum { command_wt_f_Enum_N = 2 };
+
+
+// --- command_x2bench_mode_Enum
+
+enum command_x2bench_mode_Enum {                                                                                            // command.x2bench.mode
+     command_x2bench_mode_run        // Run matched tests; report, no gate, no capture
+    ,command_x2bench_mode_capture    // Run and capture achieved mbsec to benchcap.ssim under <test>/<-name>
+    ,command_x2bench_mode_cmp        // Run and gate: fail a test whose median over the passes misses its floor or ceiling
+    ,command_x2bench_mode_list       // Print matched tests and their captured baselines; don't run
+    ,command_x2bench_mode_baseline   // Rewrite each benchcap of -name from its benchrun rows; don't run
+};
+
+enum { command_x2bench_mode_Enum_N = 5 };
 
 
 // --- command_x2cli_color_Enum
@@ -809,12 +836,12 @@ namespace command { struct mdbg_args_curs; }
 namespace command { struct mdbg_b_curs; }
 namespace command { struct samp_exch_addorder_curs; }
 namespace command { struct samp_geo_zone_curs; }
+namespace command { struct sandbox_cmd_curs; }
+namespace command { struct sandbox_files_curs; }
 namespace command { struct src_ed_where_curs; }
 namespace command { struct src_ed_field_curs; }
 namespace command { struct ssimfilt_match_curs; }
 namespace command { struct ssimfilt_field_curs; }
-namespace command { struct wt_cmd_curs; }
-namespace command { struct wt_files_curs; }
 namespace command { struct x2bench_flow_curs; }
 namespace command { struct x2read_stream_curs; }
 namespace command { struct x2s3_stream_curs; }
@@ -923,12 +950,12 @@ namespace command { struct samp_rpc; }
 namespace command { struct samp_rpc_proc; }
 namespace command { struct samp_state; }
 namespace command { struct samp_state_proc; }
-namespace command { struct samp_tix; }
-namespace command { struct samp_tix_proc; }
 namespace command { struct samp_tsdb; }
 namespace command { struct samp_tsdb_proc; }
 namespace command { struct samp_vod; }
 namespace command { struct samp_vod_proc; }
+namespace command { struct sandbox; }
+namespace command { struct sandbox_proc; }
 namespace command { struct src_ed; }
 namespace command { struct src_ed_proc; }
 namespace command { struct ssim2csv; }
@@ -8590,118 +8617,6 @@ void                 samp_state_proc_Init(command::samp_state_proc& parent);
 // func:command.samp_state_proc..Uninit
 void                 samp_state_proc_Uninit(command::samp_state_proc& parent) __attribute__((nothrow));
 
-// --- command.samp_tix
-// access: command.samp_tix_proc.samp_tix (Exec)
-struct samp_tix { // command.samp_tix: Sample box office: sells each seat of a concert once, in request stream order
-    bool               serve;        //   false  Run as the box office: read requests in order, sell seats, write replies
-    bool               sim;          //   false  Print robot requests for the best free seat, for x2write -payload:x2msg
-    bool               reset;        //   false  Free every seat, as a new sale opens, by a reset on the control stream
-    algo::cstring      req;          //   "/public/tix/req"  Request stream
-    algo::cstring      ctl;          //   "/public/tix/ctl"  Control stream: an operator writes the resets the box office takes
-    algo::cstring      reply;        //   "/public/tix/reply"  Reply stream
-    algo::cstring      seatout;      //   "/public/tix/seat"  (with -serve) Keyed stream of sold seats; empty writes none
-    algo::cstring      proc;         //   ""  How this process attaches: <proc_id>, or a key:value list
-    algo::cstring      cut;          //   "/cut/tix"  (with -serve) Cut entry the box office stands on; a restart resumes from it
-    algo::cstring      snap;         //   "/public/tix/state"  (with -serve) Stream the box office writes its snapshot of sold seats to
-    u32                ckpt_every;   //   0  (with -serve) Take a checkpoint every N records read; 0 = never
-    u32                nseat;        //   1000  (with -serve) Seats in the hall, numbered from the stage outward
-    algo::cstring      client;       //   "cli"  Name the request is made under; with -sim, the prefix of each robot name
-    u32                seat;         //   0  Seat to ask for; 0 asks for the best free seat
-    u32                nmsg;         //   5000  (with -sim) Robot requests to print before exiting
-    double             rate;         //   1000.0  (with -sim) Robot requests per second
-    double             timeout;      //   10.0  Seconds to wait for the reply
-    algo::cstring      gw;           //   ""  X2 gateway address(es), comma-separated (empty: every gateway node)
-    bool               r;            //   false  Authenticate as root
-    algo::Smallstr50   tlsconf;      //   ""  TLS configuration to dial the gateway with
-    // func:command.samp_tix..Ctor
-    inline               samp_tix() __attribute__((nothrow));
-};
-extern const char *samp_tix_help;
-// func:command.samp_tix..ReadFieldMaybe
-bool                 samp_tix_ReadFieldMaybe(command::samp_tix& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:command.samp_tix..Init
-void                 samp_tix_Init(command::samp_tix& parent);
-// Convenience function that returns a full command line
-// Assume command is in a directory called bin
-// func:command.samp_tix..ToCmdline
-tempstr              samp_tix_ToCmdline(command::samp_tix& row) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:command.samp_tix.Argv  printfmt:Tuple
-// func:command.samp_tix..PrintArgv
-void                 samp_tix_PrintArgv(command::samp_tix& row, algo::cstring& str) __attribute__((nothrow));
-// Build argv from ROW into ARGS; args[0] is the command name
-// cfmt:command.samp_tix.Argv  printfmt:Tuple
-// func:command.samp_tix..ToArgv
-void                 samp_tix_ToArgv(command::samp_tix& row, algo::StringAry& args) __attribute__((nothrow));
-// Used with command lines
-// Return # of command-line arguments that must follow this argument
-// If FIELD is invalid, return -1
-// func:command.samp_tix..NArgs
-i32                  samp_tix_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
-// Field-aware command-line reader over a word array
-// Read command-line ARGS (already split into words) into the fields of PARENT.
-// Field-aware: a value-taking option consumes the next word; errors go to ERR.
-// func:command.samp_tix..ReadArgv
-bool                 samp_tix_ReadArgv(command::samp_tix &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
-
-// --- command.samp_tix_proc
-struct samp_tix_proc { // command.samp_tix_proc: Subprocess: Sample box office: sells each seat of a concert once, in request stream order
-    algo::cstring       path;           //   "bin/samp_tix"  path for executable
-    command::samp_tix   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
-    // func:command.samp_tix_proc..Ctor
-    inline               samp_tix_proc() __attribute__((nothrow));
-    // func:command.samp_tix_proc..Dtor
-    inline               ~samp_tix_proc() __attribute__((nothrow));
-};
-// Start subprocess
-// If subprocess already running, do nothing. Otherwise, start it
-// func:command.samp_tix_proc.samp_tix.Start
-int                  samp_tix_Start(command::samp_tix_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_tix_proc.samp_tix.Kill
-void                 samp_tix_Kill(command::samp_tix_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_tix_proc.samp_tix.Wait
-void                 samp_tix_Wait(command::samp_tix_proc& parent) __attribute__((nothrow));
-// Start + Wait
-// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
-// func:command.samp_tix_proc.samp_tix.Exec
-int                  samp_tix_Exec(command::samp_tix_proc& parent) __attribute__((nothrow));
-// Start + Wait, throw exception on error
-// Execute subprocess; throw human-readable exception on error
-// func:command.samp_tix_proc.samp_tix.ExecX
-void                 samp_tix_ExecX(command::samp_tix_proc& parent);
-// Call execv()
-// Call execv with specified parameters
-// func:command.samp_tix_proc.samp_tix.Execv
-int                  samp_tix_Execv(command::samp_tix_proc& parent) __attribute__((nothrow));
-// func:command.samp_tix_proc.samp_tix.ToCmdline
-algo::tempstr        samp_tix_ToCmdline(command::samp_tix_proc& parent) __attribute__((nothrow));
-// Form array from the command line
-// func:command.samp_tix_proc.samp_tix.ToArgv
-void                 samp_tix_ToArgv(command::samp_tix_proc& parent, algo::StringAry& args) __attribute__((nothrow));
-
-// Set all fields to initial values.
-// func:command.samp_tix_proc..Init
-void                 samp_tix_proc_Init(command::samp_tix_proc& parent);
-// func:command.samp_tix_proc..Uninit
-void                 samp_tix_proc_Uninit(command::samp_tix_proc& parent) __attribute__((nothrow));
-
 // --- command.samp_tsdb
 // access: command.samp_tsdb_proc.samp_tsdb (Exec)
 struct samp_tsdb { // command.samp_tsdb: Sample time-series database: text points into one-second bars and multires rollups
@@ -8932,6 +8847,363 @@ void                 samp_vod_ToArgv(command::samp_vod_proc& parent, algo::Strin
 void                 samp_vod_proc_Init(command::samp_vod_proc& parent);
 // func:command.samp_vod_proc..Uninit
 void                 samp_vod_proc_Uninit(command::samp_vod_proc& parent) __attribute__((nothrow));
+
+// --- command.sandbox
+// access: command.sandbox_proc.sandbox (Exec)
+struct sandbox { // command.sandbox
+    algo::cstring    in;            //   "data"  Input directory or filename, - for stdin
+    algo_lib::Regx   name;          //   ""  Acr Regx of dev::Sandbox
+    bool             create;        //   false  Insert its dev.sandbox row, then reset it to this tree
+    bool             cow;           //   false  A copy-on-write farm of hardlinks, with -create or an unregistered name
+    bool             reset;         //   false  Reset it to the current tree at -ref, discarding what it held
+    algo::cstring    ref;           //   "HEAD"  Commit the sandbox resets to
+    algo::cstring*   cmd_elems;     // pointer to elements
+    u64              cmd_n;         // number of elements in array
+    u64              cmd_max;       // max. capacity of array before realloc
+    bool             i;             //   false  Read the command script from stdin, one command per line
+    bool             shell;         //   false  Open an interactive login shell inside, in place of a command
+    bool             diff;          //   false  Show the diff since its reset, after the command runs
+    algo::cstring*   files_elems;   // pointer to elements
+    u64              files_n;       // number of elements in array
+    u64              files_max;     // max. capacity of array before realloc
+    bool             pull;          //   false  Pull its HEAD into the current branch of the checkout
+    bool             clean;         //   false  Strip it of build objects and temp/, keeping the rest; the name defaults to %
+    bool             del;           //   false  Delete its dev.sandbox row and its directory; several print the commands
+    bool             list;          //   false  List the selected sandboxes, the default action; the name defaults to %
+    bool             size;          //   false  (with -list) Report the disk usage of each sandbox, as du measures it
+    u8               f;             //   0  (with -list) Format: an aligned table, or one ssim tuple per row
+    bool             q;             //   false  Quiet mode: print no progress line, such as sandbox.reset or sandbox.anon
+    // func:command.sandbox..AssignOp
+    command::sandbox&    operator =(const command::sandbox &rhs) __attribute__((nothrow));
+    // func:command.sandbox..Ctor
+    inline               sandbox() __attribute__((nothrow));
+    // func:command.sandbox..Dtor
+    inline               ~sandbox() __attribute__((nothrow));
+    // func:command.sandbox..CopyCtor
+    sandbox(const command::sandbox &rhs) __attribute__((nothrow));
+};
+extern const char *sandbox_help;
+// Print back to string
+// func:command.sandbox.name.Print
+void                 name_Print(command::sandbox& parent, algo::cstring &out) __attribute__((nothrow));
+// Read Regx from string
+// Convert string to field. Return success value
+// func:command.sandbox.name.ReadStrptrMaybe
+bool                 name_ReadStrptrMaybe(command::sandbox& parent, algo::strptr in) __attribute__((nothrow));
+
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:command.sandbox.cmd.Addary
+algo::aryptr<algo::cstring> cmd_Addary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:command.sandbox.cmd.Alloc
+algo::cstring&       cmd_Alloc(command::sandbox& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:command.sandbox.cmd.AllocAt
+algo::cstring&       cmd_AllocAt(command::sandbox& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:command.sandbox.cmd.AllocN
+algo::aryptr<algo::cstring> cmd_AllocN(command::sandbox& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:command.sandbox.cmd.AllocNAt
+algo::aryptr<algo::cstring> cmd_AllocNAt(command::sandbox& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:command.sandbox.cmd.EmptyQ
+inline bool          cmd_EmptyQ(command::sandbox& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:command.sandbox.cmd.Find
+inline algo::cstring* cmd_Find(command::sandbox& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:command.sandbox.cmd.Getary
+inline algo::aryptr<algo::cstring> cmd_Getary(const command::sandbox& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:command.sandbox.cmd.Last
+inline algo::cstring* cmd_Last(command::sandbox& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:command.sandbox.cmd.Max
+inline i64           cmd_Max(command::sandbox& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:command.sandbox.cmd.N
+inline i64           cmd_N(const command::sandbox& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:command.sandbox.cmd.Remove
+void                 cmd_Remove(command::sandbox& parent, u64 i) __attribute__((nothrow));
+// func:command.sandbox.cmd.RemoveAll
+void                 cmd_RemoveAll(command::sandbox& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:command.sandbox.cmd.RemoveLast
+void                 cmd_RemoveLast(command::sandbox& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:command.sandbox.cmd.Reserve
+inline void          cmd_Reserve(command::sandbox& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:command.sandbox.cmd.AbsReserve
+void                 cmd_AbsReserve(command::sandbox& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:command.sandbox.cmd.Setary
+void                 cmd_Setary(command::sandbox& parent, command::sandbox &rhs) __attribute__((nothrow));
+// Copy specified array into cmd, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:command.sandbox.cmd.Setary2
+void                 cmd_Setary(command::sandbox& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:command.sandbox.cmd.qFind
+inline algo::cstring& cmd_qFind(command::sandbox& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:command.sandbox.cmd.qLast
+inline algo::cstring& cmd_qLast(command::sandbox& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:command.sandbox.cmd.rowid_Get
+inline u64           cmd_rowid_Get(command::sandbox& parent, algo::cstring &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:command.sandbox.cmd.AllocNVal
+algo::aryptr<algo::cstring> cmd_AllocNVal(command::sandbox& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:command.sandbox.cmd.ReadStrptrMaybe
+bool                 cmd_ReadStrptrMaybe(command::sandbox& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:command.sandbox.cmd.Insary
+void                 cmd_Insary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:command.sandbox.cmd.RemRegion
+void                 cmd_RemRegion(command::sandbox& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:command.sandbox.files.Addary
+algo::aryptr<algo::cstring> files_Addary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:command.sandbox.files.Alloc
+algo::cstring&       files_Alloc(command::sandbox& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:command.sandbox.files.AllocAt
+algo::cstring&       files_AllocAt(command::sandbox& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:command.sandbox.files.AllocN
+algo::aryptr<algo::cstring> files_AllocN(command::sandbox& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:command.sandbox.files.AllocNAt
+algo::aryptr<algo::cstring> files_AllocNAt(command::sandbox& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:command.sandbox.files.EmptyQ
+inline bool          files_EmptyQ(command::sandbox& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:command.sandbox.files.Find
+inline algo::cstring* files_Find(command::sandbox& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:command.sandbox.files.Getary
+inline algo::aryptr<algo::cstring> files_Getary(const command::sandbox& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:command.sandbox.files.Last
+inline algo::cstring* files_Last(command::sandbox& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:command.sandbox.files.Max
+inline i64           files_Max(command::sandbox& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:command.sandbox.files.N
+inline i64           files_N(const command::sandbox& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:command.sandbox.files.Remove
+void                 files_Remove(command::sandbox& parent, u64 i) __attribute__((nothrow));
+// func:command.sandbox.files.RemoveAll
+void                 files_RemoveAll(command::sandbox& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:command.sandbox.files.RemoveLast
+void                 files_RemoveLast(command::sandbox& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:command.sandbox.files.Reserve
+inline void          files_Reserve(command::sandbox& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:command.sandbox.files.AbsReserve
+void                 files_AbsReserve(command::sandbox& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:command.sandbox.files.Setary
+void                 files_Setary(command::sandbox& parent, command::sandbox &rhs) __attribute__((nothrow));
+// Copy specified array into files, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:command.sandbox.files.Setary2
+void                 files_Setary(command::sandbox& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:command.sandbox.files.qFind
+inline algo::cstring& files_qFind(command::sandbox& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:command.sandbox.files.qLast
+inline algo::cstring& files_qLast(command::sandbox& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:command.sandbox.files.rowid_Get
+inline u64           files_rowid_Get(command::sandbox& parent, algo::cstring &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:command.sandbox.files.AllocNVal
+algo::aryptr<algo::cstring> files_AllocNVal(command::sandbox& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:command.sandbox.files.ReadStrptrMaybe
+bool                 files_ReadStrptrMaybe(command::sandbox& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:command.sandbox.files.Insary
+void                 files_Insary(command::sandbox& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:command.sandbox.files.RemRegion
+void                 files_RemRegion(command::sandbox& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// Get value of field as enum type
+// func:command.sandbox.f.GetEnum
+inline command_sandbox_f_Enum f_GetEnum(const command::sandbox& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:command.sandbox.f.SetEnum
+inline void          f_SetEnum(command::sandbox& parent, command_sandbox_f_Enum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:command.sandbox.f.ToCstr
+const char*          f_ToCstr(const command::sandbox& parent) __attribute__((nothrow));
+// Convert f to a string. First, attempt conversion to a known string.
+// If no string matches, print f as a numeric value.
+// func:command.sandbox.f.Print
+void                 f_Print(const command::sandbox& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:command.sandbox.f.SetStrptrMaybe
+bool                 f_SetStrptrMaybe(command::sandbox& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:command.sandbox.f.SetStrptr
+void                 f_SetStrptr(command::sandbox& parent, algo::strptr rhs, command_sandbox_f_Enum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:command.sandbox.f.ReadStrptrMaybe
+bool                 f_ReadStrptrMaybe(command::sandbox& parent, algo::strptr rhs) __attribute__((nothrow));
+
+// proceed to next item
+// func:command.sandbox.cmd_curs.Next
+inline void          sandbox_cmd_curs_Next(sandbox_cmd_curs &curs) __attribute__((nothrow));
+// func:command.sandbox.cmd_curs.Reset
+inline void          sandbox_cmd_curs_Reset(sandbox_cmd_curs &curs, command::sandbox &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:command.sandbox.cmd_curs.ValidQ
+inline bool          sandbox_cmd_curs_ValidQ(sandbox_cmd_curs &curs) __attribute__((nothrow));
+// item access
+// func:command.sandbox.cmd_curs.Access
+inline algo::cstring& sandbox_cmd_curs_Access(sandbox_cmd_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:command.sandbox.files_curs.Next
+inline void          sandbox_files_curs_Next(sandbox_files_curs &curs) __attribute__((nothrow));
+// func:command.sandbox.files_curs.Reset
+inline void          sandbox_files_curs_Reset(sandbox_files_curs &curs, command::sandbox &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:command.sandbox.files_curs.ValidQ
+inline bool          sandbox_files_curs_ValidQ(sandbox_files_curs &curs) __attribute__((nothrow));
+// item access
+// func:command.sandbox.files_curs.Access
+inline algo::cstring& sandbox_files_curs_Access(sandbox_files_curs &curs) __attribute__((nothrow));
+// func:command.sandbox..ReadFieldMaybe
+bool                 sandbox_ReadFieldMaybe(command::sandbox& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.sandbox..Init
+void                 sandbox_Init(command::sandbox& parent);
+// func:command.sandbox..Uninit
+void                 sandbox_Uninit(command::sandbox& parent) __attribute__((nothrow));
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.sandbox..ToCmdline
+tempstr              sandbox_ToCmdline(command::sandbox& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.sandbox.Argv  printfmt:Tuple
+// func:command.sandbox..PrintArgv
+void                 sandbox_PrintArgv(command::sandbox& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.sandbox.Argv  printfmt:Tuple
+// func:command.sandbox..ToArgv
+void                 sandbox_ToArgv(command::sandbox& row, algo::StringAry& args) __attribute__((nothrow));
+// func:command.sandbox..GetAnon
+algo::strptr         sandbox_GetAnon(command::sandbox &parent, i32 idx) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.sandbox..NArgs
+i32                  sandbox_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.sandbox..ReadArgv
+bool                 sandbox_ReadArgv(command::sandbox &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.sandbox_proc
+struct sandbox_proc { // command.sandbox_proc: Subprocess: 
+    algo::cstring       path;           //   "bin/sandbox"  path for executable
+    command::sandbox    cmd;            // command line for child process
+    algo::cstring       fstdin;         // redirect for stdin
+    algo::cstring       fstdout;        // redirect for stdout
+    algo::cstring       fstderr;        // redirect for stderr
+    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
+    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
+    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
+    pid_t               pid;            //   0  pid of running child process
+    i32                 timeout;        //   0  optional timeout for child process
+    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
+    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
+    i32                 status;         //   0  last exit status of child process
+    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
+    bool                reaper;         //   false  run child under an init that kills every descendant with it
+    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    // func:command.sandbox_proc..Ctor
+    inline               sandbox_proc() __attribute__((nothrow));
+    // func:command.sandbox_proc..Dtor
+    inline               ~sandbox_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// func:command.sandbox_proc.sandbox.Start
+int                  sandbox_Start(command::sandbox_proc& parent) __attribute__((nothrow));
+// Kill subprocess and wait
+// func:command.sandbox_proc.sandbox.Kill
+void                 sandbox_Kill(command::sandbox_proc& parent);
+// Wait for subprocess to return
+// func:command.sandbox_proc.sandbox.Wait
+void                 sandbox_Wait(command::sandbox_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.sandbox_proc.sandbox.Exec
+int                  sandbox_Exec(command::sandbox_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.sandbox_proc.sandbox.ExecX
+void                 sandbox_ExecX(command::sandbox_proc& parent);
+// Call execv()
+// Call execv with specified parameters
+// func:command.sandbox_proc.sandbox.Execv
+int                  sandbox_Execv(command::sandbox_proc& parent) __attribute__((nothrow));
+// func:command.sandbox_proc.sandbox.ToCmdline
+algo::tempstr        sandbox_ToCmdline(command::sandbox_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.sandbox_proc.sandbox.ToArgv
+void                 sandbox_ToArgv(command::sandbox_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.sandbox_proc..Init
+void                 sandbox_proc_Init(command::sandbox_proc& parent);
+// func:command.sandbox_proc..Uninit
+void                 sandbox_proc_Uninit(command::sandbox_proc& parent) __attribute__((nothrow));
 
 // --- command.src_ed
 // access: command.src_ed_proc.src_ed (Exec)
@@ -10078,44 +10350,26 @@ void                 sv2ssim_proc_Uninit(command::sv2ssim_proc& parent) __attrib
 
 // --- command.wt
 // access: command.wt_proc.wt (Exec)
-struct wt { // command.wt: Worktree manager - reset, run, diff, delete
-    algo::cstring    in;            //   "data"  Input directory or filename, - for stdin
-    algo_lib::Regx   name;          //   ""  Acr Regx of dev::Sandbox
-    algo::cstring    hook;          //   ""  Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
-    bool             enter;         //   false  Move the model session running wt into branch worktree NAME (needs -llp)
-    algo::cstring    task;          //   ""  With -enter or -claudesess, under -llp: the task the session carries out
-    bool             resume;        //   false  With -enter: this run continues after the harness step the last run asked
-    bool             reclaim;       //   false  Remove the merged branch worktrees of the main checkout and report each
-    bool             create;        //   false  Create new sandbox and register in dev.sandbox
-    bool             b;             //   false  Branch worktree: create on new branch NAME; git-registered, no dev.sandbox row
-    bool             merged;        //   false  Select branch worktrees whose branch merged into the upstream branch
-    bool             cow;           //   false  Sandbox is a copy-on-write farm (with -create/anon name)
-    bool             list;          //   false  List existing sandboxes
-    bool             reset;         //   false  Reset sandbox to match current directory
-    bool             claudesess;    //   false  Start a background claude session named after the worktree
-    bool             clean;         //   false  Delete sandboxes; strip objects and temp/ from worktrees
-    bool             shell;         //   false  Open interactive shell inside sandbox
-    bool             del;           //   false  Permanently delete sandbox
-    bool             i;             //   false  Read the command script from stdin, one command per line
-    algo::cstring*   cmd_elems;     // pointer to elements
-    u64              cmd_n;         // number of elements in array
-    u64              cmd_max;       // max. capacity of array before realloc
-    bool             diff;          //   false  Show diff after running command
-    algo::cstring*   files_elems;   // pointer to elements
-    u64              files_n;       // number of elements in array
-    u64              files_max;     // max. capacity of array before realloc
-    algo::cstring    ref;           //   "HEAD"  Reset to this ref
-    bool             q;             //   false  Quiet mode
-    bool             llp;           //   false  The model session running wt obeys the llp requests it prints
-    bool             pull;          //   false  Pull changes from sandbox to main repo
-    // func:command.wt..AssignOp
-    command::wt&         operator =(const command::wt &rhs) __attribute__((nothrow));
+struct wt { // command.wt: Manage branches and their worktrees: list, create, prune, delete
+    algo::cstring    in;           //   "data"  Input directory or filename, - for stdin
+    algo_lib::Regx   name;         //   ""  Acr Regx
+    algo::cstring    hook;         //   ""  Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
+    bool             llp;          //   false  Enable printing of llp requests
+    bool             enter;        //   false  (with -llp) Move the model session running wt into branch worktree NAME
+    algo::cstring    task;         //   ""  (with -llp, -enter or -claudesess) The task the session carries out
+    bool             resume;       //   false  (with -llp, -enter) This run continues after the harness step the last run asked
+    bool             create;       //   false  Create the worktree wt/NAME, on a new or an existing branch
+    bool             list;         //   false  List the selected branches, the default action; the name defaults to %
+    bool             size;         //   false  (with -list) Report the disk usage of each worktree, as du measures it
+    bool             verdict;      //   false  (with -list) Judge whether each branch merged and its worktree is idle
+    u8               f;            //   0  (output) Format of -list: an aligned table, or one ssim tuple per row
+    bool             claudesess;   //   false  Start a background claude session in the worktree, named after it
+    bool             prune;        //   false  Remove idle worktrees and delete merged branches
+    bool             del;          //   false  Delete the branch and its worktree, whatever they hold
+    algo::cstring    ref;          //   "HEAD"  Starting point for the new branch
+    bool             q;            //   false  Quiet mode
     // func:command.wt..Ctor
     inline               wt() __attribute__((nothrow));
-    // func:command.wt..Dtor
-    inline               ~wt() __attribute__((nothrow));
-    // func:command.wt..CopyCtor
-    wt(const command::wt &rhs) __attribute__((nothrow));
 };
 extern const char *wt_help;
 // Print back to string
@@ -10126,211 +10380,38 @@ void                 name_Print(command::wt& parent, algo::cstring &out) __attri
 // func:command.wt.name.ReadStrptrMaybe
 bool                 name_ReadStrptrMaybe(command::wt& parent, algo::strptr in) __attribute__((nothrow));
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:command.wt.cmd.Addary
-algo::aryptr<algo::cstring> cmd_Addary(command::wt& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:command.wt.cmd.Alloc
-algo::cstring&       cmd_Alloc(command::wt& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:command.wt.cmd.AllocAt
-algo::cstring&       cmd_AllocAt(command::wt& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:command.wt.cmd.AllocN
-algo::aryptr<algo::cstring> cmd_AllocN(command::wt& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:command.wt.cmd.AllocNAt
-algo::aryptr<algo::cstring> cmd_AllocNAt(command::wt& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:command.wt.cmd.EmptyQ
-inline bool          cmd_EmptyQ(command::wt& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:command.wt.cmd.Find
-inline algo::cstring* cmd_Find(command::wt& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:command.wt.cmd.Getary
-inline algo::aryptr<algo::cstring> cmd_Getary(const command::wt& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:command.wt.cmd.Last
-inline algo::cstring* cmd_Last(command::wt& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:command.wt.cmd.Max
-inline i64           cmd_Max(command::wt& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:command.wt.cmd.N
-inline i64           cmd_N(const command::wt& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:command.wt.cmd.Remove
-void                 cmd_Remove(command::wt& parent, u64 i) __attribute__((nothrow));
-// func:command.wt.cmd.RemoveAll
-void                 cmd_RemoveAll(command::wt& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:command.wt.cmd.RemoveLast
-void                 cmd_RemoveLast(command::wt& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:command.wt.cmd.Reserve
-inline void          cmd_Reserve(command::wt& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:command.wt.cmd.AbsReserve
-void                 cmd_AbsReserve(command::wt& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:command.wt.cmd.Setary
-void                 cmd_Setary(command::wt& parent, command::wt &rhs) __attribute__((nothrow));
-// Copy specified array into cmd, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:command.wt.cmd.Setary2
-void                 cmd_Setary(command::wt& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:command.wt.cmd.qFind
-inline algo::cstring& cmd_qFind(command::wt& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:command.wt.cmd.qLast
-inline algo::cstring& cmd_qLast(command::wt& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:command.wt.cmd.rowid_Get
-inline u64           cmd_rowid_Get(command::wt& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:command.wt.cmd.AllocNVal
-algo::aryptr<algo::cstring> cmd_AllocNVal(command::wt& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:command.wt.cmd.ReadStrptrMaybe
-bool                 cmd_ReadStrptrMaybe(command::wt& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:command.wt.cmd.Insary
-void                 cmd_Insary(command::wt& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:command.wt.cmd.RemRegion
-void                 cmd_RemRegion(command::wt& parent, i64 beg, i64 n) __attribute__((nothrow));
+// Get value of field as enum type
+// func:command.wt.f.GetEnum
+inline command_wt_f_Enum f_GetEnum(const command::wt& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:command.wt.f.SetEnum
+inline void          f_SetEnum(command::wt& parent, command_wt_f_Enum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:command.wt.f.ToCstr
+const char*          f_ToCstr(const command::wt& parent) __attribute__((nothrow));
+// Convert f to a string. First, attempt conversion to a known string.
+// If no string matches, print f as a numeric value.
+// func:command.wt.f.Print
+void                 f_Print(const command::wt& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:command.wt.f.SetStrptrMaybe
+bool                 f_SetStrptrMaybe(command::wt& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:command.wt.f.SetStrptr
+void                 f_SetStrptr(command::wt& parent, algo::strptr rhs, command_wt_f_Enum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:command.wt.f.ReadStrptrMaybe
+bool                 f_ReadStrptrMaybe(command::wt& parent, algo::strptr rhs) __attribute__((nothrow));
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:command.wt.files.Addary
-algo::aryptr<algo::cstring> files_Addary(command::wt& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:command.wt.files.Alloc
-algo::cstring&       files_Alloc(command::wt& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:command.wt.files.AllocAt
-algo::cstring&       files_AllocAt(command::wt& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:command.wt.files.AllocN
-algo::aryptr<algo::cstring> files_AllocN(command::wt& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:command.wt.files.AllocNAt
-algo::aryptr<algo::cstring> files_AllocNAt(command::wt& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:command.wt.files.EmptyQ
-inline bool          files_EmptyQ(command::wt& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:command.wt.files.Find
-inline algo::cstring* files_Find(command::wt& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:command.wt.files.Getary
-inline algo::aryptr<algo::cstring> files_Getary(const command::wt& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:command.wt.files.Last
-inline algo::cstring* files_Last(command::wt& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:command.wt.files.Max
-inline i64           files_Max(command::wt& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:command.wt.files.N
-inline i64           files_N(const command::wt& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:command.wt.files.Remove
-void                 files_Remove(command::wt& parent, u64 i) __attribute__((nothrow));
-// func:command.wt.files.RemoveAll
-void                 files_RemoveAll(command::wt& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:command.wt.files.RemoveLast
-void                 files_RemoveLast(command::wt& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:command.wt.files.Reserve
-inline void          files_Reserve(command::wt& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:command.wt.files.AbsReserve
-void                 files_AbsReserve(command::wt& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:command.wt.files.Setary
-void                 files_Setary(command::wt& parent, command::wt &rhs) __attribute__((nothrow));
-// Copy specified array into files, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:command.wt.files.Setary2
-void                 files_Setary(command::wt& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:command.wt.files.qFind
-inline algo::cstring& files_qFind(command::wt& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:command.wt.files.qLast
-inline algo::cstring& files_qLast(command::wt& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:command.wt.files.rowid_Get
-inline u64           files_rowid_Get(command::wt& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:command.wt.files.AllocNVal
-algo::aryptr<algo::cstring> files_AllocNVal(command::wt& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:command.wt.files.ReadStrptrMaybe
-bool                 files_ReadStrptrMaybe(command::wt& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:command.wt.files.Insary
-void                 files_Insary(command::wt& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:command.wt.files.RemRegion
-void                 files_RemRegion(command::wt& parent, i64 beg, i64 n) __attribute__((nothrow));
-
-// proceed to next item
-// func:command.wt.cmd_curs.Next
-inline void          wt_cmd_curs_Next(wt_cmd_curs &curs) __attribute__((nothrow));
-// func:command.wt.cmd_curs.Reset
-inline void          wt_cmd_curs_Reset(wt_cmd_curs &curs, command::wt &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:command.wt.cmd_curs.ValidQ
-inline bool          wt_cmd_curs_ValidQ(wt_cmd_curs &curs) __attribute__((nothrow));
-// item access
-// func:command.wt.cmd_curs.Access
-inline algo::cstring& wt_cmd_curs_Access(wt_cmd_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:command.wt.files_curs.Next
-inline void          wt_files_curs_Next(wt_files_curs &curs) __attribute__((nothrow));
-// func:command.wt.files_curs.Reset
-inline void          wt_files_curs_Reset(wt_files_curs &curs, command::wt &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:command.wt.files_curs.ValidQ
-inline bool          wt_files_curs_ValidQ(wt_files_curs &curs) __attribute__((nothrow));
-// item access
-// func:command.wt.files_curs.Access
-inline algo::cstring& wt_files_curs_Access(wt_files_curs &curs) __attribute__((nothrow));
 // func:command.wt..ReadFieldMaybe
 bool                 wt_ReadFieldMaybe(command::wt& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:command.wt..Init
 void                 wt_Init(command::wt& parent);
-// func:command.wt..Uninit
-void                 wt_Uninit(command::wt& parent) __attribute__((nothrow));
 // Convenience function that returns a full command line
 // Assume command is in a directory called bin
 // func:command.wt..ToCmdline
@@ -10357,7 +10438,7 @@ i32                  wt_NArgs(command::FieldId field, algo::strptr& out_dflt, bo
 bool                 wt_ReadArgv(command::wt &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
 
 // --- command.wt_proc
-struct wt_proc { // command.wt_proc: Subprocess: Worktree manager - reset, run, diff, delete
+struct wt_proc { // command.wt_proc: Subprocess: Manage branches and their worktrees: list, create, prune, delete
     algo::cstring       path;           //   "bin/wt"  path for executable
     command::wt         cmd;            // command line for child process
     algo::cstring       fstdin;         // redirect for stdin
@@ -10430,26 +10511,34 @@ struct x2bench { // command.x2bench: X2 pub/sub benchmark tool
     algo::cstring      cmd_stream;     //   "/public/perfcmd"  Command stream for worker coordination
     i32                acklevel;       //   1  Ack level this run measures against: the level each reader fetches at
     algo_lib::Regx     benchtest;      //   ""  Sql Regx of atfdb::Benchtest
+    algo::cstring      benchhost;      //   ""  Run as the container worker a row of the instance's benchhost.ssim names
+    algo::cstring      worker;         //   ""  With -benchhost, the command line of the worker the container runs
+    bool               dry_run;        //   false  With -benchhost, print the container's command and run nothing
     bool               local;          //   false  Spawn the workers on this host, one process per worker
     double             cmplat;         //   1.5  cmp mode: p50 latency ceiling as a multiple of the captured lat_p50_us
     double             cmplat99;       //   4  cmp mode: p99 latency ceiling as a multiple of the captured lat_p99_us
     algo::cstring      name;           //   ""  Benchcap env key that capture writes and cmp compares against
     u32                cmptime;        //   3600  cmp mode: cap each test's runtime in seconds, using the captured rate
-    double             cmpthresh;      //   0.85  cmp mode: floor on a test's median MB/s, as a fraction of the captured mbsec
+    double             cmpthresh;      //   0.85  cmp: floor on median MB/s, fraction of captured mbsec, where the row has none
+    algo::cstring      runid;          //   ""  capture: run id of the benchrun row; empty = the UTC time
+    u32                nkeep;          //   10  capture, baseline: newest benchrun rows kept per benchcap; older are deleted
     algo::cstring      token;          //   ""  Present this token outright, instead of finding one for -user
     algo::cstring      user;           //   ""  Authenticate as this principal, using a stored token; empty = bench
     bool               r;              //   false  Authenticate as root; shorthand for -user:root
-    u32                hbtimeout;      //   0  Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    u32                hbtimeout;      //   0  Gateway idle-drop deadline sec to ask for; 0 = framing default
     bool               cut;            //   true  Cut the partitions each test publishes to, so retention keeps its output
     algo::cstring      backpressure;   //   ""  shm workers: lag band A-B, in records, of a reading worker's claim
     algo::cstring      gw;             //   ""  (worker) Gateways the worker attaches to, derived from the flow
-    algo::Smallstr50   netproto;       //   "x2"  (worker) Protocol the worker's data plane speaks (x2|nats)
+    algo::Smallstr50   netproto;       //   "x2"  (worker) Protocol the worker's data plane speaks (x2|nats|otlp)
     algo::cstring      datagw;         //   ""  (worker) Gateway dealt to this worker (intf:port)
     x2::Attach         attach;         // (worker) What the worker's data plane rides on, from the flow's attach
     bool               pubcredit;      //   true  (worker) Follow the gateway's pubcredit (Y) or write blindly (N)
     bool               ack;            //   false  (worker) Publish each record as a UGPubMsg and count its GUAckMsg
     algo::cstring      env;            //   ""  Cluster an address -gw reaches; picks the stored token
     algo::Smallstr50   tlsconf;        //   ""  (orchestrator) x2db.tlsconf row: dial -gw over TLS
+    algo::cstring      lfch;           //   ""  (orchestrator) Langfuse ClickHouse HTTP server, as scheme://host:port/
+    algo::cstring      lfchfile;       //   ""  (with -lfch) File of the LF_CH_PASS line of ClickHouse's user default
+    double             lfdrain;        //   120  (with -lfch) Seconds after a test's last batch to wait for its spans to land
     // func:command.x2bench..AssignOp
     command::x2bench&    operator =(const command::x2bench &rhs) __attribute__((nothrow));
     // func:command.x2bench..Ctor
@@ -10810,11 +10899,12 @@ struct x2cli { // command.x2cli: X2 command-line client
     bool               e;                //   false  Stop at the first command that fails, the way sh -e does
     bool               u;                //   false  (Troubleshooting) use unreliable messaging for commands
     algo::cstring      token;            //   ""  Present this token outright, instead of finding one for -user
-    bool               hb;               //   true  Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
-    u32                hbtimeout;        //   0  Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    bool               hb;               //   true  Ask for heartbeats and an idle deadline; -hb:N: none
+    u32                hbtimeout;        //   0  Idle-drop deadline sec to ask for with -hb; 0 = framing default
     bool               ssim;             //   false  Print every reply as raw ssim tuples, as -ssim does for one command
     u8                 color;            //   0  When a table carries color
     bool               cluster;          //   false  Print the cluster name from the gateway hello, then exit
+    bool               term;             //   false  Escape control bytes of remote text even when output is not a tty
     // func:command.x2cli..Ctor
     inline               x2cli() __attribute__((nothrow));
 };
@@ -10961,8 +11051,8 @@ struct x2read { // command.x2read: X2 - Read client
     algo::cstring      test_sig;         //   ""  (test only) override X2 protocol signature
     u32                test_refetch;     //   0  (test only) re-send each range fetch N extra times, same request id
     u32                rate;             //   1000  Most reports a second on each watch
-    bool               hb;               //   true  Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
-    u32                hbtimeout;        //   0  Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    bool               hb;               //   true  Ask for heartbeats and an idle deadline; -hb:N: none
+    u32                hbtimeout;        //   0  Idle-drop deadline sec to ask for with -hb; 0 = framing default
     u32                boost;            //   0  With -watch:metric, sample each watched metric this many times faster
     x2::Schemaload     schema;           // Load the payload schemas avro records name: none, lazy, or preload a snapshot
     algo::cstring      field;            //   ""  Print this field of each message, by dotted path, in place of the message
@@ -10972,6 +11062,7 @@ struct x2read { // command.x2read: X2 - Read client
     u32                test_repost;      //   0  (test only) post each range fetch again at its head after N messages
     i32                test_placed;      //   -1  (test only) post the first begin of a direct read placed, at txn index N
     bool               bars;             //   false  Print metric blocks bar by bar, each value in decimal
+    bool               term;             //   false  Escape control bytes of remote text even when output is not a tty
     algo::cstring      test_race;        //   ""  (test only) MODE:STREAM_ID: race the txn on the native-api request lane
     algo::cstring      test_prmon;       //   ""  (test only) def|pub: write a slot-reuse metric on the prmon ring
     // func:command.x2read..AssignOp
@@ -11460,6 +11551,7 @@ struct x2sup { // command.x2sup: X2 - Supervisor
     algo::cstring      initdir;     //   ""  Instance dir; empty: $X2INITDIR, else a dir under temp/
     algo::Smallstr30   proc;        //   "dev1.x2sup-0-0"  Proc id
     bool               stop;        //   false  Stop the supervisor and node that run on -initdir under -proc
+    bool               holdslot;    //   false  Hold a free env slot until stdin closes, printing its port range
     bool               i;           //   false  Enable interactive (stdin) mode
     algo::cstring      bindir;      //   ""  Directory with binaries
     algo::Smallstr50   tlsconf;     //   ""  TLS configuration to use
@@ -11698,13 +11790,14 @@ struct x2write { // command.x2write: X2 - Write client
     algo::cstring      test_sig;         //   ""  (test only) override X2 protocol signature
     bool               del;              //   false  (with -payload:ssim) publish each row as a delete
     bool               q;                //   false  Quiet mode (don't print 'connected', 'disconnected' etc)
-    bool               hb;               //   true  Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
-    u32                hbtimeout;        //   0  Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    bool               hb;               //   true  Ask for heartbeats and an idle deadline; -hb:N: none
+    u32                hbtimeout;        //   0  Idle-drop deadline sec to ask for with -hb; 0 = framing default
     algo::cstring      token;            //   ""  Present this token outright, instead of finding one for -user
     algo::cstring      user;             //   ""  Authenticate as this principal, using a stored token
     bool               r;                //   false  Authenticate as root; shorthand for -user:root
     algo::cstring      avsc;             //   ""  With -payload:avro, the .avsc file holding the schema that encodes each record
     algo::cstring      layout;           //   ""  File of gendb.msg and gendb.msgfield rows: the layouts of app messages
+    algo::cstring      env;              //   ""  Cluster an address -gw reaches; picks the stored token
     // func:command.x2write..Ctor
     inline               x2write() __attribute__((nothrow));
 };
@@ -11960,6 +12053,24 @@ struct samp_geo_zone_curs {// cursor
 };
 
 
+struct sandbox_cmd_curs {// cursor
+    typedef algo::cstring ChildType;
+    algo::cstring* elems;
+    i64 n_elems;
+    i64 index;
+    sandbox_cmd_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct sandbox_files_curs {// cursor
+    typedef algo::cstring ChildType;
+    algo::cstring* elems;
+    i64 n_elems;
+    i64 index;
+    sandbox_files_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
 struct src_ed_where_curs {// cursor
     typedef algo::cstring ChildType;
     algo::cstring* elems;
@@ -11993,24 +12104,6 @@ struct ssimfilt_field_curs {// cursor
     i64 n_elems;
     i64 index;
     ssimfilt_field_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct wt_cmd_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    wt_cmd_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct wt_files_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    wt_files_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

@@ -74,7 +74,16 @@ namespace lib_http { // update-hdr
     // An unknown header is kept as an extension header.
     bool SetRequestHeader(http::Request &request, strptr name, strptr value, u64 &seen);
 
-    // Encode HTTP response
+    // True when NAME is a header name: one or more token bytes of RFC 7230 3.2.6.
+    bool HeaderNameQ(algo::strptr name);
+
+    // True when VALUE may stand as a header value or in the status line: it holds no
+    // control byte other than tab.  A CR or LF would end the line and start a header
+    // of the sender's choice.
+    bool HeaderValueQ(algo::strptr value);
+
+    // Encode HTTP response RESPONSE into BUF.  Each header goes through PrintHeader, and a
+    // status line with a control byte becomes a 500.
     void EncodeResponse(cstring &buf, http::Response &response);
 
     // Return the length of the HTTP head at the start of BUF, up to and including

@@ -34,10 +34,6 @@ dmmeta.msgtype  ctype:ams.SampPcapjoinStateMsg  type:2027  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.SampRpcAcctMsg  type:2023  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.SampRpcReplyMsg  type:2022  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.SampRpcReqMsg  type:2021  strip:N  heartbeat:N
-dmmeta.msgtype  ctype:ams.SampTixReplyMsg  type:2042  strip:N  heartbeat:N
-dmmeta.msgtype  ctype:ams.SampTixReqMsg  type:2041  strip:N  heartbeat:N
-dmmeta.msgtype  ctype:ams.SampTixResetMsg  type:2044  strip:N  heartbeat:N
-dmmeta.msgtype  ctype:ams.SampTixSeatMsg  type:2043  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.SampVodChatMsg  type:2031  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.SampVodClearMsg  type:2036  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.SampVodClipMsg  type:2030  strip:N  heartbeat:N

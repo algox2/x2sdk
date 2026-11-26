@@ -548,7 +548,6 @@ struct FComptest { // doc.FComptest
     algo::Smallstr50   memcheck;    // The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     algo::Smallstr50   coverage;    //   "coverage-0"  The cijob that runs this test under the coverage build; none = by hand, -cijob:none
     bool               stablefld;   //   false  Replace unstable fields with ***
-    algo::Smallstr50   uname;       // The one platform that runs this test, as uname -s names it; empty = every one
     algo::cstring      comment;     //
 private:
     // func:doc.FComptest..Ctor
@@ -573,7 +572,7 @@ algo::strptr         testname_Get(doc::FComptest& parent) __attribute__((__warn_
 
 // Set all fields to initial values.
 // func:doc.FComptest..Init
-void                 FComptest_Init(doc::FComptest& parent);
+inline void          FComptest_Init(doc::FComptest& parent);
 
 // --- doc.FCtype
 // create: doc.FDb.ctype (Lary)

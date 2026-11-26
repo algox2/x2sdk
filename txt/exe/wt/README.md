@@ -1,42 +1,35 @@
-## wt - Worktree manager - reset, run, diff, delete
+## wt - Manage branches and their worktrees: list, create, prune, delete
 <a href="#wt"></a>
 
-wt makes and manages named copies of the checkout under the top-level `wt/`
-directory.  Use a sandbox to run a command against a throwaway copy of your
-tree, and use a branch worktree to work on a task on its own branch.  wt runs
-its commands one after another, and `-verbose` echoes each as it runs.
+wt manages the local branches of a repository and their worktrees.  Use a
+worktree to work on a task on its own branch, and `wt -prune` to remove the
+idle worktrees and the branches whose work has landed.  A scratch copy of your
+tree, to run a command against, is a [sandbox](/txt/exe/sandbox/README.md).  wt
+runs its commands one after another, and `-verbose` echoes each as it runs.
 
 ### Syntax
 <a href="#syntax"></a>
 ```usage
-wt: Worktree manager - reset, run, diff, delete
-Usage: wt [[-name:]<regx>] [[-cmd:]<string>] [options]
+wt: Manage branches and their worktrees: list, create, prune, delete
+Usage: wt [[-name:]<regx>] [options]
     OPTION       TYPE    DFLT    COMMENT
     -in          string  "data"  Input directory or filename, - for stdin
-    [name]       regx    ""      Sandbox name; under -hook it comes from the hook's JSON
+    [name]       regx    ""      Branch name, an acr regx; under -hook, from the hook's JSON
     -hook        string  ""      Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
-    -enter                       Move the model session running wt into branch worktree NAME (needs -llp)
-    -task        string  ""      With -enter or -claudesess, under -llp: the task the session carries out
-    -resume                      With -enter: this run continues after the harness step the last run asked
-    -reclaim                     Remove the merged branch worktrees of the main checkout and report each
-    -create                      Create new sandbox and register in dev.sandbox
-    -b                           Branch worktree: create on new branch NAME; git-registered, no dev.sandbox row
-    -merged                      Select branch worktrees whose branch merged into the upstream branch
-    -cow                         Sandbox is a copy-on-write farm (with -create/anon name)
-    -list                        List existing sandboxes
-    -reset                       Reset sandbox to match current directory
-    -claudesess                  Start a background claude session named after the worktree
-    -clean                       Delete sandboxes; strip objects and temp/ from worktrees
-    -shell                       Open interactive shell inside sandbox
-    -del                         Permanently delete sandbox
-    -i                           Read the command script from stdin, one command per line
-    [cmd]...     string          Command to execute in sandbox
-    -diff                        Show diff after running command
-    -files...    string          Shell regx to diff
-    -ref         string  "HEAD"  Reset to this ref
+    -llp                         Enable printing of llp requests
+    -enter                       (with -llp) Move the model session running wt into branch worktree NAME
+    -task        string  ""      (with -llp, -enter or -claudesess) The task the session carries out
+    -resume                      (with -llp, -enter) This run continues after the harness step the last run asked
+    -create                      Create the worktree wt/NAME, on a new or an existing branch
+    -list                        List the selected branches, the default action; the name defaults to %
+    -size                        (with -list) Report the disk usage of each worktree, as du measures it
+    -verdict                     (with -list) Judge whether each branch merged and its worktree is idle
+    -f           enum    table   (output) Format of -list: an aligned table, or one ssim tuple per row (table|ssim)
+    -claudesess                  Start a background claude session in the worktree, named after it
+    -prune                       Remove idle worktrees and delete merged branches
+    -del                         Delete the branch and its worktree, whatever they hold
+    -ref         string  "HEAD"  Starting point for the new branch
     -q                           Quiet mode
-    -llp                         The model session running wt obeys the llp requests it prints
-    -pull                        Pull changes from sandbox to main repo
     -verbose     flag            Verbosity level (0..255); alias -v; cumulative
     -debug       flag            Debug level (0..255); alias -d; cumulative
     -trace       string  ""      Trace expression: log categories to enable, as category[:filter],...
@@ -48,67 +41,53 @@ Usage: wt [[-name:]<regx>] [[-cmd:]<string>] [options]
 ### Description
 <a href="#description"></a>
 
-wt knows two kinds of copy, and both live at `wt/<name>`.
+Each row of wt is a branch: a local branch of the repository other than
+`master`.  A branch may have a worktree, a durable checkout of the branch that
+git registers under `wt/` of the main checkout, at `wt/<name>`; the name of a
+branch is the path of its worktree below `wt/`.
 
-A **sandbox** is a copy you can reset to your current tree at any time.  Its
-name is a row of `dev.sandbox`, and tools such as `atf_ci`, `amc_gc`,
-`atf_fuzz`, `apm` and `abt_md` find their sandboxes by those names.
-A name that matches no row makes an anonymous sandbox, which behaves the same
-and leaves no row behind.
+wt creates a worktree for a new or an existing branch, lists branches with
+their worktrees, and deletes a branch with its worktree.  The name selects
+branches.  wt runs in the main checkout from any checkout of the repository,
+so every checkout lists the same branches, and a worktree nests in no other
+checkout.  A branch that a worktree outside `wt/` checks out, such as the main
+checkout's own, is no row.  A directory under `wt/` that git registers as no
+branch worktree belongs to no branch.
 
-A **branch worktree** (`-b`) is a durable checkout of its own branch.  git is
-its only registry, and wt never resets it.
+wt performs the actions of one invocation in this order: `-create`,
+`-claudesess`, `-prune` or `-del`, and `-list` last.  `-create` and `-claudesess`
+check out a branch with no worktree into `wt/<name>`.
 
-#### Resetting a sandbox to the current tree
-<a href="#resetting-a-sandbox-to-the-current-tree"></a>
+#### Listing branches
+<a href="#listing-branches"></a>
 
-A reset checks the sandbox out, detached, at `-ref`.  It then copies in every
-file you have modified and the paths listed in `dev.sbpath`, among them
-`build/` and `.gcache`, so the sandbox starts with working executables.  The
-result is committed as `baseline`, and `git diff` inside the sandbox shows what
-changed since the reset.  A sandbox resets on `-reset`, on `-create`, and on
-first use when its directory does not exist yet; any other command runs on the
-state the last one left.
+`wt` prints a `wt.Branch` row for each selected branch: its name and its
+worktree, empty when it has none.  It reads one `git worktree list` and one `git for-each-ref`, so it
+answers in milliseconds on a checkout with hundreds of branches.  Two enrichments cost
+more: `-size` adds the disk usage `du` measures, and `-verdict` adds the
+verdict of [Pruning worktrees and branches](#pruning-worktrees-and-branches).
+`-f:table`, the default, prints aligned tables, and `-f:ssim` prints each tuple
+as soon as wt has judged and measured it.
 
-#### Running a command in a sandbox
-<a href="#running-a-command-in-a-sandbox"></a>
+```
+$ wt 'fix%' -size
+NAME     WORKTREE     SIZE  MERGED
+fix-a    wt/fix-a     2.1G  -
+fix-b    -            N/A   -
+```
 
-Give one command argument and wt runs it as a shell line under `bash -c`.
-Give several and they are the argv of the command.  The command's exit code
-becomes wt's exit code.
-
-wt performs the actions of one invocation in this order: `-create`, `-reset`,
-`-claudesess`, `-clean`, the command, `-diff`, `-pull`, `-del`.  So one line
-can make a sandbox, run a command in it, show the diff and delete it.
-
-#### Copy-on-write sandboxes
-<a href="#copy-on-write-sandboxes"></a>
-
-A sandbox whose `dev.sandbox` row says `cow:Y`, or an anonymous one named with
-`-cow`, is a *farm*: a hardlink copy of the current directory that resets in
-well under a second.  A worktree reset takes over ten seconds.  `abt_md` uses
-the `abt_md` farm to evaluate the inline commands of a readme marked
-`sandbox:Y`.  It resets once per readme and runs each command in its own
-invocation, so state accumulates within a tutorial and dies at the next reset.
-
-A command in a farm runs with `libcowdancer`, from the `cowdancer` package,
-preloaded.  The library copies a shared file before anything writes to it in
-place, so the checkout's copy stays untouched.  Three parts of the tree are
-left out of a farm.  `wt/` holds the farm itself, `.git` is replaced by an
-empty repository of its own, and `temp/` starts empty.
-
-On a host without `cowdancer`, a `cow:Y` sandbox is an ordinary worktree at
-the same path, and only the reset is slower.
+`N/A` is a branch with no worktree.
 
 #### Branch worktrees
 <a href="#branch-worktrees"></a>
 
-`wt <name> -create -b` creates `wt/<name>` on a new branch `<name>`, starting
-at `-ref`.  The worktree's `.branch` is a link to the checkout's `.branch`,
+`wt <name> -create` creates `wt/<name>` on a new branch `<name>`, starting
+at `-ref`; on an existing branch it checks the branch out as it is.  The
+worktree's `.branch` is a link to the checkout's `.branch`,
 which wt makes when it is missing, so the checkout's `.branch` holds the files of every
 branch, `.branch/<name>.md` among them, and they outlive the worktree.  A
 worktree that holds a `.branch` directory of its own gives back every file in
-it on `-create`, `-claudesess` and `-del -b`; a file that differs from the
+it on `-create`, `-claudesess` and `-del`; a file that differs from the
 checkout's file of the same name is refused, with both kept, and the worktree
 stays.  It gives the worktree its own empty
 `build/<cfg>` directories, with `abt`, `gcache` and `llt` linked from the
@@ -120,39 +99,52 @@ checkout has an inventory attached under `run/`, the worktree gets a symlink
 to the same dataset.  A checkout whose `.llt` names a directory gives the
 worktree a `.llt` link to the same llt repo.
 
-`wt <name> -del -b` removes the directory, with every worktree nested inside it,
-and prunes git's registration of each.  The branch stays.  A worktree that
-holds an edited or untracked file, or that a process works in, stays, and a
-`wt.keep` line names why.
+`wt <name> -del` removes the directory, with every worktree nested inside it,
+prunes git's registration of each, and deletes the branch, whatever they hold:
+unmerged commits, uncommitted files, a process working there.  It prints the sha
+the branch held, as `git branch -D` does: `wt.del  name:x  worktree:wt/x  branch:x  was:abc1234`,
+so `git branch x abc1234` brings the commits back.  A name that selects no
+branch refuses with `wt.nomatch`.
 
-#### Reclaiming merged worktrees
-<a href="#reclaiming-merged-worktrees"></a>
+#### Pruning worktrees and branches
+<a href="#pruning-worktrees-and-branches"></a>
 
 A worktree stays after its branch merges, since work often continues there.  It
-keeps its build, a `temp/` that can hold gigabytes of benchmark data, and the
-`abt_md` sandbox nested under its own `wt/`.
+keeps its build, and a `temp/` that can hold gigabytes of benchmark data and
+the sandboxes its tools reset.  Its branch stays too, and so do
+local branches whose worktrees went some other way.  `wt -prune` removes what
+git holds elsewhere:
 
-`wt % -list -b`, run in the main checkout, prints each branch worktree with its
-size and a `Merged` column.  The verdict compares each worktree with the upstream branch,
-`master@{u}`.  Its remote is the one that the local `master` tracks, as `git config
-branch.master.remote` prints it, and `origin` when `master` tracks none.  `Y`
-means removing the worktree loses nothing that git tracks: its branch merged
-into the upstream branch, it holds no change that the upstream branch lacks,
-and no process runs in it.  The ignored `build/` and `temp/` go with it,
-and the size says how much they hold.  Any other value is the reason it stays:
+- a worktree that is idle: it holds no untracked file and no edit the upstream
+  branch lacks, and no process works in it.  Its branch stays, and `wt <name>
+  -create` checks it out again.
+- a branch that merged, once its worktree is gone or when it has none.  A
+  branch that never committed sits on an upstream commit, so it merged too.
 
-| Merged      | the worktree |
-| ----------- | ------------ |
-| `unmerged`  | its HEAD is not in the upstream branch |
-| `unstarted` | its branch never committed and sits on a master commit that another branch made |
-| `dirty`     | holds an untracked file, or a change that the upstream branch lacks |
-| `busy`      | has a process working in it, or running a binary built in it |
+The verdict (`-verdict`) shows both judgments.  It compares the branch with the
+upstream branch, `master@{u}`.  Its remote is the one that the local `master`
+tracks, as `git config branch.master.remote` prints it, and `origin` when
+`master` tracks none.  A branch merged when its tip is in the upstream branch,
+or when rebasing it onto the upstream branch would leave no diff, as after a
+squash or a rebase on the server; `git merge-tree` computes that rebase without
+a worktree.  The merge takes seconds on an old branch, so wt runs it only for a
+branch that an upstream commit made since the fork names in its footer,
+`closes #<iid> (<branch>)`.  A branch landed without such a footer reads `N`
+and stays.
 
-A worktree Claude Code made for a subagent, named `agent-a<16 hex digits>`,
-skips the `unstarted` row: Claude Code keeps it when the agent ends, so a
-clean one reads `Y`.
+| column   | value   | the branch or worktree |
+| -------- | ------- | ---------------------- |
+| `merged` | `Y`     | the upstream branch holds its change |
+| `merged` | `N`     | holds a change the upstream branch lacks |
+| `idle`   | `Y`     | removing the worktree loses nothing git lacks |
+| `idle`   | `dirty` | holds an untracked file or an unlanded edit |
+| `idle`   | `busy`  | has a process working in it |
 
-After the table, a `wt.busy` line names each process in a `busy` worktree with
+- `idle` is empty for a branch with no worktree.
+- `busy`: a process works in the directory, or runs a binary built there.
+  A session that runs `wt -prune` from a worktree keeps that worktree busy.
+
+After the rows, a `wt.busy` line names each process in a `busy` worktree with
 its pid, parent pid, age and command line.  A parent pid of 1 and an age of days
 mark a process whose shell is gone, such as a daemon that a comptest left
 running.  wt kills none of them.
@@ -161,109 +153,68 @@ running.  wt kills none of them.
 wt.busy  worktree:old-branch  pid:81234  ppid:1  age:03:18:07  cmd:"sleep 86400"
 ```
 
-`-merged` narrows a branch selection to the `Y` rows.  So `wt % -list -b
--merged` shows what `wt % -del -b -merged` removes, and the branches stay.
-Without `-merged`, `-del -b` acts on one worktree by name and refuses a
-pattern that selects several, with `wt.refuse`.
+`-prune` prints a `wt.del` line per removal; a kept worktree or branch prints
+nothing and is no failure.
 
-`wt -reclaim` does that removal from any directory of the checkout and reports
-each worktree it judged; in Claude Code, `/wt -reclaim` runs `wt -reclaim -llp`.
+```
+$ wt -prune
+wt.del  name:done  worktree:wt/done  branch:done  was:3f2a91c
+wt.del  name:wip  worktree:wt/wip
+wt.del  name:old  worktree:""  branch:old  was:77d0e4b
+```
 
 ### Examples
 <a href="#examples"></a>
 
 ```bash
-wt % -list                              # every sandbox, its size and whether it is clean
-wt % -list -b                           # every branch worktree, its size and whether it merged
-wt % -list -b -merged                   # the merged worktrees, which the next line removes
-wt % -del -b -merged                    # remove every merged worktree and keep the branches
-wt -reclaim                             # the same from any directory, with a report of each worktree
-wt % -clean                             # main checkout: shrink every worktree, delete every sandbox
-wt test -create                         # register sandbox test and reset it to this tree
-wt test "acr sandbox:test"              # run a command in sandbox test
-wt amc -reset "amc && ai"               # try amc and a full build on a copy of this tree
-wt amc -reset -shell                    # a login shell in a fresh sandbox
-wt % -reset                             # reset every sandbox
-wt scratch -cow 'acr_ed -create -ssimfile dev.zz -write'  # a schema edit in an anonymous farm
-wt 2047-my-task -create -b -ref:origin/master             # a branch worktree for a task
-wt 2047-my-task -create -b -claudesess -ref:origin/master # the same, with a claude session in it
-wt 2047-my-task -create -b -claudesess -llp -ref:origin/master -task:'fix the parser' # hand it a task
+wt                                      # every branch and its worktree, in milliseconds
+wt -verdict -size                       # every branch, its worktree's size, whether it merged and is idle
+wt -verdict -f:ssim                     # the same as ssim tuples, each as soon as it is judged
+wt -prune                               # remove idle worktrees, delete merged branches
+wt 2047-my-task -create -ref:origin/master                # a branch worktree for a task
+wt 2047-my-task -create -claudesess -ref:origin/master    # the same, with a claude session in it
+wt 2047-my-task -create -claudesess -llp -ref:origin/master -task:'fix the parser' # hand it a task
 wt 2047-my-task -enter -llp -task:'fix the parser'      # a model session: move into it, do the task
-wt 2047-my-task -del -b                 # remove the worktree and keep the branch
+wt 2047-my-task -del                    # delete the worktree and its branch, printing its sha
 ```
-
-The listing is tab-separated, and `wt 'abt_md|amc' -list` prints:
-
-```
-Sandbox  Cow  Size  Clean  Path       Comment
-abt_md   Y    390M  N      wt/abt_md  Sandbox for compiling readmes
-amc      N    N/A   Y      wt/amc     sandbox for running amc commands
-```
-
-`N/A` is a sandbox whose directory does not exist yet.
-
-`-diff` shows what a command changed since the reset:
-
-```bash
-$ wt amc -reset "echo test >> cpp/wt/wt.cpp" -diff
-wt.reset  sandbox:amc  dir:wt/amc
-diff --git a/cpp/wt/wt.cpp b/cpp/wt/wt.cpp
-...
-+test
-```
-
-A farm keeps what a command wrote until its next reset, so a later `wt scratch
-...` sees the ssimfile the example above created, and the checkout never does.
 
 ### Caveats
 <a href="#caveats"></a>
 
-- `-create` and `-del` on a sandbox write `data/dev/sandbox.ssim`, which is
-  checked in.  For a throwaway copy, use a name no row has and skip `-create`.
-- `-create -b` and `-claudesess` refuse to run inside a worktree, with `wt:
-  refusing to nest a worktree inside a worktree`.  Run them from the main
-  checkout.  Sandboxes work from anywhere.
 - A session launched in a worktree, by `-claudesess` or `gli -start`, leaves
   it only by ending: its `ExitWorktree` fails or leaves the shell there, and
   `-enter` ends.  Hand such a
   task to a helper session.  An `ExitWorktree` also stops a subagent still
   working in the old worktree.
-- The branch starts at `-ref`, which defaults to `HEAD`.  In the main checkout
+- The branch starts at `-ref`, which defaults to `HEAD`, read in the checkout
+  wt starts in, a branch worktree's own included.  In the main checkout
   that is often a local `master` behind `origin/master`, so pass
   `-ref:origin/master` or `-ref:master@{u}` for fresh work; wt fetches a branch
   of the remote before it starts a branch there.
-- When the branch named already exists, `-create -b` checks it out as it is
+- When the branch named already exists, `-create` checks it out as it is
   and ignores `-ref`.
-- `-del -b` acts on several worktrees at once only under `-merged`, since a
-  pattern such as `%` selects unmerged worktrees too.  `-clean` keeps the
-  source and acts on any selection.
-- A farm goes stale as the checkout changes, and `-reset` brings it up to
-  date.  A farm has no baseline commit, so `-diff` prints `wt.diff` and shows
-  nothing.
-- A farm is safe only under the preload.  A static binary run inside it would
-  write through the hardlinks into the checkout.  wt refuses to run a command
-  in a farm when `libcowdancer` is missing, with `wt.nocowdancer`, and
-  `-reset` then rebuilds the sandbox as a worktree.
-- wt reads stdin only under `-i` and `-hook`.
+- `-del` acts on one branch named exactly, since a pattern such as `%` selects
+  unmerged branches too; a pattern prints the commands, and `| bash` runs
+  them.  `-prune` acts on a pattern, since it removes only what git holds
+  elsewhere; git-ignored files in a worktree, such as `build/` and `temp/`, go
+  with it.
+- wt reads stdin only under `-hook`.
 
 ### Options
 <a href="#options"></a>
 #### -in -- Input directory or filename, - for stdin
 <a href="#-in"></a>
 
-The directory wt reads `dev.sandbox` and `dev.sbpath` from.  Leave it at `data`
-unless you are testing wt against another data set.
+The directory of the ssim database.  wt reads no table from it.
 
-#### -name -- Sandbox name; under -hook it comes from the hook's JSON
+#### -name -- Branch name, an acr regx; under -hook, from the hook's JSON
 <a href="#-name"></a>
 
-An acr regx over sandbox names, so `%` selects every sandbox and
-`'abt_md|amc'` selects two.  `_` is an ordinary character, so `a_b` selects
-the sandbox `a_b` and never `axb`.  A name that matches no `dev.sandbox` row
-makes an anonymous sandbox of that name for an action that enters or deletes
-it, and wt prints `wt.anon`.  `-list` prints only what exists, so it shows an
-anonymous sandbox whose directory is there.  With `-b` the name selects among
-the branch worktrees under `wt/`, and it is also the branch name.
+An acr regx over branch names, so `%` selects every branch and
+`'fix-a|fix-b'` selects two.  `_` is an ordinary character, so `a_b` selects
+the branch `a_b` and never `axb`.  A branch's name is the path of its worktree
+below `wt/`.  `-list`, `-prune` and `-del` select `%` when no name is given.  A
+run that names no action lists, so `wt` alone lists every branch.
 
 #### -hook -- Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
 <a href="#-hook"></a>
@@ -286,7 +237,7 @@ hooks:
 ```
 
 The hook's JSON arrives on stdin.  `-hook:create` reads its `name`, fetches
-the upstream branch, and runs `wt <name> -create -b -ref:<remote>/master` from
+the upstream branch, and runs `wt <name> -create -ref:<remote>/master` from
 the main checkout, with the remote that the local `master` tracks, then prints the worktree's absolute path, which Claude Code
 reads from the last line of stdout.  A name whose worktree exists is left as
 it is and answered with its path, so `EnterWorktree name:` also returns a
@@ -296,14 +247,16 @@ the upstream branch names its start in the same field, after `--`:
 remote branch, fetched first when `origin` is the remote that `master` tracks, and the ref may also be a local branch or a sha.
 `-hook:remove` reads its
 `worktree_path`, which must lie under the main checkout's `wt/`, and runs
-`wt <name> -del -b` on that worktree alone, which keeps the branch; a path
-elsewhere, and a path git registers no branch worktree at, such as the
-parent directory of a nested worktree, is refused with `wt.badhook` and
-removes nothing.  A worktree that holds an edited or untracked file, or one
-that a process works in, is refused the same way, since the hook is the only
-check before the directory goes.  The session that asks for the remove, and
-the hook's own shell, do not count.  Commit or discard the work and stop the
-process; `wt <name> -del -b` makes the same check.
+`wt <name> -prune` on that worktree alone: it removes the worktree, and
+deletes its branch only when the branch merged, since nobody reads the hook's
+output to bring a deleted branch back.  An unmerged branch stays, with its
+commits, and `wt -list` shows it with no worktree.  A path elsewhere, a path
+git registers no branch worktree at, such as the parent directory of a nested
+worktree, and a branch with no worktree are refused with `wt.badhook` and
+remove nothing.  A worktree that holds an edited or untracked file, or one
+that a process works in, is refused the same way.  The session that asks for
+the remove, and the hook's own shell, do not count.  Commit or discard the work
+and stop the process, or delete it with `wt <name> -del`.
 Under `-hook` the name is read
 literally, where the command line reads it in acr style.  Both move to the
 main checkout first, so the hook works from a session that sits in a
@@ -320,9 +273,8 @@ of letters, digits, `.`, `_` and `-`, so it may name a nested worktree such as
 `CLAUDE_PROJECT_DIR` naming the directory the session started in; wt uses
 neither, since it finds the main checkout through git.  A worktree Claude
 Code made for a subagent, named `agent-a<16 hex digits>`, is kept when the
-agent ends, since Claude Code runs no remove hook for a hook-made one; the
-`-merged` verdict reads such a worktree like a merged branch's, so
-`wt % -merged -del -b` reclaims it once it is clean.
+agent ends, since Claude Code runs no remove hook for a hook-made one;
+`wt -prune` removes it once it is idle, with its branch once that merged.
 
 `-hook:sessionstart` titles a session after the branch worktree it starts in,
 and gives a compacted session its branch file back.  It reads the event's
@@ -350,7 +302,15 @@ so it writes its branch file with a shell command.  A session launched in the
 worktree, by `-claudesess` or `gli -start`, is not isolated; `-claudesess`
 grants it the checkout's `.branch` with `--add-dir`.
 
-#### -enter -- Move the model session running wt into branch worktree NAME (needs -llp)
+#### -llp -- Enable printing of llp requests
+<a href="#-llp"></a>
+
+Let wt print [llp](/txt/protocol/llp/README.md) requests for the model session
+that runs it.  The flag marks a run whose author is wt: a session carries out
+the llp lines of a command it ran with `-llp`, and of the continuations that
+command names.  `-enter` and `-claudesess -task` print them.
+
+#### -enter -- (with -llp) Move the model session running wt into branch worktree NAME
 <a href="#-enter"></a>
 
 Move the model session that runs wt into branch worktree `wt/<name>`, and
@@ -368,7 +328,7 @@ that printed it, since the worktree's own `bin/wt` may be another build.  In `wt
 session, and `-task` hands over the task.  `-enter` names one worktree, takes
 no other action, and keeps no state between runs.
 
-#### -task -- With -enter or -claudesess, under -llp: the task the session carries out
+#### -task -- (with -llp, -enter or -claudesess) The task the session carries out
 <a href="#-task"></a>
 
 Once the session's shell stands in `wt/<name>`, `-enter` hands the task over as
@@ -381,7 +341,7 @@ and this message.  `-task` goes to one session, so a name that selects several
 worktrees is refused with `wt.refuse`, and `-task` without `-llp` with
 `wt.task`.
 
-#### -resume -- With -enter: this run continues after the harness step the last run asked
+#### -resume -- (with -llp, -enter) This run continues after the harness step the last run asked
 <a href="#-resume"></a>
 
 Mark a run of `-enter` that continues after the move the previous run asked
@@ -389,158 +349,92 @@ for; wt writes it into each continuation.  A `-resume` run whose shell stands
 in a worktree other than `wt/<name>` refuses with `wt.enter`, and a failed move
 ends the procedure, so the session moves twice at most.
 
-#### -reclaim -- Remove the merged branch worktrees of the main checkout and report each
-<a href="#-reclaim"></a>
-
-Run `wt <name> -del -b -merged` on the main checkout's `wt/`, from any
-directory of the checkout, with the name `%` when none is given, and report
-each worktree it judged:
-
-```
-wt.reclaim  worktree:done  size:2.1G  merged:Y  removed:Y
-wt.reclaim  worktree:live  size:850M  merged:unmerged  removed:N
-wt.busy  worktree:here  pid:81234  ppid:81200  age:00:12  cmd:bash
-```
-
-`size` is what `du` gave before the removal, `merged` the verdict of `-list
--b`, and `removed` whether the worktree went; the branches stay.  The
-worktree of the shell that runs wt is busy, so it stays.  Under `-llp` the
-report is one `llp.tell`, closed by a note that wt kills no process and that
-`wt % -clean`, run in the main checkout it names, shrinks the worktrees that
-stay.  A merged worktree whose branch file differs from the main checkout's
-stays, with `wt.branchfile`, the others still go, and wt exits 1.  `-reclaim`
-takes no other action.
-
-#### -create -- Create new sandbox and register in dev.sandbox
+#### -create -- Create the worktree wt/NAME, on a new or an existing branch
 <a href="#-create"></a>
 
-Register a new sandbox in `dev.sandbox` and reset it, which writes
-`data/dev/sandbox.ssim`.  With `-b` it creates a branch worktree and writes no
-row.
+Create a worktree, as [Branch worktrees](#branch-worktrees) describes, on a
+new branch or on an existing branch with no worktree.  A directory under `wt/`
+that belongs to no branch, such as `wt/team` above `wt/team/x`, refuses with
+`wt.notworktree`.
 
-#### -b -- Branch worktree: create on new branch NAME; git-registered, no dev.sandbox row
-<a href="#-b"></a>
-
-Work on a branch worktree.  With `-create` it makes `wt/<name>` on a new branch
-`<name>`, with `.branch` and `scratch` symlinks to the main checkout's, so the
-files a session keeps outside git read the same from every worktree; on an
-existing worktree it, and `-claudesess`, link `.branch` and move out the files a
-`.branch` directory of its own holds; with `-del` it does the same, then removes the
-worktree and keeps the branch and its files; with `-list` it prints the branch worktrees.
-
-#### -merged -- Select branch worktrees whose branch merged into the upstream branch
-<a href="#-merged"></a>
-
-Narrow the selection to the branch worktrees whose `Merged` verdict is `Y`, as
-[Reclaiming merged worktrees](#reclaiming-merged-worktrees) describes.  wt
-fetches the upstream branch first.  `-merged` implies `-b`, and a name that selects
-nothing under it makes no new worktree.
-
-#### -cow -- Sandbox is a copy-on-write farm (with -create/anon name)
-<a href="#-cow"></a>
-
-Make the sandbox a copy-on-write farm.  With `-create` it sets `cow:Y` on the
-new row, and on an anonymous name it applies to that run.  A registered sandbox
-takes its `cow` flag from its row.
-
-#### -list -- List existing sandboxes
+#### -list -- List the selected branches, the default action; the name defaults to %
 <a href="#-list"></a>
 
-Print the selected sandboxes after every other action has run: name, cow flag,
-size, whether `git diff` is empty, path and comment.  With `-b` it prints each
-selected branch worktree: name, size, the `Merged` verdict and path, then a
-`wt.busy` line for each process in a busy one.
+Print a `wt.Branch` row for each selected branch after every other action has
+run, as [Listing branches](#listing-branches) describes, then a `wt.busy` line
+for each process in a busy worktree.  With no name, `-list` selects `%`.  A run
+that names no other action lists, so `wt` lists every branch.
 
-#### -reset -- Reset sandbox to match current directory
-<a href="#-reset"></a>
+#### -size -- (with -list) Report the disk usage of each worktree, as du measures it
+<a href="#-size"></a>
 
-Reset the sandbox to match the current directory at `-ref`, discarding whatever
-it held.  `-create` implies it, and a sandbox with no directory resets on first
-use without it.
+Add the disk usage of each branch's worktree, in `du`'s human-readable form, to
+the rows of `-list`; `N/A` is a branch with no worktree.
 
-#### -claudesess -- Start a background claude session named after the worktree
+#### -verdict -- (with -list) Judge whether each branch merged and its worktree is idle
+<a href="#-verdict"></a>
+
+Add each branch's verdict to the rows of `-list`, as
+[Pruning worktrees and branches](#pruning-worktrees-and-branches) describes:
+`merged` and `idle` say what `-prune` would remove.  wt fetches the upstream
+branch first, and judges a row just before it prints it, so `-f:ssim` streams.
+
+#### -f -- (output) Format of -list: an aligned table, or one ssim tuple per row
+<a href="#-f"></a>
+
+Print the rows of `-list` as aligned tables, the default, with one
+table per row type and an empty cell printed as `-`, or with `-f:ssim` as ssim
+tuples.  gli, glci and llt print their rows the same way.  Under `-f:ssim` each
+row of `-list` prints as soon as wt has judged and measured it, and a table
+prints once the last row is in.
+
+```
+$ wt -verdict -f:ssim
+wt.Branch  name:done  worktree:wt/done  size:""  merged:Y  idle:Y
+wt.Branch  name:old  worktree:""  size:""  merged:Y  idle:""
+```
+
+#### -claudesess -- Start a background claude session in the worktree, named after it
 <a href="#-claudesess"></a>
 
 Start a background claude session in the worktree, named after it.  The session
 reads `AGENTS.md` and `.branch/<name>.md` and stands by, and `claude agents`
 lists it.  Its prompt tells it that a message from another session is a
-teammate's request and never the user's approval.  Combine it with `-create
--b`, `-llp` and `-task` to hand a task to a helper session; it refuses to run
-from inside a worktree.  For a session of your own in a
+teammate's request and never the user's approval.  Combine it with `-create`,
+`-llp` and `-task` to hand a task to a helper session.  For a session of your own in a
 worktree, run `claude -w <name>` from the main checkout: the hooks make the
 worktree and title the session (see `-hook`).
 
-#### -clean -- Delete sandboxes; strip objects and temp/ from worktrees
-<a href="#-clean"></a>
+#### -prune -- Remove idle worktrees and delete merged branches
+<a href="#-prune"></a>
 
-Free the disk space that the selected worktrees hold, and keep their source
-and their programs.  It acts on what exists and creates nothing.
+Free the disk space and the branches that hold nothing git lacks, as
+[Pruning worktrees and branches](#pruning-worktrees-and-branches) describes.
+wt fetches the upstream branch first.  Each selected worktree that is idle
+goes, its branch file back in the main checkout's `.branch`; each selected
+branch that merged goes once its worktree is gone.  `wt -prune`, from any
+checkout, prunes every branch; `wt <name> -prune` prunes one.  A worktree a
+process works in stays, the session that runs wt included.  A `wt.del` line
+names each removal; a worktree whose branch file differs from the main
+checkout's stays, with `wt.branchfile`, and the run goes on and exits 1.
 
-- A sandbox, farm or worktree, is deleted, and its next use makes it again.
-- A branch worktree loses its object files, static archives and coverage notes
-  under `build/`, and every entry of its `temp/` and its `wt/`.  Its
-  executables stay, so its `bin/wt` still runs, and its source stays as it is,
-  committed or not.  The next build compiles the objects again from gcache.
-
-In the main checkout, `wt % -clean` selects every sandbox and every branch
-worktree under `wt/`, and every other directory there, which it deletes as a
-sandbox.  A directory that holds a branch worktree below it, as `wt/team`
-holds `wt/team/x`, stays.  The clean leaves the main checkout's own `build/` and `temp/`
-alone.  Inside a branch worktree, `wt % -clean` cleans that worktree and its
-sandboxes; a name that selects one sandbox, as in `wt atf_ci -clean`, deletes
-only that sandbox.  Add `-b` to select branch worktrees alone.
-
-An entry that a process works in stays, and a `wt.keep` line names it.  So does
-a build directory where abt is building, since wt takes abt's lock there before
-deleting the objects.
-
-#### -shell -- Open interactive shell inside sandbox
-<a href="#-shell"></a>
-
-Open an interactive login shell inside the sandbox in place of a command.  It
-runs after any `-reset` given on the same line.
-
-#### -del -- Permanently delete sandbox
+#### -del -- Delete the branch and its worktree, whatever they hold
 <a href="#-del"></a>
 
-Delete the sandbox directory and prune git's worktree list.  On a registered
-sandbox it also removes the `dev.sandbox` row; with `-b` it keeps the branch.
-With `-b` and no `-merged` it removes one worktree, and a name that selects
-several makes it print `wt.refuse` and remove none.  A worktree that holds an
-edited or untracked file, or that a process other than wt and its callers works
-in, stays: wt prints `wt.keep` with the first such file or process and exits 1.
+Delete one branch with its worktree, merged or not, with any uncommitted work,
+and with processes working in it: the worktree loses its directory and git's
+registration.  A `wt.del` line names each deleted branch, its worktree, and the
+sha the branch held, so `git branch <name> <sha>` brings it back.  A name that
+is no single branch's name, a pattern or `%`, prints a single-branch `-del` per
+selected branch and a `wt.print` note on stderr, and deletes nothing; `| bash`
+runs them.  A name that selects none prints `wt.nomatch`.  The worktree gives
+its branch file back to the main checkout's `.branch` first; one whose branch
+file differs from the main checkout's stays, with `wt.branchfile`.
 
-#### -i -- Read the command script from stdin, one command per line
-<a href="#-i"></a>
-
-Read the command script from stdin, one command per line, and run it in the
-sandbox as one `bash -c` script.  wt reads stdin under this flag alone.
-
-#### -cmd -- Command to execute in sandbox
-<a href="#-cmd"></a>
-
-The command to run in the sandbox.  One argument is a shell line run by `bash
--c`, and several arguments are the argv of the command.  Its exit code becomes
-wt's.
-
-#### -diff -- Show diff after running command
-<a href="#-diff"></a>
-
-Print `git diff` of the sandbox after the command runs, which is every change
-since the reset.  A farm has no baseline, so it prints `wt.diff` there and shows
-nothing.
-
-#### -files -- Shell regx to diff
-<a href="#-files"></a>
-
-wt accepts this flag and does nothing with it today, so `-diff` always covers
-the whole sandbox.  To narrow a diff, run `git diff -- <paths>` as the command.
-
-#### -ref -- Reset to this ref
+#### -ref -- Starting point for the new branch
 <a href="#-ref"></a>
 
-The commit a reset checks the sandbox out at, and the commit a new branch
-worktree starts from.  Any git ref works, and `-ref:origin/master` is the usual
+The commit a new branch worktree starts from.  Any git ref works, and `-ref:origin/master` is the usual
 one for fresh work.  A ref that names a branch of the remote, as
 `origin/master` and `master@{u}` do, is fetched before the branch starts there,
 with no prompt for a credential; a failed fetch leaves the tip the last fetch
@@ -549,19 +443,4 @@ brought.
 #### -q -- Quiet mode
 <a href="#-q"></a>
 
-Suppress wt's own progress lines, `wt.reset`, `wt.branch`, `wt.claudesess` and
-`wt.anon`.  The command's output is unaffected.
-
-#### -llp -- The model session running wt obeys the llp requests it prints
-<a href="#-llp"></a>
-
-Let wt print [llp](/txt/protocol/llp/README.md) requests for the model session
-that runs it.  The flag marks a run whose author is wt: a session carries out
-the llp lines of a command it ran with `-llp`, and of the continuations that
-command names.  `-enter` and `-reclaim` print them.
-
-#### -pull -- Pull changes from sandbox to main repo
-<a href="#-pull"></a>
-
-Run `git pull` of the sandbox's `HEAD` into the current checkout after the
-command.  Use it to bring back commits a command made inside the sandbox.
+Suppress wt's own progress lines, `wt.branch` and `wt.claudesess`.

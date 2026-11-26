@@ -282,7 +282,7 @@ static void ArmTrafPace(x2bench::FTraf &traf) {
 // nothing confirms nothing.
 static void SyncTraf(x2bench::FTraf &traf) {
     x2bench::FBatch *batch = x2bench::zd_batch_First();
-    bool sync = batch && traf.tot_msgs > 0 && !x2bench::_db.cmdline.ack && !x2bench::NatsNetprotoQ();
+    bool sync = batch && traf.tot_msgs > 0 && !x2bench::_db.cmdline.ack && !x2bench::FacadeNetprotoQ();
     if (sync && lib_x2cli::Sync(traf.pub_id.stream_id)) {
         batch->n_sync_pending++;
     }
@@ -644,7 +644,7 @@ void x2bench::FetchEnd(x2::RequestId request_id) {
 // no open; its durable consumer is named after the worker and the stream, so the
 // next test's client of the same name continues it.
 static void CloseTraf(x2bench::FTraf &traf) {
-    if (!x2bench::NatsNetprotoQ()) {
+    if (!x2bench::FacadeNetprotoQ()) {
         if (traf.fetch_rid != x2::RequestId()) {
             lib_x2cli::FetchAbort(traf.fetch_rid, "the traf closed");
         }
@@ -659,7 +659,7 @@ static void CloseTraf(x2bench::FTraf &traf) {
 // it (TrafBind).  A nats traf opens nothing: its stream was created before the
 // workers began, and its client holds nothing between batches.
 static void OpenTraf(x2bench::FTraf &traf) {
-    if (!x2bench::NatsNetprotoQ()) {
+    if (!x2bench::FacadeNetprotoQ()) {
         traf.open_rid = x2bench::NextRequestId();
         x2bench::ind_traf_open_InsertMaybe(traf);
         x2bench::zd_traf_open_Insert(traf);
@@ -820,10 +820,14 @@ static void OpenSet(algo::Tuple &tuple) {
     x2bench::_db.run = run > 0 ? run : 100;
     x2bench::_db.echo = has_i && has_o;
     BuildPayload(x2bench::_db.msg_size);
+    x2bench::FTraf *last_otraf = NULL;
     ind_beg(algo::Tuple_attrs_curs, attr, tuple) {
         bool ostream = attr.name == "ostream";
-        if (ostream || attr.name == "istream") {
+        if (attr.name == "otoken" && last_otraf) {
+            last_otraf->otlp_token = attr.value;  // the token of the ostream before it
+        } else if (ostream || attr.name == "istream") {
             x2bench::FTraf &traf = x2bench::ind_traf_GetOrCreate(attr.value);
+            last_otraf = ostream ? &traf : NULL;
             traf.write = ostream;
             if (ostream) {
                 x2bench::c_otraf_Insert(traf);
@@ -848,20 +852,22 @@ static void RestartPace(x2bench::FTraf &traf) {
 }
 
 // Start TRAF's batch.  A native writer joins the send list; a reader fetches its
-// count, all at once unless it is paced; a nats traf spawns the client that moves
-// its count.  A traf with nothing to move leaves the batch at once.
+// count, all at once unless it is paced; a facade traf (nats, otlp) spawns the client
+// that moves its count.  A traf with nothing to move leaves the batch at once.
 static void ArmTraf(x2bench::FTraf &traf) {
-    bool nats = x2bench::NatsNetprotoQ();
+    bool facade = x2bench::FacadeNetprotoQ();
     // an unbound traf is a worker defect: a fetch with a null id draws "Bad stream
     // identifier" from the gateway, which names neither the stream nor the worker
-    vrfy(nats || x2::IdPresentQ(traf.sid), tempstr()
+    vrfy(facade || x2::IdPresentQ(traf.sid), tempstr()
          <<"x2bench: traf armed before its open bound"<<Keyval("traf",traf.traf));
     x2bench::zd_traf_active_Insert(traf);
     RestartPace(traf);
     if (traf.max_msgs == 0) {
         x2bench::zd_traf_active_Remove(traf);
-    } else if (nats) {
+    } else if (facade && x2bench::NatsNetprotoQ()) {
         x2bench::NatsSpawnTraf(traf);
+    } else if (facade) {
+        x2bench::OtlpSpawnTraf(traf);
     } else if (traf.write) {
         x2bench::cd_traf_send_Insert(traf);
     } else if (traf.pace.rate > 0) {
@@ -897,6 +903,7 @@ static void StartBatch(u32 batch_no, algo::Tuple &tuple) {
         traf.wait_credit = 0;
         traf.wait_out    = 0;
         traf.dur_sec     = 0;
+        traf.otlp_sent   = 0;
         traf.live        = !traf.write;
         traf.max_msgs    = traf.write ? wmsgs : rmsgs;
         traf.nsend       = x2bench::_db.echo ? 0 : traf.max_msgs;

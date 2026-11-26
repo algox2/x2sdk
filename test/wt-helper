@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hand a task to a helper session with wt -create -b -claudesess -llp, and remove a worktree by
+# Hand a task to a helper session with wt -create -claudesess -llp, and remove a worktree by
 # name only once it holds no uncommitted work.
 # Usage: test/wt-helper <wt-binary>
 #
@@ -11,9 +11,8 @@
 #    intact.
 # 3. Check that wt refuses -task under -claudesess without -llp, with wt.task, and starts no
 #    session; and -task on a pattern that selects two worktrees, with wt.refuse.
-# 4. Edit a file in wt/helper; check that wt helper -del -b keeps the worktree, names the edit
-#    with wt.keep and exits 1.  Undo the edit; check that wt removes the worktree and the
-#    branch stays.
+# 4. Edit a file in wt/helper; check that wt helper -del removes the worktree, edit included,
+#    with its branch, and names the sha the branch held, masked as SHA.
 #
 # The checkout lives in a temporary directory outside the repo's tree; its path prints as CO
 # and the stub's directory as DIR.
@@ -50,19 +49,16 @@ co=$(pwd -P)
 # Run wt with the arguments, the stub claude first on its path; mask the temporary paths
 wtrun() {
     echo "wt $*"
-    PATH="$dir/bin:$PATH" "$wt" -in:"$data" "$@" 2>&1 | sed -e "s#$co#CO#g" -e "s#$dir#DIR#g" || echo "exit:$?"
+    PATH="$dir/bin:$PATH" "$wt" -in:"$data" "$@" 2>&1 | sed -E -e "s#$co#CO#g" -e "s#$dir#DIR#g" -e "s/was:[0-9a-f]+/was:SHA/" || echo "exit:$?"
 }
 
-wtrun helper -create -b -claudesess -llp -ref:'master@{u}' -task:'fix the "x" bug; $HOME'
+wtrun helper -create -claudesess -llp -ref:'master@{u}' -task:'fix the "x" bug; $HOME'
 git -C wt/helper log -1 --format=%s
-wtrun helper2 -create -b -claudesess -ref:'master@{u}' -task:t
+wtrun helper2 -create -claudesess -ref:'master@{u}' -task:t
 ls wt
-wtrun other -create -b -q
-wtrun 'helper|other' -b -claudesess -llp -task:t
+wtrun other -create -q
+wtrun 'helper|other' -claudesess -llp -task:t
 echo edit >> wt/helper/file
-wtrun helper -del -b
-ls wt
-git -C wt/helper checkout -q file
-wtrun helper -del -b
+wtrun helper -del
 ls wt
 git branch --format='%(refname:short)'

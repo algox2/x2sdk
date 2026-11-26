@@ -579,7 +579,6 @@ inline u64 algo::ReadLE64(const void *val) {
 // Reverse:  returns 0-based index of most  significant bit that is set.
 // input argument must not be zero.
 // input result in 0 is undefined.
-
 inline u32 algo::u32_BitScanForward(u32 v) {
 #ifdef WIN32
     unsigned long r;
@@ -901,7 +900,6 @@ inline double algo::ToSecs(algo::WDiff t) {
 }
 
 // Append and end-of-line sequence to string S.
-
 inline void algo::eol(cstring &s) {
     ch_Alloc(s) = '\n';
 }

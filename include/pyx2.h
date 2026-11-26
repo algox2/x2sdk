@@ -24,6 +24,7 @@
 #include "include/lib_ams.h"
 #include "include/lib_x2prot.h"
 #include "include/lib_x2cli.h"
+#include "include/lib_x2cli.h"
 
 // The entry point the interpreter calls on `import pyx2`.
 PyMODINIT_FUNC PyInit_pyx2();
@@ -38,20 +39,6 @@ namespace pyx2 { // update-hdr
     // -------------------------------------------------------------------
     // cpp/pyx2/admin.cpp
     //
-
-    // One GUCmdOutputMsg MSG of a command: stderr text is kept for the error, and the
-    // status of an x2rest.Cmdstat line on stdout is the command's verdict.  A footer
-    // that does not read as a Cmdstat counts as status -1.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void In_GUCmdOutputMsg(x2::GUCmdOutputMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUCmdOutputMsg
-
-    // End the command REQUEST_ID, whose end-of-request arrived, and wake the call
-    // that waits for it.  Return true when REQUEST_ID names a command.
-    bool CmdEnd(x2::RequestId request_id);
-
-    // The connection CONN dropped: end every command that went out on it as lost,
-    // since its answer went with the connection.
-    void CmdDisconnect(lib_x2cli::FConn &conn);
 
     // Connector.create_stream(path, timeout=None): create the stream PATH and wait
     // for the cluster's answer.  A stream that exists is no error for a token that
@@ -102,6 +89,7 @@ namespace pyx2 { // update-hdr
     // no further checkpoint: the record it failed on was handed over, and no
     // checkpoint may count it as read, so the program restarts from the last one.
     // close still sends what was published before, the last checkpoint among it.
+    // A Connector runs its reader once: a second ckpt_run raises pyx2.Error.
     PyObject *Connector_CkptRun(PyObject *, PyObject *args, PyObject *kwds);
 
     // Connector.emit(data, out=0): emit DATA, bytes or str, as a raw message on
@@ -138,80 +126,8 @@ namespace pyx2 { // update-hdr
     PyObject *Connector_Checkpoint(PyObject *, PyObject *);
 
     // -------------------------------------------------------------------
-    // cpp/pyx2/in.cpp
-    //
-
-    // An open answered with stream MSG, and the request id says whose: a read's or a
-    // writer's.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUOpenStreamResponseMsg
-
-    // An end-of-request MSG: the end of a read's open, of the fetch of one of its
-    // streams, of a writer's open, or of a command.
-    // void In_GUEndRequestMsg(x2::GUEndRequestMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUEndRequestMsg
-
-    // An error MSG from the gateway, which refuses the request it names: a read's
-    // open or fetch, or a writer's open.  The read or the writer fails with the
-    // gateway's words.
-    // void In_GUErrorMsg(x2::GUErrorMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUErrorMsg
-
-    // A record MSG: each message it carries joins the batch of the read that reads
-    // one of its streams -- the stream, its partition or its lane -- at the position
-    // it holds there, and the read moves past every position the record covers.  A
-    // message below the position the read has reached was delivered already.
-    // void In_Txnmsg(x2::Txnmsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.Txnmsg
-
-    // One record of the answer MSG to a stream's key query, found by the query's
-    // request id.  A record joins the batch of the stream's read at the position it
-    // holds, in the order the index answers.  An x2.Key closing a full page is the
-    // key the stream's next page starts at, which its end sends (ReadFetchEnd).
-    // void In_GUQueryRecMsg(x2::GUQueryRecMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUQueryRecMsg
-
-    // A gap MSG: positions of a stream a read reads are gone, freed by retention, and
-    // the read resumes past them.
-    // void In_GapMsg(x2::GapMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GapMsg
-
-    // A metric definition MSG, for the metric subscription.
-    // void In_GUDefMetricMsg(x2::GUDefMetricMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUDefMetricMsg
-
-    // A metric update MSG, for the metric subscription.
-    // void In_GUUpdateMetricMsg(x2::GUUpdateMetricMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUUpdateMetricMsg
-
-    // A metric withdrawal MSG, for the metric subscription.
-    // void In_GUUndefMetricMsg(x2::GUUndefMetricMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUUndefMetricMsg
-
-    // An ack MSG.  The gateway answers each publish of an acked writer with one, and
-    // a publish of any other writer only when it rejects it.  A repeat of a record
-    // the gateway already holds is no rejection.  Any other reason is counted, with
-    // the first one's reason kept (Writer.nreject, Writer.reason), and fails the
-    // writer of the stream, since the records after the rejected one would not
-    // follow on.
-    // void In_GUAckMsg(x2::GUAckMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUAckMsg
-
-    // A sync answer MSG: every publish of the connection on the stream reached its
-    // txn, and the stream's eof then.
-    // void In_GUSyncMsg(x2::GUSyncMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUSyncMsg
-
-    // The gateway closed a stream, MSG says why.  The app's own close is expected.
-    // Any other -- the stream deleted, the right to it revoked, another writer
-    // preempting it -- fails the writer or the read that holds the stream.
-    // void In_GUCloseStreamMsg(x2::GUCloseStreamMsg &msg); // dmmeta.dispatch_msg:pyx2.In/x2.GUCloseStreamMsg
-
-    // A pubcredit grant: lib_x2cli has raised the limit, so a publish waiting for room
-    // tests again.
-    // void In_GUPubcreditMsg(x2::GUPubcreditMsg &); // dmmeta.dispatch_msg:pyx2.In/x2.GUPubcreditMsg
-
-    // -------------------------------------------------------------------
     // cpp/pyx2/pyx2.cpp
     //
-
-    // Return the request id of the app's next request.
-    x2::RequestId NextRequestId();
-
-    // End the slice of the main loop that is running, so the Python call waiting in
-    // it tests its condition.  A handler calls it when it has changed what a call may
-    // be waiting on.
-    void Wake();
 
     // Raise pyx2.Error with TEXT, and return NULL, which a CPython function returns
     // to say that it raised.
@@ -220,7 +136,15 @@ namespace pyx2 { // update-hdr
     // Return true when the calling thread made the connector.  Otherwise raise
     // RuntimeError and return false.  The library is single-threaded and its loop
     // runs with the GIL released, so a second thread calling in would mutate the
-    // database under the first.
+    // database under the first.  A checkpoint callback's own calls (emit and its forms,
+    // publish_snap, checkpoint) check this alone.
+    bool CheckCbOwner();
+
+    // Return true when the calling thread made the connector and no checkpoint
+    // callback runs (CheckCbOwner, lib_x2cli::FDb.in_ckptcall).  Otherwise raise,
+    // RuntimeError or pyx2.Error, and return false: a callback runs inside a step of
+    // the main loop, so a call that opens, closes, publishes, waits or sends a command
+    // would change the library's records in the middle of that step (rule agents.step).
     bool CheckOwner();
 
     // Return true when the calling thread owns the connector and the connection has
@@ -233,13 +157,6 @@ namespace pyx2 { // update-hdr
     // DEADLINE at which a wait ends.  None, or no argument, waits forever.  Return
     // false with TypeError raised when TIMEOUT is neither.
     bool ReadDeadline(PyObject *timeout, algo::SchedTime &deadline);
-
-    // Return the bytes the reads hold that no Reader has taken: the batch each read
-    // is filling.  A batch Python took is Python's, and is not counted.
-    u64 UntakenBytes();
-
-    // Return true when the reads hold readbuf bytes or more untaken.
-    bool ReadFullQ();
 
     // Raise pyx2.Error saying which reads hold the bytes that stop a Reader from
     // waiting, and return NULL.
@@ -254,7 +171,7 @@ namespace pyx2 { // update-hdr
     // hold readbuf bytes untaken raises pyx2.Error naming them (RaiseReadFull), since
     // reading on would grow the reads past readbuf and holding input would hold the
     // wait forever.  The slice runs the library's main loop
-    // with the GIL released until a handler wakes it (Wake), a tenth of a second
+    // with the GIL released until a handler wakes it (WakeCb), a tenth of a second
     // passes, or DEADLINE comes.  A false return means DEADLINE has passed, or else a
     // Python exception is set: a pending signal raised its exception, the library
     // threw, or the connection ended for good.
@@ -265,76 +182,24 @@ namespace pyx2 { // update-hdr
     // a way no retry cures.  Every later call then raises at once.
     bool WaitSlice(algo::SchedTime deadline, bool need_input);
 
+    // Run one pass of the library's main loop, which waits for nothing, with the
+    // result WaitSlice gives: a call that asks for I/O at timeout 0 runs it here.
+    bool PassOnce(bool need_input);
+
     // Raise pyx2.Timeout with TEXT, which says what did not happen before the
     // timeout, unless another exception is already set, and return NULL.  A wait
     // whose slice returned false calls it: either the slice set the exception that
     // ended the wait, or the deadline passed and nothing did.
     PyObject *RaiseTimeout(algo::strptr text);
 
-    // Wire this module into lib_x2cli, which Load has initialized.  The connection
-    // itself waits for a Connector.
+    // Wire this module into lib_x2cli, which Load has initialized: a handler's wake
+    // ends the slice.  The connection itself waits for a Connector.
     //     (user-implemented function, prototype is in amc-generated header)
     // void Main(); // dmmeta.main:pyx2
 
     // -------------------------------------------------------------------
     // cpp/pyx2/read.cpp
     //
-
-    // Append MSG to BATCH, as the message at position SEQ of STREAM_ID, at PART_SEQ
-    // of its partition, sequenced at SEQ_TIME and produced at EVENT_TIME, one of the
-    // NMSG messages of the record that carried it.  The entry is padded to 8 bytes
-    // so the next one is aligned.
-    void AppendEntry(pyx2::FBatch &batch, x2::StreamId stream_id, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time, ams::MsgHeader &msg, u32 nmsg = 1);
-
-    // Append MSG to the batch READ is filling, as AppendEntry describes it with
-    // STREAM_ID, SEQ, PART_SEQ, SEQ_TIME, EVENT_TIME and NMSG.  A read that took its
-    // last batch to Python starts a new one.
-    void AppendMsg(pyx2::FRead &read, x2::StreamId stream_id, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time, ams::MsgHeader &msg, u32 nmsg = 1);
-
-    // Mark READ done once every stream it reads has reached the end of its range.
-    void ReadDoneMaybe(pyx2::FRead &read);
-
-    // Mark READSTREAM done: its fetch reached the end of its range or ended.  It
-    // leaves the index of live fetches, so the stream is free for another read.
-    void ReadstreamDone(pyx2::FReadstream &readstream);
-
-    // Fail READ with TEXT: the gateway refused it, and nothing more arrives for it.
-    void ReadFail(pyx2::FRead &read, algo::strptr text);
-
-    // An answer MSG to the open of READ: one stream the spec names.  The stream joins
-    // the read with the range the spec states, resolved against the positions the
-    // answer gives, or with the key range of its key address.  A stream the read
-    // already holds is the library re-opening it after a lost connection.  The
-    // library carries a fetch on, and a key query the lost session took with it is
-    // asked again, so the records of that page may arrive twice.  A stream another read of this connector holds fails this one: the
-    // gateway labels records with their stream alone, so two reads of one stream on
-    // one session could not tell their records apart.
-    void ReadOpenAnswer(pyx2::FRead &read, x2::GUOpenStreamResponseMsg &msg);
-
-    // The open of READ ended, with RETCODE and TEXT when the gateway refused it: every
-    // stream it answered with is known, so each one starts.  An open that matched no
-    // stream fails.
-    void ReadOpenEnd(pyx2::FRead &read, i32 retcode, algo::strptr text);
-
-    // The fetch or key query of READSTREAM ended, with RETCODE and TEXT when the
-    // gateway refused it.  The gateway writes a request's records before its end, so
-    // every record it asked for has arrived.  A page that closed with a resume key is
-    // followed by the next page.  A range raised while the fetch was out
-    // (Reader.extend) is fetched on from there.  The request of a closed read was
-    // aborted, and its end means no record of it is still on the way, so the row goes.
-    void ReadFetchEnd(pyx2::FReadstream &readstream, i32 retcode, algo::strptr text);
-
-    // Release READ: abort each fetch or key query that has not ended, end its open so
-    // no lost connection opens its streams again, and delete it with what it buffered.
-    //
-    // A fetch that is aborted still delivers the records the gateway had on the way,
-    // and a record names its stream alone, so a new read of the stream would take
-    // them for its own.  So the stream of an aborted fetch stays held, by a row that
-    // belongs to no read and drops what arrives, until the gateway ends the fetch
-    // (ReadFetchEnd).  A key query's records name its request id, which no later read
-    // takes, so its row goes at once, and its stream is free even when the lost
-    // session took the query's end with it.
-    void ReadRelease(pyx2::FRead &read);
 
     // Connector.read(spec, acklevel=1): read the streams SPEC names and return a
     // Reader of their records.  SPEC is name[@range], as x2read takes it: a bare name
@@ -343,8 +208,9 @@ namespace pyx2 { // update-hdr
     // that matches several streams reads each.  SPEC may be a key address instead:
     // name[key] reads the key's newest record, name[a]..[b] and name[] the newest
     // record of each key in the range in key order, name:index[...] the same over a
-    // declared index, and name[key]@N..M the key's history.  A key read ends at its
-    // last key.  ACKLEVEL is the acklevel the fetch asks for, 0 for the live edge.
+    // declared index, name[key]@N..M or @<time>..<time> the key's history, and
+    // name[key]@.. a follow of the key, which never ends (lib_x2cli::ReadOpen).  Any
+    // other key read ends at its last answer.  ACKLEVEL is the acklevel the fetch asks for, 0 for the live edge.
     // The open goes out on the next slice of the main loop, so a program makes all
     // its reads and then iterates them.
     PyObject *Connector_Read(PyObject *, PyObject *args, PyObject *kwds);
@@ -358,7 +224,7 @@ namespace pyx2 { // update-hdr
     // Return BATCH wrapped in a new Python Batch, which owns it from then on and
     // deletes it when Python frees it; or NULL with an exception set, and BATCH
     // deleted.
-    PyObject *NewBatch(pyx2::FBatch &batch);
+    PyObject *NewBatch(lib_x2cli::FBatch &batch);
 
     // Return a new Rec naming message IDX of BATCH, or NULL with an exception set.  The
     // Rec names its stream through ind_stream and holds no reference to its Reader, so
@@ -378,36 +244,6 @@ namespace pyx2 { // update-hdr
     // cpp/pyx2/write.cpp
     //
 
-    // Fail WRITE with TEXT: its open was refused, a publish was rejected, or the
-    // gateway closed the stream.  Every later publish raises TEXT.
-    void WriteFail(pyx2::FWrite &write, algo::strptr text);
-
-    // An answer MSG to the open of WRITE.  The first names the stream, its write
-    // handle and the position the first publish takes.  A later one is the library
-    // opening the stream again, with a new handle, and publishing goes on there.  An
-    // append writer numbers its own records, so an answer whose eof stands below the
-    // next position means records it published into the outage reached no
-    // sequencer: the stream would read as whole and hold a hole, so the writer fails.
-    // A sync that was out is sent again, since its answer went with the old session.
-    void WriteOpenAnswer(pyx2::FWrite &write, x2::GUOpenStreamResponseMsg &msg);
-
-    // The open of WRITE ended, with RETCODE and TEXT when the gateway refused it.  An
-    // open that answered with no stream fails the writer.
-    void WriteOpenEnd(pyx2::FWrite &write, i32 retcode, algo::strptr text);
-
-    // The connection CONN dropped.  An acked publish that went out on it gets no
-    // answer now, so every acked writer whose stream rides CONN moves the answers it
-    // still waits for to nlost.  A writer whose stream rides another connection
-    // keeps them, since that connection still answers.  The library reports the
-    // drop of the control and pinned connections alone, so a writer on a placement
-    // connection that drops keeps its pending answers, and the app judges them by
-    // a deadline of its own, as pyx2bench does.
-    void WriteDisconnect(pyx2::FDb &db, lib_x2cli::FConn &conn);
-
-    // Release WRITE: end its open, which closes the stream on the gateway, and delete
-    // it.  Records it published and the main loop has not sent yet still go out.
-    void WriteRelease(pyx2::FWrite &write);
-
     // Connector.write(path, mode='lane', ack=False): open PATH for publishing and
     // return its Writer.  MODE is 'lane', where many writers publish and the
     // partition appender merges them, or 'append', where this writer numbers its
@@ -423,10 +259,10 @@ namespace pyx2 { // update-hdr
     // exception set.  The publish waits for the stream to be open, then for the
     // gateway's pubcredit on the partition to admit it.  It goes out as a Seqmsg at
     // the writer's next position, or on an acked writer as a UGPubMsg, which owes an
-    // answer (npending).  Once the out-buffers hold more than 64 kilobytes, one pass
-    // of the main loop sends them; above a megabyte, the publish waits for them to
-    // drain.  The writer counts the seconds each wait took (wait_credit, wait_out).
-    bool Publish(pyx2::FWrite &write, ams::MsgHeader &msg);
+    // answer (npending).  Once the publish's connection holds more than 64 kilobytes,
+    // one pass of the main loop sends it; once any connection holds the high-water
+    // mark (OutRoomQ), the publish waits for it to drain.  The writer counts the seconds each wait took (wait_credit, wait_out).
+    bool Publish(lib_x2cli::FWrite &write, ams::MsgHeader &msg);
 
     // Read the bytes of ARG, bytes-like or str, into OUT, and return a new reference
     // to the object that holds them, which the caller releases once it is done with
@@ -451,9 +287,10 @@ namespace pyx2 { // update-hdr
 
     // Format VALUE, bytes or str, under KEY in BUF as an x2 keyed record, as x2write
     // -payload:keyval writes it, and return the record.  The record sets the key
-    // whether or not it exists.  A keyed index over the stream serves the record by
-    // its key, and Rec.field('@key') reads the key back.  Return NULL with TypeError
-    // raised when KEY or VALUE is neither bytes nor str.
+    // whether or not it exists; a VALUE of None makes the record that deletes the key.
+    // A keyed index over the stream serves the record by its key, and
+    // Rec.field('@key') reads the key back.  Return NULL with an exception raised when
+    // KEY or VALUE is neither bytes nor str, or the record is too large for one frame.
     ams::MsgHeader *FmtKeyed(algo::ByteAry &buf, PyObject *key, PyObject *value);
 
     // Read MSG, the bytes of one framed x2 message such as a py/gen codec encodes, and

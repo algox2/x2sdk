@@ -1921,6 +1921,10 @@ void                 unittest_algo_lib_Clipped();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Cmp();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_CpuMask
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_CpuMask();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_Crc32cSw
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Crc32cSw();
@@ -2041,6 +2045,10 @@ void                 unittest_algo_lib_IntPrice();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_IohookBlocking();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_IohookPoll
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_IohookPoll();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_IohookRegularFile
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_IohookRegularFile();
@@ -2060,6 +2068,10 @@ void                 unittest_algo_lib_LocalTimeJump();
 // func:atf_unit...unittest_algo_lib_Lockfile
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Lockfile();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_LockfileUnlink
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_LockfileUnlink();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_LongStr
 // this function is 'extrn' and implemented by user
@@ -2128,6 +2140,10 @@ void                 unittest_algo_lib_ParseURL1();
 // func:atf_unit...unittest_algo_lib_ParseUnTime
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_ParseUnTime();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_PathSearch
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_PathSearch();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_Pathcomp
 // this function is 'extrn' and implemented by user
@@ -2572,6 +2588,10 @@ void                 unittest_lib_exec_TooManyFds();
 // func:atf_unit...unittest_lib_http_DuplicateHeader
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_http_DuplicateHeader();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_http_HeaderInject
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_http_HeaderInject();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_http_MsgLen
 // this function is 'extrn' and implemented by user

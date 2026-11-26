@@ -79,7 +79,8 @@ namespace x2 { // update-hdr
 
     // The allocator to format through the message an x2.KeyedMsg carrying KEY wraps:
     // GetWrapAlloc on WRAP and ALLOC with the wrapper's fixed part and KEY as the
-    // prefix.  KeyedMsgWrap finishes the block.
+    // prefix.  KeyedMsgWrap finishes the block.  A KEY too long for a frame makes a
+    // prefix of -1, which the allocator refuses.
     algo::Alloc GetKeyedWrapAlloc(lib_prot::Wrapalloc &wrap, const algo::Alloc &alloc, algo::strptr key);
 
     // Write the x2.KeyedMsg wrapper carrying EXPIRES, FLAGS and KEY into the prefix
@@ -123,6 +124,13 @@ namespace x2 { // update-hdr
     // -------------------------------------------------------------------
     // include/x2.inl.h
     //
+
+    // Coordinate axis accessors: absent values, presence tests, and container
+    // projections of x2.StreamId.  All-ones marks absence on every axis and
+    // every position; each function is a few instructions.
+    // The "absent" value of the partition axis: all ones (12 bits).  Zero
+    // cannot serve -- partition 0 is valid -- so all-ones marks absence on
+    // every axis and every position, matching SeqNone.
     inline u16 PartNone();
 
     // The "absent" value of the stream axis: all ones (42 bits).
@@ -265,8 +273,7 @@ namespace tracker { // update-hdr
     // notes themselves.
     // A marker that an older x2sdk wrote, such as `<!-- gitlab.Notesmark
     // state:pending ... -->`, stays on the server after the type was renamed.  Read
-    // under the new name alone, that release would wait for a notes round forever and
-    // -publish would take the bare comment for the notes.  So the reader takes both
+    // under the new name alone, -publish would take the bare comment for the notes.  So the reader takes both
     // names, and every new marker carries the new one.
     bool ReadNotesmark(algo::strptr body, tracker::Notesmark &mark);
 

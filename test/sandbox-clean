@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Strip a sandbox with -clean in a scratch checkout, and check what stays.
+# Usage: test/sandbox-clean <sandbox-binary>
+#
+# 1. In a scratch checkout, make sandbox s, and in it a build object, a program,
+#    a temp file and a nested sandbox n.
+# 2. Run sandbox s -clean.
+# 3. Check that the object, the temp file and the nested sandbox are gone, and
+#    that the program, the source and the sandbox itself stay.
+set -e
+sandbox="$PWD/$1"
+exec test/scratch-checkout bash -c '
+set -e
+sandbox="$0"
+"$sandbox" s -q "mkdir -p build/x temp/t && touch build/x/a.o build/x/prog temp/t/f"
+(cd temp/sandbox/s && "$sandbox" n -q true)
+echo "before:"
+(cd temp/sandbox/s && find build/x temp -mindepth 1 -maxdepth 2 ! -name .ffskip | sort)
+"$sandbox" s -clean -q
+echo "after:"
+(cd temp/sandbox/s && find build/x temp -mindepth 1 -maxdepth 2 | sort)
+"$sandbox" s -list -f:ssim
+' "$sandbox"

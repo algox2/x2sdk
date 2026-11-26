@@ -17,10 +17,6 @@
 // Exceptions: yes
 // Source: cpp/atf_ci/reap.cpp
 //
-
-#include "include/algo.h"
-#include "include/atf_ci.h"
-
 // Return a CI runner to a known state before a job runs: kill every process of the
 // CI user that belongs to no live job, then unlink the shared memory segments the
 // user owns.  The pre_get_sources hook of .gitlab-ci.yml runs it on every job.
@@ -38,6 +34,10 @@
 // Outside a CI job the reap does nothing, since on a developer host the rule names
 // every process the user runs; -dry_run lists what it would reap anywhere.  /tmp is
 // left alone because /tmp/gcache is shared by every runner container.
+//
+
+#include "include/algo.h"
+#include "include/atf_ci.h"
 
 #include "include/algo.h"
 #include "include/atf_ci.h"

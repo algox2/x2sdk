@@ -96,7 +96,7 @@ the user's credential of that mechanism.
 user
 principal  id     root  anon  homedir        maxstream  nstream  maxuserproc  nuserproc  maxshmmb  shmmb  maxopen  nopen  from       maxsession  nsession  confine     enable  maxholdmb  holdmb
 alice      4      N     N     /home/alice    0          0        0            0          0         0      0        0      x2txn-0-0  0           0         confined    Y       0          0
-anon       1,000  N     Y     /public        0          0        0            0          0         0      0        0      x2txn-0-0  4,096       0         confined    Y       0          0
+anon       1,000  N     Y     /public        10,000     0        0            0          0         0      0        0      x2txn-0-0  4,096       0         confined    Y       0          0
 bench      11     N     N     /public        0          0        0            0          0         0      0        0      x2txn-0-0  1,024       0         unconfined  N       0          0
 bob        5      N     N     /home/bob      0          0        0            0          0         0      0        0      x2txn-0-0  0           0         confined    Y       0          0
 charlie    6      N     N     /home/charlie  0          0        0            0          0         0      0        0      x2txn-0-0  0           0         confined    Y       0          0

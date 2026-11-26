@@ -42,14 +42,14 @@ namespace lib_mysql { // update-hdr
     // cpp/lib/lib_mysql.cpp
     //
 
-    // LHS      output buffer
-    // CONN     mysql context (includes collation info)
-    // RHS      string to print
-    // QUOTES   quotes to use (' or "); if set to zero, quotes are omitted.
+    // Append RHS to LHS as one SQL token for connection CONN.  QUOTES is the quote:
+    // ' or " writes a literal escaped by mysql_real_escape_string; ` writes an
+    // identifier with each backtick doubled; zero writes RHS bare.
     void MPrintQuoted(cstring &lhs, MYSQL *conn, strptr rhs, char quotes);
 
-    // replace first occurence of ? in LHS with Y
-    // QUOTES   quotes to use (' or "); if set to zero, quotes are omitted.
+    // Replace the next parameter of query LHS, its first ? outside a quoted region, with Y
+    // quoted by MPrintQuoted with QUOTES.  Parameters bind left to right, and a ? inside a
+    // value bound earlier stays part of that value.
     void MBind(MYSQL *conn, cstring &lhs, strptr y, char quotes);
 
     // Execute query and access result.  Discard the previous result, if present, or

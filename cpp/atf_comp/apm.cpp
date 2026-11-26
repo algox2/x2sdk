@@ -82,15 +82,15 @@ void atf_comp::comptest_apm_UpdateFate() {
     acr << "if [ \"$apm_fate\" = loadrec ] && [ \"$n\" = 1 ]; then exit 1; fi\n";
     acr << "exec " << root << "/bin/acr \"$@\"\n";
     algo::StringToFile(acr, atf_comp::TempPath("bin/acr"));
-    tempstr wt;
-    wt << "#!/bin/bash\n";
-    wt << "n=$(( $(cat " << fatedir << "/n_wt 2>/dev/null || echo 0) + 1 ))\n";
-    wt << "echo $n > " << fatedir << "/n_wt\n";
-    wt << "if [ \"$apm_fate\" = \"sandbox$n\" ]; then exit 1; fi\n";
-    wt << "name=\"\"\n";
-    wt << "for arg in \"$@\"; do case $arg in -name:*) name=${arg#-name:};; esac; done\n";
-    wt << "mkdir -p " << fatedir << "/wt/$name\n";
-    algo::StringToFile(wt, atf_comp::TempPath("bin/wt"));
+    tempstr sandbox;
+    sandbox << "#!/bin/bash\n";
+    sandbox << "n=$(( $(cat " << fatedir << "/n_sandbox 2>/dev/null || echo 0) + 1 ))\n";
+    sandbox << "echo $n > " << fatedir << "/n_sandbox\n";
+    sandbox << "if [ \"$apm_fate\" = \"sandbox$n\" ]; then exit 1; fi\n";
+    sandbox << "name=\"\"\n";
+    sandbox << "for arg in \"$@\"; do case $arg in -name:*) name=${arg#-name:};; esac; done\n";
+    sandbox << "mkdir -p " << fatedir << "/temp/sandbox/$name\n";
+    algo::StringToFile(sandbox, atf_comp::TempPath("bin/sandbox"));
     tempstr apmstub;
     apmstub << "#!/bin/bash\n";
     apmstub << "case \" $* \" in\n";
@@ -116,11 +116,11 @@ void atf_comp::comptest_apm_UpdateFate() {
     acr_dm << "if [ \"$apm_fate\" = merge ]; then exit 1; fi\n";
     acr_dm << "exec " << root << "/bin/acr_dm \"$@\"\n";
     algo::StringToFile(acr_dm, atf_comp::TempPath("bin/acr_dm"));
-    ApmRunX("chmod +x bin/acr bin/wt bin/apm bin/acr_dm");
+    ApmRunX("chmod +x bin/acr bin/sandbox bin/apm bin/acr_dm");
     tempstr apm(atf_comp::Subst("$topdir/$bindir/apm"));
     strptr fate_list = "none loadrec sandbox1 showrec1 sandbox2 showrec2 merge showfile1 showfile2 showfile3";
     ind_beg(algo::Word_curs, fate, fate_list) {
-        ApmRunX("rm -rf temp wt n_acr n_wt n_showrec n_showfile && mkdir -p temp");
+        ApmRunX("rm -rf temp n_acr n_sandbox n_showrec n_showfile && mkdir -p temp");
         int status = 0;
         tempstr out = ApmRun(tempstr() << "apm_fate=" << fate << " " << apm << " -in:data -pkgdata:" << root << "/test/apm/one_package.ssim apm -update -dry_run", status);
         ind_beg(algo::Line_curs, line, out) {
@@ -134,7 +134,7 @@ void atf_comp::comptest_apm_UpdateFate() {
     }ind_end;
     // exclude flips the package's key on dmmeta.ns:apm to exclude:Y, as a tree does
     // after a push
-    ApmRunX("rm -rf temp wt n_acr n_wt n_showrec n_showfile && mkdir -p temp");
+    ApmRunX("rm -rf temp n_acr n_sandbox n_showrec n_showfile && mkdir -p temp");
     tempstr package(algo::FileToString(tempstr() << root << "/test/apm/one_package.ssim", algo::FileFlags()));
     tempstr exclude;
     ind_beg(algo::Line_curs, line, package) {

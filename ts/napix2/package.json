@@ -1,0 +1,12 @@
+{
+  "name": "@algox2/x2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The X2 client for Node: lib_x2cli loaded as the napix2 addon",
+  "type": "module",
+  "main": "index.mjs",
+  "types": "index.d.mts",
+  "engines": {
+    "node": ">=14.8"
+  }
+}

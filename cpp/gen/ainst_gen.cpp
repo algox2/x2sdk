@@ -468,6 +468,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:buildkit  comment:\"buildkit daemon and client, the builder nerdctl drives\"", ainst::extpkg_buildkit }
         ,{ "dev.extpkg  extpkg:certbot  comment:\"lets encrypt client, installed into its own venv\"", ainst::extpkg_certbot }
         ,{ "dev.extpkg  extpkg:chrome  comment:\"headless chrome from the vendor apt repository\"", ainst::extpkg_chrome }
+        ,{ "dev.extpkg  extpkg:clickhouse  comment:\"the ClickHouse server and client, from the LTS release binary\"", ainst::extpkg_clickhouse }
         ,{ "dev.extpkg  extpkg:cosign  comment:\"sigstore cosign, which signs and verifies the SDK release\"", ainst::extpkg_cosign }
         ,{ "dev.extpkg  extpkg:docker  comment:\"docker engine from the vendor apt repository\"", ainst::extpkg_docker }
         ,{ "dev.extpkg  extpkg:ena  comment:\"ENA network driver from amzn-drivers, with the PTP hardware clock\"", ainst::extpkg_ena }
@@ -477,6 +478,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:gitleaks  comment:\"secret scanner the secscan cijob runs over the tracked files\"", ainst::extpkg_gitleaks }
         ,{ "dev.extpkg  extpkg:glow  comment:\"markdown renderer for the terminal\"", ainst::extpkg_glow }
         ,{ "dev.extpkg  extpkg:go  comment:\"the go toolchain from the upstream tarball\"", ainst::extpkg_go }
+        ,{ "dev.extpkg  extpkg:golang_migrate  comment:\"golang-migrate with the clickhouse driver, from the release source\"", ainst::extpkg_golang_migrate }
         ,{ "dev.extpkg  extpkg:grpcurl  comment:\"grpc command line client\"", ainst::extpkg_grpcurl }
         ,{ "dev.extpkg  extpkg:java  comment:\"Java development kit: the runtime for Kafka tools, javac for the Java client\"", ainst::extpkg_java }
         ,{ "dev.extpkg  extpkg:jq  comment:\"JSON on the command line, which scripts and tests filter with\"", ainst::extpkg_jq }
@@ -485,6 +487,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:kafkaui  comment:\"web console for kafka\"", ainst::extpkg_kafkaui }
         ,{ "dev.extpkg  extpkg:kcat  comment:\"kafka producer and consumer for the command line\"", ainst::extpkg_kcat }
         ,{ "dev.extpkg  extpkg:kdi  comment:\"kafka delta ingest, built from a pinned commit\"", ainst::extpkg_kdi }
+        ,{ "dev.extpkg  extpkg:langfuse  comment:\"Langfuse web and worker, built from the release source\"", ainst::extpkg_langfuse }
         ,{ "dev.extpkg  extpkg:librdkafka  comment:\"c kafka client library\"", ainst::extpkg_librdkafka }
         ,{ "dev.extpkg  extpkg:linux_tools  comment:\"cpupower and the kernel tools of the running kernel\"", ainst::extpkg_linux_tools }
         ,{ "dev.extpkg  extpkg:mc  comment:\"minio client\"", ainst::extpkg_mc }
@@ -500,9 +503,11 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:osv_scanner  comment:\"dependency scanner the secscan cijob runs\"", ainst::extpkg_osv_scanner }
         ,{ "dev.extpkg  extpkg:pnpm  comment:\"pnpm, bootstrapped with the npm of nodejs\"", ainst::extpkg_pnpm }
         ,{ "dev.extpkg  extpkg:postgresql  comment:\"postgresql server and client, with no auto-created cluster\"", ainst::extpkg_postgresql }
+        ,{ "dev.extpkg  extpkg:prisma  comment:\"the prisma cli, installed with the npm of nodejs\"", ainst::extpkg_prisma }
         ,{ "dev.extpkg  extpkg:redis  comment:\"redis-cli and redis-benchmark, the RESP clients\"", ainst::extpkg_redis }
         ,{ "dev.extpkg  extpkg:redpanda  comment:\"redpanda broker from the vendor apt repository\"", ainst::extpkg_redpanda }
         ,{ "dev.extpkg  extpkg:rsync  comment:\"file copy over ssh\"", ainst::extpkg_rsync }
+        ,{ "dev.extpkg  extpkg:runsc  comment:\"gVisor's runsc and its gvisor-bin helpers, the sandbox runtime of worker hosts\"", ainst::extpkg_runsc }
         ,{ "dev.extpkg  extpkg:rust  comment:\"the rust toolchain from static.rust-lang.org: rustc, cargo, rustfmt, clippy, the standard library and its wasm32 build\"", ainst::extpkg_rust }
         ,{ "dev.extpkg  extpkg:shfmt  comment:\"shell formatter\"", ainst::extpkg_shfmt }
         ,{ "dev.extpkg  extpkg:spark  comment:\"delta, hadoop-aws and postgres jars for the spark image\"", ainst::extpkg_spark }
@@ -512,6 +517,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:tsc_freq_khz  comment:\"kernel module exporting the tsc frequency\"", ainst::extpkg_tsc_freq_khz }
         ,{ "dev.extpkg  extpkg:vfio_noiommu  comment:\"vfio without an IOMMU, which most EC2 instances lack\"", ainst::extpkg_vfio_noiommu }
         ,{ "dev.extpkg  extpkg:vma  comment:\"mellanox libvma, built from the release tag\"", ainst::extpkg_vma }
+        ,{ "dev.extpkg  extpkg:workerd  comment:\"Cloudflare workerd, laid out as the worker runner looks for it\"", ainst::extpkg_workerd }
         ,{ "dev.extpkg  extpkg:wstunnel  comment:\"tunnel tcp over websocket\"", ainst::extpkg_wstunnel }
         ,{NULL, NULL}
     };

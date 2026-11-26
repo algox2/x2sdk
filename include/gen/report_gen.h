@@ -139,6 +139,7 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_n_mysteryfunc
     ,report_FieldId_n_baddecl
     ,report_FieldId_comment
+    ,report_FieldId_n_loosecomment
     ,report_FieldId_role
     ,report_FieldId_gw
     ,report_FieldId_elapsed
@@ -212,7 +213,7 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_value
 };
 
-enum { report_FieldIdEnum_N = 182 };
+enum { report_FieldIdEnum_N = 183 };
 
 namespace report { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -817,14 +818,15 @@ void                 llt_task_Print(report::llt_task& row, algo::cstring& str) _
 
 // --- report.src_ed
 struct src_ed { // report.src_ed
-    u32             n_func;          //   0  Number of functions
-    u32             n_line;          //   0  Total number of lines
-    u32             n_static;        //   0  Number of static functions
-    u32             n_inline;        //   0  Number of inline functions
-    u32             n_mysteryfunc;   //   0  Number of undocumented functions
-    u32             n_filemod;       //   0  Number of files written
-    u32             n_baddecl;       //   0  Number of signatures split over lines, which src_ed reads as plaintext
-    algo::Comment   comment;         //
+    u32             n_func;           //   0  Number of functions
+    u32             n_line;           //   0  Total number of lines
+    u32             n_static;         //   0  Number of static functions
+    u32             n_inline;         //   0  Number of inline functions
+    u32             n_mysteryfunc;    //   0  Number of undocumented functions
+    u32             n_filemod;        //   0  Number of files written
+    u32             n_baddecl;        //   0  Number of signatures split over lines, which src_ed reads as plaintext
+    algo::Comment   comment;          //
+    u32             n_loosecomment;   //   0  Number of comment blocks that describe no code
     // func:report.src_ed..Ctor
     inline               src_ed() __attribute__((nothrow));
 };

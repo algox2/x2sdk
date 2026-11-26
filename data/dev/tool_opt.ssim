@@ -186,3 +186,7 @@ dev.tool_opt  tool_opt:FreeBSD-%.%-%/%-SOCC:-fPIC  comment:"position-independent
 dev.tool_opt  tool_opt:FreeBSD-%.%-%/%-SOCC:-fno-semantic-interposition  comment:"under -fPIC, inline and call directly as -fPIE does"
 dev.tool_opt  tool_opt:"%-%.%-%/pyx2-CC:-DPy_LIMITED_API=0x030A0000"  comment:"Stable ABI from CPython 3.10: one pyx2.so loads into any later interpreter"
 dev.tool_opt  tool_opt:Darwin-clang++.%-arm64/%-CC:-Wno-unknown-warning-option  comment:"let an older Apple clang skip a -Wno- option it does not know"
+dev.tool_opt  tool_opt:%-%.%-%/napix2-CC:-Iextern/node-api-v24.21.0  comment:"Node-API and libuv headers of Node v24.21.0"
+dev.tool_opt  tool_opt:"%-%.%-%/napix2-CC:-DNAPI_VERSION=8"  comment:"Node-API 8, which every Node from 12.22 on loads"
+dev.tool_opt  tool_opt:"Darwin-%.%-%/napix2-LINK:-undefined dynamic_lookup"  comment:"Node supplies the Node-API and libuv symbols when it loads the addon"
+dev.tool_opt  tool_opt:%-g++.%-%/%-CC:-fno-lifetime-dse  comment:"A generated Delete reads the row after its destructor; keep the object live until reuse (#2517)"

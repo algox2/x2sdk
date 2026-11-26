@@ -24,11 +24,12 @@ Usage: x2cli [options]
     -e                                 Stop at the first command that fails, the way sh -e does
     -u                                 (Troubleshooting) use unreliable messaging for commands
     -token           string  ""        Present this token outright, instead of finding one for -user
-    -hb                      Y         Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
-    -hbtimeout       int     0         Gateway idle-drop deadline sec to ask for; 0 = gateway default
+    -hb                      Y         Ask for heartbeats and an idle deadline; -hb:N: none
+    -hbtimeout       int     0         Idle-drop deadline sec to ask for with -hb; 0 = framing default
     -ssim                              Print every reply as raw ssim tuples, as -ssim does for one command
     -color           enum    auto      When a table carries color (auto|always|never)
     -cluster                           Print the cluster name from the gateway hello, then exit
+    -term                              Escape control bytes of remote text even when output is not a tty
     -verbose         flag              Verbosity level (0..255); alias -v; cumulative
     -debug           flag              Debug level (0..255); alias -d; cumulative
     -trace           string  ""        Trace expression: log categories to enable, as category[:filter],...
@@ -95,8 +96,21 @@ read '/public/kv[a]'           # one key
 read '/public/kv[a]..[m]'      # the keys from a up to m, in key order
 read '/public/kv[]..'          # every key
 read '/public/kv[a]@-10..'     # the last ten values of a, at an index declared -history
+read '/public/kv[a]@2026-11-05T18:00:00Z..'  # the values of a from that time on
+read '/public/kv[a]@..'        # follow a: its newest value, then each new one
 read '/public/users:all[5]'    # id 5 of the declared index all
-```  Bounded ranges complete on their own; a follow range
+```
+
+lib_x2cli reads a key address for x2cli as it does for x2read, pyx2 and napix2
+(`lib_x2cli::ReadOpenList`), so each address means the same in every tool.  A
+key that stands nowhere answers at once and reads no record.  An address the
+library would not read, such as a window beside a prefix other than `@..`,
+prints `x2cli.read  bad_addr:...` with the reason.  A key read reports once,
+`read.report` under the stream name of the address, also when its name matches
+several streams, and also after a gateway refusal, with `nmsg:0`.  A key read
+the library fails itself prints `x2cli.read  stream:<name>  comment:<reason>`
+and sets exit code 1.  A background key read (`-bg`) returns the prompt at
+once.  Bounded ranges complete on their own; a follow range
 (`/public/anon@0..`, trailing `..`) tails until Ctrl-C, which cancels
 the in-flight fetch and drops any pending ones.  `-q` suppresses the
 per-message output and prints only a one-line `read.report` summary
@@ -307,10 +321,10 @@ that passes `-gw` on to the x2cli, x2read or x2write it runs leaves them `$X2ENV
 #### -token -- Present this token outright, instead of finding one for -user
 <a href="#-token"></a>
 
-#### -hb -- Send periodic heartbeats to the gateway (use -hb:N to disable for debugging)
+#### -hb -- Ask for heartbeats and an idle deadline; -hb:N: none
 <a href="#-hb"></a>
 
-#### -hbtimeout -- Gateway idle-drop deadline sec to ask for; 0 = gateway default
+#### -hbtimeout -- Idle-drop deadline sec to ask for with -hb; 0 = framing default
 <a href="#-hbtimeout"></a>
 
 #### -ssim -- Print every reply as raw ssim tuples, as -ssim does for one command
@@ -326,3 +340,6 @@ changes nothing.
 
 #### -cluster -- Print the cluster name from the gateway hello, then exit
 <a href="#-cluster"></a>
+
+#### -term -- Escape control bytes of remote text even when output is not a tty
+<a href="#-term"></a>

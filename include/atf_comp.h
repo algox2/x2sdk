@@ -599,7 +599,9 @@ namespace atf_comp { // update-hdr
     // remedy, the rebase stops on the file, and the file still holds b and d.
     // 4. Rebase it again with an acr_dm that refuses its command line and writes
     // nothing, and check the same.
-    // 5. Rebase it again in a tree without bin/acr_dm-merge, once with acr_dm on PATH,
+    // 5. Rebase it again with that acr_dm and a bin/abt that builds acr_dm, and check
+    // that the driver builds it and the rebase ends with every row.
+    // 6. Rebase it again in a tree without bin/acr_dm-merge, once with acr_dm on PATH,
     // which merges every row, and once without it, which stops with b and d kept.
     // test/acr_dm-nodriver carries the steps.
     // void comptest_acr_dm_NoDriver(); // atfdb.comptest:acr_dm.NoDriver
@@ -762,12 +764,15 @@ namespace atf_comp { // update-hdr
 
     // Write the -standalone output of one program to a directory, and check that
     // acr_in reads that program's inputs from the directory alone as it reads them
-    // from the tree.  atf_soak reads no schema table, so its inputs come back whole:
-    // 1. Run acr_in atf_soak -data -standalone, and write its rows into the test's
+    // from the tree.  atf_cov reads no schema table, so its inputs come back whole, and
+    // its tables name one another: a targsrc names its target and its gitfile, and a
+    // covfile its gitfile.  atf_cov is in the openacr package, so the test runs in every
+    // tree that holds acr_in:
+    // 1. Run acr_in atf_cov -data -standalone, and write its rows into the test's
     // tempdir with acr -insert.
-    // 2. Run acr_in atf_soak -list -data against data, and again with the tempdir as
+    // 2. Run acr_in atf_cov -list -data against data, and again with the tempdir as
     // the data and the schema.  Check that the two outputs agree.
-    // 3. Check that the tempdir holds no ctype of amc, a namespace atf_soak does not
+    // 3. Check that the tempdir holds no ctype of amc, a namespace atf_cov does not
     // link.
     // 4. Write the -standalone output of abt, which reads the schema table
     // dev.target and rows that name other targets, and check that abt loads it.
@@ -2337,8 +2342,6 @@ namespace atf_comp { // update-hdr
     // runs, all named in one pattern.
     // void comptest_atf_comp_EditSelect(); // atfdb.comptest:atf_comp.EditSelect
 
-    // The tests of the runner itself.  Each starts an atf_comp from its tempdir, where the
-    // nested run has temp/ and test/ of its own, and runs atf_comp.Subject in it.
     // Write a log under the tempdir, sub/proc.log, and a data file beside it, data.bin, and
     // record one check.  The atf_comp tests run this test in a nested atf_comp, and its
     // cijob none keeps it out of every other run.
@@ -2407,6 +2410,17 @@ namespace atf_comp { // update-hdr
     // 3. Check the line counts it wrote for the file: line 1 holds hit:4294967295, the most
     // the field holds, and line 2 hit:0.
     // void comptest_atf_cov_HitMax(); // atfdb.comptest:atf_cov.HitMax
+
+    // -------------------------------------------------------------------
+    // cpp/atf_comp/bash2html.cpp
+    //
+
+    // Convert a line holding a lone ESC before an img tag, and check that the tag
+    // comes out escaped as text.
+    // 1. Pipe the line through bash2html; keep the one body line of the page.
+    // 2. Check that the body reads `ESC &lt;img`, with no live tag.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void comptest_bash2html_Escape(); // atfdb.comptest:bash2html.Escape
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/credd.cpp
@@ -2798,6 +2812,10 @@ namespace atf_comp { // update-hdr
     //     (user-implemented function, prototype is in amc-generated header)
     // void comptest_llt_Proxy(); // atfdb.comptest:llt.Proxy
 
+    // Set HOME to a scratch directory and git to a scratch repository, so llt's
+    // HEAD lives in the test's own git dir.
+    void LltIsolateHome();
+
     // Evaluate two chained turns with llt -eval against a recorded response,
     // and then turns under -i, -ref and a ref as the revision; check the segments, the
     // refs, and the request the second turn sends:
@@ -2831,6 +2849,7 @@ namespace atf_comp { // update-hdr
     // run -eval:last.  Check that the log shrank under 1 MB, that its first
     // line is a whole filler line, and that its last row is the new turn.
     // 13. Kill llt -replay and credd.
+    //     (user-implemented function, prototype is in amc-generated header)
     // void comptest_llt_Eval(); // atfdb.comptest:llt.Eval
 
     // Name segments by revisions, pick a turn onto another one, and print chains
@@ -3237,6 +3256,16 @@ namespace atf_comp { // update-hdr
     // blocked by task 1; and that task 3, deleted, prints no row.
     // void comptest_llt_Tasks(); // atfdb.comptest:llt.Tasks
 
+    // Return the path of the directory DIR with every link resolved, as a process that stands in
+    // it reads its own directory.
+    tempstr LltRealDir(strptr dir);
+
+    // Run llt with ARGS in the checkout $tempdir/wt, after the shell words PREFIX, check that it
+    // exits EXIT, and check under NAME each line it prints, with the test's directory and the
+    // checkout written as $tempdir and $topdir.  An llt.run_step row of an llp.invoke leaves out
+    // the size of its answer, a path whose length differs between hosts.
+    void LltCheckRun(strptr name, strptr prefix, strptr args, int exit);
+
     // Carry out llp procedures with llt -run and no session: a stub tool asks each kind of request,
     // scripted answers and a recorded model reply answer them, and each refusal ends a run:
     // 1. Start credd and llt -replay of test/llt/eval.json as llt.Eval does, and point
@@ -3254,13 +3283,13 @@ namespace atf_comp { // update-hdr
     // 5. Start llt -replay of test/llt/tooluse.json, a reply that stops for a tool call, for a
     // second repo, and run one aieval there.  Check that it fails with llt.run_tooluse.
     // 6. Check that each refusal prints its error and exits 1: a second request over -maxstep:1
-    // (llt.run_maxstep); an answer holding the value of GITLAB_API_TOKEN, the variable of a
-    // dev.cred row (llt.run_secret); an agent answer that lacks the key its schema requires
+    // (llt.run_maxstep); an agent answer that lacks the key its schema requires
     // (llt.run_schema); a row of another kind (llt.run_answerkind); a row left over
     // (llt.run_unused); an ask with no terminal, under setsid (llt.run_noterminal);
     // SendMessage (llt.run_tool); two requests (llt.run_tworequest); a line that begins with
     // llp. and reads as no request (llt.run_badline); and -answer without -run (llt.run).
     // 7. Kill both llt -replay and credd.
+    //     (user-implemented function, prototype is in amc-generated header)
     // void comptest_llt_Run(); // atfdb.comptest:llt.Run
 
     // -------------------------------------------------------------------
@@ -3271,21 +3300,6 @@ namespace atf_comp { // update-hdr
     // void comptest_mdbg_Smoke(); // atfdb.comptest:mdbg.Smoke
     // void comptest_mdbg_SmokeBreak(); // atfdb.comptest:mdbg.SmokeBreak
     // void comptest_mdbg_SmokeBreak2(); // atfdb.comptest:mdbg.SmokeBreak2
-
-    // -------------------------------------------------------------------
-    // cpp/atf_comp/normalize.cpp
-    //
-
-    // Run bin/normalize on stub tools with HOME in the tempdir, and check that it holds the
-    // host-wide lock file $LOCK while it builds, so runs on one host take turns:
-    // 1. Run bin/normalize.  Check that the stub ai finds the lock held.
-    // 2. Run it in the hand form, flock -o $LOCK bin/normalize.  Check that the run ends
-    // (an ancestor holds the lock, so normalize goes on under it) and the stub ai finds it held.
-    // 3. Run it with GITLAB_CI set, as in a CI job.  Check that the stub ai finds the lock free.
-    // 4. Run it with HOME naming a missing directory.  Check that it prints normalize.nolock, runs,
-    // and exits 0.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void comptest_atf_ci_NormalizeLock(); // atfdb.comptest:atf_ci.NormalizeLock
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/orgfile.cpp
@@ -3481,6 +3495,9 @@ namespace atf_comp { // update-hdr
     // gone.
     tempstr PsState(i32 pid);
 
+    // True when process PID has ended: gone, or exited and not yet reaped.
+    bool PidGoneQ(i32 pid);
+
     // Return the pid of the first descendant of process PID, nearest first, that
     // runs program NAME (PsName), or 0 when none does.
     i32 PsFind(i32 pid, strptr name);
@@ -3542,6 +3559,12 @@ namespace atf_comp { // update-hdr
     // every later child and would change how the tools under test react.
     void ProcWrite(atf_comp::FProc &proc, strptr msg, strptr terminator = "\n");
 
+    // Send SIG to process PID, which WHAT names for the failure.  A pid of 0 or below ends
+    // the test before any signal: kill(0) reaches the test's own process group and kill(-1)
+    // every process of the user, and a pid read from a listing reads 0 or -1 when it names
+    // no running process.  A failed delivery ends the test too.
+    void SignalPid(i64 pid, int sig, algo::strptr what);
+
     // Send SIGNAL to the process group PROC leads, and report whether a live process
     // received it.  It is the one place that decides which pid reaches a comptest's
     // processes, and a signal handler may call it because kill is its only call.
@@ -3556,6 +3579,12 @@ namespace atf_comp { // update-hdr
 
     // Close process stdin (signal EOF)
     void ProcWriteEof(atf_comp::FProc &proc);
+
+    // Leave every line of PROC's output that holds one of DROP's texts, separated by
+    // |, out of the log and out of what each read returns.  A test drops a line whose
+    // presence another process's timing decides and whose subject the test leaves to
+    // a test of its own; the driver names the reason beside the call.
+    void ProcDrop(atf_comp::FProc &proc, strptr drop);
 
     // Read the output of PROC until the text UNTIL appears in it, and return everything
     // read.  Each line is logged as `<proc> -> <line>`.  An empty UNTIL reads to end of
@@ -3579,6 +3608,18 @@ namespace atf_comp { // update-hdr
     // (LoadClusterVar).  Return everything read up to READY_FOR_TEST, so a test
     // that waits for a line its cluster may print before readiness finds it there.
     tempstr WaitReadyForTest(atf_comp::FProc &proc);
+
+    // Return the seconds left of the current test's timeout, scaled by the build, or
+    // zero outside a test.
+    double GetTimeLeft();
+
+    // Wait until the file LOGNAME in the test's tempdir holds NREADY lines of
+    // READY_FOR_TEST, then log `LOGNAME: ready`.  PROC started the cluster with its
+    // output redirected to LOGNAME, and the shell that runs the redirection creates the
+    // file, so a missing file is a cluster that is not ready yet.  Fail the test with
+    // atf_comp.not_ready when PROC exits first, or when the test's time runs out
+    // (GetTimeLeft).
+    void WaitReadyLog(atf_comp::FProc &proc, strptr logname, int nready);
 
     // Wait for process to exit; verify it exited with EXPECTED_EXIT (default 0).
     // -1 means the process was killed (via ProcKill).  Procs that are never
@@ -3626,12 +3667,11 @@ namespace atf_comp { // update-hdr
     // the write succeeds and every deny-write golden mismatches.
     tempstr DenyWriteCmd(strptr seed, strptr tool);
 
-    // Return the command that runs the toolchain BIN, taken from environment variable
-    // ENVVAR where that is set and from the path otherwise, or an empty string when BIN
-    // is nowhere.  A toolchain is optional: a comptest runs what needs one, such as the
-    // Rust and Go clients, only when it is installed, and out of the test log, so the
-    // same golden passes on a machine without it.
-    tempstr GetNativeTool(algo::strptr envvar, algo::strptr bin);
+    // Return the platform the build under test was made for, as uname -s names it: the uname
+    // that begins the key of the builddir that build/<cfg> links to.  A test of behavior that
+    // one platform alone has (the jail of Landlock and seccomp, taskset) compares it with that
+    // platform's dev.uname symbol first and calls SkipTest on any other.
+    algo::strptr BuildUname();
 
     // Skip the test in progress for REASON.  The harness prints REASON as atf_comp.skip,
     // counts the run as skipped, and compares no log.  Call it before the test starts
@@ -3709,6 +3749,23 @@ namespace atf_comp { // update-hdr
     // run shows samp_pcapjoin.resume, and that the rest of its output matches the
     // unbroken join.
     // void comptest_samp_pcapjoin_Ties(); // atfdb.comptest:samp_pcapjoin.Ties
+
+    // -------------------------------------------------------------------
+    // cpp/atf_comp/sandbox.cpp
+    //
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void comptest_sandbox_Anon(); // atfdb.comptest:sandbox.Anon
+
+    // Strip a sandbox with -clean in a scratch checkout, and check what stays (test/sandbox-clean
+    // numbers the steps).
+    // void comptest_sandbox_Clean(); // atfdb.comptest:sandbox.Clean
+    // void comptest_sandbox_Command(); // atfdb.comptest:sandbox.Command
+    // void comptest_sandbox_Create(); // atfdb.comptest:sandbox.Create
+    // void comptest_sandbox_Del(); // atfdb.comptest:sandbox.Del
+    // void comptest_sandbox_Diff(); // atfdb.comptest:sandbox.Diff
+    // void comptest_sandbox_List(); // atfdb.comptest:sandbox.List
+    // void comptest_sandbox_Reset(); // atfdb.comptest:sandbox.Reset
+    // void comptest_sandbox_StdinMulti(); // atfdb.comptest:sandbox.StdinMulti
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/src_ed.cpp -- Comptests for src_ed
@@ -3992,15 +4049,6 @@ namespace atf_comp { // update-hdr
     // line in libx, a and b with -check:badline, passes d, and fails the run.
     // void comptest_src_ed_BadlineLib(); // atfdb.comptest:src_ed.BadlineLib
 
-    // Run the tree's badline cmd_splice over a file of splices, and check which lines it flags:
-    // 1. Read the cmd_splice row from the tree, and write it into a dataset under the tempdir with
-    // its gitfile_regx widened to every file and its exemptions dropped.
-    // 2. Write a source file holding a raw name before a `<<`, a raw name that ends its line, a
-    // quoted name, and a call with arguments.
-    // 3. Run src_ed -check:badline on the dataset, and check that it flags the first two lines alone and exits
-    // 2, one for each finding.
-    // void comptest_src_ed_CmdSplice(); // atfdb.comptest:src_ed.CmdSplice
-
     // Print two functions with -field lists and -where on the parts of the key, and check
     // which fields each prints and in what order.
     // 1. Write y.cpp with xx::First on line 1 and xx::Second on line 3.
@@ -4052,32 +4100,24 @@ namespace atf_comp { // update-hdr
     // cpp/atf_comp/wt.cpp
     //
     //     (user-implemented function, prototype is in amc-generated header)
-    // void comptest_wt_Anon(); // atfdb.comptest:wt.Anon
-    // void comptest_wt_Clean(); // atfdb.comptest:wt.Clean
-    // void comptest_wt_Command(); // atfdb.comptest:wt.Command
-    // void comptest_wt_Create(); // atfdb.comptest:wt.Create
     // void comptest_wt_Del(); // atfdb.comptest:wt.Del
-    // void comptest_wt_Diff(); // atfdb.comptest:wt.Diff
     // void comptest_wt_Enter(); // atfdb.comptest:wt.Enter
     // void comptest_wt_Hook(); // atfdb.comptest:wt.Hook
     // void comptest_wt_Helper(); // atfdb.comptest:wt.Helper
-    // void comptest_wt_List(); // atfdb.comptest:wt.List
     // void comptest_wt_Merged(); // atfdb.comptest:wt.Merged
     // void comptest_wt_Reclaim(); // atfdb.comptest:wt.Reclaim
-    // void comptest_wt_Reset(); // atfdb.comptest:wt.Reset
 
     // Make a branch worktree in a scratch checkout, and check which tools of the
     // checkout's build the new worktree's build links to:
     // 1. Give the scratch checkout a build directory with abt, gcache, llmtool, wt, acr_dm
     // and amc.
-    // 2. Run wt x -create -b.
+    // 2. Run wt x -create.
     // 3. Check that wt/x's build links to abt, gcache, llmtool, wt and acr_dm, and not amc.
     // acr_dm is linked because git runs it as the merge driver of every ssimfile.
     // void comptest_wt_WireBuild(); // atfdb.comptest:wt.WireBuild
-    // void comptest_wt_StdinMulti(); // atfdb.comptest:wt.StdinMulti
 
     // -------------------------------------------------------------------
-    // cpp/atf_comp/x2_lang.cpp -- Build each language's client of the SDK and run its chat example
+    // cpp/atf_comp/x2_lang.cpp -- Build each language's client of the SDK
     //
 
     // Build, vet and test every package of the Go client, and skip where the host has no Go
@@ -4089,16 +4129,9 @@ namespace atf_comp { // update-hdr
     //     (user-implemented function, prototype is in amc-generated header)
     // void comptest_x2_GoBuild(); // atfdb.comptest:x2.GoBuild
 
-    // The Go chat example (go/examples/chat), as x2.RsChat checks the Rust one.
-    // void comptest_x2_GoChat(); // atfdb.comptest:x2.GoChat
-
     // Build every target of the Rust workspace, its tests and examples included, and skip
     // where the host has no cargo.  A failed build fails the test with cargo's output.
     // void comptest_x2_RsBuild(); // atfdb.comptest:x2.RsBuild
-
-    // The Rust chat example (rs/x2/examples/chat.rs): a member who joins late reads the
-    // room's history, and every member sees its own messages come back.
-    // void comptest_x2_RsChat(); // atfdb.comptest:x2.RsChat
 
     // Typecheck the TypeScript client and run its unit tests:
     // 1. Install the tree's TypeScript packages when ts/x2cli has none.
@@ -4106,15 +4139,6 @@ namespace atf_comp { // update-hdr
     // 3. Run its vitest suites.
     // A failed step fails the test with the step's output.
     // void comptest_x2_TsBuild(); // atfdb.comptest:x2.TsBuild
-
-    // The TypeScript chat example (ts/x2cli/examples/chat.ts), as x2.RsChat checks the Rust
-    // one.
-    // void comptest_x2_TsChat(); // atfdb.comptest:x2.TsChat
-
-    // The Java chat example (java/examples/Chat.java), as x2.RsChat checks the Rust one.  It
-    // compiles with java/build, and skips where the host has no Java compiler, which
-    // java/build -check reports.
-    // void comptest_x2_JavaChat(); // atfdb.comptest:x2.JavaChat
 
     // Install the Python client with pip, and import its modules from the install.  Skip
     // where the host has no pip, or no setuptools 64 or later, which py/pyproject.toml
@@ -4125,29 +4149,4 @@ namespace atf_comp { // update-hdr
     // A module the package leaves out fails the import, with Python's output.  A fresh copy
     // keeps a stale build/ from shipping a module the package dropped.
     // void comptest_x2_PyBuild(); // atfdb.comptest:x2.PyBuild
-
-    // Chat in one room with two copies of the Python chat example, py/examples/chat.py,
-    // and check that each prints the room from position 0 and every line said after:
-    // 1. Create the room /public/chat, and write two lines to it with x2write.
-    // 2. Start ann's chat, and read its output until it prints the second line.
-    // 3. Give ann's chat one line, and read its output until the line comes back.
-    // 4. Run bob's chat with two lines on stdin.  Check that it prints the room through
-    // ann's line, then its own two lines, and exits.
-    // 5. Read ann's output until it prints bob's second line, which it takes live.
-    // 6. Give ann's chat one more line and end its stdin.  Check that it prints that line
-    // before it exits, although bob's lines put the line's position past the count of
-    // lines ann wrote.
-    // void comptest_x2_ChatPy(); // atfdb.comptest:x2.ChatPy
-
-    // Walk the terminal tour, bin/x2tour, with no key presses, once against an
-    // instance it did not start and once against one it starts itself, and check
-    // that it runs every command of SDK tutorials 1 and 2 both times:
-    // 1. Start an x2sup -temp, which the tour finds through X2INITDIR.
-    // 2. Run x2tour -batch.  Check that it skips the start command, prints the output
-    // of every other command, skips the stop command, and exits 0.
-    // 3. Ask the instance its runlevel, and check that it still serves.
-    // 4. Stop the instance, and point X2INITDIR at an empty directory.
-    // 5. Run x2tour -batch.  Check that it runs the start command, prints the output
-    // of every command, stops the instance at the last step, and exits 0.
-    // void comptest_x2_Tour(); // atfdb.comptest:x2.Tour
 }

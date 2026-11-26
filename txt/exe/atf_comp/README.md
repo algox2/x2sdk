@@ -100,11 +100,11 @@ A test whose target this platform cannot build is skipped rather than run.
 tests, prints an `atf_comp.skip` line naming each test it takes off and the
 library its target lacks, and counts them as `nskip` in the report.
 
-A test of behavior that one platform alone has names that platform in its
-`uname` attribute, as the tests of the userproc jail carry `uname:Linux`.  On
-any other platform `atf_comp` skips it the same way, and its `atf_comp.skip`
-line names the platform.  The platform is the one the build under test was
-made for, which the `build/<cfg>` link names.
+A test of behavior that one platform alone has, such as the userproc jail on
+Linux, checks the platform in its code before it starts anything.  On any other
+platform it skips itself, and its `atf_comp.skip` line names the platform.  The
+platform is the one the build under test was made for, which the `build/<cfg>`
+link names.
 
 A command line names the build under test and the test's own directory through
 variables: `$bindir` is `build/<cfg>`, `$tempdir` is `temp/atf_comp/<name>`, and
@@ -175,6 +175,14 @@ A test function drives its processes with these calls:
   `|`-separated list of line prefixes, drops every other line.
 - `ProcQuiet(proc, on)` keeps a process's writes and reads out of the log, for
   a probe repeated until the cluster answers it.
+- `ProcDrop(proc, drop)` drops each line of the process that holds one of the
+  `|`-separated texts of `drop`, for a line whose presence another process's
+  timing decides, and logs `# drop proc drop`.  The driver names the reason in
+  a comment.
+- `WaitReadyLog(proc, log, n)` waits until the tempdir file `log` holds `n`
+  lines of `READY_FOR_TEST`, for a supervisor `proc` whose output goes to a
+  file.  It fails the test as `atf_comp.not_ready` when `proc` exits first or
+  the test's time runs out.
 
 After each test, the runner stops every process that still holds a pidfile
 lock under the tempdir, and logs `# stop <proc>` for each one.

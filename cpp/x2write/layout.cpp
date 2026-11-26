@@ -17,7 +17,6 @@
 // Exceptions: yes
 // Source: cpp/x2write/layout.cpp -- Openacr layouts: load -layout, register a layout, encode a message by it
 //
-
 // An app that defines its own openacr messages registers the layout of each on
 // /sys/schema, asks the office for each one's type number, and publishes its messages,
 // which the client library sends with that number.  -layout names a file of the

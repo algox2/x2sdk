@@ -46,10 +46,11 @@
 
 // This process was asked to stop.  One definition serves every spelling of the
 // request: an inbound ams.TerminateMsg addressed to this proc, the stdin EOF that
-// a parent's exit closes, and the SIGTERM or SIGINT a stop sends.  h_terminate is
-// where a role says what stopping means.  The default ends the main loop, which
-// suits every process except a supervisor, whose stop is the orderly shutdown of
-// its node and whose own exit is the last step of it.
+// a parent's exit closes, and a routed SIGTERM or SIGINT.  Each calls it from the
+// main loop, since its flush and its hook allocate and write files, which a signal
+// handler may not do.  h_terminate is where a role says what stopping means.  The
+// default ends the main loop, which suits every process except a supervisor, whose
+// stop is the orderly shutdown of its node and whose own exit is the last step of it.
 void lib_ams::Terminate() {
     // a SIGKILL that may follow the request skips the exit's write of the coverage counters
     algo_lib::CovFlush();
@@ -76,9 +77,16 @@ static void StopsigHandler(int sig) {
     errno = save;
 }
 
+// SIGTERM and SIGINT handler of a process that sets no h_terminate: end the main
+// loop with one store to the loop's limit.  Calling Terminate here would start a gcov
+// dump inside the exit's dump of a coverage build, and the outer dump would then
+// fwrite through the FILE the inner one closed.  A signal that interrupts the loop's
+// wait ends the loop at once.  One that lands after giveup_time_Step read the limit
+// and before the wait began, or in a call that SA_RESTART resumes, takes effect when
+// that wait or call returns, or the supervisor's SIGKILL ends the process first.
 static void TerminateSignal(int sig) {
     (void)sig;
-    lib_ams::Terminate();
+    algo_lib::ReqExitMainLoop();
 }
 
 // Perform the disposition for each signal that arrived since the last pass.  The
@@ -146,10 +154,11 @@ void lib_ams::RouteSignal(int sig) {
 
 // Install this process's answer to SIGTERM and SIGINT, which its proctype
 // decides.  Call it once the proc id is known, since the proctype comes from it.
-// A process that owns its own stop gets the graceful handler, so the signal means
-// what an ams.TerminateMsg means.  A node's drain sends SIGTERM to a userproc group
-// leader as the polite stop, and the default disposition would kill it mid-write.
-// A process whose disposition is too large for a handler asks for RouteSignal.
+// A process that owns its own stop gets a handler that ends its main loop.  A node's
+// drain sends SIGTERM to a userproc group leader as the polite stop, and the default
+// disposition would kill it mid-write.
+// A process that is not a module and sets h_terminate has both routed, so Terminate
+// runs the hook from the main loop.
 // A module of a node ignores both: Ctrl-C signals the whole foreground group, so
 // every module would exit while its supervisor is still on the first step of the
 // node's stop.  A module waits for an ams.TerminateMsg in stoprank order, and
@@ -159,12 +168,18 @@ void lib_ams::SetupTerminateSignal() {
 #ifndef WIN32
     lib_ams::FProctype *proctype = lib_ams::ind_proctype_Find(value_ToCstr(proctype_Get(_db.proc_id)));
     bool module = proctype && proctype->stoprank > 0;
-    struct sigaction sigact;
-    sigact.sa_handler = module ? SIG_IGN : TerminateSignal;
-    sigemptyset(&sigact.sa_mask);
-    sigact.sa_flags = SA_RESTART;
-    (void)sigaction(SIGTERM, &sigact, 0);
-    (void)sigaction(SIGINT , &sigact, 0);
+    bool route = !module && _db.h_terminate != NULL;
+    if (route) {
+        RouteSignal(SIGTERM);
+        RouteSignal(SIGINT);
+    } else {
+        struct sigaction sigact;
+        sigact.sa_handler = module ? SIG_IGN : TerminateSignal;
+        sigemptyset(&sigact.sa_mask);
+        sigact.sa_flags = SA_RESTART;
+        (void)sigaction(SIGTERM, &sigact, 0);
+        (void)sigaction(SIGINT , &sigact, 0);
+    }
 #endif
 }
 

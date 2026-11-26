@@ -4,10 +4,10 @@
 > **Run this in a sandbox.**  The commands below create a
 > target, add fields to it, create an ssimfile and delete an
 > index again, so they change the schema and the source tree of
-> whichever checkout runs them.  `wt tut_make -reset "bash -l"`
+> whichever checkout runs them.  `sandbox tut_make -reset "bash -l"`
 > gives you a shell in a sandbox, reset to match your current
 > directory, and nothing you do there reaches your working tree
-> — see [wt](/txt/exe/wt/README.md).
+> — see [sandbox](/txt/exe/sandbox/README.md).
 
 Every amc-generated program comes with full command-line
 support: a parsed-argv struct, a usage screen, shell

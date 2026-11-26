@@ -353,7 +353,16 @@ Caveats:
 - The connection is not re-established.  When the gateway drops it, for
   instance at the heartbeat deadline of a wedged child, the gateway marks the
   proc offline with `by:conn` and the child is killed.
-- `-hbtimeout` sets the gateway's idle deadline for the child.
+- A child sends no heartbeats unless its definition sets `-hbtimeout`.  Its
+  connection lives as long as the child, as a process lives until it exits:
+  the child may stop running for any length of time (a debugger, a long
+  computation, a stopped signal), and while it reads nothing its own data
+  waits.  The supervisor, its parent, sees it end.
+- `-hbtimeout:<sec>` asks for heartbeats and sets the gateway's idle deadline
+  for the child: a child whose main loop stops for longer is dropped.  The
+  definition alone decides: the gateway reads no `-hb` or `-hbtimeout` from
+  the child's command line, and its connect reply tells the child the
+  figure in force.
 
 ### Adapter modes
 <a href="#adapter-modes"></a>

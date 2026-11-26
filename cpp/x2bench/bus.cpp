@@ -40,6 +40,15 @@
 // is a relay, and each read releases one write onto its outputs in turn.  A worker
 // ends its loop at SIGTERM or when its standard input closes, and prints
 // x2bench.loop_end.
+//
+// Single-run claim: one x2bench run per env, because two orchestrators share the
+// gateways and streams and corrupt each other's numbers.  Nothing on the bus
+// says a run is active: cmd_stream is read from its live eof and the status
+// heartbeats pause between batches.  So a starting orchestrator publishes `claim`
+// and waits out a short window.  A foreign claim during the window aborts the
+// run, and a silent window makes it the owner.  An owner never sees another
+// owner's claim, so the one rule keeps the env single-run.
+//
 
 #include "include/algo.h"
 #include "include/x2bench.h"
@@ -105,6 +114,7 @@ x2::RequestId x2bench::SendCmd(algo::strptr cmdline) {
     algo::cstring msg(cmdline);
     x2bench::UGCmdMsg_FmtByteAry(_db.msgbuf, id, ams::ProcId(), msg);
     out_WriteReserve(*lib_x2cli::MainConn(), _db.msgbuf.ary_elems, _db.msgbuf.ary_n);
+    lib_x2cli::ConnRoomSync(*lib_x2cli::MainConn());
     return id;
 }
 
@@ -170,18 +180,22 @@ void x2bench::BusBeginConnect(algo::strptr gw) {
     lib_x2cli::h_outflow_Set2(h_msg_ctx, OutflowCb);
 
     // The attachment selects where the worker moves data, the netproto what moves it.
-    // nats keeps the bus on -gw and dials -datagw; shm is a native-api uproc whose
+    // a facade (nats, otlp) keeps the bus on -gw and dials -datagw; shm is a native-api uproc whose
     // lib_ams bridge opens through BeginConnect(proc); tcp dials -gw with proc_id from
     // -wname, because x2gw indexes fetches by proc_id.
     bool shm = _db.cmdline.attach == x2_Attach_shm;
     // A data plane belongs to a worker.  The orchestrator takes the bus path and opens a
     // facade connection only where it creates a test's streams.
-    if (x2bench::NatsNetprotoQ() && !_db.orchestrator) {
+    if (x2bench::FacadeNetprotoQ() && !_db.orchestrator) {
         lib_x2cli::InstallGwList(gw, false, "0-0", "ext");
         vrfy(ams::ProcId_ReadStrptrMaybe(lib_ams::_db.proc_id, _db.cmdline.wname),
              tempstr() << "x2bench: bad wname"<<Keyval("wname", _db.cmdline.wname));
         lib_x2cli::BeginConnect();  // TCP control
-        x2bench::NatsInit();        // the client the data plane runs on
+        if (x2bench::NatsNetprotoQ()) {
+            x2bench::NatsInit();    // the client the data plane runs on
+        } else {
+            x2bench::OtlpInit();
+        }
     } else if (shm) {
         lib_x2cli::BeginConnect(_db.cmdline.proc);  // native-api bridge; proc_id set inside
     } else {
@@ -277,14 +291,6 @@ void x2bench::ArmHelloDeadline() {
 }
 
 // -----------------------------------------------------------------------------
-// Single-run claim: one x2bench run per env, because two orchestrators share the
-// gateways and streams and corrupt each other's numbers.  Nothing on the bus
-// says a run is active: cmd_stream is read from its live eof and the status
-// heartbeats pause between batches.  So a starting orchestrator publishes `claim`
-// and waits out a short window.  A foreign claim during the window aborts the
-// run, and a silent window makes it the owner.  An owner never sees another
-// owner's claim, so the one rule keeps the env single-run.
-// Advance the claim state machine; every claim_state write routes through here.
 
 // Advance the claim state machine; every claim_state write routes through here.
 static void ClaimSetState(x2bench::Claimstate claim_state) {
@@ -518,7 +524,8 @@ void x2bench::BusLineAdd(algo::cstring &line, algo::strptr head, algo::strptr fr
 void x2bench::BusPublishLine(algo::strptr line) {
     lib_x2cli::FConn *conn = x2::IdPresentQ(_db.cmd_stream_id) ? lib_x2cli::StreamConn(_db.cmd_stream_id) : NULL;
     if (!conn) {
-        verblog("x2bench.bus_not_ready" << Keyval("line", line));
+        // the line can hold an open directive's token, so the log names its size alone
+        verblog("x2bench.bus_not_ready" << Keyval("bytes", elems_N(line)));
     } else {
         // Frame the UGPubMsg header into msgbuf, then append the Record payload.
         // RawMsg_FmtAppend may grow msgbuf, so re-read the header to stamp its length.
