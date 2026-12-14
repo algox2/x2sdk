@@ -19,22 +19,37 @@ Usage: prometheus
 <a href="#description"></a>
 
 `prometheus` renders the cluster's metrics in the Prometheus exposition format.
-One scrape covers the whole cluster.
+One run covers the whole cluster: every node's monitor answers for its node.
 
-Every metric becomes one or more series, named after the metric with the process
-id as the `id` label.  A counter is exposed as `<name>_total`, a gauge as `<name>`,
-and a metric measured in bytes-and-messages adds `<name>_msgs_total` carrying the
-message count beside the byte count.  Each of them is followed by `<name>_ts`, a
-gauge holding the time in seconds when the sample was last updated.
+A metric is exported when it carries a label tuple whose head is a Prometheus name:
+each catalog metric with a family, each latency histogram, and each counter of a
+process's own code, as `x2_<namespace>_<counter>_total`.  The family names the series,
+and the tuple gives the labels, after `x2node`, which the monitor adds to every series.
+A counter is exposed as `<family>_total` and a gauge as `<family>`; a byte counter adds
+`<family>_msgs_total` beside `<family>_bytes_total`, a step or dispatch counter is
+`<family>_calls_total` and `<family>_seconds_total`, and a record pool is
+`<family>_objects` and `<family>_allocs_total`.  A latency histogram is the summary
+`x2_latency_seconds`: one series per quantile, and `_sum` and `_count` carrying the
+total since start.  A value in nanoseconds exports in seconds.  A caller without `r`
+on `/sys/cap/metric` sees the totals alone: no metric a process reports per stream,
+and none a client publishes.  [Monitoring a cluster](/txt/x2sdk/guides/monitoring.md)
+lists every catalog metric with its family and labels.
 
-A latency metric is exposed as an OpenMetrics summary: the base name carries one
-series per quantile, and `<name>_sum` and `<name>_count` carry the totals.
-A process's own run statistics -- step, dispatch and allocation counters -- are
-not exposed.
+Each gateway counts the produces it refused, by reason:
+`x2_gw_produce_refused_total{proc,reason}`, with reason `toobig`, `badshape`, `held` (the
+partition's storage was held) or `seq_skip` (a sequenced publish skipped a position).
+It counts the refusals the partition's produce queue makes, for every protocol, and
+the ones a native sequenced publish meets behind its write handle.  A refusal a
+protocol front end makes before the queue (a Kafka `MESSAGE_TOO_LARGE` or
+`OUT_OF_ORDER_SEQUENCE_NUMBER`, a frame over the connection's limit) and a write open
+refused for want of the w verb, which refuses an open and no message, count only in
+the gateway's own trace counters.
 
 A scraper is pointed at `GET /metrics`, which is a direct route of the gateway and
 keeps its conventional path so a scrape configuration written for any other
-exporter works unchanged.  The command exists for the same output at a terminal.
+exporter works unchanged.  A gateway answers it with its own node's metrics, so a
+scraper names one gateway of every node.  The command gives the whole cluster's
+exposition at a terminal.
 
 ### Sample output
 <a href="#sample-output"></a>

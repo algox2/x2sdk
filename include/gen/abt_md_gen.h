@@ -27,7 +27,9 @@
 #include "include/gen/command_gen.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/dev_gen.h"
+#include "include/gen/glidb_gen.h"
 #include "include/gen/amcdb_gen.h"
+#include "include/gen/lltdb_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
@@ -75,33 +77,45 @@ enum abt_md_TableIdEnum {                        // abt_md.TableId.value
     ,abt_md_TableId_dev_gitfile           = 14   // dev.gitfile -> abt_md.FGitfile
     ,abt_md_TableId_dmmeta_Gstatic        = 15   // dmmeta.Gstatic -> abt_md.FGstatic
     ,abt_md_TableId_dmmeta_gstatic        = 15   // dmmeta.gstatic -> abt_md.FGstatic
-    ,abt_md_TableId_dmmeta_Ns             = 16   // dmmeta.Ns -> abt_md.FNs
-    ,abt_md_TableId_dmmeta_ns             = 16   // dmmeta.ns -> abt_md.FNs
-    ,abt_md_TableId_dmmeta_Nstype         = 17   // dmmeta.Nstype -> abt_md.FNstype
-    ,abt_md_TableId_dmmeta_nstype         = 17   // dmmeta.nstype -> abt_md.FNstype
-    ,abt_md_TableId_dev_Package           = 18   // dev.Package -> abt_md.FPackage
-    ,abt_md_TableId_dev_package           = 18   // dev.package -> abt_md.FPackage
-    ,abt_md_TableId_dev_Readmefile        = 19   // dev.Readmefile -> abt_md.FReadmefile
-    ,abt_md_TableId_dev_readmefile        = 19   // dev.readmefile -> abt_md.FReadmefile
-    ,abt_md_TableId_dmmeta_Reftype        = 20   // dmmeta.Reftype -> abt_md.FReftype
-    ,abt_md_TableId_dmmeta_reftype        = 20   // dmmeta.reftype -> abt_md.FReftype
-    ,abt_md_TableId_dev_Scriptfile        = 21   // dev.Scriptfile -> abt_md.FScriptfile
-    ,abt_md_TableId_dev_scriptfile        = 21   // dev.scriptfile -> abt_md.FScriptfile
-    ,abt_md_TableId_dmmeta_Ssimfile       = 22   // dmmeta.Ssimfile -> abt_md.FSsimfile
-    ,abt_md_TableId_dmmeta_ssimfile       = 22   // dmmeta.ssimfile -> abt_md.FSsimfile
-    ,abt_md_TableId_dmmeta_Substr         = 23   // dmmeta.Substr -> abt_md.FSubstr
-    ,abt_md_TableId_dmmeta_substr         = 23   // dmmeta.substr -> abt_md.FSubstr
-    ,abt_md_TableId_dev_Targdep           = 24   // dev.Targdep -> abt_md.FTargdep
-    ,abt_md_TableId_dev_targdep           = 24   // dev.targdep -> abt_md.FTargdep
-    ,abt_md_TableId_dev_Target            = 25   // dev.Target -> abt_md.FTarget
-    ,abt_md_TableId_dev_target            = 25   // dev.target -> abt_md.FTarget
-    ,abt_md_TableId_dev_Targsrc           = 26   // dev.Targsrc -> abt_md.FTargsrc
-    ,abt_md_TableId_dev_targsrc           = 26   // dev.targsrc -> abt_md.FTargsrc
-    ,abt_md_TableId_amcdb_Tclass          = 27   // amcdb.Tclass -> abt_md.FTclass
-    ,abt_md_TableId_amcdb_tclass          = 27   // amcdb.tclass -> abt_md.FTclass
+    ,abt_md_TableId_x2db_MetricLabel      = 16   // x2db.MetricLabel -> abt_md.FMetricLabel
+    ,abt_md_TableId_x2db_metric_label     = 16   // x2db.metric_label -> abt_md.FMetricLabel
+    ,abt_md_TableId_x2db_MetricName       = 17   // x2db.MetricName -> abt_md.FMetricName
+    ,abt_md_TableId_x2db_metric_name      = 17   // x2db.metric_name -> abt_md.FMetricName
+    ,abt_md_TableId_dmmeta_Ns             = 18   // dmmeta.Ns -> abt_md.FNs
+    ,abt_md_TableId_dmmeta_ns             = 18   // dmmeta.ns -> abt_md.FNs
+    ,abt_md_TableId_dmmeta_Nstype         = 19   // dmmeta.Nstype -> abt_md.FNstype
+    ,abt_md_TableId_dmmeta_nstype         = 19   // dmmeta.nstype -> abt_md.FNstype
+    ,abt_md_TableId_dev_Package           = 20   // dev.Package -> abt_md.FPackage
+    ,abt_md_TableId_dev_package           = 20   // dev.package -> abt_md.FPackage
+    ,abt_md_TableId_dev_Pkgupstream       = 21   // dev.Pkgupstream -> abt_md.FPkgupstream
+    ,abt_md_TableId_dev_pkgupstream       = 21   // dev.pkgupstream -> abt_md.FPkgupstream
+    ,abt_md_TableId_dev_Readmefile        = 22   // dev.Readmefile -> abt_md.FReadmefile
+    ,abt_md_TableId_dev_readmefile        = 22   // dev.readmefile -> abt_md.FReadmefile
+    ,abt_md_TableId_dmmeta_Reftype        = 23   // dmmeta.Reftype -> abt_md.FReftype
+    ,abt_md_TableId_dmmeta_reftype        = 23   // dmmeta.reftype -> abt_md.FReftype
+    ,abt_md_TableId_glidb_Reviewangle     = 24   // glidb.Reviewangle -> abt_md.FReviewangle
+    ,abt_md_TableId_glidb_reviewangle     = 24   // glidb.reviewangle -> abt_md.FReviewangle
+    ,abt_md_TableId_glidb_Reviewlayer     = 25   // glidb.Reviewlayer -> abt_md.FReviewlayer
+    ,abt_md_TableId_glidb_reviewlayer     = 25   // glidb.reviewlayer -> abt_md.FReviewlayer
+    ,abt_md_TableId_dev_Scriptfile        = 26   // dev.Scriptfile -> abt_md.FScriptfile
+    ,abt_md_TableId_dev_scriptfile        = 26   // dev.scriptfile -> abt_md.FScriptfile
+    ,abt_md_TableId_dmmeta_Ssimfile       = 27   // dmmeta.Ssimfile -> abt_md.FSsimfile
+    ,abt_md_TableId_dmmeta_ssimfile       = 27   // dmmeta.ssimfile -> abt_md.FSsimfile
+    ,abt_md_TableId_dmmeta_Substr         = 28   // dmmeta.Substr -> abt_md.FSubstr
+    ,abt_md_TableId_dmmeta_substr         = 28   // dmmeta.substr -> abt_md.FSubstr
+    ,abt_md_TableId_dev_Targdep           = 29   // dev.Targdep -> abt_md.FTargdep
+    ,abt_md_TableId_dev_targdep           = 29   // dev.targdep -> abt_md.FTargdep
+    ,abt_md_TableId_dev_Target            = 30   // dev.Target -> abt_md.FTarget
+    ,abt_md_TableId_dev_target            = 30   // dev.target -> abt_md.FTarget
+    ,abt_md_TableId_dev_Targsrc           = 31   // dev.Targsrc -> abt_md.FTargsrc
+    ,abt_md_TableId_dev_targsrc           = 31   // dev.targsrc -> abt_md.FTargsrc
+    ,abt_md_TableId_amcdb_Tclass          = 32   // amcdb.Tclass -> abt_md.FTclass
+    ,abt_md_TableId_amcdb_tclass          = 32   // amcdb.tclass -> abt_md.FTclass
+    ,abt_md_TableId_lltdb_Uiverb          = 33   // lltdb.Uiverb -> abt_md.FUiverb
+    ,abt_md_TableId_lltdb_uiverb          = 33   // lltdb.uiverb -> abt_md.FUiverb
 };
 
-enum { abt_md_TableIdEnum_N = 56 };
+enum { abt_md_TableIdEnum_N = 68 };
 
 namespace abt_md { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -132,14 +146,19 @@ namespace dev { struct Gitfile; }
 namespace dmmeta { struct Gstatic; }
 namespace dev { struct Mdsection; }
 namespace abt_md { struct FFileSection; }
+namespace x2db { struct MetricLabel; }
+namespace x2db { struct MetricName; }
 namespace dmmeta { struct Ns; }
 namespace dmmeta { struct Nstype; }
 namespace dev { struct Package; }
+namespace dev { struct Pkgupstream; }
 namespace dev { struct Readmefile; }
 namespace abt_md { struct FSsimfile; }
 namespace abt_md { struct FScriptfile; }
 namespace dmmeta { struct Reftype; }
 namespace abt_md { struct FTclass; }
+namespace glidb { struct Reviewangle; }
+namespace glidb { struct Reviewlayer; }
 namespace dev { struct Scriptfile; }
 namespace dmmeta { struct Ssimfile; }
 namespace dmmeta { struct Substr; }
@@ -148,6 +167,7 @@ namespace abt_md { struct FTarget; }
 namespace dev { struct Target; }
 namespace dev { struct Targsrc; }
 namespace amcdb { struct Tclass; }
+namespace lltdb { struct Uiverb; }
 namespace abt_md { struct cmd_c_cmdsample_curs; }
 namespace abt_md { struct cmd_c_apimethod_curs; }
 namespace abt_md { struct ctype_c_field_curs; }
@@ -191,15 +211,23 @@ namespace abt_md { struct _db_alm_curs; }
 namespace abt_md { struct _db_package_curs; }
 namespace abt_md { struct _db_c_current_curs; }
 namespace abt_md { struct _db_ctlctype_curs; }
+namespace abt_md { struct _db_pkgupstream_curs; }
+namespace abt_md { struct _db_reviewlayer_curs; }
+namespace abt_md { struct _db_reviewangle_curs; }
+namespace abt_md { struct _db_uiverb_curs; }
+namespace abt_md { struct _db_metric_name_curs; }
+namespace abt_md { struct _db_metric_label_curs; }
 namespace abt_md { struct _db_mdsection_curs; }
 namespace abt_md { struct _db_zd_cmdpage_curs; }
 namespace abt_md { struct dispatch_c_dispatch_msg_curs; }
 namespace abt_md { struct field_c_fconst_curs; }
+namespace abt_md { struct metric_name_c_metric_label_curs; }
 namespace abt_md { struct ns_c_targsrc_curs; }
 namespace abt_md { struct ns_c_ctype_curs; }
 namespace abt_md { struct ns_c_comptest_curs; }
 namespace abt_md { struct ns_c_dispatch_curs; }
 namespace abt_md { struct ns_zd_finput_curs; }
+namespace abt_md { struct reviewlayer_c_reviewangle_curs; }
 namespace abt_md { struct target_c_targdep_curs; }
 namespace abt_md { struct FAlm; }
 namespace abt_md { struct FAnchor; }
@@ -224,13 +252,19 @@ namespace abt_md { struct FHelp; }
 namespace abt_md { struct FHelpfile; }
 namespace abt_md { struct FHumanText; }
 namespace abt_md { struct FLink; }
+namespace abt_md { struct FMetricLabel; }
+namespace abt_md { struct FMetricName; }
 namespace abt_md { struct FNstype; }
 namespace abt_md { struct FPackage; }
+namespace abt_md { struct FPkgupstream; }
 namespace abt_md { struct FReadmefile; }
 namespace abt_md { struct FReftype; }
+namespace abt_md { struct FReviewangle; }
+namespace abt_md { struct FReviewlayer; }
 namespace abt_md { struct FSubstr; }
 namespace abt_md { struct FTargdep; }
 namespace abt_md { struct FTargsrc; }
+namespace abt_md { struct FUiverb; }
 namespace abt_md { struct FieldId; }
 namespace abt_md { struct TableId; }
 namespace abt_md { extern struct abt_md::FDb _db; }
@@ -1157,6 +1191,27 @@ struct FDb { // abt_md.FDb: In-memory database for abt_md
     abt_md::FCtlctype**              ind_ctlctype_buckets_elems;                        // pointer to bucket array
     i32                              ind_ctlctype_buckets_n;                            // number of elements in bucket array
     i32                              ind_ctlctype_n;                                    // number of elements in the hash table
+    abt_md::FPkgupstream*            pkgupstream_lary[36];                              // level array
+    i64                              pkgupstream_n;                                     // number of elements in array
+    abt_md::FReviewlayer*            reviewlayer_lary[36];                              // level array
+    i64                              reviewlayer_n;                                     // number of elements in array
+    abt_md::FReviewangle*            reviewangle_lary[36];                              // level array
+    i64                              reviewangle_n;                                     // number of elements in array
+    abt_md::FReviewlayer**           ind_reviewlayer_buckets_elems;                     // pointer to bucket array
+    i32                              ind_reviewlayer_buckets_n;                         // number of elements in bucket array
+    i32                              ind_reviewlayer_n;                                 // number of elements in the hash table
+    abt_md::FUiverb*                 uiverb_lary[36];                                   // level array
+    i64                              uiverb_n;                                          // number of elements in array
+    abt_md::FUiverb**                ind_uiverb_buckets_elems;                          // pointer to bucket array
+    i32                              ind_uiverb_buckets_n;                              // number of elements in bucket array
+    i32                              ind_uiverb_n;                                      // number of elements in the hash table
+    abt_md::FMetricName*             metric_name_lary[36];                              // level array
+    i64                              metric_name_n;                                     // number of elements in array
+    abt_md::FMetricLabel*            metric_label_lary[36];                             // level array
+    i64                              metric_label_n;                                    // number of elements in array
+    abt_md::FMetricName**            ind_metric_name_buckets_elems;                     // pointer to bucket array
+    i32                              ind_metric_name_buckets_n;                         // number of elements in bucket array
+    i32                              ind_metric_name_n;                                 // number of elements in the hash table
     alignas(abt_md::FMdsection) u8   mdsection_data[sizeof(abt_md::FMdsection) * 13];   // place for data
     i32                              mdsection_n;                                       // number of elems current in existence
     enum { mdsection_max = 13 };
@@ -3261,6 +3316,330 @@ void                 ind_ctlctype_AbsReserve(int n) __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
+// func:abt_md.FDb.pkgupstream.Alloc
+abt_md::FPkgupstream& pkgupstream_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:abt_md.FDb.pkgupstream.AllocMaybe
+abt_md::FPkgupstream* pkgupstream_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:abt_md.FDb.pkgupstream.InsertMaybe
+abt_md::FPkgupstream* pkgupstream_InsertMaybe(const dev::Pkgupstream &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:abt_md.FDb.pkgupstream.AllocMem
+void*                pkgupstream_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:abt_md.FDb.pkgupstream.EmptyQ
+inline bool          pkgupstream_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FDb.pkgupstream.Find
+inline abt_md::FPkgupstream* pkgupstream_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:abt_md.FDb.pkgupstream.Last
+inline abt_md::FPkgupstream* pkgupstream_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:abt_md.FDb.pkgupstream.N
+inline i64           pkgupstream_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:abt_md.FDb.pkgupstream.RemoveAll
+void                 pkgupstream_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:abt_md.FDb.pkgupstream.RemoveLast
+void                 pkgupstream_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:abt_md.FDb.pkgupstream.qFind
+inline abt_md::FPkgupstream& pkgupstream_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:abt_md.FDb.pkgupstream.XrefMaybe
+bool                 pkgupstream_XrefMaybe(abt_md::FPkgupstream &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:abt_md.FDb.reviewlayer.Alloc
+abt_md::FReviewlayer& reviewlayer_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:abt_md.FDb.reviewlayer.AllocMaybe
+abt_md::FReviewlayer* reviewlayer_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:abt_md.FDb.reviewlayer.InsertMaybe
+abt_md::FReviewlayer* reviewlayer_InsertMaybe(const glidb::Reviewlayer &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:abt_md.FDb.reviewlayer.AllocMem
+void*                reviewlayer_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:abt_md.FDb.reviewlayer.EmptyQ
+inline bool          reviewlayer_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FDb.reviewlayer.Find
+inline abt_md::FReviewlayer* reviewlayer_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:abt_md.FDb.reviewlayer.Last
+inline abt_md::FReviewlayer* reviewlayer_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:abt_md.FDb.reviewlayer.N
+inline i64           reviewlayer_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:abt_md.FDb.reviewlayer.RemoveAll
+void                 reviewlayer_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:abt_md.FDb.reviewlayer.RemoveLast
+void                 reviewlayer_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:abt_md.FDb.reviewlayer.qFind
+inline abt_md::FReviewlayer& reviewlayer_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:abt_md.FDb.reviewlayer.XrefMaybe
+bool                 reviewlayer_XrefMaybe(abt_md::FReviewlayer &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:abt_md.FDb.reviewangle.Alloc
+abt_md::FReviewangle& reviewangle_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:abt_md.FDb.reviewangle.AllocMaybe
+abt_md::FReviewangle* reviewangle_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:abt_md.FDb.reviewangle.InsertMaybe
+abt_md::FReviewangle* reviewangle_InsertMaybe(const glidb::Reviewangle &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:abt_md.FDb.reviewangle.AllocMem
+void*                reviewangle_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:abt_md.FDb.reviewangle.EmptyQ
+inline bool          reviewangle_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FDb.reviewangle.Find
+inline abt_md::FReviewangle* reviewangle_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:abt_md.FDb.reviewangle.Last
+inline abt_md::FReviewangle* reviewangle_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:abt_md.FDb.reviewangle.N
+inline i64           reviewangle_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:abt_md.FDb.reviewangle.RemoveAll
+void                 reviewangle_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:abt_md.FDb.reviewangle.RemoveLast
+void                 reviewangle_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:abt_md.FDb.reviewangle.qFind
+inline abt_md::FReviewangle& reviewangle_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:abt_md.FDb.reviewangle.XrefMaybe
+bool                 reviewangle_XrefMaybe(abt_md::FReviewangle &row);
+
+// Return true if hash is empty
+// func:abt_md.FDb.ind_reviewlayer.EmptyQ
+inline bool          ind_reviewlayer_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:abt_md.FDb.ind_reviewlayer.Find
+abt_md::FReviewlayer* ind_reviewlayer_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:abt_md.FDb.ind_reviewlayer.FindX
+abt_md::FReviewlayer& ind_reviewlayer_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:abt_md.FDb.ind_reviewlayer.GetOrCreate
+abt_md::FReviewlayer& ind_reviewlayer_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:abt_md.FDb.ind_reviewlayer.N
+inline i32           ind_reviewlayer_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:abt_md.FDb.ind_reviewlayer.InsertMaybe
+bool                 ind_reviewlayer_InsertMaybe(abt_md::FReviewlayer& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:abt_md.FDb.ind_reviewlayer.Remove
+void                 ind_reviewlayer_Remove(abt_md::FReviewlayer& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:abt_md.FDb.ind_reviewlayer.Reserve
+void                 ind_reviewlayer_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:abt_md.FDb.ind_reviewlayer.AbsReserve
+void                 ind_reviewlayer_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:abt_md.FDb.uiverb.Alloc
+abt_md::FUiverb&     uiverb_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:abt_md.FDb.uiverb.AllocMaybe
+abt_md::FUiverb*     uiverb_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:abt_md.FDb.uiverb.InsertMaybe
+abt_md::FUiverb*     uiverb_InsertMaybe(const lltdb::Uiverb &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:abt_md.FDb.uiverb.AllocMem
+void*                uiverb_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:abt_md.FDb.uiverb.EmptyQ
+inline bool          uiverb_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FDb.uiverb.Find
+inline abt_md::FUiverb* uiverb_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:abt_md.FDb.uiverb.Last
+inline abt_md::FUiverb* uiverb_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:abt_md.FDb.uiverb.N
+inline i64           uiverb_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:abt_md.FDb.uiverb.RemoveAll
+void                 uiverb_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:abt_md.FDb.uiverb.RemoveLast
+void                 uiverb_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:abt_md.FDb.uiverb.qFind
+inline abt_md::FUiverb& uiverb_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:abt_md.FDb.uiverb.XrefMaybe
+bool                 uiverb_XrefMaybe(abt_md::FUiverb &row);
+
+// Return true if hash is empty
+// func:abt_md.FDb.ind_uiverb.EmptyQ
+inline bool          ind_uiverb_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:abt_md.FDb.ind_uiverb.Find
+abt_md::FUiverb*     ind_uiverb_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:abt_md.FDb.ind_uiverb.FindX
+abt_md::FUiverb&     ind_uiverb_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:abt_md.FDb.ind_uiverb.GetOrCreate
+abt_md::FUiverb&     ind_uiverb_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:abt_md.FDb.ind_uiverb.N
+inline i32           ind_uiverb_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:abt_md.FDb.ind_uiverb.InsertMaybe
+bool                 ind_uiverb_InsertMaybe(abt_md::FUiverb& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:abt_md.FDb.ind_uiverb.Remove
+void                 ind_uiverb_Remove(abt_md::FUiverb& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:abt_md.FDb.ind_uiverb.Reserve
+void                 ind_uiverb_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:abt_md.FDb.ind_uiverb.AbsReserve
+void                 ind_uiverb_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:abt_md.FDb.metric_name.Alloc
+abt_md::FMetricName& metric_name_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:abt_md.FDb.metric_name.AllocMaybe
+abt_md::FMetricName* metric_name_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:abt_md.FDb.metric_name.InsertMaybe
+abt_md::FMetricName* metric_name_InsertMaybe(const x2db::MetricName &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:abt_md.FDb.metric_name.AllocMem
+void*                metric_name_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:abt_md.FDb.metric_name.EmptyQ
+inline bool          metric_name_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FDb.metric_name.Find
+inline abt_md::FMetricName* metric_name_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:abt_md.FDb.metric_name.Last
+inline abt_md::FMetricName* metric_name_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:abt_md.FDb.metric_name.N
+inline i64           metric_name_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:abt_md.FDb.metric_name.RemoveAll
+void                 metric_name_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:abt_md.FDb.metric_name.RemoveLast
+void                 metric_name_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:abt_md.FDb.metric_name.qFind
+inline abt_md::FMetricName& metric_name_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:abt_md.FDb.metric_name.XrefMaybe
+bool                 metric_name_XrefMaybe(abt_md::FMetricName &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:abt_md.FDb.metric_label.Alloc
+abt_md::FMetricLabel& metric_label_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:abt_md.FDb.metric_label.AllocMaybe
+abt_md::FMetricLabel* metric_label_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:abt_md.FDb.metric_label.InsertMaybe
+abt_md::FMetricLabel* metric_label_InsertMaybe(const x2db::MetricLabel &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:abt_md.FDb.metric_label.AllocMem
+void*                metric_label_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:abt_md.FDb.metric_label.EmptyQ
+inline bool          metric_label_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FDb.metric_label.Find
+inline abt_md::FMetricLabel* metric_label_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:abt_md.FDb.metric_label.Last
+inline abt_md::FMetricLabel* metric_label_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:abt_md.FDb.metric_label.N
+inline i64           metric_label_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:abt_md.FDb.metric_label.RemoveAll
+void                 metric_label_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:abt_md.FDb.metric_label.RemoveLast
+void                 metric_label_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:abt_md.FDb.metric_label.qFind
+inline abt_md::FMetricLabel& metric_label_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:abt_md.FDb.metric_label.XrefMaybe
+bool                 metric_label_XrefMaybe(abt_md::FMetricLabel &row);
+
+// Return true if hash is empty
+// func:abt_md.FDb.ind_metric_name.EmptyQ
+inline bool          ind_metric_name_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:abt_md.FDb.ind_metric_name.Find
+abt_md::FMetricName* ind_metric_name_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:abt_md.FDb.ind_metric_name.FindX
+abt_md::FMetricName& ind_metric_name_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:abt_md.FDb.ind_metric_name.GetOrCreate
+abt_md::FMetricName& ind_metric_name_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:abt_md.FDb.ind_metric_name.N
+inline i32           ind_metric_name_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:abt_md.FDb.ind_metric_name.InsertMaybe
+bool                 ind_metric_name_InsertMaybe(abt_md::FMetricName& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:abt_md.FDb.ind_metric_name.Remove
+void                 ind_metric_name_Remove(abt_md::FMetricName& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:abt_md.FDb.ind_metric_name.Reserve
+void                 ind_metric_name_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:abt_md.FDb.ind_metric_name.AbsReserve
+void                 ind_metric_name_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
 // func:abt_md.FDb.mdsection.Alloc
 abt_md::FMdsection&  mdsection_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Allocate memory for new element. If out of memory, return NULL.
@@ -3804,6 +4183,78 @@ inline void          _db_ctlctype_curs_Next(_db_ctlctype_curs &curs) __attribute
 // item access
 // func:abt_md.FDb.ctlctype_curs.Access
 inline abt_md::FCtlctype& _db_ctlctype_curs_Access(_db_ctlctype_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.pkgupstream_curs.Reset
+inline void          _db_pkgupstream_curs_Reset(_db_pkgupstream_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.pkgupstream_curs.ValidQ
+inline bool          _db_pkgupstream_curs_ValidQ(_db_pkgupstream_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FDb.pkgupstream_curs.Next
+inline void          _db_pkgupstream_curs_Next(_db_pkgupstream_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FDb.pkgupstream_curs.Access
+inline abt_md::FPkgupstream& _db_pkgupstream_curs_Access(_db_pkgupstream_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.reviewlayer_curs.Reset
+inline void          _db_reviewlayer_curs_Reset(_db_reviewlayer_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.reviewlayer_curs.ValidQ
+inline bool          _db_reviewlayer_curs_ValidQ(_db_reviewlayer_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FDb.reviewlayer_curs.Next
+inline void          _db_reviewlayer_curs_Next(_db_reviewlayer_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FDb.reviewlayer_curs.Access
+inline abt_md::FReviewlayer& _db_reviewlayer_curs_Access(_db_reviewlayer_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.reviewangle_curs.Reset
+inline void          _db_reviewangle_curs_Reset(_db_reviewangle_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.reviewangle_curs.ValidQ
+inline bool          _db_reviewangle_curs_ValidQ(_db_reviewangle_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FDb.reviewangle_curs.Next
+inline void          _db_reviewangle_curs_Next(_db_reviewangle_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FDb.reviewangle_curs.Access
+inline abt_md::FReviewangle& _db_reviewangle_curs_Access(_db_reviewangle_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.uiverb_curs.Reset
+inline void          _db_uiverb_curs_Reset(_db_uiverb_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.uiverb_curs.ValidQ
+inline bool          _db_uiverb_curs_ValidQ(_db_uiverb_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FDb.uiverb_curs.Next
+inline void          _db_uiverb_curs_Next(_db_uiverb_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FDb.uiverb_curs.Access
+inline abt_md::FUiverb& _db_uiverb_curs_Access(_db_uiverb_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.metric_name_curs.Reset
+inline void          _db_metric_name_curs_Reset(_db_metric_name_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.metric_name_curs.ValidQ
+inline bool          _db_metric_name_curs_ValidQ(_db_metric_name_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FDb.metric_name_curs.Next
+inline void          _db_metric_name_curs_Next(_db_metric_name_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FDb.metric_name_curs.Access
+inline abt_md::FMetricName& _db_metric_name_curs_Access(_db_metric_name_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.metric_label_curs.Reset
+inline void          _db_metric_label_curs_Reset(_db_metric_label_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FDb.metric_label_curs.ValidQ
+inline bool          _db_metric_label_curs_ValidQ(_db_metric_label_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FDb.metric_label_curs.Next
+inline void          _db_metric_label_curs_Next(_db_metric_label_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FDb.metric_label_curs.Access
+inline abt_md::FMetricLabel& _db_metric_label_curs_Access(_db_metric_label_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:abt_md.FDb.mdsection_curs.Reset
 inline void          _db_mdsection_curs_Reset(_db_mdsection_curs &curs, abt_md::FDb &parent) __attribute__((nothrow));
@@ -4482,6 +4933,143 @@ private:
     friend void                 link_RemoveLast() __attribute__((nothrow));
 };
 
+// --- abt_md.FMetricLabel
+// create: abt_md.FDb.metric_label (Lary)
+// global access: metric_label (Lary, by rowid)
+// access: abt_md.FMetricName.c_metric_label (Ptrary)
+struct FMetricLabel { // abt_md.FMetricLabel
+    algo::Smallstr50   metric_label;                        //
+    algo::cstring      comment;                             //
+    bool               metric_name_c_metric_label_in_ary;   //   false  membership flag
+    // func:abt_md.FMetricLabel..AssignOp
+    inline abt_md::FMetricLabel& operator =(const abt_md::FMetricLabel &rhs) = delete;
+    // func:abt_md.FMetricLabel..CopyCtor
+    inline               FMetricLabel(const abt_md::FMetricLabel &rhs) = delete;
+private:
+    // func:abt_md.FMetricLabel..Ctor
+    inline               FMetricLabel() __attribute__((nothrow));
+    // func:abt_md.FMetricLabel..Dtor
+    inline               ~FMetricLabel() __attribute__((nothrow));
+    friend abt_md::FMetricLabel& metric_label_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend abt_md::FMetricLabel* metric_label_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 metric_label_RemoveAll() __attribute__((nothrow));
+    friend void                 metric_label_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:abt_md.FMetricLabel.base.CopyOut
+void                 metric_label_CopyOut(abt_md::FMetricLabel &row, x2db::MetricLabel &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:abt_md.FMetricLabel.base.CopyIn
+void                 metric_label_CopyIn(abt_md::FMetricLabel &row, x2db::MetricLabel &in) __attribute__((nothrow));
+
+// func:abt_md.FMetricLabel.metric_name.Get
+algo::strptr         metric_name_Get(abt_md::FMetricLabel& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:abt_md.FMetricLabel.labelkey.Get
+algo::strptr         labelkey_Get(abt_md::FMetricLabel& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:abt_md.FMetricLabel..Init
+inline void          FMetricLabel_Init(abt_md::FMetricLabel& parent);
+// func:abt_md.FMetricLabel..Uninit
+void                 FMetricLabel_Uninit(abt_md::FMetricLabel& parent) __attribute__((nothrow));
+
+// --- abt_md.FMetricName
+// create: abt_md.FDb.metric_name (Lary)
+// global access: metric_name (Lary, by rowid)
+// global access: ind_metric_name (Thash, hash field metric_name)
+struct FMetricName { // abt_md.FMetricName
+    abt_md::FMetricName*     ind_metric_name_next;      // hash next
+    u32                      ind_metric_name_hashval;   // hash value
+    algo::Smallstr50         metric_name;               //
+    algo::Smallstr50         metric_type;               //
+    algo::Smallstr50         unit;                      //
+    bool                     boost;                     //   false  Sampling may be boosted for this metric name; N when the read is costly, the value cannot move faster, or nobody has judged it yet (see comment)
+    algo::Smallstr50         metric_family;             // Prometheus family the metric exports under; empty means not exported
+    algo::cstring            comment;                   //
+    abt_md::FMetricLabel**   c_metric_label_elems;      // array of pointers
+    u64                      c_metric_label_n;          // current size
+    u64                      c_metric_label_max;        // capacity of allocated array
+    // reftype Ptrary of abt_md.FMetricName.c_metric_label prohibits copy
+    // func:abt_md.FMetricName..AssignOp
+    inline abt_md::FMetricName& operator =(const abt_md::FMetricName &rhs) = delete;
+    // reftype Ptrary of abt_md.FMetricName.c_metric_label prohibits copy
+    // func:abt_md.FMetricName..CopyCtor
+    inline               FMetricName(const abt_md::FMetricName &rhs) = delete;
+private:
+    // func:abt_md.FMetricName..Ctor
+    inline               FMetricName() __attribute__((nothrow));
+    // func:abt_md.FMetricName..Dtor
+    inline               ~FMetricName() __attribute__((nothrow));
+    friend abt_md::FMetricName& metric_name_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend abt_md::FMetricName* metric_name_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 metric_name_RemoveAll() __attribute__((nothrow));
+    friend void                 metric_name_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:abt_md.FMetricName.base.CopyOut
+void                 metric_name_CopyOut(abt_md::FMetricName &row, x2db::MetricName &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:abt_md.FMetricName.base.CopyIn
+void                 metric_name_CopyIn(abt_md::FMetricName &row, x2db::MetricName &in) __attribute__((nothrow));
+
+// Return true if index is empty
+// func:abt_md.FMetricName.c_metric_label.EmptyQ
+inline bool          c_metric_label_EmptyQ(abt_md::FMetricName& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FMetricName.c_metric_label.Find
+inline abt_md::FMetricLabel* c_metric_label_Find(abt_md::FMetricName& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:abt_md.FMetricName.c_metric_label.Getary
+inline algo::aryptr<abt_md::FMetricLabel*> c_metric_label_Getary(abt_md::FMetricName& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:abt_md.FMetricName.c_metric_label.Insert
+void                 c_metric_label_Insert(abt_md::FMetricName& parent, abt_md::FMetricLabel& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:abt_md.FMetricName.c_metric_label.InsertMaybe
+bool                 c_metric_label_InsertMaybe(abt_md::FMetricName& parent, abt_md::FMetricLabel& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:abt_md.FMetricName.c_metric_label.N
+inline i64           c_metric_label_N(const abt_md::FMetricName& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:abt_md.FMetricName.c_metric_label.Remove
+void                 c_metric_label_Remove(abt_md::FMetricName& parent, abt_md::FMetricLabel& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:abt_md.FMetricName.c_metric_label.RemoveAll
+inline void          c_metric_label_RemoveAll(abt_md::FMetricName& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:abt_md.FMetricName.c_metric_label.Reserve
+void                 c_metric_label_Reserve(abt_md::FMetricName& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:abt_md.FMetricName.c_metric_label.qFind
+inline abt_md::FMetricLabel& c_metric_label_qFind(abt_md::FMetricName& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:abt_md.FMetricName.c_metric_label.InAryQ
+inline bool          metric_name_c_metric_label_InAryQ(abt_md::FMetricLabel& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:abt_md.FMetricName.c_metric_label.qLast
+inline abt_md::FMetricLabel& c_metric_label_qLast(abt_md::FMetricName& parent) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:abt_md.FMetricName..Init
+inline void          FMetricName_Init(abt_md::FMetricName& parent);
+// func:abt_md.FMetricName.c_metric_label_curs.Reset
+inline void          metric_name_c_metric_label_curs_Reset(metric_name_c_metric_label_curs &curs, abt_md::FMetricName &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FMetricName.c_metric_label_curs.ValidQ
+inline bool          metric_name_c_metric_label_curs_ValidQ(metric_name_c_metric_label_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FMetricName.c_metric_label_curs.Next
+inline void          metric_name_c_metric_label_curs_Next(metric_name_c_metric_label_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FMetricName.c_metric_label_curs.Access
+inline abt_md::FMetricLabel& metric_name_c_metric_label_curs_Access(metric_name_c_metric_label_curs &curs) __attribute__((nothrow));
+// func:abt_md.FMetricName..Uninit
+void                 FMetricName_Uninit(abt_md::FMetricName& parent) __attribute__((nothrow));
+
 // --- abt_md.FNs
 // create: abt_md.FDb.ns (Lary)
 // global access: ns (Lary, by rowid)
@@ -4891,6 +5479,42 @@ inline void          FPackage_Init(abt_md::FPackage& parent);
 // func:abt_md.FPackage..Uninit
 void                 FPackage_Uninit(abt_md::FPackage& parent) __attribute__((nothrow));
 
+// --- abt_md.FPkgupstream
+// create: abt_md.FDb.pkgupstream (Lary)
+// global access: pkgupstream (Lary, by rowid)
+struct FPkgupstream { // abt_md.FPkgupstream
+    algo::Smallstr100   pkgupstream;   // Package and the destination it syncs with
+    algo::Smallstr200   origin;        // Source URL of the package
+    algo::Smallstr50    cred;          // credd credential holding the push token; empty for none
+    algo::Smallstr50    baseref;       // Commit of the origin that this tree last merged or published
+    algo::Smallstr50    localref;      // Commit of this tree whose projection is the origin at baseref
+    bool                install;       //   false  This tree installs the package from the origin and generates none of its files
+    algo::cstring       comment;       //
+private:
+    // func:abt_md.FPkgupstream..Ctor
+    inline               FPkgupstream() __attribute__((nothrow));
+    friend abt_md::FPkgupstream& pkgupstream_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend abt_md::FPkgupstream* pkgupstream_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 pkgupstream_RemoveAll() __attribute__((nothrow));
+    friend void                 pkgupstream_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:abt_md.FPkgupstream.base.CopyOut
+void                 pkgupstream_CopyOut(abt_md::FPkgupstream &row, dev::Pkgupstream &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:abt_md.FPkgupstream.base.CopyIn
+void                 pkgupstream_CopyIn(abt_md::FPkgupstream &row, dev::Pkgupstream &in) __attribute__((nothrow));
+
+// func:abt_md.FPkgupstream.package.Get
+algo::strptr         package_Get(abt_md::FPkgupstream& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:abt_md.FPkgupstream.dest.Get
+algo::strptr         dest_Get(abt_md::FPkgupstream& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:abt_md.FPkgupstream..Init
+inline void          FPkgupstream_Init(abt_md::FPkgupstream& parent);
+
 // --- abt_md.FReadmefile
 // create: abt_md.FDb.readmefile (Lary)
 // global access: readmefile (Lary, by rowid)
@@ -4921,6 +5545,7 @@ struct FReadmefile { // abt_md.FReadmefile
     algo::cstring          preamble;                 // Lines before the first heading, such as a skill's front matter, kept as written
     bool                   select;                   //   false
     bool                   evalcmd;                  //   false  Evaluate this readme's inline commands: -evalcmd, and -tut for a tutorial
+    bool                   installed;                //   false  A package this tree installs ships the file, so abt_md leaves it as shipped
     // func:abt_md.FReadmefile..AssignOp
     abt_md::FReadmefile& operator =(const abt_md::FReadmefile &rhs) = delete;
     // func:abt_md.FReadmefile..CopyCtor
@@ -4983,6 +5608,139 @@ void                 reftype_CopyIn(abt_md::FReftype &row, dmmeta::Reftype &in) 
 // Set all fields to initial values.
 // func:abt_md.FReftype..Init
 void                 FReftype_Init(abt_md::FReftype& parent);
+
+// --- abt_md.FReviewangle
+// create: abt_md.FDb.reviewangle (Lary)
+// global access: reviewangle (Lary, by rowid)
+// access: abt_md.FReviewlayer.c_reviewangle (Ptrary)
+struct FReviewangle { // abt_md.FReviewangle
+    algo::Smallstr50   reviewangle;                        // <layer>.<angle>
+    algo::cstring      paths;                              // Git globs; the angle applies when the branch changes one; empty: always
+    algo::cstring      authority;                          // What the turn reads before it judges by the angle
+    algo::cstring      comment;                            //
+    bool               reviewlayer_c_reviewangle_in_ary;   //   false  membership flag
+    // func:abt_md.FReviewangle..AssignOp
+    inline abt_md::FReviewangle& operator =(const abt_md::FReviewangle &rhs) = delete;
+    // func:abt_md.FReviewangle..CopyCtor
+    inline               FReviewangle(const abt_md::FReviewangle &rhs) = delete;
+private:
+    // func:abt_md.FReviewangle..Ctor
+    inline               FReviewangle() __attribute__((nothrow));
+    // func:abt_md.FReviewangle..Dtor
+    inline               ~FReviewangle() __attribute__((nothrow));
+    friend abt_md::FReviewangle& reviewangle_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend abt_md::FReviewangle* reviewangle_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 reviewangle_RemoveAll() __attribute__((nothrow));
+    friend void                 reviewangle_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:abt_md.FReviewangle.base.CopyOut
+void                 reviewangle_CopyOut(abt_md::FReviewangle &row, glidb::Reviewangle &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:abt_md.FReviewangle.base.CopyIn
+void                 reviewangle_CopyIn(abt_md::FReviewangle &row, glidb::Reviewangle &in) __attribute__((nothrow));
+
+// func:abt_md.FReviewangle.reviewlayer.Get
+algo::strptr         reviewlayer_Get(abt_md::FReviewangle& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:abt_md.FReviewangle..Init
+inline void          FReviewangle_Init(abt_md::FReviewangle& parent);
+// func:abt_md.FReviewangle..Uninit
+void                 FReviewangle_Uninit(abt_md::FReviewangle& parent) __attribute__((nothrow));
+
+// --- abt_md.FReviewlayer
+// create: abt_md.FDb.reviewlayer (Lary)
+// global access: reviewlayer (Lary, by rowid)
+// global access: ind_reviewlayer (Thash, hash field reviewlayer)
+struct FReviewlayer { // abt_md.FReviewlayer
+    abt_md::FReviewlayer*    ind_reviewlayer_next;      // hash next
+    u32                      ind_reviewlayer_hashval;   // hash value
+    algo::Smallstr50         reviewlayer;               //
+    u8                       rank;                      //   0  Place of the layer in a round, 1 first
+    algo::cstring            comment;                   //
+    abt_md::FReviewangle**   c_reviewangle_elems;       // array of pointers
+    u64                      c_reviewangle_n;           // current size
+    u64                      c_reviewangle_max;         // capacity of allocated array
+    // reftype Ptrary of abt_md.FReviewlayer.c_reviewangle prohibits copy
+    // func:abt_md.FReviewlayer..AssignOp
+    inline abt_md::FReviewlayer& operator =(const abt_md::FReviewlayer &rhs) = delete;
+    // reftype Ptrary of abt_md.FReviewlayer.c_reviewangle prohibits copy
+    // func:abt_md.FReviewlayer..CopyCtor
+    inline               FReviewlayer(const abt_md::FReviewlayer &rhs) = delete;
+private:
+    // func:abt_md.FReviewlayer..Ctor
+    inline               FReviewlayer() __attribute__((nothrow));
+    // func:abt_md.FReviewlayer..Dtor
+    inline               ~FReviewlayer() __attribute__((nothrow));
+    friend abt_md::FReviewlayer& reviewlayer_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend abt_md::FReviewlayer* reviewlayer_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 reviewlayer_RemoveAll() __attribute__((nothrow));
+    friend void                 reviewlayer_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:abt_md.FReviewlayer.base.CopyOut
+void                 reviewlayer_CopyOut(abt_md::FReviewlayer &row, glidb::Reviewlayer &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:abt_md.FReviewlayer.base.CopyIn
+void                 reviewlayer_CopyIn(abt_md::FReviewlayer &row, glidb::Reviewlayer &in) __attribute__((nothrow));
+
+// Return true if index is empty
+// func:abt_md.FReviewlayer.c_reviewangle.EmptyQ
+inline bool          c_reviewangle_EmptyQ(abt_md::FReviewlayer& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:abt_md.FReviewlayer.c_reviewangle.Find
+inline abt_md::FReviewangle* c_reviewangle_Find(abt_md::FReviewlayer& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:abt_md.FReviewlayer.c_reviewangle.Getary
+inline algo::aryptr<abt_md::FReviewangle*> c_reviewangle_Getary(abt_md::FReviewlayer& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:abt_md.FReviewlayer.c_reviewangle.Insert
+void                 c_reviewangle_Insert(abt_md::FReviewlayer& parent, abt_md::FReviewangle& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:abt_md.FReviewlayer.c_reviewangle.InsertMaybe
+bool                 c_reviewangle_InsertMaybe(abt_md::FReviewlayer& parent, abt_md::FReviewangle& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:abt_md.FReviewlayer.c_reviewangle.N
+inline i64           c_reviewangle_N(const abt_md::FReviewlayer& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:abt_md.FReviewlayer.c_reviewangle.Remove
+void                 c_reviewangle_Remove(abt_md::FReviewlayer& parent, abt_md::FReviewangle& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:abt_md.FReviewlayer.c_reviewangle.RemoveAll
+inline void          c_reviewangle_RemoveAll(abt_md::FReviewlayer& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:abt_md.FReviewlayer.c_reviewangle.Reserve
+void                 c_reviewangle_Reserve(abt_md::FReviewlayer& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:abt_md.FReviewlayer.c_reviewangle.qFind
+inline abt_md::FReviewangle& c_reviewangle_qFind(abt_md::FReviewlayer& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:abt_md.FReviewlayer.c_reviewangle.InAryQ
+inline bool          reviewlayer_c_reviewangle_InAryQ(abt_md::FReviewangle& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:abt_md.FReviewlayer.c_reviewangle.qLast
+inline abt_md::FReviewangle& c_reviewangle_qLast(abt_md::FReviewlayer& parent) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:abt_md.FReviewlayer..Init
+inline void          FReviewlayer_Init(abt_md::FReviewlayer& parent);
+// func:abt_md.FReviewlayer.c_reviewangle_curs.Reset
+inline void          reviewlayer_c_reviewangle_curs_Reset(reviewlayer_c_reviewangle_curs &curs, abt_md::FReviewlayer &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt_md.FReviewlayer.c_reviewangle_curs.ValidQ
+inline bool          reviewlayer_c_reviewangle_curs_ValidQ(reviewlayer_c_reviewangle_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt_md.FReviewlayer.c_reviewangle_curs.Next
+inline void          reviewlayer_c_reviewangle_curs_Next(reviewlayer_c_reviewangle_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt_md.FReviewlayer.c_reviewangle_curs.Access
+inline abt_md::FReviewangle& reviewlayer_c_reviewangle_curs_Access(reviewlayer_c_reviewangle_curs &curs) __attribute__((nothrow));
+// func:abt_md.FReviewlayer..Uninit
+void                 FReviewlayer_Uninit(abt_md::FReviewlayer& parent) __attribute__((nothrow));
 
 // --- abt_md.FScriptfile
 // create: abt_md.FDb.scriptfile (Lary)
@@ -5334,6 +6092,47 @@ void                 tclass_CopyIn(abt_md::FTclass &row, amcdb::Tclass &in) __at
 inline void          FTclass_Init(abt_md::FTclass& parent);
 // func:abt_md.FTclass..Uninit
 void                 FTclass_Uninit(abt_md::FTclass& parent) __attribute__((nothrow));
+
+// --- abt_md.FUiverb
+// create: abt_md.FDb.uiverb (Lary)
+// global access: uiverb (Lary, by rowid)
+// global access: ind_uiverb (Thash, hash field uiverb)
+struct FUiverb { // abt_md.FUiverb
+    abt_md::FUiverb*   ind_uiverb_next;      // hash next
+    u32                ind_uiverb_hashval;   // hash value
+    algo::Smallstr50   uiverb;               //
+    algo::cstring      args;                 // The arguments it takes, as a person writes them
+    bool               model;                //   true  The command model may call it as a tool; N for a verb only a person types, such as one that widens what a command may do
+    bool               log;                  //   true  A run logs the line in the session; N for a verb that only moves or edits, such as cursor-down, which leaves no trace
+    bool               nav;                  //   false  Moves only a cursor, point, page, section, focus or history; help hides its keys
+    algo::Smallstr50   operand;              // Type of the item tuple whose key the verb takes as its operand on /compose
+    algo::cstring      comment;              //
+    // func:abt_md.FUiverb..AssignOp
+    inline abt_md::FUiverb& operator =(const abt_md::FUiverb &rhs) = delete;
+    // func:abt_md.FUiverb..CopyCtor
+    inline               FUiverb(const abt_md::FUiverb &rhs) = delete;
+private:
+    // func:abt_md.FUiverb..Ctor
+    inline               FUiverb() __attribute__((nothrow));
+    // func:abt_md.FUiverb..Dtor
+    inline               ~FUiverb() __attribute__((nothrow));
+    friend abt_md::FUiverb&     uiverb_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend abt_md::FUiverb*     uiverb_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 uiverb_RemoveAll() __attribute__((nothrow));
+    friend void                 uiverb_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:abt_md.FUiverb.base.CopyOut
+void                 uiverb_CopyOut(abt_md::FUiverb &row, lltdb::Uiverb &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:abt_md.FUiverb.base.CopyIn
+void                 uiverb_CopyIn(abt_md::FUiverb &row, lltdb::Uiverb &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:abt_md.FUiverb..Init
+inline void          FUiverb_Init(abt_md::FUiverb& parent);
+// func:abt_md.FUiverb..Uninit
+void                 FUiverb_Uninit(abt_md::FUiverb& parent) __attribute__((nothrow));
 
 // --- abt_md.FieldId
 #pragma pack(push,1)
@@ -5796,6 +6595,54 @@ struct _db_ctlctype_curs {// cursor
 };
 
 
+struct _db_pkgupstream_curs {// cursor
+    typedef abt_md::FPkgupstream ChildType;
+    abt_md::FDb *parent;
+    i64 index;
+    _db_pkgupstream_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_reviewlayer_curs {// cursor
+    typedef abt_md::FReviewlayer ChildType;
+    abt_md::FDb *parent;
+    i64 index;
+    _db_reviewlayer_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_reviewangle_curs {// cursor
+    typedef abt_md::FReviewangle ChildType;
+    abt_md::FDb *parent;
+    i64 index;
+    _db_reviewangle_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_uiverb_curs {// cursor
+    typedef abt_md::FUiverb ChildType;
+    abt_md::FDb *parent;
+    i64 index;
+    _db_uiverb_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_metric_name_curs {// cursor
+    typedef abt_md::FMetricName ChildType;
+    abt_md::FDb *parent;
+    i64 index;
+    _db_metric_name_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_metric_label_curs {// cursor
+    typedef abt_md::FMetricLabel ChildType;
+    abt_md::FDb *parent;
+    i64 index;
+    _db_metric_label_curs(){ parent=NULL; index=0; }
+};
+
+
 struct _db_mdsection_curs {// cursor
     typedef abt_md::FMdsection ChildType;
     int index;
@@ -5828,6 +6675,15 @@ struct field_c_fconst_curs {// fcurs:abt_md.FField.c_fconst/curs
     u64 n_elems;
     u64 index;
     field_c_fconst_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct metric_name_c_metric_label_curs {// fcurs:abt_md.FMetricName.c_metric_label/curs
+    typedef abt_md::FMetricLabel ChildType;
+    abt_md::FMetricLabel** elems;
+    u64 n_elems;
+    u64 index;
+    metric_name_c_metric_label_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 
@@ -5873,6 +6729,15 @@ struct ns_zd_finput_curs {// fcurs:abt_md.FNs.zd_finput/curs
     ns_zd_finput_curs() {
         row = NULL;
     }
+};
+
+
+struct reviewlayer_c_reviewangle_curs {// fcurs:abt_md.FReviewlayer.c_reviewangle/curs
+    typedef abt_md::FReviewangle ChildType;
+    abt_md::FReviewangle** elems;
+    u64 n_elems;
+    u64 index;
+    reviewlayer_c_reviewangle_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

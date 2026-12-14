@@ -25,6 +25,15 @@
 
 #include "include/amc.h"
 
+// TRUE when FIELD backs a pmask that a protocol message carries (dmmeta.Pmaskfld.minimal):
+// its PresentQ and SetPresent read and set one bit, so this file emits only N, qFind,
+// qGetBit, qSetBit and qClearBit on it, and bitcurs when a dmmeta.fcurs row asks for it;
+// pmask.cpp adds FindBit.  kafka2 has 147 such pmasks, and the other accessors, which
+// nothing called, took a third of kafka2_gen.inl.h.
+static bool MinimalQ(amc::FField &field) {
+    return field.c_pmaskfld && field.c_pmaskfld->minimal;
+}
+
 // Check that the bitset element is an unsigned integer builtin of a width the accessors
 // can index, and set up the substitution variables that the bitset accessors share:
 // element width, the index shift and mask that split a bit index, and the bit-scan width.
@@ -125,11 +134,14 @@ void amc::tfunc_Bitset_qFind() {
 // element width).
 void amc::tfunc_Bitset_NBits() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    amc::FFunc &nbits = amc::CreateCurFunc();
-    Ins(&R, nbits.comment, "Return max. number of bits supported by array");
-    Ins(&R, nbits.ret  , "int",false);
-    Ins(&R, nbits.proto, "$name_Nbits($Parent)",false);
-    Ins(&R, nbits.body, "return $name_N($pararg) * $elembits;");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &nbits = amc::CreateCurFunc();
+        Ins(&R, nbits.comment, "Return max. number of bits supported by array");
+        Ins(&R, nbits.ret  , "int",false);
+        Ins(&R, nbits.proto, "$name_Nbits($Parent)",false);
+        Ins(&R, nbits.body, "return $name_N($pararg) * $elembits;");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -153,19 +165,22 @@ void amc::tfunc_Bitset_qGetBit() {
 // of bounds.
 void amc::tfunc_Bitset_GetBit() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    amc::FFunc &getbit = amc::CreateCurFunc();
-    Ins(&R, getbit.comment, "Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.");
-    Ins(&R, getbit.ret  , "bool",false);
-    Ins(&R, getbit.proto, "$name_GetBit($Parent, u32 bit_idx)",false);
-    Ins(&R, getbit.body, "u64 elem_idx = bit_idx >> $idxshift;");
-    Ins(&R, getbit.body, "u64 shift = bit_idx & $shiftmask;");
-    Ins(&R, getbit.body, "bool ret = false;");
-    Ins(&R, getbit.body, "u64 lim = $name_N($pararg);");
-    Ins(&R, getbit.body, "if (elem_idx < lim) {");
-    Ins(&R, getbit.body, "    $Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch element");
-    Ins(&R, getbit.body, "    ret = (elem >> shift) & 1;                 // extract bit");
-    Ins(&R, getbit.body, "}");
-    Ins(&R, getbit.body, "return ret;");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &getbit = amc::CreateCurFunc();
+        Ins(&R, getbit.comment, "Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.");
+        Ins(&R, getbit.ret  , "bool",false);
+        Ins(&R, getbit.proto, "$name_GetBit($Parent, u32 bit_idx)",false);
+        Ins(&R, getbit.body, "u64 elem_idx = bit_idx >> $idxshift;");
+        Ins(&R, getbit.body, "u64 shift = bit_idx & $shiftmask;");
+        Ins(&R, getbit.body, "bool ret = false;");
+        Ins(&R, getbit.body, "u64 lim = $name_N($pararg);");
+        Ins(&R, getbit.body, "if (elem_idx < lim) {");
+        Ins(&R, getbit.body, "    $Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch element");
+        Ins(&R, getbit.body, "    ret = (elem >> shift) & 1;                 // extract bit");
+        Ins(&R, getbit.body, "}");
+        Ins(&R, getbit.body, "return ret;");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -173,18 +188,19 @@ void amc::tfunc_Bitset_GetBit() {
 // Generate the population count: total number of set bits over all elements.
 void amc::tfunc_Bitset_Sum1s() {
     algo_lib::Replscope &R       = amc::_db.genctx.R;
-    amc::FFunc          &sumones = amc::CreateCurFunc();
-    amc::FField         &field   = *amc::_db.genctx.p_field;
-
-    Set(R, "$Fldtype", field.p_arg->cpp_type);
-    Ins(&R, sumones.ret  , "u64",false);
-    Ins(&R, sumones.proto, "$name_Sum1s($Parent)",false);
-    Ins(&R, sumones.body, "u64 sum = 0;");
-    Ins(&R, sumones.body, "u64 n = $name_N($pararg);");
-    Ins(&R, sumones.body, "for (u64 i = 0; i < n; i++) {");
-    Ins(&R, sumones.body, "    sum += algo::$Fldtype_Count1s($name_qFind($pararg, i));");
-    Ins(&R, sumones.body, "}");
-    Ins(&R, sumones.body, "return sum;");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &sumones = amc::CreateCurFunc();
+        Set(R, "$Fldtype", field.p_arg->cpp_type);
+        Ins(&R, sumones.ret  , "u64",false);
+        Ins(&R, sumones.proto, "$name_Sum1s($Parent)",false);
+        Ins(&R, sumones.body, "u64 sum = 0;");
+        Ins(&R, sumones.body, "u64 n = $name_N($pararg);");
+        Ins(&R, sumones.body, "for (u64 i = 0; i < n; i++) {");
+        Ins(&R, sumones.body, "    sum += algo::$Fldtype_Count1s($name_qFind($pararg, i));");
+        Ins(&R, sumones.body, "}");
+        Ins(&R, sumones.body, "return sum;");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -192,21 +208,22 @@ void amc::tfunc_Bitset_Sum1s() {
 // Generate the emptiness predicate: true when every bit is zero.
 void amc::tfunc_Bitset_BitsEmptyQ() {
     algo_lib::Replscope &R       = amc::_db.genctx.R;
-    amc::FFunc          &emptyq = amc::CreateCurFunc();
-    amc::FField         &field   = *amc::_db.genctx.p_field;
-
-    Set(R, "$Fldtype", field.p_arg->cpp_type);
-    Ins(&R, emptyq.ret  , "bool",false);
-    Ins(&R, emptyq.proto, "$name_BitsEmptyQ($Parent)",false);
-    Ins(&R, emptyq.body, "bool retval = true;");
-    Ins(&R, emptyq.body, "u64 n = $name_N($pararg);");
-    Ins(&R, emptyq.body, "for (u64 i = 0; i < n; i++) {");
-    Ins(&R, emptyq.body, "    if ($name_qFind($pararg,i) != 0) {");
-    Ins(&R, emptyq.body, "        retval = false;");
-    Ins(&R, emptyq.body, "        break;");
-    Ins(&R, emptyq.body, "    }");
-    Ins(&R, emptyq.body, "}");
-    Ins(&R, emptyq.body, "return retval;");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &emptyq = amc::CreateCurFunc();
+        Set(R, "$Fldtype", field.p_arg->cpp_type);
+        Ins(&R, emptyq.ret  , "bool",false);
+        Ins(&R, emptyq.proto, "$name_BitsEmptyQ($Parent)",false);
+        Ins(&R, emptyq.body, "bool retval = true;");
+        Ins(&R, emptyq.body, "u64 n = $name_N($pararg);");
+        Ins(&R, emptyq.body, "for (u64 i = 0; i < n; i++) {");
+        Ins(&R, emptyq.body, "    if ($name_qFind($pararg,i) != 0) {");
+        Ins(&R, emptyq.body, "        retval = false;");
+        Ins(&R, emptyq.body, "        break;");
+        Ins(&R, emptyq.body, "    }");
+        Ins(&R, emptyq.body, "}");
+        Ins(&R, emptyq.body, "return retval;");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -230,17 +247,20 @@ void amc::tfunc_Bitset_qClearBit() {
 // bounds.
 void amc::tfunc_Bitset_ClearBit() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    amc::FFunc &clearbit = amc::CreateCurFunc();
-    Ins(&R, clearbit.comment, "Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing");
-    Ins(&R, clearbit.ret  , "void",false);
-    Ins(&R, clearbit.proto, "$name_ClearBit($Parent, u32 bit_idx)",false);
-    Ins(&R, clearbit.body, "u64 elem_idx = bit_idx >> $idxshift;");
-    Ins(&R, clearbit.body, "u64 shift = bit_idx & $shiftmask;");
-    Ins(&R, clearbit.body, "u64 lim = $name_N($pararg);");
-    Ins(&R, clearbit.body, "if (elem_idx < lim) {");
-    Ins(&R, clearbit.body, "    $Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
-    Ins(&R, clearbit.body, "    elem = elem & ~($Cpptype(1) << shift); // clear bit");
-    Ins(&R, clearbit.body, "}");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &clearbit = amc::CreateCurFunc();
+        Ins(&R, clearbit.comment, "Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing");
+        Ins(&R, clearbit.ret  , "void",false);
+        Ins(&R, clearbit.proto, "$name_ClearBit($Parent, u32 bit_idx)",false);
+        Ins(&R, clearbit.body, "u64 elem_idx = bit_idx >> $idxshift;");
+        Ins(&R, clearbit.body, "u64 shift = bit_idx & $shiftmask;");
+        Ins(&R, clearbit.body, "u64 lim = $name_N($pararg);");
+        Ins(&R, clearbit.body, "if (elem_idx < lim) {");
+        Ins(&R, clearbit.body, "    $Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
+        Ins(&R, clearbit.body, "    elem = elem & ~($Cpptype(1) << shift); // clear bit");
+        Ins(&R, clearbit.body, "}");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -262,16 +282,19 @@ void amc::tfunc_Bitset_qSetBit() {
 // Generate the checked bit set: set one bit, a no-op when the bit index is out of bounds.
 void amc::tfunc_Bitset_SetBit() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    amc::FFunc &setbit = amc::CreateCurFunc();
-    Ins(&R, setbit.ret  , "void",false);
-    Ins(&R, setbit.proto, "$name_SetBit($Parent, u32 bit_idx)",false);
-    Ins(&R, setbit.body, "u64 elem_idx = bit_idx >> $idxshift;");
-    Ins(&R, setbit.body, "u64 shift = bit_idx & $shiftmask;");
-    Ins(&R, setbit.body, "u64 lim = $name_N($pararg);");
-    Ins(&R, setbit.body, "if (elem_idx < lim) {");
-    Ins(&R, setbit.body, "    $Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
-    Ins(&R, setbit.body, "    elem = elem | ($Cpptype(1) << shift); // set bit");
-    Ins(&R, setbit.body, "}");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &setbit = amc::CreateCurFunc();
+        Ins(&R, setbit.ret  , "void",false);
+        Ins(&R, setbit.proto, "$name_SetBit($Parent, u32 bit_idx)",false);
+        Ins(&R, setbit.body, "u64 elem_idx = bit_idx >> $idxshift;");
+        Ins(&R, setbit.body, "u64 shift = bit_idx & $shiftmask;");
+        Ins(&R, setbit.body, "u64 lim = $name_N($pararg);");
+        Ins(&R, setbit.body, "if (elem_idx < lim) {");
+        Ins(&R, setbit.body, "    $Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
+        Ins(&R, setbit.body, "    elem = elem | ($Cpptype(1) << shift); // set bit");
+        Ins(&R, setbit.body, "}");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -279,13 +302,16 @@ void amc::tfunc_Bitset_SetBit() {
 // Generate the unchecked bit write: overwrite one bit with VAL without bounds checking.
 void amc::tfunc_Bitset_qSetBitVal() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    amc::FFunc &setbitval = amc::CreateCurFunc();
-    Ins(&R, setbitval.ret  , "void",false);
-    Ins(&R, setbitval.proto, "$name_qSetBitVal($Parent, u32 bit_idx, bool val)",false);
-    Ins(&R, setbitval.body, "u64 elem_idx = bit_idx >> $idxshift;");
-    Ins(&R, setbitval.body, "u64 shift = bit_idx & $shiftmask;");
-    Ins(&R, setbitval.body, "$Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
-    Ins(&R, setbitval.body, "elem = (elem & ~($Cpptype(1) << shift)) | ($Cpptype(val) << shift); // insert new value");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &setbitval = amc::CreateCurFunc();
+        Ins(&R, setbitval.ret  , "void",false);
+        Ins(&R, setbitval.proto, "$name_qSetBitVal($Parent, u32 bit_idx, bool val)",false);
+        Ins(&R, setbitval.body, "u64 elem_idx = bit_idx >> $idxshift;");
+        Ins(&R, setbitval.body, "u64 shift = bit_idx & $shiftmask;");
+        Ins(&R, setbitval.body, "$Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
+        Ins(&R, setbitval.body, "elem = (elem & ~($Cpptype(1) << shift)) | ($Cpptype(val) << shift); // insert new value");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -293,13 +319,16 @@ void amc::tfunc_Bitset_qSetBitVal() {
 // Generate the unchecked bit or: or VAL into one bit without bounds checking.
 void amc::tfunc_Bitset_qOrBitVal() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    amc::FFunc &orbitval = amc::CreateCurFunc();
-    Ins(&R, orbitval.ret  , "void",false);
-    Ins(&R, orbitval.proto, "$name_qOrBitVal($Parent, u32 bit_idx, bool val)",false);
-    Ins(&R, orbitval.body, "u64 elem_idx = bit_idx >> $idxshift;");
-    Ins(&R, orbitval.body, "u64 shift = bit_idx & $shiftmask;");
-    Ins(&R, orbitval.body, "$Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
-    Ins(&R, orbitval.body, "elem = elem | ($Cpptype(val) << shift); // Or in val into elem");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &orbitval = amc::CreateCurFunc();
+        Ins(&R, orbitval.ret  , "void",false);
+        Ins(&R, orbitval.proto, "$name_qOrBitVal($Parent, u32 bit_idx, bool val)",false);
+        Ins(&R, orbitval.body, "u64 elem_idx = bit_idx >> $idxshift;");
+        Ins(&R, orbitval.body, "u64 shift = bit_idx & $shiftmask;");
+        Ins(&R, orbitval.body, "$Cpptype &elem = $name_qFind($pararg, elem_idx); // fetch");
+        Ins(&R, orbitval.body, "elem = elem | ($Cpptype(val) << shift); // Or in val into elem");
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -307,26 +336,29 @@ void amc::tfunc_Bitset_qOrBitVal() {
 // Generate the whole-set clear: zero every element; the capacity is unchanged.
 void amc::tfunc_Bitset_ClearBitsAll() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    amc::FFunc &clearall = amc::CreateCurFunc();
-    Ins(&R, clearall.comment, "Set all bits of array to zero.");
-    Ins(&R, clearall.comment, "Note: this does not change what NBits will return.");
-    Ins(&R, clearall.ret  , "void",false);
-    Ins(&R, clearall.proto, "$name_ClearBitsAll($Parent)",false);
-    Ins(&R, clearall.body, "u64 n = $name_N($pararg);");
-    Ins(&R, clearall.body, "for (u64 i = 0; i < n; i++) {");
-    Ins(&R, clearall.body, "    $name_qFind($pararg, i) = 0;");
-    Ins(&R, clearall.body, "}");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        amc::FFunc &clearall = amc::CreateCurFunc();
+        Ins(&R, clearall.comment, "Set all bits of array to zero.");
+        Ins(&R, clearall.comment, "Note: this does not change what NBits will return.");
+        Ins(&R, clearall.ret  , "void",false);
+        Ins(&R, clearall.proto, "$name_ClearBitsAll($Parent)",false);
+        Ins(&R, clearall.body, "u64 n = $name_N($pararg);");
+        Ins(&R, clearall.body, "for (u64 i = 0; i < n; i++) {");
+        Ins(&R, clearall.body, "    $name_qFind($pararg, i) = 0;");
+        Ins(&R, clearall.body, "}");
+    }
 }
 
 // -----------------------------------------------------------------------------
 
 // Generate the set difference: clear the bits of PARENT that are set in RHS.  Skipped for
-// a global ctype, which has no second instance.
+// a global ctype, which has no second instance, and a minimal pmask.
 void amc::tfunc_Bitset_ClearBits() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
     amc::FField         &field    = *amc::_db.genctx.p_field;
-    if (GlobalQ(*field.p_ctype)) {
-        // skip for global - no second instance to compare against
+    if (GlobalQ(*field.p_ctype) || MinimalQ(field)) {
+        // a global has no second instance to compare against
     } else {
         amc::FFunc &qclearbits = amc::CreateCurFunc();
         Ins(&R, qclearbits.ret  , "void",false);
@@ -341,12 +373,12 @@ void amc::tfunc_Bitset_ClearBits() {
 // -----------------------------------------------------------------------------
 
 // Generate the set union: or RHS's bits into PARENT.  Skipped for a global ctype, which
-// has no second instance.
+// has no second instance, and a minimal pmask.
 void amc::tfunc_Bitset_OrBits() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
     amc::FField         &field    = *amc::_db.genctx.p_field;
-    if (GlobalQ(*field.p_ctype)) {
-        // skip for global - no second instance to compare against
+    if (GlobalQ(*field.p_ctype) || MinimalQ(field)) {
+        // a global has no second instance to compare against
     } else {
         amc::FFunc &qsetbits = amc::CreateCurFunc();
         Ins(&R, qsetbits.comment, "Set PARENT to union of two bitsets.");
@@ -370,7 +402,7 @@ void amc::tfunc_Bitset_ExpandBits() {
     bool singleval = !field.c_inlary && !field.c_tary;
     bool expandable = (!field.c_inlary || !FixaryQ(field)) && !singleval;
     // todo: support varlen and other array types
-    if (expandable) {
+    if (expandable && !MinimalQ(field)) {
         amc::FFunc &expandbits = amc::CreateCurFunc();
         Ins(&R, expandbits.comment, "Make sure the array supports at least NBITS bits.");
         Ins(&R, expandbits.comment, "This function is the same as AllocBit(NBITS - 1) assuming NBITS > 0;");
@@ -394,7 +426,7 @@ void amc::tfunc_Bitset_AllocBit() {
     amc::FField         &field    = *amc::_db.genctx.p_field;
     bool singleval = !field.c_inlary && !field.c_tary;
     bool expandable = (!field.c_inlary || !FixaryQ(field)) && !singleval;
-    if (expandable) {
+    if (expandable && !MinimalQ(field)) {
         amc::FFunc &allocbit = amc::CreateCurFunc();
         Ins(&R, allocbit.comment, "Make sure all bits up to and including #BIT_IDX exist");
         Ins(&R, allocbit.comment, "New values are initialized with zero.");
@@ -410,21 +442,24 @@ void amc::tfunc_Bitset_AllocBit() {
 // is set.
 void amc::tfunc_Bitset_Sup() {
     algo_lib::Replscope &R        = amc::_db.genctx.R;
-    // sup function
-    amc::FFunc &sup = amc::CreateCurFunc();
-    Ins(&R, sup.ret  , "i32",false);
-    Ins(&R, sup.proto, "$name_Sup($Parent)",false);
-    Ins(&R, sup.body, "u64 lim = $name_N($pararg);");
-    Ins(&R, sup.body, "i32 ret = 0;");
-    Ins(&R, sup.body, "for (int i = lim-1; i >= 0; i--) {");
-    Ins(&R, sup.body, "    $Cpptype &val = $name_qFind($pararg, i);");
-    Ins(&R, sup.body, "    if (val) {");
-    Ins(&R, sup.body, "        u32 bitidx = algo::$scantype_BitScanReverse(val) + 1;");
-    Ins(&R, sup.body, "        ret = i * $elembits + bitidx;");
-    Ins(&R, sup.body, "        break;");
-    Ins(&R, sup.body, "    }");
-    Ins(&R, sup.body, "}");
-    Ins(&R, sup.body, "return ret;");
+    amc::FField         &field    = *amc::_db.genctx.p_field;
+    if (!MinimalQ(field)) {
+        // sup function
+        amc::FFunc &sup = amc::CreateCurFunc();
+        Ins(&R, sup.ret  , "i32",false);
+        Ins(&R, sup.proto, "$name_Sup($Parent)",false);
+        Ins(&R, sup.body, "u64 lim = $name_N($pararg);");
+        Ins(&R, sup.body, "i32 ret = 0;");
+        Ins(&R, sup.body, "for (int i = lim-1; i >= 0; i--) {");
+        Ins(&R, sup.body, "    $Cpptype &val = $name_qFind($pararg, i);");
+        Ins(&R, sup.body, "    if (val) {");
+        Ins(&R, sup.body, "        u32 bitidx = algo::$scantype_BitScanReverse(val) + 1;");
+        Ins(&R, sup.body, "        ret = i * $elembits + bitidx;");
+        Ins(&R, sup.body, "        break;");
+        Ins(&R, sup.body, "    }");
+        Ins(&R, sup.body, "}");
+        Ins(&R, sup.body, "return ret;");
+    }
 }
 
 // -----------------------------------------------------------------------------

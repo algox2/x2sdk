@@ -289,6 +289,14 @@ namespace atf_unit { // update-hdr
     // void unittest_algo_lib_Sleep(); // atfdb.unittest:algo_lib.Sleep
     // void unittest_algo_lib_strptr_Eq(); // atfdb.unittest:algo_lib.strptr_Eq
     // void unittest_algo_lib_SysEval(); // atfdb.unittest:algo_lib.SysEval
+
+    // Interrupt SysEval's read with a signal, and check that the output arrives whole:
+    // 1. Install a SIGALRM handler without SA_RESTART, so a blocking read returns EINTR,
+    // and set the real-time timer to fire after 200 milliseconds.
+    // 2. Run `sleep 1; echo done` through SysEval, so the read is blocked when the
+    // signal arrives.
+    // 3. Restore the old timer and SIGALRM action, and check that the output is `done`.
+    // void unittest_algo_lib_SysEvalEintr(); // atfdb.unittest:algo_lib.SysEvalEintr
     // void unittest_algo_lib_TrimZerosRight(); // atfdb.unittest:algo_lib.TrimZerosRight
     // void unittest_algo_lib_PrintWithCommas(); // atfdb.unittest:algo_lib.PrintWithCommas
     // void unittest_algo_lib_FTruncate(); // atfdb.unittest:algo_lib.FTruncate
@@ -300,6 +308,18 @@ namespace atf_unit { // update-hdr
     // MountpointQ answers the same with and without a trailing separator: /dev is a mount
     // point, and a directory under temp/ is not.
     // void unittest_algo_lib_MountpointQ(); // atfdb.unittest:algo_lib.MountpointQ
+
+    // Resolve paths under temp/fullpathmissing whether or not they exist, and check that
+    // each lands where the kernel would put a file created there.
+    // 1. Check that an existing path resolves as GetFullPath resolves it.
+    // 2. Check that a new file, and a new file under missing directories, resolve beneath
+    // the real directory, with . and .. taken lexically past the missing part.
+    // 3. Check that .. leaves the directory for its real parent.
+    // 4. Check that a link to / takes a new file out of the directory, a relative link
+    // stays inside, a dangling link resolves to its target, and .. after a link
+    // takes the parent of the link's target.
+    // 5. Check that a link loop resolves to empty.
+    // void unittest_algo_lib_GetFullPathMissing(); // atfdb.unittest:algo_lib.GetFullPathMissing
     // void unittest_algo_lib_FileQ(); // atfdb.unittest:algo_lib.FileQ
 
     // ExportWaitStatus decomposes the raw wait status of _Exec: exit_code is the shell
@@ -347,6 +367,22 @@ namespace atf_unit { // update-hdr
     // A command dies of a SIGTERM that comes after its start returns, because it takes
     // signals before it reports its pid.
     // void unittest_algo_lib_ReaperStartSignal(); // atfdb.unittest:algo_lib.ReaperStartSignal
+
+    // Start a reaper command on one CPU through coreaffinity, and check that each process of the
+    // incarnation runs there:
+    // 1. Take the last CPU of this process's own mask, so the test runs inside any cpuset.
+    // 2. Start `sleep 10` under a reaper through bash_Start, with coreaffinity set to that CPU.
+    // 3. Check that the relay (bash.pid), the init (the relay's child) and the command (bash.cmdpid)
+    // each allow that CPU alone, and that this process, with more than one CPU, allows more.
+    // 4. Kill the incarnation and wait for the relay.
+    // void unittest_algo_lib_ReaperCoreaffinity(); // atfdb.unittest:algo_lib.ReaperCoreaffinity
+
+    // Run ProcPipeAffinityCheck with no reaper: the child itself is the command.
+    // void unittest_algo_lib_ProcPipeAffinity(); // atfdb.unittest:algo_lib.ProcPipeAffinity
+
+    // Run ProcPipeAffinityCheck under a reaper: the relay passes on the command's exit, and its init
+    // kills every descendant.
+    // void unittest_algo_lib_ProcReaper(); // atfdb.unittest:algo_lib.ProcReaper
 
     // Give the advice ADVICE to every private anonymous writable mapping of this process but its
     // stack.  MADV_DONTFORK hides the heap from a child made by fork, and MADV_DOFORK shows it again.
@@ -443,6 +479,17 @@ namespace atf_unit { // update-hdr
     // counter, a variable counter, and no flags line, which passes on non-Linux hosts.
     // void unittest_algo_lib_RequireKernelCpuHz(); // atfdb.unittest:algo_lib.RequireKernelCpuHz
 
+    // Check that SelectCpuHz takes the first source that states a rate in range, one row per leaf.
+    // 1. Check that an EC2 guest's figures (no export, host file 2599998 kHz, cpu MHz 4444.140)
+    // give the host file's rate, not the P-state clock.
+    // 2. Check that the kernel export outranks the variable and the host file.
+    // 3. Check that the variable outranks the host file.
+    // 4. Check that with no stated rate, cpufreq's ceiling outranks cpuinfo's clock.
+    // 5. Check that with no stated rate and no ceiling, cpuinfo's clock serves.
+    // 6. Check that a figure out of range is passed over and named in rejected.
+    // 7. Check that with no figure at all the result is 0, which ApplyCpuHz refuses.
+    // void unittest_algo_lib_SelectCpuHz(); // atfdb.unittest:algo_lib.SelectCpuHz
+
     // Read the kernel state of this process and of a sleeping child, and check each:
     // 1. Read this process, and check that it reads R with no wait channel.
     // 2. Fork a child that sleeps, read it until S, and check that this takes under 5 seconds.
@@ -453,6 +500,11 @@ namespace atf_unit { // update-hdr
     // store address is a CRC32Step value and builds must read each other's data.  The CRC-32C
     // of "123456789" is 0xe3069283, and every length 0 to 64 at three seeds must agree.
     // void unittest_algo_lib_Crc32cSw(); // atfdb.unittest:algo_lib.Crc32cSw
+
+    // Check the key hashes a Kafka producer uses against the published vectors: XXH64 of
+    // xxHash (seed 0, under 32 bytes and over), Kafka's murmur2 (UtilsTest), and FNV-1a 32.
+    // A wrong constant changes every partition and resource key, so each length path runs.
+    // void unittest_algo_lib_KeyHash(); // atfdb.unittest:algo_lib.KeyHash
 
     // A retry body runs with the verbose log category off, and every exit restores it:
     // accept leaves verbose on, a nested loop leaves it off for the outer body, and a throw
@@ -544,6 +596,13 @@ namespace atf_unit { // update-hdr
     // 2. Check that the read fails, keeps "ab", and stops at the window's end.
     // void unittest_algo_lib_ReadCmdargTrailingEscape(); // atfdb.unittest:algo_lib.ReadCmdargTrailingEscape
 
+    // Read quoted words whose plain runs alternate with escapes, and check the
+    // value, the success and where the reader stops.
+    // 1. Read "ab\"cd\te" and a tail: check that it holds ab"cd<tab>e and stops after the quote.
+    // 2. Read 'one' with a run that fills the whole window: check that it fails at the window's end.
+    // 3. Read "one<newline>two": check that it fails, keeps "one", and stops at the end.
+    // void unittest_algo_lib_ReadCmdargRuns(); // atfdb.unittest:algo_lib.ReadCmdargRuns
+
     // Compile one pattern of about 100 KB in each shape whose compiled form once grew with
     // the square of its length, and check that each is valid, matches what it should, and
     // holds fewer than four states and eight arcs per pattern byte, and that the whole run
@@ -590,6 +649,10 @@ namespace atf_unit { // update-hdr
     // reads 0-5,8.
     // void unittest_algo_lib_CpuMask(); // atfdb.unittest:algo_lib.CpuMask
 
+    // Call algo::GetSharedJobs on CPU counts at and around the tier bounds 8, 24, 56,
+    // 120 and 248, and check the job count each gives.
+    // void unittest_algo_lib_SharedJobs(); // atfdb.unittest:algo_lib.SharedJobs
+
     // Search the PATH for a name that the current directory, the top of the tree, holds too,
     // and check that the search finds the PATH directory's file and answers empty on a miss:
     // 1. Make temp/atf_unit.pathsearch holding a file named AGENTS.md.
@@ -599,6 +662,32 @@ namespace atf_unit { // update-hdr
     // 4. Check that ResolveExecFname still takes the current directory's AGENTS.md first.
     // 5. Restore the PATH.
     // void unittest_algo_lib_PathSearch(); // atfdb.unittest:algo_lib.PathSearch
+
+    // Read a whole-text number, and refuse a text that is no number or a number past its type.
+    // 1. Check that each parse reads its number whole, with leading white space, and keeps
+    // RESULT on a refusal.
+    // 2. Check that a number one past each type's bound, a trailing word and an empty text are
+    // refused.
+    // void unittest_algo_lib_ParseWhole(); // atfdb.unittest:algo_lib.ParseWhole
+
+    // Kill with SIGKILL a starter that ProcStart gave a watched group, as a CI cancel or the OOM
+    // killer does, and check that the group ends with it, though no code of the starter ran.  The
+    // sleep is the shell's child, which the death signal ProcStart gives its own child misses:
+    // 1. Fork a starter, which sets watch_pgroup, starts `sh -c 'sleep 1000 & echo $!; wait'` in
+    // a process group of its own, passes the pid the shell prints to a pipe and waits.
+    // 2. Wait at most 10 seconds for the pid, then check that the sleep runs.  The limit bounds
+    // the starter's read of the shell too, since step 3 kills the starter either way.
+    // 3. Kill the starter with SIGKILL and reap it.
+    // 4. Check that the sleep ends within 10 seconds.
+    // void unittest_algo_lib_WatchPgroup(); // atfdb.unittest:algo_lib.WatchPgroup
+
+    // Kill the group a ProcStart starts when no watcher takes it, and fork a fresh watcher after:
+    // 1. Set watch_pgroup and start a first sleep, which forks the watcher.
+    // 2. Shut down this process's sending end of the watcher socket, so the next hand-over fails.
+    // 3. Start a second sleep; check that ProcStart returns EPIPE and leaves no child, that the
+    // sleep's group is gone, and that the exit code is 1.
+    // 4. Start a third sleep; check that ProcStart returns 0.
+    // void unittest_algo_lib_WatcherGone(); // atfdb.unittest:algo_lib.WatcherGone
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/algo_txttbl.cpp
@@ -630,6 +719,18 @@ namespace atf_unit { // update-hdr
     //
     //     (user-implemented function, prototype is in amc-generated header)
     // void unittest_algo_lib_Decimal(); // atfdb.unittest:algo_lib.Decimal
+
+    // Check ReadScaledMaybe, PrintScaled, DecodeBEIntN, EncodeBEIntN and SignedByteWidth
+    // against a table of accepted and refused inputs.
+    // 1. Check that a number reads at a scale, that a leading zero is no digit of the value,
+    // and that a lost digit, an exponent, more than 38 digits or than the precision, and an
+    // empty text are refused.
+    // 2. Check that PrintScaled places the point and pads a fraction with zeros.
+    // 3. Check that SignedByteWidth gives the fewest bytes at each sign boundary.
+    // 4. Check that a value round-trips in its fewest bytes and sign-extended to 20 bytes.
+    // 5. Check that 17 bytes of a value wider than 128 bits, and a zero length, are refused
+    // and leave the buffer.
+    // void unittest_algo_lib_ScaledInt(); // atfdb.unittest:algo_lib.ScaledInt
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/lib_cred.cpp
@@ -679,6 +780,19 @@ namespace atf_unit { // update-hdr
     // 4. Check that a seal under a short key answers false, with OUT empty.
     // void unittest_lib_crypto_AesGcm(); // atfdb.unittest:lib_crypto.AesGcm
 
+    // Encrypt the published vectors of AES-GCM with AAD and of AES-CTR, and decrypt them
+    // back.
+    // 1. Check that AesGcmEncrypt of test case 4 of the GCM specification (AES-128, a
+    // 60-byte plaintext, 20 bytes of AAD) gives its ciphertext and tag, appended to what
+    // OUT held.
+    // 2. Check that AesGcmDecrypt opens them to the plaintext, and that another AAD, or a
+    // changed tag, opens to false with OUT as it was.
+    // 3. Check that AesCtr of the first block of the CTR-AES128 vector of NIST SP 800-38A
+    // gives its ciphertext, and of the ciphertext the plaintext.
+    // 4. Check that a key of 20 bytes, a nonce of 11 and a counter block of 15 answer false,
+    // and that AesKeyQ is true for 16, 24 and 32 bytes only.
+    // void unittest_lib_crypto_AesVector(); // atfdb.unittest:lib_crypto.AesVector
+
     // Compare strings with SameQ.
     // 1. Check that equal strings, and two empty strings, are the same.
     // 2. Check that strings of one length that differ in the first or the last byte differ.
@@ -727,6 +841,14 @@ namespace atf_unit { // update-hdr
     // -trace on to acr_ed and not to bash.
     // void unittest_lib_exec_ExecToArgvSyntax(); // atfdb.unittest:lib_exec.ExecToArgvSyntax
     // void unittest_lib_exec_PtyIn(); // atfdb.unittest:lib_exec.PtyIn
+
+    // Decide ssh connection sharing for each kind of control path, and check each decision:
+    // 1. Check that controlpath none, and controlmaster no, share as ssh is told to.
+    // 2. Make temp/atf_unit.sshfresh/w and check that a control path there shares.
+    // 3. Make temp/atf_unit.sshfresh/ro with mode 500 and check that a control path there takes
+    // its own connection; root ignores the mode, so a run as root skips this check.
+    // 4. Check that no probe socket stays in either directory.
+    // void unittest_lib_exec_SshFresh(); // atfdb.unittest:lib_exec.SshFresh
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/lib_http.cpp -- Unit tests for lib_http
@@ -914,147 +1036,86 @@ namespace atf_unit { // update-hdr
     // one more; check that the drift names the last three, in that order.
     // void unittest_lib_json_MapDrift(); // atfdb.unittest:lib_json.MapDrift
 
+    // Find a field by a path of one key and by a dotted path, with one result for an object of any
+    // size.
+    // 1. Parse an object that holds a literal key "a.b" and a nested a -> b, with 3 fields and
+    // with 12.
+    // 2. Check that the dotted path a.b finds the nested b in both, and the one key x its field.
+    // void unittest_lib_json_NodeFindPath(); // atfdb.unittest:lib_json.NodeFindPath
+
+    // Time the parse and the delete of a tree of the size of an OTLP traces batch, 200 spans
+    // of 8 attributes each (100 KB of JSON, about 13,400 nodes), and print cycles per node.
+    // 1. Write the text; parse and reset it 50 times, timing the parse and the reset apart.
+    // 2. Check that the parse holds every span.
+    // void unittest_lib_json_PerfTree(); // atfdb.unittest:lib_json.PerfTree
+
+    // Print a table of values in each JSON form and check the text.
+    // 1. Print each form by the hook of its dmmeta.jsonform row, as lib_avro does; check
+    // that each text is the form's JSON.
+    // 2. Check that a real prints in the fewest digits of its double or float, and NaN and the
+    // infinities as proto3 strings.
+    // 3. Check that the typed printers code amc generates calls print a u64 and a float alike.
+    // 4. Check that none prints nothing and a form no row names is refused.
+    // void unittest_lib_json_JsonForm(); // atfdb.unittest:lib_json.JsonForm
+
+    // Scan a JSON object with no tree: a plain key, an escaped key, a skipped array, a scalar of
+    // each type, then a text missing a colon.
+    // 1. Scan {"a": 1, ...}; check that key a is a view into the text and its value the number 1.
+    // 2. Check that the key bA reads as bA from the key buffer, and its value as the string x.
+    // 3. Skip the array of key c; check that the scan stands at key e, whose value is true.
+    // 4. Check that the scan read the whole text.
+    // 5. Scan {"a" 1}; check that the missing colon is a fault and the scan is not done.
+    // 6. End the scan; check that it deletes its token node.
+    // void unittest_lib_json_Scan(); // atfdb.unittest:lib_json.Scan
+
     // -------------------------------------------------------------------
-    // cpp/atf_unit/lib_llm.cpp
+    // cpp/atf_unit/lib_llp.cpp
     //
 
-    // Run two turns of a session on the stub claude, and check what each turn ran and read:
-    // 1. Point HOME at temp/atf_unit/lib_llm, whose .claude/settings.json routes Claude Code
-    // to a proxy at http://127.0.0.1:9 and holds an async Stop hook that records its input and
-    // a blocking one, and create a session on model opus that runs the
-    // stub.  Check that the session's id is a uuid the index finds.
-    // 2. Ask one turn with no schema.  Check that it answered `turn0`, ran with
-    // `--session-id <id>`, carried the proxy url in its --settings env, the async hook
-    // alone in its --settings hooks, and the session's mark in its environment.  Check that
-    // the async Stop hook ran after the turn with the session id and transcript path, and
-    // the blocking one did not.
-    // 3. Give the session settings that name another url, and ask a turn with a schema.  Check
-    // that it ran with `--resume <id>` and that url only, and that the answer is the
-    // structured_output.
-    // 4. Check that the totals are those of the last answer, counted once: two turns, half a
-    // dollar, the tokens of both models of both turns, and the models with the session's
-    // own first.
-    // 5. Have the stub answer as claude does when logged out, and ask a turn.  Check that the
-    // session reads the answer as an error the API refused, though its subtype is success,
-    // and that the answer, which names no cost, leaves the totals as they were.
-    // 6. Ask a turn while the process limit makes the fork fail.  Check that the turn returns at
-    // once and leaves no pid behind, and that the next turn, with the limit restored, answers.
-    // 7. Delete the session and restore HOME.
+    // Fold an llp file: a later attribute wins, open reopens, a torn row is skipped.
+    // 1. Write a head, a req answered twice, a req failed and reopened, a row
+    // torn before its state, and a torn last line with no newline.
+    // 2. Check that the fold holds three reqs, the later answer, the reopened
+    // state with the error kept, and nothing of the torn rows.
     //     (user-implemented function, prototype is in amc-generated header)
-    // void unittest_lib_llm_Eval(); // atfdb.unittest:lib_llm.Eval
+    // void unittest_lib_llp_FileFold(); // atfdb.unittest:lib_llp.FileFold
 
-    // -------------------------------------------------------------------
-    // cpp/atf_unit/lib_prefix.cpp -- Unit tests of lib_prefix: segments, refs and prefixes
-    //
+    // Ask posts a req once, and a later run gets the answer the harness wrote.
+    // 1. Create the file; in a first run, ask, tell and note; check the req is
+    // open and the run pending.
+    // 2. Fill the answer as the harness; in a second run, ask, tell and note the
+    // same; check the answer, no pending req, that the file grew by the
+    // fill row alone, and that the tell went to:tell, still open.
+    // 3. Return; check that the head holds the result and GetNext says done.
+    // void unittest_lib_llp_FileAsk(); // atfdb.unittest:lib_llp.FileAsk
 
-    // Write segments, write one again, and read each back:
-    // 1. Make the store of MakeStore.
-    // 2. Write turn b again, and check that its id is the same.
-    // 3. Write a root with the body of turn b and b's parent, and check that its
-    // id differs from b's.
-    // 4. Read r and b, and check that r's type is root, with no parent, and its
-    // system prompt; and that b's type is turn, with parent a, model m1 and two
-    // messages.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void unittest_lib_prefix_PutGet(); // atfdb.unittest:lib_prefix.PutGet
+    // Ask under a key the file holds with another question fails as llp.mismatch.
+    // 1. Ask a question under judge.1; check that asking it again passes.
+    // 2. Ask another question under judge.1; check that it fails as llp.mismatch.
+    // 3. Create the file again with another command; check llp.mismatch.
+    // void unittest_lib_llp_FileMismatch(); // atfdb.unittest:lib_llp.FileMismatch
 
-    // Name segments by refs, ids, id prefixes and parent steps:
-    // 1. Make the store of MakeStore, and write the turn d, whose parent is c.
-    // Move ref x/demo to d.
-    // 2. Check that x/demo reads d, and that a name with ^ or .. is no ref name.
-    // 3. Check that x/demo, x/demo^0, x/demo^, x/demo~2 and x/demo~3 resolve to
-    // d, d, c, a and r, and that x/demo^2 is refused, since a segment has one
-    // parent, as are a ^ and a ~ count past 4294967295.
-    // 4. Check that the full id of a and its first eight digits resolve to a.
-    // void unittest_lib_prefix_Resolve(); // atfdb.unittest:lib_prefix.Resolve
+    // A req and the hold name the branch the harness runs the sub-task in, and a release empties it.
+    // 1. Ask a req with branch:b; check that it names b, and that asking it with branch:c fails as
+    // llp.mismatch.
+    // 2. Hold with branch b; check that the hold names b and HoldQ says so.
+    // 3. Release with no branch; check that the hold names none and HoldQ is false.
+    // void unittest_lib_llp_FileBranch(); // atfdb.unittest:lib_llp.FileBranch
 
-    // Build the context of a turn, and find segments by prefix key:
-    // 1. Make the store of MakeStore.
-    // 2. Build the context of c.  Check that the root is r, that the root fields
-    // are r's system prompt, and that the messages are a's, then c's, each
-    // followed by a comma.
-    // 3. Check that the prefix key of r reads r, and the key of r with u1 and a1
-    // reads a.  Check that a key nobody wrote reads empty.
-    // void unittest_lib_prefix_Prefix(); // atfdb.unittest:lib_prefix.Prefix
+    // A second run of an llp file fails as llp.busy, and HolderPid names the holder.
+    // 1. Open the file; check that HolderPid names this process.
+    // 2. Fork a child that checks HolderPid and a second Open (CheckLockChild);
+    // check its exit code and that the file is unchanged.
+    // 3. Close; check that HolderPid gives 0.
+    // void unittest_lib_llp_FileLock(); // atfdb.unittest:lib_llp.FileLock
 
-    // Pick segments with expressions, in memory and stored, and refuse the bad
-    // ones:
-    // 1. Make the store of MakeStore, and move ref x/c to c.
-    // 2. Check that an empty expression names no segment, and that x/c names c.
-    // 3. Resolve b+x/c without storing.  Check that it names a copy whose file is
-    // missing, of type turn, with parent b and from c, and that its context is
-    // a's, b's, then c's messages.
-    // 4. Resolve b+x/c twice with storing.  Check that both give the copy's id,
-    // and that its file exists.
-    // 5. Resolve b+x/c+x/c.  Check that its parent is the copy of step 3, and
-    // that its context ends with c's messages twice.
-    // 6. Resolve b+r..x/c, a range operand.  Check that its context is a's and
-    // b's messages, then a's and c's, the range picked oldest first.
-    // 7. Write a file that holds goal, and resolve b+@file.  Check that the copy
-    // is of type text, with parent b, that its from is a text segment with no
-    // parent, and that its context ends with goal as one user message.
-    // 8. Check that picking the root, b+r or b+..x/c, is refused, and that a
-    // range as the first operand, an empty operand, and a ref name with + or a
-    // leading @ are each refused.
-    // 9. Check that nil, nil+nil, nil^0 and the full id of nil name nil, whose
-    // name is nil and whose segment has no parent and no context; that the
-    // range x/c..nil names no segment; that x/c+nil names c; and that nil^,
-    // an id prefix of zeros, and a ref named nil are refused.
-    // 10. Resolve nil+x/c with storing.  Check that it names a copy of c with no
-    // parent and from c, whose context is c's messages alone, and that no
-    // segment file and no parent index line holds the id of nil.
-    // 11. Move ref x/u to nil, an unborn branch.  Check that x/u names nil and
-    // that x/u+x/c names the copy of step 10.
-    // void unittest_lib_prefix_Expr(); // atfdb.unittest:lib_prefix.Expr
-
-    // Read a segment that an older llt wrote with two parents:
-    // 1. Make the store of MakeStore, and write the file of a segment d whose
-    // parents are b and c, as an older llt's join wrote it.  Move ref x/d to d.
-    // 2. Check that d's parent reads as b, that x/d^ names b, and that x/d^2 is
-    // refused.
-    // 3. Check that d's context is a's, b's, then d's own messages, c ignored, and
-    // that b's name is x/d~1.
-    // void unittest_lib_prefix_Legacy(); // atfdb.unittest:lib_prefix.Legacy
-
-    // Build the parent index as segments are written, heal a lost one, and write
-    // it again from the segments:
-    // 1. Make the store of MakeStore.  Check that index/parent holds one line per
-    // segment, in the order of the writes: r alone, then a r, b a and c a.
-    // 2. Build the copy of c onto b in memory.  Check that its parent is b and
-    // that the index holds no line for it.
-    // 3. Remove the index folder and open the repo again.  Check that the parent
-    // of c is a, and that the index now holds c's line alone.
-    // 4. Write the index again from the segments, and open the repo again.  Check
-    // that the index holds four lines and gives each segment its parent.
-    // void unittest_lib_prefix_Index(); // atfdb.unittest:lib_prefix.Index
-
-    // Write a snapshot segment on a turn, and write its index again from the
-    // segments:
-    // 1. Make the store of MakeStore, and write a snapshot whose parent is b,
-    // with commit C and dir D.
-    // 2. Check that the snapshot's type is snapshot, its parent b, and that it
-    // names C and D; that index/snapshot holds the line `b <snapshot>`; and
-    // that the snapshot's context is b's.
-    // 3. Remove the index folder and write the indexes again.  Check that
-    // index/snapshot holds the same line.
-    // void unittest_lib_prefix_Snapshot(); // atfdb.unittest:lib_prefix.Snapshot
-
-    // Name refs and segments by their short forms, among folders whose names
-    // share long prefixes:
-    // 1. Make a store, and set refs a/1234567890abcdef, a/1234567890abXXXX,
-    // a/12345678901, a/123456789012, b/1234567890abcdef, c/123456789,
-    // x/1111111111aaaa/zzzzzzzzzzzz1 and x/1111111111bbbb/zzzzzzzzzzzz1 to the
-    // root.
-    // 2. Check the short form of each ref: a component is cut past the
-    // characters it shares with a sibling, never below 8, and only when the cut
-    // and the % are shorter; a name that starts a sibling's stays whole; b's
-    // component is cut to 8, since it has no sibling.  Check that RefPatternQ
-    // matches each short form with its own ref alone.
-    // 3. Set ref a/1234567890abXYYY.  Check that a/1234567890abXXXX is now cut
-    // past abXX, where it was cut past abX, so a ref write rebuilds the index.
-    // 4. Check that the root's short id is 8 characters and a %, and that nil's
-    // short form is nil.
-    // void unittest_lib_prefix_ShortName(); // atfdb.unittest:lib_prefix.ShortName
+    // GetNext of an llp file says run, wait, answer and done, each in its case.
+    // 1. Create the file; check run, the command GetRunCmd gives and the child path.
+    // 2. Fork a child that opens the file (RunNextChild); check wait while it asks
+    // nothing, and answer once it asks, the lock still held.
+    // 3. Let the child exit; check answer; fill the req; check run; fill the
+    // head as a failed run; check done.
+    // void unittest_lib_llp_FileNext(); // atfdb.unittest:lib_llp.FileNext
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/lib_rl.cpp
@@ -1105,9 +1166,36 @@ namespace atf_unit { // update-hdr
     // arrows, Home, End and Delete.
     // void unittest_lib_rl_EditKey(); // atfdb.unittest:lib_rl.EditKey
 
+    // A word is a run of letters, digits and UTF-8 bytes: check that M-DEL kills
+    // the non-word bytes before the cursor and then the word ("(abc", "a:b", and
+    // "a b:d" three times), that C-w kills as M-DEL, that M-f and M-b stop at a colon,
+    // that M-c, M-u and M-l change the word after the cursor and leave the cursor at its
+    // end, and that C-_ takes a case change back.
+    // void unittest_lib_rl_EditWord(); // atfdb.unittest:lib_rl.EditWord
+
     // ^P and ^N walk history and return to the line being typed.  ^R searches history
     // backward; ^G restores the line the search began with; Enter accepts the match.
     // void unittest_lib_rl_EditHistory(); // atfdb.unittest:lib_rl.EditHistory
+
+    // A line holding newlines edits line by line: C-a and C-e reach the ends of the
+    // line holding the cursor, C-p and C-n move between lines at the same column,
+    // clamped to a shorter line, and reach history only from the first and the last
+    // line; C-k kills to the line's end, then the newline, and the two kills yank
+    // back as one; C-u kills to the line's start; M-< and M-> reach the ends of the
+    // whole line.
+    // void unittest_lib_rl_EditLines(); // atfdb.unittest:lib_rl.EditLines
+
+    // C-_ takes back the last group of edits: typing in a row (newlines inserted
+    // with it included) is one group, kills of one kind in a row are another, and
+    // a key that edits nothing ends a group.  The kills of one group yank back as
+    // one.  Enter forgets the groups.
+    // void unittest_lib_rl_EditUndo(); // atfdb.unittest:lib_rl.EditUndo
+
+    // Kill two words with a cursor move between, so they make two kill-ring entries; check
+    // that C-y yanks the newer, that M-y puts the older in its place and then wraps to the
+    // newer, that C-_ takes the whole yank back, that M-y after a typed character changes
+    // nothing, that an empty kill adds no entry, and that the ring keeps the newest 32 kills.
+    // void unittest_lib_rl_YankPop(); // atfdb.unittest:lib_rl.YankPop
 
     // Complete a quoted name across Tabs, and inside a closed quoted word:
     // 1. Type `ls /public/my` and Tab, and check that the line reads `ls "/public/my dir/`, its quote
@@ -1141,11 +1229,227 @@ namespace atf_unit { // update-hdr
     // after it.  Several candidates put in what they share, and a second TAB lists them.
     // void unittest_lib_rl_EditComplete(); // atfdb.unittest:lib_rl.EditComplete
 
+    // A bracketed paste lands on the line as text: its line breaks join into
+    // spaces, or stay as lines in an app whose line spans lines (_db.multiline),
+    // its invisible characters drop, and no byte of it is a key.
+    // 1. Sanitize a table of pastes and check each text and its count: line
+    // breaks (LF, CR LF, lone CR, U+2028) and tabs, escape sequences (CSI, OSC),
+    // BEL, a C1 control, a zero-width space, a bidi isolate, an invalid byte,
+    // and printable UTF-8, which stays.
+    // 2. Sanitize the line breaks again with multiline: check that each break
+    // (LF, CR LF, lone CR, U+2028, U+2029) is one LF, blank lines kept, a run of
+    // tabs one space, and ESC still dropped.
+    // 3. Type "ab", a paste holding a newline, Enter and a color sequence, then
+    // "!": check that the line holds the sanitized paste at the cursor, that no
+    // line ended, and the dropped count; again with multiline, where the
+    // newline and the CR stay as LF.
+    // 4. Decode a paste of 5000 bytes: check that it comes as a paste key of 4096
+    // bytes and a paste_more key of the rest, and that a key after it decodes.
+    // 5. Decode a paste whose bytes stop inside the end marker, and hand out its
+    // piece: check that the piece leaves the cut marker back, and that the
+    // marker's last bytes end the paste with an empty paste_more key.
+    // 6. Open a paste and end it with EndPaste, as a lost end marker does: check
+    // that the next byte decodes as a key.
+    // void unittest_lib_rl_Paste(); // atfdb.unittest:lib_rl.Paste
+
     // -------------------------------------------------------------------
     // cpp/atf_unit/lib_sql.cpp
     //
     //     (user-implemented function, prototype is in amc-generated header)
     // void unittest_lib_sql_Main(); // atfdb.unittest:lib_sql.Main
+
+    // -------------------------------------------------------------------
+    // cpp/atf_unit/lib_tui.cpp
+    //
+
+    // Lay out and paint a two-pane scene, then zoom:
+    // 1. Build a row box: a bordered sidebar of fixed width with three lines, the
+    // second selected and holding a bold word that ends in a reset escape,
+    // and a bordered right pane holding a text of six lines over the input
+    // line.
+    // 2. Render it at 7 by 30, and check that the sidebar's frame and title
+    // surround its lines, the text shows its last four lines (it follows its
+    // end), and the input line below them shows the prompt and the line being
+    // edited; check that every cell of the selected line has background
+    // lib_tui.FDb.selbg and no reverse, past the reset, and the line below it
+    // has neither.
+    // 3. Scroll the text to its top, render again, and check that its first lines
+    // show.
+    // 4. Zoom with the focus on the input line, and check that its target, the
+    // text, fills the screen with no border, under its head row naming the
+    // keys of zoom.
+    // 5. Show the input line in zoom too (zoomwith), and check that it takes the
+    // bottom row, below the first lines of the text, which stays scrolled to its top.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void unittest_lib_tui_Render(); // atfdb.unittest:lib_tui.Render
+
+    // Keep the line at the top of a scrolled text node while its text changes:
+    // 1. Paint ten one-row lines l0..l9 over 3 rows, scroll to the top and 4 rows
+    // down, and check that l4, l5 and l6 show.
+    // 2. Insert two lines before l0, and check that l4, l5 and l6 still show.
+    // 3. Make l1 wrap over 3 rows, and check that the rows shown stay.
+    // 4. Rewrite l5 in place as L5, and check that L5 shows in its row.
+    // 5. Delete the first four lines, then append one, and check after each that
+    // the rows shown stay.
+    // 6. Make l4, the line at the top, wrap over 2 rows, and check that its
+    // first row stays at the top.
+    // 7. Scroll to the end, append a line, and check that the text follows its
+    // end to the new line.
+    // void unittest_lib_tui_Anchor(); // atfdb.unittest:lib_tui.Anchor
+
+    // Show the lines spliced into a Lines node, its top line kept:
+    // 1. Splice in 1000 lines l0..l999, scroll to the top and 500 rows down, and
+    // check that l500, l501 and l502 show, and that LineN counts 1000 and
+    // EdgeLine names lines 500 and 502.
+    // 2. Replace line 10 with two lines, and check that l500 stays at the top.
+    // 3. Remove lines 0 to 99, and check that l500 stays at the top.
+    // 4. Replace l501 in place, and check that the new line shows in its row.
+    // 5. Append a line past the end, scroll to the end, append another, and
+    // check that the node follows its end to the new line.
+    // void unittest_lib_tui_Splice(); // atfdb.unittest:lib_tui.Splice
+
+    // Paint windows under rules, and a separator:
+    // 1. Build a column: a row of a sidebar 5 wide, with a rule titled s and a
+    // separator, holding one line, beside a text of three lines; below it a
+    // box with a rule titled dir, which holds a text of one line and the
+    // input line.
+    // 2. Render it at 5 by 20, and check that the sidebar's rule meets its
+    // separator in a tee, the separator runs down its right edge, the text
+    // beside it shows its last two lines, the rule of the box spans the width
+    // with its title at the left, and the box's text and input line take the
+    // rows below it, with no side or bottom edge.
+    // void unittest_lib_tui_Rule(); // atfdb.unittest:lib_tui.Rule
+
+    // Keep a head row on a text node's first row:
+    // 1. A text node of 6 lines, 4 rows high, with 3 hint items, shows the hint
+    // items on its first row, two spaces apart, over its first 3 lines.
+    // 2. Scrolled to its end, the text moves and the head row stays.
+    // 3. On a narrower screen, the item that does not fit and those after it go.
+    // 4. A node one row high shows its text and no head row.
+    // 5. Check that the head row paints gray.
+    // void unittest_lib_tui_Head(); // atfdb.unittest:lib_tui.Head
+
+    // Wrap the input line over its rows:
+    // 1. Edit a line of 25 characters after a prompt of 2, and check that
+    // InputRows gives 3 rows at width 10.
+    // 2. Render an input node of 2 rows that wraps, and check that it shows the
+    // last two rows, which hold the cursor at the end of the line.
+    // 3. Edit "ab\ncd" (a line Enter after a backslash continued), and check that
+    // the newline starts a row after a dim "\" that marks the line going on: 2
+    // rows, the cursor after "cd" on the second; with the cursor at the end of
+    // the first line, check that it stands on the mark.
+    // void unittest_lib_tui_InputWrap(); // atfdb.unittest:lib_tui.InputWrap
+
+    // Width and Fit count columns:
+    // 1. Check that a color escape takes no column and a wide character two:
+    // U+2705 and U+1F680, wide emoji, take two, and U+1F321, an emoji drawn
+    // narrow, and U+25CF, of ambiguous width, take one.
+    // 2. Check that Fit pads to the width, cuts past it, keeps the escapes after a
+    // cut, and pads on the left when it aligns right.
+    // void unittest_lib_tui_Fit(); // atfdb.unittest:lib_tui.Fit
+
+    // Lay out a table with WidenCols, HeadCols and TableRow:
+    // 1. Widen two columns with two rows and the header, and check that a
+    // column takes its widest cell, header included, and a column no row
+    // fills stays 0.
+    // 2. Check that a row pads each column, aligns the second right, leaves the
+    // empty column out, and wraps the free text past 30 columns onto a line
+    // indented two columns past the text's start.
+    // 3. Check that a row with no free text ends at its last cell, and that
+    // width 0 keeps the free text on one line.
+    // void unittest_lib_tui_Table(); // atfdb.unittest:lib_tui.Table
+
+    // Tell the lines a wrapped text node shows:
+    // 1. Render, 3 rows by 5 columns, a text node of four lines, the second of
+    // 12 characters, which wraps over 3 rows, so the text takes 6 rows and
+    // follows its end.
+    // 2. Check that the first two lines do not show, the first row of the second
+    // lying above the rows shown, and the last two lines do.
+    // 3. Scroll the text to its top, and check that the first two lines show and
+    // the last two do not.
+    // 4. Check that a line past the end and a node of no frame show nothing.
+    // void unittest_lib_tui_LineShown(); // atfdb.unittest:lib_tui.LineShown
+
+    // Render markdown for a text node 30 columns wide, behind a bullet:
+    // 1. Check that a paragraph wraps at 30 columns under a two-column hanging
+    // lead, and that bold that spans the break starts the next line again.
+    // 2. Check that a heading is bold, a code span cyan, a link's text underlined
+    // without its target, and snake_case keeps its underscores.
+    // 3. Check that list items take bullets, numbers keep theirs, and a long item
+    // wraps under its own text.
+    // 4. Check that a blank line of the source stays one blank line.
+    // 5. Check that fenced code shows behind a bar, unwrapped.
+    // 6. Check that a table aligns its columns under a bold header and a rule,
+    // and that a table wider than the node shows a row a line.
+    // 7. Check that WrapText keeps the spaces between words on a line, and drops
+    // them where it breaks.
+    // void unittest_lib_tui_Markdown(); // atfdb.unittest:lib_tui.Markdown
+
+    // Paint an ANSI color as its 256-color index:
+    // 1. Wrap green text of two words in 3 columns with no palette, and check the
+    // second line sets the color by its ANSI code 32.
+    // 2. Give green the index 71, wrap again, and check the second line sets it as
+    // 38;5;71; then clear the palette.
+    // void unittest_lib_tui_Palette(); // atfdb.unittest:lib_tui.Palette
+
+    // Break a text at its newlines:
+    // 1. Wrap bold "ab\ncd" led by "> " and "  ", and check that both lines are
+    // bold and the second starts with "  ".
+    // 2. Wrap "a\n\nb" and check that the empty line between stays, led by REST.
+    // 3. Wrap "a  \r\nb\n" and check that \r\n breaks as \n does, the spaces
+    // before it go, and the newline that ends the text adds no line.
+    // 4. Wrap "aa bb\ncc" in 4 columns and check that the space break and the
+    // newline each start one line.
+    // void unittest_lib_tui_WrapBreak(); // atfdb.unittest:lib_tui.WrapBreak
+
+    // Lay out a text node again as its text changes between frames:
+    // 1. Render, 4 rows by 5 columns, a text node of four one-row lines; check
+    // that every line shows.
+    // 2. Make the last line 12 characters, which wraps over 3 rows, render, and
+    // check that the text follows its end over the new rows.
+    // 3. Append a line, render, and check that it shows below the wrapped rows.
+    // 4. Make the first line wrap and the last but one short, render, and check
+    // that the rows shown follow both changes.
+    // 5. Render the same text again, and check that the screen stays the same.
+    // void unittest_lib_tui_Relayout(); // atfdb.unittest:lib_tui.Relayout
+
+    // Find a pattern in a text with lib_tui::FindMatch, and check the offset of
+    // each match:
+    // 1. Check that a lower-case pattern matches either case, and that a search
+    // from past the first match finds the second.
+    // 2. Check that a pattern holding an upper-case letter matches that case
+    // alone.
+    // 3. Check that an empty pattern, and one longer than the text, match
+    // nothing.
+    // void unittest_lib_tui_FindMatch(); // atfdb.unittest:lib_tui.FindMatch
+
+    // Flush a frame whose changed run holds a character of ambiguous width:
+    // 1. Render a text of one line, "a" then U+25CF then "bc", at 2 by 10, and
+    // flush it all.
+    // 2. Change the line to "a" U+2713 "XY", render, and flush; check that the
+    // output moves the cursor to row 1 column 2 to write U+2713, then moves it
+    // again to column 3 before "XY", so a terminal that draws U+2713 one column
+    // wider or narrower than CharWidth places "XY" in its cells all the same.
+    // 3. Flush again, and check that nothing changed is written.
+    // void unittest_lib_tui_FlushMove(); // atfdb.unittest:lib_tui.FlushMove
+
+    // Diff two texts by lines:
+    // 1. Change one line in the middle of nine with context 1: check one hunk
+    // with one kept line each side, its header numbered as diff -u numbers it.
+    // 2. Change the first and the last of nine lines with context 1: check two
+    // hunks; with context 3 they join into one.
+    // 3. Move a line with context -1: check every line shows, the moved line
+    // removed at its old place and added at its new one, and no hunk line.
+    // 4. Add a line to an empty text, and diff equal texts: check the hunk
+    // "@@ -0,0 +1 @@" and an empty diff.
+    // void unittest_lib_tui_LineDiff(); // atfdb.unittest:lib_tui.LineDiff
+
+    // Render JSON texts and other texts through Markdown.
+    // 1. Check that a findings array becomes numbered items: the short fields on
+    // one gray line, the empty field dropped, each long field under its bold key.
+    // 2. Check that a text that is no JSON renders as markdown.
+    // 3. Check that a broken JSON text renders as markdown and outlines nothing.
+    // void unittest_lib_tui_JsonOutline(); // atfdb.unittest:lib_tui.JsonOutline
 
     // -------------------------------------------------------------------
     // cpp/atf_unit/lib_ws.cpp

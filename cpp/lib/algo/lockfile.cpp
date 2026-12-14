@@ -224,6 +224,39 @@ bool algo_lib::LockHeldQ(strptr name) {
 
 // -----------------------------------------------------------------------------
 
+// Append to PIDS the pid of each process that holds an flock on file NAME, in
+// the order of /proc/locks, which lists a lock by its file's device and inode
+// under the pid of the process that took it; a forked child sharing the lock
+// adds no pid, and a waiter holds nothing.  Off Linux, or when NAME is
+// missing, PIDS gets nothing.
+void algo_lib::ListFlockPid(strptr name, algo::U32Ary &pids) {
+#ifdef __linux__
+    struct stat st;
+    if (stat(Zeroterm(tempstr() << name), &st) == 0) {
+        char key[64];
+        snprintf(key, sizeof(key), "%02x:%02x:%lu", major(st.st_dev), minor(st.st_dev), (unsigned long)st.st_ino);
+        ind_beg(algo::FileLine_curs, line, "/proc/locks") {
+            // a lock's line is `<n>: FLOCK  ADVISORY  WRITE <pid> <maj>:<min>:<ino> <start> <end>`;
+            // a waiter's line has `->` after the number and holds nothing
+            algo::StringIter iter(line);
+            algo::GetWordCharf(iter);
+            strptr kind = algo::GetWordCharf(iter);
+            algo::GetWordCharf(iter);
+            algo::GetWordCharf(iter);
+            strptr pid = algo::GetWordCharf(iter);
+            strptr inode = algo::GetWordCharf(iter);
+            u32 value = u32(algo::ParseI32(pid, 0));
+            if (kind == "FLOCK" && inode == strptr(key) && value > 0) {
+                ary_Alloc(pids) = value;
+            }
+        }ind_end;
+    }
+#else
+    (void)name;
+    (void)pids;
+#endif
+}
+
 // Return the pid of the live process that holds the flock on the file NAME, as
 // the procfs mounted at /proc numbers it, or 0 when nobody holds the lock or the
 // holder cannot be named for certain.  A pid this returns is safe to signal.
@@ -252,25 +285,11 @@ i32 algo_lib::GetLockHolderPid(strptr name) {
     i32 ret = 0;
     i32 file_pid = i32(algo_lib::LockFileRead(name));
 #ifdef __linux__
-    struct stat st;
     i32 table_pid = 0;
-    if (stat(Zeroterm(tempstr() << name), &st) == 0) {
-        char key[64];
-        snprintf(key, sizeof(key), "%02x:%02x:%lu", major(st.st_dev), minor(st.st_dev), (unsigned long)st.st_ino);
-        ind_beg(algo::FileLine_curs, line, "/proc/locks") {
-            // a lock's line is `<n>: FLOCK  ADVISORY  WRITE <pid> <maj>:<min>:<ino> <start> <end>`;
-            // a waiter's line has `->` after the number and holds nothing
-            algo::StringIter iter(line);
-            algo::GetWordCharf(iter);
-            strptr kind = algo::GetWordCharf(iter);
-            algo::GetWordCharf(iter);
-            algo::GetWordCharf(iter);
-            strptr pid = algo::GetWordCharf(iter);
-            strptr inode = algo::GetWordCharf(iter);
-            if (kind == "FLOCK" && inode == strptr(key)) {
-                table_pid = algo::ParseI32(pid, 0);
-            }
-        }ind_end;
+    algo::U32Ary pids;
+    algo_lib::ListFlockPid(name, pids);
+    if (ary_N(pids) > 0) {
+        table_pid = i32(ary_qLast(pids));
     }
     bool agree = table_pid > 0 && table_pid == file_pid;
     if (agree && !algo_lib::HostPidGoneQ(table_pid)) {

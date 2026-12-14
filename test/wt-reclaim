@@ -3,18 +3,19 @@
 # them and once after, and check each.
 # Usage: test/wt-reclaim <wt-binary>
 #
-# 1. Build a checkout with no .branch whose worktrees cover each verdict: done and here merged,
+# 1. Build a checkout with no .llt whose worktrees cover each verdict: done and here merged,
 #    live unmerged, dirty merged with an untracked file, and busy merged with a sleep running
-#    inside.  wt/done holds a .branch directory of its own with its branch file.
+#    inside.  wt/done holds a .branch directory, of the layout before .llt/branch, with its
+#    branch file.
 # 2. From a shell in wt/here, run wt -list -verdict in the checkout; check that it reads done
 #    merged and idle, here busy, since the shell that started wt works there, live unmerged and
 #    idle, dirty dirty and busy busy, and names the sleep and the shell under wt.busy.  From the
 #    same shell run wt -prune; check that it deletes done with its branch and prints the sha,
 #    and removes live's worktree and keeps its branch.
 # 3. Check that wt/done, wt/live and the branch done are gone, the branch live stays, and the
-#    checkout's .branch holds the branch file wt/done held.
+#    checkout's .llt/branch holds the branch file wt/done held.
 # 4. Merge branch clash and add its worktree, whose own .branch holds a done.md that differs
-#    from the checkout's.  Run wt -prune; check that it refuses clash with wt.branchfile and
+#    from the one in .llt/branch.  Run wt -prune; check that it refuses clash with wt.branchfile and
 #    keeps it with its branch, deletes here, which no shell holds now, with its branch, and
 #    exits 1.
 #
@@ -36,7 +37,7 @@ cd co
 git init -q
 git symbolic-ref HEAD refs/heads/master
 echo base > file
-printf 'wt/\n.branch\n' > .gitignore
+printf 'wt/\n.branch\n.llt\n' > .gitignore
 git add file .gitignore
 git commit -qm base
 for b in done here dirty busy; do
@@ -81,7 +82,7 @@ echo "wt/here: wt -prune"
 (cd wt/here && sh -c 'cd ../.. && exec "$0" -in:"$1" -prune' "$wt" "$data" || echo "exit:$?") 2>&1 | mask
 ls wt
 git branch --list done here live
-cat .branch/done.md
+cat .llt/branch/done.md
 
 git checkout -q -b clash master
 echo clash >> file

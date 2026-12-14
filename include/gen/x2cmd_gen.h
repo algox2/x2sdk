@@ -45,6 +45,8 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_perprincipal
     ,x2cmd_FieldId_eval
     ,x2cmd_FieldId_comment
+    ,x2cmd_FieldId_addbits
+    ,x2cmd_FieldId_delbits
     ,x2cmd_FieldId_name
     ,x2cmd_FieldId_all
     ,x2cmd_FieldId_flag
@@ -62,10 +64,12 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_lststat
     ,x2cmd_FieldId_hold
     ,x2cmd_FieldId_maxreadfly
+    ,x2cmd_FieldId_maxcursor
     ,x2cmd_FieldId_key
     ,x2cmd_FieldId_lso
     ,x2cmd_FieldId_stats
     ,x2cmd_FieldId_kill
+    ,x2cmd_FieldId_acklevel
     ,x2cmd_FieldId_storage
     ,x2cmd_FieldId_op
     ,x2cmd_FieldId_store
@@ -110,7 +114,6 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_keep
     ,x2cmd_FieldId_filter
     ,x2cmd_FieldId_l
-    ,x2cmd_FieldId_strict
     ,x2cmd_FieldId_step
     ,x2cmd_FieldId_dispatch
     ,x2cmd_FieldId_alloc
@@ -121,6 +124,11 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_clone
     ,x2cmd_FieldId_state
     ,x2cmd_FieldId_voter
+    ,x2cmd_FieldId_issuer
+    ,x2cmd_FieldId_audience
+    ,x2cmd_FieldId_claim
+    ,x2cmd_FieldId_jwks_url
+    ,x2cmd_FieldId_client
     ,x2cmd_FieldId_home
     ,x2cmd_FieldId_isol
     ,x2cmd_FieldId_addcmt
@@ -145,6 +153,7 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_stream
     ,x2cmd_FieldId_q
     ,x2cmd_FieldId_bg
+    ,x2cmd_FieldId_inc
     ,x2cmd_FieldId_notifystream
     ,x2cmd_FieldId_lag
     ,x2cmd_FieldId_blocked
@@ -189,6 +198,8 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_storereservepct
     ,x2cmd_FieldId_usageurl
     ,x2cmd_FieldId_jsusesec
+    ,x2cmd_FieldId_createtime
+    ,x2cmd_FieldId_maxpayload
     ,x2cmd_FieldId_enabled
     ,x2cmd_FieldId_maxmsg
     ,x2cmd_FieldId_window
@@ -220,6 +231,8 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_scram
     ,x2cmd_FieldId_confine
     ,x2cmd_FieldId_enable
+    ,x2cmd_FieldId_kvstream
+    ,x2cmd_FieldId_oidc
     ,x2cmd_FieldId_out
     ,x2cmd_FieldId_in
     ,x2cmd_FieldId_memlimitmb
@@ -239,7 +252,7 @@ enum x2cmd_FieldIdEnum {    // x2cmd.FieldId.value
     ,x2cmd_FieldId_value
 };
 
-enum { x2cmd_FieldIdEnum_N = 210 };
+enum { x2cmd_FieldIdEnum_N = 223 };
 
 namespace x2cmd { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -279,6 +292,7 @@ namespace x2cmd { struct ls; }
 namespace x2cmd { struct metric; }
 namespace x2cmd { struct msgschema; }
 namespace x2cmd { struct node; }
+namespace x2cmd { struct oidc; }
 namespace x2cmd { struct part; }
 namespace x2cmd { struct passwd; }
 namespace x2cmd { struct path; }
@@ -375,7 +389,9 @@ struct acl { // x2cmd.acl: Show and change who may read, write and create under 
     algo::cstring    sticky;         // (with -update) Y sets, N clears the sticky bit on the named directories
     algo::cstring    perprincipal;   // (with -update) Y sets, N clears the per-principal bit on the named directories
     bool             eval;           //   false  Evaluate effective permissions on the named paths, broken down by principal
-    algo::cstring    comment;        //   ""  (with -addperm) Text the rule carries; empty keeps the rule's comment
+    algo::cstring    comment;        //   ""  (with -addperm or -addbits) Text the rule carries; empty keeps the old text
+    algo::cstring    addbits;        //   ""  (action) Merge signed bits into a principal's rule: <principal>:<perm>
+    algo::cstring    delbits;        //   ""  (action) Clear signed bits from a principal's rule: <principal>:<perm>
     // func:x2cmd.acl..Ctor
     inline               acl() __attribute__((nothrow));
 };
@@ -821,6 +837,7 @@ struct cmt { // x2cmd.cmt: Report what the committers store, serve and answer
     bool             lststat;      //   false  (select) Show the commit stores' resident index nodes and their memory
     bool             hold;         //   false  (select) Show the holds this committer enforces, with resolved positions
     u32              maxreadfly;   //   0  (action) Reads in flight each store may hold on the ring; 0 keeps the cap
+    i32              maxcursor;    //   -1  (action) Live cursors and query holds allowed; -1 keeps the bound
     // func:x2cmd.cmt..Ctor
     inline               cmt() __attribute__((nothrow));
 };
@@ -1034,13 +1051,14 @@ bool                 core_ReadArgv(x2cmd::core &parent, algo::StringAry &args, a
 
 // --- x2cmd.cut
 struct cut { // x2cmd.cut: Show saved stream positions
-    bool            n;       //   false  Show numeric output (default: human-readable)
-    bool            ssim;    //   false  Print raw ssim tuples instead of a table
-    bool            help;    //   false  Display help and exit
-    bool            u;       //   false  Use unreliable channel (debugging)
-    bool            count;   //   false  Show line count
-    bool            v;       //   false  Verbose output
-    algo::cstring   path;    // Show only holds on the streams this pattern selects
+    bool            n;          //   false  Show numeric output (default: human-readable)
+    bool            ssim;       //   false  Print raw ssim tuples instead of a table
+    bool            help;       //   false  Display help and exit
+    bool            u;          //   false  Use unreliable channel (debugging)
+    bool            count;      //   false  Show line count
+    bool            v;          //   false  Verbose output
+    algo::cstring   path;       // Show only holds on the streams this pattern selects
+    u8              acklevel;   //   1  Who answers each held stream's end: 1 the partition's appender, 2 its committers
     // func:x2cmd.cut..Ctor
     inline               cut() __attribute__((nothrow));
 };
@@ -1483,7 +1501,7 @@ struct index { // x2cmd.index: Declare and list lookups of a stream's records by
     bool             u;              //   false  Use unreliable channel (debugging)
     bool             count;          //   false  Show line count
     bool             v;              //   false  Verbose output
-    algo::cstring    addr;           //   ""  The index's address, <path>:<name>; the stream at <path> is the one it covers
+    algo::cstring    addr;           //   ""  The index's address, <path>:<name>; <path> names a stream or a directory
     algo::cstring    indextype;      //   ""  (with -create) How the index stores its keys: dense, sparse or multires
     algo::cstring*   field_elems;    // pointer to elements
     u64              field_n;        // number of elements in array
@@ -1862,15 +1880,15 @@ bool                 jsstream_ReadArgv(x2cmd::jsstream &parent, algo::StringAry 
 
 // --- x2cmd.ls
 struct ls { // x2cmd.ls: Directory entries
-    bool            n;        //   false  Show numeric output (default: human-readable)
-    bool            ssim;     //   false  Print raw ssim tuples instead of a table
-    bool            help;     //   false  Display help and exit
-    bool            u;        //   false  Use unreliable channel (debugging)
-    bool            count;    //   false  Show line count
-    bool            v;        //   false  Verbose output
-    algo::cstring   path;     // Pattern (default %)
-    bool            l;        //   false  Show each entry's absolute path, message count and size
-    bool            strict;   //   false  (with -l) Show the count and size that every live committer has committed
+    bool            n;          //   false  Show numeric output (default: human-readable)
+    bool            ssim;       //   false  Print raw ssim tuples instead of a table
+    bool            help;       //   false  Display help and exit
+    bool            u;          //   false  Use unreliable channel (debugging)
+    bool            count;      //   false  Show line count
+    bool            v;          //   false  Verbose output
+    algo::cstring   path;       // Pattern (default %)
+    bool            l;          //   false  Show each entry's absolute path, message count and size
+    u8              acklevel;   //   1  Who answers -l's nmsg and size: 1 the partition's appender, 2 its committers
     // func:x2cmd.ls..Ctor
     inline               ls() __attribute__((nothrow));
 };
@@ -2083,6 +2101,71 @@ i32                  node_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bo
 // func:x2cmd.node..ReadArgv
 bool                 node_ReadArgv(x2cmd::node &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
 
+// --- x2cmd.oidc
+struct oidc { // x2cmd.oidc: List, create, change and delete the OIDC issuers whose JWTs log users in
+    bool             n;          //   false  Show numeric output (default: human-readable)
+    bool             ssim;       //   false  Print raw ssim tuples instead of a table
+    bool             help;       //   false  Display help and exit
+    bool             u;          //   false  Use unreliable channel (debugging)
+    bool             count;      //   false  Show line count
+    bool             v;          //   false  Verbose output
+    algo_lib::Regx   name;       //   "%"  Sql Regx of x2db::Oidc
+    bool             create;     //   false  (action) Create the named issuer
+    bool             update;     //   false  (action) Set the attributes given beside it on the named issuers
+    bool             del;        //   false  (action) Delete the named issuers; refused while a user is bound to one
+    algo::cstring    issuer;     //   ""  (with -create or -update) Issuer URL a JWT's iss equals
+    algo::cstring    audience;   //   ""  (with -create or -update) Comma-separated values a JWT's aud names one of
+    algo::cstring    claim;      //   ""  (with -create or -update) Claim naming the user; sub when -create gives none
+    algo::cstring    jwks_url;   //   ""  (with -create or -update) Key URL, https or file; - clears: issuer discovery
+    algo::cstring    client;     //   ""  (with -create or -update) Console client id, one of -audience; - clears
+    // func:x2cmd.oidc..Ctor
+    inline               oidc() __attribute__((nothrow));
+};
+extern const char *oidc_help;
+// Copy fields out of row
+// func:x2cmd.oidc.base.CopyOut
+void                 oidc_CopyOut(x2cmd::oidc &row, x2cmd::base &out) __attribute__((nothrow));
+// func:x2cmd.oidc.base.Castbase
+inline x2cmd::base&  Castbase(x2cmd::oidc& parent);
+
+// Print back to string
+// func:x2cmd.oidc.name.Print
+void                 name_Print(x2cmd::oidc& parent, algo::cstring &out) __attribute__((nothrow));
+// Read Regx from string
+// Convert string to field. Return success value
+// func:x2cmd.oidc.name.ReadStrptrMaybe
+bool                 name_ReadStrptrMaybe(x2cmd::oidc& parent, algo::strptr in) __attribute__((nothrow));
+
+// func:x2cmd.oidc..ReadFieldMaybe
+bool                 oidc_ReadFieldMaybe(x2cmd::oidc& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2cmd.oidc..Init
+void                 oidc_Init(x2cmd::oidc& parent);
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:x2cmd.oidc..ToCmdline
+tempstr              oidc_ToCmdline(x2cmd::oidc& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2cmd.oidc.Argv  printfmt:Auto
+// func:x2cmd.oidc..PrintArgv
+void                 oidc_PrintArgv(x2cmd::oidc& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:x2cmd.oidc.Argv  printfmt:Auto
+// func:x2cmd.oidc..ToArgv
+void                 oidc_ToArgv(x2cmd::oidc& row, algo::StringAry& args) __attribute__((nothrow));
+// func:x2cmd.oidc..GetAnon
+algo::strptr         oidc_GetAnon(x2cmd::oidc &parent, i32 idx) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:x2cmd.oidc..NArgs
+i32                  oidc_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:x2cmd.oidc..ReadArgv
+bool                 oidc_ReadArgv(x2cmd::oidc &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
 // --- x2cmd.part
 struct part { // x2cmd.part: Show each unit of ordering and storage: its appender and state
     bool             n;          //   false  Show numeric output (default: human-readable)
@@ -2095,7 +2178,7 @@ struct part { // x2cmd.part: Show each unit of ordering and storage: its appende
     bool             create;     //   false  (action) Create the next partition, homed on the node with the fewest
     algo::cstring    home;       //   ""  (with -create) Home node, node-2 or 2; empty picks the node homing the fewest
     bool             isol;       //   false  (with -create) Reserve the new partition from automatic stream assignment
-    algo::cstring    addcmt;     //   ""  Assign an additional committer: an x2cmt proc id, or 'any' = least stored bytes
+    algo::cstring    addcmt;     //   ""  Assign an additional committer: an x2cmt proc id, or 'any', the first ranked
     algo::cstring    delcmt;     //   ""  Remove a committer permanently: an x2cmt proc id; allowed while the proc is dead
     bool             update;     //   false  (action) Apply the attributes given here to the matched partitions
     algo::cstring    prefer;     //   ""  (with -update) Preferred node, node-2 or 2; lb spreads them; home = home node
@@ -2105,6 +2188,7 @@ struct part { // x2cmd.part: Show each unit of ordering and storage: its appende
     bool             force;      //   false  Allow an edit whose selector matches more than one partition
     bool             showcopy;   //   false  Show the serving copies in node order, with their lags behind eof
     bool             hold;       //   false  List every hold a referenced cut places on the matched partitions
+    u8               acklevel;   //   1  (with -hold) Who answers each held end: 1 the appender, 2 the committers
     // func:x2cmd.part..Ctor
     inline               part() __attribute__((nothrow));
 };
@@ -2613,6 +2697,7 @@ struct read { // x2cmd.read: Read stream@range on the client connection
     bool            q;        //   false  Quiet: print only the read.report summary, not message data
     bool            bg;       //   false  Background: return the prompt while the fetch keeps streaming
     bool            stop;     //   false  Close background reads whose stream name matches the pattern
+    algo::cstring   inc;      //   ""  Print only records whose printed text contains a match of this regx
     // func:x2cmd.read..Ctor
     inline               read() __attribute__((nothrow));
 };
@@ -3265,6 +3350,8 @@ struct topo { // x2cmd.topo: Show the cluster's configuration, and change what m
     i64              storereservepct;   //   -1  (with -update) Cap on the store reserve, percent of each volume
     algo::cstring    usageurl;          //   ""  (with -update) Where the usage reporter posts, read at its next filing
     i64              jsusesec;          //   -1  (with -update) Seconds a JetStream stream stays in use after its last reader
+    algo::cstring    createtime;        //   ""  (with -update) Y: new Kafka topics take CreateTime; N: LogAppendTime
+    i64              maxpayload;        //   -1  (with -update) Largest record a client may submit; applies at a full restart
     // func:x2cmd.topo..Ctor
     inline               topo() __attribute__((nothrow));
 };
@@ -3621,6 +3708,8 @@ struct user { // x2cmd.user: List, create and change the principals that sign in
     algo::cstring    enable;        //   ""  (with -create or -update) Y or N: allow logins and userprocs; root only
     i32              maxholdmb;     //   -1  Cap on partition MB the user's cuts hold behind eof; 0 = the topology's
     bool             del;           //   false  (action) Delete the named user, its credentials, roles and rules; root
+    algo::cstring    kvstream;      //   ""  (with -create or -update) Keyed stream of RESP GET, SET and DEL
+    algo::cstring    oidc;          //   ""  (with -create or -update) Bind the user to this issuer, or - to unbind
     // func:x2cmd.user..AssignOp
     x2cmd::user&         operator =(const x2cmd::user &rhs) __attribute__((nothrow));
     // func:x2cmd.user..Ctor
@@ -3921,6 +4010,12 @@ void                 StaticCheck();
 // -1 if CMD is not a command of this namespace, or FIELD is not one of its options.
 // func:x2cmd...CmdNArgs
 i32                  CmdNArgs(algo::strptr cmd, x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// By-name lookup over the namespace commands options, in field order
+// Describe the IDX-th option of command CMD, in field order: OUT_FIELD names it, OUT_ARGVTYPE
+// names the value it takes (empty for a flag), OUT_COMMENT is its comment.
+// False past the last option, or if CMD is not a command of this namespace.
+// func:x2cmd...CmdOpt
+bool                 CmdOpt(algo::strptr cmd, i32 idx, x2cmd::FieldId& out_field, algo::strptr& out_argvtype, algo::strptr& out_comment) __attribute__((nothrow));
 } // gen:ns_func
 // gen:ns_operators
 namespace algo {

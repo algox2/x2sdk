@@ -46,6 +46,10 @@ namespace lib_rl { // update-hdr
     // repeats the last line.
     void AddHistory(strptr line);
 
+    // Return the prompt the line shows: the app's prompt, or in a search the
+    // search string, saying when no history line matches.
+    tempstr ShownPrompt();
+
     // Return TEXT, a line or a search string the user edits, as the terminal shows it: each
     // control byte in caret notation (^A, ^[, ^?), so a byte that a pasted line or a completed
     // entry name carries never moves the cursor or hides the words after it.
@@ -67,9 +71,83 @@ namespace lib_rl { // update-hdr
     // caret notation and never moves the cursor or clears a row.
     tempstr CandListText(int cols);
 
+    // Return TEXT, a paste, as a line the editor can hold: with MULTILINE, which an
+    // app sets in _db.multiline when its line may span lines, each line break (LF,
+    // CR LF, a lone CR, U+2028, U+2029) becomes one LF and each run of tabs one
+    // space; without it each run of line breaks and tabs becomes one space.  Every
+    // character the terminal would not draw drops: a C0 control, DEL, an escape
+    // sequence, a C1 control, a format character (InvisibleQ), a byte of no valid
+    // UTF-8 sequence.  NDROP gains the characters dropped, an escape sequence
+    // counting one.
+    tempstr SanitizePaste(strptr text, bool multiline, int &ndrop);
+
+    // True when KEY carries pasted text: a paste, a later piece of one, or a
+    // paste the terminal sent unmarked.
+    bool PasteKeyQ(lib_rl::Key key);
+
+    // Insert TEXT, the text of paste key KEY, sanitized (SanitizePaste, with line
+    // breaks kept when _db.multiline), where the editor's keys type: at the cursor
+    // in state edit, at the end of the search string in state search.  The count of
+    // characters sanitizing dropped (paste_ndrop) starts at a paste key and adds up
+    // over the paste_more keys of a long paste, which with it make one group of
+    // edits for undo.  No byte of a paste ends the line or runs an editor command.
+    void ApplyPaste(lib_rl::Key key, strptr text);
+
+    // Insert TEXT at the cursor as typed text, a newline included, so it joins a
+    // group of typing that undo (C-_) takes back whole.  An app that binds a key to
+    // insert text (lltui's C-j, a newline) calls it in state edit.
+    void Insert(strptr text);
+
+    // Hand the bytes of the open paste to _db.paste as a paste key in KEY (paste
+    // for its first piece, paste_more after), all but a tail that may begin the end
+    // marker ESC [201~, which waits for the bytes after it; the paste stays open.
+    // Return false when no byte goes.
+    bool PasteChunkMaybe(lib_rl::Key &key);
+
+    // Make BYTES, the bytes of one read of the terminal, a paste the terminal
+    // sent unmarked: KEY gets a paste_bare key, and BYTES its text in _db.paste
+    // until the next key.
+    void BarePaste(strptr bytes, lib_rl::Key &key);
+
+    // End the lone Esc the decoder holds, when it holds one: KEY gets the Esc
+    // key.  The caller knows no byte followed the Esc in time.  Return whether
+    // it ended one.
+    bool EndEscMaybe(lib_rl::Key &key);
+
+    // End the open paste whose end marker never came, so the next byte starts a
+    // key; the bytes it holds back, at most a cut-off marker, drop.
+    void EndPaste();
+
+    // Return the newest entry of the kill ring, the text C-y inserts; empty when
+    // nothing was killed.
+    strptr LastKill();
+
+    // True when M-y would act: the last key that edited the line was C-y or M-y
+    // (the open group of edits is a yank's), and the kill-ring entry it inserted
+    // (yank_pos) still stands on the line from yank_beg up to the cursor.  An app
+    // asks it before it applies M-y, to say why M-y changes nothing.
+    bool YankPopQ();
+
+    // Feed byte C, read from the terminal, to the key decoder, and return true
+    // when it completes a key, which goes to KEY.  An unfinished key is kept in
+    // _db.keystate and _db.keyarg.  A bracketed paste, the bytes between ESC [200~
+    // and ESC [201~, is one paste key, its text in _db.paste until the next call,
+    // and no byte of it decodes as a key; a long paste comes in pieces of 4 KiB
+    // (PasteChunkMaybe), a paste key and then paste_more keys.  C-v decodes as Page Down and M-v as Page Up,
+    // as emacs scrolls.  M-DEL and M-C-h (Alt-Backspace) decode as kill_word_back,
+    // not C-w, so an app that binds C-w still edits with them; ESC and any other
+    // printable byte c decodes as meta + c (M-x), which the editor ignores but for
+    // M-<, M->, M-y and the case keys M-c, M-u, M-l.  A library that owns the
+    // terminal decodes with this, keeps the keys it binds, and gives the rest to
+    // ApplyKey.
+    bool DecodeByte(u8 c, lib_rl::Key &key);
+
+    // Apply KEY in the current state.  A key that ends the line sets LineValidQ.  A
+    // paste key does nothing here: its text goes in with ApplyPaste.
+    void ApplyKey(lib_rl::Key key);
+
     // Feed byte C, read from the terminal, to the key decoder, and apply the key it
-    // completes in the current state.  An unfinished key is kept in _db.keystate and
-    // _db.keyarg.  A key that ends the line sets LineValidQ.
+    // completes in the current state; a paste goes in as text (ApplyPaste).
     void ApplyByte(u8 c);
 
     // whether the line is valid
@@ -140,8 +218,10 @@ namespace lib_rl { // update-hdr
     // a dash as an option, quoted or not.  The browser client's completion offers the same ./<entry>.
     tempstr PathCand(strptr prefix, strptr entry);
 
-    // Offer WORD as a candidate for the completion query in flight.  Call only from
-    // the h_compl hook, once per word that matches what the user typed.
+    // Offer WORD as a candidate for the completion query in flight, once per word
+    // that matches what the user typed: from the h_compl hook, or from an app that
+    // fills the register itself (lltui's Tab) and empties it once it read
+    // CommonPrefix or CandListText.
     void AddCandidate(strptr word);
 
     // Return WORD, a name the completion offers, as one word of the line: quoted as ssim
@@ -173,6 +253,12 @@ namespace lib_rl { // update-hdr
     // prompt.  The app sets _db.iohook.callback to learn that input is waiting, and
     // calls GetLine from a step to read it.
     void BeginReadline(strptr app, strptr prompt);
+
+    // Begin editing lines for application APP with prompt PROMPT inside a screen
+    // that another library owns and draws: load the history and enter state edit,
+    // writing nothing to the terminal.  The owner feeds keys to ApplyKey, draws
+    // _db.edit with the cursor at _db.point, and takes a line when LineValidQ.
+    void BeginEmbed(strptr app, strptr prompt);
 
     // Stop reading lines, and give the terminal back the modes it had.
     void EndReadline();

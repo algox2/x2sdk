@@ -244,7 +244,7 @@ tree builds at every step while a file downstream of the edit is stale:
 | --------------------------------- | -------------- |
 | rename a citest function          | `update-hdr` |
 | edit a function's leading comment | `update-hdr` |
-| add a `command.<tool>` field      | `abt_md` |
+| add a `command.<tool>` field      | `abt_md -evalcmd:N` |
 | set a `dmmeta.ns` comment         | `update-hdr` (`src_ed -hdr`) |
 | add a namespace                   | `gli -label:% -generate` |
 
@@ -256,7 +256,8 @@ tree builds at every step while a file downstream of the edit is stale:
 - A new namespace stales `data/glidb/label.ssim`.
 
 - The order that converges: make every edit, run `amc`, `update-hdr` and
-  `abt_md` as a group, commit, then run `bin/normalize`.
+  `abt_md -evalcmd:N` as a group, commit, then run `bin/normalize`, which runs
+  the full `abt_md`, inline commands included.
 
 ### A cross-commit A/B disagrees with the same commit built elsewhere
 <a href="#a-cross-commit-a-b-disagrees-with-the-same-commit-built-elsewhere"></a>
@@ -314,7 +315,9 @@ lacks, so `abt amc -build` fails, while the old binary refuses.  Bootstrap from
 upstream: build amc at `master@{u}` in a helper worktree and run that binary in
 this tree.  It is newer than the branch's amc files, so the test passes, and
 it writes `amc_gen` from the merged schema, which holds the branch's fields.
-Then build amc here and run it again:
+Then build amc here and run it again.  `glmr`'s regeneration after a rebase
+runs this bootstrap itself, from a `git archive` of the commit whose generated
+files the rebase kept:
 
 ```bash
 main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")   # wt makes every worktree here
@@ -354,8 +357,9 @@ A second `amc` then reports `n_filemod:0`, and its changes are scoped to the
 change.  Rebuild everything with `abt % -build -install`, because bad objects
 stay in `build/` and the targets that failed to compile were never installed.
 
-Then run the citests that have a `genpath`, which gli's regeneration runs too:
-`acr atfdb.citest -where:genpath:%_% -field:citest` lists them, `atf_ci amc` (the
+Then run the citests that have a `genpath`, which glmr's regeneration runs too:
+`acr atfdb.citest -where:genpath:%_% -field:citest` lists them, `acr atfdb.citestdep`
+the tools each runs, `atf_ci amc` (the
 `amc -fixpad` step of normalize) first.  `ts/gen` taken from upstream brings
 upstream's catalogs, such as `doc_cat.ts`, which `amc` does not write, so a field
 the branch added is missing from them while `amc` sits at its fixpoint.  A
@@ -411,16 +415,17 @@ markers.
   `dev.gitfile` row) as text of the row below it, so
   `acr_dm.error  Missing key attribute` means `bin/acr_dm` predates the fix;
   `abt acr_dm -build -install` repairs it.
-- A failure that does happen writes both arms between markers and prints
-  `acr_dm.mergefail` on stderr.
+- A failure that does happen prints `acr_dm.mergefail` on stderr and exits 2,
+  and `bin/acr_dm-merge` rebuilds `acr_dm`, runs it again, and merges the file as
+  text when it fails again.
 
 Either way, merge the three stages explicitly, then check that the result
 still contains your rows:
 
 ```bash
-for s in 1 2 3; do git show :$s:<path> >/tmp/stage$s; done
-git merge-file -L mine -L base -L master /tmp/stage3 /tmp/stage1 /tmp/stage2
-cp /tmp/stage3 <path> && git add <path>
+for s in 1 2 3; do git show :$s:<path> >temp/stage$s; done
+git merge-file -L mine -L base -L master temp/stage3 temp/stage1 temp/stage2
+cp temp/stage3 <path> && git add <path>
 ```
 
 Stage 3 is the branch's arm, stage 1 the merge base and stage 2 master's arm.
@@ -492,8 +497,8 @@ runs `abt_md` tree-wide in write mode, and that pass normalizes markdown that a
 narrowed `abt_md <path> -check` leaves alone, such as a heading with no blank
 line above it.  Deleting a `=======` marker while resolving a conflict produces
 that shape, so the narrowed check passes and `quickreadme` fails on a one-line
-whitespace diff.  Run `abt_md` and commit what it rewrites before you push a doc
-edit that came out of a conflict.
+whitespace diff.  Run `abt_md -evalcmd:N`, the pass `quickreadme` runs, and commit
+what it rewrites before you push a doc edit that came out of a conflict.
 
 A narrowed `-check` refuses:
 
@@ -547,7 +552,7 @@ nobody calls is lost.  Do this for every hand-written file resolved with
 `git diff --name-only --diff-filter=U`, so read that list and not the rebase
 banner.
 
-Run `abt_md -check` bare, never narrowed and never piped.
+Run `abt_md -check` bare, never narrowed and never piped (`openacr.mdcheck`).
 
 - A narrowed run (the positional argument is a regx over readme paths, so
   `abt_md txt/openacr/recipes.md -check` matches) prints
@@ -564,7 +569,7 @@ artifacts `amc` does not own: the `update-hdr` block in a hand-written header
 and the `quickreadme` usage block in a tool's readme.  The merge driver keeps
 the branch's arm of each, so the header declares functions nothing defines and
 the readme documents options the tool dropped, while `amc` reports
-`n_filemod:0`.  Run `update-hdr` and `abt_md` after the rebase and read what they
+`n_filemod:0`.  Run `update-hdr` and `abt_md -evalcmd:N` after the rebase and read what they
 rewrite; a hunk that removes a verb the branch never worked on is master's
 deletion arriving late.
 
@@ -574,7 +579,7 @@ deletion arriving late.
 After a rebase that replaced the generated tree wholesale (
 `git checkout origin/master -- cpp/gen include/gen ts/gen`, then a fresh `amc`), the build
 ends with `n_err:0` and the installed binaries are still the old ones.  A
-command refuses an option its own help text in `cpp/gen/command_gen.cpp` lists,
+command refuses an option its own generated help text (`cpp/gen/command_gen*.cpp`) lists,
 and a client crashes on a message layout it was not compiled for.
 
 ```
@@ -704,9 +709,9 @@ Run the installed `amc` once on a copy of the data with the field's values
 removed, keeping the field's definition, then rebuild and regenerate:
 
 ```bash
-cp -r data /tmp/bootdata
-sed -i 's/  heartbeat:[YN]//' /tmp/bootdata/dmmeta/msgtype.ssim
-amc -in_dir:/tmp/bootdata
+cp -r data temp/bootdata
+sed -i 's/  heartbeat:[YN]//' temp/bootdata/dmmeta/msgtype.ssim
+amc -in_dir:temp/bootdata
 abt amc -build -install
 amc
 ```
@@ -750,7 +755,7 @@ fold the result into the commit.
 
 - `atf_ci` refuses a dirty tree with `atf_ci.dirty_tree`, so commit the
   regenerated file before `bin/normalize`, or the run tests nothing.
-- `gli -mrprep` and `gli -babysit` guard against this: they rebase, regenerate
+- `glmr -prep` and `glmr -babysit` guard against this: they rebase, regenerate
   and run `bin/normalize` before they push, because a conflict-free rebase can
   leave a generated file inconsistent.  `gli -push` publishes HEAD as it
   stands.
@@ -894,8 +899,8 @@ atf_ci.modified_files  during:quickreadme  files:txt/exe/samp_agg/README.md  suc
   `git diff` shows one added blank line after the new option's `<a href>` anchor,
   and a second `abt_md` leaves the file unchanged.
 
-Run `abt_md` twice after adding a `command.<tool>` field, and commit what the
-second pass leaves.
+Run `abt_md -evalcmd:N` twice after adding a `command.<tool>` field, and commit
+what the second pass leaves.
 
 ### Building and testing
 <a href="#building-and-testing"></a>
@@ -1289,6 +1294,26 @@ grep -H '<column>  *<column>' test/atf_comp/* | grep -v '<newfield>'
 Run both against `origin/master`'s goldens first.  They report 22 rows and 13
 headers there, which shows the greps can fail.  Then an empty result on your
 tree is a complete pass.
+
+### Reasons
+<a href="#reasons"></a>
+
+- `openacr.example`: `apm -package:openacr -l -showrec` lists the shipped rows.
+- `openacr.keepword`: `apm -check` reads every attribute of a shipped record; the
+  Syntax mdsection path regx is an example.
+- `openacr.keycomp`: `acr -check` accepts an extra key component.
+- `openacr.newtable`: a second table adds an xref to keep in step.
+- `openacr.enum`: `normalize_acr_my` refuses the symbol of a u8 field with fconst
+  constants.
+- `openacr.onetool`: abt and a readme regeneration interleave their output into a
+  page that reaches a commit; `abt_md -tut` runs `acr_ed -write`.
+- `openacr.amcsandbox`: a broken amc leaves a `cpp/gen` no build recovers from.
+- `openacr.syslib`: abt drops a target whose need is unmet (`abt.unavailable`).
+- `openacr.stepdelay`: a zero delay spins the process.
+- `openacr.sigchld`: a child that exits fast races the default handler if the
+  handler is not installed before the fork.
+- `openacr.inlinecmd`: the readme citest fails on an unintended inline-command
+  hunk.
 
 ### Glossary
 <a href="#glossary"></a>

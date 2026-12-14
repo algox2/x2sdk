@@ -660,168 +660,54 @@ void atf_nrun::FDb_Uninit() {
 // --- atf_nrun.FEntry.job.Start
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 int atf_nrun::job_Start(atf_nrun::FEntry& parent) {
-    int retval = 0;
-    if (parent.job_pid == 0) {
-        verblog(job_ToCmdline(parent)); // maybe print command
-#ifdef WIN32
-        algo_lib::ResolveExecFname(parent.job_path);
-        tempstr cmdline(job_ToCmdline(parent));
-        parent.job_pid = dospawn(Zeroterm(parent.job_path),Zeroterm(cmdline),parent.job_timeout,parent.job_fstdin,parent.job_fstdout,parent.job_fstderr);
-#else
-        algo_lib::Spawn spawn;
-        spawn.path = parent.job_path;
-        job_ToArgv(parent, spawn.args);
-        spawn.pgid = parent.job_pgroup && !parent.job_reaper ? 0 : -1; // own process group: a kill by the child's pid alone would orphan its descendants alive
-        spawn.timeout = parent.job_timeout;
-        spawn.memlimitmb = parent.job_memlimitmb;
-        spawn.coreaffinity = parent.job_coreaffinity;
-        (void)algo_lib::SpawnRedirect(spawn, parent.job_fstdin, 0, parent.job_to_stdin);
-        (void)algo_lib::SpawnRedirect(spawn, parent.job_fstdout, 1, parent.job_from_stdout);
-        (void)algo_lib::SpawnRedirect(spawn, parent.job_fstderr, 2, parent.job_from_stderr);
-        int report_pipe[2] = {-1,-1}; // [0]=command pid (read), [1]=command (write)
-        if (parent.job_reaper && pipe(report_pipe) != 0) {
-            report_pipe[0] = -1; // no report: the command pid reads as the relay's
-            report_pipe[1] = -1;
-        }
-        if (parent.job_reaper) {
-            algo_lib::SpawnPrep(spawn);
-            parent.job_pid = spawn.err == 0 ? algo_lib::ForkChild() : -1;
-            if (parent.job_pid == 0) {
-                algo_lib::DieWithParent();
-                if (parent.job_pgroup) {
-                    (void)setpgid(0, 0);
-                }
-                // the child becomes the relay of the incarnation, which forks its init; only the command returns
-                if (report_pipe[0] >= 0) (void)close(report_pipe[0]);
-                algo_lib::ReaperFork(report_pipe[1]);
-                int err = algo_lib::SpawnExec(spawn);
-                prerr("atf_nrun.job_execv"
-                <<Keyval("errno",err)
-                <<Keyval("errstr",strerror(err))
-                <<Keyval("comment","Execv failed"));
-                _exit(127); // if failed to start, exit anyway
-            } else if (parent.job_pid == -1 && spawn.err == 0) {
-                spawn.err = errno; // failed to fork
-            } else if (parent.job_pid > 0 && parent.job_pgroup) {
-                // mirror the relay's setpgid: the group must exist the moment the fork
-                // returns, or a group kill racing the relay's first quantum finds no group.
-                // EACCES -- the relay's own setpgid won -- is the benign side of the race.
-                (void)setpgid(parent.job_pid, parent.job_pid);
-            }
-            algo_lib::SpawnCloseFd(spawn);
-        } else {
-            parent.job_pid = algo_lib::SpawnStart(spawn);
-        }
-        if (spawn.err != 0) { // the child failed to start or to exec
-            prerr("atf_nrun.job_execv"
-            <<Keyval("errno",spawn.err)
-            <<Keyval("errstr",strerror(spawn.err))
-            <<Keyval("comment","Execv failed"));
-        }
-        if (parent.job_pid == -1) {
-            retval = spawn.err; // no child was made
-        }
-        parent.job_cmdpid = parent.job_pid > 0 ? algo_lib::GetChildHostPid(parent.job_pid) : parent.job_pid; // published pids are host pids
-        if (report_pipe[1] >= 0) (void)close(report_pipe[1]);
-        if (report_pipe[0] >= 0) {
-            i32 cmdpid = 0;
-            ssize_t nread = -1;
-            do {
-                nread = parent.job_pid > 0 ? read(report_pipe[0], &cmdpid, sizeof(cmdpid)) : 0;
-            } while (nread == -1 && errno == EINTR);
-            parent.job_cmdpid = nread == ssize_t(sizeof(cmdpid)) ? cmdpid : 0;
-            (void)close(report_pipe[0]);
-        }
-#endif
+    if (parent.job_proc.pid == 0) {
+        job_ToArgv(parent, parent.job_proc.args);
     }
-    parent.job_status = parent.job_pid > 0 ? 0 : -1; // if didn't start, set error status
-    return retval;
-}
-
-// --- atf_nrun.FEntry.job.Kill
-// Kill subprocess and wait
-void atf_nrun::job_Kill(atf_nrun::FEntry& parent) {
-    if (parent.job_pid > 0) {
-        if (parent.job_reaper) {
-            (void)algo_lib::ReaperSignal(parent.job_pid, 9, true); // the init kills every descendant
-        } else {
-            kill(parent.job_pgroup ? -parent.job_pid : parent.job_pid,9); // pgroup child dies as a whole group
-        }
-        job_Wait(parent);
-    }
-}
-
-// --- atf_nrun.FEntry.job.Wait
-// Wait for subprocess to return
-void atf_nrun::job_Wait(atf_nrun::FEntry& parent) {
-    algo_lib::Close(parent.job_to_stdin);
-    if (parent.job_pid > 0) {
-        int wait_flags = 0;
-        int wait_status = 0;
-        int rc = -1;
-        do {
-            // really wait for subprocess to exit
-            rc = waitpid(parent.job_pid,&wait_status,wait_flags);
-        } while (rc==-1 && errno==EINTR);
-        if (rc == parent.job_pid) {
-            parent.job_status = wait_status;
-            parent.job_pid = 0;
-        }
-    }
-    algo_lib::Close(parent.job_from_stdout);
-    algo_lib::Close(parent.job_from_stderr);
+    return algo_lib::ProcStart(parent.job_proc);
 }
 
 // --- atf_nrun.FEntry.job.Exec
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 int atf_nrun::job_Exec(atf_nrun::FEntry& parent) {
-    job_Start(parent);
-    job_Wait(parent);
-    return parent.job_status;
+    job_ToArgv(parent, parent.job_proc.args);
+    return algo_lib::ProcExec(parent.job_proc);
 }
 
 // --- atf_nrun.FEntry.job.ExecX
 // Start + Wait, throw exception on error
 // Execute subprocess; throw human-readable exception on error
 void atf_nrun::job_ExecX(atf_nrun::FEntry& parent) {
-    int rc = job_Exec(parent);
-    vrfy(rc==0, tempstr() << "algo_lib.exec" << Keyval("cmd",job_ToCmdline(parent))
-    << Keyval("comment",algo::DescribeWaitStatus(parent.job_status)));
+    job_ToArgv(parent, parent.job_proc.args);
+    algo_lib::ProcExecX(parent.job_proc);
 }
 
 // --- atf_nrun.FEntry.job.Execv
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 int atf_nrun::job_Execv(atf_nrun::FEntry& parent) {
     int ret = 0;
-    algo::StringAry args;
-    job_ToArgv(parent, args);
-    char **argv = (char**)alloca((ary_N(args)+1)*sizeof(*argv));
-    ind_beg(algo::StringAry_ary_curs,arg,args) {
-        argv[ind_curs(arg).index] = Zeroterm(arg);
-    }ind_end;
-    argv[ary_N(args)] = NULL;
-    // if parent.job_path is relative, search for it in PATH
-    algo_lib::ResolveExecFname(parent.job_path);
-    ret = execv(Zeroterm(parent.job_path),argv);
+    job_ToArgv(parent, parent.job_proc.args);
+    ret = algo_lib::ProcExecv(parent.job_proc);
     return ret;
 }
 
 // --- atf_nrun.FEntry.job.ToCmdline
+// Render the path, the command line and the file redirects as one shell line
 algo::tempstr atf_nrun::job_ToCmdline(atf_nrun::FEntry& parent) {
     algo::tempstr retval;
     retval << parent.job_path << " ";
     command::bash_PrintArgv(parent.job_cmd,retval);
-    if (algo_lib::RedirectFileQ(parent.job_fstdin)) {
-        retval << " " << parent.job_fstdin;
+    if (algo_lib::RedirectFileQ(parent.job_proc.fstdin)) {
+        retval << " " << parent.job_proc.fstdin;
     }
-    if (algo_lib::RedirectFileQ(parent.job_fstdout)) {
-        retval << " " << parent.job_fstdout;
+    if (algo_lib::RedirectFileQ(parent.job_proc.fstdout)) {
+        retval << " " << parent.job_proc.fstdout;
     }
-    if (algo_lib::RedirectFileQ(parent.job_fstderr)) {
-        retval << " 2" << parent.job_fstderr;
+    if (algo_lib::RedirectFileQ(parent.job_proc.fstderr)) {
+        retval << " 2" << parent.job_proc.fstderr;
     }
     return retval;
 }
@@ -842,14 +728,8 @@ void atf_nrun::job_ToArgv(atf_nrun::FEntry& parent, algo::StringAry& args) {
 // --- atf_nrun.FEntry..Init
 // Set all fields to initial values.
 void atf_nrun::FEntry_Init(atf_nrun::FEntry& parent) {
+    parent.job_proc.closefd = true; // the child inherits no descriptor above 2
     parent.job_path = algo::strptr("bin/bash");
-    parent.job_pid = pid_t(0);
-    parent.job_timeout = i32(0);
-    parent.job_memlimitmb = u32(0);
-    parent.job_status = i32(0);
-    parent.job_pgroup = bool(false);
-    parent.job_reaper = bool(false);
-    parent.job_cmdpid = i32(0);
     parent.pid = i32(0);
     parent.ind_running_next = (atf_nrun::FEntry*)-1; // (atf_nrun.FDb.ind_running) not-in-hash
     parent.ind_running_hashval = 0; // stored hash value
@@ -861,9 +741,6 @@ void atf_nrun::FEntry_Init(atf_nrun::FEntry& parent) {
 void atf_nrun::FEntry_Uninit(atf_nrun::FEntry& parent) {
     ind_running_Remove(parent); // remove fentry from index ind_running
     zd_todo_Remove(parent); // remove fentry from index zd_todo
-
-    // atf_nrun.FEntry.job.Uninit (Exec)  //Subprocess
-    job_Kill(parent); // kill child, ensure forward progress
 }
 
 // --- atf_nrun.FieldId.value.ToCstr

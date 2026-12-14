@@ -24,23 +24,32 @@
 // index.d.mts.
 
 import process from "node:process";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 let addon = null;
+let addonFile = null;
 
-// Return the napix2 addon, loaded once per process.  PATH names the addon file;
+// Return the napix2 addon, loaded once per process.  ADDON_FILE names the addon file;
 // without it, the NAPIX2 environment variable, else lib/napix2.so two directories
 // above this file, where the SDK and the build tree place it.
-export function load(path) {
+export function load(addon_file) {
     if (!addon) {
-        const file = path !== undefined ? path
+        const file = addon_file !== undefined ? addon_file
             : process.env.NAPIX2 !== undefined ? process.env.NAPIX2
-            : fileURLToPath(new URL("../../lib/napix2.so", import.meta.url));
+            // a path built at run time, which a bundler (Next.js) takes for no asset
+            : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../lib/napix2.so");
         const mod = { exports: {} };
         process.dlopen(mod, file);
         addon = mod.exports;
+        addonFile = path.resolve(file);
     }
     return addon;
+}
+
+// Return the file load() loaded the addon from, or null before it.
+export function loadedFile() {
+    return addonFile;
 }
 
 // Yield each record READER delivers, in order, until a range read ends.  TIMEOUT,

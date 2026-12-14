@@ -1,5 +1,6 @@
 # start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:hdr_langsrc.ssim -hdr -write"
 # eof src_ed
+src_ed -> dev.srcblock  srcblock:ro/l.ts:3  srcblocktype:tag  target:xyz
 src_ed -> dev.srcblock  srcblock:ro/v.go:1  srcblocktype:tag  target:xyz
 src_ed -> dev.srcblock  srcblock:ro/w.py:3  srcblocktype:tag  target:xyz
 src_ed -> dev.srcblock  srcblock:ro/x.go:1  srcblocktype:tag  target:xyz
@@ -13,6 +14,13 @@ src_ed -> dev.srcblock  srcblock:ro/z.go:1  srcblocktype:tag  target:xyz
 # eof src_ed-2
 # exit src_ed-2 code:0
 # check second_run:unchanged
+ro/l.ts: #!/bin/sh
+ro/l.ts: ":" //; exec tsx "$0" "$@"
+ro/l.ts: // Target: xyz (custom)
+ro/l.ts: // Source: ro/l.ts
+ro/l.ts: //
+ro/l.ts:
+ro/l.ts: const x = 1;
 ro/v.go: // Target: xyz (custom)
 ro/v.go: // Source: ro/v.go
 ro/v.go: //

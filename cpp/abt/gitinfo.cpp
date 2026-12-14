@@ -51,9 +51,8 @@ void abt::WriteGitinfo() {
         strptr epoch(getenv(algo_lib::dev_envvar_SOURCE_DATE_EPOCH));
         algo::UnTime now(algo::CurrUnTime());
         i64 sec = 0;
-        algo::StringIter iter(epoch);
         // a malformed value would stamp 1970 or a cut time, so it stops the build
-        vrfy(elems_N(epoch) == 0 || (algo::TryParseI64(iter, sec) && iter.EofQ() && sec >= 0), tempstr()<<"abt.bad_source_date_epoch"
+        vrfy(elems_N(epoch) == 0 || (algo::ParseWholeI64Maybe(epoch, sec) && sec >= 0), tempstr()<<"abt.bad_source_date_epoch"
              <<Keyval("SOURCE_DATE_EPOCH",epoch)
              <<Keyval("comment","SOURCE_DATE_EPOCH must be unix seconds"));
         gitinfo.builddate = elems_N(epoch) > 0

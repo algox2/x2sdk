@@ -17,7 +17,7 @@ Usage: x2write [[-stream:]<string>] [options]
     -tlsconf         string  ""                TLS configuration to use
     -conn_backoff    double  10.0              Least time between two dials of one gateway, sec (0-immediate)
     -conn_max_retry  int     6                 Passes over the gateway set per outage; 0 tries each gateway once, then exits
-    -payload         enum    text              Payload type (text|x2msg|ssim|bin|trafmsg|keyval|seqmsg|avsc|avro|layout|openacr)
+    -payload         enum    text              Payload type (text|x2msg|ssim|bin|trafmsg|keyval|seqmsg|avsc|avro|layout|openacr|metric)
     -max_batch_size  int     10000000          Max sent buffer size in bytes
     -progress        double  0.0               Print periodic progress reports at this interval, sec (0 - disable)
     -printacks               Y                 Print message acks
@@ -177,6 +177,21 @@ with `x2write.ignore`
 ```bash
 echo ams.SampMengNewOrderReqMsg | x2write -payload:layout -layout:order.ssim -printacks:N -in_file:-
 echo 'ams.SampMengNewOrderReqMsg  qty:5  user:9' | x2write -payload:openacr -layout:order.ssim -stream:/public/orders -in_file:-
+```
+
+`-payload:metric` publishes metrics through the session instead of records: each
+input line is an `x2write.Metric`, and x2write opens no stream.  The first line of
+a name defines the metric with that line's `type`, `unit` and `label` tuple, every
+line sets its `value`, and `undef:Y` retires it.  The gateway keeps the metric
+under the head `client.` and the principal, as `client.<principal>.<metric>`, so the
+name is `<client>.<name>`, and the principal needs `w` on `/sys/cap/metric`
+([client metrics](/txt/protocol/x2/README.md#client-metrics)).  The metrics live
+while the input does, and retire with the session when x2write ends.  At the end of its
+input x2write waits until the gateway has handled the last line, so a definition the
+gateway refuses is printed before x2write exits.
+
+```bash
+(echo "x2write.Metric  metric:job.depth  value:7  label:job_depth"; sleep 60) | x2write -r -payload:metric
 ```
 
 #### -max_batch_size -- Max sent buffer size in bytes

@@ -190,3 +190,7 @@ dev.tool_opt  tool_opt:%-%.%-%/napix2-CC:-Iextern/node-api-v24.21.0  comment:"No
 dev.tool_opt  tool_opt:"%-%.%-%/napix2-CC:-DNAPI_VERSION=8"  comment:"Node-API 8, which every Node from 12.22 on loads"
 dev.tool_opt  tool_opt:"Darwin-%.%-%/napix2-LINK:-undefined dynamic_lookup"  comment:"Node supplies the Node-API and libuv symbols when it loads the addon"
 dev.tool_opt  tool_opt:%-g++.%-%/%-CC:-fno-lifetime-dse  comment:"A generated Delete reads the row after its destructor; keep the object live until reuse (#2517)"
+dev.tool_opt  tool_opt:"%-g++.%-%/%-CPP:-std=gnu++17"  comment:"name the language, never the compiler's default: Apple clang's is below C++17"
+dev.tool_opt  tool_opt:"%-g++.%-%/%-HPP:-std=gnu++17"  comment:"name the language, never the compiler's default: Apple clang's is below C++17"
+dev.tool_opt  tool_opt:"%-clang++.%-%/%-CPP:-std=gnu++17"  comment:"name the language, never the compiler's default: Apple clang's is below C++17"
+dev.tool_opt  tool_opt:"%-clang++.%-%/%-HPP:-std=gnu++17"  comment:"name the language, never the compiler's default: Apple clang's is below C++17"

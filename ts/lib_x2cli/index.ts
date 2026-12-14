@@ -835,6 +835,28 @@ function SeqAdd(seq: bigint, n: number): bigint {
   return BigInt.asUintN(64, seq) === SEQ_NONE ? seq : seq + BigInt(n);
 }
 
+// The event time of the stored message at [START, END) of VIEW: the one its
+// x2.EventTimeMsg carries, under its key when it is keyed, else DFLT
+// (x2::GetEventTime).
+export function EventTime(view: DataView, start: number, end: number, dflt: bigint): bigint {
+  const T = x2.x2_Msgtype;
+  const keyed = x2.KeyedMsg.size();
+  const fixed = x2.EventTimeMsg.size();
+  let at = start;
+  let ret = dflt;
+  if (at + keyed <= end && view.getUint32(at, true) === T.KeyedMsg) {
+    const length = Math.min(view.getUint32(at + 4, true), end - at);
+    const keyEnd = view.getUint32(at + keyed - 4, true);
+    at = keyEnd <= length - keyed ? at + keyed + keyEnd : end;
+  }
+  const dated = at + fixed <= end && view.getUint32(at, true) === T.EventTimeMsg
+    && view.getUint32(at + 4, true) >= fixed && at + view.getUint32(at + 4, true) <= end;
+  if (dated) {
+    ret = view.getBigInt64(at + 8, true);
+  }
+  return ret;
+}
+
 // The messages of REC, whose bytes end at END in VIEW, one StreamRecord each:
 // message i starts where message i-1 ended and covers the positions REC's plus
 // i, so a reader of a record of several messages files each one at its own
@@ -1009,19 +1031,22 @@ export function processFrames(
     }
     if (state.in_start + length <= state.in_end) {
       // The handler's view ends at the frame's end, so no decode can read the
-      // frames queued behind it or stale bytes past them.
+      // frames queued behind it or stale bytes past them.  The frame is taken
+      // before the handler runs, so a handler that throws on it (a decode that
+      // refuses the frame) leaves the next call at the frame behind it.
+      const start = state.in_start;
+      state.in_start += length;
+      n++;
       handler(
         new DataView(
           state.in_buf.buffer,
           state.in_buf.byteOffset,
-          state.in_start + length,
+          start + length,
         ),
-        state.in_start,
+        start,
         type,
         length,
       );
-      state.in_start += length;
-      n++;
     } else {
       break;
     }

@@ -271,7 +271,11 @@ void* samp_fleet::vehicle_AllocMem() {
 // --- samp_fleet.FDb.vehicle.RemoveAll
 // Remove all elements from Lary
 void samp_fleet::vehicle_RemoveAll() {
-    _db.vehicle_n = 0;
+    for (u64 n = _db.vehicle_n; n>0; ) {
+        n--;
+        vehicle_qFind(u64(n)).~FVehicle(); // destroy last element
+        _db.vehicle_n = i64(n);
+    }
 }
 
 // --- samp_fleet.FDb.vehicle.RemoveLast
@@ -280,6 +284,7 @@ void samp_fleet::vehicle_RemoveLast() {
     u64 n = _db.vehicle_n;
     if (n > 0) {
         n -= 1;
+        vehicle_qFind(u64(n)).~FVehicle();
         _db.vehicle_n = i64(n);
     }
 }
@@ -411,11 +416,25 @@ void samp_fleet::FDb_Init() {
 // --- samp_fleet.FDb..Uninit
 void samp_fleet::FDb_Uninit() {
 
-    // samp_fleet.FDb.landmark.Uninit (Lary)  //Landmarks, in the order -start lists their geofences
+    // samp_fleet.FDb.landmark.Uninit (Lary)  //Landmarks, in the order -start lists their geofences; the depot first
     // skip destruction in global scope
 
     // samp_fleet.FDb.vehicle.Uninit (Lary)  //Simulated vehicles, by id
     // skip destruction in global scope
+}
+
+// --- samp_fleet.FVehicle..Init
+// Set all fields to initial values.
+void samp_fleet::FVehicle_Init(samp_fleet::FVehicle& parent) {
+    parent.id = u32(0);
+    parent.lat = double(0.0);
+    parent.lon = double(0.0);
+    parent.heading = double(0.0);
+    parent.speed = double(0.0);
+    parent.dest_east = double(0.0);
+    parent.dest_north = double(0.0);
+    parent.p_landmark = NULL;
+    parent.due_ms = i64(0);
 }
 
 // --- samp_fleet.FieldId.value.ToCstr

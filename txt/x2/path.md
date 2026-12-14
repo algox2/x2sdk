@@ -245,16 +245,21 @@ path /cut/abc -create -linkto:/cut/xyz/            a second cut, same point
 path /cut/xyz -del                                   release everything
 ```
 
+NOTE: The `@beg`, union and `-unlink:` lines are design only: the command refuses a
+position other than `@eof`, and `path` has no `-unlink:` option.  A replay reads the stream from position 0
+or from a range (`x2read '<stream>@<a>..<b>'`), and holds nothing while it reads.
+
 `-linkto:` may be given more than once, and the sources union
 with the later one winning where two name the same stream.  So
 `/cut/xyz/` — the cut's own components — is the base an edit
 builds on, and every line above is one repoint rather than a
 read-modify-write.  `-unlink:` subtracts, after the union.
 
-`@eof` and `@beg` are the two endpoints a cut is taken at
+`@eof` and `@beg` are the two endpoints of a cut
 ([checkpoint.md](/txt/x2/checkpoint.md)).  `@eof` is the acked end,
-so the cut skips no acked record.  `@beg` is the earliest position the
-stream still holds, so the cut replays the history that is left.
+so the cut skips no acked record.  `@beg`, design only, is the earliest
+position the stream still holds, so the cut would replay the history
+that is left.
 
 Three consequences:
 

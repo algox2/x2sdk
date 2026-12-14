@@ -33,14 +33,14 @@
 #include "include/gen/ams_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_ams_gen.h"
 #include "include/gen/lib_ams_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_netio_gen.h"
 #include "include/gen/lib_netio_gen.inl.h"
 #include "include/gen/lib_avro_gen.h"
@@ -56,9 +56,9 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
+lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
 lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
-lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_netio::FDb    lib_netio::_db;     // dependency found via dev.targdep
 lib_avro::FDb     lib_avro::_db;      // dependency found via dev.targdep
 lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
@@ -241,7 +241,10 @@ void samp_geo::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_metric_send_Call(); // fstep:lib_x2cli.FDb.zd_metric_send  stepband:work
     lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
+    lib_x2cli::lathist_Call(); // fstep:lib_x2cli.FDb.lathist  stepband:work
+    lib_x2cli::zd_schema_asked_Call(); // fstep:lib_x2cli.FDb.zd_schema_asked  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output
@@ -639,6 +642,8 @@ void samp_geo::FDb_Uninit() {
 void samp_geo::vehicle_CopyOut(samp_geo::FVehicle &row, samp_geo::Vehicle &out) {
     out.id = row.id;
     out.zone = row.zone;
+    out.trip = row.trip;
+    out.trip_ms = row.trip_ms;
 }
 
 // --- samp_geo.FVehicle.base.CopyIn
@@ -646,6 +651,8 @@ void samp_geo::vehicle_CopyOut(samp_geo::FVehicle &row, samp_geo::Vehicle &out) 
 void samp_geo::vehicle_CopyIn(samp_geo::FVehicle &row, samp_geo::Vehicle &in) {
     row.id = in.id;
     row.zone = in.zone;
+    row.trip = in.trip;
+    row.trip_ms = in.trip_ms;
 }
 
 // --- samp_geo.FVehicle..Uninit
@@ -661,6 +668,8 @@ const char* samp_geo::value_ToCstr(const samp_geo::FieldId& parent) {
     switch(value_GetEnum(parent)) {
         case samp_geo_FieldId_id           : ret = "id";  break;
         case samp_geo_FieldId_zone         : ret = "zone";  break;
+        case samp_geo_FieldId_trip         : ret = "trip";  break;
+        case samp_geo_FieldId_trip_ms      : ret = "trip_ms";  break;
         case samp_geo_FieldId_value        : ret = "value";  break;
     }
     return ret;
@@ -695,6 +704,9 @@ bool samp_geo::value_SetStrptrMaybe(samp_geo::FieldId& parent, algo::strptr rhs)
         }
         case 4: {
             switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('t','r','i','p'): {
+                    value_SetEnum(parent,samp_geo_FieldId_trip); ret = true; break;
+                }
                 case LE_STR4('z','o','n','e'): {
                     value_SetEnum(parent,samp_geo_FieldId_zone); ret = true; break;
                 }
@@ -705,6 +717,14 @@ bool samp_geo::value_SetStrptrMaybe(samp_geo::FieldId& parent, algo::strptr rhs)
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,samp_geo_FieldId_value); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('t','r','i','p','_','m','s'): {
+                    value_SetEnum(parent,samp_geo_FieldId_trip_ms); ret = true; break;
                 }
             }
             break;
@@ -759,6 +779,12 @@ bool samp_geo::Vehicle_ReadFieldMaybe(samp_geo::Vehicle& parent, algo::strptr fi
         case samp_geo_FieldId_zone: {
             retval = algo::cstring_ReadStrptrMaybe(parent.zone, strval);
         } break;
+        case samp_geo_FieldId_trip: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.trip, strval);
+        } break;
+        case samp_geo_FieldId_trip_ms: {
+            retval = i64_ReadStrptrMaybe(parent.trip_ms, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -796,6 +822,12 @@ void samp_geo::Vehicle_Print(samp_geo::Vehicle& row, algo::cstring& str) {
 
     algo::cstring_Print(row.zone, temp);
     PrintAttrSpaceReset(str,"zone", temp);
+
+    algo::cstring_Print(row.trip, temp);
+    PrintAttrSpaceReset(str,"trip", temp);
+
+    i64_Print(row.trip_ms, temp);
+    PrintAttrSpaceReset(str,"trip_ms", temp);
 }
 
 // --- samp_geo...SizeCheck
@@ -873,9 +905,9 @@ x2::UGOpenStreamMsg * samp_geo::UGOpenStreamMsg_FmtByteAry(algo::ByteAry &buf, x
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_ams::FDb_Init();
-        lib_json::FDb_Init();
         lib_netio::FDb_Init();
         lib_avro::FDb_Init();
         lib_cred::FDb_Init();
@@ -904,9 +936,9 @@ int main(int argc, char **argv) {
         lib_cred::FDb_Uninit();
         lib_avro::FDb_Uninit();
         lib_netio::FDb_Uninit();
-        lib_json::FDb_Uninit();
         lib_ams::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

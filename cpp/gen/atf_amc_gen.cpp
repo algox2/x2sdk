@@ -39,15 +39,18 @@
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
+#include "include/gen/lib_thrift_gen.h"
+#include "include/gen/lib_thrift_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
 // in dependency order
-algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
-lib_exec::FDb   lib_exec::_db;    // dependency found via dev.targdep
-lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
-lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
-atf_amc::FDb    atf_amc::_db;     // dependency found via dev.targdep
+algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
+lib_exec::FDb     lib_exec::_db;      // dependency found via dev.targdep
+lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
+lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
+lib_thrift::FDb   lib_thrift::_db;    // dependency found via dev.targdep
+atf_amc::FDb      atf_amc::_db;       // dependency found via dev.targdep
 
 atf_amc::cascdel_bh_child_bheap_curs::~cascdel_bh_child_bheap_curs() {
     algo_lib::malloc_FreeMem(temp_elems, sizeof(void*) * temp_max);
@@ -716,6 +719,14 @@ namespace atf_amc { // gen:ns_print_proto
     // Quick sort engine
     // func:atf_amc.FUnitSort.fixary.IntQuickSort
     static void          fixary_IntQuickSort(atf_amc::TypeA *elems, int n, int depth) __attribute__((nothrow));
+    // func:atf_amc.JsonRecord.count.ReadStrptrMaybe
+    inline static bool   count_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) __attribute__((nothrow));
+    // func:atf_amc.JsonRecord.flag.ReadStrptrMaybe
+    inline static bool   flag_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) __attribute__((nothrow));
+    // func:atf_amc.JsonRecord.label.ReadStrptrMaybe
+    inline static bool   label_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) __attribute__((nothrow));
+    // func:atf_amc.JsonRecord.item.ReadStrptrMaybe
+    inline static bool   item_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) __attribute__((nothrow));
     // Internal function to scan for a message
     //
     // func:atf_amc.Linebuf.in.ScanMsg
@@ -1495,10 +1506,11 @@ void atf_amc::BlkKey_Print(atf_amc::BlkKey row, algo::cstring& str) {
 void* atf_amc::in_BeginAlloc(atf_amc::Bytebuf &parent, i32 in_n) {
     void *ret = NULL;
     int max = in_Max(parent);
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
-    if (parent.in_end + in_n <= max) {
+    if (i64(parent.in_end) + in_n <= max) {
         ret = (u8*)parent.in_elems + parent.in_end;
         parent.in_end += in_n;
     }
@@ -1602,10 +1614,13 @@ void atf_amc::in_SkipBytes(atf_amc::Bytebuf& parent, int n) {
 void atf_amc::in_SkipMsg(atf_amc::Bytebuf& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -1620,12 +1635,13 @@ void atf_amc::in_SkipMsg(atf_amc::Bytebuf& parent) {
 bool atf_amc::in_WriteAll(atf_amc::Bytebuf& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -1718,10 +1734,11 @@ void atf_amc::Bytebuf_Print(atf_amc::Bytebuf& row, algo::cstring& str) {
 void* atf_amc::in_BeginAlloc(atf_amc::BytebufDyn &parent, i32 in_n) {
     void *ret = NULL;
     int max = in_Max(parent);
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
-    if (parent.in_end + in_n <= max) {
+    if (i64(parent.in_end) + in_n <= max) {
         ret = (u8*)parent.in_elems + parent.in_end;
         parent.in_end += in_n;
     }
@@ -1825,10 +1842,13 @@ void atf_amc::in_SkipBytes(atf_amc::BytebufDyn& parent, int n) {
 void atf_amc::in_SkipMsg(atf_amc::BytebufDyn& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -1843,12 +1863,13 @@ void atf_amc::in_SkipMsg(atf_amc::BytebufDyn& parent) {
 bool atf_amc::in_WriteAll(atf_amc::BytebufDyn& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -1927,7 +1948,7 @@ inline static int atf_amc::val_Nextchar(const atf_amc::Cstr& parent, algo::strpt
 
 // --- atf_amc.Cstr..FmtJson
 // Create JSON representation of atf_amc::Cstr under PARENT node
-// cfmt:atf_amc.Cstr.Json  printfmt:Auto
+// cfmt:atf_amc.Cstr.Json  printfmt:Raw
 lib_json::FNode * atf_amc::Cstr_FmtJson(atf_amc::Cstr& row, lib_json::FNode *parent) {
     return algo::cstring_FmtJson(row.val,parent);
 }
@@ -2147,6 +2168,10 @@ void atf_amc::DelType1_Uninit(atf_amc::DelType1& parent) {
 const char* atf_amc::value_ToCstr(const atf_amc::MsgType& parent) {
     const char *ret = NULL;
     switch(value_GetEnum(parent)) {
+        case atf_amc_MsgType_atf_amc_GetNestedMsg: ret = "atf_amc.GetNestedMsg";  break;
+        case atf_amc_MsgType_atf_amc_GetNoneMsg: ret = "atf_amc.GetNoneMsg";  break;
+        case atf_amc_MsgType_atf_amc_GetSkipMsg: ret = "atf_amc.GetSkipMsg";  break;
+        case atf_amc_MsgType_atf_amc_GetTopMsg: ret = "atf_amc.GetTopMsg";  break;
         case atf_amc_MsgType_atf_amc_OptBMsg: ret = "atf_amc.OptBMsg";  break;
         case atf_amc_MsgType_atf_amc_Seqmsg: ret = "atf_amc.Seqmsg";  break;
         case atf_amc_MsgType_atf_amc_Text  : ret = "atf_amc.Text";  break;
@@ -2211,6 +2236,7 @@ bool atf_amc::value_SetStrptrMaybe(atf_amc::MsgType& parent, algo::strptr rhs) {
         case 17: {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('a','t','f','_','a','m','c','.'): {
+                    if (memcmp(rhs.elems+8,"GetTopMsg",9)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_GetTopMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VarlenMsg",9)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_VarlenMsg); ret = true; break; }
                     break;
                 }
@@ -2220,6 +2246,8 @@ bool atf_amc::value_SetStrptrMaybe(atf_amc::MsgType& parent, algo::strptr rhs) {
         case 18: {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('a','t','f','_','a','m','c','.'): {
+                    if (memcmp(rhs.elems+8,"GetNoneMsg",10)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_GetNoneMsg); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"GetSkipMsg",10)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_GetSkipMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"Varlen2Msg",10)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_Varlen2Msg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VarlenBMsg",10)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_VarlenBMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"VarlenVMsg",10)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_VarlenVMsg); ret = true; break; }
@@ -2235,6 +2263,15 @@ bool atf_amc::value_SetStrptrMaybe(atf_amc::MsgType& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"Varlen2aMsg",11)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_Varlen2aMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"Varlen2mMsg",11)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_Varlen2mMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"Varlen2vMsg",11)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_Varlen2vMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 20: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('a','t','f','_','a','m','c','.'): {
+                    if (memcmp(rhs.elems+8,"GetNestedMsg",12)==0) { value_SetEnum(parent,atf_amc_MsgType_atf_amc_GetNestedMsg); ret = true; break; }
                     break;
                 }
             }
@@ -2433,10 +2470,13 @@ static void atf_amc::in_Shift(atf_amc::Dgrambuf& parent) {
 void atf_amc::in_SkipMsg(atf_amc::Dgrambuf& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -2451,12 +2491,13 @@ void atf_amc::in_SkipMsg(atf_amc::Dgrambuf& parent) {
 bool atf_amc::in_WriteAll(atf_amc::Dgrambuf& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -2689,6 +2730,36 @@ bool atf_amc::type_ReadStrptrMaybe(atf_amc::Disp2& parent, algo::strptr rhs) {
 bool atf_amc::Disp2_ReadStrptrMaybe(atf_amc::Disp2 &parent, algo::strptr in_str) {
     bool retval = true;
     retval = retval && type_ReadStrptrMaybe(parent, in_str);
+    return retval;
+}
+
+// --- atf_amc.Disp2Filter.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::Disp2Filter& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "strval") {
+        retval = 0;
+    } else if (name == "strval_regx") {
+        retval = 1;
+    } else if (name == "strval2") {
+        retval = 2;
+    } else if (name == "strval2_regx") {
+        retval = 3;
+    } else if (name == "start_dateval") {
+        retval = 4;
+    } else if (name == "end_dateval") {
+        retval = 5;
+    } else if (name == "dateval") {
+        retval = 6;
+    } else if (name == "start_intval") {
+        retval = 7;
+    } else if (name == "end_intval") {
+        retval = 8;
+    } else if (name == "intval") {
+        retval = 9;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
     return retval;
 }
 
@@ -3049,6 +3120,36 @@ bool atf_amc::Disp2Filter_MatchDispType3(atf_amc::Disp2Filter &parent, atf_amc::
         return false;
     }
     return ret;
+}
+
+// --- atf_amc.DispFilter.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::DispFilter& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "strval") {
+        retval = 0;
+    } else if (name == "strval_regx") {
+        retval = 1;
+    } else if (name == "strval2") {
+        retval = 2;
+    } else if (name == "strval2_regx") {
+        retval = 3;
+    } else if (name == "start_dateval") {
+        retval = 4;
+    } else if (name == "end_dateval") {
+        retval = 5;
+    } else if (name == "dateval") {
+        retval = 6;
+    } else if (name == "start_intval") {
+        retval = 7;
+    } else if (name == "end_intval") {
+        retval = 8;
+    } else if (name == "intval") {
+        retval = 9;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
 }
 
 // --- atf_amc.DispFilter.pmask.ReadStrptrMaybe
@@ -4958,10 +5059,11 @@ bool atf_amc::state_ReadStrptrMaybe(atf_amc::FCondtest& parent, algo::strptr rhs
 void* atf_amc::out_buf_BeginAlloc(atf_amc::FCondtest &parent, i32 in_n) {
     void *ret = NULL;
     int max = out_buf_Max(parent);
-    if (parent.out_buf_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.out_buf_end) + in_n > max) {
         out_buf_Shift(parent);
     }
-    if (!parent.out_buf_eof && parent.out_buf_end + in_n <= max) {// a closed buffer refuses the block
+    if (!parent.out_buf_eof && i64(parent.out_buf_end) + in_n <= max) {// a closed buffer refuses the block
         ret = (u8*)parent.out_buf_elems + parent.out_buf_end;
         parent.out_buf_end += in_n;
     }
@@ -5070,10 +5172,13 @@ void atf_amc::out_buf_SkipBytes(atf_amc::FCondtest& parent, int n) {
 void atf_amc::out_buf_SkipMsg(atf_amc::FCondtest& parent) {
     if (parent.out_buf_msgvalid) {
         int skip = parent.out_buf_msglen;
-        i32 start = parent.out_buf_start;
-        skip = i32_Max(i32_Min(skip, parent.out_buf_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.out_buf_start = start;
+        if (skip < 0 || skip > parent.out_buf_end - parent.out_buf_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.out_buf_eof = true;
+            parent.out_buf_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.out_buf_start += skip;
         parent.out_buf_msgvalid = false;
         parent.out_buf_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -5088,14 +5193,15 @@ void atf_amc::out_buf_SkipMsg(atf_amc::FCondtest& parent) {
 bool atf_amc::out_buf_WriteAll(atf_amc::FCondtest& parent, u8 *in, i32 in_n) {
     int max = out_buf_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.out_buf_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.out_buf_end) + in_n > max) {
         out_buf_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.out_buf_end;
     // a buffer at eof is closed, and a byte after a refused one would reach the
     // peer past a hole in its stream
-    bool fits = !parent.out_buf_eof && end + in_n <= max;
+    bool fits = !parent.out_buf_eof && i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.out_buf_elems + end, in, in_n);
@@ -6261,6 +6367,7 @@ static void atf_amc::InitReflection() {
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_amc.Disp'  signature:'d11df8e45dfabb45e515398cd71d30a184879014'");
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_amc.Disp2'  signature:'d11df8e45dfabb45e515398cd71d30a184879014'");
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_amc.Disppart'  signature:'bed6002fdf455b62d44318e2a33fc58bc0a064f6'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_amc.Getdisp'  signature:'935bf47d4c5b95ee62519a903c0cfc64bbc8887b'");
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_amc.Msgs'  signature:'b98c58d33ee922a273e2b73b4ac96234dab71c81'");
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_amc.Req'  signature:'302f59036b90ad39db3633561afc078363f5f98f'");
     algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_amc.Ssimfiles'  signature:'f2409fade5c9373dc13379fe888df9435e3c0987'");
@@ -7518,6 +7625,7 @@ static void atf_amc::amctest_LoadStatic() {
         ,{ "atfdb.amctest  amctest:DecPrintMin  comment:\"fdec Print at the type minimum: magnitude widens before negation\"", atf_amc::amctest_DecPrintMin }
         ,{ "atfdb.amctest  amctest:DecTwoFields  comment:\"Two fdec fields on one ctype: per-field accessors, per-field scale\"", atf_amc::amctest_DecTwoFields }
         ,{ "atfdb.amctest  amctest:Delptr  comment:\"Test Delptr\"", atf_amc::amctest_Delptr }
+        ,{ "atfdb.amctest  amctest:DispGet  comment:\"Read a field across a dispatch's messages: top level, nested, absent and skipped\"", atf_amc::amctest_DispGet }
         ,{ "atfdb.amctest  amctest:DispRead1  comment:\"Read a message containing varlen char field\"", atf_amc::amctest_DispRead1 }
         ,{ "atfdb.amctest  amctest:DispRead2  comment:\"Read a message containing several varlen fields\"", atf_amc::amctest_DispRead2 }
         ,{ "atfdb.amctest  amctest:DispRead3  comment:\"Time reading\"", atf_amc::amctest_DispRead3 }
@@ -7540,6 +7648,7 @@ static void atf_amc::amctest_LoadStatic() {
         ,{ "atfdb.amctest  amctest:FbufGlobalRead  comment:\"Read-path trace counters of a global fbuf update through _db\"", atf_amc::amctest_FbufGlobalRead }
         ,{ "atfdb.amctest  amctest:FbufGlobalWrite  comment:\"Write-path trace counters of a global fbuf update through _db\"", atf_amc::amctest_FbufGlobalWrite }
         ,{ "atfdb.amctest  amctest:FbufHugeRelease  comment:\"FreeBlock of an lpool fbuf keeps a huge-range block's pages and gives back an ordinary one's\"", atf_amc::amctest_FbufHugeRelease }
+        ,{ "atfdb.amctest  amctest:FbufOffsetOverflow  comment:\"fbuf: a write at a cursor near INT32_MAX shifts to the front, never past the allocation\"", atf_amc::amctest_FbufOffsetOverflow }
         ,{ "atfdb.amctest  amctest:FbufReleaseRss  comment:\"FreeBlock of a 2 MiB lpool fbuf lowers the resident set by the block less one page, transparent huge page or not\"", atf_amc::amctest_FbufReleaseRss }
         ,{ "atfdb.amctest  amctest:FbufScanBound  comment:\"hand ScanMsg: a length past the bytes held waits, a bad one ends the buffer\"", atf_amc::amctest_FbufScanBound }
         ,{ "atfdb.amctest  amctest:FbufShrink  comment:\"out fbuf: congestion reads the reserve; a drained buffer returns to it\"", atf_amc::amctest_FbufShrink }
@@ -7564,6 +7673,12 @@ static void atf_amc::amctest_LoadStatic() {
         ,{ "atfdb.amctest  amctest:InlaryCopyCount  comment:\"Copy of a variable inlary preserves the element count\"", atf_amc::amctest_InlaryCopyCount }
         ,{ "atfdb.amctest  amctest:InlaryMinRead  comment:\"ReadStrptrMaybe for an inlary with 0<min<max keeps the minimum count\"", atf_amc::amctest_InlaryMinRead }
         ,{ "atfdb.amctest  amctest:Inlary_ReadPrint  comment:\"Check Inlary read/print\"", atf_amc::amctest_Inlary_ReadPrint }
+        ,{ "atfdb.amctest  amctest:JsonReadAbsent  comment:\"Read an object missing most members: defaults and presence bits stay\"", atf_amc::amctest_JsonReadAbsent }
+        ,{ "atfdb.amctest  amctest:JsonReadOne  comment:\"Print and read a one-field ctype with printfmt:Auto as an object\"", atf_amc::amctest_JsonReadOne }
+        ,{ "atfdb.amctest  amctest:JsonReadReplace  comment:\"Read an array member twice: the second JSON array replaces the elements\"", atf_amc::amctest_JsonReadReplace }
+        ,{ "atfdb.amctest  amctest:JsonReadRoundTrip  comment:\"Print every JSON field kind, read it back, and check the values and the text\"", atf_amc::amctest_JsonReadRoundTrip }
+        ,{ "atfdb.amctest  amctest:JsonReadWrap  comment:\"Print and read a one-field ctype whose JSON node is its array\"", atf_amc::amctest_JsonReadWrap }
+        ,{ "atfdb.amctest  amctest:JsonReadWrongType  comment:\"Read members of the wrong JSON type and refused values: each read fails\"", atf_amc::amctest_JsonReadWrongType }
         ,{ "atfdb.amctest  amctest:LaryFind  comment:\"\"", atf_amc::amctest_LaryFind }
         ,{ "atfdb.amctest  amctest:LenfldScale  comment:\"Test lenfld scale attribute\"", atf_amc::amctest_LenfldScale }
         ,{ "atfdb.amctest  amctest:LineIter  comment:\"Iterate over lines\"", atf_amc::amctest_LineIter }
@@ -7691,6 +7806,12 @@ static void atf_amc::amctest_LoadStatic() {
         ,{ "atfdb.amctest  amctest:ThashSmallstrKey  comment:\"A Smallstr16 hash finds, removes and creates no row by a key longer than 16 bytes\"", atf_amc::amctest_ThashSmallstrKey }
         ,{ "atfdb.amctest  amctest:ThashStrkey  comment:\"\"", atf_amc::amctest_ThashStrkey }
         ,{ "atfdb.amctest  amctest:ThashXref  comment:\"\"", atf_amc::amctest_ThashXref }
+        ,{ "atfdb.amctest  amctest:ThriftDecode  comment:\"Decode the golden into a ThriftAll, and check each field and that every byte is read\"", atf_amc::amctest_ThriftDecode }
+        ,{ "atfdb.amctest  amctest:ThriftEncode  comment:\"Encode a ThriftAll holding every Thrift type, and check its bytes against the golden\"", atf_amc::amctest_ThriftEncode }
+        ,{ "atfdb.amctest  amctest:ThriftMalformed  comment:\"Decode malformed input (unknown type, zero id, list longer than the bytes, bad map); check each fails, depth 0\"", atf_amc::amctest_ThriftMalformed }
+        ,{ "atfdb.amctest  amctest:ThriftOptional  comment:\"Encode a struct with an optional field and a union unset, and check both stay off the wire\"", atf_amc::amctest_ThriftOptional }
+        ,{ "atfdb.amctest  amctest:ThriftSkip  comment:\"Decode bytes with fields the struct lacks (map, set, bool, nested struct), and check they are skipped\"", atf_amc::amctest_ThriftSkip }
+        ,{ "atfdb.amctest  amctest:ThriftTruncated  comment:\"Decode every proper prefix of the golden, and check that each fails\"", atf_amc::amctest_ThriftTruncated }
         ,{ "atfdb.amctest  amctest:TrieBench  comment:\"Trie vs Tary: worst append, lagging lookup, head trim and random seek at 2M keys\"", atf_amc::amctest_TrieBench }
         ,{ "atfdb.amctest  amctest:TrieCurs  comment:\"Trie: the cursor visits every value once, in key order\"", atf_amc::amctest_TrieCurs }
         ,{ "atfdb.amctest  amctest:TrieDtor  comment:\"Trie: every value constructed is destroyed, by Remove, RemoveRange or RemoveAll\"", atf_amc::amctest_TrieDtor }
@@ -17308,10 +17429,11 @@ void atf_amc::zd_delpart_InsertBefore(atf_amc::FDelpart& row, atf_amc::FDelpart*
 void* atf_amc::in_fb_BeginAlloc(atf_amc::FDb &_db, i32 in_n) {
     void *ret = NULL;
     int max = in_fb_Max();
-    if (_db.in_fb_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(_db.in_fb_end) + in_n > max) {
         in_fb_Shift();
     }
-    if (_db.in_fb_end + in_n <= max) {
+    if (i64(_db.in_fb_end) + in_n <= max) {
         ret = (u8*)_db.in_fb_elems + _db.in_fb_end;
         _db.in_fb_end += in_n;
     }
@@ -17421,10 +17543,13 @@ void atf_amc::in_fb_SkipBytes(int n) {
 void atf_amc::in_fb_SkipMsg() {
     if (_db.in_fb_msgvalid) {
         int skip = _db.in_fb_msglen;
-        i32 start = _db.in_fb_start;
-        skip = i32_Max(i32_Min(skip, _db.in_fb_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        _db.in_fb_start = start;
+        if (skip < 0 || skip > _db.in_fb_end - _db.in_fb_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            _db.in_fb_eof = true;
+            _db.in_fb_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        _db.in_fb_start += skip;
         _db.in_fb_msgvalid = false;
         _db.in_fb_msglen   = 0; // reset message length -- important for delimited streams
         atf_amc::_db.trace._db_in_fb_n_read_byte+=skip;
@@ -17443,12 +17568,13 @@ void atf_amc::in_fb_SkipMsg() {
 bool atf_amc::in_fb_WriteAll(u8 *in, i32 in_n) {
     int max = in_fb_Max();
     // check if message doesn't fit. if so, shift bytes over.
-    if (_db.in_fb_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(_db.in_fb_end) + in_n > max) {
         in_fb_Shift();
     }
     // now try to write the message.
     i32 end = _db.in_fb_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(_db.in_fb_elems + end, in, in_n);
@@ -17518,10 +17644,11 @@ void atf_amc::out_fb_EndWrite() {
 void* atf_amc::out_fb_BeginAlloc(atf_amc::FDb &_db, i32 in_n) {
     void *ret = NULL;
     int max = out_fb_Max();
-    if (_db.out_fb_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(_db.out_fb_end) + in_n > max) {
         out_fb_Shift();
     }
-    if (!_db.out_fb_eof && _db.out_fb_end + in_n <= max) {// a closed buffer refuses the block
+    if (!_db.out_fb_eof && i64(_db.out_fb_end) + in_n <= max) {// a closed buffer refuses the block
         ret = (u8*)_db.out_fb_elems + _db.out_fb_end;
         _db.out_fb_end += in_n;
         atf_amc::_db.trace._db_out_fb_n_write_byte+=in_n;
@@ -17643,10 +17770,13 @@ void atf_amc::out_fb_SkipBytes(int n) {
 void atf_amc::out_fb_SkipMsg() {
     if (_db.out_fb_msgvalid) {
         int skip = _db.out_fb_msglen;
-        i32 start = _db.out_fb_start;
-        skip = i32_Max(i32_Min(skip, _db.out_fb_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        _db.out_fb_start = start;
+        if (skip < 0 || skip > _db.out_fb_end - _db.out_fb_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            _db.out_fb_eof = true;
+            _db.out_fb_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        _db.out_fb_start += skip;
         _db.out_fb_msgvalid = false;
         _db.out_fb_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -17661,14 +17791,15 @@ void atf_amc::out_fb_SkipMsg() {
 bool atf_amc::out_fb_WriteAll(u8 *in, i32 in_n) {
     int max = out_fb_Max();
     // check if message doesn't fit. if so, shift bytes over.
-    if (_db.out_fb_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(_db.out_fb_end) + in_n > max) {
         out_fb_Shift();
     }
     // now try to write the message.
     i32 end = _db.out_fb_end;
     // a buffer at eof is closed, and a byte after a refused one would reach the
     // peer past a hole in its stream
-    bool fits = !_db.out_fb_eof && end + in_n <= max;
+    bool fits = !_db.out_fb_eof && i64(end) + in_n <= max;
     if (fits) {
         atf_amc::_db.trace._db_out_fb_n_write_byte+=in_n;
         atf_amc::_db.trace._db_out_fb_n_write_msg++;
@@ -19903,6 +20034,19 @@ bool atf_amc::charbuf_ReadStrptrMaybe(algo::strptr in_str) {
     i32 newlen = i32_Min(in_str.n_elems, 10);
     memcpy(reinterpret_cast<char*>(_db.charbuf_data), in_str.elems, newlen);
     _db.charbuf_n = newlen;
+    return retval;
+}
+
+// --- atf_amc.FDb.gpmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in gpmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::gpmask_FindBit(algo::strptr name) {
+    i32 retval = -1;
+    if (name == "gpval") {
+        retval = 0;
+    } else if (name == "gpval2") {
+        retval = 1;
+    }
     return retval;
 }
 
@@ -23926,7 +24070,7 @@ bool atf_amc::TypeA_ReadStrptrMaybe(atf_amc::TypeA &parent, algo::strptr in_str)
 
 // --- atf_amc.TypeA..FmtJson
 // Create JSON representation of atf_amc::TypeA under PARENT node
-// cfmt:atf_amc.TypeA.Json  printfmt:Auto
+// cfmt:atf_amc.TypeA.Json  printfmt:Raw
 lib_json::FNode * atf_amc::TypeA_FmtJson(atf_amc::TypeA row, lib_json::FNode *parent) {
     return i32_FmtJson(row.typea,parent);
 }
@@ -24762,12 +24906,25 @@ const char* atf_amc::value_ToCstr(const atf_amc::FieldId& parent) {
         case atf_amc_FieldId_prio          : ret = "prio";  break;
         case atf_amc_FieldId_ready         : ret = "ready";  break;
         case atf_amc_FieldId_heaped        : ret = "heaped";  break;
+        case atf_amc_FieldId_key           : ret = "key";  break;
+        case atf_amc_FieldId_base          : ret = "base";  break;
+        case atf_amc_FieldId_length        : ret = "length";  break;
+        case atf_amc_FieldId_other         : ret = "other";  break;
+        case atf_amc_FieldId_inner         : ret = "inner";  break;
         case atf_amc_FieldId_ary           : ret = "ary";  break;
         case atf_amc_FieldId_fixary        : ret = "fixary";  break;
         case atf_amc_FieldId_inlary        : ret = "inlary";  break;
+        case atf_amc_FieldId_name          : ret = "name";  break;
+        case atf_amc_FieldId_pmask         : ret = "pmask";  break;
+        case atf_amc_FieldId_count         : ret = "count";  break;
+        case atf_amc_FieldId_flag          : ret = "flag";  break;
+        case atf_amc_FieldId_label         : ret = "label";  break;
+        case atf_amc_FieldId_item          : ret = "item";  break;
+        case atf_amc_FieldId_num           : ret = "num";  break;
+        case atf_amc_FieldId_items         : ret = "items";  break;
+        case atf_amc_FieldId_pair          : ret = "pair";  break;
+        case atf_amc_FieldId_small         : ret = "small";  break;
         case atf_amc_FieldId_len           : ret = "len";  break;
-        case atf_amc_FieldId_length        : ret = "length";  break;
-        case atf_amc_FieldId_base          : ret = "base";  break;
         case atf_amc_FieldId_a             : ret = "a";  break;
         case atf_amc_FieldId_b             : ret = "b";  break;
         case atf_amc_FieldId_o             : ret = "o";  break;
@@ -24788,7 +24945,6 @@ const char* atf_amc::value_ToCstr(const atf_amc::FieldId& parent) {
         case atf_amc_FieldId_value5        : ret = "value5";  break;
         case atf_amc_FieldId_value6        : ret = "value6";  break;
         case atf_amc_FieldId_value7        : ret = "value7";  break;
-        case atf_amc_FieldId_pmask         : ret = "pmask";  break;
         case atf_amc_FieldId_value21       : ret = "value21";  break;
         case atf_amc_FieldId_value22       : ret = "value22";  break;
         case atf_amc_FieldId_value23       : ret = "value23";  break;
@@ -25000,8 +25156,14 @@ bool atf_amc::value_SetStrptrMaybe(atf_amc::FieldId& parent, algo::strptr rhs) {
                 case LE_STR3('a','r','y'): {
                     value_SetEnum(parent,atf_amc_FieldId_ary); ret = true; break;
                 }
+                case LE_STR3('k','e','y'): {
+                    value_SetEnum(parent,atf_amc_FieldId_key); ret = true; break;
+                }
                 case LE_STR3('l','e','n'): {
                     value_SetEnum(parent,atf_amc_FieldId_len); ret = true; break;
+                }
+                case LE_STR3('n','u','m'): {
+                    value_SetEnum(parent,atf_amc_FieldId_num); ret = true; break;
                 }
                 case LE_STR3('o','d','d'): {
                     value_SetEnum(parent,atf_amc_FieldId_odd); ret = true; break;
@@ -25032,11 +25194,23 @@ bool atf_amc::value_SetStrptrMaybe(atf_amc::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('b','i','t','1'): {
                     value_SetEnum(parent,atf_amc_FieldId_bit1); ret = true; break;
                 }
+                case LE_STR4('f','l','a','g'): {
+                    value_SetEnum(parent,atf_amc_FieldId_flag); ret = true; break;
+                }
+                case LE_STR4('i','t','e','m'): {
+                    value_SetEnum(parent,atf_amc_FieldId_item); ret = true; break;
+                }
                 case LE_STR4('k','i','n','d'): {
                     value_SetEnum(parent,atf_amc_FieldId_kind); ret = true; break;
                 }
+                case LE_STR4('n','a','m','e'): {
+                    value_SetEnum(parent,atf_amc_FieldId_name); ret = true; break;
+                }
                 case LE_STR4('o','p','t','g'): {
                     value_SetEnum(parent,atf_amc_FieldId_optg); ret = true; break;
+                }
+                case LE_STR4('p','a','i','r'): {
+                    value_SetEnum(parent,atf_amc_FieldId_pair); ret = true; break;
                 }
                 case LE_STR4('p','r','i','o'): {
                     value_SetEnum(parent,atf_amc_FieldId_prio); ret = true; break;
@@ -25073,14 +25247,32 @@ bool atf_amc::value_SetStrptrMaybe(atf_amc::FieldId& parent, algo::strptr rhs) {
                 case LE_STR5('b','i','t','s','5'): {
                     value_SetEnum(parent,atf_amc_FieldId_bits5); ret = true; break;
                 }
+                case LE_STR5('c','o','u','n','t'): {
+                    value_SetEnum(parent,atf_amc_FieldId_count); ret = true; break;
+                }
                 case LE_STR5('e','n','t','r','y'): {
                     value_SetEnum(parent,atf_amc_FieldId_entry); ret = true; break;
+                }
+                case LE_STR5('i','n','n','e','r'): {
+                    value_SetEnum(parent,atf_amc_FieldId_inner); ret = true; break;
+                }
+                case LE_STR5('i','t','e','m','s'): {
+                    value_SetEnum(parent,atf_amc_FieldId_items); ret = true; break;
+                }
+                case LE_STR5('l','a','b','e','l'): {
+                    value_SetEnum(parent,atf_amc_FieldId_label); ret = true; break;
+                }
+                case LE_STR5('o','t','h','e','r'): {
+                    value_SetEnum(parent,atf_amc_FieldId_other); ret = true; break;
                 }
                 case LE_STR5('p','m','a','s','k'): {
                     value_SetEnum(parent,atf_amc_FieldId_pmask); ret = true; break;
                 }
                 case LE_STR5('r','e','a','d','y'): {
                     value_SetEnum(parent,atf_amc_FieldId_ready); ret = true; break;
+                }
+                case LE_STR5('s','m','a','l','l'): {
+                    value_SetEnum(parent,atf_amc_FieldId_small); ret = true; break;
                 }
                 case LE_STR5('s','t','a','t','e'): {
                     value_SetEnum(parent,atf_amc_FieldId_state); ret = true; break;
@@ -25464,6 +25656,336 @@ void atf_amc::FieldId_Print(atf_amc::FieldId row, algo::cstring& str) {
     atf_amc::value_Print(row, str);
 }
 
+// --- atf_amc.GetInner..ReadFieldMaybe
+bool atf_amc::GetInner_ReadFieldMaybe(atf_amc::GetInner& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atf_amc_FieldId_key: {
+            retval = u32_ReadStrptrMaybe(parent.key, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.GetInner..ReadStrptrMaybe
+// Read fields of atf_amc::GetInner from an ascii string.
+// The format of the string is an ssim Tuple
+bool atf_amc::GetInner_ReadStrptrMaybe(atf_amc::GetInner &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "atf_amc.GetInner");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && GetInner_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- atf_amc.GetInner..Print
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetInner.String  printfmt:Tuple
+void atf_amc::GetInner_Print(atf_amc::GetInner row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "atf_amc.GetInner";
+
+    u32_Print(row.key, temp);
+    PrintAttrSpaceReset(str,"key", temp);
+}
+
+// --- atf_amc.GetNestedMsg.base.CopyOut
+// Copy fields out of row
+void atf_amc::get_nested_msg_CopyOut(atf_amc::GetNestedMsg &row, atf_amc::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- atf_amc.GetNestedMsg..ReadFieldMaybe
+bool atf_amc::GetNestedMsg_ReadFieldMaybe(atf_amc::GetNestedMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atf_amc_FieldId_base: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_type: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_length: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_other: {
+            retval = u32_ReadStrptrMaybe(parent.other, strval);
+        } break;
+        case atf_amc_FieldId_inner: {
+            retval = atf_amc::GetInner_ReadStrptrMaybe(parent.inner, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.GetNestedMsg..ReadStrptrMaybe
+// Read fields of atf_amc::GetNestedMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool atf_amc::GetNestedMsg_ReadStrptrMaybe(atf_amc::GetNestedMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "atf_amc.GetNestedMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && GetNestedMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- atf_amc.GetNestedMsg..Print
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetNestedMsg.String  printfmt:Tuple
+void atf_amc::GetNestedMsg_Print(atf_amc::GetNestedMsg row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "atf_amc.GetNestedMsg";
+
+    u32_Print(row.other, temp);
+    PrintAttrSpaceReset(str,"other", temp);
+
+    atf_amc::GetInner_Print(row.inner, temp);
+    PrintAttrSpaceReset(str,"inner", temp);
+}
+
+// --- atf_amc.GetNoneMsg.base.CopyOut
+// Copy fields out of row
+void atf_amc::get_none_msg_CopyOut(atf_amc::GetNoneMsg &row, atf_amc::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- atf_amc.GetNoneMsg..ReadFieldMaybe
+bool atf_amc::GetNoneMsg_ReadFieldMaybe(atf_amc::GetNoneMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atf_amc_FieldId_base: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_type: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_length: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_other: {
+            retval = u32_ReadStrptrMaybe(parent.other, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.GetNoneMsg..ReadStrptrMaybe
+// Read fields of atf_amc::GetNoneMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool atf_amc::GetNoneMsg_ReadStrptrMaybe(atf_amc::GetNoneMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "atf_amc.GetNoneMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && GetNoneMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- atf_amc.GetNoneMsg..Print
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetNoneMsg.String  printfmt:Tuple
+void atf_amc::GetNoneMsg_Print(atf_amc::GetNoneMsg row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "atf_amc.GetNoneMsg";
+
+    u32_Print(row.other, temp);
+    PrintAttrSpaceReset(str,"other", temp);
+}
+
+// --- atf_amc.GetSkipMsg.base.CopyOut
+// Copy fields out of row
+void atf_amc::get_skip_msg_CopyOut(atf_amc::GetSkipMsg &row, atf_amc::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- atf_amc.GetSkipMsg..ReadFieldMaybe
+bool atf_amc::GetSkipMsg_ReadFieldMaybe(atf_amc::GetSkipMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atf_amc_FieldId_base: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_type: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_length: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_key: {
+            retval = u32_ReadStrptrMaybe(parent.key, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.GetSkipMsg..ReadStrptrMaybe
+// Read fields of atf_amc::GetSkipMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool atf_amc::GetSkipMsg_ReadStrptrMaybe(atf_amc::GetSkipMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "atf_amc.GetSkipMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && GetSkipMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- atf_amc.GetSkipMsg..Print
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetSkipMsg.String  printfmt:Tuple
+void atf_amc::GetSkipMsg_Print(atf_amc::GetSkipMsg row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "atf_amc.GetSkipMsg";
+
+    u32_Print(row.key, temp);
+    PrintAttrSpaceReset(str,"key", temp);
+}
+
+// --- atf_amc.GetTopMsg.base.CopyOut
+// Copy fields out of row
+void atf_amc::get_top_msg_CopyOut(atf_amc::GetTopMsg &row, atf_amc::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- atf_amc.GetTopMsg..ReadFieldMaybe
+bool atf_amc::GetTopMsg_ReadFieldMaybe(atf_amc::GetTopMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atf_amc_FieldId_base: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_type: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_length: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_inner: {
+            retval = atf_amc::GetInner_ReadStrptrMaybe(parent.inner, strval);
+        } break;
+        case atf_amc_FieldId_key: {
+            retval = u32_ReadStrptrMaybe(parent.key, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.GetTopMsg..ReadStrptrMaybe
+// Read fields of atf_amc::GetTopMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool atf_amc::GetTopMsg_ReadStrptrMaybe(atf_amc::GetTopMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "atf_amc.GetTopMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && GetTopMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- atf_amc.GetTopMsg..Print
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetTopMsg.String  printfmt:Tuple
+void atf_amc::GetTopMsg_Print(atf_amc::GetTopMsg row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "atf_amc.GetTopMsg";
+
+    atf_amc::GetInner_Print(row.inner, temp);
+    PrintAttrSpaceReset(str,"inner", temp);
+
+    u32_Print(row.key, temp);
+    PrintAttrSpaceReset(str,"key", temp);
+}
+
+// --- atf_amc.Getdisp.type.Get_key
+// Return the key field of message MSG, or NULL when its type carries none.
+u32 * atf_amc::Getdisp_key_Get(atf_amc::MsgHeader& msg) {
+    u32  *ret = NULL;
+    switch(msg.type) {
+        case 0x100a:
+        if (atf_amc::GetNestedMsg *m = atf_amc::GetNestedMsg_Castdown(msg)) {
+            ret = &m->inner.key;
+        }
+        break;
+        case 0x1009:
+        if (atf_amc::GetTopMsg *m = atf_amc::GetTopMsg_Castdown(msg)) {
+            ret = &m->key;
+        }
+        break;
+        default:
+        break;
+    }
+    return ret;
+}
+
 // --- atf_amc.Hashable..Uninit
 void atf_amc::Hashable_Uninit(atf_amc::Hashable& parent) {
     ind_hashable_Remove(parent); // remove hashable from index ind_hashable
@@ -25769,6 +26291,1333 @@ void atf_amc::InlaryPrint_Print(atf_amc::InlaryPrint& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"inlary", temp);
 }
 
+// --- atf_amc.JsonItem..ReadFieldMaybe
+bool atf_amc::JsonItem_ReadFieldMaybe(atf_amc::JsonItem& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atf_amc_FieldId_id: {
+            retval = i32_ReadStrptrMaybe(parent.id, strval);
+        } break;
+        case atf_amc_FieldId_name: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.name, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonItem..ReadJsonMaybe
+// Read fields of atf_amc::JsonItem from the JSON node NODE, the inverse of JsonItem_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool atf_amc::JsonItem_ReadJsonMaybe(atf_amc::JsonItem &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *id_node = lib_json::FindMapValue(&node, "id");
+        if (retval && id_node && id_node->type != lib_json_FNode_type_null) {
+            algo::strptr id_text;
+            retval = lib_json::ScalarTextMaybe((*id_node), id_text);
+            retval = retval && i32_ReadStrptrMaybe(row.id, id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "id");
+            }
+        }
+    }
+    {
+        lib_json::FNode *name_node = lib_json::FindMapValue(&node, "name");
+        if (retval && name_node && name_node->type != lib_json_FNode_type_null) {
+            algo::strptr name_text;
+            retval = lib_json::ScalarTextMaybe((*name_node), name_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.name, name_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "name");
+            }
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonItem..FmtJson
+// Create JSON representation of atf_amc::JsonItem under PARENT node
+// cfmt:atf_amc.JsonItem.Json  printfmt:Auto
+lib_json::FNode * atf_amc::JsonItem_FmtJson(atf_amc::JsonItem& row, lib_json::FNode *parent) {
+    lib_json::FNode *objnode = &lib_json::node_Alloc();
+    objnode->p_parent = parent?parent:objnode;
+    objnode->type   = lib_json_FNode_type_object;
+    node_XrefMaybe(*objnode);
+
+    lib_json::FNode *id_node = &lib_json::node_Alloc();
+    id_node->p_parent = objnode;
+    id_node->type   = lib_json_FNode_type_field;
+    id_node->value  = "id";
+    node_XrefMaybe(*id_node);
+    i32_FmtJson(row.id,id_node);
+
+    lib_json::FNode *name_node = &lib_json::node_Alloc();
+    name_node->p_parent = objnode;
+    name_node->type   = lib_json_FNode_type_field;
+    name_node->value  = "name";
+    node_XrefMaybe(*name_node);
+    algo::cstring_FmtJson(row.name,name_node);
+    return objnode;
+}
+
+// --- atf_amc.JsonOne..ReadFieldMaybe
+bool atf_amc::JsonOne_ReadFieldMaybe(atf_amc::JsonOne& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case atf_amc_FieldId_id: {
+            retval = i32_ReadStrptrMaybe(parent.id, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonOne..ReadJsonMaybe
+// Read fields of atf_amc::JsonOne from the JSON node NODE, the inverse of JsonOne_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool atf_amc::JsonOne_ReadJsonMaybe(atf_amc::JsonOne &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *id_node = lib_json::FindMapValue(&node, "id");
+        if (retval && id_node && id_node->type != lib_json_FNode_type_null) {
+            algo::strptr id_text;
+            retval = lib_json::ScalarTextMaybe((*id_node), id_text);
+            retval = retval && i32_ReadStrptrMaybe(row.id, id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "id");
+            }
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonOne..FmtJson
+// Create JSON representation of atf_amc::JsonOne under PARENT node
+// cfmt:atf_amc.JsonOne.Json  printfmt:Auto
+lib_json::FNode * atf_amc::JsonOne_FmtJson(atf_amc::JsonOne row, lib_json::FNode *parent) {
+    lib_json::FNode *objnode = &lib_json::node_Alloc();
+    objnode->p_parent = parent?parent:objnode;
+    objnode->type   = lib_json_FNode_type_object;
+    node_XrefMaybe(*objnode);
+
+    lib_json::FNode *id_node = &lib_json::node_Alloc();
+    id_node->p_parent = objnode;
+    id_node->type   = lib_json_FNode_type_field;
+    id_node->value  = "id";
+    node_XrefMaybe(*id_node);
+    i32_FmtJson(row.id,id_node);
+    return objnode;
+}
+
+// --- atf_amc.JsonRecord.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::JsonRecord& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "count") {
+        retval = 0;
+    } else if (name == "flag") {
+        retval = 1;
+    } else if (name == "label") {
+        retval = 2;
+    } else if (name == "item") {
+        retval = 3;
+    } else if (name == "num") {
+        retval = 4;
+    } else if (name == "items") {
+        retval = 5;
+    } else if (name == "pair") {
+        retval = 6;
+    } else if (name == "small") {
+        retval = 7;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.count.ReadStrptrMaybe
+inline static bool atf_amc::count_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) {
+    bool retval = true;
+    u32 count_tmp;
+    retval = u32_ReadStrptrMaybe(count_tmp, in_str);
+    if (retval) {
+        count_Set(parent, count_tmp);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.flag.ReadStrptrMaybe
+inline static bool atf_amc::flag_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) {
+    bool retval = true;
+    bool flag_tmp;
+    retval = bool_ReadStrptrMaybe(flag_tmp, in_str);
+    if (retval) {
+        flag_Set(parent, flag_tmp);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.label.ReadStrptrMaybe
+inline static bool atf_amc::label_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) {
+    bool retval = true;
+    algo::cstring label_tmp;
+    retval = algo::cstring_ReadStrptrMaybe(label_tmp, in_str);
+    if (retval) {
+        label_Set(parent, label_tmp);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.item.ReadStrptrMaybe
+inline static bool atf_amc::item_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) {
+    bool retval = true;
+    (void)parent;//only to avoid -Wunused-parameter
+    (void)in_str;//only to avoid -Wunused-parameter
+    // don't know how to read field atf_amc.JsonRecord.item
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.num.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<i32> atf_amc::num_Addary(atf_amc::JsonRecord& parent, algo::aryptr<i32> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.num_elems && rhs.elems < parent.num_elems + parent.num_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.JsonRecord.num  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    num_Reserve(parent, nnew); // reserve space
+    i64 at = parent.num_n;
+    memcpy(parent.num_elems + at, rhs.elems, nnew * sizeof(i32));
+    parent.num_n += nnew;
+    return algo::aryptr<i32>(parent.num_elems + at, nnew);
+}
+
+// --- atf_amc.JsonRecord.num.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+i32& atf_amc::num_Alloc(atf_amc::JsonRecord& parent) {
+    num_Reserve(parent, 1);
+    i64 n  = parent.num_n;
+    i64 at = n;
+    i32 *elems = parent.num_elems;
+    new (elems + at) i32(0); // construct new element, default initializer
+    parent.num_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.JsonRecord.num.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+i32& atf_amc::num_AllocAt(atf_amc::JsonRecord& parent, i64 at) {
+    num_Reserve(parent, 1);
+    i64 n  = parent.num_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("atf_amc.bad_alloc_at  field:atf_amc.JsonRecord.num  comment:'index out of range'");
+    }
+    i32 *elems = parent.num_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(i32));
+    new (elems + at) i32(0); // construct element, default initializer
+    parent.num_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.JsonRecord.num.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<i32> atf_amc::num_AllocN(atf_amc::JsonRecord& parent, i64 n_elems) {
+    num_Reserve(parent, n_elems);
+    i64 old_n  = parent.num_n;
+    i64 new_n = old_n + n_elems;
+    i32 *elems = parent.num_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) i32(0); // construct new element, default initialize
+    }
+    parent.num_n = new_n;
+    return algo::aryptr<i32>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.JsonRecord.num.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<i32> atf_amc::num_AllocNAt(atf_amc::JsonRecord& parent, i64 n_elems, i64 at) {
+    num_Reserve(parent, n_elems);
+    i64 n  = parent.num_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("atf_amc.bad_alloc_n_at  field:atf_amc.JsonRecord.num  comment:'index out of range'");
+    }
+    i32 *elems = parent.num_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(i32));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) i32(0); // construct new element, default initialize
+    }
+    parent.num_n = n+n_elems;
+    return algo::aryptr<i32>(elems+at,n_elems);
+}
+
+// --- atf_amc.JsonRecord.num.Remove
+// Remove item by index. If index outside of range, do nothing.
+void atf_amc::num_Remove(atf_amc::JsonRecord& parent, u64 i) {
+    u64 lim = parent.num_n;
+    i32 *elems = parent.num_elems;
+    if (i < lim) {
+        memmove(elems + i, elems + (i + 1), sizeof(i32) * (lim - (i + 1)));
+        parent.num_n = lim - 1;
+    }
+}
+
+// --- atf_amc.JsonRecord.num.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_amc::num_RemoveLast(atf_amc::JsonRecord& parent) {
+    u64 n = parent.num_n;
+    if (n > 0) {
+        n -= 1;
+        parent.num_n = n;
+    }
+}
+
+// --- atf_amc.JsonRecord.num.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void atf_amc::num_AbsReserve(atf_amc::JsonRecord& parent, i64 n) {
+    u64 old_max  = parent.num_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.num_elems, old_max * sizeof(i32), new_max * sizeof(i32));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("atf_amc.tary_nomem  field:atf_amc.JsonRecord.num  comment:'out of memory'");
+        }
+        parent.num_elems = (i32*)new_mem;
+        parent.num_max = new_max;
+    }
+}
+
+// --- atf_amc.JsonRecord.num.Setary
+// Copy contents of RHS to PARENT.
+void atf_amc::num_Setary(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) {
+    num_RemoveAll(parent);
+    i64 nnew = rhs.num_n;
+    num_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.num_elems + i) i32(num_qFind(rhs, i));
+        parent.num_n = i + 1;
+    }
+}
+
+// --- atf_amc.JsonRecord.num.Setary2
+// Copy specified array into num, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void atf_amc::num_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<i32> &rhs) {
+    num_RemoveAll(parent);
+    num_Addary(parent, rhs);
+}
+
+// --- atf_amc.JsonRecord.num.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<i32> atf_amc::num_AllocNVal(atf_amc::JsonRecord& parent, i64 n_elems, const i32& val) {
+    num_Reserve(parent, n_elems);
+    i64 old_n  = parent.num_n;
+    i64 new_n = old_n + n_elems;
+    i32 *elems = parent.num_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) i32(val);
+    }
+    parent.num_n = new_n;
+    return algo::aryptr<i32>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.JsonRecord.num.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool atf_amc::num_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) {
+    bool retval = true;
+    i32 &elem = num_Alloc(parent);
+    retval = i32_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        num_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.num.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void atf_amc::num_Insary(atf_amc::JsonRecord& parent, algo::aryptr<i32> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.num_elems && rhs.elems < parent.num_elems + parent.num_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.JsonRecord.num  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.num_n+1))) {
+        FatalErrorExit("atf_amc.bad_insary  field:atf_amc.JsonRecord.num  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.num_n - at;
+    num_Reserve(parent, nnew); // reserve space
+    memmove(parent.num_elems + at + nnew, parent.num_elems + at, nmove * sizeof(i32));
+    memcpy(parent.num_elems + at, rhs.elems, nnew * sizeof(i32));
+    parent.num_n += nnew;
+}
+
+// --- atf_amc.JsonRecord.num.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void atf_amc::num_RemRegion(atf_amc::JsonRecord& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.num_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        memmove(parent.num_elems+beg, parent.num_elems+end, sizeof(i32) * (parent.num_n-end));
+        parent.num_n -= n;
+    }
+}
+
+// --- atf_amc.JsonRecord.items.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<atf_amc::JsonItem> atf_amc::items_Addary(atf_amc::JsonRecord& parent, algo::aryptr<atf_amc::JsonItem> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.items_elems && rhs.elems < parent.items_elems + parent.items_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.JsonRecord.items  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    items_Reserve(parent, nnew); // reserve space
+    i64 at = parent.items_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (parent.items_elems + at + i) atf_amc::JsonItem(rhs[i]);
+        parent.items_n++;
+    }
+    return algo::aryptr<atf_amc::JsonItem>(parent.items_elems + at, nnew);
+}
+
+// --- atf_amc.JsonRecord.items.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+atf_amc::JsonItem& atf_amc::items_Alloc(atf_amc::JsonRecord& parent) {
+    items_Reserve(parent, 1);
+    i64 n  = parent.items_n;
+    i64 at = n;
+    atf_amc::JsonItem *elems = parent.items_elems;
+    new (elems + at) atf_amc::JsonItem(); // construct new element, default initializer
+    parent.items_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.JsonRecord.items.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+atf_amc::JsonItem& atf_amc::items_AllocAt(atf_amc::JsonRecord& parent, i64 at) {
+    items_Reserve(parent, 1);
+    i64 n  = parent.items_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("atf_amc.bad_alloc_at  field:atf_amc.JsonRecord.items  comment:'index out of range'");
+    }
+    atf_amc::JsonItem *elems = parent.items_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(atf_amc::JsonItem));
+    new (elems + at) atf_amc::JsonItem(); // construct element, default initializer
+    parent.items_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.JsonRecord.items.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<atf_amc::JsonItem> atf_amc::items_AllocN(atf_amc::JsonRecord& parent, i64 n_elems) {
+    items_Reserve(parent, n_elems);
+    i64 old_n  = parent.items_n;
+    i64 new_n = old_n + n_elems;
+    atf_amc::JsonItem *elems = parent.items_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) atf_amc::JsonItem(); // construct new element, default initialize
+    }
+    parent.items_n = new_n;
+    return algo::aryptr<atf_amc::JsonItem>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.JsonRecord.items.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<atf_amc::JsonItem> atf_amc::items_AllocNAt(atf_amc::JsonRecord& parent, i64 n_elems, i64 at) {
+    items_Reserve(parent, n_elems);
+    i64 n  = parent.items_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("atf_amc.bad_alloc_n_at  field:atf_amc.JsonRecord.items  comment:'index out of range'");
+    }
+    atf_amc::JsonItem *elems = parent.items_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(atf_amc::JsonItem));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) atf_amc::JsonItem(); // construct new element, default initialize
+    }
+    parent.items_n = n+n_elems;
+    return algo::aryptr<atf_amc::JsonItem>(elems+at,n_elems);
+}
+
+// --- atf_amc.JsonRecord.items.Remove
+// Remove item by index. If index outside of range, do nothing.
+void atf_amc::items_Remove(atf_amc::JsonRecord& parent, u64 i) {
+    u64 lim = parent.items_n;
+    atf_amc::JsonItem *elems = parent.items_elems;
+    if (i < lim) {
+        elems[i].~JsonItem(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(atf_amc::JsonItem) * (lim - (i + 1)));
+        parent.items_n = lim - 1;
+    }
+}
+
+// --- atf_amc.JsonRecord.items.RemoveAll
+void atf_amc::items_RemoveAll(atf_amc::JsonRecord& parent) {
+    u64 n = parent.items_n;
+    for (u64 i=0; i<n; i++) {
+        parent.items_elems[i].~JsonItem();
+    }
+    parent.items_n = 0;
+}
+
+// --- atf_amc.JsonRecord.items.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_amc::items_RemoveLast(atf_amc::JsonRecord& parent) {
+    u64 n = parent.items_n;
+    if (n > 0) {
+        n -= 1;
+        items_qFind(parent, u64(n)).~JsonItem();
+        parent.items_n = n;
+    }
+}
+
+// --- atf_amc.JsonRecord.items.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void atf_amc::items_AbsReserve(atf_amc::JsonRecord& parent, i64 n) {
+    u64 old_max  = parent.items_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.items_elems, old_max * sizeof(atf_amc::JsonItem), new_max * sizeof(atf_amc::JsonItem));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("atf_amc.tary_nomem  field:atf_amc.JsonRecord.items  comment:'out of memory'");
+        }
+        parent.items_elems = (atf_amc::JsonItem*)new_mem;
+        parent.items_max = new_max;
+    }
+}
+
+// --- atf_amc.JsonRecord.items.Setary
+// Copy contents of RHS to PARENT.
+void atf_amc::items_Setary(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) {
+    items_RemoveAll(parent);
+    i64 nnew = rhs.items_n;
+    items_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.items_elems + i) atf_amc::JsonItem(items_qFind(rhs, i));
+        parent.items_n = i + 1;
+    }
+}
+
+// --- atf_amc.JsonRecord.items.Setary2
+// Copy specified array into items, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void atf_amc::items_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<atf_amc::JsonItem> &rhs) {
+    items_RemoveAll(parent);
+    items_Addary(parent, rhs);
+}
+
+// --- atf_amc.JsonRecord.items.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<atf_amc::JsonItem> atf_amc::items_AllocNVal(atf_amc::JsonRecord& parent, i64 n_elems, const atf_amc::JsonItem& val) {
+    items_Reserve(parent, n_elems);
+    i64 old_n  = parent.items_n;
+    i64 new_n = old_n + n_elems;
+    atf_amc::JsonItem *elems = parent.items_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) atf_amc::JsonItem(val);
+    }
+    parent.items_n = new_n;
+    return algo::aryptr<atf_amc::JsonItem>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.JsonRecord.items.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void atf_amc::items_Insary(atf_amc::JsonRecord& parent, algo::aryptr<atf_amc::JsonItem> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.items_elems && rhs.elems < parent.items_elems + parent.items_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.JsonRecord.items  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.items_n+1))) {
+        FatalErrorExit("atf_amc.bad_insary  field:atf_amc.JsonRecord.items  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.items_n - at;
+    items_Reserve(parent, nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (parent.items_elems + at + nnew + i) atf_amc::JsonItem(parent.items_elems[at + i]);
+        parent.items_elems[at + i].~JsonItem(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (parent.items_elems + at + i) atf_amc::JsonItem(rhs[i]);
+    }
+    parent.items_n += nnew;
+}
+
+// --- atf_amc.JsonRecord.items.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void atf_amc::items_RemRegion(atf_amc::JsonRecord& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.items_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            parent.items_elems[i].~JsonItem();
+        }
+        memmove(parent.items_elems+beg, parent.items_elems+end, sizeof(atf_amc::JsonItem) * (parent.items_n-end));
+        parent.items_n -= n;
+    }
+}
+
+// --- atf_amc.JsonRecord.pair.ReadStrptrMaybe
+// Read array from string
+// Convert string to field. Return success value
+bool atf_amc::pair_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) {
+    bool retval = true;
+    if (2>0) {
+        retval = i32_ReadStrptrMaybe(parent.pair_elems[0], in_str);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.small.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+i32& atf_amc::small_Alloc(atf_amc::JsonRecord& parent) {
+    i32* row = small_AllocMaybe(parent);
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("atf_amc.out_of_mem  field:atf_amc.JsonRecord.small  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- atf_amc.JsonRecord.small.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+i32* atf_amc::small_AllocMaybe(atf_amc::JsonRecord& parent) {
+    i32 *row = (i32*)small_AllocMem(parent);
+    if (row) {
+        new (row) i32; // call constructor
+    }
+    return row;
+}
+
+// --- atf_amc.JsonRecord.small.RemoveAll
+// Destroy all elements of Inlary
+void atf_amc::small_RemoveAll(atf_amc::JsonRecord& parent) {
+    parent.small_n = 0;
+}
+
+// --- atf_amc.JsonRecord.small.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_amc::small_RemoveLast(atf_amc::JsonRecord& parent) {
+    u64 n = parent.small_n;
+    if (n > 0) {
+        n -= 1;
+        parent.small_n = n;
+    }
+}
+
+// --- atf_amc.JsonRecord.small.ReadStrptrMaybe
+// Read array from string
+// Convert string to field. Return success value
+bool atf_amc::small_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = small_N(parent) < 2;
+    if (retval) {
+        i32 &elem = small_Alloc(parent);
+        retval = i32_ReadStrptrMaybe(elem, in_str);
+        if (!retval) {
+            small_RemoveLast(parent);
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord..ReadFieldMaybe
+bool atf_amc::JsonRecord_ReadFieldMaybe(atf_amc::JsonRecord& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    atf_amc::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
+    switch(field_id) {
+        case atf_amc_FieldId_pmask: {
+            retval = false;
+        } break;
+        case atf_amc_FieldId_count: {
+            retval = count_ReadStrptrMaybe(parent, strval);
+            if (retval) {
+                pmask_qSetBit(parent, 0); // mark presence in pmask
+            }
+        } break;
+        case atf_amc_FieldId_flag: {
+            retval = flag_ReadStrptrMaybe(parent, strval);
+            if (retval) {
+                pmask_qSetBit(parent, 1); // mark presence in pmask
+            }
+        } break;
+        case atf_amc_FieldId_label: {
+            retval = label_ReadStrptrMaybe(parent, strval);
+            if (retval) {
+                pmask_qSetBit(parent, 2); // mark presence in pmask
+            }
+        } break;
+        case atf_amc_FieldId_item: {
+            retval = item_ReadStrptrMaybe(parent, strval);
+            if (retval) {
+                pmask_qSetBit(parent, 3); // mark presence in pmask
+            }
+        } break;
+        case atf_amc_FieldId_num: {
+            retval = num_ReadStrptrMaybe(parent, strval);
+            if (retval) {
+                pmask_qSetBit(parent, 4); // mark presence in pmask
+            }
+        } break;
+        case atf_amc_FieldId_items: {
+            retval = false;
+            if (retval) {
+                pmask_qSetBit(parent, 5); // mark presence in pmask
+            }
+        } break;
+        case atf_amc_FieldId_pair: {
+            retval = pair_ReadStrptrMaybe(parent, strval);
+            if (retval) {
+                pmask_qSetBit(parent, 6); // mark presence in pmask
+            }
+        } break;
+        case atf_amc_FieldId_small: {
+            retval = small_ReadStrptrMaybe(parent, strval);
+            if (retval) {
+                pmask_qSetBit(parent, 7); // mark presence in pmask
+            }
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord..ReadJsonMaybe
+// Read fields of atf_amc::JsonRecord from the JSON node NODE, the inverse of JsonRecord_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool atf_amc::JsonRecord_ReadJsonMaybe(atf_amc::JsonRecord &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *count_node = lib_json::FindMapValue(&node, "count");
+        if (retval && count_node && count_node->type != lib_json_FNode_type_null) {
+            algo::strptr count_text;
+            retval = lib_json::ScalarTextMaybe((*count_node), count_text);
+            retval = retval && count_ReadStrptrMaybe(row, count_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "count");
+            }
+        }
+    }
+    {
+        lib_json::FNode *flag_node = lib_json::FindMapValue(&node, "flag");
+        if (retval && flag_node && flag_node->type != lib_json_FNode_type_null) {
+            algo::strptr flag_text;
+            retval = lib_json::ScalarTextMaybe((*flag_node), flag_text);
+            retval = retval && flag_ReadStrptrMaybe(row, flag_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "flag");
+            }
+        }
+    }
+    {
+        lib_json::FNode *label_node = lib_json::FindMapValue(&node, "label");
+        if (retval && label_node && label_node->type != lib_json_FNode_type_null) {
+            algo::strptr label_text;
+            retval = lib_json::ScalarTextMaybe((*label_node), label_text);
+            retval = retval && label_ReadStrptrMaybe(row, label_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "label");
+            }
+        }
+    }
+    {
+        lib_json::FNode *item_node = lib_json::FindMapValue(&node, "item");
+        if (retval && item_node && item_node->type != lib_json_FNode_type_null) {
+            retval = atf_amc::JsonItem_ReadJsonMaybe(row.item, (*item_node));
+            if (retval) {
+                item_SetPresent(row);
+            }
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "item");
+            }
+        }
+    }
+    {
+        lib_json::FNode *num_node = lib_json::FindMapValue(&node, "num");
+        if (retval && num_node && num_node->type != lib_json_FNode_type_null) {
+            retval = (*num_node).type == lib_json_FNode_type_array;
+            if (!retval) {
+                algo_lib::AppendErrtext("comment", "JSON array expected");
+            }
+            if (retval) {
+                num_RemoveAll(row);
+            }
+            ind_beg(lib_json::node_c_child_curs, num_elem, (*num_node)) if (retval) {
+                if (retval) {
+                    i32 &num_val = num_Alloc(row);
+                    algo::strptr num_text;
+                    retval = lib_json::ScalarTextMaybe(num_elem, num_text);
+                    retval = retval && i32_ReadStrptrMaybe(num_val, num_text);
+                }
+            }ind_end;
+            if (retval) {
+                num_SetPresent(row);
+            }
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "num");
+            }
+        }
+    }
+    {
+        lib_json::FNode *items_node = lib_json::FindMapValue(&node, "items");
+        if (retval && items_node && items_node->type != lib_json_FNode_type_null) {
+            retval = (*items_node).type == lib_json_FNode_type_array;
+            if (!retval) {
+                algo_lib::AppendErrtext("comment", "JSON array expected");
+            }
+            if (retval) {
+                items_RemoveAll(row);
+            }
+            ind_beg(lib_json::node_c_child_curs, items_elem, (*items_node)) if (retval) {
+                if (retval) {
+                    atf_amc::JsonItem &items_val = items_Alloc(row);
+                    retval = atf_amc::JsonItem_ReadJsonMaybe(items_val, items_elem);
+                }
+            }ind_end;
+            if (retval) {
+                items_SetPresent(row);
+            }
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "items");
+            }
+        }
+    }
+    {
+        lib_json::FNode *pair_node = lib_json::FindMapValue(&node, "pair");
+        if (retval && pair_node && pair_node->type != lib_json_FNode_type_null) {
+            retval = (*pair_node).type == lib_json_FNode_type_array;
+            if (!retval) {
+                algo_lib::AppendErrtext("comment", "JSON array expected");
+            }
+            algo::aryptr<i32> pair_ary = pair_Getary(row);
+            int pair_idx = 0;
+            ind_beg(lib_json::node_c_child_curs, pair_elem, (*pair_node)) if (retval) {
+                retval = pair_idx < pair_ary.n_elems;
+                if (!retval) {
+                    algo_lib::AppendErrtext("comment", "too many array elements");
+                }
+                if (retval) {
+                    i32 &pair_val = pair_ary[pair_idx];
+                    pair_idx++;
+                    algo::strptr pair_text;
+                    retval = lib_json::ScalarTextMaybe(pair_elem, pair_text);
+                    retval = retval && i32_ReadStrptrMaybe(pair_val, pair_text);
+                }
+            }ind_end;
+            if (retval && pair_idx < pair_ary.n_elems) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "too few array elements");
+            }
+            if (retval) {
+                pair_SetPresent(row);
+            }
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "pair");
+            }
+        }
+    }
+    {
+        lib_json::FNode *small_node = lib_json::FindMapValue(&node, "small");
+        if (retval && small_node && small_node->type != lib_json_FNode_type_null) {
+            retval = (*small_node).type == lib_json_FNode_type_array;
+            if (!retval) {
+                algo_lib::AppendErrtext("comment", "JSON array expected");
+            }
+            if (retval) {
+                small_RemoveAll(row);
+            }
+            ind_beg(lib_json::node_c_child_curs, small_elem, (*small_node)) if (retval) {
+                retval = small_N(row) < small_Max(row);
+                if (!retval) {
+                    algo_lib::AppendErrtext("comment", "too many array elements");
+                }
+                if (retval) {
+                    i32 &small_val = small_Alloc(row);
+                    algo::strptr small_text;
+                    retval = lib_json::ScalarTextMaybe(small_elem, small_text);
+                    retval = retval && i32_ReadStrptrMaybe(small_val, small_text);
+                }
+            }ind_end;
+            if (retval) {
+                small_SetPresent(row);
+            }
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "small");
+            }
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord..Init
+// Set all fields to initial values.
+void atf_amc::JsonRecord_Init(atf_amc::JsonRecord& parent) {
+    parent.pmask = u32(0);
+    parent.count = u32(7);
+    parent.flag = bool(false);
+    parent.num_elems 	= 0; // (atf_amc.JsonRecord.num)
+    parent.num_n     	= 0; // (atf_amc.JsonRecord.num)
+    parent.num_max   	= 0; // (atf_amc.JsonRecord.num)
+    parent.items_elems 	= 0; // (atf_amc.JsonRecord.items)
+    parent.items_n     	= 0; // (atf_amc.JsonRecord.items)
+    parent.items_max   	= 0; // (atf_amc.JsonRecord.items)
+    for (int i = 0; i < 2; i++) {
+        parent.pair_elems[i] = 0;
+    }
+    parent.small_n = 0; // small: initialize count
+}
+
+// --- atf_amc.JsonRecord..Uninit
+void atf_amc::JsonRecord_Uninit(atf_amc::JsonRecord& parent) {
+
+    // atf_amc.JsonRecord.small.Uninit (Inlary)  //Variable array of at most two
+    small_RemoveAll(parent);
+
+    // atf_amc.JsonRecord.items.Uninit (Tary)  //Array of nested ctypes
+    // remove all elements from atf_amc.JsonRecord.items
+    items_RemoveAll(parent);
+    // free memory for Tary atf_amc.JsonRecord.items
+    algo_lib::malloc_FreeMem(parent.items_elems, sizeof(atf_amc::JsonItem)*parent.items_max); // (atf_amc.JsonRecord.items)
+
+    // atf_amc.JsonRecord.num.Uninit (Tary)  //Array of scalars
+    // remove all elements from atf_amc.JsonRecord.num
+    num_RemoveAll(parent);
+    // free memory for Tary atf_amc.JsonRecord.num
+    algo_lib::malloc_FreeMem(parent.num_elems, sizeof(i32)*parent.num_max); // (atf_amc.JsonRecord.num)
+}
+
+// --- atf_amc.JsonRecord..FmtJson
+// Create JSON representation of atf_amc::JsonRecord under PARENT node
+// cfmt:atf_amc.JsonRecord.Json  printfmt:Auto
+lib_json::FNode * atf_amc::JsonRecord_FmtJson(atf_amc::JsonRecord& row, lib_json::FNode *parent) {
+    lib_json::FNode *objnode = &lib_json::node_Alloc();
+    objnode->p_parent = parent?parent:objnode;
+    objnode->type   = lib_json_FNode_type_object;
+    node_XrefMaybe(*objnode);
+
+    lib_json::FNode *count_node = &lib_json::node_Alloc();
+    count_node->p_parent = objnode;
+    count_node->type   = lib_json_FNode_type_field;
+    count_node->value  = "count";
+    node_XrefMaybe(*count_node);
+    u32_FmtJson(row.count,count_node);
+
+    lib_json::FNode *flag_node = &lib_json::node_Alloc();
+    flag_node->p_parent = objnode;
+    flag_node->type   = lib_json_FNode_type_field;
+    flag_node->value  = "flag";
+    node_XrefMaybe(*flag_node);
+    bool_FmtJson(row.flag,flag_node);
+
+    lib_json::FNode *label_node = &lib_json::node_Alloc();
+    label_node->p_parent = objnode;
+    label_node->type   = lib_json_FNode_type_field;
+    label_node->value  = "label";
+    node_XrefMaybe(*label_node);
+    algo::cstring_FmtJson(row.label,label_node);
+
+    lib_json::FNode *item_node = &lib_json::node_Alloc();
+    item_node->p_parent = objnode;
+    item_node->type   = lib_json_FNode_type_field;
+    item_node->value  = "item";
+    node_XrefMaybe(*item_node);
+    atf_amc::JsonItem_FmtJson(row.item,item_node);
+
+    algo::aryptr<i32> num_ary = num_Getary(row);
+    lib_json::FNode& num_node = lib_json::NewArrayNode(objnode, "num");
+    for (int i = 0; i < num_ary.n_elems; ++i) {
+        i32_FmtJson(num_ary[i], &num_node);
+    }
+
+    algo::aryptr<atf_amc::JsonItem> items_ary = items_Getary(row);
+    lib_json::FNode& items_node = lib_json::NewArrayNode(objnode, "items");
+    for (int i = 0; i < items_ary.n_elems; ++i) {
+        atf_amc::JsonItem_FmtJson(items_ary[i], &items_node);
+    }
+
+    algo::aryptr<i32> pair_ary = pair_Getary(row);
+    lib_json::FNode& pair_node = lib_json::NewArrayNode(objnode, "pair");
+    for (int i = 0; i < pair_ary.n_elems; ++i) {
+        i32_FmtJson(pair_ary[i], &pair_node);
+    }
+
+    algo::aryptr<i32> small_ary = small_Getary(row);
+    lib_json::FNode& small_node = lib_json::NewArrayNode(objnode, "small");
+    for (int i = 0; i < small_ary.n_elems; ++i) {
+        i32_FmtJson(small_ary[i], &small_node);
+    }
+    return objnode;
+}
+
+// --- atf_amc.JsonRecord..AssignOp
+atf_amc::JsonRecord& atf_amc::JsonRecord::operator =(const atf_amc::JsonRecord &rhs) {
+    pmask = rhs.pmask;
+    count = rhs.count;
+    flag = rhs.flag;
+    label = rhs.label;
+    item = rhs.item;
+    num_Setary(*this, num_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+    items_Setary(*this, items_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+    pair_Setary(*this, pair_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+    small_Setary(*this, small_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+    return *this;
+}
+
+// --- atf_amc.JsonRecord..CopyCtor
+ atf_amc::JsonRecord::JsonRecord(const atf_amc::JsonRecord &rhs)
+    : pmask(rhs.pmask)
+    , count(rhs.count)
+    , flag(rhs.flag)
+    , label(rhs.label)
+    , item(rhs.item)
+ {
+    num_elems 	= 0; // (atf_amc.JsonRecord.num)
+    num_n     	= 0; // (atf_amc.JsonRecord.num)
+    num_max   	= 0; // (atf_amc.JsonRecord.num)
+    num_Setary(*this, num_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+    items_elems 	= 0; // (atf_amc.JsonRecord.items)
+    items_n     	= 0; // (atf_amc.JsonRecord.items)
+    items_max   	= 0; // (atf_amc.JsonRecord.items)
+    items_Setary(*this, items_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+    for (int i = 0; i < 2; i++) {
+        pair_elems[i] = 0;
+    }
+    pair_Setary(*this, pair_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+    small_n = 0; // small: initialize count
+    small_Setary(*this, small_Getary(const_cast<atf_amc::JsonRecord&>(rhs)));
+}
+
+// --- atf_amc.JsonWrap.num.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<i32> atf_amc::num_Addary(atf_amc::JsonWrap& parent, algo::aryptr<i32> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.num_elems && rhs.elems < parent.num_elems + parent.num_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.JsonWrap.num  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    num_Reserve(parent, nnew); // reserve space
+    i64 at = parent.num_n;
+    memcpy(parent.num_elems + at, rhs.elems, nnew * sizeof(i32));
+    parent.num_n += nnew;
+    return algo::aryptr<i32>(parent.num_elems + at, nnew);
+}
+
+// --- atf_amc.JsonWrap.num.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+i32& atf_amc::num_Alloc(atf_amc::JsonWrap& parent) {
+    num_Reserve(parent, 1);
+    i64 n  = parent.num_n;
+    i64 at = n;
+    i32 *elems = parent.num_elems;
+    new (elems + at) i32(0); // construct new element, default initializer
+    parent.num_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.JsonWrap.num.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+i32& atf_amc::num_AllocAt(atf_amc::JsonWrap& parent, i64 at) {
+    num_Reserve(parent, 1);
+    i64 n  = parent.num_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("atf_amc.bad_alloc_at  field:atf_amc.JsonWrap.num  comment:'index out of range'");
+    }
+    i32 *elems = parent.num_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(i32));
+    new (elems + at) i32(0); // construct element, default initializer
+    parent.num_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.JsonWrap.num.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<i32> atf_amc::num_AllocN(atf_amc::JsonWrap& parent, i64 n_elems) {
+    num_Reserve(parent, n_elems);
+    i64 old_n  = parent.num_n;
+    i64 new_n = old_n + n_elems;
+    i32 *elems = parent.num_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) i32(0); // construct new element, default initialize
+    }
+    parent.num_n = new_n;
+    return algo::aryptr<i32>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.JsonWrap.num.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<i32> atf_amc::num_AllocNAt(atf_amc::JsonWrap& parent, i64 n_elems, i64 at) {
+    num_Reserve(parent, n_elems);
+    i64 n  = parent.num_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("atf_amc.bad_alloc_n_at  field:atf_amc.JsonWrap.num  comment:'index out of range'");
+    }
+    i32 *elems = parent.num_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(i32));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) i32(0); // construct new element, default initialize
+    }
+    parent.num_n = n+n_elems;
+    return algo::aryptr<i32>(elems+at,n_elems);
+}
+
+// --- atf_amc.JsonWrap.num.Remove
+// Remove item by index. If index outside of range, do nothing.
+void atf_amc::num_Remove(atf_amc::JsonWrap& parent, u64 i) {
+    u64 lim = parent.num_n;
+    i32 *elems = parent.num_elems;
+    if (i < lim) {
+        memmove(elems + i, elems + (i + 1), sizeof(i32) * (lim - (i + 1)));
+        parent.num_n = lim - 1;
+    }
+}
+
+// --- atf_amc.JsonWrap.num.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_amc::num_RemoveLast(atf_amc::JsonWrap& parent) {
+    u64 n = parent.num_n;
+    if (n > 0) {
+        n -= 1;
+        parent.num_n = n;
+    }
+}
+
+// --- atf_amc.JsonWrap.num.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void atf_amc::num_AbsReserve(atf_amc::JsonWrap& parent, i64 n) {
+    u64 old_max  = parent.num_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.num_elems, old_max * sizeof(i32), new_max * sizeof(i32));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("atf_amc.tary_nomem  field:atf_amc.JsonWrap.num  comment:'out of memory'");
+        }
+        parent.num_elems = (i32*)new_mem;
+        parent.num_max = new_max;
+    }
+}
+
+// --- atf_amc.JsonWrap.num.Setary
+// Copy contents of RHS to PARENT.
+void atf_amc::num_Setary(atf_amc::JsonWrap& parent, atf_amc::JsonWrap &rhs) {
+    num_RemoveAll(parent);
+    i64 nnew = rhs.num_n;
+    num_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.num_elems + i) i32(num_qFind(rhs, i));
+        parent.num_n = i + 1;
+    }
+}
+
+// --- atf_amc.JsonWrap.num.Setary2
+// Copy specified array into num, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void atf_amc::num_Setary(atf_amc::JsonWrap& parent, const algo::aryptr<i32> &rhs) {
+    num_RemoveAll(parent);
+    num_Addary(parent, rhs);
+}
+
+// --- atf_amc.JsonWrap.num.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<i32> atf_amc::num_AllocNVal(atf_amc::JsonWrap& parent, i64 n_elems, const i32& val) {
+    num_Reserve(parent, n_elems);
+    i64 old_n  = parent.num_n;
+    i64 new_n = old_n + n_elems;
+    i32 *elems = parent.num_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) i32(val);
+    }
+    parent.num_n = new_n;
+    return algo::aryptr<i32>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.JsonWrap.num.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool atf_amc::num_ReadStrptrMaybe(atf_amc::JsonWrap& parent, algo::strptr in_str) {
+    bool retval = true;
+    i32 &elem = num_Alloc(parent);
+    retval = i32_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        num_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonWrap.num.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void atf_amc::num_Insary(atf_amc::JsonWrap& parent, algo::aryptr<i32> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.num_elems && rhs.elems < parent.num_elems + parent.num_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.JsonWrap.num  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.num_n+1))) {
+        FatalErrorExit("atf_amc.bad_insary  field:atf_amc.JsonWrap.num  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.num_n - at;
+    num_Reserve(parent, nnew); // reserve space
+    memmove(parent.num_elems + at + nnew, parent.num_elems + at, nmove * sizeof(i32));
+    memcpy(parent.num_elems + at, rhs.elems, nnew * sizeof(i32));
+    parent.num_n += nnew;
+}
+
+// --- atf_amc.JsonWrap.num.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void atf_amc::num_RemRegion(atf_amc::JsonWrap& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.num_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        memmove(parent.num_elems+beg, parent.num_elems+end, sizeof(i32) * (parent.num_n-end));
+        parent.num_n -= n;
+    }
+}
+
+// --- atf_amc.JsonWrap..ReadJsonMaybe
+// Read fields of atf_amc::JsonWrap from the JSON node NODE, the inverse of JsonWrap_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool atf_amc::JsonWrap_ReadJsonMaybe(atf_amc::JsonWrap &row, lib_json::FNode &node) {
+    bool retval = true;
+    {
+        if (retval) {
+            retval = node.type == lib_json_FNode_type_array;
+            if (!retval) {
+                algo_lib::AppendErrtext("comment", "JSON array expected");
+            }
+            if (retval) {
+                num_RemoveAll(row);
+            }
+            ind_beg(lib_json::node_c_child_curs, num_elem, node) if (retval) {
+                if (retval) {
+                    i32 &num_val = num_Alloc(row);
+                    algo::strptr num_text;
+                    retval = lib_json::ScalarTextMaybe(num_elem, num_text);
+                    retval = retval && i32_ReadStrptrMaybe(num_val, num_text);
+                }
+            }ind_end;
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "num");
+            }
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonWrap..Uninit
+void atf_amc::JsonWrap_Uninit(atf_amc::JsonWrap& parent) {
+
+    // atf_amc.JsonWrap.num.Uninit (Tary)  //
+    // remove all elements from atf_amc.JsonWrap.num
+    num_RemoveAll(parent);
+    // free memory for Tary atf_amc.JsonWrap.num
+    algo_lib::malloc_FreeMem(parent.num_elems, sizeof(i32)*parent.num_max); // (atf_amc.JsonWrap.num)
+}
+
+// --- atf_amc.JsonWrap..FmtJson
+// Create JSON representation of atf_amc::JsonWrap under PARENT node
+// cfmt:atf_amc.JsonWrap.Json  printfmt:Raw
+lib_json::FNode * atf_amc::JsonWrap_FmtJson(atf_amc::JsonWrap& row, lib_json::FNode *parent) {
+
+    algo::aryptr<i32> num_ary = num_Getary(row);
+    lib_json::FNode& num_node = lib_json::NewArrayNode(parent);
+    for (int i = 0; i < num_ary.n_elems; ++i) {
+        i32_FmtJson(num_ary[i], &num_node);
+    }
+    return &num_node;
+}
+
+// --- atf_amc.JsonWrap..AssignOp
+atf_amc::JsonWrap& atf_amc::JsonWrap::operator =(const atf_amc::JsonWrap &rhs) {
+    num_Setary(*this, num_Getary(const_cast<atf_amc::JsonWrap&>(rhs)));
+    return *this;
+}
+
+// --- atf_amc.JsonWrap..CopyCtor
+ atf_amc::JsonWrap::JsonWrap(const atf_amc::JsonWrap &rhs) {
+    num_elems 	= 0; // (atf_amc.JsonWrap.num)
+    num_n     	= 0; // (atf_amc.JsonWrap.num)
+    num_max   	= 0; // (atf_amc.JsonWrap.num)
+    num_Setary(*this, num_Getary(const_cast<atf_amc::JsonWrap&>(rhs)));
+}
+
 // --- atf_amc.Lary32.lary.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -25970,10 +27819,13 @@ void atf_amc::in_SkipMsg(atf_amc::Linebuf& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
         skip += ssizeof(char); // delimiter
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -25988,12 +27840,13 @@ void atf_amc::in_SkipMsg(atf_amc::Linebuf& parent) {
 bool atf_amc::in_WriteAll(atf_amc::Linebuf& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -26261,10 +28114,13 @@ static void atf_amc::in_Shift(atf_amc::Lpoolbuf& parent) {
 void atf_amc::in_SkipMsg(atf_amc::Lpoolbuf& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -26279,12 +28135,13 @@ void atf_amc::in_SkipMsg(atf_amc::Lpoolbuf& parent) {
 bool atf_amc::in_WriteAll(atf_amc::Lpoolbuf& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -27253,6 +29110,34 @@ bool atf_amc::MsgHdrLTScaleMsgs_ReadStrptrMaybe(atf_amc::MsgHdrLTScaleMsgs &pare
 // refuses it, so the print reads only bytes inside the message.
 bool atf_amc::MsgHeaderMsgs_PrintMsg(algo::cstring &str, atf_amc::MsgHeader &msg, u32 msg_len) {
     switch(msg.type) {
+        case 0x100a: {
+            atf_amc::GetNestedMsg *row = (sizeof(atf_amc::GetNestedMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : atf_amc::GetNestedMsg_Castdown(msg);
+            if (row) {
+                GetNestedMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
+        case 0x100b: {
+            atf_amc::GetNoneMsg *row = (sizeof(atf_amc::GetNoneMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : atf_amc::GetNoneMsg_Castdown(msg);
+            if (row) {
+                GetNoneMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
+        case 0x100c: {
+            atf_amc::GetSkipMsg *row = (sizeof(atf_amc::GetSkipMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : atf_amc::GetSkipMsg_Castdown(msg);
+            if (row) {
+                GetSkipMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
+        case 0x1009: {
+            atf_amc::GetTopMsg *row = (sizeof(atf_amc::GetTopMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : atf_amc::GetTopMsg_Castdown(msg);
+            if (row) {
+                GetTopMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
         case 0x1008: {
             atf_amc::OptBMsg *row = (sizeof(atf_amc::OptBMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : atf_amc::OptBMsg_Castdown(msg);
             if (row) {
@@ -27741,6 +29626,30 @@ atf_amc::MsgHeaderMsgs atf_amc::MsgHeaderMsgs_ReadMsg(algo::strptr str, algo::By
     int start = ary_N(buf); // the message's offset; its bytes may move as they grow
     value_SetStrptrMaybe(msgtype.type, msgtype_str); // map string -> enum
     switch (value_GetEnum(msgtype.type)) { // what message is it?
+        case atf_amc_MsgType_atf_amc_GetNestedMsg: {
+            int len = sizeof(atf_amc::GetNestedMsg);
+            atf_amc::GetNestedMsg *ctype = new(ary_AllocN(buf, len).elems) atf_amc::GetNestedMsg; // default values
+            ok = GetNestedMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+        } break; // atf_amc::GetNestedMsg case
+
+        case atf_amc_MsgType_atf_amc_GetNoneMsg: {
+            int len = sizeof(atf_amc::GetNoneMsg);
+            atf_amc::GetNoneMsg *ctype = new(ary_AllocN(buf, len).elems) atf_amc::GetNoneMsg; // default values
+            ok = GetNoneMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+        } break; // atf_amc::GetNoneMsg case
+
+        case atf_amc_MsgType_atf_amc_GetSkipMsg: {
+            int len = sizeof(atf_amc::GetSkipMsg);
+            atf_amc::GetSkipMsg *ctype = new(ary_AllocN(buf, len).elems) atf_amc::GetSkipMsg; // default values
+            ok = GetSkipMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+        } break; // atf_amc::GetSkipMsg case
+
+        case atf_amc_MsgType_atf_amc_GetTopMsg: {
+            int len = sizeof(atf_amc::GetTopMsg);
+            atf_amc::GetTopMsg *ctype = new(ary_AllocN(buf, len).elems) atf_amc::GetTopMsg; // default values
+            ok = GetTopMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+        } break; // atf_amc::GetTopMsg case
+
         case atf_amc_MsgType_atf_amc_OptBMsg: {
             int len = sizeof(atf_amc::OptBMsg);
             atf_amc::OptBMsg *ctype = new(ary_AllocN(buf, len).elems) atf_amc::OptBMsg; // default values
@@ -28538,10 +30447,13 @@ static void atf_amc::in_buf_Shift(atf_amc::Msgbuf& parent) {
 void atf_amc::in_buf_SkipMsg(atf_amc::Msgbuf& parent) {
     if (parent.in_buf_msgvalid) {
         int skip = parent.in_buf_msglen;
-        i32 start = parent.in_buf_start;
-        skip = i32_Max(i32_Min(skip, parent.in_buf_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_buf_start = start;
+        if (skip < 0 || skip > parent.in_buf_end - parent.in_buf_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_buf_eof = true;
+            parent.in_buf_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_buf_start += skip;
         parent.in_buf_msgvalid = false;
         parent.in_buf_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -28556,12 +30468,13 @@ void atf_amc::in_buf_SkipMsg(atf_amc::Msgbuf& parent) {
 bool atf_amc::in_buf_WriteAll(atf_amc::Msgbuf& parent, u8 *in, i32 in_n) {
     int max = in_buf_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_buf_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_buf_end) + in_n > max) {
         in_buf_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_buf_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_buf_elems + end, in, in_n);
@@ -28647,10 +30560,11 @@ void atf_amc::in_custom_EndRead(atf_amc::Msgbuf& parent) {
 void* atf_amc::in_custom_BeginAlloc(atf_amc::Msgbuf &parent, i32 in_n) {
     void *ret = NULL;
     int max = in_custom_Max(parent);
-    if (parent.in_custom_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_custom_end) + in_n > max) {
         in_custom_Shift(parent);
     }
-    if (parent.in_custom_end + in_n <= max) {
+    if (i64(parent.in_custom_end) + in_n <= max) {
         ret = (u8*)parent.in_custom_elems + parent.in_custom_end;
         parent.in_custom_end += in_n;
     }
@@ -28676,24 +30590,10 @@ algo::aryptr<char> atf_amc::in_custom_GetMsg(atf_amc::Msgbuf& parent) {
     algo::aryptr<char> ret;
     if (!parent.in_custom_msgvalid) {
         in_custom_ScanMsg(parent);
-        if (parent.in_custom_msgvalid && (parent.in_custom_msglen < 0 || parent.in_custom_msglen > in_custom_Max(parent))) {
-            parent.in_custom_msgvalid = false;
-            parent.in_custom_eof = true;
-            parent.in_custom_err = algo::FromErrno(E2BIG);
-        } else if (parent.in_custom_msgvalid && parent.in_custom_msglen > in_custom_N(parent)) {
-            parent.in_custom_msgvalid = false; // not whole yet
-        }
         if (!parent.in_custom_msgvalid) {
             bool readable = in_custom_Refill(parent);
             if (readable) {
                 in_custom_ScanMsg(parent);
-                if (parent.in_custom_msgvalid && (parent.in_custom_msglen < 0 || parent.in_custom_msglen > in_custom_Max(parent))) {
-                    parent.in_custom_msgvalid = false;
-                    parent.in_custom_eof = true;
-                    parent.in_custom_err = algo::FromErrno(E2BIG);
-                } else if (parent.in_custom_msgvalid && parent.in_custom_msglen > in_custom_N(parent)) {
-                    parent.in_custom_msgvalid = false; // not whole yet
-                }
             }
         }
     }
@@ -28803,10 +30703,13 @@ void atf_amc::in_custom_SkipBytes(atf_amc::Msgbuf& parent, int n) {
 void atf_amc::in_custom_SkipMsg(atf_amc::Msgbuf& parent) {
     if (parent.in_custom_msgvalid) {
         int skip = parent.in_custom_msglen;
-        i32 start = parent.in_custom_start;
-        skip = i32_Max(i32_Min(skip, parent.in_custom_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_custom_start = start;
+        if (skip < 0 || skip > parent.in_custom_end - parent.in_custom_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_custom_eof = true;
+            parent.in_custom_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_custom_start += skip;
         parent.in_custom_msgvalid = false;
         parent.in_custom_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -28821,12 +30724,13 @@ void atf_amc::in_custom_SkipMsg(atf_amc::Msgbuf& parent) {
 bool atf_amc::in_custom_WriteAll(atf_amc::Msgbuf& parent, u8 *in, i32 in_n) {
     int max = in_custom_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_custom_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_custom_end) + in_n > max) {
         in_custom_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_custom_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_custom_elems + end, in, in_n);
@@ -28878,6 +30782,22 @@ void atf_amc::in_custom_Trim(atf_amc::Msgbuf& parent) {
 // Free the block to its pool, which returns a large block to the system itself.
 static void atf_amc::in_custom_FreeBlock(atf_amc::Msgbuf& parent) {
     algo_lib::malloc_FreeMem(parent.in_custom_elems, parent.in_custom_max);
+}
+
+// --- atf_amc.Msgbuf.in_custom.BindMsg
+// Report the length a hand scanner read, refused below its minimum
+// Report MSGLEN, the length a hand scanner read for the message at the read cursor.
+// A length below MINLEN ends the buffer with EBADMSG; a length the bytes held cover
+// is the current message; a longer one waits for bytes.
+void atf_amc::in_custom_BindMsg(atf_amc::Msgbuf& parent, i64 msglen, i64 minlen) {
+    bool shortframe = msglen < minlen;
+    bool found = !shortframe && msglen <= in_custom_N(parent);
+    if (shortframe) {
+        parent.in_custom_eof = true;
+        parent.in_custom_err = algo::FromErrno(EBADMSG);
+    }
+    parent.in_custom_msglen = found ? i32(msglen) : 0;
+    parent.in_custom_msgvalid = found;
 }
 
 // --- atf_amc.Msgbuf.out_extra.Realloc
@@ -28949,10 +30869,13 @@ void atf_amc::out_extra_SkipBytes(atf_amc::Msgbuf& parent, int n) {
 void atf_amc::out_extra_SkipMsg(atf_amc::Msgbuf& parent) {
     if (parent.out_extra_msgvalid) {
         int skip = parent.out_extra_msglen;
-        i32 start = parent.out_extra_start;
-        skip = i32_Max(i32_Min(skip, parent.out_extra_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.out_extra_start = start;
+        if (skip < 0 || skip > parent.out_extra_end - parent.out_extra_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.out_extra_eof = true;
+            parent.out_extra_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.out_extra_start += skip;
         parent.out_extra_msgvalid = false;
         parent.out_extra_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -28967,14 +30890,15 @@ void atf_amc::out_extra_SkipMsg(atf_amc::Msgbuf& parent) {
 bool atf_amc::out_extra_WriteAll(atf_amc::Msgbuf& parent, u8 *in, i32 in_n) {
     int max = out_extra_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.out_extra_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.out_extra_end) + in_n > max) {
         out_extra_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.out_extra_end;
     // a buffer at eof is closed, and a byte after a refused one would reach the
     // peer past a hole in its stream
-    bool fits = !parent.out_extra_eof && end + in_n <= max;
+    bool fits = !parent.out_extra_eof && i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.out_extra_elems + end, in, in_n);
@@ -29105,10 +31029,13 @@ static void atf_amc::in_extra_Shift(atf_amc::Msgbuf& parent) {
 void atf_amc::in_extra_SkipMsg(atf_amc::Msgbuf& parent) {
     if (parent.in_extra_msgvalid) {
         int skip = parent.in_extra_msglen;
-        i32 start = parent.in_extra_start;
-        skip = i32_Max(i32_Min(skip, parent.in_extra_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_extra_start = start;
+        if (skip < 0 || skip > parent.in_extra_end - parent.in_extra_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_extra_eof = true;
+            parent.in_extra_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_extra_start += skip;
         parent.in_extra_msgvalid = false;
         parent.in_extra_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -29123,12 +31050,13 @@ void atf_amc::in_extra_SkipMsg(atf_amc::Msgbuf& parent) {
 bool atf_amc::in_extra_WriteAll(atf_amc::Msgbuf& parent, u8 *in, i32 in_n) {
     int max = in_extra_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_extra_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_extra_end) + in_n > max) {
         in_extra_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_extra_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_extra_elems + end, in, in_n);
@@ -30355,6 +32283,70 @@ algo::aryptr<u8> atf_amc::typeg_Getary(atf_amc::OptWide& parent) {
     return algo::aryptr<u8>(end, i32(parent.length * 2 + 8) - ssizeof(atf_amc::OptWide));
 }
 
+// --- atf_amc.PmaskMultiple.present.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in present of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::present_FindBit(atf_amc::PmaskMultiple& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "value1") {
+        retval = 0;
+    } else if (name == "value2") {
+        retval = 1;
+    } else if (name == "value3") {
+        retval = 2;
+    } else if (name == "value4") {
+        retval = 3;
+    } else if (name == "value5") {
+        retval = 4;
+    } else if (name == "value6") {
+        retval = 5;
+    } else if (name == "value7") {
+        retval = 6;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.PmaskMultiple.assigned.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in assigned of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::assigned_FindBit(atf_amc::PmaskMultiple& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "value1") {
+        retval = 0;
+    } else if (name == "value2") {
+        retval = 1;
+    } else if (name == "value3") {
+        retval = 2;
+    } else if (name == "value4") {
+        retval = 3;
+    } else if (name == "value5") {
+        retval = 4;
+    } else if (name == "value6") {
+        retval = 5;
+    } else if (name == "value7") {
+        retval = 6;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.PmaskMultiple.nullable.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in nullable of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::nullable_FindBit(atf_amc::PmaskMultiple& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "value1") {
+        retval = 0;
+    } else if (name == "value3") {
+        retval = 1;
+    } else if (name == "value5") {
+        retval = 2;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
 // --- atf_amc.PmaskMultiple.value1.ReadStrptrMaybe
 inline static bool atf_amc::value1_ReadStrptrMaybe(atf_amc::PmaskMultiple& parent, algo::strptr in_str) {
     bool retval = true;
@@ -30572,6 +32564,158 @@ void atf_amc::PmaskMultiple_Print(atf_amc::PmaskMultiple& row, algo::cstring& st
 
     u32_Print(row.value7, temp);
     PrintAttrSpaceReset(str,"value7", temp);
+}
+
+// --- atf_amc.PmaskU128.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::PmaskU128& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "value") {
+        retval = 0;
+    } else if (name == "value2") {
+        retval = 1;
+    } else if (name == "value3") {
+        retval = 2;
+    } else if (name == "value21") {
+        retval = 3;
+    } else if (name == "value22") {
+        retval = 4;
+    } else if (name == "value23") {
+        retval = 5;
+    } else if (name == "value24") {
+        retval = 6;
+    } else if (name == "value25") {
+        retval = 7;
+    } else if (name == "value26") {
+        retval = 8;
+    } else if (name == "value20") {
+        retval = 9;
+    } else if (name == "value28") {
+        retval = 10;
+    } else if (name == "value29") {
+        retval = 11;
+    } else if (name == "value30") {
+        retval = 12;
+    } else if (name == "value31") {
+        retval = 13;
+    } else if (name == "value32") {
+        retval = 14;
+    } else if (name == "value27") {
+        retval = 15;
+    } else if (name == "value19") {
+        retval = 16;
+    } else if (name == "value18") {
+        retval = 17;
+    } else if (name == "value4") {
+        retval = 18;
+    } else if (name == "value5") {
+        retval = 19;
+    } else if (name == "value6") {
+        retval = 20;
+    } else if (name == "value7") {
+        retval = 21;
+    } else if (name == "value8") {
+        retval = 22;
+    } else if (name == "value9") {
+        retval = 23;
+    } else if (name == "value69") {
+        retval = 24;
+    } else if (name == "value11") {
+        retval = 25;
+    } else if (name == "value12") {
+        retval = 26;
+    } else if (name == "value13") {
+        retval = 27;
+    } else if (name == "value14") {
+        retval = 28;
+    } else if (name == "value15") {
+        retval = 29;
+    } else if (name == "value16") {
+        retval = 30;
+    } else if (name == "value33") {
+        retval = 31;
+    } else if (name == "value10") {
+        retval = 32;
+    } else if (name == "value17") {
+        retval = 33;
+    } else if (name == "value35") {
+        retval = 34;
+    } else if (name == "value55") {
+        retval = 35;
+    } else if (name == "value56") {
+        retval = 36;
+    } else if (name == "value57") {
+        retval = 37;
+    } else if (name == "value58") {
+        retval = 38;
+    } else if (name == "value59") {
+        retval = 39;
+    } else if (name == "value60") {
+        retval = 40;
+    } else if (name == "value54") {
+        retval = 41;
+    } else if (name == "value62") {
+        retval = 42;
+    } else if (name == "value63") {
+        retval = 43;
+    } else if (name == "value64") {
+        retval = 44;
+    } else if (name == "value65") {
+        retval = 45;
+    } else if (name == "value66") {
+        retval = 46;
+    } else if (name == "value67") {
+        retval = 47;
+    } else if (name == "value68") {
+        retval = 48;
+    } else if (name == "value61") {
+        retval = 49;
+    } else if (name == "value34") {
+        retval = 50;
+    } else if (name == "value52") {
+        retval = 51;
+    } else if (name == "value36") {
+        retval = 52;
+    } else if (name == "value37") {
+        retval = 53;
+    } else if (name == "value38") {
+        retval = 54;
+    } else if (name == "value39") {
+        retval = 55;
+    } else if (name == "value40") {
+        retval = 56;
+    } else if (name == "value41") {
+        retval = 57;
+    } else if (name == "value42") {
+        retval = 58;
+    } else if (name == "value53") {
+        retval = 59;
+    } else if (name == "value44") {
+        retval = 60;
+    } else if (name == "value45") {
+        retval = 61;
+    } else if (name == "value46") {
+        retval = 62;
+    } else if (name == "value47") {
+        retval = 63;
+    } else if (name == "value48") {
+        retval = 64;
+    } else if (name == "value49") {
+        retval = 65;
+    } else if (name == "value50") {
+        retval = 66;
+    } else if (name == "value51") {
+        retval = 67;
+    } else if (name == "value43") {
+        retval = 68;
+    } else if (name == "value70") {
+        retval = 69;
+    } else if (name == "value71") {
+        retval = 70;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
 }
 
 // --- atf_amc.PmaskU128.value.ReadStrptrMaybe
@@ -32113,6 +34257,26 @@ void atf_amc::PmaskU128_Print(atf_amc::PmaskU128& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"value71", temp);
 }
 
+// --- atf_amc.PmaskU32.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::PmaskU32& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "value") {
+        retval = 0;
+    } else if (name == "value2") {
+        retval = 1;
+    } else if (name == "value3") {
+        retval = 2;
+    } else if (name == "value4") {
+        retval = 3;
+    } else if (name == "value5") {
+        retval = 4;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
 // --- atf_amc.PmaskU32.value.ReadStrptrMaybe
 inline static bool atf_amc::value_ReadStrptrMaybe(atf_amc::PmaskU32& parent, algo::strptr in_str) {
     bool retval = true;
@@ -32253,6 +34417,18 @@ void atf_amc::PmaskU32_Print(atf_amc::PmaskU32& row, algo::cstring& str) {
 
     u32_Print(row.value5, temp);
     PrintAttrSpaceReset(str,"value5", temp);
+}
+
+// --- atf_amc.PmaskU555.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::PmaskU555& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "value") {
+        retval = 0;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
 }
 
 // --- atf_amc.PmaskU555.pmask.ReadStrptrMaybe
@@ -33057,10 +35233,11 @@ void atf_amc::out_EndWrite(atf_amc::Sslbuf& parent) {
 void* atf_amc::out_BeginAlloc(atf_amc::Sslbuf &parent, i32 in_n) {
     void *ret = NULL;
     int max = out_Max(parent);
-    if (parent.out_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.out_end) + in_n > max) {
         out_Shift(parent);
     }
-    if (!parent.out_eof && parent.out_end + in_n <= max) {// a closed buffer refuses the block
+    if (!parent.out_eof && i64(parent.out_end) + in_n <= max) {// a closed buffer refuses the block
         ret = (u8*)parent.out_elems + parent.out_end;
         parent.out_end += in_n;
         // schedule outflow
@@ -33214,10 +35391,13 @@ void atf_amc::out_SkipBytes(atf_amc::Sslbuf& parent, int n) {
 void atf_amc::out_SkipMsg(atf_amc::Sslbuf& parent) {
     if (parent.out_msgvalid) {
         int skip = parent.out_msglen;
-        i32 start = parent.out_start;
-        skip = i32_Max(i32_Min(skip, parent.out_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.out_start = start;
+        if (skip < 0 || skip > parent.out_end - parent.out_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.out_eof = true;
+            parent.out_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.out_start += skip;
         parent.out_msgvalid = false;
         parent.out_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -33232,14 +35412,15 @@ void atf_amc::out_SkipMsg(atf_amc::Sslbuf& parent) {
 bool atf_amc::out_WriteAll(atf_amc::Sslbuf& parent, u8 *in, i32 in_n) {
     int max = out_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.out_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.out_end) + in_n > max) {
         out_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.out_end;
     // a buffer at eof is closed, and a byte after a refused one would reach the
     // peer past a hole in its stream
-    bool fits = !parent.out_eof && end + in_n <= max;
+    bool fits = !parent.out_eof && i64(end) + in_n <= max;
     if (fits) {
         if (parent.out_zerocopy && out_N(parent)==0) {// in kernel bypass situations this is faster
             if (parent.out_ssl) {
@@ -33322,10 +35503,11 @@ void atf_amc::in_EndRead(atf_amc::Sslbuf& parent) {
 void* atf_amc::in_BeginAlloc(atf_amc::Sslbuf &parent, i32 in_n) {
     void *ret = NULL;
     int max = in_Max(parent);
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
-    if (parent.in_end + in_n <= max) {
+    if (i64(parent.in_end) + in_n <= max) {
         ret = (u8*)parent.in_elems + parent.in_end;
         parent.in_end += in_n;
     }
@@ -33489,10 +35671,13 @@ void atf_amc::in_SkipBytes(atf_amc::Sslbuf& parent, int n) {
 void atf_amc::in_SkipMsg(atf_amc::Sslbuf& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -33507,12 +35692,13 @@ void atf_amc::in_SkipMsg(atf_amc::Sslbuf& parent) {
 bool atf_amc::in_WriteAll(atf_amc::Sslbuf& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -34317,6 +36503,1197 @@ void atf_amc::Text_Print(atf_amc::Text& row, algo::cstring& str) {
 
     atf_amc::text_Print(row, temp);
     PrintAttrSpaceReset(str,"text", temp);
+}
+
+// --- atf_amc.ThriftEnum.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* atf_amc::value_ToCstr(const atf_amc::ThriftEnum& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case atf_amc_ThriftEnum_value_red  : ret = "red";  break;
+        case atf_amc_ThriftEnum_value_green: ret = "green";  break;
+        case atf_amc_ThriftEnum_value_blue : ret = "blue";  break;
+    }
+    return ret;
+}
+
+// --- atf_amc.ThriftEnum.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void atf_amc::value_Print(const atf_amc::ThriftEnum& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- atf_amc.ThriftEnum.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool atf_amc::value_SetStrptrMaybe(atf_amc::ThriftEnum& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 3: {
+            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
+                case LE_STR3('r','e','d'): {
+                    value_SetEnum(parent,atf_amc_ThriftEnum_value_red); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('b','l','u','e'): {
+                    value_SetEnum(parent,atf_amc_ThriftEnum_value_blue); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('g','r','e','e','n'): {
+                    value_SetEnum(parent,atf_amc_ThriftEnum_value_green); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- atf_amc.ThriftEnum.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void atf_amc::value_SetStrptr(atf_amc::ThriftEnum& parent, algo::strptr rhs, atf_amc_ThriftEnum_value_Enum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- atf_amc.ThriftInner..ThriftEncode
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+void atf_amc::ThriftInner_ThriftEncode(atf_amc::ThriftInner& parent, algo::ByteAry& buf) {
+    i32 th_last = 0;
+    lib_thrift::EncodeFieldHead(buf,th_last,1,5);
+    lib_thrift::EncodeI32(buf,parent.x);
+    lib_thrift::EncodeFieldHead(buf,th_last,2,8);
+    lib_thrift::EncodeString(buf,parent.s);
+    lib_thrift::EncodeStop(buf);
+}
+
+// --- atf_amc.ThriftInner..ThriftDecode
+// Read a cthrift struct from bytes in the Thrift compact protocol
+bool atf_amc::ThriftInner_ThriftDecode(atf_amc::ThriftInner& parent, algo::memptr& buf) {
+    bool ok = true;
+    ok = algo_lib::WireDecodeBegin();
+    i32 th_last = 0;
+    while (ok) {
+        i32 th_id(0);
+        u8 th_type(0);
+        ok = lib_thrift::DecodeFieldHead(buf,th_last,th_id,th_type);
+        if (!ok || th_type == lib_thrift_Type_value_stop) {
+            break;
+        }
+        switch (th_id) {
+            case 1: {
+                if (th_type == 5) {
+                    ok = ok && lib_thrift::DecodeI32(buf,parent.x);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 2: {
+                if (th_type == 8) {
+                    ok = ok && lib_thrift::DecodeString(buf,parent.s);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            default:
+            ok = lib_thrift::Skip(buf,th_type,false);
+            break;
+        }
+    }
+    algo_lib::WireDecodeEnd();
+    return ok;
+}
+
+// --- atf_amc.ThriftEmpty..ThriftEncode
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+void atf_amc::ThriftEmpty_ThriftEncode(atf_amc::ThriftEmpty& parent, algo::ByteAry& buf) {
+    (void)parent;
+    lib_thrift::EncodeStop(buf);
+}
+
+// --- atf_amc.ThriftEmpty..ThriftDecode
+// Read a cthrift struct from bytes in the Thrift compact protocol
+bool atf_amc::ThriftEmpty_ThriftDecode(atf_amc::ThriftEmpty& parent, algo::memptr& buf) {
+    bool ok = true;
+    (void)parent;
+    ok = algo_lib::WireDecodeBegin();
+    i32 th_last = 0;
+    while (ok) {
+        i32 th_id(0);
+        u8 th_type(0);
+        ok = lib_thrift::DecodeFieldHead(buf,th_last,th_id,th_type);
+        if (!ok || th_type == lib_thrift_Type_value_stop) {
+            break;
+        }
+        switch (th_id) {
+            default:
+            ok = lib_thrift::Skip(buf,th_type,false);
+            break;
+        }
+    }
+    algo_lib::WireDecodeEnd();
+    return ok;
+}
+
+// --- atf_amc.ThriftUnion.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::ThriftUnion& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "empty") {
+        retval = 0;
+    } else if (name == "num") {
+        retval = 1;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.ThriftUnion..ThriftEncode
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+void atf_amc::ThriftUnion_ThriftEncode(atf_amc::ThriftUnion& parent, algo::ByteAry& buf) {
+    i32 th_last = 0;
+    if (empty_PresentQ(parent)) {
+        lib_thrift::EncodeFieldHead(buf,th_last,1,12);
+        atf_amc::ThriftEmpty_ThriftEncode(parent.empty,buf);
+    }
+    if (num_PresentQ(parent)) {
+        lib_thrift::EncodeFieldHead(buf,th_last,2,6);
+        lib_thrift::EncodeI64(buf,parent.num);
+    }
+    lib_thrift::EncodeStop(buf);
+}
+
+// --- atf_amc.ThriftUnion..ThriftDecode
+// Read a cthrift struct from bytes in the Thrift compact protocol
+bool atf_amc::ThriftUnion_ThriftDecode(atf_amc::ThriftUnion& parent, algo::memptr& buf) {
+    bool ok = true;
+    ok = algo_lib::WireDecodeBegin();
+    i32 th_last = 0;
+    while (ok) {
+        i32 th_id(0);
+        u8 th_type(0);
+        ok = lib_thrift::DecodeFieldHead(buf,th_last,th_id,th_type);
+        if (!ok || th_type == lib_thrift_Type_value_stop) {
+            break;
+        }
+        switch (th_id) {
+            case 1: {
+                if (th_type == 12) {
+                    ok = ok && atf_amc::ThriftEmpty_ThriftDecode(parent.empty,buf);
+                    empty_SetPresent(parent);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 2: {
+                if (th_type == 6) {
+                    ok = ok && lib_thrift::DecodeI64(buf,parent.num);
+                    num_SetPresent(parent);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            default:
+            ok = lib_thrift::Skip(buf,th_type,false);
+            break;
+        }
+    }
+    algo_lib::WireDecodeEnd();
+    return ok;
+}
+
+// --- atf_amc.ThriftAll.pmask.FindBit
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+i32 atf_amc::pmask_FindBit(atf_amc::ThriftAll& parent, algo::strptr name) {
+    i32 retval = -1;
+    if (name == "opt") {
+        retval = 0;
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.ThriftAll.ints.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<i32> atf_amc::ints_Addary(atf_amc::ThriftAll& parent, algo::aryptr<i32> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.ints_elems && rhs.elems < parent.ints_elems + parent.ints_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.ThriftAll.ints  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    ints_Reserve(parent, nnew); // reserve space
+    i64 at = parent.ints_n;
+    memcpy(parent.ints_elems + at, rhs.elems, nnew * sizeof(i32));
+    parent.ints_n += nnew;
+    return algo::aryptr<i32>(parent.ints_elems + at, nnew);
+}
+
+// --- atf_amc.ThriftAll.ints.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+i32& atf_amc::ints_Alloc(atf_amc::ThriftAll& parent) {
+    ints_Reserve(parent, 1);
+    i64 n  = parent.ints_n;
+    i64 at = n;
+    i32 *elems = parent.ints_elems;
+    new (elems + at) i32(0); // construct new element, default initializer
+    parent.ints_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.ThriftAll.ints.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+i32& atf_amc::ints_AllocAt(atf_amc::ThriftAll& parent, i64 at) {
+    ints_Reserve(parent, 1);
+    i64 n  = parent.ints_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("atf_amc.bad_alloc_at  field:atf_amc.ThriftAll.ints  comment:'index out of range'");
+    }
+    i32 *elems = parent.ints_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(i32));
+    new (elems + at) i32(0); // construct element, default initializer
+    parent.ints_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.ThriftAll.ints.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<i32> atf_amc::ints_AllocN(atf_amc::ThriftAll& parent, i64 n_elems) {
+    ints_Reserve(parent, n_elems);
+    i64 old_n  = parent.ints_n;
+    i64 new_n = old_n + n_elems;
+    i32 *elems = parent.ints_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) i32(0); // construct new element, default initialize
+    }
+    parent.ints_n = new_n;
+    return algo::aryptr<i32>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.ThriftAll.ints.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<i32> atf_amc::ints_AllocNAt(atf_amc::ThriftAll& parent, i64 n_elems, i64 at) {
+    ints_Reserve(parent, n_elems);
+    i64 n  = parent.ints_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("atf_amc.bad_alloc_n_at  field:atf_amc.ThriftAll.ints  comment:'index out of range'");
+    }
+    i32 *elems = parent.ints_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(i32));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) i32(0); // construct new element, default initialize
+    }
+    parent.ints_n = n+n_elems;
+    return algo::aryptr<i32>(elems+at,n_elems);
+}
+
+// --- atf_amc.ThriftAll.ints.Remove
+// Remove item by index. If index outside of range, do nothing.
+void atf_amc::ints_Remove(atf_amc::ThriftAll& parent, u64 i) {
+    u64 lim = parent.ints_n;
+    i32 *elems = parent.ints_elems;
+    if (i < lim) {
+        memmove(elems + i, elems + (i + 1), sizeof(i32) * (lim - (i + 1)));
+        parent.ints_n = lim - 1;
+    }
+}
+
+// --- atf_amc.ThriftAll.ints.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_amc::ints_RemoveLast(atf_amc::ThriftAll& parent) {
+    u64 n = parent.ints_n;
+    if (n > 0) {
+        n -= 1;
+        parent.ints_n = n;
+    }
+}
+
+// --- atf_amc.ThriftAll.ints.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void atf_amc::ints_AbsReserve(atf_amc::ThriftAll& parent, i64 n) {
+    u64 old_max  = parent.ints_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.ints_elems, old_max * sizeof(i32), new_max * sizeof(i32));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("atf_amc.tary_nomem  field:atf_amc.ThriftAll.ints  comment:'out of memory'");
+        }
+        parent.ints_elems = (i32*)new_mem;
+        parent.ints_max = new_max;
+    }
+}
+
+// --- atf_amc.ThriftAll.ints.Setary
+// Copy contents of RHS to PARENT.
+void atf_amc::ints_Setary(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) {
+    ints_RemoveAll(parent);
+    i64 nnew = rhs.ints_n;
+    ints_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.ints_elems + i) i32(ints_qFind(rhs, i));
+        parent.ints_n = i + 1;
+    }
+}
+
+// --- atf_amc.ThriftAll.ints.Setary2
+// Copy specified array into ints, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void atf_amc::ints_Setary(atf_amc::ThriftAll& parent, const algo::aryptr<i32> &rhs) {
+    ints_RemoveAll(parent);
+    ints_Addary(parent, rhs);
+}
+
+// --- atf_amc.ThriftAll.ints.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<i32> atf_amc::ints_AllocNVal(atf_amc::ThriftAll& parent, i64 n_elems, const i32& val) {
+    ints_Reserve(parent, n_elems);
+    i64 old_n  = parent.ints_n;
+    i64 new_n = old_n + n_elems;
+    i32 *elems = parent.ints_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) i32(val);
+    }
+    parent.ints_n = new_n;
+    return algo::aryptr<i32>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.ThriftAll.ints.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool atf_amc::ints_ReadStrptrMaybe(atf_amc::ThriftAll& parent, algo::strptr in_str) {
+    bool retval = true;
+    i32 &elem = ints_Alloc(parent);
+    retval = i32_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        ints_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- atf_amc.ThriftAll.ints.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void atf_amc::ints_Insary(atf_amc::ThriftAll& parent, algo::aryptr<i32> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.ints_elems && rhs.elems < parent.ints_elems + parent.ints_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.ThriftAll.ints  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.ints_n+1))) {
+        FatalErrorExit("atf_amc.bad_insary  field:atf_amc.ThriftAll.ints  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.ints_n - at;
+    ints_Reserve(parent, nnew); // reserve space
+    memmove(parent.ints_elems + at + nnew, parent.ints_elems + at, nmove * sizeof(i32));
+    memcpy(parent.ints_elems + at, rhs.elems, nnew * sizeof(i32));
+    parent.ints_n += nnew;
+}
+
+// --- atf_amc.ThriftAll.ints.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void atf_amc::ints_RemRegion(atf_amc::ThriftAll& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.ints_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        memmove(parent.ints_elems+beg, parent.ints_elems+end, sizeof(i32) * (parent.ints_n-end));
+        parent.ints_n -= n;
+    }
+}
+
+// --- atf_amc.ThriftAll.inners.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<atf_amc::ThriftInner> atf_amc::inners_Addary(atf_amc::ThriftAll& parent, algo::aryptr<atf_amc::ThriftInner> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.inners_elems && rhs.elems < parent.inners_elems + parent.inners_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.ThriftAll.inners  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    inners_Reserve(parent, nnew); // reserve space
+    i64 at = parent.inners_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (parent.inners_elems + at + i) atf_amc::ThriftInner(rhs[i]);
+        parent.inners_n++;
+    }
+    return algo::aryptr<atf_amc::ThriftInner>(parent.inners_elems + at, nnew);
+}
+
+// --- atf_amc.ThriftAll.inners.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+atf_amc::ThriftInner& atf_amc::inners_Alloc(atf_amc::ThriftAll& parent) {
+    inners_Reserve(parent, 1);
+    i64 n  = parent.inners_n;
+    i64 at = n;
+    atf_amc::ThriftInner *elems = parent.inners_elems;
+    new (elems + at) atf_amc::ThriftInner(); // construct new element, default initializer
+    parent.inners_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.ThriftAll.inners.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+atf_amc::ThriftInner& atf_amc::inners_AllocAt(atf_amc::ThriftAll& parent, i64 at) {
+    inners_Reserve(parent, 1);
+    i64 n  = parent.inners_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("atf_amc.bad_alloc_at  field:atf_amc.ThriftAll.inners  comment:'index out of range'");
+    }
+    atf_amc::ThriftInner *elems = parent.inners_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(atf_amc::ThriftInner));
+    new (elems + at) atf_amc::ThriftInner(); // construct element, default initializer
+    parent.inners_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.ThriftAll.inners.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<atf_amc::ThriftInner> atf_amc::inners_AllocN(atf_amc::ThriftAll& parent, i64 n_elems) {
+    inners_Reserve(parent, n_elems);
+    i64 old_n  = parent.inners_n;
+    i64 new_n = old_n + n_elems;
+    atf_amc::ThriftInner *elems = parent.inners_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) atf_amc::ThriftInner(); // construct new element, default initialize
+    }
+    parent.inners_n = new_n;
+    return algo::aryptr<atf_amc::ThriftInner>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.ThriftAll.inners.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<atf_amc::ThriftInner> atf_amc::inners_AllocNAt(atf_amc::ThriftAll& parent, i64 n_elems, i64 at) {
+    inners_Reserve(parent, n_elems);
+    i64 n  = parent.inners_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("atf_amc.bad_alloc_n_at  field:atf_amc.ThriftAll.inners  comment:'index out of range'");
+    }
+    atf_amc::ThriftInner *elems = parent.inners_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(atf_amc::ThriftInner));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) atf_amc::ThriftInner(); // construct new element, default initialize
+    }
+    parent.inners_n = n+n_elems;
+    return algo::aryptr<atf_amc::ThriftInner>(elems+at,n_elems);
+}
+
+// --- atf_amc.ThriftAll.inners.Remove
+// Remove item by index. If index outside of range, do nothing.
+void atf_amc::inners_Remove(atf_amc::ThriftAll& parent, u64 i) {
+    u64 lim = parent.inners_n;
+    atf_amc::ThriftInner *elems = parent.inners_elems;
+    if (i < lim) {
+        elems[i].~ThriftInner(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(atf_amc::ThriftInner) * (lim - (i + 1)));
+        parent.inners_n = lim - 1;
+    }
+}
+
+// --- atf_amc.ThriftAll.inners.RemoveAll
+void atf_amc::inners_RemoveAll(atf_amc::ThriftAll& parent) {
+    u64 n = parent.inners_n;
+    for (u64 i=0; i<n; i++) {
+        parent.inners_elems[i].~ThriftInner();
+    }
+    parent.inners_n = 0;
+}
+
+// --- atf_amc.ThriftAll.inners.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_amc::inners_RemoveLast(atf_amc::ThriftAll& parent) {
+    u64 n = parent.inners_n;
+    if (n > 0) {
+        n -= 1;
+        inners_qFind(parent, u64(n)).~ThriftInner();
+        parent.inners_n = n;
+    }
+}
+
+// --- atf_amc.ThriftAll.inners.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void atf_amc::inners_AbsReserve(atf_amc::ThriftAll& parent, i64 n) {
+    u64 old_max  = parent.inners_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.inners_elems, old_max * sizeof(atf_amc::ThriftInner), new_max * sizeof(atf_amc::ThriftInner));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("atf_amc.tary_nomem  field:atf_amc.ThriftAll.inners  comment:'out of memory'");
+        }
+        parent.inners_elems = (atf_amc::ThriftInner*)new_mem;
+        parent.inners_max = new_max;
+    }
+}
+
+// --- atf_amc.ThriftAll.inners.Setary
+// Copy contents of RHS to PARENT.
+void atf_amc::inners_Setary(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) {
+    inners_RemoveAll(parent);
+    i64 nnew = rhs.inners_n;
+    inners_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.inners_elems + i) atf_amc::ThriftInner(inners_qFind(rhs, i));
+        parent.inners_n = i + 1;
+    }
+}
+
+// --- atf_amc.ThriftAll.inners.Setary2
+// Copy specified array into inners, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void atf_amc::inners_Setary(atf_amc::ThriftAll& parent, const algo::aryptr<atf_amc::ThriftInner> &rhs) {
+    inners_RemoveAll(parent);
+    inners_Addary(parent, rhs);
+}
+
+// --- atf_amc.ThriftAll.inners.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<atf_amc::ThriftInner> atf_amc::inners_AllocNVal(atf_amc::ThriftAll& parent, i64 n_elems, const atf_amc::ThriftInner& val) {
+    inners_Reserve(parent, n_elems);
+    i64 old_n  = parent.inners_n;
+    i64 new_n = old_n + n_elems;
+    atf_amc::ThriftInner *elems = parent.inners_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) atf_amc::ThriftInner(val);
+    }
+    parent.inners_n = new_n;
+    return algo::aryptr<atf_amc::ThriftInner>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.ThriftAll.inners.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void atf_amc::inners_Insary(atf_amc::ThriftAll& parent, algo::aryptr<atf_amc::ThriftInner> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.inners_elems && rhs.elems < parent.inners_elems + parent.inners_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.ThriftAll.inners  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.inners_n+1))) {
+        FatalErrorExit("atf_amc.bad_insary  field:atf_amc.ThriftAll.inners  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.inners_n - at;
+    inners_Reserve(parent, nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (parent.inners_elems + at + nnew + i) atf_amc::ThriftInner(parent.inners_elems[at + i]);
+        parent.inners_elems[at + i].~ThriftInner(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (parent.inners_elems + at + i) atf_amc::ThriftInner(rhs[i]);
+    }
+    parent.inners_n += nnew;
+}
+
+// --- atf_amc.ThriftAll.inners.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void atf_amc::inners_RemRegion(atf_amc::ThriftAll& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.inners_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            parent.inners_elems[i].~ThriftInner();
+        }
+        memmove(parent.inners_elems+beg, parent.inners_elems+end, sizeof(atf_amc::ThriftInner) * (parent.inners_n-end));
+        parent.inners_n -= n;
+    }
+}
+
+// --- atf_amc.ThriftAll.flags.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<bool> atf_amc::flags_Addary(atf_amc::ThriftAll& parent, algo::aryptr<bool> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.flags_elems && rhs.elems < parent.flags_elems + parent.flags_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.ThriftAll.flags  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    flags_Reserve(parent, nnew); // reserve space
+    i64 at = parent.flags_n;
+    memcpy(parent.flags_elems + at, rhs.elems, nnew * sizeof(bool));
+    parent.flags_n += nnew;
+    return algo::aryptr<bool>(parent.flags_elems + at, nnew);
+}
+
+// --- atf_amc.ThriftAll.flags.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+bool& atf_amc::flags_Alloc(atf_amc::ThriftAll& parent) {
+    flags_Reserve(parent, 1);
+    i64 n  = parent.flags_n;
+    i64 at = n;
+    bool *elems = parent.flags_elems;
+    new (elems + at) bool(false); // construct new element, default initializer
+    parent.flags_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.ThriftAll.flags.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+bool& atf_amc::flags_AllocAt(atf_amc::ThriftAll& parent, i64 at) {
+    flags_Reserve(parent, 1);
+    i64 n  = parent.flags_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("atf_amc.bad_alloc_at  field:atf_amc.ThriftAll.flags  comment:'index out of range'");
+    }
+    bool *elems = parent.flags_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(bool));
+    new (elems + at) bool(false); // construct element, default initializer
+    parent.flags_n = n+1;
+    return elems[at];
+}
+
+// --- atf_amc.ThriftAll.flags.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<bool> atf_amc::flags_AllocN(atf_amc::ThriftAll& parent, i64 n_elems) {
+    flags_Reserve(parent, n_elems);
+    i64 old_n  = parent.flags_n;
+    i64 new_n = old_n + n_elems;
+    bool *elems = parent.flags_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) bool(false); // construct new element, default initialize
+    }
+    parent.flags_n = new_n;
+    return algo::aryptr<bool>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.ThriftAll.flags.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<bool> atf_amc::flags_AllocNAt(atf_amc::ThriftAll& parent, i64 n_elems, i64 at) {
+    flags_Reserve(parent, n_elems);
+    i64 n  = parent.flags_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("atf_amc.bad_alloc_n_at  field:atf_amc.ThriftAll.flags  comment:'index out of range'");
+    }
+    bool *elems = parent.flags_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(bool));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) bool(false); // construct new element, default initialize
+    }
+    parent.flags_n = n+n_elems;
+    return algo::aryptr<bool>(elems+at,n_elems);
+}
+
+// --- atf_amc.ThriftAll.flags.Remove
+// Remove item by index. If index outside of range, do nothing.
+void atf_amc::flags_Remove(atf_amc::ThriftAll& parent, u64 i) {
+    u64 lim = parent.flags_n;
+    bool *elems = parent.flags_elems;
+    if (i < lim) {
+        memmove(elems + i, elems + (i + 1), sizeof(bool) * (lim - (i + 1)));
+        parent.flags_n = lim - 1;
+    }
+}
+
+// --- atf_amc.ThriftAll.flags.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_amc::flags_RemoveLast(atf_amc::ThriftAll& parent) {
+    u64 n = parent.flags_n;
+    if (n > 0) {
+        n -= 1;
+        parent.flags_n = n;
+    }
+}
+
+// --- atf_amc.ThriftAll.flags.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void atf_amc::flags_AbsReserve(atf_amc::ThriftAll& parent, i64 n) {
+    u64 old_max  = parent.flags_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.flags_elems, old_max * sizeof(bool), new_max * sizeof(bool));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("atf_amc.tary_nomem  field:atf_amc.ThriftAll.flags  comment:'out of memory'");
+        }
+        parent.flags_elems = (bool*)new_mem;
+        parent.flags_max = new_max;
+    }
+}
+
+// --- atf_amc.ThriftAll.flags.Setary
+// Copy contents of RHS to PARENT.
+void atf_amc::flags_Setary(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) {
+    flags_RemoveAll(parent);
+    i64 nnew = rhs.flags_n;
+    flags_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.flags_elems + i) bool(flags_qFind(rhs, i));
+        parent.flags_n = i + 1;
+    }
+}
+
+// --- atf_amc.ThriftAll.flags.Setary2
+// Copy specified array into flags, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void atf_amc::flags_Setary(atf_amc::ThriftAll& parent, const algo::aryptr<bool> &rhs) {
+    flags_RemoveAll(parent);
+    flags_Addary(parent, rhs);
+}
+
+// --- atf_amc.ThriftAll.flags.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<bool> atf_amc::flags_AllocNVal(atf_amc::ThriftAll& parent, i64 n_elems, const bool& val) {
+    flags_Reserve(parent, n_elems);
+    i64 old_n  = parent.flags_n;
+    i64 new_n = old_n + n_elems;
+    bool *elems = parent.flags_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) bool(val);
+    }
+    parent.flags_n = new_n;
+    return algo::aryptr<bool>(elems + old_n, n_elems);
+}
+
+// --- atf_amc.ThriftAll.flags.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool atf_amc::flags_ReadStrptrMaybe(atf_amc::ThriftAll& parent, algo::strptr in_str) {
+    bool retval = true;
+    bool &elem = flags_Alloc(parent);
+    retval = bool_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        flags_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- atf_amc.ThriftAll.flags.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void atf_amc::flags_Insary(atf_amc::ThriftAll& parent, algo::aryptr<bool> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.flags_elems && rhs.elems < parent.flags_elems + parent.flags_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("atf_amc.tary_alias  field:atf_amc.ThriftAll.flags  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.flags_n+1))) {
+        FatalErrorExit("atf_amc.bad_insary  field:atf_amc.ThriftAll.flags  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.flags_n - at;
+    flags_Reserve(parent, nnew); // reserve space
+    memmove(parent.flags_elems + at + nnew, parent.flags_elems + at, nmove * sizeof(bool));
+    memcpy(parent.flags_elems + at, rhs.elems, nnew * sizeof(bool));
+    parent.flags_n += nnew;
+}
+
+// --- atf_amc.ThriftAll.flags.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void atf_amc::flags_RemRegion(atf_amc::ThriftAll& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.flags_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        memmove(parent.flags_elems+beg, parent.flags_elems+end, sizeof(bool) * (parent.flags_n-end));
+        parent.flags_n -= n;
+    }
+}
+
+// --- atf_amc.ThriftAll..Init
+// Set all fields to initial values.
+void atf_amc::ThriftAll_Init(atf_amc::ThriftAll& parent) {
+    parent.pmask = u32(0);
+    parent.flag = bool(false);
+    parent.b = i8(0);
+    parent.h = i16(0);
+    parent.i = i32(0);
+    parent.l = i64(0);
+    parent.d = double(0.0);
+    parent.ints_elems 	= 0; // (atf_amc.ThriftAll.ints)
+    parent.ints_n     	= 0; // (atf_amc.ThriftAll.ints)
+    parent.ints_max   	= 0; // (atf_amc.ThriftAll.ints)
+    parent.inners_elems 	= 0; // (atf_amc.ThriftAll.inners)
+    parent.inners_n     	= 0; // (atf_amc.ThriftAll.inners)
+    parent.inners_max   	= 0; // (atf_amc.ThriftAll.inners)
+    parent.flags_elems 	= 0; // (atf_amc.ThriftAll.flags)
+    parent.flags_n     	= 0; // (atf_amc.ThriftAll.flags)
+    parent.flags_max   	= 0; // (atf_amc.ThriftAll.flags)
+    parent.opt = i32(0);
+    parent.big = i64(0);
+}
+
+// --- atf_amc.ThriftAll..Uninit
+void atf_amc::ThriftAll_Uninit(atf_amc::ThriftAll& parent) {
+
+    // atf_amc.ThriftAll.flags.Uninit (Tary)  //
+    // remove all elements from atf_amc.ThriftAll.flags
+    flags_RemoveAll(parent);
+    // free memory for Tary atf_amc.ThriftAll.flags
+    algo_lib::malloc_FreeMem(parent.flags_elems, sizeof(bool)*parent.flags_max); // (atf_amc.ThriftAll.flags)
+
+    // atf_amc.ThriftAll.inners.Uninit (Tary)  //
+    // remove all elements from atf_amc.ThriftAll.inners
+    inners_RemoveAll(parent);
+    // free memory for Tary atf_amc.ThriftAll.inners
+    algo_lib::malloc_FreeMem(parent.inners_elems, sizeof(atf_amc::ThriftInner)*parent.inners_max); // (atf_amc.ThriftAll.inners)
+
+    // atf_amc.ThriftAll.ints.Uninit (Tary)  //
+    // remove all elements from atf_amc.ThriftAll.ints
+    ints_RemoveAll(parent);
+    // free memory for Tary atf_amc.ThriftAll.ints
+    algo_lib::malloc_FreeMem(parent.ints_elems, sizeof(i32)*parent.ints_max); // (atf_amc.ThriftAll.ints)
+}
+
+// --- atf_amc.ThriftAll..AssignOp
+atf_amc::ThriftAll& atf_amc::ThriftAll::operator =(const atf_amc::ThriftAll &rhs) {
+    pmask = rhs.pmask;
+    flag = rhs.flag;
+    b = rhs.b;
+    h = rhs.h;
+    i = rhs.i;
+    l = rhs.l;
+    d = rhs.d;
+    s = rhs.s;
+    bin = rhs.bin;
+    e = rhs.e;
+    inner = rhs.inner;
+    ints_Setary(*this, ints_Getary(const_cast<atf_amc::ThriftAll&>(rhs)));
+    inners_Setary(*this, inners_Getary(const_cast<atf_amc::ThriftAll&>(rhs)));
+    flags_Setary(*this, flags_Getary(const_cast<atf_amc::ThriftAll&>(rhs)));
+    u = rhs.u;
+    opt = rhs.opt;
+    big = rhs.big;
+    return *this;
+}
+
+// --- atf_amc.ThriftAll..ThriftEncode
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+void atf_amc::ThriftAll_ThriftEncode(atf_amc::ThriftAll& parent, algo::ByteAry& buf) {
+    i32 th_last = 0;
+    lib_thrift::EncodeBoolField(buf,th_last,1,parent.flag);
+    lib_thrift::EncodeFieldHead(buf,th_last,2,3);
+    lib_thrift::EncodeByte(buf,parent.b);
+    lib_thrift::EncodeFieldHead(buf,th_last,3,4);
+    lib_thrift::EncodeI16(buf,parent.h);
+    lib_thrift::EncodeFieldHead(buf,th_last,4,5);
+    lib_thrift::EncodeI32(buf,parent.i);
+    lib_thrift::EncodeFieldHead(buf,th_last,5,6);
+    lib_thrift::EncodeI64(buf,parent.l);
+    lib_thrift::EncodeFieldHead(buf,th_last,6,7);
+    lib_thrift::EncodeDouble(buf,parent.d);
+    lib_thrift::EncodeFieldHead(buf,th_last,7,8);
+    lib_thrift::EncodeString(buf,parent.s);
+    lib_thrift::EncodeFieldHead(buf,th_last,8,8);
+    lib_thrift::EncodeBinary(buf,parent.bin);
+    lib_thrift::EncodeFieldHead(buf,th_last,9,5);
+    lib_thrift::EncodeI32(buf,parent.e.value);
+    lib_thrift::EncodeFieldHead(buf,th_last,10,12);
+    atf_amc::ThriftInner_ThriftEncode(parent.inner,buf);
+    lib_thrift::EncodeFieldHead(buf,th_last,11,lib_thrift_Type_value_list);
+    lib_thrift::EncodeListHead(buf,5,ints_N(parent));
+    ind_beg(atf_amc::ThriftAll_ints_curs,ints,parent) {
+        lib_thrift::EncodeI32(buf,ints);
+    }ind_end;
+    lib_thrift::EncodeFieldHead(buf,th_last,12,lib_thrift_Type_value_list);
+    lib_thrift::EncodeListHead(buf,12,inners_N(parent));
+    ind_beg(atf_amc::ThriftAll_inners_curs,inners,parent) {
+        atf_amc::ThriftInner_ThriftEncode(inners,buf);
+    }ind_end;
+    lib_thrift::EncodeFieldHead(buf,th_last,13,lib_thrift_Type_value_list);
+    lib_thrift::EncodeListHead(buf,1,flags_N(parent));
+    ind_beg(atf_amc::ThriftAll_flags_curs,flags,parent) {
+        lib_thrift::EncodeBool(buf,flags);
+    }ind_end;
+    lib_thrift::EncodeFieldHead(buf,th_last,14,12);
+    atf_amc::ThriftUnion_ThriftEncode(parent.u,buf);
+    if (opt_PresentQ(parent)) {
+        lib_thrift::EncodeFieldHead(buf,th_last,20,5);
+        lib_thrift::EncodeI32(buf,parent.opt);
+    }
+    lib_thrift::EncodeFieldHead(buf,th_last,40,6);
+    lib_thrift::EncodeI64(buf,parent.big);
+    lib_thrift::EncodeStop(buf);
+}
+
+// --- atf_amc.ThriftAll..ThriftDecode
+// Read a cthrift struct from bytes in the Thrift compact protocol
+bool atf_amc::ThriftAll_ThriftDecode(atf_amc::ThriftAll& parent, algo::memptr& buf) {
+    bool ok = true;
+    ok = algo_lib::WireDecodeBegin();
+    i32 th_last = 0;
+    while (ok) {
+        i32 th_id(0);
+        u8 th_type(0);
+        ok = lib_thrift::DecodeFieldHead(buf,th_last,th_id,th_type);
+        if (!ok || th_type == lib_thrift_Type_value_stop) {
+            break;
+        }
+        switch (th_id) {
+            case 1: {
+                if ((th_type == lib_thrift_Type_value_true || th_type == lib_thrift_Type_value_false)) {
+                    parent.flag = th_type == lib_thrift_Type_value_true;
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 2: {
+                if (th_type == 3) {
+                    ok = ok && lib_thrift::DecodeByte(buf,parent.b);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 3: {
+                if (th_type == 4) {
+                    ok = ok && lib_thrift::DecodeI16(buf,parent.h);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 4: {
+                if (th_type == 5) {
+                    ok = ok && lib_thrift::DecodeI32(buf,parent.i);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 5: {
+                if (th_type == 6) {
+                    ok = ok && lib_thrift::DecodeI64(buf,parent.l);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 6: {
+                if (th_type == 7) {
+                    ok = ok && lib_thrift::DecodeDouble(buf,parent.d);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 7: {
+                if (th_type == 8) {
+                    ok = ok && lib_thrift::DecodeString(buf,parent.s);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 8: {
+                if (th_type == 8) {
+                    ok = ok && lib_thrift::DecodeBinary(buf,parent.bin);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 9: {
+                if (th_type == 5) {
+                    ok = ok && lib_thrift::DecodeI32(buf,parent.e.value);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 10: {
+                if (th_type == 12) {
+                    ok = ok && atf_amc::ThriftInner_ThriftDecode(parent.inner,buf);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 11: {
+                if (th_type == lib_thrift_Type_value_list) {
+                    u8 ints_et(0);
+                    i32 ints_n(0);
+                    ok = lib_thrift::DecodeListHead(buf,ints_et,ints_n);
+                    if (ok && ints_et == 5) {
+                        for (i32 ints_i = 0; ok && ints_i < ints_n; ints_i++) {
+                            u64 ints_max0 = parent.ints_max;
+                            i32 &ints_elem = ints_Alloc(parent);
+                            ok = ok && lib_thrift::DecodeI32(buf,ints_elem);
+                            ok = ok && algo_lib::WireDecodeAlloc(i64(parent.ints_max - ints_max0) * i64(sizeof(i32)));
+                        }
+                    } else if (ok) {
+                        ok = lib_thrift::SkipElems(buf,ints_et,ints_n);
+                    }
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 12: {
+                if (th_type == lib_thrift_Type_value_list) {
+                    u8 inners_et(0);
+                    i32 inners_n(0);
+                    ok = lib_thrift::DecodeListHead(buf,inners_et,inners_n);
+                    if (ok && inners_et == 12) {
+                        for (i32 inners_i = 0; ok && inners_i < inners_n; inners_i++) {
+                            u64 inners_max0 = parent.inners_max;
+                            atf_amc::ThriftInner &inners_elem = inners_Alloc(parent);
+                            ok = ok && atf_amc::ThriftInner_ThriftDecode(inners_elem,buf);
+                            ok = ok && algo_lib::WireDecodeAlloc(i64(parent.inners_max - inners_max0) * i64(sizeof(atf_amc::ThriftInner)));
+                        }
+                    } else if (ok) {
+                        ok = lib_thrift::SkipElems(buf,inners_et,inners_n);
+                    }
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 13: {
+                if (th_type == lib_thrift_Type_value_list) {
+                    u8 flags_et(0);
+                    i32 flags_n(0);
+                    ok = lib_thrift::DecodeListHead(buf,flags_et,flags_n);
+                    if (ok && (flags_et == lib_thrift_Type_value_true || flags_et == lib_thrift_Type_value_false)) {
+                        for (i32 flags_i = 0; ok && flags_i < flags_n; flags_i++) {
+                            u64 flags_max0 = parent.flags_max;
+                            bool &flags_elem = flags_Alloc(parent);
+                            ok = ok && lib_thrift::DecodeBool(buf,flags_elem);
+                            ok = ok && algo_lib::WireDecodeAlloc(i64(parent.flags_max - flags_max0) * i64(sizeof(bool)));
+                        }
+                    } else if (ok) {
+                        ok = lib_thrift::SkipElems(buf,flags_et,flags_n);
+                    }
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 14: {
+                if (th_type == 12) {
+                    ok = ok && atf_amc::ThriftUnion_ThriftDecode(parent.u,buf);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 20: {
+                if (th_type == 5) {
+                    ok = ok && lib_thrift::DecodeI32(buf,parent.opt);
+                    opt_SetPresent(parent);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 40: {
+                if (th_type == 6) {
+                    ok = ok && lib_thrift::DecodeI64(buf,parent.big);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            default:
+            ok = lib_thrift::Skip(buf,th_type,false);
+            break;
+        }
+    }
+    algo_lib::WireDecodeEnd();
+    return ok;
+}
+
+// --- atf_amc.ThriftAll..CopyCtor
+ atf_amc::ThriftAll::ThriftAll(const atf_amc::ThriftAll &rhs)
+    : pmask(rhs.pmask)
+    , flag(rhs.flag)
+    , b(rhs.b)
+    , h(rhs.h)
+    , i(rhs.i)
+    , l(rhs.l)
+    , d(rhs.d)
+    , s(rhs.s)
+    , bin(rhs.bin)
+    , e(rhs.e)
+    , inner(rhs.inner)
+    , u(rhs.u)
+    , opt(rhs.opt)
+    , big(rhs.big)
+ {
+    ints_elems 	= 0; // (atf_amc.ThriftAll.ints)
+    ints_n     	= 0; // (atf_amc.ThriftAll.ints)
+    ints_max   	= 0; // (atf_amc.ThriftAll.ints)
+    ints_Setary(*this, ints_Getary(const_cast<atf_amc::ThriftAll&>(rhs)));
+    inners_elems 	= 0; // (atf_amc.ThriftAll.inners)
+    inners_n     	= 0; // (atf_amc.ThriftAll.inners)
+    inners_max   	= 0; // (atf_amc.ThriftAll.inners)
+    inners_Setary(*this, inners_Getary(const_cast<atf_amc::ThriftAll&>(rhs)));
+    flags_elems 	= 0; // (atf_amc.ThriftAll.flags)
+    flags_n     	= 0; // (atf_amc.ThriftAll.flags)
+    flags_max   	= 0; // (atf_amc.ThriftAll.flags)
+    flags_Setary(*this, flags_Getary(const_cast<atf_amc::ThriftAll&>(rhs)));
+}
+
+// --- atf_amc.ThriftFew..ThriftEncode
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+void atf_amc::ThriftFew_ThriftEncode(atf_amc::ThriftFew& parent, algo::ByteAry& buf) {
+    i32 th_last = 0;
+    lib_thrift::EncodeFieldHead(buf,th_last,4,5);
+    lib_thrift::EncodeI32(buf,parent.i);
+    lib_thrift::EncodeFieldHead(buf,th_last,40,6);
+    lib_thrift::EncodeI64(buf,parent.big);
+    lib_thrift::EncodeStop(buf);
+}
+
+// --- atf_amc.ThriftFew..ThriftDecode
+// Read a cthrift struct from bytes in the Thrift compact protocol
+bool atf_amc::ThriftFew_ThriftDecode(atf_amc::ThriftFew& parent, algo::memptr& buf) {
+    bool ok = true;
+    ok = algo_lib::WireDecodeBegin();
+    i32 th_last = 0;
+    while (ok) {
+        i32 th_id(0);
+        u8 th_type(0);
+        ok = lib_thrift::DecodeFieldHead(buf,th_last,th_id,th_type);
+        if (!ok || th_type == lib_thrift_Type_value_stop) {
+            break;
+        }
+        switch (th_id) {
+            case 4: {
+                if (th_type == 5) {
+                    ok = ok && lib_thrift::DecodeI32(buf,parent.i);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            case 40: {
+                if (th_type == 6) {
+                    ok = ok && lib_thrift::DecodeI64(buf,parent.big);
+                } else {
+                    ok = lib_thrift::Skip(buf,th_type,false);
+                }
+            } break;
+            default:
+            ok = lib_thrift::Skip(buf,th_type,false);
+            break;
+        }
+    }
+    algo_lib::WireDecodeEnd();
+    return ok;
 }
 
 // --- atf_amc.TrieNarrow.trie.FindLeaf
@@ -37756,6 +41133,11 @@ void atf_amc::StaticCheck() {
     // check that bitfield fits width
     algo_assert(sizeof(((atf_amc::FDb*)0)->flagbits)*8 >= 4);
     algo_assert(_offset_of(atf_amc::FieldId, value) + sizeof(((atf_amc::FieldId*)0)->value) == sizeof(atf_amc::FieldId));
+    algo_assert(_offset_of(atf_amc::GetInner, key) + sizeof(((atf_amc::GetInner*)0)->key) == sizeof(atf_amc::GetInner));
+    algo_assert(_offset_of(atf_amc::GetNestedMsg, inner) + sizeof(((atf_amc::GetNestedMsg*)0)->inner) == sizeof(atf_amc::GetNestedMsg));
+    algo_assert(_offset_of(atf_amc::GetNoneMsg, other) + sizeof(((atf_amc::GetNoneMsg*)0)->other) == sizeof(atf_amc::GetNoneMsg));
+    algo_assert(_offset_of(atf_amc::GetSkipMsg, key) + sizeof(((atf_amc::GetSkipMsg*)0)->key) == sizeof(atf_amc::GetSkipMsg));
+    algo_assert(_offset_of(atf_amc::GetTopMsg, key) + sizeof(((atf_amc::GetTopMsg*)0)->key) == sizeof(atf_amc::GetTopMsg));
     algo_assert(_offset_of(atf_amc::MsgHdrLTScale_curs, msglen) + sizeof(((atf_amc::MsgHdrLTScale_curs*)0)->msglen) == sizeof(atf_amc::MsgHdrLTScale_curs));
     algo_assert(_offset_of(atf_amc::MsgHdrLT_curs, msglen) + sizeof(((atf_amc::MsgHdrLT_curs*)0)->msglen) == sizeof(atf_amc::MsgHdrLT_curs));
     algo_assert(_offset_of(atf_amc::MsgHeader_curs, msglen) + sizeof(((atf_amc::MsgHeader_curs*)0)->msglen) == sizeof(atf_amc::MsgHeader_curs));
@@ -38180,6 +41562,7 @@ int main(int argc, char **argv) {
         lib_exec::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
+        lib_thrift::FDb_Init();
         atf_amc::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -38196,6 +41579,7 @@ int main(int argc, char **argv) {
     }
     try {
         atf_amc::FDb_Uninit();
+        lib_thrift::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         lib_exec::FDb_Uninit();

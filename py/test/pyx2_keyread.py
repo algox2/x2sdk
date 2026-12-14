@@ -49,11 +49,13 @@ import x2tool
 
 def record_line(rec):
     """REC, a record of a row read, as x2read's report.x2read_record line: its
-    position, its stream with the lane taken off, and its text quoted."""
+    position, its stream with the lane taken off, the stream's path, and its
+    text quoted."""
     sid = x2_gen.StreamId(rec.stream_id)
     sid.lane = x2_gen.StreamId().lane
     return ('report.x2read_record' + keyval('seq', rec.seq)
             + keyval('stream_id', x2tool.stream_id_text(sid.value))
+            + keyval('path', rec.stream or '')
             + '  data:' + ssim_val(rec.text().rstrip()))
 
 

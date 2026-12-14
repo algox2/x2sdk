@@ -1,0 +1,1 @@
+dmmeta.dispget  dispget:atf_amc.Getdisp/key  arg:u32  skipmsg:atf_amc.GetSkipMsg  comment:"dispget test"

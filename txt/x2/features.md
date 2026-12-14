@@ -26,7 +26,7 @@ the same streams.  A record that a Kafka producer writes reads back over NATS, M
 or the native protocol.  Each item below names the stock tools that the tests
 run against a gateway.
 
-- Kafka: produce and fetch, multi-partition topics, topic auto-creation, the idempotent producer, acks 0, 1 and -1, ListOffsets by time, LogAppendTime and CreateTime, SASL PLAIN and SCRAM; any gateway serves any topic.  Tested with kcat and Apache Kafka's `kafka-console-producer`, `kafka-console-consumer`, `kafka-topics` and `kafka-consumer-groups`.
+- Kafka: produce and fetch, multi-partition topics, topic auto-creation, the idempotent producer, acks 0, 1 and -1, ListOffsets by time, LogAppendTime and CreateTime (the default), SASL PLAIN and SCRAM; any gateway serves any topic.  Tested with kcat, ClickHouse's Kafka engine and Apache Kafka's `kafka-console-producer`, `kafka-console-consumer`, `kafka-topics` and `kafka-consumer-groups`.
 - Kafka consumer groups under the classic protocol and KIP-848, with each group's progress kept as a cut.  Tested with kcat groups and `kafka-consumer-groups`.
 - Core NATS: publish and subscribe, `*` and `>` wildcards, headers, request and reply across gateways, queue groups; the gateway answers each refusal with nats-server's error text.  Tested with the `nats` CLI (`nats pub`, `nats sub`, `nats req`).
 - JetStream streams with limits, interest or workqueue retention; purge, sealed, deny_purge, mirror and sources.  Tested with `nats stream add`.
@@ -34,7 +34,7 @@ run against a gateway.
 - JetStream publish: Nats-Msg-Id dedup, expected-sequence checks, TTL, rollup and atomic batch; STREAM.MSG.GET and DIRECT.GET.  Tested with `nats bench js pub` and `nats bench js consume`.
 - The NATS KV store and Object Store on JetStream.
 - MQTT 3.1.1 and 5: QoS 0, 1 and 2, wildcards, v5 user properties, TLS and mTLS.  Tested with `mosquitto_pub` and `mosquitto_sub`.
-- Redis RESP: GET, SET and DEL on `/public/imdb`, PUBLISH and SUBSCRIBE, TLS and mTLS.  Tested with `redis-cli`.
+- Redis RESP: GET, SET and DEL on the user's keyed stream (`user -kvstream`), else `/public/imdb`, PUBLISH and SUBSCRIBE, TLS and mTLS.  Tested with `redis-cli`.
 - Postgres logical replication to a stock subscriber, which follows a stream with `CREATE SUBSCRIPTION`.  Tested with `psql` and a stock Postgres server.
 - Change data capture from Postgres into a stream (`x2cdc`).  Tested with `psql` writing to a stock Postgres server.
 - The native protocol, which carries every feature on this page; the SDKs below speak it.
@@ -70,8 +70,8 @@ cluster and checks that both print the same events.
 - A cut: a saved set of stream positions under `/cut` (`cut`).
 - A directory of N partition streams, which a Kafka topic uses as its partitions (`path -create -npart`).
 - A comment on any entry, shown by `ls` (`path -comment`).
-- A keyed stream, whose records are indexed by key (`path -create -keyed`).
-- Time markers on an idle stream (`path -update -markerms`).
+- A keyed stream, whose records are indexed by key (`path -create -keyed`), or every stream below a directory (`index <dir>:kv -create`), with key expiry (`x2.KeyedMsg.expires`, Redis `SET EX`).
+- Time markers on an idle stream, or on every stream under a directory (`path -update -markerms`).
 - A stream keeps its stream id across restarts.
 - A listing of streams with their members, lag and parent partition (`stream`).
 
@@ -113,7 +113,7 @@ cluster and checks that both print the same events.
 - User streams interleaved into partitions; a stream picks its partition at creation, balanced across a set (`path -create -parent`).
 - Create a partition on a chosen node or on the node homing the fewest (`part -create -home`).
 - Move a partition's appender at runtime (`part -update -prefer:<node>|lb|home -target`).
-- Add a committer to a partition, or the one storing the fewest bytes (`part -addcmt:<proc>|any`).
+- Add a committer to a partition, or the one the partition's placement ranks first: on a node, then in a zone, holding no copy, then storing the fewest bytes (`part -addcmt:<proc>|any`).
 - Remove a committer for good, also while it is dead (`part -delcmt`).
 - Show each serving copy of a partition and its lag (`part -showcopy`).
 - A hint that moves a client to another gateway past a publish rate gap (`topo -gwmoverate`).
@@ -180,12 +180,12 @@ cluster and checks that both print the same events.
 <a href="#users-authentication-and-access-control"></a>
 [security.md](/txt/x2/security.md), [auth.md](/txt/x2/auth.md), [acl.md](/txt/x2/acl.md)
 
-- Create and update a user, with its home directory (`user -create -update -homedir`).
+- Create and update a user, with its home directory (`user -create -update -homedir`), and its RESP keyed stream (`-kvstream`).
 - Enable and disable a user at runtime (`user -update -enable:Y|N`).
 - Caps per user on streams, open streams, sessions, userprocs and shm (`user -maxstream -maxopen -maxsession -maxuserproc -maxshmmb`).
 - Roles and role membership (`role -create`, `user -addrole -delrole`).
 - A password hashed at the terminal; the cluster stores the hash (`passwd`).
-- SCRAM-SHA-256 and SCRAM-SHA-512 credentials (`user -update -scram`).
+- SCRAM-SHA-256 and SCRAM-SHA-512 credentials (`user -update -scram`), and one per token, so a Kafka client logs in with a token id and secret.
 - Bearer tokens: mint, list and revoke (`token`).
 - Anonymous access as the `anon` principal.
 - Path ACLs for read, write and create, inherited down the tree, with an owner and a sticky bit (`acl -addperm -delperm -owner -sticky`).

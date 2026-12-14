@@ -26,6 +26,7 @@
 #include "include/lib_http.h"
 #include <algorithm>
 #include <fcntl.h>
+#include <poll.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
 #ifndef WIN32
@@ -2558,6 +2559,38 @@ void atf_unit::unittest_algo_lib_SysEval() {
 
 }
 
+#ifndef WIN32
+// Do nothing: a handler whose only effect is to interrupt a blocking call.
+static void SysEvalEintrHandler(int) {
+}
+#endif
+
+// Interrupt SysEval's read with a signal, and check that the output arrives whole:
+// 1. Install a SIGALRM handler without SA_RESTART, so a blocking read returns EINTR,
+//    and set the real-time timer to fire after 200 milliseconds.
+// 2. Run `sleep 1; echo done` through SysEval, so the read is blocked when the
+//    signal arrives.
+// 3. Restore the old timer and SIGALRM action, and check that the output is `done`.
+void atf_unit::unittest_algo_lib_SysEvalEintr() {
+#ifndef WIN32
+    struct sigaction act;
+    struct sigaction old;
+    algo::ZeroBytes(act);
+    act.sa_handler = SysEvalEintrHandler;
+    sigemptyset(&act.sa_mask);
+    vrfy_(sigaction(SIGALRM, &act, &old) == 0);
+    struct itimerval itv;
+    struct itimerval oldtick;
+    algo::ZeroBytes(itv);
+    itv.it_value.tv_usec = 200000;
+    vrfy_(setitimer(ITIMER_REAL, &itv, &oldtick) == 0);
+    tempstr out(SysEval("sleep 1; echo done", FailokQ(true)));
+    vrfy_(setitimer(ITIMER_REAL, &oldtick, NULL) == 0);
+    vrfy_(sigaction(SIGALRM, &old, NULL) == 0);
+    vrfyeq_(out, "done\n");
+#endif
+}
+
 // --------------------------------------------------------------------------------
 
 static void TestTrimZeros(strptr const_str, strptr result) {
@@ -2888,6 +2921,42 @@ void atf_unit::unittest_algo_lib_MountpointQ() {
     vrfy_(!algo::MountpointQ("temp/mountpointq"));
     vrfy_(!algo::MountpointQ("temp/mountpointq/"));
     vrfy_(!algo::MountpointQ("temp/mountpointq-absent"));
+}
+
+// -----------------------------------------------------------------------------
+
+// Resolve paths under temp/fullpathmissing whether or not they exist, and check that
+// each lands where the kernel would put a file created there.
+// 1. Check that an existing path resolves as GetFullPath resolves it.
+// 2. Check that a new file, and a new file under missing directories, resolve beneath
+//    the real directory, with . and .. taken lexically past the missing part.
+// 3. Check that .. leaves the directory for its real parent.
+// 4. Check that a link to / takes a new file out of the directory, a relative link
+//    stays inside, a dangling link resolves to its target, and .. after a link
+//    takes the parent of the link's target.
+// 5. Check that a link loop resolves to empty.
+void atf_unit::unittest_algo_lib_GetFullPathMissing() {
+    algo::RemDirRecurse("temp/fullpathmissing", true);
+    algo::CreateDirRecurse("temp/fullpathmissing/sub");
+    tempstr base(algo::GetFullPath("temp/fullpathmissing"));
+    vrfy_(base != "");
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/sub"), algo::GetFullPath("temp/fullpathmissing/sub"));
+    vrfyeq_(algo::GetFullPathMissing(base), base);
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/new.txt"), tempstr() << base << "/new.txt");
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/a/b/../c/./x"), tempstr() << base << "/a/c/x");
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/../../x"), tempstr() << algo::Pathcomp(base, "/RL/RL") << "/x");
+    vrfy_(0 == symlink("/", Zeroterm(tempstr() << base << "/out")));
+    vrfy_(0 == symlink("sub", Zeroterm(tempstr() << base << "/rel")));
+    vrfy_(0 == symlink("/nonexistent-fullpathmissing/y", Zeroterm(tempstr() << base << "/dangle")));
+    vrfy_(0 == symlink("loop", Zeroterm(tempstr() << base << "/loop")));
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/out/x"), tempstr("/x"));
+    // /etc is itself a link on Darwin (to /private/etc), so .. takes the parent of its target
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/out/etc/../x"), tempstr() << algo::Pathcomp(algo::GetFullPath("/etc"), "/RL") << "/x");
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/rel/new"), tempstr() << base << "/sub/new");
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/rel/../new"), tempstr() << base << "/new");
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/dangle"), tempstr("/nonexistent-fullpathmissing/y"));
+    vrfyeq_(algo::GetFullPathMissing("temp/fullpathmissing/loop/x"), tempstr(""));
+    algo::RemDirRecurse("temp/fullpathmissing", true);
 }
 
 // -----------------------------------------------------------------------------
@@ -3304,10 +3373,10 @@ void atf_unit::unittest_algo_lib_ResetChildSignal() {
         " print q(blocked:), join(q(,), @blk), q( ignored:), join(q(,), @ign), qq(\\n);'";
     algo::strptr expect = "blocked: ignored:\n";
 #endif
-    bash.fstdout = "|";
+    bash.proc.fstdout = "|";
     bash_Start(bash);
-    tempstr out(ReadAllFd(bash.from_stdout));
-    bash_Wait(bash);
+    tempstr out(ReadAllFd(bash.proc.from_stdout));
+    algo_lib::ProcWait(bash.proc);
     (void)sigprocmask(SIG_SETMASK, &mask, 0);
     vrfyeq_(out, expect);
 #endif
@@ -3362,13 +3431,148 @@ void atf_unit::unittest_algo_lib_ReaperStartSignal() {
     for (int i = 0; i < 50; i++) {
         command::bash_proc bash;
         bash.cmd.c = "sleep 2";
-        bash.reaper = true;
+        bash.proc.reaper = true;
         bash_Start(bash);
-        (void)algo_lib::ReaperSignal(bash.pid, SIGTERM, true);
-        bash_Wait(bash);
-        nlost += !(WIFSIGNALED(bash.status) && WTERMSIG(bash.status) == SIGTERM);
+        (void)algo_lib::ReaperSignal(bash.proc.pid, SIGTERM, true);
+        algo_lib::ProcWait(bash.proc);
+        nlost += !(WIFSIGNALED(bash.proc.status) && WTERMSIG(bash.proc.status) == SIGTERM);
     }
     vrfyeq_(nlost, 0);
+#endif
+}
+
+// Return the Cpus_allowed_list of process PID, as /proc/<pid>/status prints it, or "" when the
+// process or the line is gone.
+static tempstr CpusAllowedList(int pid) {
+    tempstr ret;
+    ind_beg(algo::FileLine_curs, line, tempstr() << "/proc/" << pid << "/status") {
+        if (StartsWithQ(line, "Cpus_allowed_list:")) {
+            ret << algo::Trimmed(Pathcomp(line, ":LR"));
+        }
+    }ind_end;
+    return ret;
+}
+
+// Start a reaper command on one CPU through coreaffinity, and check that each process of the
+// incarnation runs there:
+// 1. Take the last CPU of this process's own mask, so the test runs inside any cpuset.
+// 2. Start `sleep 10` under a reaper through bash_Start, with coreaffinity set to that CPU.
+// 3. Check that the relay (bash.pid), the init (the relay's child) and the command (bash.cmdpid)
+//    each allow that CPU alone, and that this process, with more than one CPU, allows more.
+// 4. Kill the incarnation and wait for the relay.
+void atf_unit::unittest_algo_lib_ReaperCoreaffinity() {
+#ifdef __linux__
+    cpu_set_t own;
+    CPU_ZERO(&own);
+    vrfy_(sched_getaffinity(0, sizeof(own), &own) == 0);
+    int cpu = -1;
+    for (int i = 0; i < CPU_SETSIZE; i++) {
+        if (CPU_ISSET(i, &own)) {
+            cpu = i;
+        }
+    }
+    command::bash_proc bash;
+    bash.cmd.c = "sleep 10";
+    bash.proc.reaper = true;
+    vrfy_(algo::I32RangeAry_ReadStrptrMaybe(bash.proc.coreaffinity, tempstr() << cpu));
+    bash_Start(bash);
+    vrfy_(bash.proc.pid > 0 && bash.proc.cmdpid > 0);
+    tempstr children(algo::FileToString(tempstr() << "/proc/" << bash.proc.pid << "/task/" << bash.proc.pid << "/children"));
+    int init = int(algo::ParseI64(algo::Trimmed(children), 0));
+    tempstr expect;
+    expect << cpu;
+    tempstr relay_cpus(CpusAllowedList(bash.proc.pid));
+    tempstr init_cpus(CpusAllowedList(init));
+    tempstr command_cpus(CpusAllowedList(bash.proc.cmdpid));
+    tempstr own_cpus(CpusAllowedList(getpid()));
+    (void)algo_lib::ReaperSignal(bash.proc.pid, SIGKILL, true);
+    algo_lib::ProcWait(bash.proc);
+    vrfyeq_(strptr(relay_cpus), strptr(expect));
+    vrfyeq_(strptr(init_cpus), strptr(expect));
+    vrfyeq_(strptr(command_cpus), strptr(expect));
+    vrfy_(CPU_COUNT(&own) == 1 || own_cpus != expect);
+#endif
+}
+
+// Start a command through algo_lib::ProcStart on one CPU with both pipes, under a reaper when
+// REAPER, talk to it, then kill a second one through ProcKill:
+// 1. Take the last CPU of this process's own mask, so the test runs inside any cpuset.
+// 2. Start `bash -c 'read line; echo got $line; exit 3'` with coreaffinity set to that CPU and
+//    fstdin and fstdout set to "|".
+// 3. Check that cmdpid names the live command, allowing that CPU alone: the child itself, or
+//    with a reaper a process other than the relay.
+// 4. Write a line to to_stdin and close it, read from_stdout to its end, and check the echo.
+// 5. Wait, and check the exit code 3 (passed on by the relay with a reaper) and the cleared pid.
+// 6. Start `sleep 10` in its own process group, ProcKill it, and check that it died of SIGKILL.
+#ifdef __linux__
+static void ProcPipeAffinityCheck(bool reaper) {
+    cpu_set_t own;
+    CPU_ZERO(&own);
+    vrfy_(sched_getaffinity(0, sizeof(own), &own) == 0);
+    int cpu = -1;
+    for (int i = 0; i < CPU_SETSIZE; i++) {
+        if (CPU_ISSET(i, &own)) {
+            cpu = i;
+        }
+    }
+    tempstr expect;
+    expect << cpu;
+    algo_lib::FProc proc;
+    ary_Alloc(proc.args) = "bash";
+    ary_Alloc(proc.args) = "-c";
+    ary_Alloc(proc.args) = "read line; echo got $line; exit 3";
+    proc.reaper = reaper;
+    proc.fstdin = "|";
+    proc.fstdout = "|";
+    vrfy_(algo::I32RangeAry_ReadStrptrMaybe(proc.coreaffinity, expect));
+    vrfyeq_(algo_lib::ProcStart(proc), 0);
+    vrfy_(proc.pid > 0 && proc.cmdpid > 0);
+    vrfy_(reaper ? proc.cmdpid != proc.pid : proc.cmdpid == algo_lib::GetChildHostPid(proc.pid));
+    tempstr command_cpus(CpusAllowedList(proc.cmdpid));
+    tempstr line("hi\n");
+    ssize_t nwrite = write(proc.to_stdin.value, line.ch_elems, ch_N(line));
+    algo_lib::Close(proc.to_stdin);
+    tempstr out;
+    char buf[64];
+    ssize_t nread = 0;
+    do {
+        nread = read(proc.from_stdout.value, buf, sizeof(buf));
+        if (nread > 0) {
+            out << strptr(buf, int(nread));
+        }
+    } while (nread > 0 || (nread == -1 && errno == EINTR));
+    algo_lib::ProcWait(proc);
+    vrfyeq_(strptr(command_cpus), strptr(expect));
+    vrfyeq_(i64(nwrite), i64(ch_N(line)));
+    vrfyeq_(strptr(out), strptr("got hi\n"));
+    vrfyeq_(proc.pid, 0);
+    vrfyeq_(algo_lib::ProcExitCode(proc), 3);
+
+    algo_lib::FProc sleeper;
+    ary_Alloc(sleeper.args) = "sleep";
+    ary_Alloc(sleeper.args) = "10";
+    sleeper.reaper = reaper;
+    sleeper.pgroup = true;
+    vrfyeq_(algo_lib::ProcStart(sleeper), 0);
+    vrfy_(sleeper.pid > 0 && sleeper.cmdpid > 0);
+    algo_lib::ProcKill(sleeper);
+    vrfyeq_(sleeper.pid, 0);
+    vrfy_(WIFSIGNALED(sleeper.status) && WTERMSIG(sleeper.status) == SIGKILL);
+}
+#endif
+
+// Run ProcPipeAffinityCheck with no reaper: the child itself is the command.
+void atf_unit::unittest_algo_lib_ProcPipeAffinity() {
+#ifdef __linux__
+    ProcPipeAffinityCheck(false);
+#endif
+}
+
+// Run ProcPipeAffinityCheck under a reaper: the relay passes on the command's exit, and its init
+// kills every descendant.
+void atf_unit::unittest_algo_lib_ProcReaper() {
+#ifdef __linux__
+    ProcPipeAffinityCheck(true);
 #endif
 }
 
@@ -3430,8 +3634,8 @@ void atf_unit::unittest_algo_lib_ExecStartHiddenHeap() {
     atf_unit::AdviseHeap(MADV_DONTFORK);
     command::bash_Start(bash);
     atf_unit::AdviseHeap(MADV_DOFORK);
-    command::bash_Wait(bash);
-    vrfyeq_(bash.status, 0);
+    algo_lib::ProcWait(bash.proc);
+    vrfyeq_(bash.proc.status, 0);
 #endif
 }
 
@@ -3673,8 +3877,8 @@ void atf_unit::unittest_algo_lib_SpawnSignal() {
 
 // Write DATA into the child's stdin pipe and close it so the child sees EOF.
 static void PumpStdin(command::bash_proc &p, algo::strptr data) {
-    algo::WriteFile(p.to_stdin, (u8*)data.elems, data.n_elems);
-    algo_lib::Close(p.to_stdin);
+    algo::WriteFile(p.proc.to_stdin, (u8*)data.elems, data.n_elems);
+    algo_lib::Close(p.proc.to_stdin);
 }
 #endif
 
@@ -3778,12 +3982,12 @@ void atf_unit::unittest_algo_lib_ExecPipe() {
         DeleteFile(fname);
         command::bash_proc p;
         p.cmd.c   = "cat";
-        p.fstdin  = "|";
-        p.fstdout = tempstr() << ">" << fname;
+        p.proc.fstdin  = "|";
+        p.proc.fstdout = tempstr() << ">" << fname;
         bash_Start(p);
         PumpStdin(p, data);
-        bash_Wait(p);
-        TESTCMP(p.status, 0);
+        algo_lib::ProcWait(p.proc);
+        TESTCMP(p.proc.status, 0);
         vrfyeq_(algo::FileToString(fname), data);
         DeleteFile(fname);
     }
@@ -3792,26 +3996,26 @@ void atf_unit::unittest_algo_lib_ExecPipe() {
     {
         command::bash_proc p;
         p.cmd.c   = "cat";
-        p.fstdin  = "|";
-        p.fstdout = "|";
+        p.proc.fstdin  = "|";
+        p.proc.fstdout = "|";
         bash_Start(p);
         PumpStdin(p, data);
-        vrfyeq_(ReadAllFd(p.from_stdout), data);
-        bash_Wait(p);
-        TESTCMP(p.status, 0);
+        vrfyeq_(ReadAllFd(p.proc.from_stdout), data);
+        algo_lib::ProcWait(p.proc);
+        TESTCMP(p.proc.status, 0);
     }
 
     // 3. stderr pipe: child cats stdin to stderr; parent reads from_stderr
     {
         command::bash_proc p;
         p.cmd.c   = "cat 1>&2";
-        p.fstdin  = "|";
-        p.fstderr = "|";
+        p.proc.fstdin  = "|";
+        p.proc.fstderr = "|";
         bash_Start(p);
         PumpStdin(p, data);
-        vrfyeq_(ReadAllFd(p.from_stderr), data);
-        bash_Wait(p);
-        TESTCMP(p.status, 0);
+        vrfyeq_(ReadAllFd(p.proc.from_stderr), data);
+        algo_lib::ProcWait(p.proc);
+        TESTCMP(p.proc.status, 0);
     }
 
     // 4. stdout+stderr merged: tee writes data to stdout and to /dev/stderr, and
@@ -3819,14 +4023,14 @@ void atf_unit::unittest_algo_lib_ExecPipe() {
     {
         command::bash_proc p;
         p.cmd.c   = "tee /dev/stderr";
-        p.fstdin  = "|";
-        p.fstdout = "|";
-        p.fstderr = ">&1";
+        p.proc.fstdin  = "|";
+        p.proc.fstdout = "|";
+        p.proc.fstderr = ">&1";
         bash_Start(p);
         PumpStdin(p, data);
-        vrfyeq_(ReadAllFd(p.from_stdout), tempstr() << data << data);
-        bash_Wait(p);
-        TESTCMP(p.status, 0);
+        vrfyeq_(ReadAllFd(p.proc.from_stdout), tempstr() << data << data);
+        algo_lib::ProcWait(p.proc);
+        TESTCMP(p.proc.status, 0);
     }
 
     // 5. all three pipes: tee splits stdin to the stdout pipe and (via
@@ -3834,17 +4038,17 @@ void atf_unit::unittest_algo_lib_ExecPipe() {
     {
         command::bash_proc p;
         p.cmd.c   = "tee /dev/stderr";
-        p.fstdin  = "|";
-        p.fstdout = "|";
-        p.fstderr = "|";
+        p.proc.fstdin  = "|";
+        p.proc.fstdout = "|";
+        p.proc.fstderr = "|";
         bash_Start(p);
         PumpStdin(p, data);
-        algo::tempstr out = ReadAllFd(p.from_stdout);
-        algo::tempstr err = ReadAllFd(p.from_stderr);
+        algo::tempstr out = ReadAllFd(p.proc.from_stdout);
+        algo::tempstr err = ReadAllFd(p.proc.from_stderr);
         vrfyeq_(out, data);
         vrfyeq_(err, data);
-        bash_Wait(p);
-        TESTCMP(p.status, 0);
+        algo_lib::ProcWait(p.proc);
+        TESTCMP(p.proc.status, 0);
     }
 #endif
 }
@@ -3884,6 +4088,41 @@ void atf_unit::unittest_algo_lib_RequireKernelCpuHz() {
     vrfy_(algo_lib::ConstantTscQ("flags\t\t: fpu vme de pse tsc msr constant_tsc rep_good\n"));
     vrfy_(!algo_lib::ConstantTscQ("flags\t\t: fpu vme de pse tsc msr rep_good nopl\n"));
     vrfy_(algo_lib::ConstantTscQ(""));
+}
+
+// --------------------------------------------------------------------------------
+
+// Check that SelectCpuHz takes the first source that states a rate in range, one row per leaf.
+// 1. Check that an EC2 guest's figures (no export, host file 2599998 kHz, cpu MHz 4444.140)
+//    give the host file's rate, not the P-state clock.
+// 2. Check that the kernel export outranks the variable and the host file.
+// 3. Check that the variable outranks the host file.
+// 4. Check that with no stated rate, cpufreq's ceiling outranks cpuinfo's clock.
+// 5. Check that with no stated rate and no ceiling, cpuinfo's clock serves.
+// 6. Check that a figure out of range is passed over and named in rejected.
+// 7. Check that with no figure at all the result is 0, which ApplyCpuHz refuses.
+void atf_unit::unittest_algo_lib_SelectCpuHz() {
+    tempstr source;
+    tempstr rejected;
+    TESTCMP(algo_lib::SelectCpuHz(0, 0, 2599998e3, 0, 4444.140e6, source, rejected), 2599998e3);
+    TESTCMP(source, "host");
+    TESTCMP(rejected, "");
+    TESTCMP(algo_lib::SelectCpuHz(2000000e3, 2500000e3, 2599998e3, 0, 0, source, rejected), 2000000e3);
+    TESTCMP(source, "kernel");
+    TESTCMP(algo_lib::SelectCpuHz(0, 2500000e3, 2599998e3, 0, 0, source, rejected), 2500000e3);
+    TESTCMP(source, "env");
+    TESTCMP(algo_lib::SelectCpuHz(0, 0, 0, 2183593e3, 3342.733e6, source, rejected), 2183593e3);
+    TESTCMP(source, "sysdev");
+    TESTCMP(algo_lib::SelectCpuHz(0, 0, 0, 0, 3342.733e6, source, rejected), 3342.733e6);
+    TESTCMP(source, "cpuinfo");
+    TESTCMP(rejected, "");
+    TESTCMP(algo_lib::SelectCpuHz(5e3, 0, 2599998e3, 0, 0, source, rejected), 2599998e3);
+    TESTCMP(source, "host");
+    TESTCMP(rejected, "kernel:5000");
+    ch_RemoveAll(rejected);
+    TESTCMP(algo_lib::SelectCpuHz(0, 0, 0, 0, 0, source, rejected), 0.0);
+    TESTCMP(source, "cpuinfo");
+    TESTCMP(rejected, "");
 }
 
 // --------------------------------------------------------------------------------
@@ -3938,6 +4177,25 @@ void atf_unit::unittest_algo_lib_Crc32cSw() {
             vrfyeq_(algo::CRC32StepSw(seed[k], buf, len), algo::CRC32Step(seed[k], buf, len));
         }
     }
+}
+
+// Check the key hashes a Kafka producer uses against the published vectors: XXH64 of
+// xxHash (seed 0, under 32 bytes and over), Kafka's murmur2 (UtilsTest), and FNV-1a 32.
+// A wrong constant changes every partition and resource key, so each length path runs.
+void atf_unit::unittest_algo_lib_KeyHash() {
+    u8 seq[40];
+    rep_(i, 40) {
+        seq[i] = u8(i);
+    }
+    vrfyeq_(algo::Xxh64(algo::strptr_ToMemptr(""), 0), u64(0xef46db3751d8e999ULL));
+    vrfyeq_(algo::Xxh64(algo::strptr_ToMemptr("abc"), 0), u64(0x44bc2cf5ad770999ULL));
+    vrfyeq_(algo::Xxh64(algo::memptr(seq, 40), 0), u64(0xf5da40f1b11741e9ULL));
+    vrfyeq_(i32(algo::Murmur2(algo::strptr_ToMemptr("21"), 0x9747b28c)), i32(-973932308));
+    vrfyeq_(i32(algo::Murmur2(algo::strptr_ToMemptr("foobar"), 0x9747b28c)), i32(-790332482));
+    vrfyeq_(i32(algo::Murmur2(algo::strptr_ToMemptr("a-little-bit-long-string"), 0x9747b28c)), i32(-985981536));
+    vrfyeq_(i32(algo::Murmur2(algo::strptr_ToMemptr("abc"), 0x9747b28c)), i32(479470107));
+    vrfyeq_(algo::Fnv1a32Step(2166136261U, (const u8*)"", 0), u32(0x811c9dc5));
+    vrfyeq_(algo::Fnv1a32Step(2166136261U, (const u8*)"a", 1), u32(0xe40c292c));
 }
 
 // A retry body runs with the verbose log category off, and every exit restores it:
@@ -4188,8 +4446,8 @@ void atf_unit::unittest_algo_lib_GetLocalPid() {
     command::bash_proc bash;
     bash.cmd.c = "exit 0";
     bash_Start(bash);
-    int pid = bash.pid;
-    bash_Wait(bash);
+    int pid = bash.proc.pid;
+    algo_lib::ProcWait(bash.proc);
     vrfyeq_(algo_lib::GetLocalPid(pid), 0);
 #endif
 }
@@ -4357,6 +4615,41 @@ void atf_unit::unittest_algo_lib_ReadCmdargTrailingEscape() {
 
 // -----------------------------------------------------------------------------
 
+// Read quoted words whose plain runs alternate with escapes, and check the
+// value, the success and where the reader stops.
+// 1. Read "ab\"cd\te" and a tail: check that it holds ab"cd<tab>e and stops after the quote.
+// 2. Read 'one' with a run that fills the whole window: check that it fails at the window's end.
+// 3. Read "one<newline>two": check that it fails, keeps "one", and stops at the end.
+void atf_unit::unittest_algo_lib_ReadCmdargRuns() {
+    {
+        algo::StringIter iter("\"ab\\\"cd\\te\"  tail");
+        algo::cstring out;
+        bool ok = algo::cstring_ReadCmdarg(out, iter, true);
+        TESTCMP(ok, true);
+        TESTCMP(out, "ab\"cd\te");
+        TESTCMP(iter.index, 11);
+    }
+    {
+        const char buf[] = "'onetwo'";
+        algo::StringIter iter(algo::strptr(buf, 4));
+        algo::cstring out;
+        bool ok = algo::cstring_ReadCmdarg(out, iter, true);
+        TESTCMP(ok, false);
+        TESTCMP(out, "one");
+        TESTCMP(iter.index, 4);
+    }
+    {
+        algo::StringIter iter("\"one\ntwo\"");
+        algo::cstring out;
+        bool ok = algo::cstring_ReadCmdarg(out, iter, true);
+        TESTCMP(ok, false);
+        TESTCMP(out, "one");
+        TESTCMP(iter.index, 9);
+    }
+}
+
+// -----------------------------------------------------------------------------
+
 // Return the number of arcs of every state of REGX.
 static i64 RegxArcN(algo_lib::Regx &regx) {
     i64 ret = 0;
@@ -4370,7 +4663,11 @@ static i64 RegxArcN(algo_lib::Regx &regx) {
 static i64 MaxRssKb() {
     struct rusage usage;
     getrusage(RUSAGE_SELF, &usage);
+#ifdef __APPLE__
+    return usage.ru_maxrss / 1024;// macOS counts bytes
+#else
     return usage.ru_maxrss;
+#endif
 }
 
 // Compile one pattern of about 100 KB in each shape whose compiled form once grew with
@@ -4561,6 +4858,23 @@ void atf_unit::unittest_algo_lib_CpuMask() {
     TESTCMP(a_text, tempstr("0-5,8"));
 }
 
+// Call algo::GetSharedJobs on CPU counts at and around the tier bounds 8, 24, 56,
+// 120 and 248, and check the job count each gives.
+void atf_unit::unittest_algo_lib_SharedJobs() {
+    TESTCMP(algo::GetSharedJobs(0), 4);
+    TESTCMP(algo::GetSharedJobs(1), 4);
+    TESTCMP(algo::GetSharedJobs(7), 4);
+    TESTCMP(algo::GetSharedJobs(8), 4);
+    TESTCMP(algo::GetSharedJobs(23), 4);
+    TESTCMP(algo::GetSharedJobs(24), 8);
+    TESTCMP(algo::GetSharedJobs(55), 8);
+    TESTCMP(algo::GetSharedJobs(56), 12);
+    TESTCMP(algo::GetSharedJobs(120), 16);
+    TESTCMP(algo::GetSharedJobs(247), 16);
+    TESTCMP(algo::GetSharedJobs(248), 20);
+    TESTCMP(algo::GetSharedJobs(1000), 24);
+}
+
 // Search the PATH for a name that the current directory, the top of the tree, holds too,
 // and check that the search finds the PATH directory's file and answers empty on a miss:
 // 1. Make temp/atf_unit.pathsearch holding a file named AGENTS.md.
@@ -4581,4 +4895,125 @@ void atf_unit::unittest_algo_lib_PathSearch() {
     algo_lib::ResolveExecFname(resolved);
     TESTCMP(strptr(resolved), strptr("AGENTS.md"));
     setenv(algo_lib::dev_envvar_PATH, algo::Zeroterm(orig_path), 1);
+}
+
+// Read a whole-text number, and refuse a text that is no number or a number past its type.
+// 1. Check that each parse reads its number whole, with leading white space, and keeps
+//    RESULT on a refusal.
+// 2. Check that a number one past each type's bound, a trailing word and an empty text are
+//    refused.
+void atf_unit::unittest_algo_lib_ParseWhole() {
+    i32 v32 = 5;
+    i64 v64 = 5;
+    u64 vu = 5;
+    double d = 5;
+    TESTCMP(algo::ParseWholeI32Maybe(" -2147483648", v32) && v32 == -2147483647 - 1, true);
+    TESTCMP(algo::ParseWholeI64Maybe("9223372036854775807", v64) && v64 == 9223372036854775807LL, true);
+    TESTCMP(algo::ParseWholeU64Maybe("18446744073709551615", vu) && vu == 18446744073709551615ULL, true);
+    TESTCMP(algo::ParseWholeDoubleMaybe("1.5", d) && d == 1.5, true);
+    TESTCMP(algo::ParseWholeI32Maybe("2147483648", v32), false);
+    TESTCMP(algo::ParseWholeI32Maybe("9999999999", v32), false);
+    TESTCMP(algo::ParseWholeI64Maybe("9223372036854775808", v64), false);
+    TESTCMP(algo::ParseWholeU64Maybe("18446744073709551616", vu), false);
+    TESTCMP(algo::ParseWholeI32Maybe("12x", v32), false);
+    TESTCMP(algo::ParseWholeU64Maybe("", vu), false);
+    TESTCMP(v32 == -2147483647 - 1 && vu == 18446744073709551615ULL, true);
+}
+
+// Return true when process PID is gone or a zombie, so it runs no more.
+static bool PidEndedQ(int pid) {
+    algo::cstring state;
+    algo::cstring wchan;
+    return !algo_lib::ProcKernelState(pid, state, wchan) || state == "Z";
+}
+
+// Kill with SIGKILL a starter that ProcStart gave a watched group, as a CI cancel or the OOM
+// killer does, and check that the group ends with it, though no code of the starter ran.  The
+// sleep is the shell's child, which the death signal ProcStart gives its own child misses:
+// 1. Fork a starter, which sets watch_pgroup, starts `sh -c 'sleep 1000 & echo $!; wait'` in
+//    a process group of its own, passes the pid the shell prints to a pipe and waits.
+// 2. Wait at most 10 seconds for the pid, then check that the sleep runs.  The limit bounds
+//    the starter's read of the shell too, since step 3 kills the starter either way.
+// 3. Kill the starter with SIGKILL and reap it.
+// 4. Check that the sleep ends within 10 seconds.
+void atf_unit::unittest_algo_lib_WatchPgroup() {
+#ifdef __linux__
+    int fds[2];
+    vrfy(pipe(fds) == 0, "pipe failed");
+    int starter = algo_lib::ForkChild();
+    if (starter == 0) {
+        (void)close(fds[0]);
+        algo_lib::_db.watch_pgroup = true;
+        algo_lib::FProc proc;
+        ary_Alloc(proc.args) = "sh";
+        ary_Alloc(proc.args) = "-c";
+        ary_Alloc(proc.args) = "sleep 1000 & echo $!; wait";
+        proc.pgroup = true;
+        proc.fstdout = "|";
+        char line[32] = {};
+        ssize_t nline = algo_lib::ProcStart(proc) == 0 ? read(proc.from_stdout.value, line, sizeof(line) - 1) : -1;
+        i32 msg = -1;
+        bool parsed = nline > 0 && i32_ReadStrptrMaybe(msg, algo::Trimmed(strptr(line, i32(nline))));
+        msg = parsed ? msg : -1;
+        // a failed write ends the starter, and the test reads no pid
+        bool sent = write(fds[1], &msg, sizeof(msg)) == ssize_t(sizeof(msg));
+        while (sent) {
+            (void)pause();
+        }
+        _exit(1);
+    }
+    vrfy(starter > 0, "fork failed");
+    (void)close(fds[1]);
+    i32 sleeper = -1;
+    struct pollfd pfd = {fds[0], POLLIN, 0};
+    bool ready = poll(&pfd, 1, 10000) == 1;
+    ssize_t got = ready ? read(fds[0], &sleeper, sizeof(sleeper)) : -1;
+    (void)close(fds[0]);
+    bool runs = got == ssize_t(sizeof(sleeper)) && sleeper > 0 && !PidEndedQ(sleeper);
+    (void)kill(starter, SIGKILL);
+    (void)waitpid(starter, NULL, 0);
+    vrfy(ready, "atf_unit.pid_timeout: the starter sent no pid within 10 s");
+    vrfy(runs, tempstr() << "the watched sleep never ran" << Keyval("sleeper", sleeper));
+    bool ended = false;
+    ind_beg(algo::retry_curs, retry, 10.0, true) {
+        ended = PidEndedQ(sleeper);
+        retry.accept = ended;
+        retry.comment << "the group of the killed starter has ended";
+    }ind_end;
+    if (!ended) {
+        (void)kill(sleeper, SIGKILL);
+    }
+    vrfy(ended, tempstr() << "the watched group outlived its starter's SIGKILL by 10 s" << Keyval("sleeper", sleeper));
+#endif
+}
+
+// Make PROC run `sleep 600` in a process group of its own.
+static void SetSleep(algo_lib::FProc &proc) {
+    ary_Alloc(proc.args) = "sleep";
+    ary_Alloc(proc.args) = "600";
+    proc.pgroup = true;
+}
+
+// Kill the group a ProcStart starts when no watcher takes it, and fork a fresh watcher after:
+// 1. Set watch_pgroup and start a first sleep, which forks the watcher.
+// 2. Shut down this process's sending end of the watcher socket, so the next hand-over fails.
+// 3. Start a second sleep; check that ProcStart returns EPIPE and leaves no child, that the
+//    sleep's group is gone, and that the exit code is 1.
+// 4. Start a third sleep; check that ProcStart returns 0.
+void atf_unit::unittest_algo_lib_WatcherGone() {
+    algo_lib::_db.watch_pgroup = true;
+    algo_lib::FProc first;
+    algo_lib::FProc second;
+    algo_lib::FProc third;
+    SetSleep(first);
+    SetSleep(second);
+    SetSleep(third);
+    vrfy(algo_lib::ProcStart(first) == 0, "the first sleep did not start");
+    (void)shutdown(algo_lib::_db.watcher_write.value, SHUT_WR);
+    TESTCMP(algo_lib::ProcStart(second), EPIPE);
+    TESTCMP(second.pid, 0);
+    TESTCMP(kill(-second.cmdpid, 0) == -1 && errno == ESRCH, true);
+    TESTCMP(algo_lib::_db.exit_code, 1);
+    algo_lib::_db.exit_code = 0;
+    TESTCMP(algo_lib::ProcStart(third), 0);
 }

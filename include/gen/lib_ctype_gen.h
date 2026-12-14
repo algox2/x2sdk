@@ -2067,6 +2067,12 @@ void                 StaticCheck();
 // -1 if CMD is not a command of this namespace, or FIELD is not one of its options.
 // func:lib_ctype...CmdNArgs
 i32                  CmdNArgs(algo::strptr cmd, lib_ctype::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// By-name lookup over the namespace commands options, in field order
+// Describe the IDX-th option of command CMD, in field order: OUT_FIELD names it, OUT_ARGVTYPE
+// names the value it takes (empty for a flag), OUT_COMMENT is its comment.
+// False past the last option, or if CMD is not a command of this namespace.
+// func:lib_ctype...CmdOpt
+bool                 CmdOpt(algo::strptr cmd, i32 idx, lib_ctype::FieldId& out_field, algo::strptr& out_argvtype, algo::strptr& out_comment) __attribute__((nothrow));
 } // gen:ns_func
 // gen:ns_operators
 namespace algo {

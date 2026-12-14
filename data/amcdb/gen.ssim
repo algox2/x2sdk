@@ -56,6 +56,7 @@ amcdb.gen  gen:include  perns:N  comment:"Calculate #includes for dependent name
 amcdb.gen  gen:load_gstatic  perns:N  comment:"load static data"
 amcdb.gen  gen:pmask  perns:N  comment:"Generate bitsets for pmask (presence mask) fields"
 amcdb.gen  gen:check_pbufcase  perns:N  comment:"Check that the variants of a oneof share one presence mask"
+amcdb.gen  gen:check_thrift  perns:N  comment:"Check the shape of every fthrift field against its Thrift type"
 amcdb.gen  gen:ssimdb  perns:N  comment:"Check nsdb table consistency"
 amcdb.gen  gen:xref2  perns:N  comment:"For each ctype, calculate list of xrefs where the ctype is a child"
 amcdb.gen  gen:check_xref  perns:N  comment:"Validate xrefs"

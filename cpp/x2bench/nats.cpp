@@ -161,6 +161,14 @@ static tempstr NatsErrPath(x2bench::FTraf &traf) {
 // batch after the first gets.
 static tempstr NatsScript(x2bench::FTraf &traf, algo::strptr stream, algo::strptr subject) {
     tempstr ret;
+    // the words of -client_opts, each quoted for the shell, follow each client command,
+    // before the flags x2bench sets and after the endpoint (-s), which an -s word replaces
+    tempstr extra;
+    algo::StringAry client_opts;
+    x2bench::ClientOptsAppend(client_opts);
+    ind_beg(algo::StringAry_ary_curs, word, client_opts) {
+        extra << " " << strptr_ToBash(word);
+    }ind_end;
     tempstr server;
     server << x2bench::_db.natscli << " -s nats://" << x2bench::_db.cmdline.datagw;
     // A client narrates its start and stats on stderr, which would bury the run's
@@ -172,7 +180,7 @@ static tempstr NatsScript(x2bench::FTraf &traf, algo::strptr stream, algo::strpt
     }
     if (traf.write) {
         ret << server << " bench js pub "
-            << (x2bench::_db.cmdline.ack ? "sync" : "async")
+            << (x2bench::_db.cmdline.ack ? "sync" : "async") << extra
             << " --clients=1 --msgs=" << traf.max_msgs
             << " --size=" << x2bench::_db.msg_size << "B"
             << " --stream=" << stream
@@ -183,9 +191,9 @@ static tempstr NatsScript(x2bench::FTraf &traf, algo::strptr stream, algo::strpt
         consumer << x2bench::_db.cmdline.wname << "-" << stream;
         // the client counts bytes from the size it was given, so a reader that named none
         // would report the client's default of 128 bytes whatever the run published
-        ret << server << " consumer add " << stream << " " << consumer
+        ret << server << " consumer add" << extra << " " << stream << " " << consumer
             << " --filter=" << subject << " --ack=explicit --pull --defaults >/dev/null 2>&1; "
-            << server << " bench js consume --clients=1 --msgs=" << traf.max_msgs
+            << server << " bench js consume" << extra << " --clients=1 --msgs=" << traf.max_msgs
             << " --stream=" << stream << " --consumer=" << consumer
             << " --filter=" << subject
             << " --size=" << x2bench::_db.msg_size << "B"
@@ -319,7 +327,7 @@ void x2bench::cd_traf_reap_Step() {
         ind_beg(x2bench::_db_cd_traf_reap_curs, traf, x2bench::_db) {
             if (algo_lib::ProcReapQ(traf.proc)) {
                 x2bench::cd_traf_reap_Remove(traf);
-                // an otlp batch runs telemetrygen in turns of OtlpRunTraces until its count is sent
+                // an otlp batch runs otlptraf in turns until its count is sent (OtlpSpawnTraf)
                 bool next = false;
                 if (x2bench::OtlpNetprotoQ()) {
                     next = x2bench::OtlpCreditTraf(traf);

@@ -19,6 +19,7 @@
 
 
 #pragma once
+#include "include/gen/dmmeta_gen.h"
 #include "include/gen/algo_gen.h"
 //#pragma endinclude
 // gen:ns_enums
@@ -84,13 +85,21 @@ struct lpool_Lpblk { // blk: block dedicated to one size class
 };
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
+namespace lib_json { struct Jsonval; }
+namespace lib_json { struct _db_jsonform_curs; }
 namespace lib_json { struct node_c_child_curs; }
 namespace lib_json { struct trace; }
 namespace lib_json { struct FDb; }
+namespace lib_json { struct FJsonform; }
 namespace lib_json { struct FldKey; }
 namespace lib_json { struct FParser; }
+namespace lib_json { struct FScan; }
 namespace lib_json { struct FieldId; }
+namespace lib_json { struct JsonWriter; }
 namespace lib_json { extern struct lib_json::FDb _db; }
+namespace lib_json { // hook_fcn_typedef
+    typedef void (*jsonform_print_hook)(lib_json::Jsonval& arg); // hook:lib_json.FJsonform.print
+} // hook_decl
 namespace lib_json { // gen:ns_print_struct
 
 // --- lib_json.trace
@@ -113,14 +122,19 @@ void                 trace_Print(lib_json::trace row, algo::cstring& str) __attr
 // --- lib_json.FDb
 // create: lib_json.FDb._db (Global)
 struct FDb { // lib_json.FDb: In-memory database for lib_json
-    lpool_Lpblock*      lpool_free[36];             // Lpool levels
-    lpool_Lpblk*        lpool_blk[11];              // Dedicated blks with free space, per class
-    u64                 node_blocksize;             // # bytes per block
-    lib_json::FNode*    node_free;                  //
-    lib_json::FNode**   ind_objfld_buckets_elems;   // pointer to bucket array
-    i32                 ind_objfld_buckets_n;       // number of elements in bucket array
-    i32                 ind_objfld_n;               // number of elements in the hash table
-    lib_json::trace     trace;                      //
+    lpool_Lpblock*          lpool_free[36];               // Lpool levels
+    lpool_Lpblk*            lpool_blk[11];                // Dedicated blks with free space, per class
+    lib_json::FJsonform**   ind_jsonform_buckets_elems;   // pointer to bucket array
+    i32                     ind_jsonform_buckets_n;       // number of elements in bucket array
+    i32                     ind_jsonform_n;               // number of elements in the hash table
+    lib_json::FJsonform*    jsonform_lary[36];            // level array
+    i64                     jsonform_n;                   // number of elements in array
+    u64                     node_blocksize;               // # bytes per block
+    lib_json::FNode*        node_free;                    //
+    lib_json::FNode**       ind_objfld_buckets_elems;     // pointer to bucket array
+    i32                     ind_objfld_buckets_n;         // number of elements in bucket array
+    i32                     ind_objfld_n;                 // number of elements in the hash table
+    lib_json::trace         trace;                        //
 };
 // Free block of memory previously returned by Lpool.
 // SIZE must be of the same class the memory was allocated with.
@@ -187,6 +201,71 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // func:lib_json.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
 
+// Return true if hash is empty
+// func:lib_json.FDb.ind_jsonform.EmptyQ
+inline bool          ind_jsonform_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_json.FDb.ind_jsonform.Find
+lib_json::FJsonform* ind_jsonform_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_json.FDb.ind_jsonform.GetOrCreate
+lib_json::FJsonform& ind_jsonform_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_json.FDb.ind_jsonform.N
+inline i32           ind_jsonform_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_json.FDb.ind_jsonform.InsertMaybe
+bool                 ind_jsonform_InsertMaybe(lib_json::FJsonform& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_json.FDb.ind_jsonform.Remove
+void                 ind_jsonform_Remove(lib_json::FJsonform& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_json.FDb.ind_jsonform.Reserve
+void                 ind_jsonform_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_json.FDb.ind_jsonform.AbsReserve
+void                 ind_jsonform_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_json.FDb.jsonform.Alloc
+lib_json::FJsonform& jsonform_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_json.FDb.jsonform.AllocMaybe
+lib_json::FJsonform* jsonform_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_json.FDb.jsonform.InsertMaybe
+lib_json::FJsonform* jsonform_InsertMaybe(const dmmeta::Jsonform &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_json.FDb.jsonform.AllocMem
+void*                jsonform_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_json.FDb.jsonform.EmptyQ
+inline bool          jsonform_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_json.FDb.jsonform.Find
+inline lib_json::FJsonform* jsonform_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_json.FDb.jsonform.Last
+inline lib_json::FJsonform* jsonform_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_json.FDb.jsonform.N
+inline i64           jsonform_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_json.FDb.jsonform.RemoveAll
+void                 jsonform_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_json.FDb.jsonform.RemoveLast
+void                 jsonform_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_json.FDb.jsonform.qFind
+inline lib_json::FJsonform& jsonform_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_json.FDb.jsonform.XrefMaybe
+bool                 jsonform_XrefMaybe(lib_json::FJsonform &row);
+
 // Allocate memory for new default row.
 // If out of memory, process is killed.
 // func:lib_json.FDb.node.Alloc
@@ -245,11 +324,66 @@ inline bool          JsonNumCharQ(u32 ch) __attribute__((nothrow));
 // func:lib_json.FDb.JsonFirstNumChar.Match
 inline bool          JsonFirstNumCharQ(u32 ch) __attribute__((nothrow));
 
+// cursor points to valid item
+// func:lib_json.FDb.jsonform_curs.Reset
+inline void          _db_jsonform_curs_Reset(_db_jsonform_curs &curs, lib_json::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_json.FDb.jsonform_curs.ValidQ
+inline bool          _db_jsonform_curs_ValidQ(_db_jsonform_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_json.FDb.jsonform_curs.Next
+inline void          _db_jsonform_curs_Next(_db_jsonform_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_json.FDb.jsonform_curs.Access
+inline lib_json::FJsonform& _db_jsonform_curs_Access(_db_jsonform_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_json.FDb..Init
 void                 FDb_Init();
 // func:lib_json.FDb..Uninit
 void                 FDb_Uninit() __attribute__((nothrow));
+
+// --- lib_json.FJsonform
+// create: lib_json.FDb.jsonform (Lary)
+// global access: ind_jsonform (Thash, hash field jsonform)
+// global access: jsonform (Lary, by rowid)
+struct FJsonform { // lib_json.FJsonform: A JSON form of a scalar, with the hook that prints a value in it
+    lib_json::FJsonform*            ind_jsonform_next;      // hash next
+    u32                             ind_jsonform_hashval;   // hash value
+    algo::Smallstr50                jsonform;               //
+    algo::cstring                   comment;                //
+    lib_json::jsonform_print_hook   print;                  //   NULL  Pointer to a function
+    // reftype Hook of lib_json.FJsonform.print prohibits copy
+    // func:lib_json.FJsonform..AssignOp
+    inline lib_json::FJsonform& operator =(const lib_json::FJsonform &rhs) = delete;
+    // reftype Hook of lib_json.FJsonform.print prohibits copy
+    // func:lib_json.FJsonform..CopyCtor
+    inline               FJsonform(const lib_json::FJsonform &rhs) = delete;
+private:
+    // func:lib_json.FJsonform..Ctor
+    inline               FJsonform() __attribute__((nothrow));
+    // func:lib_json.FJsonform..Dtor
+    inline               ~FJsonform() __attribute__((nothrow));
+    friend lib_json::FJsonform& jsonform_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_json::FJsonform* jsonform_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 jsonform_RemoveAll() __attribute__((nothrow));
+    friend void                 jsonform_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_json.FJsonform.base.CopyOut
+void                 jsonform_CopyOut(lib_json::FJsonform &row, dmmeta::Jsonform &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_json.FJsonform.base.CopyIn
+void                 jsonform_CopyIn(lib_json::FJsonform &row, dmmeta::Jsonform &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_json.FJsonform.print.Call
+inline void          print_Call(lib_json::FJsonform& parent, lib_json::Jsonval& arg);
+
+// Set all fields to initial values.
+// func:lib_json.FJsonform..Init
+inline void          FJsonform_Init(lib_json::FJsonform& parent);
+// func:lib_json.FJsonform..Uninit
+void                 FJsonform_Uninit(lib_json::FJsonform& parent) __attribute__((nothrow));
 
 // --- lib_json.FldKey
 struct FldKey { // lib_json.FldKey
@@ -298,6 +432,7 @@ void                 FldKey_Print(lib_json::FldKey& row, algo::cstring& str) __a
 // access: lib_json.FNode.c_child (Ptrary)
 // access: lib_json.FParser.node (Ptr)
 // access: lib_json.FParser.root_node (Ptr)
+// access: lib_json.FScan.tok (Ptr)
 // access: lib_json.FldKey.p_object (Upptr)
 struct FNode { // lib_json.FNode
     lib_json::FNode*    node_next;             // Pointer to next free element int tpool
@@ -479,6 +614,31 @@ void                 FParser_Uninit(lib_json::FParser& parent) __attribute__((no
 // func:lib_json.FParser..Print
 void                 FParser_Print(lib_json::FParser& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- lib_json.FScan
+struct FScan { // lib_json.FScan: A one-pass read of a whole JSON text with no tree: position, fault, token in hand
+    algo::strptr       text;            // Whole JSON text the scan reads (ScanStart)
+    lib_json::FNode*   tok;             // Scalar in hand (ScanScalar), typed as JsonParse types its node. optional pointer
+    algo::cstring      keybuf;          // Text of a key that holds an escape, its escapes undone (ScanKey)
+    i32                at;              //   0  Position of the scan in text, a byte offset
+    i32                skipdepth_max;   //   511  Most levels of objects and arrays ScanSkip enters
+    bool               ok;              //   false  No fault yet in the scan; a step after a fault does nothing
+    // func:lib_json.FScan..Ctor
+    inline               FScan() __attribute__((nothrow));
+    // func:lib_json.FScan..Dtor
+    inline               ~FScan() __attribute__((nothrow));
+};
+// Declaration for user-defined cleanup function
+// User-defined cleanup function invoked for field tok of lib_json::FScan
+// func:lib_json.FScan.tok.Cleanup
+// this function is 'extrn' and implemented by user
+void                 tok_Cleanup(lib_json::FScan& parent) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_json.FScan..Init
+inline void          FScan_Init(lib_json::FScan& parent);
+// func:lib_json.FScan..Uninit
+inline void          FScan_Uninit(lib_json::FScan& parent) __attribute__((nothrow));
+
 // --- lib_json.FieldId
 #pragma pack(push,1)
 struct FieldId { // lib_json.FieldId: Field read helper
@@ -531,8 +691,44 @@ inline void          FieldId_Init(lib_json::FieldId& parent);
 // cfmt:lib_json.FieldId.String  printfmt:Raw
 // func:lib_json.FieldId..Print
 void                 FieldId_Print(lib_json::FieldId row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_json.JsonWriter
+struct JsonWriter { // lib_json.JsonWriter: Writes JSON text a token at a time, placing each comma
+    algo::cstring*   p_out;   // Text the writer appends to. optional pointer
+    bool             sep;     //   false  A comma goes before the next member or item
+    // func:lib_json.JsonWriter..Ctor
+    inline               JsonWriter() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_json.JsonWriter..Init
+inline void          JsonWriter_Init(lib_json::JsonWriter& parent);
+
+// --- lib_json.Jsonval
+// access: lib_json.FJsonform.print (Hook)
+struct Jsonval { // lib_json.Jsonval: A scalar value to print as JSON, by the print hook of its form
+    i64              i;       //   0  bool, int: the value; uint: its 64 bits
+    double           d;       //   0.0  real: the value, widened from a float when f32 is set
+    bool             f32;     //   false  real: the value is a float, and prints as the shortest float
+    u128             dec;     //   0  decimal: the bits of the unscaled value, an i128
+    i32              scale;   //   0  decimal: places after the point
+    algo::strptr     bytes;   // binary, string: the bytes of the value
+    algo::cstring*   text;    // The JSON text the value prints onto. optional pointer
+    // func:lib_json.Jsonval..Ctor
+    inline               Jsonval() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_json.Jsonval..Init
+inline void          Jsonval_Init(lib_json::Jsonval& parent);
 } // gen:ns_print_struct
 namespace lib_json { // gen:ns_curstext
+
+struct _db_jsonform_curs {// cursor
+    typedef lib_json::FJsonform ChildType;
+    lib_json::FDb *parent;
+    i64 index;
+    _db_jsonform_curs(){ parent=NULL; index=0; }
+};
+
 
 struct node_c_child_curs {// fcurs:lib_json.FNode.c_child/curs
     typedef lib_json::FNode ChildType;
@@ -544,6 +740,54 @@ struct node_c_child_curs {// fcurs:lib_json.FNode.c_child/curs
 
 } // gen:ns_curstext
 namespace lib_json { // gen:ns_func
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_base64_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_base64_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_binary_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_binary_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_bool__print
+// this function is 'extrn' and implemented by user
+void                 jsonform_bool__print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_decimal_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_decimal_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_hex_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_hex_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_int__print
+// this function is 'extrn' and implemented by user
+void                 jsonform_int__print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_none_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_none_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_null_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_null_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_quoted_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_quoted_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_real_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_real_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_string_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_string_print(lib_json::Jsonval&);
+// User-implemented function from gstatic:lib_json.FDb.jsonform
+// func:lib_json...jsonform_uint_print
+// this function is 'extrn' and implemented by user
+void                 jsonform_uint_print(lib_json::Jsonval&);
 // func:lib_json...StaticCheck
 void                 StaticCheck();
 } // gen:ns_func

@@ -104,11 +104,30 @@ void abt_md::SaveHumanText(abt_md::FFileSection &file_section) {
 
 // -----------------------------------------------------------------------------
 
+// True when TEXT, the lines saved under one genlist heading, holds a line other than a blank
+// line or an anchor abt_md writes.
+static bool ProseQ(algo::strptr text) {
+    bool ret=false;
+    ind_beg(Line_curs,line,text) {
+        if (Trimmed(line)!="" && !StartsWithQ(line,"<a href=\"#") && !StartsWithQ(line,"<a name=\"")) {
+            ret=true;
+        }
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
 // Scan the section and restore the human text saved earlier, so abt_md can
 // regenerate section headings and keep the hand-written annotations.
-// The text follows its heading's key: a key new to the list gets a bare heading,
-// and the text of a key that left the list is dropped.
-void abt_md::RestoreHumanText(abt_md::FFileSection &file_section) {
+// The text follows its heading's key: a key new to the list gets a bare heading.
+// ORIG is the section's body before the generator ran.  A heading of ORIG whose key the
+// generator no longer gives is a section without a row: one that holds prose is reported as
+// abt_md.genlist_orphan, and the error keeps the run from saving the document, so the prose
+// stays until a person moves or deletes it; a bare one is dropped.  Under -check, which
+// writes nothing, a bare one is reported too, and so is a generated heading that ORIG lacks
+// (abt_md.genlist_missing), a row without a section.
+void abt_md::RestoreHumanText(abt_md::FFileSection &file_section, algo::strptr orig) {
     abt_md::FMdsection &mdsection = *file_section.p_mdsection;
     if (mdsection.genlist != "") {
         cstring newtext;
@@ -122,7 +141,27 @@ void abt_md::RestoreHumanText(abt_md::FFileSection &file_section) {
                 if (abt_md::FHumanText *ht=abt_md::ind_human_text_Find(name)) {
                     newtext << Trimmed(ht->text) << eol << eol;
                     ht->used=true;
+                } else if (_db.cmdline.check) {
+                    prerr(_db.c_readmefile->gitfile<<": abt_md.genlist_missing"
+                          <<Keyval("section",file_section.title)
+                          <<Keyval("heading",line)
+                          <<Keyval("comment","a row gives this heading and the document lacks it; run abt_md on the document and write its prose"));
+                    algo_lib::_db.exit_code++;
                 }
+            }
+        }ind_end;
+        ind_beg(Line_curs,line,orig) {
+            abt_md::FHumanText *ht = StartsWithQ(line,mdsection.genlist) ? abt_md::ind_human_text_Find(LineKey(line)) : NULL;
+            bool prose = ht && ProseQ(ht->text);
+            if (ht && !ht->used && (prose || _db.cmdline.check)) {
+                prerr(_db.c_readmefile->gitfile<<": abt_md.genlist_orphan"
+                      <<Keyval("section",file_section.title)
+                      <<Keyval("heading",line)
+                      <<Keyval("comment","no row gives this heading; add the row, or move or delete the heading and its prose"));
+                algo_lib::_db.exit_code++;
+            }
+            if (ht) {
+                ht->used=true;
             }
         }ind_end;
         file_section.text = newtext;
@@ -217,6 +256,11 @@ void abt_md::ScanLinksAnchors() {
                     case 3: // open parenthesis
                         if (ch != ')' && i<line.n_elems-1) {
                             link_target << ch;
+                        } else if (_db.c_readmefile->installed) {
+                            // an installed readme's links name files of its origin, which checks them
+                            link_text="";
+                            link_target="";
+                            state = 0; // start again
                         } else {
                             // Take action
                             abt_md::FLink &link = link_Alloc();
@@ -270,21 +314,23 @@ void abt_md::EvalInlineCommand(abt_md::FFileSection &file_section) {
                 sandbox.cmd.name.expr = dev_Sandbox_sandbox_abt_md;
                 sandbox.cmd.q = true;
                 cmd_Alloc(sandbox.cmd) << cmd;
-                sandbox.fstdout << ">" << tempfile;
-                sandbox.fstderr = ">&1";
+                sandbox.proc.fstdout << ">" << tempfile;
+                sandbox.proc.fstderr = ">&1";
                 rc = sandbox_Exec(sandbox);
             } else {
                 command::bash_proc bash;
                 bash.cmd.c = cmd;
-                bash.fstdout << ">" << tempfile;
-                bash.fstderr = ">&1";
+                bash.proc.fstdout << ">" << tempfile;
+                bash.proc.fstderr = ">&1";
                 rc = bash_Exec(bash);
             }
             if (rc) {
                 // RC is the child's raw wait status: a command that exited 1 yields 256, and a
                 // signal kill yields the signal number.  Every other diagnostic adds one error to
-                // the exit code, so count the failure here and do not store RC.
-                prerr(readmefile.gitfile<<":"<<lineno<<": command failed ("<<algo::DescribeWaitStatus(rc)<<"): "<<cmd);
+                // the exit code, so count the failure here and do not store RC.  The output
+                // tail names the cause, since the rewritten doc stays only in this checkout.
+                prerr(readmefile.gitfile<<":"<<lineno<<": command failed ("<<algo::DescribeWaitStatus(rc)<<"): "<<cmd
+                      <<"; its output ends: "<<ch_LastN(algo::FileToString(tempfile,algo::FileFlags()),2000));
                 algo_lib::_db.exit_code++;
             }
             // An empty filter takes the output as it comes, as cat does.  Read it as a default
@@ -448,6 +494,37 @@ void abt_md::CheckCommandLines() {
 
 // -----------------------------------------------------------------------------
 
+// Run the generator of FILE_SECTION's mdsection, which may generate content or replace section
+// fields; when the section has a genlist, the prose under each heading survives by its key
+// (SaveHumanText, RestoreHumanText).
+void abt_md::GenerateSection(abt_md::FFileSection &file_section) {
+    algo::cstring orig;
+    orig = file_section.text;
+    SaveHumanText(file_section);
+    file_section.p_mdsection->step(file_section);
+    RestoreHumanText(file_section, orig);
+}
+
+// -----------------------------------------------------------------------------
+
+// Under -check, which runs no generator to write, run the generator of FILE_SECTION in
+// memory when its mdsection has a genlist and reaches the document, so RestoreHumanText
+// reports each row without a heading and each heading without a row; the section's title
+// and body stay as loaded.
+void abt_md::CheckGenlist(abt_md::FFileSection &file_section) {
+    if (file_section.p_mdsection->genlist != "" && GenSectionQ(*file_section.p_mdsection,*_db.c_readmefile)) {
+        algo::cstring title;
+        title = file_section.title;
+        algo::cstring text;
+        text = file_section.text;
+        GenerateSection(file_section);
+        file_section.title = title;
+        file_section.text = text;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
 // Update and evaluate one section:
 // 1. Run the generator when the mdsection's regx matches; SaveHumanText keeps human text.
 // 2. Evaluate the inline commands, in a sandbox when specified.
@@ -464,12 +541,8 @@ void abt_md::UpdateSection(abt_md::FFileSection &file_section) {
             <<Keyval("length",ch_N(file_section.text)));
     RemoveHttpComments(file_section);
     if (GenSectionQ(mdsection,readmefile)) {
-        // Run the generator, which may generate content or replace section fields.  When
-        // the section has 'genlist', save its human-entered text into a hash first.
-        SaveHumanText(file_section);
-        file_section.p_mdsection->step(file_section);
-        // restore human-entered text after section has been re-generated
-        RestoreHumanText(file_section);
+        // Run the generator, which may generate content or replace section fields.
+        GenerateSection(file_section);
     }
     if (readmefile.evalcmd) {
         EvalInlineCommand(file_section);

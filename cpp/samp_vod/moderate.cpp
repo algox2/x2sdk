@@ -108,7 +108,7 @@ static void ModerateInputCb(samp_vod::FDb &db, ams::MsgHeader &msg) {
         TouchUser(algo::strptr(chat->user), now);
     }
     u32 every = db.cmdline.ckpt_every;
-    if (every > 0 && ckpt.c_cur && ckpt.c_cur->resume.value % every == 0) {
+    if (every > 0 && ckpt.c_cur && (lib_x2cli::CkptInputSeq() + 1) % every == 0) {
         lib_x2cli::CkptNow();
     }
 }

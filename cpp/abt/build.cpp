@@ -195,10 +195,21 @@ static void Build_Progress(int line_n, int built_n) {
 
 // -----------------------------------------------------------------------------
 
+// Copy the fields that order the heap into the heap key of SYSCMD: a command whose
+// prerequisites have finished comes first, then the one with the longest remaining path.
+static void UpdateSchedkey(abt::FSyscmd &syscmd) {
+    syscmd.schedkey.nprereq = syscmd.nprereq;
+    syscmd.schedkey.negrank = -i64(syscmd.rank);
+    syscmd.schedkey.syscmd  = syscmd.syscmd;
+}
+
+// -----------------------------------------------------------------------------
+
 static void Build_AdvanceDependent(abt::FSyscmd *compl_cmd) {
     ind_beg(abt::syscmd_c_next_curs, dep,*compl_cmd) {
         dep.p_child->fail_prereq |= compl_cmd->status != 0;
         dep.p_child->nprereq--;
+        UpdateSchedkey(*dep.p_child);
         abt::bh_syscmd_Reheap(*dep.p_child);
     }ind_end;
 }
@@ -277,13 +288,62 @@ static void Build_RunDag() {
 
 // -----------------------------------------------------------------------------
 
+// Estimate the time CMD takes, in source lines.  Every command that starts a process pays
+// a fixed cost for the process start and, in a compile, the header parse; a compile adds
+// the lines of its source.  Measured with g++ 13.3 at -O3, one compile at a time: a source
+// of 40-130 lines takes 1.8 s, and lib_x2_gen.cpp adds 0.53 ms per line over 48K lines,
+// so the fixed cost is the time of about 3000 lines.  A link pays the fixed cost alone.
+static u64 GetCost(abt::FSyscmd &cmd) {
+    return ch_N(cmd.command) > 0 ? 3000 + cmd.line_n : 0;
+}
+
+// -----------------------------------------------------------------------------
+
+// Compute the rank of each command: its cost plus the largest rank among the commands
+// waiting on it (c_next), an estimate of the time from its start to the end of the build.
+// A forward pass lists the commands in c_rankwalk in dependency order, counting nprereq
+// down as a run does; a walk of that list from its end then finds every c_next ranked.
+// A command in a dependency loop stays off the list with rank 0, and Main_Build refuses it.
+static void Build_ComputeRank() {
+    abt::c_rankwalk_RemoveAll();
+    ind_beg(abt::_db_syscmd_curs, syscmd,abt::_db) {
+        syscmd.nprereq = c_prior_N(syscmd);
+        if (syscmd.nprereq == 0) {
+            abt::c_rankwalk_Insert(syscmd);
+        }
+    }ind_end;
+    for (int i = 0; i < abt::c_rankwalk_N(); i++) {
+        ind_beg(abt::syscmd_c_next_curs, dep,abt::c_rankwalk_qFind(i)) {
+            dep.p_child->nprereq--;
+            if (dep.p_child->nprereq == 0) {
+                abt::c_rankwalk_Insert(*dep.p_child);
+            }
+        }ind_end;
+    }
+    for (int i = abt::c_rankwalk_N() - 1; i >= 0; i--) {
+        abt::FSyscmd &syscmd = abt::c_rankwalk_qFind(i);
+        u64 rank_next = 0;
+        ind_beg(abt::syscmd_c_next_curs, dep,syscmd) {
+            rank_next = u64_Max(rank_next, dep.p_child->rank);
+        }ind_end;
+        syscmd.rank = GetCost(syscmd) + rank_next;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Run the commands of the build, at most -maxjobs at a time, and fail when one fails.
+// Among the ready commands abt starts the one with the highest rank first, so the
+// longest remaining path, such as the target holding the largest source, starts first.
 void abt::Main_Build() {
     // Run the DAG: first compute the execution heap.
+    Build_ComputeRank();
     ind_beg(abt::_db_syscmd_curs, syscmd,abt::_db) {
         if (abt::_db.cmdline.printcmd) {
             syscmd.redirect=false;
         }
         syscmd.nprereq = c_prior_N(syscmd);
+        UpdateSchedkey(syscmd);
         abt::bh_syscmd_Insert(syscmd);
     }ind_end;
 

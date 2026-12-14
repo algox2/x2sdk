@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A delivery van seen from above, facing east. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 476">
+  <!-- mirrors -->
+  <rect x="716" y="26" width="46" height="40" rx="10" fill="#0b0b0b"/>
+  <rect x="716" y="410" width="46" height="40" rx="10" fill="#0b0b0b"/>
+  <!-- body -->
+  <rect x="36" y="54" width="892" height="368" rx="58" fill="#111"/>
+  <!-- hood -->
+  <path d="M812 78h58a40 40 0 0 1 40 40v240a40 40 0 0 1-40 40h-58z" fill="#1d1d1d"/>
+  <!-- windshield -->
+  <path d="M724 92h64a26 26 0 0 1 26 26v240a26 26 0 0 1-26 26h-64z" fill="#4b5c6b"/>
+  <path d="M740 104h40a18 18 0 0 1 18 18v96h-58z" fill="#6f8496" opacity="0.55"/>
+  <!-- cargo roof -->
+  <rect x="62" y="78" width="648" height="320" rx="26" fill="#1b1b1b" stroke="#333" stroke-width="6"/>
+  <path d="M200 84v308M340 84v308M480 84v308M620 84v308" stroke="#262626" stroke-width="8"/>
+  <!-- headlights and taillights -->
+  <rect x="906" y="92" width="20" height="56" rx="8" fill="#ffe9a8"/>
+  <rect x="906" y="328" width="20" height="56" rx="8" fill="#ffe9a8"/>
+  <rect x="36" y="100" width="14" height="52" rx="6" fill="#d83a2e"/>
+  <rect x="36" y="324" width="14" height="52" rx="6" fill="#d83a2e"/>
+</svg>

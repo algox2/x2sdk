@@ -27,14 +27,14 @@
 #include "include/gen/x2_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_ams_gen.h"
 #include "include/gen/lib_ams_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_avro_gen.h"
 #include "include/gen/lib_avro_gen.inl.h"
 #include "include/gen/lib_cred_gen.h"
@@ -52,9 +52,9 @@
 // Instantiate all libraries linked into this shared object,
 // in dependency order
 algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
+lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
 lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
-lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_avro::FDb     lib_avro::_db;      // dependency found via dev.targdep
 lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
 lib_netio::FDb    lib_netio::_db;     // dependency found via dev.targdep
@@ -229,7 +229,10 @@ void napix2::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_metric_send_Call(); // fstep:lib_x2cli.FDb.zd_metric_send  stepband:work
     lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
+    lib_x2cli::lathist_Call(); // fstep:lib_x2cli.FDb.lathist  stepband:work
+    lib_x2cli::zd_schema_asked_Call(); // fstep:lib_x2cli.FDb.zd_schema_asked  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output
@@ -254,9 +257,9 @@ bool napix2::RemoveStrptrMaybe(algo::strptr str) {
 // Initialize a shared object for its host and call its Main
 void napix2::Load(int argc, char **argv) {
     algo_lib::FDb_Init();
+    lib_json::FDb_Init();
     lib_pb::FDb_Init();
     lib_ams::FDb_Init();
-    lib_json::FDb_Init();
     lib_avro::FDb_Init();
     lib_cred::FDb_Init();
     lib_netio::FDb_Init();
@@ -282,9 +285,9 @@ void napix2::Unload() {
         lib_netio::FDb_Uninit();
         lib_cred::FDb_Uninit();
         lib_avro::FDb_Uninit();
-        lib_json::FDb_Uninit();
         lib_ams::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

@@ -16,11 +16,13 @@
     name: podman-restart.service
     enabled: true
 
+# podman reads the token on stdin; containers.podman.podman_login would put it
+# on podman's command line, where every user of the host reads it.
 - name: Log in to the image's registry
-  containers.podman.podman_login:
-    registry: "{{ registry }}"
-    username: AWS
-    password: "{{ registry_password }}"
+  ansible.builtin.command:
+    argv: [podman, login, --username, "{{ registry_user }}", --password-stdin, "{{ registry }}"]
+    stdin: "{{ registry_password }}"
+  changed_when: true
   no_log: true
   when: registry_password != ''
 

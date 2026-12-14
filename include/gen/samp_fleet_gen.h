@@ -225,7 +225,7 @@ void                 FDb_Uninit() __attribute__((nothrow));
 // create: samp_fleet.FDb.landmark (Lary)
 // global access: landmark (Lary, by rowid)
 // access: samp_fleet.FVehicle.p_landmark (Ptr)
-struct FLandmark { // samp_fleet.FLandmark: A place the vehicles drive between, and the geofence around it
+struct FLandmark { // samp_fleet.FLandmark: The depot or a delivery area, and the geofence around it
     algo::Smallstr50   landmark;   // Name, which names the geofence
     double             lat;        //   0.0  Latitude of the center, degrees
     double             lon;        //   0.0  Longitude of the center, degrees
@@ -253,7 +253,9 @@ struct FVehicle { // samp_fleet.FVehicle: A simulated vehicle
     double                   speed;        //   0.0  Speed, meters per second
     double                   dest_east;    //   0.0  Crossing the vehicle drives to, meters east of the center
     double                   dest_north;   //   0.0  Crossing the vehicle drives to, meters north of the center
-    samp_fleet::FLandmark*   p_landmark;   // Landmark the vehicle drives to. optional pointer
+    samp_fleet::FLandmark*   p_landmark;   // Landmark the vehicle drives to: a delivery area or the depot. optional pointer
+    algo::cstring            trip;         // Key of the trip to a delivery area; empty on the way to the depot
+    i64                      due_ms;       //   0  Event time by which the trip's delivery is due, ms since epoch
 private:
     // func:samp_fleet.FVehicle..Ctor
     inline               FVehicle() __attribute__((nothrow));
@@ -264,7 +266,7 @@ private:
 };
 // Set all fields to initial values.
 // func:samp_fleet.FVehicle..Init
-inline void          FVehicle_Init(samp_fleet::FVehicle& parent);
+void                 FVehicle_Init(samp_fleet::FVehicle& parent);
 
 // --- samp_fleet.FieldId
 #pragma pack(push,1)

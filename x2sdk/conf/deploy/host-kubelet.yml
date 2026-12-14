@@ -121,12 +121,13 @@
 
 # The kubelet reads the file when it pulls, so the login is in place before
 # the kubelet starts.  An ECR token lasts 12 hours, which covers the pulls of
-# the deploy; a host that boots later finds its images in containerd.
+# the deploy; a host that boots later finds its images in containerd.  The
+# env file's token of another registry stays in the file until the next deploy.
 - name: Give the kubelet the registry login
   ansible.builtin.copy:
     dest: /var/lib/kubelet/config.json
     mode: "0600"
-    content: "{{ {'auths': {registry: {'auth': ('AWS:' ~ registry_password) | b64encode}}} | to_json }}\n"
+    content: "{{ {'auths': {registry: {'auth': (registry_user ~ ':' ~ registry_password) | b64encode}}} | to_json }}\n"
   no_log: true
   when: registry_password != ''
 

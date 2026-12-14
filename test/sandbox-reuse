@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Make sandboxes with -reuse in a scratch checkout, and check which directory each takes.
+# Usage: test/sandbox-reuse <sandbox-binary>
+#
+# 1. Make unregistered sandbox a; note the inode of its directory.
+# 2. Reset sandbox b with -reuse:a; check that a is gone, b holds a's directory (same inode),
+#    and git lists b's worktree and no worktree of a.
+# 3. Reset sandbox c with -reuse:none, a name with no directory; check that c is made afresh.
+# 4. Register sandbox r with -create; reset sandbox d with -reuse:r; check the refusal
+#    (sandbox.reuse, exit 1), and that r stays and d has no directory.
+set -e
+sandbox="$PWD/$1"
+exec test/scratch-checkout bash -c '
+set -e
+sandbox="$0"
+"$sandbox" a -reset -q
+ino=$(stat -c %i temp/sandbox/a)
+"$sandbox" b -reset -reuse:a
+echo "same directory: $([ "$(stat -c %i temp/sandbox/b)" = "$ino" ] && echo Y || echo N)"
+ls temp/sandbox
+git worktree list --porcelain | sed -n "s|^worktree $PWD/||p"
+"$sandbox" c -reset -reuse:none -q
+ls temp/sandbox
+"$sandbox" r -create -q
+"$sandbox" d -reset -reuse:r -q || echo "exit $?"
+ls temp/sandbox
+' "$sandbox"

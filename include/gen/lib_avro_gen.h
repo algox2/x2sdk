@@ -19,42 +19,25 @@
 
 
 #pragma once
-#include "include/gen/lib_json_gen.h"
 #include "include/gen/algo_gen.h"
+#include "include/gen/serdedb_gen.h"
+#include "include/gen/lib_json_gen.h"
 //#pragma endinclude
 // gen:ns_enums
-
-// --- lib_avro_KindEnum
-
-enum lib_avro_KindEnum {                                                                 // lib_avro.Kind.value
-     lib_avro_Kind_none      // No value
-    ,lib_avro_Kind_null      // No bytes
-    ,lib_avro_Kind_boolean   // One byte, 0 or 1
-    ,lib_avro_Kind_int       // 32-bit zigzag varint
-    ,lib_avro_Kind_long      // 64-bit zigzag varint
-    ,lib_avro_Kind_float     // 4 bytes, little-endian IEEE 754
-    ,lib_avro_Kind_double    // 8 bytes, little-endian IEEE 754
-    ,lib_avro_Kind_bytes     // A long length, then that many bytes
-    ,lib_avro_Kind_string    // A long length, then that many bytes of UTF-8
-    ,lib_avro_Kind_record    // Its fields, in declaration order
-    ,lib_avro_Kind_enum      // An int indexing the symbols
-    ,lib_avro_Kind_array     // Blocks of items, ended by a zero count
-    ,lib_avro_Kind_map       // Blocks of string keys and values, ended by a zero count
-    ,lib_avro_Kind_union     // A long branch index, then that branch's value
-    ,lib_avro_Kind_fixed     // Exactly size bytes
-    ,lib_avro_Kind_field     // A record field: its value is a value of p_items
-};
-
-enum { lib_avro_KindEnum_N = 16 };
-
 
 // --- lib_avro_FieldIdEnum
 
 enum lib_avro_FieldIdEnum {    // lib_avro.FieldId.value
-     lib_avro_FieldId_value
+     lib_avro_FieldId_name
+    ,lib_avro_FieldId_size
+    ,lib_avro_FieldId_logicalType
+    ,lib_avro_FieldId_precision
+    ,lib_avro_FieldId_scale
+    ,lib_avro_FieldId_symbols
+    ,lib_avro_FieldId_value
 };
 
-enum { lib_avro_FieldIdEnum_N = 1 };
+enum { lib_avro_FieldIdEnum_N = 7 };
 
 
 // --- lib_avro_FindEnum
@@ -67,44 +50,490 @@ enum lib_avro_FindEnum {                                                        
 
 enum { lib_avro_FindEnum_N = 3 };
 
+
+// --- lib_avro_KindEnum
+
+enum lib_avro_KindEnum {            // lib_avro.Kind.value
+     lib_avro_Kind_array     = 11   // Blocks of items, ended by a zero count
+    ,lib_avro_Kind_boolean   = 2    // One byte, 0 or 1
+    ,lib_avro_Kind_bytes     = 7    // A long length, then that many bytes
+    ,lib_avro_Kind_double    = 6    // 8 bytes, little-endian IEEE 754
+    ,lib_avro_Kind_enum      = 10   // An int indexing the symbols
+    ,lib_avro_Kind_field     = 15   // A record field: its value is a value of p_items
+    ,lib_avro_Kind_fixed     = 14   // Exactly size bytes
+    ,lib_avro_Kind_float     = 5    // 4 bytes, little-endian IEEE 754
+    ,lib_avro_Kind_int       = 3    // 32-bit zigzag varint
+    ,lib_avro_Kind_long      = 4    // 64-bit zigzag varint
+    ,lib_avro_Kind_map       = 12   // Blocks of string keys and values, ended by a zero count
+    ,lib_avro_Kind_none      = 0    // No value
+    ,lib_avro_Kind_null      = 1    // No bytes
+    ,lib_avro_Kind_record    = 9    // Its fields, in declaration order
+    ,lib_avro_Kind_string    = 8    // A long length, then that many bytes of UTF-8
+    ,lib_avro_Kind_union     = 13   // A long branch index, then that branch's value
+};
+
+enum { lib_avro_KindEnum_N = 16 };
+
+
+// --- lib_avro_Walk_event_Enum
+
+enum lib_avro_Walk_event_Enum {        // lib_avro.Walk.event
+     lib_avro_Walk_event_begin   = 2   // A group opens: a record, an array or a map; its items come next
+    ,lib_avro_Walk_event_end     = 6   // The group closes
+    ,lib_avro_Walk_event_field   = 3   // A field of a record: the field's value is the next event
+    ,lib_avro_Walk_event_item    = 4   // An item of an array or a map: its key, or its value, is next
+    ,lib_avro_Walk_event_key     = 5   // The key of a map item; the item's value is next
+    ,lib_avro_Walk_event_none    = 0   // No event yet
+    ,lib_avro_Walk_event_value   = 1   // A value that is no group, or a null
+};
+
+enum { lib_avro_Walk_event_Enum_N = 7 };
+
 namespace lib_avro { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
 namespace lib_avro { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
-namespace lib_avro { struct FSchema; }
+namespace serdedb { struct Avjson; }
+namespace lib_avro { struct Fitctx; }
+namespace serdedb { struct Avkind; }
+namespace lib_avro { struct Parsectx; }
+namespace lib_avro { struct FAvwire; }
+namespace lib_avro { struct FAvjson; }
+namespace lib_avro { struct FAvscalar; }
+namespace serdedb { struct Avlogical; }
+namespace serdedb { struct Avscalar; }
+namespace lib_avro { struct Walk; }
+namespace lib_json { struct FJsonform; }
+namespace serdedb { struct Avwire; }
 namespace lib_avro { struct FType; }
-namespace lib_avro { struct _db_frame_curs; }
-namespace lib_avro { struct _db_encframe_curs; }
+namespace lib_avro { struct FSchema; }
+namespace serdedb { struct Walkevent; }
+namespace lib_avro { struct Attr_symbols_curs; }
+namespace lib_avro { struct _db_avkind_curs; }
+namespace lib_avro { struct _db_avlogical_curs; }
+namespace lib_avro { struct _db_avwire_curs; }
+namespace lib_avro { struct _db_avjson_curs; }
+namespace lib_avro { struct _db_avscalar_curs; }
+namespace lib_avro { struct _db_walkevent_curs; }
 namespace lib_avro { struct schema_zd_type_curs; }
-namespace lib_avro { struct type_symbol_curs; }
 namespace lib_avro { struct type_c_branch_curs; }
 namespace lib_avro { struct type_zd_child_curs; }
-namespace lib_avro { struct Encframe; }
+namespace lib_avro { struct type_c_symbol_curs; }
+namespace lib_avro { struct Attr; }
+namespace lib_avro { struct FAvkind; }
+namespace lib_avro { struct FAvlogical; }
 namespace lib_avro { struct trace; }
 namespace lib_avro { struct FDb; }
-namespace lib_avro { struct Kind; }
+namespace lib_avro { struct FSymbol; }
+namespace lib_avro { struct FWalkevent; }
 namespace lib_avro { struct FieldId; }
 namespace lib_avro { struct Find; }
-namespace lib_avro { struct Frame; }
+namespace lib_avro { struct Kind; }
 namespace lib_avro { struct Value; }
 namespace lib_avro { extern struct lib_avro::FDb _db; }
+namespace lib_avro { // hook_fcn_typedef
+    typedef void (*avjson_fits_hook)(lib_avro::Fitctx& arg); // hook:lib_avro.FAvjson.fits
+    typedef void (*avkind_parse_hook)(lib_avro::Parsectx& arg); // hook:lib_avro.FAvkind.parse
+    typedef void (*avscalar_read_hook)(lib_avro::Walk& arg); // hook:lib_avro.FAvscalar.read
+    typedef void (*avscalar_encode_hook)(lib_avro::Walk& arg); // hook:lib_avro.FAvscalar.encode
+    typedef void (*avwire_walk_hook)(lib_avro::Walk& arg); // hook:lib_avro.FAvwire.walk
+    typedef void (*avwire_encode_hook)(lib_avro::Walk& arg); // hook:lib_avro.FAvwire.encode
+    typedef void (*walkevent_print_hook)(lib_avro::Walk& arg); // hook:lib_avro.FWalkevent.print
+    typedef void (*walk_h_event_hook)(void* userctx, lib_avro::Walk& arg); // hook:lib_avro.Walk.h_event
+} // hook_decl
 namespace lib_avro { // gen:ns_print_struct
 
-// --- lib_avro.Encframe
-// create: lib_avro.FDb.encframe (Tary)
-struct Encframe { // lib_avro.Encframe: One open level of an iterative encode of a JSON value
-    lib_avro::FType*   p_type;    // Type being encoded. optional pointer
-    lib_json::FNode*   p_node;    // Value being encoded; NULL for a record member the JSON omits. optional pointer
-    lib_avro::FType*   p_field;   // Record: next field to encode. optional pointer
-    i64                next;      //   0  Array, map: next child to encode
-    bool               begun;     //   false  Array, map: the block count is written
-    // func:lib_avro.Encframe..Ctor
-    inline               Encframe() __attribute__((nothrow));
+// --- lib_avro.Attr
+struct Attr { // lib_avro.Attr: Scalar attributes of a type declaration's JSON object
+    algo::cstring    name;            // Name of a record, enum or fixed
+    i64              size;            //   -1  Bytes of a fixed; -1 when absent
+    algo::cstring    logicalType;     // Logical type, a row of serdedb.avlogical or a name Avro lacks
+    i32              precision;       //   0  Digits of a decimal
+    i32              scale;           //   0  Digits of a decimal after the point
+    algo::cstring*   symbols_elems;   // pointer to elements
+    u64              symbols_n;       // number of elements in array
+    u64              symbols_max;     // max. capacity of array before realloc
+    // func:lib_avro.Attr..AssignOp
+    lib_avro::Attr&      operator =(const lib_avro::Attr &rhs) __attribute__((nothrow));
+    // func:lib_avro.Attr..Ctor
+    inline               Attr() __attribute__((nothrow));
+    // func:lib_avro.Attr..Dtor
+    inline               ~Attr() __attribute__((nothrow));
+    // func:lib_avro.Attr..CopyCtor
+    Attr(const lib_avro::Attr &rhs) __attribute__((nothrow));
 };
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_avro.Attr.symbols.Addary
+algo::aryptr<algo::cstring> symbols_Addary(lib_avro::Attr& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:lib_avro.Attr.symbols.Alloc
+algo::cstring&       symbols_Alloc(lib_avro::Attr& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_avro.Attr.symbols.AllocAt
+algo::cstring&       symbols_AllocAt(lib_avro::Attr& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_avro.Attr.symbols.AllocN
+algo::aryptr<algo::cstring> symbols_AllocN(lib_avro::Attr& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_avro.Attr.symbols.AllocNAt
+algo::aryptr<algo::cstring> symbols_AllocNAt(lib_avro::Attr& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_avro.Attr.symbols.EmptyQ
+inline bool          symbols_EmptyQ(lib_avro::Attr& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_avro.Attr.symbols.Find
+inline algo::cstring* symbols_Find(lib_avro::Attr& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:lib_avro.Attr.symbols.Getary
+inline algo::aryptr<algo::cstring> symbols_Getary(const lib_avro::Attr& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_avro.Attr.symbols.Last
+inline algo::cstring* symbols_Last(lib_avro::Attr& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:lib_avro.Attr.symbols.Max
+inline i64           symbols_Max(lib_avro::Attr& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:lib_avro.Attr.symbols.N
+inline i64           symbols_N(const lib_avro::Attr& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:lib_avro.Attr.symbols.Remove
+void                 symbols_Remove(lib_avro::Attr& parent, u64 i) __attribute__((nothrow));
+// func:lib_avro.Attr.symbols.RemoveAll
+void                 symbols_RemoveAll(lib_avro::Attr& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_avro.Attr.symbols.RemoveLast
+void                 symbols_RemoveLast(lib_avro::Attr& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:lib_avro.Attr.symbols.Reserve
+inline void          symbols_Reserve(lib_avro::Attr& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:lib_avro.Attr.symbols.AbsReserve
+void                 symbols_AbsReserve(lib_avro::Attr& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:lib_avro.Attr.symbols.Setary
+void                 symbols_Setary(lib_avro::Attr& parent, lib_avro::Attr &rhs) __attribute__((nothrow));
+// Copy specified array into symbols, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:lib_avro.Attr.symbols.Setary2
+void                 symbols_Setary(lib_avro::Attr& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_avro.Attr.symbols.qFind
+inline algo::cstring& symbols_qFind(lib_avro::Attr& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:lib_avro.Attr.symbols.qLast
+inline algo::cstring& symbols_qLast(lib_avro::Attr& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:lib_avro.Attr.symbols.rowid_Get
+inline u64           symbols_rowid_Get(lib_avro::Attr& parent, algo::cstring &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_avro.Attr.symbols.AllocNVal
+algo::aryptr<algo::cstring> symbols_AllocNVal(lib_avro::Attr& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:lib_avro.Attr.symbols.ReadStrptrMaybe
+bool                 symbols_ReadStrptrMaybe(lib_avro::Attr& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_avro.Attr.symbols.Insary
+void                 symbols_Insary(lib_avro::Attr& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:lib_avro.Attr.symbols.RemRegion
+void                 symbols_RemRegion(lib_avro::Attr& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// proceed to next item
+// func:lib_avro.Attr.symbols_curs.Next
+inline void          Attr_symbols_curs_Next(Attr_symbols_curs &curs) __attribute__((nothrow));
+// func:lib_avro.Attr.symbols_curs.Reset
+inline void          Attr_symbols_curs_Reset(Attr_symbols_curs &curs, lib_avro::Attr &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.Attr.symbols_curs.ValidQ
+inline bool          Attr_symbols_curs_ValidQ(Attr_symbols_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_avro.Attr.symbols_curs.Access
+inline algo::cstring& Attr_symbols_curs_Access(Attr_symbols_curs &curs) __attribute__((nothrow));
+// func:lib_avro.Attr..ReadFieldMaybe
+bool                 Attr_ReadFieldMaybe(lib_avro::Attr& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of lib_avro::Attr from the JSON node NODE, the inverse of Attr_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:lib_avro.Attr..ReadJsonMaybe
+bool                 Attr_ReadJsonMaybe(lib_avro::Attr &row, lib_json::FNode &node) __attribute__((nothrow));
 // Set all fields to initial values.
-// func:lib_avro.Encframe..Init
-inline void          Encframe_Init(lib_avro::Encframe& parent);
+// func:lib_avro.Attr..Init
+inline void          Attr_Init(lib_avro::Attr& parent);
+// func:lib_avro.Attr..Uninit
+void                 Attr_Uninit(lib_avro::Attr& parent) __attribute__((nothrow));
+
+// --- lib_avro.FAvjson
+// create: lib_avro.FDb.avjson (Lary)
+// global access: avjson (Lary, by rowid)
+// global access: ind_avjson (Thash, hash field avjson)
+// access: lib_avro.FAvkind.p_json (Upptr)
+// access: lib_avro.FAvscalar.p_json (Upptr)
+// access: lib_avro.FType.p_json (Ptr)
+struct FAvjson { // lib_avro.FAvjson
+    lib_avro::FAvjson*           ind_avjson_next;      // hash next
+    u32                          ind_avjson_hashval;   // hash value
+    algo::Smallstr50             avjson;               //
+    algo::cstring                comment;              //
+    lib_avro::avjson_fits_hook   fits;                 //   NULL  Pointer to a function
+    // reftype Hook of lib_avro.FAvjson.fits prohibits copy
+    // func:lib_avro.FAvjson..AssignOp
+    inline lib_avro::FAvjson& operator =(const lib_avro::FAvjson &rhs) = delete;
+    // reftype Hook of lib_avro.FAvjson.fits prohibits copy
+    // func:lib_avro.FAvjson..CopyCtor
+    inline               FAvjson(const lib_avro::FAvjson &rhs) = delete;
+private:
+    // func:lib_avro.FAvjson..Ctor
+    inline               FAvjson() __attribute__((nothrow));
+    // func:lib_avro.FAvjson..Dtor
+    inline               ~FAvjson() __attribute__((nothrow));
+    friend lib_avro::FAvjson&   avjson_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_avro::FAvjson*   avjson_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 avjson_RemoveAll() __attribute__((nothrow));
+    friend void                 avjson_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_avro.FAvjson.base.CopyOut
+void                 avjson_CopyOut(lib_avro::FAvjson &row, serdedb::Avjson &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_avro.FAvjson.base.CopyIn
+void                 avjson_CopyIn(lib_avro::FAvjson &row, serdedb::Avjson &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_avro.FAvjson.fits.Call
+inline void          fits_Call(lib_avro::FAvjson& parent, lib_avro::Fitctx& arg);
+
+// Set all fields to initial values.
+// func:lib_avro.FAvjson..Init
+inline void          FAvjson_Init(lib_avro::FAvjson& parent);
+// func:lib_avro.FAvjson..Uninit
+void                 FAvjson_Uninit(lib_avro::FAvjson& parent) __attribute__((nothrow));
+
+// --- lib_avro.FAvkind
+// create: lib_avro.FDb.avkind (Lary)
+// global access: avkind (Lary, by rowid)
+// global access: ind_avkind (Thash, hash field avkind)
+// access: lib_avro.FType.p_kind (Ptr)
+// access: lib_avro.Parsectx.p_kind (Ptr)
+struct FAvkind { // lib_avro.FAvkind
+    lib_avro::FAvkind*            ind_avkind_next;      // hash next
+    u32                           ind_avkind_hashval;   // hash value
+    algo::Smallstr50              avkind;               //
+    u8                            id;                   //   0  Value of lib_avro.Kind, the enum a value carries
+    algo::Smallstr50              avwire;               // Layout of a value in the binary encoding
+    u8                            size;                 //   0  Bytes of the value: 4 or 8 for a number, 1 for a boolean; 0 otherwise
+    algo::Smallstr50              avjson;               // Form of a value in JSON
+    algo::Smallstr50              avscalar;             //   "none"  Codec of a value, none for a kind the walk reads in parts
+    bool                          bare;                 //   false  The keyword as a bare string is a type of its own
+    bool                          named;                //   false  A declaration of the kind carries a name and registers it
+    algo::cstring                 comment;              //
+    lib_avro::avkind_parse_hook   parse;                //   NULL  Pointer to a function
+    lib_avro::FAvwire*            p_wire;               // reference to parent row
+    lib_avro::FAvjson*            p_json;               // reference to parent row
+    lib_avro::FAvscalar*          p_scalar;             // reference to parent row
+    // reftype Hook of lib_avro.FAvkind.parse prohibits copy
+    // x-reference on lib_avro.FAvkind.p_wire prevents copy
+    // x-reference on lib_avro.FAvkind.p_json prevents copy
+    // x-reference on lib_avro.FAvkind.p_scalar prevents copy
+    // func:lib_avro.FAvkind..AssignOp
+    lib_avro::FAvkind&   operator =(const lib_avro::FAvkind &rhs) = delete;
+    // reftype Hook of lib_avro.FAvkind.parse prohibits copy
+    // x-reference on lib_avro.FAvkind.p_wire prevents copy
+    // x-reference on lib_avro.FAvkind.p_json prevents copy
+    // x-reference on lib_avro.FAvkind.p_scalar prevents copy
+    // func:lib_avro.FAvkind..CopyCtor
+    FAvkind(const lib_avro::FAvkind &rhs) = delete;
+private:
+    // func:lib_avro.FAvkind..Ctor
+    inline               FAvkind() __attribute__((nothrow));
+    // func:lib_avro.FAvkind..Dtor
+    inline               ~FAvkind() __attribute__((nothrow));
+    friend lib_avro::FAvkind&   avkind_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_avro::FAvkind*   avkind_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 avkind_RemoveAll() __attribute__((nothrow));
+    friend void                 avkind_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_avro.FAvkind.base.CopyOut
+void                 avkind_CopyOut(lib_avro::FAvkind &row, serdedb::Avkind &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_avro.FAvkind.base.CopyIn
+void                 avkind_CopyIn(lib_avro::FAvkind &row, serdedb::Avkind &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_avro.FAvkind.parse.Call
+inline void          parse_Call(lib_avro::FAvkind& parent, lib_avro::Parsectx& arg);
+
+// Set all fields to initial values.
+// func:lib_avro.FAvkind..Init
+void                 FAvkind_Init(lib_avro::FAvkind& parent);
+// func:lib_avro.FAvkind..Uninit
+void                 FAvkind_Uninit(lib_avro::FAvkind& parent) __attribute__((nothrow));
+
+// --- lib_avro.FAvlogical
+// create: lib_avro.FDb.avlogical (Lary)
+// global access: avlogical (Lary, by rowid)
+// global access: ind_avlogical (Thash, hash field avlogical)
+// access: lib_avro.FType.p_logical (Ptr)
+struct FAvlogical { // lib_avro.FAvlogical
+    lib_avro::FAvlogical*   ind_avlogical_next;      // hash next
+    u32                     ind_avlogical_hashval;   // hash value
+    algo::Smallstr50        avlogical;               //
+    algo::Smallstr50        avscalar;                // Codec of a value of the logical type; none when its kind's codec holds
+    algo::cstring           comment;                 //
+    lib_avro::FAvscalar*    p_scalar;                // reference to parent row
+    // x-reference on lib_avro.FAvlogical.p_scalar prevents copy
+    // func:lib_avro.FAvlogical..AssignOp
+    inline lib_avro::FAvlogical& operator =(const lib_avro::FAvlogical &rhs) = delete;
+    // x-reference on lib_avro.FAvlogical.p_scalar prevents copy
+    // func:lib_avro.FAvlogical..CopyCtor
+    inline               FAvlogical(const lib_avro::FAvlogical &rhs) = delete;
+private:
+    // func:lib_avro.FAvlogical..Ctor
+    inline               FAvlogical() __attribute__((nothrow));
+    // func:lib_avro.FAvlogical..Dtor
+    inline               ~FAvlogical() __attribute__((nothrow));
+    friend lib_avro::FAvlogical& avlogical_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_avro::FAvlogical* avlogical_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 avlogical_RemoveAll() __attribute__((nothrow));
+    friend void                 avlogical_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_avro.FAvlogical.base.CopyOut
+void                 avlogical_CopyOut(lib_avro::FAvlogical &row, serdedb::Avlogical &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_avro.FAvlogical.base.CopyIn
+void                 avlogical_CopyIn(lib_avro::FAvlogical &row, serdedb::Avlogical &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_avro.FAvlogical..Init
+inline void          FAvlogical_Init(lib_avro::FAvlogical& parent);
+// func:lib_avro.FAvlogical..Uninit
+void                 FAvlogical_Uninit(lib_avro::FAvlogical& parent) __attribute__((nothrow));
+
+// --- lib_avro.FAvscalar
+// create: lib_avro.FDb.avscalar (Lary)
+// global access: avscalar (Lary, by rowid)
+// global access: ind_avscalar (Thash, hash field avscalar)
+// access: lib_avro.FAvkind.p_scalar (Upptr)
+// access: lib_avro.FAvlogical.p_scalar (Upptr)
+// access: lib_avro.FType.p_scalar (Ptr)
+struct FAvscalar { // lib_avro.FAvscalar
+    lib_avro::FAvscalar*             ind_avscalar_next;      // hash next
+    u32                              ind_avscalar_hashval;   // hash value
+    algo::Smallstr50                 avscalar;               // Name of the codec: its kind, or a logical type with a codec of its own
+    algo::Smallstr50                 avjson;                 // JSON form of a value, which judges whether JSON fits
+    algo::Smallstr50                 jsonform;               // JSON form a value prints in (lib_avro FAvscalar.p_jsonform)
+    algo::cstring                    comment;                //
+    lib_avro::avscalar_read_hook     read;                   //   NULL  Pointer to a function
+    lib_avro::avscalar_encode_hook   encode;                 //   NULL  Pointer to a function
+    lib_avro::FAvjson*               p_json;                 // reference to parent row
+    lib_json::FJsonform*             p_jsonform;             // reference to parent row
+    // reftype Hook of lib_avro.FAvscalar.read prohibits copy
+    // reftype Hook of lib_avro.FAvscalar.encode prohibits copy
+    // x-reference on lib_avro.FAvscalar.p_json prevents copy
+    // x-reference on lib_avro.FAvscalar.p_jsonform prevents copy
+    // func:lib_avro.FAvscalar..AssignOp
+    inline lib_avro::FAvscalar& operator =(const lib_avro::FAvscalar &rhs) = delete;
+    // reftype Hook of lib_avro.FAvscalar.read prohibits copy
+    // reftype Hook of lib_avro.FAvscalar.encode prohibits copy
+    // x-reference on lib_avro.FAvscalar.p_json prevents copy
+    // x-reference on lib_avro.FAvscalar.p_jsonform prevents copy
+    // func:lib_avro.FAvscalar..CopyCtor
+    inline               FAvscalar(const lib_avro::FAvscalar &rhs) = delete;
+private:
+    // func:lib_avro.FAvscalar..Ctor
+    inline               FAvscalar() __attribute__((nothrow));
+    // func:lib_avro.FAvscalar..Dtor
+    inline               ~FAvscalar() __attribute__((nothrow));
+    friend lib_avro::FAvscalar& avscalar_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_avro::FAvscalar* avscalar_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 avscalar_RemoveAll() __attribute__((nothrow));
+    friend void                 avscalar_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_avro.FAvscalar.base.CopyOut
+void                 avscalar_CopyOut(lib_avro::FAvscalar &row, serdedb::Avscalar &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_avro.FAvscalar.base.CopyIn
+void                 avscalar_CopyIn(lib_avro::FAvscalar &row, serdedb::Avscalar &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_avro.FAvscalar.read.Call
+inline void          read_Call(lib_avro::FAvscalar& parent, lib_avro::Walk& arg);
+
+// Invoke function by pointer
+// func:lib_avro.FAvscalar.encode.Call
+inline void          encode_Call(lib_avro::FAvscalar& parent, lib_avro::Walk& arg);
+
+// Set all fields to initial values.
+// func:lib_avro.FAvscalar..Init
+inline void          FAvscalar_Init(lib_avro::FAvscalar& parent);
+// func:lib_avro.FAvscalar..Uninit
+void                 FAvscalar_Uninit(lib_avro::FAvscalar& parent) __attribute__((nothrow));
+
+// --- lib_avro.FAvwire
+// create: lib_avro.FDb.avwire (Lary)
+// global access: avwire (Lary, by rowid)
+// global access: ind_avwire (Thash, hash field avwire)
+// access: lib_avro.FAvkind.p_wire (Upptr)
+struct FAvwire { // lib_avro.FAvwire
+    lib_avro::FAvwire*             ind_avwire_next;      // hash next
+    u32                            ind_avwire_hashval;   // hash value
+    algo::Smallstr50               avwire;               //
+    algo::cstring                  comment;              //
+    lib_avro::avwire_walk_hook     walk;                 //   NULL  Pointer to a function
+    lib_avro::avwire_encode_hook   encode;               //   NULL  Pointer to a function
+    // reftype Hook of lib_avro.FAvwire.walk prohibits copy
+    // reftype Hook of lib_avro.FAvwire.encode prohibits copy
+    // func:lib_avro.FAvwire..AssignOp
+    inline lib_avro::FAvwire& operator =(const lib_avro::FAvwire &rhs) = delete;
+    // reftype Hook of lib_avro.FAvwire.walk prohibits copy
+    // reftype Hook of lib_avro.FAvwire.encode prohibits copy
+    // func:lib_avro.FAvwire..CopyCtor
+    inline               FAvwire(const lib_avro::FAvwire &rhs) = delete;
+private:
+    // func:lib_avro.FAvwire..Ctor
+    inline               FAvwire() __attribute__((nothrow));
+    // func:lib_avro.FAvwire..Dtor
+    inline               ~FAvwire() __attribute__((nothrow));
+    friend lib_avro::FAvwire&   avwire_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_avro::FAvwire*   avwire_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 avwire_RemoveAll() __attribute__((nothrow));
+    friend void                 avwire_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_avro.FAvwire.base.CopyOut
+void                 avwire_CopyOut(lib_avro::FAvwire &row, serdedb::Avwire &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_avro.FAvwire.base.CopyIn
+void                 avwire_CopyIn(lib_avro::FAvwire &row, serdedb::Avwire &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_avro.FAvwire.walk.Call
+inline void          walk_Call(lib_avro::FAvwire& parent, lib_avro::Walk& arg);
+
+// Invoke function by pointer
+// func:lib_avro.FAvwire.encode.Call
+inline void          encode_Call(lib_avro::FAvwire& parent, lib_avro::Walk& arg);
+
+// Set all fields to initial values.
+// func:lib_avro.FAvwire..Init
+inline void          FAvwire_Init(lib_avro::FAvwire& parent);
+// func:lib_avro.FAvwire..Uninit
+void                 FAvwire_Uninit(lib_avro::FAvwire& parent) __attribute__((nothrow));
 
 // --- lib_avro.trace
 #pragma pack(push,1)
@@ -121,20 +550,46 @@ void                 trace_Print(lib_avro::trace& row, algo::cstring& str) __att
 // --- lib_avro.FDb
 // create: lib_avro.FDb._db (Global)
 struct FDb { // lib_avro.FDb
-    u64                   schema_blocksize;           // # bytes per block
-    lib_avro::FSchema*    schema_free;                //
-    u64                   type_blocksize;             // # bytes per block
-    lib_avro::FType*      type_free;                  //
-    lib_avro::FSchema**   ind_schema_buckets_elems;   // pointer to bucket array
-    i32                   ind_schema_buckets_n;       // number of elements in bucket array
-    i32                   ind_schema_n;               // number of elements in the hash table
-    lib_avro::Frame*      frame_elems;                // pointer to elements
-    u64                   frame_n;                    // number of elements in array
-    u64                   frame_max;                  // max. capacity of array before realloc
-    lib_avro::Encframe*   encframe_elems;             // pointer to elements
-    u64                   encframe_n;                 // number of elements in array
-    u64                   encframe_max;               // max. capacity of array before realloc
-    lib_avro::trace       trace;                      //
+    u64                      schema_blocksize;                 // # bytes per block
+    lib_avro::FSchema*       schema_free;                      //
+    u64                      type_blocksize;                   // # bytes per block
+    lib_avro::FType*         type_free;                        //
+    lib_avro::FSchema**      ind_schema_buckets_elems;         // pointer to bucket array
+    i32                      ind_schema_buckets_n;             // number of elements in bucket array
+    i32                      ind_schema_n;                     // number of elements in the hash table
+    lib_avro::FAvkind*       avkind_lary[36];                  // level array
+    i64                      avkind_n;                         // number of elements in array
+    lib_avro::FAvkind**      ind_avkind_buckets_elems;         // pointer to bucket array
+    i32                      ind_avkind_buckets_n;             // number of elements in bucket array
+    i32                      ind_avkind_n;                     // number of elements in the hash table
+    lib_avro::FAvlogical*    avlogical_lary[36];               // level array
+    i64                      avlogical_n;                      // number of elements in array
+    lib_avro::FAvlogical**   ind_avlogical_buckets_elems;      // pointer to bucket array
+    i32                      ind_avlogical_buckets_n;          // number of elements in bucket array
+    i32                      ind_avlogical_n;                  // number of elements in the hash table
+    lib_avro::FAvwire*       avwire_lary[36];                  // level array
+    i64                      avwire_n;                         // number of elements in array
+    lib_avro::FAvwire**      ind_avwire_buckets_elems;         // pointer to bucket array
+    i32                      ind_avwire_buckets_n;             // number of elements in bucket array
+    i32                      ind_avwire_n;                     // number of elements in the hash table
+    lib_avro::FAvjson*       avjson_lary[36];                  // level array
+    i64                      avjson_n;                         // number of elements in array
+    lib_avro::FAvjson**      ind_avjson_buckets_elems;         // pointer to bucket array
+    i32                      ind_avjson_buckets_n;             // number of elements in bucket array
+    i32                      ind_avjson_n;                     // number of elements in the hash table
+    lib_avro::FAvscalar*     avscalar_lary[36];                // level array
+    i64                      avscalar_n;                       // number of elements in array
+    u64                      symbol_blocksize;                 // # bytes per block
+    lib_avro::FSymbol*       symbol_free;                      //
+    lib_avro::FAvscalar**    ind_avscalar_buckets_elems;       // pointer to bucket array
+    i32                      ind_avscalar_buckets_n;           // number of elements in bucket array
+    i32                      ind_avscalar_n;                   // number of elements in the hash table
+    lib_avro::FWalkevent*    walkevent_lary[36];               // level array
+    i64                      walkevent_n;                      // number of elements in array
+    lib_avro::FWalkevent**   ind_walkevent_id_buckets_elems;   // pointer to bucket array
+    i32                      ind_walkevent_id_buckets_n;       // number of elements in bucket array
+    i32                      ind_walkevent_id_n;               // number of elements in the hash table
+    lib_avro::trace          trace;                            //
 };
 // Parse strptr into known type and add to database.
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
@@ -254,180 +709,516 @@ void                 ind_schema_Reserve(int n) __attribute__((nothrow));
 // func:lib_avro.FDb.ind_schema.AbsReserve
 void                 ind_schema_AbsReserve(int n) __attribute__((nothrow));
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_avro.FDb.frame.Addary
-algo::aryptr<lib_avro::Frame> frame_Addary(algo::aryptr<lib_avro::Frame> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:lib_avro.FDb.frame.Alloc
-lib_avro::Frame&     frame_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_avro.FDb.frame.AllocAt
-lib_avro::Frame&     frame_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_avro.FDb.frame.AllocN
-algo::aryptr<lib_avro::Frame> frame_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_avro.FDb.frame.AllocNAt
-algo::aryptr<lib_avro::Frame> frame_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_avro.FDb.avkind.Alloc
+lib_avro::FAvkind&   avkind_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_avro.FDb.avkind.AllocMaybe
+lib_avro::FAvkind*   avkind_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_avro.FDb.avkind.InsertMaybe
+lib_avro::FAvkind*   avkind_InsertMaybe(const serdedb::Avkind &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_avro.FDb.avkind.AllocMem
+void*                avkind_AllocMem() __attribute__((__warn_unused_result__, nothrow));
 // Return true if index is empty
-// func:lib_avro.FDb.frame.EmptyQ
-inline bool          frame_EmptyQ() __attribute__((nothrow));
+// func:lib_avro.FDb.avkind.EmptyQ
+inline bool          avkind_EmptyQ() __attribute__((nothrow, pure));
 // Look up row by row id. Return NULL if out of range
-// func:lib_avro.FDb.frame.Find
-inline lib_avro::Frame* frame_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:lib_avro.FDb.frame.Getary
-inline algo::aryptr<lib_avro::Frame> frame_Getary() __attribute__((nothrow));
+// func:lib_avro.FDb.avkind.Find
+inline lib_avro::FAvkind* avkind_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
 // Return pointer to last element of array, or NULL if array is empty
-// func:lib_avro.FDb.frame.Last
-inline lib_avro::Frame* frame_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:lib_avro.FDb.frame.Max
-inline i64           frame_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:lib_avro.FDb.frame.N
-inline i64           frame_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:lib_avro.FDb.frame.Remove
-void                 frame_Remove(u64 i) __attribute__((nothrow));
-// func:lib_avro.FDb.frame.RemoveAll
-void                 frame_RemoveAll() __attribute__((nothrow));
+// func:lib_avro.FDb.avkind.Last
+inline lib_avro::FAvkind* avkind_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_avro.FDb.avkind.N
+inline i64           avkind_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_avro.FDb.avkind.RemoveAll
+void                 avkind_RemoveAll() __attribute__((nothrow));
 // Delete last element of array. Do nothing if array is empty.
-// func:lib_avro.FDb.frame.RemoveLast
-void                 frame_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:lib_avro.FDb.frame.Reserve
-inline void          frame_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:lib_avro.FDb.frame.AbsReserve
-void                 frame_AbsReserve(i64 n) __attribute__((nothrow));
+// func:lib_avro.FDb.avkind.RemoveLast
+void                 avkind_RemoveLast() __attribute__((nothrow));
 // 'quick' Access row by row id. No bounds checking.
-// func:lib_avro.FDb.frame.qFind
-inline lib_avro::Frame& frame_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:lib_avro.FDb.frame.qLast
-inline lib_avro::Frame& frame_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:lib_avro.FDb.frame.rowid_Get
-inline u64           frame_rowid_Get(lib_avro::Frame &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_avro.FDb.frame.AllocNVal
-algo::aryptr<lib_avro::Frame> frame_AllocNVal(i64 n_elems, const lib_avro::Frame& val) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_avro.FDb.frame.Insary
-void                 frame_Insary(algo::aryptr<lib_avro::Frame> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:lib_avro.FDb.frame.RemRegion
-void                 frame_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
+// func:lib_avro.FDb.avkind.qFind
+inline lib_avro::FAvkind& avkind_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_avro.FDb.avkind.XrefMaybe
+bool                 avkind_XrefMaybe(lib_avro::FAvkind &row);
 
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_avro.FDb.encframe.Addary
-algo::aryptr<lib_avro::Encframe> encframe_Addary(algo::aryptr<lib_avro::Encframe> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:lib_avro.FDb.encframe.Alloc
-lib_avro::Encframe&  encframe_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_avro.FDb.encframe.AllocAt
-lib_avro::Encframe&  encframe_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_avro.FDb.encframe.AllocN
-algo::aryptr<lib_avro::Encframe> encframe_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_avro.FDb.encframe.AllocNAt
-algo::aryptr<lib_avro::Encframe> encframe_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if hash is empty
+// func:lib_avro.FDb.ind_avkind.EmptyQ
+inline bool          ind_avkind_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FDb.ind_avkind.Find
+lib_avro::FAvkind*   ind_avkind_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FDb.ind_avkind.FindX
+lib_avro::FAvkind&   ind_avkind_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FDb.ind_avkind.GetOrCreate
+lib_avro::FAvkind*   ind_avkind_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_avro.FDb.ind_avkind.N
+inline i32           ind_avkind_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FDb.ind_avkind.InsertMaybe
+bool                 ind_avkind_InsertMaybe(lib_avro::FAvkind& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FDb.ind_avkind.Remove
+void                 ind_avkind_Remove(lib_avro::FAvkind& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FDb.ind_avkind.Reserve
+void                 ind_avkind_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FDb.ind_avkind.AbsReserve
+void                 ind_avkind_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_avro.FDb.avlogical.Alloc
+lib_avro::FAvlogical& avlogical_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_avro.FDb.avlogical.AllocMaybe
+lib_avro::FAvlogical* avlogical_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_avro.FDb.avlogical.InsertMaybe
+lib_avro::FAvlogical* avlogical_InsertMaybe(const serdedb::Avlogical &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_avro.FDb.avlogical.AllocMem
+void*                avlogical_AllocMem() __attribute__((__warn_unused_result__, nothrow));
 // Return true if index is empty
-// func:lib_avro.FDb.encframe.EmptyQ
-inline bool          encframe_EmptyQ() __attribute__((nothrow));
+// func:lib_avro.FDb.avlogical.EmptyQ
+inline bool          avlogical_EmptyQ() __attribute__((nothrow, pure));
 // Look up row by row id. Return NULL if out of range
-// func:lib_avro.FDb.encframe.Find
-inline lib_avro::Encframe* encframe_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:lib_avro.FDb.encframe.Getary
-inline algo::aryptr<lib_avro::Encframe> encframe_Getary() __attribute__((nothrow));
+// func:lib_avro.FDb.avlogical.Find
+inline lib_avro::FAvlogical* avlogical_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
 // Return pointer to last element of array, or NULL if array is empty
-// func:lib_avro.FDb.encframe.Last
-inline lib_avro::Encframe* encframe_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:lib_avro.FDb.encframe.Max
-inline i64           encframe_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:lib_avro.FDb.encframe.N
-inline i64           encframe_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:lib_avro.FDb.encframe.Remove
-void                 encframe_Remove(u64 i) __attribute__((nothrow));
-// func:lib_avro.FDb.encframe.RemoveAll
-void                 encframe_RemoveAll() __attribute__((nothrow));
+// func:lib_avro.FDb.avlogical.Last
+inline lib_avro::FAvlogical* avlogical_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_avro.FDb.avlogical.N
+inline i64           avlogical_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_avro.FDb.avlogical.RemoveAll
+void                 avlogical_RemoveAll() __attribute__((nothrow));
 // Delete last element of array. Do nothing if array is empty.
-// func:lib_avro.FDb.encframe.RemoveLast
-void                 encframe_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:lib_avro.FDb.encframe.Reserve
-inline void          encframe_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:lib_avro.FDb.encframe.AbsReserve
-void                 encframe_AbsReserve(i64 n) __attribute__((nothrow));
+// func:lib_avro.FDb.avlogical.RemoveLast
+void                 avlogical_RemoveLast() __attribute__((nothrow));
 // 'quick' Access row by row id. No bounds checking.
-// func:lib_avro.FDb.encframe.qFind
-inline lib_avro::Encframe& encframe_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:lib_avro.FDb.encframe.qLast
-inline lib_avro::Encframe& encframe_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:lib_avro.FDb.encframe.rowid_Get
-inline u64           encframe_rowid_Get(lib_avro::Encframe &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_avro.FDb.encframe.AllocNVal
-algo::aryptr<lib_avro::Encframe> encframe_AllocNVal(i64 n_elems, const lib_avro::Encframe& val) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_avro.FDb.encframe.Insary
-void                 encframe_Insary(algo::aryptr<lib_avro::Encframe> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:lib_avro.FDb.encframe.RemRegion
-void                 encframe_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
+// func:lib_avro.FDb.avlogical.qFind
+inline lib_avro::FAvlogical& avlogical_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_avro.FDb.avlogical.XrefMaybe
+bool                 avlogical_XrefMaybe(lib_avro::FAvlogical &row);
 
-// proceed to next item
-// func:lib_avro.FDb.frame_curs.Next
-inline void          _db_frame_curs_Next(_db_frame_curs &curs) __attribute__((nothrow));
-// func:lib_avro.FDb.frame_curs.Reset
-inline void          _db_frame_curs_Reset(_db_frame_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
+// Return true if hash is empty
+// func:lib_avro.FDb.ind_avlogical.EmptyQ
+inline bool          ind_avlogical_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FDb.ind_avlogical.Find
+lib_avro::FAvlogical* ind_avlogical_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FDb.ind_avlogical.FindX
+lib_avro::FAvlogical& ind_avlogical_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FDb.ind_avlogical.GetOrCreate
+lib_avro::FAvlogical* ind_avlogical_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_avro.FDb.ind_avlogical.N
+inline i32           ind_avlogical_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FDb.ind_avlogical.InsertMaybe
+bool                 ind_avlogical_InsertMaybe(lib_avro::FAvlogical& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FDb.ind_avlogical.Remove
+void                 ind_avlogical_Remove(lib_avro::FAvlogical& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FDb.ind_avlogical.Reserve
+void                 ind_avlogical_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FDb.ind_avlogical.AbsReserve
+void                 ind_avlogical_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_avro.FDb.avwire.Alloc
+lib_avro::FAvwire&   avwire_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_avro.FDb.avwire.AllocMaybe
+lib_avro::FAvwire*   avwire_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_avro.FDb.avwire.InsertMaybe
+lib_avro::FAvwire*   avwire_InsertMaybe(const serdedb::Avwire &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_avro.FDb.avwire.AllocMem
+void*                avwire_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_avro.FDb.avwire.EmptyQ
+inline bool          avwire_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_avro.FDb.avwire.Find
+inline lib_avro::FAvwire* avwire_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_avro.FDb.avwire.Last
+inline lib_avro::FAvwire* avwire_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_avro.FDb.avwire.N
+inline i64           avwire_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_avro.FDb.avwire.RemoveAll
+void                 avwire_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_avro.FDb.avwire.RemoveLast
+void                 avwire_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_avro.FDb.avwire.qFind
+inline lib_avro::FAvwire& avwire_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_avro.FDb.avwire.XrefMaybe
+bool                 avwire_XrefMaybe(lib_avro::FAvwire &row);
+
+// Return true if hash is empty
+// func:lib_avro.FDb.ind_avwire.EmptyQ
+inline bool          ind_avwire_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FDb.ind_avwire.Find
+lib_avro::FAvwire*   ind_avwire_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FDb.ind_avwire.FindX
+lib_avro::FAvwire&   ind_avwire_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FDb.ind_avwire.GetOrCreate
+lib_avro::FAvwire&   ind_avwire_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_avro.FDb.ind_avwire.N
+inline i32           ind_avwire_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FDb.ind_avwire.InsertMaybe
+bool                 ind_avwire_InsertMaybe(lib_avro::FAvwire& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FDb.ind_avwire.Remove
+void                 ind_avwire_Remove(lib_avro::FAvwire& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FDb.ind_avwire.Reserve
+void                 ind_avwire_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FDb.ind_avwire.AbsReserve
+void                 ind_avwire_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_avro.FDb.avjson.Alloc
+lib_avro::FAvjson&   avjson_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_avro.FDb.avjson.AllocMaybe
+lib_avro::FAvjson*   avjson_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_avro.FDb.avjson.InsertMaybe
+lib_avro::FAvjson*   avjson_InsertMaybe(const serdedb::Avjson &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_avro.FDb.avjson.AllocMem
+void*                avjson_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_avro.FDb.avjson.EmptyQ
+inline bool          avjson_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_avro.FDb.avjson.Find
+inline lib_avro::FAvjson* avjson_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_avro.FDb.avjson.Last
+inline lib_avro::FAvjson* avjson_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_avro.FDb.avjson.N
+inline i64           avjson_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_avro.FDb.avjson.RemoveAll
+void                 avjson_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_avro.FDb.avjson.RemoveLast
+void                 avjson_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_avro.FDb.avjson.qFind
+inline lib_avro::FAvjson& avjson_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_avro.FDb.avjson.XrefMaybe
+bool                 avjson_XrefMaybe(lib_avro::FAvjson &row);
+
+// Return true if hash is empty
+// func:lib_avro.FDb.ind_avjson.EmptyQ
+inline bool          ind_avjson_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FDb.ind_avjson.Find
+lib_avro::FAvjson*   ind_avjson_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FDb.ind_avjson.FindX
+lib_avro::FAvjson&   ind_avjson_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FDb.ind_avjson.GetOrCreate
+lib_avro::FAvjson&   ind_avjson_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_avro.FDb.ind_avjson.N
+inline i32           ind_avjson_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FDb.ind_avjson.InsertMaybe
+bool                 ind_avjson_InsertMaybe(lib_avro::FAvjson& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FDb.ind_avjson.Remove
+void                 ind_avjson_Remove(lib_avro::FAvjson& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FDb.ind_avjson.Reserve
+void                 ind_avjson_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FDb.ind_avjson.AbsReserve
+void                 ind_avjson_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_avro.FDb.avscalar.Alloc
+lib_avro::FAvscalar& avscalar_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_avro.FDb.avscalar.AllocMaybe
+lib_avro::FAvscalar* avscalar_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_avro.FDb.avscalar.InsertMaybe
+lib_avro::FAvscalar* avscalar_InsertMaybe(const serdedb::Avscalar &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_avro.FDb.avscalar.AllocMem
+void*                avscalar_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_avro.FDb.avscalar.EmptyQ
+inline bool          avscalar_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_avro.FDb.avscalar.Find
+inline lib_avro::FAvscalar* avscalar_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_avro.FDb.avscalar.Last
+inline lib_avro::FAvscalar* avscalar_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_avro.FDb.avscalar.N
+inline i64           avscalar_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_avro.FDb.avscalar.RemoveAll
+void                 avscalar_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_avro.FDb.avscalar.RemoveLast
+void                 avscalar_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_avro.FDb.avscalar.qFind
+inline lib_avro::FAvscalar& avscalar_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_avro.FDb.avscalar.XrefMaybe
+bool                 avscalar_XrefMaybe(lib_avro::FAvscalar &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_avro.FDb.symbol.Alloc
+lib_avro::FSymbol&   symbol_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_avro.FDb.symbol.AllocMaybe
+lib_avro::FSymbol*   symbol_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Remove row from all global and cross indices, then deallocate row
+// func:lib_avro.FDb.symbol.Delete
+void                 symbol_Delete(lib_avro::FSymbol &row) __attribute__((nothrow));
+// Allocate space for one element
+// If no memory available, return NULL.
+// func:lib_avro.FDb.symbol.AllocMem
+void*                symbol_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Remove mem from all global and cross indices, then deallocate mem
+// func:lib_avro.FDb.symbol.FreeMem
+void                 symbol_FreeMem(lib_avro::FSymbol &row) __attribute__((nothrow));
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+// func:lib_avro.FDb.symbol.Reserve
+u64                  symbol_Reserve(u64 n_elems) __attribute__((nothrow));
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+// func:lib_avro.FDb.symbol.ReserveMem
+u64                  symbol_ReserveMem(u64 size) __attribute__((nothrow));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_avro.FDb.symbol.XrefMaybe
+bool                 symbol_XrefMaybe(lib_avro::FSymbol &row);
+
+// Return true if hash is empty
+// func:lib_avro.FDb.ind_avscalar.EmptyQ
+inline bool          ind_avscalar_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FDb.ind_avscalar.Find
+lib_avro::FAvscalar* ind_avscalar_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FDb.ind_avscalar.FindX
+lib_avro::FAvscalar& ind_avscalar_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FDb.ind_avscalar.GetOrCreate
+lib_avro::FAvscalar* ind_avscalar_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_avro.FDb.ind_avscalar.N
+inline i32           ind_avscalar_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FDb.ind_avscalar.InsertMaybe
+bool                 ind_avscalar_InsertMaybe(lib_avro::FAvscalar& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FDb.ind_avscalar.Remove
+void                 ind_avscalar_Remove(lib_avro::FAvscalar& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FDb.ind_avscalar.Reserve
+void                 ind_avscalar_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FDb.ind_avscalar.AbsReserve
+void                 ind_avscalar_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_avro.FDb.walkevent.Alloc
+lib_avro::FWalkevent& walkevent_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_avro.FDb.walkevent.AllocMaybe
+lib_avro::FWalkevent* walkevent_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_avro.FDb.walkevent.InsertMaybe
+lib_avro::FWalkevent* walkevent_InsertMaybe(const serdedb::Walkevent &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_avro.FDb.walkevent.AllocMem
+void*                walkevent_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_avro.FDb.walkevent.EmptyQ
+inline bool          walkevent_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_avro.FDb.walkevent.Find
+inline lib_avro::FWalkevent* walkevent_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_avro.FDb.walkevent.Last
+inline lib_avro::FWalkevent* walkevent_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_avro.FDb.walkevent.N
+inline i64           walkevent_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_avro.FDb.walkevent.RemoveAll
+void                 walkevent_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_avro.FDb.walkevent.RemoveLast
+void                 walkevent_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_avro.FDb.walkevent.qFind
+inline lib_avro::FWalkevent& walkevent_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_avro.FDb.walkevent.XrefMaybe
+bool                 walkevent_XrefMaybe(lib_avro::FWalkevent &row);
+
+// Return true if hash is empty
+// func:lib_avro.FDb.ind_walkevent_id.EmptyQ
+inline bool          ind_walkevent_id_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FDb.ind_walkevent_id.Find
+lib_avro::FWalkevent* ind_walkevent_id_Find(u8 key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FDb.ind_walkevent_id.FindX
+lib_avro::FWalkevent& ind_walkevent_id_FindX(u8 key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FDb.ind_walkevent_id.GetOrCreate
+lib_avro::FWalkevent& ind_walkevent_id_GetOrCreate(u8 key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_avro.FDb.ind_walkevent_id.N
+inline i32           ind_walkevent_id_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FDb.ind_walkevent_id.InsertMaybe
+bool                 ind_walkevent_id_InsertMaybe(lib_avro::FWalkevent& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FDb.ind_walkevent_id.Remove
+void                 ind_walkevent_id_Remove(lib_avro::FWalkevent& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FDb.ind_walkevent_id.Reserve
+void                 ind_walkevent_id_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FDb.ind_walkevent_id.AbsReserve
+void                 ind_walkevent_id_AbsReserve(int n) __attribute__((nothrow));
+
 // cursor points to valid item
-// func:lib_avro.FDb.frame_curs.ValidQ
-inline bool          _db_frame_curs_ValidQ(_db_frame_curs &curs) __attribute__((nothrow));
-// item access
-// func:lib_avro.FDb.frame_curs.Access
-inline lib_avro::Frame& _db_frame_curs_Access(_db_frame_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:lib_avro.FDb.encframe_curs.Next
-inline void          _db_encframe_curs_Next(_db_encframe_curs &curs) __attribute__((nothrow));
-// func:lib_avro.FDb.encframe_curs.Reset
-inline void          _db_encframe_curs_Reset(_db_encframe_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
+// func:lib_avro.FDb.avkind_curs.Reset
+inline void          _db_avkind_curs_Reset(_db_avkind_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
-// func:lib_avro.FDb.encframe_curs.ValidQ
-inline bool          _db_encframe_curs_ValidQ(_db_encframe_curs &curs) __attribute__((nothrow));
+// func:lib_avro.FDb.avkind_curs.ValidQ
+inline bool          _db_avkind_curs_ValidQ(_db_avkind_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_avro.FDb.avkind_curs.Next
+inline void          _db_avkind_curs_Next(_db_avkind_curs &curs) __attribute__((nothrow));
 // item access
-// func:lib_avro.FDb.encframe_curs.Access
-inline lib_avro::Encframe& _db_encframe_curs_Access(_db_encframe_curs &curs) __attribute__((nothrow));
+// func:lib_avro.FDb.avkind_curs.Access
+inline lib_avro::FAvkind& _db_avkind_curs_Access(_db_avkind_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avlogical_curs.Reset
+inline void          _db_avlogical_curs_Reset(_db_avlogical_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avlogical_curs.ValidQ
+inline bool          _db_avlogical_curs_ValidQ(_db_avlogical_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_avro.FDb.avlogical_curs.Next
+inline void          _db_avlogical_curs_Next(_db_avlogical_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_avro.FDb.avlogical_curs.Access
+inline lib_avro::FAvlogical& _db_avlogical_curs_Access(_db_avlogical_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avwire_curs.Reset
+inline void          _db_avwire_curs_Reset(_db_avwire_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avwire_curs.ValidQ
+inline bool          _db_avwire_curs_ValidQ(_db_avwire_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_avro.FDb.avwire_curs.Next
+inline void          _db_avwire_curs_Next(_db_avwire_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_avro.FDb.avwire_curs.Access
+inline lib_avro::FAvwire& _db_avwire_curs_Access(_db_avwire_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avjson_curs.Reset
+inline void          _db_avjson_curs_Reset(_db_avjson_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avjson_curs.ValidQ
+inline bool          _db_avjson_curs_ValidQ(_db_avjson_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_avro.FDb.avjson_curs.Next
+inline void          _db_avjson_curs_Next(_db_avjson_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_avro.FDb.avjson_curs.Access
+inline lib_avro::FAvjson& _db_avjson_curs_Access(_db_avjson_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avscalar_curs.Reset
+inline void          _db_avscalar_curs_Reset(_db_avscalar_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.avscalar_curs.ValidQ
+inline bool          _db_avscalar_curs_ValidQ(_db_avscalar_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_avro.FDb.avscalar_curs.Next
+inline void          _db_avscalar_curs_Next(_db_avscalar_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_avro.FDb.avscalar_curs.Access
+inline lib_avro::FAvscalar& _db_avscalar_curs_Access(_db_avscalar_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.walkevent_curs.Reset
+inline void          _db_walkevent_curs_Reset(_db_walkevent_curs &curs, lib_avro::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FDb.walkevent_curs.ValidQ
+inline bool          _db_walkevent_curs_ValidQ(_db_walkevent_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_avro.FDb.walkevent_curs.Next
+inline void          _db_walkevent_curs_Next(_db_walkevent_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_avro.FDb.walkevent_curs.Access
+inline lib_avro::FWalkevent& _db_walkevent_curs_Access(_db_walkevent_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_avro.FDb..Init
 void                 FDb_Init();
@@ -438,18 +1229,25 @@ void                 FDb_Uninit() __attribute__((nothrow));
 // create: lib_avro.FDb.schema (Tpool)
 // global access: ind_schema (Thash, hash field schema)
 // access: lib_avro.FType.p_schema (Upptr)
+// access: lib_avro.Parsectx.p_schema (Ptr)
 struct FSchema { // lib_avro.FSchema: One parsed Avro schema, named by its loader
-    lib_avro::FSchema*   schema_next;          // Pointer to next free element int tpool
-    lib_avro::FSchema*   ind_schema_next;      // hash next
-    algo::cstring        schema;               // Name the loader gave the schema
-    lib_avro::FType*     p_root;               // Top-level type. optional pointer
-    lib_avro::FType*     zd_type_head;         // zero-terminated doubly linked list
-    lib_avro::FType*     zd_type_tail;         // pointer to last element
-    u32                  ind_schema_hashval;   // hash value
-    i32                  zd_type_n;            // zero-terminated doubly linked list
+    lib_avro::FSchema*   schema_next;               // Pointer to next free element int tpool
+    lib_avro::FSchema*   ind_schema_next;           // hash next
+    algo::cstring        schema;                    // Name the loader gave the schema
+    lib_avro::FType*     p_root;                    // Top-level type. optional pointer
+    algo::cstring        text;                      // JSON text of the schema in its canonical form (GetCanonText)
+    lib_avro::FType**    ind_named_buckets_elems;   // pointer to bucket array
+    u32                  ind_schema_hashval;        // hash value
+    i32                  ind_named_buckets_n;       // number of elements in bucket array
+    i32                  ind_named_n;               // number of elements in the hash table
+    lib_avro::FType*     zd_type_head;              // zero-terminated doubly linked list
+    lib_avro::FType*     zd_type_tail;              // pointer to last element
+    i32                  zd_type_n;                 // zero-terminated doubly linked list
+    // reftype Thash of lib_avro.FSchema.ind_named prohibits copy
     // reftype Llist of lib_avro.FSchema.zd_type prohibits copy
     // func:lib_avro.FSchema..AssignOp
     inline lib_avro::FSchema& operator =(const lib_avro::FSchema &rhs) = delete;
+    // reftype Thash of lib_avro.FSchema.ind_named prohibits copy
     // reftype Llist of lib_avro.FSchema.zd_type prohibits copy
     // func:lib_avro.FSchema..CopyCtor
     inline               FSchema(const lib_avro::FSchema &rhs) = delete;
@@ -462,6 +1260,34 @@ private:
     friend lib_avro::FSchema*   schema_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
     friend void                 schema_Delete(lib_avro::FSchema &row) __attribute__((nothrow));
 };
+// Return true if hash is empty
+// func:lib_avro.FSchema.ind_named.EmptyQ
+inline bool          ind_named_EmptyQ(lib_avro::FSchema& parent) __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FSchema.ind_named.Find
+lib_avro::FType*     ind_named_Find(lib_avro::FSchema& parent, const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FSchema.ind_named.FindX
+lib_avro::FType&     ind_named_FindX(lib_avro::FSchema& parent, const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FSchema.ind_named.GetOrCreate
+lib_avro::FType*     ind_named_GetOrCreate(lib_avro::FSchema& parent, const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_avro.FSchema.ind_named.N
+inline i32           ind_named_N(const lib_avro::FSchema& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FSchema.ind_named.InsertMaybe
+bool                 ind_named_InsertMaybe(lib_avro::FSchema& parent, lib_avro::FType& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FSchema.ind_named.Remove
+void                 ind_named_Remove(lib_avro::FSchema& parent, lib_avro::FType& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FSchema.ind_named.Reserve
+void                 ind_named_Reserve(lib_avro::FSchema& parent, int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FSchema.ind_named.AbsReserve
+void                 ind_named_AbsReserve(lib_avro::FSchema& parent, int n) __attribute__((nothrow));
+
 // Delete all elements in the linked list.
 // func:lib_avro.FSchema.zd_type.Cascdel
 void                 zd_type_Cascdel(lib_avro::FSchema& parent) __attribute__((nothrow));
@@ -507,7 +1333,7 @@ void                 zd_type_InsertBefore(lib_avro::FSchema& parent, lib_avro::F
 
 // Set all fields to initial values.
 // func:lib_avro.FSchema..Init
-inline void          FSchema_Init(lib_avro::FSchema& parent);
+void                 FSchema_Init(lib_avro::FSchema& parent);
 // cursor points to valid item
 // func:lib_avro.FSchema.zd_type_curs.Reset
 inline void          schema_zd_type_curs_Reset(schema_zd_type_curs &curs, lib_avro::FSchema &parent) __attribute__((nothrow));
@@ -523,107 +1349,100 @@ inline lib_avro::FType& schema_zd_type_curs_Access(schema_zd_type_curs &curs) __
 // func:lib_avro.FSchema..Uninit
 void                 FSchema_Uninit(lib_avro::FSchema& parent) __attribute__((nothrow));
 
-// --- lib_avro.Kind
-struct Kind { // lib_avro.Kind: Avro type kind; none for a type not yet resolved
-    u8   value;   //   0
-    // func:lib_avro.Kind..EqOp
-    inline bool          operator ==(const lib_avro::Kind &rhs) const __attribute__((nothrow));
-    // func:lib_avro.Kind..NeOp
-    inline bool          operator !=(const lib_avro::Kind &rhs) const __attribute__((nothrow));
-    // define enum comparison operator to avoid ambiguity
-    // func:lib_avro.Kind..EqEnum
-    inline bool          operator ==(lib_avro_KindEnum rhs) const __attribute__((nothrow));
-    // func:lib_avro.Kind..Ctor
-    inline               Kind() __attribute__((nothrow));
-    // func:lib_avro.Kind..FieldwiseCtor
-    explicit inline               Kind(u8 in_value) __attribute__((nothrow));
-    // func:lib_avro.Kind..EnumCtor
-    inline               Kind(lib_avro_KindEnum arg) __attribute__((nothrow));
+// --- lib_avro.FSymbol
+// create: lib_avro.FDb.symbol (Tpool)
+// access: lib_avro.FType.c_symbol (Ptrary)
+// access: lib_avro.FType.ind_symbol (Thash)
+struct FSymbol { // lib_avro.FSymbol: A symbol of an enum type, at its index
+    lib_avro::FSymbol*   symbol_next;               // Pointer to next free element int tpool
+    lib_avro::FSymbol*   type_ind_symbol_next;      // hash next
+    lib_avro::FType*     p_type;                    // reference to parent row
+    algo::cstring        name;                      // Text of the symbol, as the JSON form writes it
+    u32                  type_ind_symbol_hashval;   // hash value
+    i32                  idx;                       //   0  Index of the symbol, the number the binary form writes
+    bool                 type_c_symbol_in_ary;      //   false  membership flag
+    // func:lib_avro.FSymbol..AssignOp
+    inline lib_avro::FSymbol& operator =(const lib_avro::FSymbol &rhs) = delete;
+    // func:lib_avro.FSymbol..CopyCtor
+    inline               FSymbol(const lib_avro::FSymbol &rhs) = delete;
+private:
+    // func:lib_avro.FSymbol..Ctor
+    inline               FSymbol() __attribute__((nothrow));
+    // func:lib_avro.FSymbol..Dtor
+    inline               ~FSymbol() __attribute__((nothrow));
+    friend lib_avro::FSymbol&   symbol_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_avro::FSymbol*   symbol_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 symbol_Delete(lib_avro::FSymbol &row) __attribute__((nothrow));
 };
-// Get value of field as enum type
-// func:lib_avro.Kind.value.GetEnum
-inline lib_avro_KindEnum value_GetEnum(const lib_avro::Kind& parent) __attribute__((nothrow));
-// Set value of field from enum type.
-// func:lib_avro.Kind.value.SetEnum
-inline void          value_SetEnum(lib_avro::Kind& parent, lib_avro_KindEnum rhs) __attribute__((nothrow));
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-// func:lib_avro.Kind.value.ToCstr
-const char*          value_ToCstr(const lib_avro::Kind& parent) __attribute__((nothrow));
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-// func:lib_avro.Kind.value.Print
-void                 value_Print(const lib_avro::Kind& parent, algo::cstring &lhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-// func:lib_avro.Kind.value.SetStrptrMaybe
-bool                 value_SetStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-// func:lib_avro.Kind.value.SetStrptr
-void                 value_SetStrptr(lib_avro::Kind& parent, algo::strptr rhs, lib_avro_KindEnum dflt) __attribute__((nothrow));
-// Convert string to field. Return success value
-// func:lib_avro.Kind.value.ReadStrptrMaybe
-bool                 value_ReadStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) __attribute__((nothrow));
-
-// Read fields of lib_avro::Kind from an ascii string.
-// The format of the string is the format of the lib_avro::Kind's only field
-// func:lib_avro.Kind..ReadStrptrMaybe
-bool                 Kind_ReadStrptrMaybe(lib_avro::Kind &parent, algo::strptr in_str) __attribute__((nothrow));
-// func:lib_avro.Kind..Cmp
-inline i32           Kind_Cmp(lib_avro::Kind lhs, lib_avro::Kind rhs) __attribute__((nothrow));
 // Set all fields to initial values.
-// func:lib_avro.Kind..Init
-inline void          Kind_Init(lib_avro::Kind& parent);
-// func:lib_avro.Kind..Eq
-inline bool          Kind_Eq(lib_avro::Kind lhs, lib_avro::Kind rhs) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lib_avro.Kind.String  printfmt:Raw
-// func:lib_avro.Kind..Print
-void                 Kind_Print(lib_avro::Kind row, algo::cstring& str) __attribute__((nothrow));
+// func:lib_avro.FSymbol..Init
+inline void          FSymbol_Init(lib_avro::FSymbol& parent);
+// func:lib_avro.FSymbol..Uninit
+void                 FSymbol_Uninit(lib_avro::FSymbol& parent) __attribute__((nothrow));
 
 // --- lib_avro.FType
 // create: lib_avro.FDb.type (Tpool)
-// access: lib_avro.Encframe.p_type (Ptr)
-// access: lib_avro.Encframe.p_field (Ptr)
 // access: lib_avro.FSchema.p_root (Ptr)
+// access: lib_avro.FSchema.ind_named (Thash)
 // access: lib_avro.FSchema.zd_type (Llist)
+// access: lib_avro.FSymbol.p_type (Upptr)
 // access: lib_avro.FType.p_items (Ptr)
 // access: lib_avro.FType.c_branch (Ptrary)
 // access: lib_avro.FType.p_parent (Upptr)
 // access: lib_avro.FType.zd_child (Llist)
-// access: lib_avro.Frame.p_type (Ptr)
-// access: lib_avro.Frame.p_field (Ptr)
+// access: lib_avro.FType.ind_child (Thash)
+// access: lib_avro.Fitctx.p_type (Ptr)
+// access: lib_avro.Parsectx.p_ret (Ptr)
+// access: lib_avro.Walk.p_type (Ptr)
 struct FType { // lib_avro.FType: One Avro type of a schema, or one field of a record
-    lib_avro::FType*     type_next;             // Pointer to next free element int tpool
-    lib_avro::FType*     schema_zd_type_next;   // zslist link; -1 means not-in-list
-    lib_avro::FType*     schema_zd_type_prev;   // previous element
-    lib_avro::Kind       kind;                  //
-    algo::cstring        fullname;              // Full name of a named type, or a field name; empty for an anonymous type
-    i64                  size;                  //   0  Fixed: byte count
-    algo::cstring*       symbol_elems;          // pointer to elements
-    u64                  symbol_n;              // number of elements in array
-    u64                  symbol_max;            // max. capacity of array before realloc
-    lib_avro::FType*     p_items;               // Array: item type; map: value type; field: its type. optional pointer
-    lib_avro::FType**    c_branch_elems;        // array of pointers
-    u64                  c_branch_n;            // current size
-    u64                  c_branch_max;          // capacity of allocated array
-    lib_avro::FSchema*   p_schema;              // reference to parent row
-    lib_avro::FType*     p_parent;              // reference to parent row
-    lib_avro::FType*     zd_child_head;         // zero-terminated doubly linked list
-    lib_avro::FType*     zd_child_tail;         // pointer to last element
-    i32                  zd_child_n;            // zero-terminated doubly linked list
-    lib_avro::FType*     type_zd_child_next;    // zslist link; -1 means not-in-list
-    lib_avro::FType*     type_zd_child_prev;    // previous element
-    bool                 zerosize;              //   false  Encodes in zero bytes: null, a fixed of size 0, a record of such
-    bool                 finite;                //   false  Has a finite value: no record reaches itself through fields alone
+    lib_avro::FType*        type_next;                  // Pointer to next free element int tpool
+    lib_avro::FType*        schema_ind_named_next;      // hash next
+    lib_avro::FType*        schema_zd_type_next;        // zslist link; -1 means not-in-list
+    lib_avro::FType*        schema_zd_type_prev;        // previous element
+    algo::cstring           fullname;                   // Full name of a named type, or a field name; empty for an anonymous type
+    i64                     size;                       //   0  Bytes of the value: a fixed's size, or the kind's (serdedb.Avkind.size)
+    lib_avro::FType*        p_items;                    // Array: item type; map: value type; field: its type. optional pointer
+    lib_avro::FType**       c_branch_elems;             // array of pointers
+    u64                     c_branch_n;                 // current size
+    u64                     c_branch_max;               // capacity of allocated array
+    lib_avro::FSchema*      p_schema;                   // reference to parent row
+    lib_avro::FType*        p_parent;                   // reference to parent row
+    lib_avro::FType*        zd_child_head;              // zero-terminated doubly linked list
+    lib_avro::FType*        zd_child_tail;              // pointer to last element
+    u32                     schema_ind_named_hashval;   // hash value
+    i32                     zd_child_n;                 // zero-terminated doubly linked list
+    lib_avro::FType*        type_zd_child_next;         // zslist link; -1 means not-in-list
+    lib_avro::FType*        type_zd_child_prev;         // previous element
+    lib_avro::FAvkind*      p_kind;                     // Kind of the type; its hooks skip, read, encode and fit a value. optional pointer
+    lib_avro::FAvlogical*   p_logical;                  // Primitive, fixed: the logicalType it declares; NULL for none or one Avro lacks. optional pointer
+    lib_avro::FSymbol**     c_symbol_elems;             // array of pointers
+    u64                     c_symbol_n;                 // current size
+    u64                     c_symbol_max;               // capacity of allocated array
+    lib_avro::FSymbol**     ind_symbol_buckets_elems;   // pointer to bucket array
+    i32                     ind_symbol_buckets_n;       // number of elements in bucket array
+    i32                     ind_symbol_n;               // number of elements in the hash table
+    lib_avro::FAvscalar*    p_scalar;                   // Codec of a value: its valid logical type's, else its kind's. optional pointer
+    lib_avro::FAvjson*      p_json;                     // JSON form of a value: its codec's for a valid logical type, else its kind's. optional pointer
+    lib_avro::FType**       ind_child_buckets_elems;    // pointer to bucket array
+    i32                     ind_child_buckets_n;        // number of elements in bucket array
+    i32                     ind_child_n;                // number of elements in the hash table
+    lib_avro::FType*        type_ind_child_next;        // hash next
+    u32                     type_ind_child_hashval;     // hash value
+    i32                     precision;                  //   0  decimal: precision
+    i32                     scale;                      //   0  decimal: scale
+    bool                    zerosize;                   //   false  Encodes in zero bytes: null, a fixed of size 0, a record of such
     // reftype Ptrary of lib_avro.FType.c_branch prohibits copy
     // reftype Llist of lib_avro.FType.zd_child prohibits copy
+    // reftype Ptrary of lib_avro.FType.c_symbol prohibits copy
+    // reftype Thash of lib_avro.FType.ind_symbol prohibits copy
+    // reftype Thash of lib_avro.FType.ind_child prohibits copy
     // func:lib_avro.FType..AssignOp
     lib_avro::FType&     operator =(const lib_avro::FType &rhs) = delete;
     // reftype Ptrary of lib_avro.FType.c_branch prohibits copy
     // reftype Llist of lib_avro.FType.zd_child prohibits copy
+    // reftype Ptrary of lib_avro.FType.c_symbol prohibits copy
+    // reftype Thash of lib_avro.FType.ind_symbol prohibits copy
+    // reftype Thash of lib_avro.FType.ind_child prohibits copy
     // func:lib_avro.FType..CopyCtor
     FType(const lib_avro::FType &rhs) = delete;
 private:
@@ -635,94 +1454,6 @@ private:
     friend lib_avro::FType*     type_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
     friend void                 type_Delete(lib_avro::FType &row) __attribute__((nothrow));
 };
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_avro.FType.symbol.Addary
-algo::aryptr<algo::cstring> symbol_Addary(lib_avro::FType& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:lib_avro.FType.symbol.Alloc
-algo::cstring&       symbol_Alloc(lib_avro::FType& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_avro.FType.symbol.AllocAt
-algo::cstring&       symbol_AllocAt(lib_avro::FType& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_avro.FType.symbol.AllocN
-algo::aryptr<algo::cstring> symbol_AllocN(lib_avro::FType& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:lib_avro.FType.symbol.AllocNAt
-algo::aryptr<algo::cstring> symbol_AllocNAt(lib_avro::FType& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:lib_avro.FType.symbol.EmptyQ
-inline bool          symbol_EmptyQ(lib_avro::FType& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:lib_avro.FType.symbol.Find
-inline algo::cstring* symbol_Find(lib_avro::FType& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:lib_avro.FType.symbol.Getary
-inline algo::aryptr<algo::cstring> symbol_Getary(const lib_avro::FType& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:lib_avro.FType.symbol.Last
-inline algo::cstring* symbol_Last(lib_avro::FType& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:lib_avro.FType.symbol.Max
-inline i64           symbol_Max(lib_avro::FType& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:lib_avro.FType.symbol.N
-inline i64           symbol_N(const lib_avro::FType& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:lib_avro.FType.symbol.Remove
-void                 symbol_Remove(lib_avro::FType& parent, u64 i) __attribute__((nothrow));
-// func:lib_avro.FType.symbol.RemoveAll
-void                 symbol_RemoveAll(lib_avro::FType& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:lib_avro.FType.symbol.RemoveLast
-void                 symbol_RemoveLast(lib_avro::FType& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:lib_avro.FType.symbol.Reserve
-inline void          symbol_Reserve(lib_avro::FType& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:lib_avro.FType.symbol.AbsReserve
-void                 symbol_AbsReserve(lib_avro::FType& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:lib_avro.FType.symbol.Setary
-void                 symbol_Setary(lib_avro::FType& parent, lib_avro::FType &rhs) __attribute__((nothrow));
-// Copy specified array into symbol, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:lib_avro.FType.symbol.Setary2
-void                 symbol_Setary(lib_avro::FType& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:lib_avro.FType.symbol.qFind
-inline algo::cstring& symbol_qFind(lib_avro::FType& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:lib_avro.FType.symbol.qLast
-inline algo::cstring& symbol_qLast(lib_avro::FType& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:lib_avro.FType.symbol.rowid_Get
-inline u64           symbol_rowid_Get(lib_avro::FType& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:lib_avro.FType.symbol.AllocNVal
-algo::aryptr<algo::cstring> symbol_AllocNVal(lib_avro::FType& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:lib_avro.FType.symbol.ReadStrptrMaybe
-bool                 symbol_ReadStrptrMaybe(lib_avro::FType& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:lib_avro.FType.symbol.Insary
-void                 symbol_Insary(lib_avro::FType& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:lib_avro.FType.symbol.RemRegion
-void                 symbol_RemRegion(lib_avro::FType& parent, i64 beg, i64 n) __attribute__((nothrow));
-
 // Return true if index is empty
 // func:lib_avro.FType.c_branch.EmptyQ
 inline bool          c_branch_EmptyQ(lib_avro::FType& parent) __attribute__((nothrow));
@@ -804,20 +1535,108 @@ inline lib_avro::FType& zd_child_qLast(lib_avro::FType& parent) __attribute__((_
 // func:lib_avro.FType.zd_child.InsertBefore
 void                 zd_child_InsertBefore(lib_avro::FType& parent, lib_avro::FType& row, lib_avro::FType* before) __attribute__((nothrow));
 
+// Delete all elements pointed to by the index.
+// func:lib_avro.FType.c_symbol.Cascdel
+void                 c_symbol_Cascdel(lib_avro::FType& parent) __attribute__((nothrow));
+// Return true if index is empty
+// func:lib_avro.FType.c_symbol.EmptyQ
+inline bool          c_symbol_EmptyQ(lib_avro::FType& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_avro.FType.c_symbol.Find
+inline lib_avro::FSymbol* c_symbol_Find(lib_avro::FType& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:lib_avro.FType.c_symbol.Getary
+inline algo::aryptr<lib_avro::FSymbol*> c_symbol_Getary(lib_avro::FType& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:lib_avro.FType.c_symbol.Insert
+void                 c_symbol_Insert(lib_avro::FType& parent, lib_avro::FSymbol& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:lib_avro.FType.c_symbol.InsertMaybe
+bool                 c_symbol_InsertMaybe(lib_avro::FType& parent, lib_avro::FSymbol& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:lib_avro.FType.c_symbol.N
+inline i64           c_symbol_N(const lib_avro::FType& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:lib_avro.FType.c_symbol.Remove
+void                 c_symbol_Remove(lib_avro::FType& parent, lib_avro::FSymbol& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_avro.FType.c_symbol.RemoveAll
+inline void          c_symbol_RemoveAll(lib_avro::FType& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:lib_avro.FType.c_symbol.Reserve
+void                 c_symbol_Reserve(lib_avro::FType& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:lib_avro.FType.c_symbol.qFind
+inline lib_avro::FSymbol& c_symbol_qFind(lib_avro::FType& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:lib_avro.FType.c_symbol.InAryQ
+inline bool          type_c_symbol_InAryQ(lib_avro::FSymbol& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:lib_avro.FType.c_symbol.qLast
+inline lib_avro::FSymbol& c_symbol_qLast(lib_avro::FType& parent) __attribute__((nothrow));
+
+// Return true if hash is empty
+// func:lib_avro.FType.ind_symbol.EmptyQ
+inline bool          ind_symbol_EmptyQ(lib_avro::FType& parent) __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FType.ind_symbol.Find
+lib_avro::FSymbol*   ind_symbol_Find(lib_avro::FType& parent, const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FType.ind_symbol.FindX
+lib_avro::FSymbol&   ind_symbol_FindX(lib_avro::FType& parent, const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FType.ind_symbol.GetOrCreate
+lib_avro::FSymbol*   ind_symbol_GetOrCreate(lib_avro::FType& parent, const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_avro.FType.ind_symbol.N
+inline i32           ind_symbol_N(const lib_avro::FType& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FType.ind_symbol.InsertMaybe
+bool                 ind_symbol_InsertMaybe(lib_avro::FType& parent, lib_avro::FSymbol& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FType.ind_symbol.Remove
+void                 ind_symbol_Remove(lib_avro::FType& parent, lib_avro::FSymbol& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FType.ind_symbol.Reserve
+void                 ind_symbol_Reserve(lib_avro::FType& parent, int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FType.ind_symbol.AbsReserve
+void                 ind_symbol_AbsReserve(lib_avro::FType& parent, int n) __attribute__((nothrow));
+
+// Return true if hash is empty
+// func:lib_avro.FType.ind_child.EmptyQ
+inline bool          ind_child_EmptyQ(lib_avro::FType& parent) __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_avro.FType.ind_child.Find
+lib_avro::FType*     ind_child_Find(lib_avro::FType& parent, const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_avro.FType.ind_child.FindX
+lib_avro::FType&     ind_child_FindX(lib_avro::FType& parent, const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_avro.FType.ind_child.GetOrCreate
+lib_avro::FType*     ind_child_GetOrCreate(lib_avro::FType& parent, const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_avro.FType.ind_child.N
+inline i32           ind_child_N(const lib_avro::FType& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_avro.FType.ind_child.InsertMaybe
+bool                 ind_child_InsertMaybe(lib_avro::FType& parent, lib_avro::FType& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_avro.FType.ind_child.Remove
+void                 ind_child_Remove(lib_avro::FType& parent, lib_avro::FType& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_avro.FType.ind_child.Reserve
+void                 ind_child_Reserve(lib_avro::FType& parent, int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_avro.FType.ind_child.AbsReserve
+void                 ind_child_AbsReserve(lib_avro::FType& parent, int n) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:lib_avro.FType..Init
 void                 FType_Init(lib_avro::FType& parent);
-// proceed to next item
-// func:lib_avro.FType.symbol_curs.Next
-inline void          type_symbol_curs_Next(type_symbol_curs &curs) __attribute__((nothrow));
-// func:lib_avro.FType.symbol_curs.Reset
-inline void          type_symbol_curs_Reset(type_symbol_curs &curs, lib_avro::FType &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:lib_avro.FType.symbol_curs.ValidQ
-inline bool          type_symbol_curs_ValidQ(type_symbol_curs &curs) __attribute__((nothrow));
-// item access
-// func:lib_avro.FType.symbol_curs.Access
-inline algo::cstring& type_symbol_curs_Access(type_symbol_curs &curs) __attribute__((nothrow));
 // func:lib_avro.FType.c_branch_curs.Reset
 inline void          type_c_branch_curs_Reset(type_c_branch_curs &curs, lib_avro::FType &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -841,8 +1660,63 @@ inline void          type_zd_child_curs_Next(type_zd_child_curs &curs) __attribu
 // item access
 // func:lib_avro.FType.zd_child_curs.Access
 inline lib_avro::FType& type_zd_child_curs_Access(type_zd_child_curs &curs) __attribute__((nothrow));
+// func:lib_avro.FType.c_symbol_curs.Reset
+inline void          type_c_symbol_curs_Reset(type_c_symbol_curs &curs, lib_avro::FType &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_avro.FType.c_symbol_curs.ValidQ
+inline bool          type_c_symbol_curs_ValidQ(type_c_symbol_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_avro.FType.c_symbol_curs.Next
+inline void          type_c_symbol_curs_Next(type_c_symbol_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_avro.FType.c_symbol_curs.Access
+inline lib_avro::FSymbol& type_c_symbol_curs_Access(type_c_symbol_curs &curs) __attribute__((nothrow));
 // func:lib_avro.FType..Uninit
 void                 FType_Uninit(lib_avro::FType& parent) __attribute__((nothrow));
+
+// --- lib_avro.FWalkevent
+// create: lib_avro.FDb.walkevent (Lary)
+// global access: walkevent (Lary, by rowid)
+// global access: ind_walkevent_id (Thash, hash field id)
+struct FWalkevent { // lib_avro.FWalkevent
+    lib_avro::FWalkevent*            ind_walkevent_id_next;      // hash next
+    u32                              ind_walkevent_id_hashval;   // hash value
+    algo::Smallstr50                 walkevent;                  //
+    u8                               id;                         //   0  Value of lib_avro.Walk.event
+    algo::cstring                    comment;                    //
+    lib_avro::walkevent_print_hook   print;                      //   NULL  Pointer to a function
+    // reftype Hook of lib_avro.FWalkevent.print prohibits copy
+    // func:lib_avro.FWalkevent..AssignOp
+    inline lib_avro::FWalkevent& operator =(const lib_avro::FWalkevent &rhs) = delete;
+    // reftype Hook of lib_avro.FWalkevent.print prohibits copy
+    // func:lib_avro.FWalkevent..CopyCtor
+    inline               FWalkevent(const lib_avro::FWalkevent &rhs) = delete;
+private:
+    // func:lib_avro.FWalkevent..Ctor
+    inline               FWalkevent() __attribute__((nothrow));
+    // func:lib_avro.FWalkevent..Dtor
+    inline               ~FWalkevent() __attribute__((nothrow));
+    friend lib_avro::FWalkevent& walkevent_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_avro::FWalkevent* walkevent_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 walkevent_RemoveAll() __attribute__((nothrow));
+    friend void                 walkevent_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_avro.FWalkevent.base.CopyOut
+void                 walkevent_CopyOut(lib_avro::FWalkevent &row, serdedb::Walkevent &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_avro.FWalkevent.base.CopyIn
+void                 walkevent_CopyIn(lib_avro::FWalkevent &row, serdedb::Walkevent &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_avro.FWalkevent.print.Call
+inline void          print_Call(lib_avro::FWalkevent& parent, lib_avro::Walk& arg);
+
+// Set all fields to initial values.
+// func:lib_avro.FWalkevent..Init
+inline void          FWalkevent_Init(lib_avro::FWalkevent& parent);
+// func:lib_avro.FWalkevent..Uninit
+void                 FWalkevent_Uninit(lib_avro::FWalkevent& parent) __attribute__((nothrow));
 
 // --- lib_avro.FieldId
 #pragma pack(push,1)
@@ -957,19 +1831,97 @@ inline bool          Find_Eq(lib_avro::Find lhs, lib_avro::Find rhs) __attribute
 // func:lib_avro.Find..Print
 void                 Find_Print(lib_avro::Find row, algo::cstring& str) __attribute__((nothrow));
 
-// --- lib_avro.Frame
-// create: lib_avro.FDb.frame (Tary)
-struct Frame { // lib_avro.Frame: One open level of an iterative skip over an Avro body
-    lib_avro::FType*   p_type;    // Type being skipped. optional pointer
-    lib_avro::FType*   p_field;   // Record: next field to skip. optional pointer
-    i64                next;      //   0  Array, map: items left in the current block
-    bool               key;       //   false  Map: the next item's key is still to read
-    // func:lib_avro.Frame..Ctor
-    inline               Frame() __attribute__((nothrow));
+// --- lib_avro.Fitctx
+// access: lib_avro.FAvjson.fits (Hook)
+struct Fitctx { // lib_avro.Fitctx: A judgment whether a JSON value encodes as a type, by its JSON type
+    lib_avro::FType*   p_type;   // Type judged. optional pointer
+    lib_json::FNode*   p_node;   // JSON value; NULL for a record member the JSON omits. optional pointer
+    bool               fits;     //   false  The value encodes as the type
+    // func:lib_avro.Fitctx..Ctor
+    inline               Fitctx() __attribute__((nothrow));
 };
 // Set all fields to initial values.
-// func:lib_avro.Frame..Init
-inline void          Frame_Init(lib_avro::Frame& parent);
+// func:lib_avro.Fitctx..Init
+inline void          Fitctx_Init(lib_avro::Fitctx& parent);
+
+// --- lib_avro.Kind
+struct Kind { // lib_avro.Kind: Avro type kind; none for a type not yet resolved
+    u8   value;   //   0
+    // func:lib_avro.Kind..EqOp
+    inline bool          operator ==(const lib_avro::Kind &rhs) const __attribute__((nothrow));
+    // func:lib_avro.Kind..NeOp
+    inline bool          operator !=(const lib_avro::Kind &rhs) const __attribute__((nothrow));
+    // define enum comparison operator to avoid ambiguity
+    // func:lib_avro.Kind..EqEnum
+    inline bool          operator ==(lib_avro_KindEnum rhs) const __attribute__((nothrow));
+    // func:lib_avro.Kind..Ctor
+    inline               Kind() __attribute__((nothrow));
+    // func:lib_avro.Kind..FieldwiseCtor
+    explicit inline               Kind(u8 in_value) __attribute__((nothrow));
+    // func:lib_avro.Kind..EnumCtor
+    inline               Kind(lib_avro_KindEnum arg) __attribute__((nothrow));
+};
+// Get value of field as enum type
+// func:lib_avro.Kind.value.GetEnum
+inline lib_avro_KindEnum value_GetEnum(const lib_avro::Kind& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:lib_avro.Kind.value.SetEnum
+inline void          value_SetEnum(lib_avro::Kind& parent, lib_avro_KindEnum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:lib_avro.Kind.value.ToCstr
+const char*          value_ToCstr(const lib_avro::Kind& parent) __attribute__((nothrow));
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+// func:lib_avro.Kind.value.Print
+void                 value_Print(const lib_avro::Kind& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:lib_avro.Kind.value.SetStrptrMaybe
+bool                 value_SetStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:lib_avro.Kind.value.SetStrptr
+void                 value_SetStrptr(lib_avro::Kind& parent, algo::strptr rhs, lib_avro_KindEnum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:lib_avro.Kind.value.ReadStrptrMaybe
+bool                 value_ReadStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) __attribute__((nothrow));
+
+// Read fields of lib_avro::Kind from an ascii string.
+// The format of the string is the format of the lib_avro::Kind's only field
+// func:lib_avro.Kind..ReadStrptrMaybe
+bool                 Kind_ReadStrptrMaybe(lib_avro::Kind &parent, algo::strptr in_str) __attribute__((nothrow));
+// func:lib_avro.Kind..Cmp
+inline i32           Kind_Cmp(lib_avro::Kind lhs, lib_avro::Kind rhs) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:lib_avro.Kind..Init
+inline void          Kind_Init(lib_avro::Kind& parent);
+// func:lib_avro.Kind..Eq
+inline bool          Kind_Eq(lib_avro::Kind lhs, lib_avro::Kind rhs) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:lib_avro.Kind.String  printfmt:Raw
+// func:lib_avro.Kind..Print
+void                 Kind_Print(lib_avro::Kind row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_avro.Parsectx
+// access: lib_avro.FAvkind.parse (Hook)
+struct Parsectx { // lib_avro.Parsectx: A read of one JSON type declaration, an object with a type keyword
+    lib_avro::FSchema*   p_schema;   // Schema being read. optional pointer
+    lib_json::FNode*     p_obj;      // The declaration, a JSON object. optional pointer
+    lib_avro::FAvkind*   p_kind;     // Kind its type attribute names. optional pointer
+    algo::cstring        fullname;   // Full name of a named type; empty for another
+    algo::cstring        ns;         // Namespace the declaration's own types resolve in
+    i32                  depth;      //   0  Types the declaration nests in
+    algo::cstring*       err;        // Reason the schema does not read. optional pointer
+    lib_avro::FType*     p_ret;      // Type the declaration makes; NULL on error. optional pointer
+    lib_avro::Attr       attr;       // Attributes of the declaration
+    // func:lib_avro.Parsectx..Ctor
+    inline               Parsectx() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_avro.Parsectx..Init
+inline void          Parsectx_Init(lib_avro::Parsectx& parent);
 
 // --- lib_avro.Value
 struct Value { // lib_avro.Value: A value read out of an Avro body
@@ -977,6 +1929,7 @@ struct Value { // lib_avro.Value: A value read out of an Avro body
     i64              i;      //   0  boolean, int, long, or an enum's symbol index
     double           d;      //   0.0  float or double
     algo::strptr     str;    // string, bytes, fixed, or an enum's symbol; points into the body or the schema
+    u128             dec;    //   0  decimal: the bits of the unscaled value, an i128 (avscalar_decimal_read)
     // func:lib_avro.Value..Ctor
     inline               Value() __attribute__((nothrow));
 };
@@ -987,24 +1940,130 @@ inline void          Value_Init(lib_avro::Value& parent);
 // cfmt:lib_avro.Value.String  printfmt:Tuple
 // func:lib_avro.Value..Print
 void                 Value_Print(lib_avro::Value& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_avro.Walk
+// access: lib_avro.FAvscalar.read (Hook)
+// access: lib_avro.FAvscalar.encode (Hook)
+// access: lib_avro.FAvwire.walk (Hook)
+// access: lib_avro.FAvwire.encode (Hook)
+// access: lib_avro.FWalkevent.print (Hook)
+// access: lib_avro.Walk.h_event (Hook)
+struct Walk { // lib_avro.Walk: A run of a schema's program over an Avro body, one event at a time
+    lib_avro::FType*              p_type;        // Type of the event: the container, the field, or the value's type. optional pointer
+    algo::memptr                  buf;           // Body past what is read
+    u8                            event;         //   0  What the last step found, a row of serdedb.walkevent
+    lib_avro::Value               value;         // Event value: the value; event key: the key
+    bool                          ok;            //   true  The body held the value the walk reads, or the JSON encoded
+    lib_json::FNode*              p_node;        // Encode: the JSON value of the type; NULL for a member the JSON omits. optional pointer
+    algo::ByteAry*                out;           // Encode: the body written. optional pointer
+    algo::cstring*                err;           // Why the walk failed: the JSON encode, a shred, or a Parquet assembly. optional pointer
+    algo::cstring*                text;          // Print: the JSON text written. optional pointer
+    i32                           depth;         //   0  Values the walk is inside; past kMaxWalkDepth the body is refused
+    bool                          stop;          //   false  The consumer has what it needs: the walk sends no more events
+    lib_avro::walk_h_event_hook   h_event;       //   NULL  Pointer to a function
+    u64                           h_event_ctx;   //   0  Callback context
+    i64                           textmax;       //   0  Print: the length of text past which the print stops
+    lib_json::JsonWriter          json;          // Print: places the commas of the JSON text
+    // func:lib_avro.Walk..Ctor
+    inline               Walk() __attribute__((nothrow));
+};
+// Get value of field as enum type
+// func:lib_avro.Walk.event.GetEnum
+inline lib_avro_Walk_event_Enum event_GetEnum(const lib_avro::Walk& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:lib_avro.Walk.event.SetEnum
+inline void          event_SetEnum(lib_avro::Walk& parent, lib_avro_Walk_event_Enum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:lib_avro.Walk.event.ToCstr
+const char*          event_ToCstr(const lib_avro::Walk& parent) __attribute__((nothrow));
+// Convert event to a string. First, attempt conversion to a known string.
+// If no string matches, print event as a numeric value.
+// func:lib_avro.Walk.event.Print
+void                 event_Print(const lib_avro::Walk& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:lib_avro.Walk.event.SetStrptrMaybe
+bool                 event_SetStrptrMaybe(lib_avro::Walk& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:lib_avro.Walk.event.SetStrptr
+void                 event_SetStrptr(lib_avro::Walk& parent, algo::strptr rhs, lib_avro_Walk_event_Enum dflt) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_avro.Walk.h_event.Call
+inline void          h_event_Call(lib_avro::Walk& parent, lib_avro::Walk& arg);
+// Assign 0-argument hook with no context pointer
+// func:lib_avro.Walk.h_event.Set0
+inline void          h_event_Set0(lib_avro::Walk& parent, void (*fcn)() ) __attribute__((nothrow));
+// Assign 1-argument hook with context pointer
+// func:lib_avro.Walk.h_event.Set1
+template<class T> inline void h_event_Set1(lib_avro::Walk& parent, T& ctx, void (*fcn)(T&) ) __attribute__((nothrow));
+// Assign 2-argument hook with context pointer
+// func:lib_avro.Walk.h_event.Set2
+template<class T> inline void h_event_Set2(lib_avro::Walk& parent, T& ctx, void (*fcn)(T&, lib_avro::Walk& arg) ) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_avro.Walk..Init
+void                 Walk_Init(lib_avro::Walk& parent);
 } // gen:ns_print_struct
 namespace lib_avro { // gen:ns_curstext
 
-struct _db_frame_curs {// cursor
-    typedef lib_avro::Frame ChildType;
-    lib_avro::Frame* elems;
+struct Attr_symbols_curs {// cursor
+    typedef algo::cstring ChildType;
+    algo::cstring* elems;
     i64 n_elems;
     i64 index;
-    _db_frame_curs() { elems=NULL; n_elems=0; index=0; }
+    Attr_symbols_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 
-struct _db_encframe_curs {// cursor
-    typedef lib_avro::Encframe ChildType;
-    lib_avro::Encframe* elems;
-    i64 n_elems;
+struct _db_avkind_curs {// cursor
+    typedef lib_avro::FAvkind ChildType;
+    lib_avro::FDb *parent;
     i64 index;
-    _db_encframe_curs() { elems=NULL; n_elems=0; index=0; }
+    _db_avkind_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_avlogical_curs {// cursor
+    typedef lib_avro::FAvlogical ChildType;
+    lib_avro::FDb *parent;
+    i64 index;
+    _db_avlogical_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_avwire_curs {// cursor
+    typedef lib_avro::FAvwire ChildType;
+    lib_avro::FDb *parent;
+    i64 index;
+    _db_avwire_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_avjson_curs {// cursor
+    typedef lib_avro::FAvjson ChildType;
+    lib_avro::FDb *parent;
+    i64 index;
+    _db_avjson_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_avscalar_curs {// cursor
+    typedef lib_avro::FAvscalar ChildType;
+    lib_avro::FDb *parent;
+    i64 index;
+    _db_avscalar_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_walkevent_curs {// cursor
+    typedef lib_avro::FWalkevent ChildType;
+    lib_avro::FDb *parent;
+    i64 index;
+    _db_walkevent_curs(){ parent=NULL; index=0; }
 };
 
 
@@ -1014,15 +2073,6 @@ struct schema_zd_type_curs {// fcurs:lib_avro.FSchema.zd_type/curs
     schema_zd_type_curs() {
         row = NULL;
     }
-};
-
-
-struct type_symbol_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    type_symbol_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 
@@ -1043,16 +2093,277 @@ struct type_zd_child_curs {// fcurs:lib_avro.FType.zd_child/curs
     }
 };
 
+
+struct type_c_symbol_curs {// fcurs:lib_avro.FType.c_symbol/curs
+    typedef lib_avro::FSymbol ChildType;
+    lib_avro::FSymbol** elems;
+    u64 n_elems;
+    u64 index;
+    type_c_symbol_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
 } // gen:ns_curstext
 namespace lib_avro { // gen:ns_func
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_blocks_walk
+// this function is 'extrn' and implemented by user
+void                 avwire_blocks_walk(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_branch_walk
+// this function is 'extrn' and implemented by user
+void                 avwire_branch_walk(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_fields_walk
+// this function is 'extrn' and implemented by user
+void                 avwire_fields_walk(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_keyblocks_walk
+// this function is 'extrn' and implemented by user
+void                 avwire_keyblocks_walk(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_none_walk
+// this function is 'extrn' and implemented by user
+void                 avwire_none_walk(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_scalar_walk
+// this function is 'extrn' and implemented by user
+void                 avwire_scalar_walk(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_blocks_encode
+// this function is 'extrn' and implemented by user
+void                 avwire_blocks_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_branch_encode
+// this function is 'extrn' and implemented by user
+void                 avwire_branch_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_fields_encode
+// this function is 'extrn' and implemented by user
+void                 avwire_fields_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_keyblocks_encode
+// this function is 'extrn' and implemented by user
+void                 avwire_keyblocks_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_none_encode
+// this function is 'extrn' and implemented by user
+void                 avwire_none_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avwire
+// func:lib_avro...avwire_scalar_encode
+// this function is 'extrn' and implemented by user
+void                 avwire_scalar_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_any_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_any_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_array_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_array_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_binary_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_binary_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_bool__fits
+// this function is 'extrn' and implemented by user
+void                 avjson_bool__fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_none_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_none_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_null_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_null_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_number_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_number_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_object_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_object_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_string_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_string_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avjson
+// func:lib_avro...avjson_whole_fits
+// this function is 'extrn' and implemented by user
+void                 avjson_whole_fits(lib_avro::Fitctx&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_binary_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_binary_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_boolean_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_boolean_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_decimal_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_decimal_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_enum__read
+// this function is 'extrn' and implemented by user
+void                 avscalar_enum__read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_none_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_none_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_null_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_null_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_real_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_real_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_string_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_string_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_whole_read
+// this function is 'extrn' and implemented by user
+void                 avscalar_whole_read(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_binary_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_binary_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_boolean_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_boolean_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_decimal_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_decimal_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_enum__encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_enum__encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_none_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_none_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_null_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_null_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_real_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_real_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_string_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_string_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avscalar
+// func:lib_avro...avscalar_whole_encode
+// this function is 'extrn' and implemented by user
+void                 avscalar_whole_encode(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_array_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_array_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_boolean_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_boolean_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_bytes_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_bytes_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_double__parse
+// this function is 'extrn' and implemented by user
+void                 avkind_double__parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_enum__parse
+// this function is 'extrn' and implemented by user
+void                 avkind_enum__parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_field_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_field_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_fixed_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_fixed_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_float__parse
+// this function is 'extrn' and implemented by user
+void                 avkind_float__parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_int__parse
+// this function is 'extrn' and implemented by user
+void                 avkind_int__parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_long__parse
+// this function is 'extrn' and implemented by user
+void                 avkind_long__parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_map_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_map_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_none_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_none_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_null_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_null_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_record_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_record_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_string_parse
+// this function is 'extrn' and implemented by user
+void                 avkind_string_parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.avkind
+// func:lib_avro...avkind_union__parse
+// this function is 'extrn' and implemented by user
+void                 avkind_union__parse(lib_avro::Parsectx&);
+// User-implemented function from gstatic:lib_avro.FDb.walkevent
+// func:lib_avro...walkevent_begin_print
+// this function is 'extrn' and implemented by user
+void                 walkevent_begin_print(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.walkevent
+// func:lib_avro...walkevent_end_print
+// this function is 'extrn' and implemented by user
+void                 walkevent_end_print(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.walkevent
+// func:lib_avro...walkevent_field_print
+// this function is 'extrn' and implemented by user
+void                 walkevent_field_print(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.walkevent
+// func:lib_avro...walkevent_item_print
+// this function is 'extrn' and implemented by user
+void                 walkevent_item_print(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.walkevent
+// func:lib_avro...walkevent_key_print
+// this function is 'extrn' and implemented by user
+void                 walkevent_key_print(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.walkevent
+// func:lib_avro...walkevent_none_print
+// this function is 'extrn' and implemented by user
+void                 walkevent_none_print(lib_avro::Walk&);
+// User-implemented function from gstatic:lib_avro.FDb.walkevent
+// func:lib_avro...walkevent_value_print
+// this function is 'extrn' and implemented by user
+void                 walkevent_value_print(lib_avro::Walk&);
 // func:lib_avro...StaticCheck
 void                 StaticCheck();
 } // gen:ns_func
 // gen:ns_operators
 namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const lib_avro::trace &row);// cfmt:lib_avro.trace.String
-inline algo::cstring &operator <<(algo::cstring &str, const lib_avro::Kind &row);// cfmt:lib_avro.Kind.String
 inline algo::cstring &operator <<(algo::cstring &str, const lib_avro::FieldId &row);// cfmt:lib_avro.FieldId.String
 inline algo::cstring &operator <<(algo::cstring &str, const lib_avro::Find &row);// cfmt:lib_avro.Find.String
+inline algo::cstring &operator <<(algo::cstring &str, const lib_avro::Kind &row);// cfmt:lib_avro.Kind.String
 inline algo::cstring &operator <<(algo::cstring &str, const lib_avro::Value &row);// cfmt:lib_avro.Value.String
 }

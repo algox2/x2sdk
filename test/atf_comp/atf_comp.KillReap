@@ -1,0 +1,7 @@
+# start atf_comp cmd:"cd $tempdir && $topdir/$bindir/atf_comp atf_comp.HangOrphan -cijob:none"
+# quiet atf_comp on
+# check sleep_runs:Y
+# kill atf_comp signal:SIGKILL
+# eof atf_comp
+# exit atf_comp code:-1
+# check sleep_gone:Y

@@ -30,3 +30,10 @@ warning is driven only by a test that kills the process, and that test adds
 nothing to the measurement.  A floor far below its neighbors is then a fact about
 how the code is reached.  A test that lets the process exit cleanly raises the
 floor, but it exercises the ordinary shutdown path, which is a different test.
+
+### The stamp and the verdict stream
+<a href="#the-stamp-and-the-verdict-stream"></a>
+
+Without the stamp (`atf_cov.stamp`), covfinal could read a stale `temp/cov`.
+Verdicts go to stderr (`atf_cov.stderr`) because a CI job keeps its log and may
+lose the logfile.

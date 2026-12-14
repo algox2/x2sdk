@@ -24,6 +24,14 @@
 // has not met asks /sys/schema for the row, then for the layout, with one key
 // query each, and holds back the records that need them until both settle.
 //
+// While MaxSchemaMiss key queries are out or queued, a schema to ask for gets no entry: the
+// park waits for room (zdParkRoom), and the settle of any query delivers it again
+// (schemaRoomDrain).  Past MaxSchemaMiss unknown entries that no parked event pins, the oldest is deleted
+// (schemaUnknownKeep).  A writer that names fresh schema ids so grows no more
+// than MaxSchemaMiss unknown entries that no parked event pins, plus those the
+// parked events name, and no more than MaxSchemaMiss key queries (security issue
+// #2287).
+//
 // The loader runs in the loop beside the app, as Admin does, and the contract
 // of the x2cli library leaves it out (txt/x2/x2cli.md, Out of scope).  The app
 // hands it every event, and it returns the events to hand on: the event itself,
@@ -60,16 +68,28 @@ type schemaEntry struct {
 	apptype   uint32 // the type number of a record; 0 for a layout
 	state     int
 	unknownAt time.Time       // when it last settled unknown
+	answered  bool            // the gateway answered the key query (lib_x2cli's FSchema.answered)
 	reqId     x2gen.RequestId // the key query out
 	layoutId  x2gen.SchemaId  // the layout a known record names
 	msg       lib_x2prot.Msg  // the gendb.msg row of a known layout
 	fields    []lib_x2prot.Msgfield
 	waiting   []*schemaPark
+	pins      int  // lib_x2cli's zd_pin: the parked events whose last walk named it
+	settling  bool // settle hands on its parks (lib_x2cli's FSchema.settling)
 }
 
 // settledQ says whether entry E is known or unknown.
 func (e *schemaEntry) settledQ() bool {
 	return e.state == schemaKnown || e.state == schemaUnknown
+}
+
+// staleQ says whether entry E, unknown, settled so long ago for a record that
+// arrived at SINCE that a walk of the record asks for it again: it settled
+// before SINCE, and a second ago or more (lib_x2cli's StaleQ).  A schema that
+// settled while the record waited is the answer to the record's own query, so
+// each schema is asked again at most once for a record, and its walk ends.
+func staleQ(e *schemaEntry, since time.Time) bool {
+	return e.state == schemaUnknown && e.unknownAt.Before(since) && time.Since(e.unknownAt) >= time.Second
 }
 
 // schemaPark is the events of one request held back (lib_x2cli's FPark): the
@@ -78,8 +98,17 @@ func (e *schemaEntry) settledQ() bool {
 // event's bytes are valid only during the handler's call.
 type schemaPark struct {
 	key    x2gen.RequestId
-	events []Event
+	events []parkedEvent
 	wait   *schemaEntry
+}
+
+// parkedEvent is one event held on a park (lib_x2cli's FParked).  Pins is
+// lib_x2cli's zd_pin: the entries its last walk pinned, oldest first (see miss).
+// Arrived is lib_x2cli's arrived_at: when the event came, for staleQ.
+type parkedEvent struct {
+	ev      Event
+	arrived time.Time
+	pins    []*schemaEntry
 }
 
 // Schema loads the openacr layouts of the app messages an app reads, from
@@ -88,23 +117,39 @@ type schemaPark struct {
 // keeps the requests it sends under the request ids of the values from base on,
 // so the app keeps those values for it.
 type Schema struct {
-	base     uint64
-	next     uint64
-	openSent bool
-	openId   x2gen.RequestId
-	sid      x2gen.StreamId // /sys/schema's stream id, from the open's answer
-	refused  bool           // the gateway refused this client /sys/schema
-	entries  map[x2gen.SchemaId]*schemaEntry
-	asks     []*schemaEntry
-	askBy    map[x2gen.RequestId]*schemaEntry
-	parks    map[x2gen.RequestId]*schemaPark
-	out      []Event
+	// MaxSchemaMiss is lib_x2cli's FDb.max_schema_miss: the most unknown entries
+	// that no parked event pins, plus those the parked events name, and the most key
+	// queries outstanding.  NewSchema sets 1024.  A
+	// negative value acts as 0 (maxMiss): no key query is sent, every schema
+	// settles unknown at once, and one unknown entry is kept.
+	MaxSchemaMiss int
+	base          uint64
+	next          uint64
+	openSent      bool
+	openId        x2gen.RequestId
+	sid           x2gen.StreamId // /sys/schema's stream id, from the open's answer
+	refused       bool           // the gateway refused this client /sys/schema
+	entries       map[x2gen.SchemaId]*schemaEntry
+	asks          []*schemaEntry
+	askBy         map[x2gen.RequestId]*schemaEntry
+	parks         map[x2gen.RequestId]*schemaPark
+	out           []Event
+	// zdSchemaUnknown is lib_x2cli's zd_schema_unknown: the entries settled
+	// unknown, oldest first.
+	zdSchemaUnknown []*schemaEntry
+	// zdParkRoom is lib_x2cli's zd_park_room: the parks whose event names a new
+	// schema while MaxSchemaMiss key queries are out or queued, oldest first.
+	zdParkRoom []*schemaPark
+	// nSchemaAskFull and nSchemaEvict are lib_x2cli's trace.n_schema_ask_full and
+	// trace.n_schema_evict.
+	nSchemaAskFull int
+	nSchemaEvict   int
 }
 
 // NewSchema returns a schema loader that keeps its requests under the request
 // ids of the values from BASE on, which the app does not use.
 func NewSchema(base uint64) *Schema {
-	return &Schema{base: base, next: base, entries: map[x2gen.SchemaId]*schemaEntry{},
+	return &Schema{MaxSchemaMiss: 1024, base: base, next: base, entries: map[x2gen.SchemaId]*schemaEntry{},
 		askBy: map[x2gen.RequestId]*schemaEntry{}, parks: map[x2gen.RequestId]*schemaPark{}}
 }
 
@@ -127,12 +172,105 @@ func (s *Schema) find(id x2gen.SchemaId, apptype uint32) *schemaEntry {
 	return e
 }
 
+// maxMiss returns MaxSchemaMiss, with a negative value read as 0.
+func (s *Schema) maxMiss() int {
+	if s.MaxSchemaMiss < 0 {
+		return 0
+	}
+	return s.MaxSchemaMiss
+}
+
+// fullQ says whether MaxSchemaMiss key queries are out or queued, so that a
+// schema to ask for waits for room (lib_x2cli's SchemaFullQ).  A refused
+// /sys/schema asks nothing, and a MaxSchemaMiss of 0 frees no room, so neither
+// waits.
+func (s *Schema) fullQ() bool {
+	n := len(s.asks) + len(s.askBy)
+	return !s.refused && n > 0 && n >= s.maxMiss()
+}
+
+// unknownList puts entry E, unknown, on the list of unknown entries unless a
+// parked event pins it, and deletes the oldest past MaxSchemaMiss (lib_x2cli's
+// SchemaUnknownList).  A pinned entry stays off the list, so a record that names
+// more unknown schemas than MaxSchemaMiss keeps them all until it goes out.  An
+// entry that settles stays off the list too, since settle reads it after the
+// delivery.  Its caller holds E: E itself stays, so a MaxSchemaMiss of 0 keeps
+// one unknown entry.  An id met again after it was deleted is asked for again.
+func (s *Schema) unknownList(e *schemaEntry) {
+	s.unknownRemove(e)
+	if e.pins == 0 && !e.settling {
+		s.zdSchemaUnknown = append(s.zdSchemaUnknown, e)
+	}
+	for len(s.zdSchemaUnknown) > s.maxMiss() && s.zdSchemaUnknown[0] != e {
+		old := s.zdSchemaUnknown[0]
+		s.zdSchemaUnknown = s.zdSchemaUnknown[1:]
+		s.nSchemaEvict++
+		delete(s.entries, old.id)
+	}
+}
+
+// unknownKeep keeps entry E, just settled unknown, and stamps the time
+// (lib_x2cli's SchemaUnknownKeep).
+func (s *Schema) unknownKeep(e *schemaEntry) {
+	e.unknownAt = time.Now()
+	s.unknownList(e)
+}
+
+// pin pins entry E for the parked event PE, whose walk names it, so it is not
+// deleted while PE waits (lib_x2cli's SchemaPin).  A pinned entry is never on
+// the list of unknown entries, so the first pin takes E off it.
+func (s *Schema) pin(pe *parkedEvent, e *schemaEntry) {
+	e.pins++
+	pe.pins = append(pe.pins, e)
+	if e.pins == 1 {
+		s.unknownRemove(e)
+	}
+}
+
+// unpin drops the N oldest pins of parked event PE, those of a walk before the
+// last (lib_x2cli's ParkedUnpin).  An unknown entry that no parked event pins
+// any more goes back on the list of unknown entries.
+func (s *Schema) unpin(pe *parkedEvent, n int) {
+	for _, e := range pe.pins[:n] {
+		e.pins--
+		if e.pins == 0 && e.state == schemaUnknown {
+			s.unknownList(e)
+		}
+	}
+	pe.pins = append([]*schemaEntry(nil), pe.pins[n:]...)
+}
+
+// pinMaybe returns entry E, pinned for PINNER when both are set
+// (lib_x2cli's SchemaPinMaybe).
+func (s *Schema) pinMaybe(pinner *parkedEvent, e *schemaEntry) *schemaEntry {
+	if pinner != nil && e != nil {
+		s.pin(pinner, e)
+	}
+	return e
+}
+
+// unknownRemove takes entry E off the list of unknown entries (lib_x2cli's
+// zd_schema_unknown_Remove).
+func (s *Schema) unknownRemove(e *schemaEntry) {
+	for i, a := range s.zdSchemaUnknown {
+		if a == e {
+			s.zdSchemaUnknown = append(s.zdSchemaUnknown[:i:i], s.zdSchemaUnknown[i+1:]...)
+			return
+		}
+	}
+}
+
 // ask asks /sys/schema for entry E now, or settles it unknown when the gateway
-// refused this client /sys/schema (lib_x2cli's SchemaAsk).
+// refused this client /sys/schema, or when MaxSchemaMiss queries are already
+// out, which get and miss let happen only while MaxSchemaMiss is 0 (lib_x2cli's
+// SchemaAsk).
 func (s *Schema) ask(c *Client, e *schemaEntry) {
-	if s.refused {
+	full := len(s.asks)+len(s.askBy) >= s.maxMiss()
+	s.unknownRemove(e)
+	e.answered = false
+	if s.refused || full {
 		e.state = schemaUnknown
-		e.unknownAt = time.Now()
+		s.unknownKeep(e)
 	} else {
 		e.state = schemaAsk
 		s.asks = append(s.asks, e)
@@ -141,12 +279,23 @@ func (s *Schema) ask(c *Client, e *schemaEntry) {
 }
 
 // get returns the entry of schema ID, made when no record named it before
-// (lib_x2cli's SchemaGet).  A new entry is asked for at once (ask).  APPTYPE is
-// as for find.
-func (s *Schema) get(c *Client, id x2gen.SchemaId, apptype uint32) *schemaEntry {
-	fresh := s.entries[id] == nil
-	e := s.find(id, apptype)
-	if fresh {
+// (lib_x2cli's SchemaGet).  A new entry is asked for at once (ask).  An entry
+// that settled unknown with no answer (its query was not sent or failed) is
+// asked for again when a record that arrived at SINCE names it (staleQ), unless
+// /sys/schema was refused; one the gateway answered unknown stays so.  A schema
+// to ask for while MaxSchemaMiss queries are out returns nil, sets *ROOM, and
+// gets no entry.  APPTYPE is as for find.
+func (s *Schema) get(c *Client, id x2gen.SchemaId, apptype uint32, room *bool, since time.Time) *schemaEntry {
+	e := s.entries[id]
+	again := e != nil && !e.answered && !s.refused && staleQ(e, since)
+	ask := e == nil || again
+	if ask && s.fullQ() {
+		s.nSchemaAskFull++
+		*room = true
+		return nil
+	}
+	e = s.find(id, apptype)
+	if ask {
 		s.ask(c, e)
 	}
 	return e
@@ -177,12 +326,17 @@ func (s *Schema) askDrain(c *Client) {
 }
 
 // settle settles entry E in STATE, known or unknown, and hands on every park
-// that waited for it (lib_x2cli's SchemaSettle).
-func (s *Schema) settle(c *Client, e *schemaEntry, state int) {
+// that waited for it (lib_x2cli's SchemaSettle).  ANSWERED says the gateway
+// answered; a failed or unsent query settles unknown with no answer.  While the
+// parks go on, E is settling and stays off the list of unknown entries, so no
+// eviction in the delivery deletes it.
+func (s *Schema) settle(c *Client, e *schemaEntry, state int, answered bool) {
 	e.state = state
+	e.answered = answered
 	if state == schemaUnknown {
 		e.unknownAt = time.Now()
 	}
+	s.unknownRemove(e)
 	if e.reqId != (x2gen.RequestId{}) {
 		delete(s.askBy, e.reqId)
 		e.reqId = x2gen.RequestId{}
@@ -195,26 +349,50 @@ func (s *Schema) settle(c *Client, e *schemaEntry, state int) {
 	}
 	waiting := e.waiting
 	e.waiting = nil
+	e.settling = true
 	for _, p := range waiting {
 		p.wait = nil
+		s.deliver(c, p)
+	}
+	e.settling = false
+	if state == schemaUnknown {
+		s.unknownKeep(e)
+	}
+	s.roomDrain(c)
+}
+
+// roomDrain delivers the parks that wait for room, oldest first, while fewer
+// than MaxSchemaMiss key queries are out or queued; a park whose event still
+// finds no room waits again (lib_x2cli's SchemaRoomDrain).
+func (s *Schema) roomDrain(c *Client) {
+	for len(s.zdParkRoom) > 0 && !s.fullQ() {
+		p := s.zdParkRoom[0]
+		s.zdParkRoom = s.zdParkRoom[1:]
 		s.deliver(c, p)
 	}
 }
 
 // missed settles schema ID unknown when it is still asked for: a key query that
-// found nothing, or failed (lib_x2cli's SchemaMissed).
-func (s *Schema) missed(c *Client, id x2gen.SchemaId) {
+// found nothing (ANSWERED), or failed (lib_x2cli's SchemaMissed).  An id
+// /sys/schema does not hold now it never will, so an answered id is not asked
+// for again; a failed query leaves it not answered, and get asks again for a
+// record that arrives later (staleQ).
+func (s *Schema) missed(c *Client, id x2gen.SchemaId, answered bool) {
 	if e := s.entries[id]; e != nil && !e.settledQ() {
-		s.settle(c, e, schemaUnknown)
+		s.settle(c, e, schemaUnknown, answered)
 	}
 }
 
 // miss returns the first schema the messages of record TXN need that has not
 // settled, or nil (lib_x2cli's SchemaMiss).  An app's message waits for the
 // record of its cluster type number, then for the layout the record names.
-// Every schema a message names is asked for, so one needed after the first is
-// on its way too.  An avro body is not decoded here, so it waits for nothing.
-func (s *Schema) miss(c *Client, txn []byte) *schemaEntry {
+// Every schema a message names is asked for while there is room, so one needed
+// after the first is on its way too.  A schema that waits for room (get) sets
+// *ROOM and is no miss.  An avro body is not decoded here, so it waits for
+// nothing.  PINNER, when not nil, is the parked event the walk is of: it pins every
+// entry the walk names, so none is deleted before the event goes out
+// (unknownList).  SINCE is when the event arrived (staleQ).
+func (s *Schema) miss(c *Client, txn []byte, room *bool, pinner *parkedEvent, since time.Time) *schemaEntry {
 	var t x2gen.Txnmsg
 	if t.Decode(txn) != nil {
 		return nil
@@ -225,26 +403,33 @@ func (s *Schema) miss(c *Client, txn []byte) *schemaEntry {
 		if n < 8 || n > len(msgs) {
 			break
 		}
+		var leafMiss *schemaEntry
 		if apptype := c.AppmsgClusterType(msgs[:n]); apptype != 0 {
-			record := s.get(c, lib_x2prot.GetAppmsgSchemaId(apptype), apptype)
+			record := s.pinMaybe(pinner, s.get(c, lib_x2prot.GetAppmsgSchemaId(apptype), apptype, room, since))
 			// a number is known to its app once its record is acked, but a
 			// reader's key query can reach a committer that does not hold the
 			// record yet, so a number that settled unknown is asked again by
-			// a record that meets it a second or more later
-			if record.state == schemaUnknown && time.Since(record.unknownAt) >= time.Second {
-				s.ask(c, record)
+			// a later record that meets it (staleQ)
+			if record != nil && staleQ(record, since) {
+				if s.fullQ() {
+					*room = true
+				} else {
+					s.ask(c, record)
+				}
 			}
 			var layout *schemaEntry
-			if record.state == schemaKnown {
-				layout = s.get(c, record.layoutId, 0)
+			if record != nil && record.state == schemaKnown {
+				layout = s.pinMaybe(pinner, s.get(c, record.layoutId, 0, room, since))
 			}
 			switch {
-			case ret != nil:
-			case !record.settledQ():
-				ret = record
+			case record != nil && !record.settledQ():
+				leafMiss = record
 			case layout != nil && !layout.settledQ():
-				ret = layout
+				leafMiss = layout
 			}
+		}
+		if ret == nil {
+			ret = leafMiss
 		}
 		msgs = msgs[n:]
 	}
@@ -253,12 +438,13 @@ func (s *Schema) miss(c *Client, txn []byte) *schemaEntry {
 
 // parkedMiss returns the first schema that event EV needs and that has not
 // settled, or nil (lib_x2cli's ParkedMiss): a fetched record needs those of its
-// messages, and a query answer those of every record it carries.
-func (s *Schema) parkedMiss(c *Client, ev Event) *schemaEntry {
+// messages, and a query answer those of every record it carries.  ROOM, PINNER
+// and SINCE are as for miss.
+func (s *Schema) parkedMiss(c *Client, ev Event, room *bool, pinner *parkedEvent, since time.Time) *schemaEntry {
 	var ret *schemaEntry
 	switch e := ev.(type) {
 	case Records:
-		ret = s.miss(c, e.Txnmsg)
+		ret = s.miss(c, e.Txnmsg, room, pinner, since)
 	case GwMsg:
 		var answer x2gen.GUQueryRecMsg
 		if binary.LittleEndian.Uint32(e.Msg) == x2gen.GUQueryRecMsg_Type && answer.Decode(e.Msg) == nil {
@@ -268,7 +454,7 @@ func (s *Schema) parkedMiss(c *Client, ev Event) *schemaEntry {
 					break
 				}
 				if binary.LittleEndian.Uint32(recs) == x2gen.Txnmsg_Type {
-					if m := s.miss(c, recs[:n]); ret == nil {
+					if m := s.miss(c, recs[:n], room, pinner, since); ret == nil {
 						ret = m
 					}
 				}
@@ -303,33 +489,53 @@ func copyEvent(ev Event) Event {
 }
 
 // park puts a copy of event EV of request KEY behind the events held for KEY,
-// making a park that waits for MISS when none holds any (lib_x2cli's
-// SchemaRecord), and returns whether it did.  An event of a request nothing
-// holds back, and that needs nothing missing, is not parked.
-func (s *Schema) park(key x2gen.RequestId, ev Event, miss *schemaEntry) bool {
+// making a park that waits for MISS, or for room when MISS is nil and ROOM is
+// set, when none holds any (lib_x2cli's SchemaRecord), and returns whether it
+// did.  An event of a request nothing holds back, and that needs nothing
+// missing, is not parked.  ARRIVED is when the event came.
+func (s *Schema) park(key x2gen.RequestId, ev Event, miss *schemaEntry, room bool, arrived time.Time) bool {
 	p := s.parks[key]
-	if p == nil && miss != nil {
-		p = &schemaPark{key: key, wait: miss}
-		miss.waiting = append(miss.waiting, p)
+	if p == nil && (miss != nil || room) {
+		p = &schemaPark{key: key}
+		s.hold(p, miss)
 		s.parks[key] = p
 	}
 	if p != nil {
-		p.events = append(p.events, copyEvent(ev))
+		p.events = append(p.events, parkedEvent{ev: copyEvent(ev), arrived: arrived})
 	}
 	return p != nil
 }
 
+// hold makes park P wait for MISS, delivered when that schema settles, or with
+// MISS nil for room, delivered when a key query settles (roomDrain; lib_x2cli's
+// ParkHold).
+func (s *Schema) hold(p *schemaPark, miss *schemaEntry) {
+	p.wait = miss
+	if miss != nil {
+		miss.waiting = append(miss.waiting, p)
+	} else {
+		s.zdParkRoom = append(s.zdParkRoom, p)
+	}
+}
+
 // deliver hands on the events of park P in order, up to the first that needs a
-// schema still missing, and makes the park wait for that schema (lib_x2cli's
-// ParkDeliver).  A park that empties is dropped.
+// schema still missing, and makes the park wait for that schema, or for room
+// (lib_x2cli's ParkDeliver).  The walk of an event pins the entries it names
+// before it unpins those of its walk before, so an entry both walks name is
+// never deleted in between.  A park that empties is dropped.
 func (s *Schema) deliver(c *Client, p *schemaPark) {
 	for len(p.events) > 0 {
-		if miss := s.parkedMiss(c, p.events[0]); miss != nil {
-			p.wait = miss
-			miss.waiting = append(miss.waiting, p)
+		var room bool
+		pe := &p.events[0]
+		nold := len(pe.pins)
+		miss := s.parkedMiss(c, pe.ev, &room, pe, pe.arrived)
+		s.unpin(pe, nold)
+		if miss != nil || room {
+			s.hold(p, miss)
 			return
 		}
-		s.out = append(s.out, p.events[0])
+		s.unpin(pe, len(pe.pins))
+		s.out = append(s.out, p.events[0].ev)
 		p.events = p.events[1:]
 	}
 	delete(s.parks, p.key)
@@ -350,9 +556,9 @@ func (s *Schema) learnAppmsg(c *Client, apptype uint32, keyed *x2gen.KeyedMsg) {
 	record := s.find(lib_x2prot.GetAppmsgSchemaId(apptype), apptype)
 	if read {
 		record.layoutId = x2gen.SchemaId{Value: algo.Uuid{Value: layout}}
-		s.settle(c, record, schemaKnown)
+		s.settle(c, record, schemaKnown, true)
 	} else {
-		s.settle(c, record, schemaUnknown)
+		s.settle(c, record, schemaUnknown, true)
 	}
 }
 
@@ -374,7 +580,7 @@ func (s *Schema) learnSchema(c *Client, id x2gen.SchemaId, msg *x2gen.SchemaMsg)
 	if badid {
 		state = schemaUnknown
 	}
-	s.settle(c, e, state)
+	s.settle(c, e, state, true)
 }
 
 // layoutLoad loads the openacr layout TEXT of ctype NAME into entry E
@@ -453,7 +659,7 @@ func (s *Schema) learnKeyed(c *Client, msg []byte) {
 		if !keyed.Flags.Del() && len(keyed.Payload) >= 8 && schema.Decode(keyed.Payload) == nil {
 			s.learnSchema(c, id, &schema)
 		} else {
-			s.missed(c, id)
+			s.missed(c, id, true)
 		}
 	}
 }
@@ -502,15 +708,17 @@ func (s *Schema) Handle(c *Client, ev Event) []Event {
 	case GwMsg:
 		s.gwMsg(c, e)
 	case Records:
-		if !s.park(e.RequestId, ev, s.miss(c, e.Txnmsg)) {
+		var room bool
+		now := time.Now()
+		if !s.park(e.RequestId, ev, s.parkedMiss(c, ev, &room, nil, now), room, now) {
 			s.out = append(s.out, ev)
 		}
 	case FetchEnd:
-		if !s.park(e.RequestId, ev, nil) {
+		if !s.park(e.RequestId, ev, nil, false, time.Now()) {
 			s.out = append(s.out, ev)
 		}
 	case Gap:
-		if !s.park(e.RequestId, ev, nil) {
+		if !s.park(e.RequestId, ev, nil, false, time.Now()) {
 			s.out = append(s.out, ev)
 		}
 	default:
@@ -526,10 +734,10 @@ func (s *Schema) gwError(c *Client, e GwError) {
 	if s.openSent && e.RequestId == s.openId {
 		s.refused = true
 		for _, a := range append(append([]*schemaEntry(nil), s.asks...), s.asked()...) {
-			s.missed(c, a.id)
+			s.missed(c, a.id, false)
 		}
 	} else if a := s.askBy[e.RequestId]; a != nil {
-		s.missed(c, a.id)
+		s.missed(c, a.id, false)
 	} else {
 		s.out = append(s.out, e)
 	}
@@ -557,13 +765,15 @@ func (s *Schema) gwMsg(c *Client, e GwMsg) {
 	case typ == x2gen.GUQueryRecMsg_Type && answer.Decode(e.Msg) == nil && s.askBy[answer.RequestId] != nil:
 		s.learnAnswer(c, &answer)
 	case typ == x2gen.GUQueryRecMsg_Type && answer.Decode(e.Msg) == nil:
-		if !s.park(answer.RequestId, e, s.parkedMiss(c, e)) {
+		var room bool
+		now := time.Now()
+		if !s.park(answer.RequestId, e, s.parkedMiss(c, e, &room, nil, now), room, now) {
 			s.out = append(s.out, e)
 		}
 	case typ == x2gen.GUEndRequestMsg_Type && end.Decode(e.Msg) == nil && s.askBy[end.RequestId] != nil:
-		s.missed(c, s.askBy[end.RequestId].id)
+		s.missed(c, s.askBy[end.RequestId].id, true)
 	case typ == x2gen.GUEndRequestMsg_Type && end.Decode(e.Msg) == nil:
-		if !s.park(end.RequestId, e, nil) {
+		if !s.park(end.RequestId, e, nil, false, time.Now()) {
 			s.out = append(s.out, e)
 		}
 	default:

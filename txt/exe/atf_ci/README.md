@@ -118,6 +118,12 @@ checkout from overlapping.  Each citest prints an `atf_ci.begin` line and an
 `atf_ci.citest` line with its runtime and verdict, and the run ends with a
 `report.atf_ci` line.  The exit code is nonzero when any citest failed.
 
+Before a citest runs, atf_ci builds and installs with abt the targets that the
+`atfdb.citestdep` rows of that citest name: the tools the citest runs, so a
+citest runs the tools of this tree.  A failed build fails the citest with an
+`atf_ci.citestdep_build` line, and its step does not run.  The citest's timeout
+does not count the build.
+
 With `-check_clean`, which is on by default, the run refuses to start in a tree
 with modified files.  After each citest it lists the files that test modified,
 as `atf_ci.modified_files`, and fails the test.  This is how the `normalize`

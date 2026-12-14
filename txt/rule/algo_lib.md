@@ -20,7 +20,8 @@ locked.  So the cleanup unlinks while the lock still holds, and
 `LockFileInit` counts a lock only when the name still names the inode it
 locked; a stale lock closes the file, reopens the name and waits again, within
 what is left of its timeout.  `keep` exists for a file whose content is a
-record, never to make a lock safe.
+record, never to make a lock safe.  `algo_lib.lockfile` adds that a lock path in a shared
+directory then reaches only a file of its own.
 
 ### A lock file names its holder two ways
 <a href="#a-lock-file-names-its-holder-two-ways"></a>
@@ -152,7 +153,7 @@ arc sets of sizes 2, 3, ..., N; `a?a?a?...` leaves every `?` an arc to every lat
 4.5 GB to compile, and any representation of the closed arcs holds N squared
 arcs for `a?` repeated N times.
 
-So every state keeps the arcs the parser wrote, states that consume nothing
+So every state keeps the arcs the parser wrote (`algo_lib.regxlinear`, `RegxState.next`), states that consume nothing
 included, and the compiler splices a branch state into a state that has an arc to
 it only while that state keeps at most four arcs.  The matcher follows the remaining
 branch states as it goes.  At each character it takes the states the previous
@@ -220,7 +221,7 @@ decides what every character of the default syntax means, including the
 malformed ones.  A port of the first alone leaves the second split between
 two parsers.
 
-amc writes both translations, from one template, as `RegxRewrite` and
+amc writes both translations, from one template (`algo_lib.regxsyntax`), as `RegxRewrite` and
 `RegxNormalize` in algo_lib and as `regxCompile` in TypeScript.  Each part of
 the syntax is defined in one place:
 
@@ -265,3 +266,37 @@ one, and it stops short of a merge: an alternation of fixed strings is a trie
 with failure links, so the structure Replscope uses is what Regx wants when it
 comes to reduce `(a|b|c)` the way it already reduces a single fixed string.
 Sharing that primitive is worth doing; making one engine out of both is not.
+
+### Why the system helpers exist
+<a href="#why-the-system-helpers-exist"></a>
+
+Each bullet gives the failure behind a rule that names a helper.
+
+- `algo_lib.exepath`: once a build installs a new binary over the running one, /proc/self/exe shows a
+  ' (deleted)' suffix, and a tool that restarts itself from the raw link fails with ENOENT.
+- `algo_lib.filebytes`: algo::FileToString cuts a gzip file to 3 bytes.
+- `algo_lib.stepbit`: the executable's init fills step_call at the armed bits before the main loop.
+- `algo_lib.bitset`: without ary_ExpandBits, the source's bits past the destination's width are dropped.
+- `algo_lib.cursor`: the deleted overload makes the compiler refuse a tempstr that ind_beg frees before
+  the first step.
+- `algo_lib.fallocate`: AllocateFileSpace takes the range a megabyte at a time and restarts the piece that
+  EINTR interrupted; a bare call fails on a signal, and a tmpfs then gives back what the call took.
+- `algo_lib.timeprint`: local time plus zone offset reads back to one instant on every host.
+- `algo_lib.fork`: the child copies each huge page it writes and dies of SIGBUS when the pool is empty.
+- `algo_lib.sigpipe`: with SIGPIPE blocked, a write to a gone reader answers EPIPE.
+- `algo_lib.termsink`: the default Prlog writes each tty line through algo::strptr_PrintTerm,
+  FTxttbl_Print escapes each cell, a pipe keeps the bytes, and -term forces the escape for a comptest.
+- `algo_lib.sinkwriter`: algo::FindSqlParam finds the first ? outside a quoted region.
+
+### A process group dies with the process that started it
+<a href="#a-process-group-dies-with-the-process-that-started-it"></a>
+
+A destructor that kills a child never runs when its process exits by `_exit`, a signal or
+SIGKILL, and the child's own death signal reaches no grandchild.  algo_lib::WatchGroupMaybe hands
+a process group to a watcher, a fork in a session of its own that holds one end of a socket;
+the end of file it reads when its starter ends, however it ends, makes it kill every group
+left.  A group no watcher takes (it failed to start, or something killed it) dies at once, and
+the next call forks a fresh watcher; ProcStart then fails the start with EPIPE.  A harness sets `_db.watch_pgroup`, so ProcStart watches every group it starts outside a
+pid namespace, or
+calls WatchGroupMaybe with a deadline, as atf_comp does for each comptest's budget.  FProc.reaper
+ends descendants too, but needs a user namespace, which some hosts refuse.

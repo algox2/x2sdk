@@ -22,7 +22,8 @@
 // lanes, turns a fetch into read requests on the request lane, and turns responses on
 // the delivery lanes into the records and end-of-request the app already expects.
 // The read conversation is begin, a half-window top-up that keeps the txn's credit
-// ahead of the app, and the range's end.  The txn owns delivery, gap healing and
+// ahead of the app, and the end request, which the client sends at the range's end as
+// at an abort, since the txn keeps a cursor until its reader ends it.  The txn owns delivery, gap healing and
 // acklevel gating, as it does for a socket client.
 // A read talks to one txn (FDirread.txnidx): it starts at the txn its partition picks modulo
 // the number of txns, and moves when that txn answers with an x2.ReissueMsg naming the
@@ -173,7 +174,7 @@ void lib_x2cli::DirreadInit() {
 // txn's cursor and grants a window, end closes the read, and setlimit grants a window
 // alone, so a setlimit owed after either leaves it standing.
 //
-// While the app holds its input (ReadPause), a request that grants a window
+// While the input is held (ReadHoldApply), a request that grants a window
 // waits on zd_dirread_held instead, and the release moves it to
 // cd_dirread_send.  Take a checkpointing reader that reads its input in ranges
 // and holds it because its store's writes are about to block.  Each range ends,
@@ -181,14 +182,19 @@ void lib_x2cli::DirreadInit() {
 // grant the txn a fresh window, and the records would keep arriving as though
 // no hold stood.  So a held read gets no window from any request, and the txn
 // stops at the end of the window it already holds.  An end closes a window
-// and goes out at once.
+// and goes out at once.  The records of that window stop between records
+// (DirreadHoldLane).
 static void DirreadOwe(lib_x2cli::FDirread &dirread, x2::ReadreqOp op) {
     bool owed = lib_x2cli::cd_dirread_send_InLlistQ(dirread) || lib_x2cli::zd_dirread_held_InLlistQ(dirread);
     bool keep = owed && op == x2_ReadreqOp_setlimit && dirread.op != x2_ReadreqOp_setlimit;
-    if (!keep) {
+    // a read that took its range owes its end and nothing else: a begin a reissue or a bad
+    // reference asks for then would open it again, and it would never end
+    if (dirread.ended) {
+        dirread.op = x2::ReadreqOp(x2_ReadreqOp_end);
+    } else if (!keep) {
         dirread.op = op;
     }
-    if (op == x2_ReadreqOp_begin) {
+    if (op == x2_ReadreqOp_begin && !dirread.ended) {
         dirread.reopen = true;
     }
     bool park = lib_x2cli::_db.read_held && dirread.op != x2_ReadreqOp_end;
@@ -226,6 +232,8 @@ void lib_x2cli::DirreadBegin(x2::RequestId request_id, x2::StreamId stream_id, u
         dirread->txnidx = x2::PartPresentQ(stream_id) && ntxn > 0 ? i32(x2::part_Get(stream_id) % u64(ntxn)) : 0;
         vrfy_(dirread_XrefMaybe(*dirread));
     }
+    // a restated read begins afresh, so it has not ended, whatever its last range did
+    dirread->ended = false;
     dirread->stream_id = stream_id;
     dirread->member_id = x2::MemberId(lib_ams::_db.proc_id, stream_id, x2::MemberRole(x2_MemberRole_read));
     dirread->next_seq.value = beg_seq;
@@ -321,8 +329,10 @@ static bool DirreadSend(lib_x2cli::FDirread &dirread) {
         dirread.nbyte = 0;
         dirread.nbegin = nbegin;
     }
-    if (ret && close) {
+    if (ret && close && !dirread.ended) {
         DirreadEndTell(dirread, 1);
+    }
+    if (ret && close) {
         lib_x2cli::dirread_Delete(dirread);
     }
     return ret;
@@ -340,12 +350,15 @@ void lib_x2cli::cd_dirread_send_Step() {
 
 // Move DIRREAD's cursor to NEXT, or leave it when it is already past.  A cursor that
 // reaches the end of its range ends the read: the client synthesizes the
-// GUEndRequestMsg the app ends on, and the read goes.
+// GUEndRequestMsg the app ends on, then owes the txn the end request, as an abort does,
+// since the txn keeps a cursor that delivered its whole range until its reader ends it;
+// the send step deletes the read once that request is out (DirreadSend).
 static void DirreadAdvance(lib_x2cli::FDirread &dirread, u64 next) {
     dirread.next_seq.value = u64_Max(dirread.next_seq.value, next);
-    if (dirread.next_seq >= dirread.end_seq) {
+    if (!dirread.ended && dirread.next_seq >= dirread.end_seq) {
         DirreadEndTell(dirread, 0);
-        lib_x2cli::dirread_Delete(dirread);
+        dirread.ended = true;
+        DirreadOwe(dirread, x2::ReadreqOp(x2_ReadreqOp_end));
     }
 }
 
@@ -374,12 +387,15 @@ static void DirreadAdvance(lib_x2cli::FDirread &dirread, u64 next) {
 static void DirreadRecord(lib_x2cli::FDirread &dirread, x2::Txnmsg &txnmsg) {
     algo::SeqType first = lib_x2prot::StreamSeq(txnmsg, dirread.stream_id);
     u32 span = lib_x2prot::TxnmsgSpan(txnmsg);
+    // a read that took its range waits only for its end request to go out: it takes no
+    // record, answers nothing and sees no gap, which would owe a begin
+    bool live = !dirread.ended;
     bool placed = x2::SeqPresentQ(first);
-    bool ahead = placed && first > dirread.next_seq;
+    bool ahead = live && placed && first > dirread.next_seq;
     u64 beg = placed ? u64_Min(u64(span), algo::u64_SubClip(dirread.next_seq.value, first.value)) : 0;
     u64 end = placed ? u64_Min(u64(span), algo::u64_SubClip(dirread.end_seq.value, first.value)) : u64(span);
-    x2::Txnmsg *part = ahead ? NULL : &txnmsg;
-    if (placed && !ahead && dirread.next_seq.value < first.value + span) {
+    x2::Txnmsg *part = live && !ahead ? &txnmsg : NULL;
+    if (live && placed && !ahead && dirread.next_seq.value < first.value + span) {
         DirreadAnswer(dirread);
     }
     if (ahead && dirread.reopen) {
@@ -420,52 +436,88 @@ static x2::Txnmsg *DirreadNext(algo::memptr &span) {
     return ret;
 }
 
+// Stop LANE, while the client's input is held (ReadHoldApply), at the message DIRREAD is
+// walking, after NTAKEN of its records.  The message stays unconsumed (lib_ams::UnreadMsg)
+// and the lane leaves cd_poll_read for FDb.c_shm_held until the hold ends; the next
+// offer of the message resumes after NTAKEN records.
+static void DirreadHoldLane(lib_ams::FShm &lane, lib_x2cli::FDirread &dirread, u32 ntaken) {
+    dirread.held_nrec = ntaken;
+    lib_ams::UnreadMsg();
+    lib_ams::cd_poll_read_Remove(lane);
+    lib_x2cli::c_shm_held_Insert(lane);
+}
+
 // The txn delivered a run of records by reference into its board: walk the run and
 // deliver each record to the app.  A reference that does not resolve (the board
 // unmapped, or a chunk reused under this reader) is counted and its remainder
 // dropped, and the read is posted again from its head, because a top-up keeps the
-// txn's head.
-static void DirreadRef(lib_ams::FShm &lane, x2::ReadrefMsg &msg) {
+// txn's head.  A hold of the input (ReadHoldApply) stops the walk between records
+// (DirreadHoldLane); the records the app took before it are skipped when the message
+// comes again.  Return whether the message was consumed, false when the hold stopped it.
+static bool DirreadRef(lib_ams::FShm &lane, x2::ReadrefMsg &msg) {
     lib_x2cli::FDirread *dirread = lib_x2cli::ind_dirread_Find(msg.request_id);
+    bool held = false;
     if (dirread) {
-        dirread->nbyte += msg.nbyte;
         u8 *bytes = lib_ams::BoardSpan(lane, msg.offset, msg.nbyte);
         algo::memptr span(bytes, bytes ? i64(msg.nbyte) : 0);
         bool ok = span.elems != NULL;
-        for (u32 i = 0; ok && i < msg.nrecord && lib_x2cli::ind_dirread_Find(msg.request_id); i++) {
-            x2::Txnmsg *txnmsg = DirreadNext(span);
-            ok = txnmsg != NULL;
-            if (ok) {
+        u32 skip = dirread->held_nrec;
+        u32 i = 0;
+        // each turn takes the run's next record, or finds the hold standing before it
+        while (ok && !held && i < msg.nrecord && lib_x2cli::ind_dirread_Find(msg.request_id)) {
+            held = i >= skip && lib_x2cli::_db.read_held;
+            x2::Txnmsg *txnmsg = held ? NULL : DirreadNext(span);
+            ok = held || txnmsg != NULL;
+            if (txnmsg && i >= skip) {
                 DirreadRecord(*dirread, *txnmsg);
             }
+            i += held ? 0 : 1;
         }
         bool open = lib_x2cli::ind_dirread_Find(msg.request_id) != NULL;
-        if (open && !ok) {
+        if (held) {
+            DirreadHoldLane(lane, *dirread, i);
+        } else if (open) {
+            dirread->held_nrec = 0;
+            dirread->nbyte += msg.nbyte;
+        }
+        if (open && !held && !ok) {
             lib_x2cli::_db.trace.n_dirread_badref++;
             DirreadOwe(*dirread, x2::ReadreqOp(x2_ReadreqOp_begin));
-        } else if (open) {
+        } else if (open && !held) {
             lib_x2cli::DirreadTopup(*dirread);
         }
     }
+    return !held;
 }
 
 // The txn delivered a batch of records packed into one response: deliver each record
-// to the app.
-static void DirreadResp(x2::ReadrespMsg &msg) {
+// to the app.  A hold of the input may stop the batch between records, as it stops a
+// run of references (DirreadRef).  Return whether the message was consumed.
+static bool DirreadResp(lib_ams::FShm &lane, x2::ReadrespMsg &msg) {
     lib_x2cli::FDirread *dirread = lib_x2cli::ind_dirread_Find(msg.request_id);
+    bool held = false;
     if (dirread) {
-        dirread->nbyte += msg.length;
+        u32 skip = dirread->held_nrec;
+        u32 i = 0;
         ind_beg(x2::ReadrespMsg_record_curs, hdr, msg) {
-            if (lib_x2cli::ind_dirread_Find(msg.request_id)) {
-                if (x2::Txnmsg *txnmsg = x2::Txnmsg_Castdown(hdr)) {
-                    DirreadRecord(*dirread, *txnmsg);
-                }
+            bool open = lib_x2cli::ind_dirread_Find(msg.request_id) != NULL;
+            held = held || (open && i >= skip && lib_x2cli::_db.read_held);
+            x2::Txnmsg *txnmsg = open && !held && i >= skip ? x2::Txnmsg_Castdown(hdr) : NULL;
+            if (txnmsg) {
+                DirreadRecord(*dirread, *txnmsg);
             }
+            i += held ? 0 : 1;
         }ind_end;
-        if (lib_x2cli::ind_dirread_Find(msg.request_id)) {
+        bool open = lib_x2cli::ind_dirread_Find(msg.request_id) != NULL;
+        if (held) {
+            DirreadHoldLane(lane, *dirread, i);
+        } else if (open) {
+            dirread->held_nrec = 0;
+            dirread->nbyte += msg.length;
             lib_x2cli::DirreadTopup(*dirread);
         }
     }
+    return !held;
 }
 
 // The txn reports that positions [beg,end) of a direct read's stream are gone,
@@ -485,7 +537,7 @@ static void DirreadGap(x2::GapMsg &msg) {
 }
 
 // Open a fresh response window for DIRREAD once it has consumed half the last, so the
-// txn holds unspent credit.  A read the app holds (ReadPause) gets no fresh window,
+// txn holds unspent credit.  A held read (ReadHoldApply) gets no fresh window,
 // which stops its records at the txn; the release tops it up.
 void lib_x2cli::DirreadTopup(lib_x2cli::FDirread &dirread) {
     if (dirread.next_seq < dirread.end_seq && dirread.nbyte >= dirread.respwindow / 2) {
@@ -511,16 +563,19 @@ static void DirreadDeliveryRead(lib_ams::FShm &lane, u64 key, u64 nbyte, x2::Req
 
 // A delivery lane LANE handed this client one message MSG: a run of records by
 // reference, a batch of copies, a gap, a reissue, or a boost on one of this process's
-// metrics.  A delivery is counted on the shm channel it names, and the first one
-// claims the read's partition channel (DirreadDeliveryRead).  Bound per lane as its
-// lib_ams hook, so a response reaches here the moment the txn writes it.
+// metrics.  A delivery is counted on the shm channel it names once it is consumed, and
+// the first one claims the read's partition channel (DirreadDeliveryRead); a delivery
+// a hold of the input stopped is counted when the lane offers it again.  Bound per lane
+// as its lib_ams hook, so a response reaches here the moment the txn writes it.
 void lib_x2cli::DirreadRecv(lib_ams::FShm &lane, ams::MsgHeader &msg) {
     if (x2::ReadrefMsg *ref = x2::ReadrefMsg_Castdown(msg)) {
-        DirreadDeliveryRead(lane, ref->channel, ref->length + u64(ref->nbyte), ref->request_id);
-        DirreadRef(lane, *ref);
+        if (DirreadRef(lane, *ref)) {
+            DirreadDeliveryRead(lane, ref->channel, ref->length + u64(ref->nbyte), ref->request_id);
+        }
     } else if (x2::ReadrespMsg *resp = x2::ReadrespMsg_Castdown(msg)) {
-        DirreadDeliveryRead(lane, resp->channel, resp->length, resp->request_id);
-        DirreadResp(*resp);
+        if (DirreadResp(lane, *resp)) {
+            DirreadDeliveryRead(lane, resp->channel, resp->length, resp->request_id);
+        }
     } else if (x2::GapMsg *gap = x2::GapMsg_Castdown(msg)) {
         DirreadGap(*gap);
     } else if (x2::ReissueMsg *reissue = x2::ReissueMsg_Castdown(msg)) {

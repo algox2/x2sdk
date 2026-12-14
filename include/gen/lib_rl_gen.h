@@ -37,14 +37,15 @@ enum { lib_rl_StateEnum_N = 3 };
 
 // --- lib_rl_KeystateEnum
 
-enum lib_rl_KeystateEnum {                                                                   // lib_rl.Keystate.value
+enum lib_rl_KeystateEnum {                                                                         // lib_rl.Keystate.value
      lib_rl_Keystate_plain   // The next byte starts a key
     ,lib_rl_Keystate_esc     // ESC read: the next byte is a meta key, or opens a sequence
     ,lib_rl_Keystate_csi     // ESC [ read: parameter bytes until a final byte ends the key
     ,lib_rl_Keystate_ss3     // ESC O read: the next byte ends the key
+    ,lib_rl_Keystate_paste   // ESC [200~ read: bytes up to ESC [201~ are pasted text, never keys
 };
 
-enum { lib_rl_KeystateEnum_N = 4 };
+enum { lib_rl_KeystateEnum_N = 5 };
 
 
 // --- lib_rl_FieldIdEnum
@@ -58,41 +59,61 @@ enum { lib_rl_FieldIdEnum_N = 1 };
 
 // --- lib_rl_KeyEnum
 
-enum lib_rl_KeyEnum {                // lib_rl.Key.value
-     lib_rl_Key_ctrl_a       = 1     // Beginning of line
-    ,lib_rl_Key_ctrl_b       = 2     // Back one character
-    ,lib_rl_Key_ctrl_d       = 4     // Delete the character under the cursor; end of input on an empty line
-    ,lib_rl_Key_ctrl_e       = 5     // End of line
-    ,lib_rl_Key_ctrl_f       = 6     // Forward one character
-    ,lib_rl_Key_ctrl_g       = 7     // Abort the search
-    ,lib_rl_Key_ctrl_h       = 8     // Delete the character before the cursor
-    ,lib_rl_Key_tab          = 9     // Complete the word; twice lists the candidates
-    ,lib_rl_Key_ctrl_j       = 10    // Accept the line
-    ,lib_rl_Key_ctrl_k       = 11    // Kill to end of line
-    ,lib_rl_Key_ctrl_l       = 12    // Clear the screen
-    ,lib_rl_Key_ctrl_m       = 13    // Accept the line
-    ,lib_rl_Key_ctrl_n       = 14    // Next history line
-    ,lib_rl_Key_ctrl_p       = 16    // Previous history line
-    ,lib_rl_Key_ctrl_r       = 18    // Search history backward
-    ,lib_rl_Key_ctrl_u       = 21    // Kill to beginning of line
-    ,lib_rl_Key_ctrl_w       = 23    // Kill the word before the cursor
-    ,lib_rl_Key_ctrl_y       = 25    // Yank the last kill
-    ,lib_rl_Key_esc          = 27    // Starts a meta key or an escape sequence
-    ,lib_rl_Key_backspace    = 127   // Delete the character before the cursor
-    ,lib_rl_Key_up           = 256   // Previous history line
-    ,lib_rl_Key_down         = 257   // Next history line
-    ,lib_rl_Key_right        = 258   // Forward one character
-    ,lib_rl_Key_left         = 259   // Back one character
-    ,lib_rl_Key_home         = 260   // Beginning of line
-    ,lib_rl_Key_end          = 261   // End of line
-    ,lib_rl_Key_delete       = 262   // Delete the character under the cursor
-    ,lib_rl_Key_word_left    = 263   // Back one word (M-b, C-Left)
-    ,lib_rl_Key_word_right   = 264   // Forward one word (M-f, C-Right)
-    ,lib_rl_Key_kill_word    = 265   // Kill the word after the cursor (M-d)
-    ,lib_rl_Key_none         = 266   // A sequence the editor does not bind
+enum lib_rl_KeyEnum {                       // lib_rl.Key.value
+     lib_rl_Key_ctrl_a            = 1       // Beginning of line
+    ,lib_rl_Key_ctrl_b            = 2       // Back one character
+    ,lib_rl_Key_ctrl_d            = 4       // Delete the character under the cursor; end of input on an empty line
+    ,lib_rl_Key_ctrl_e            = 5       // End of line
+    ,lib_rl_Key_ctrl_f            = 6       // Forward one character
+    ,lib_rl_Key_ctrl_g            = 7       // Abort the search
+    ,lib_rl_Key_ctrl_h            = 8       // Delete the character before the cursor
+    ,lib_rl_Key_tab               = 9       // Complete the word; twice lists the candidates
+    ,lib_rl_Key_ctrl_j            = 10      // Accept the line
+    ,lib_rl_Key_ctrl_k            = 11      // Kill to end of line
+    ,lib_rl_Key_ctrl_l            = 12      // Clear the screen
+    ,lib_rl_Key_ctrl_m            = 13      // Accept the line
+    ,lib_rl_Key_ctrl_n            = 14      // Next history line
+    ,lib_rl_Key_ctrl_p            = 16      // Previous history line
+    ,lib_rl_Key_ctrl_r            = 18      // Search history backward
+    ,lib_rl_Key_ctrl_u            = 21      // Kill to beginning of line
+    ,lib_rl_Key_ctrl_w            = 23      // Kill the word before the cursor
+    ,lib_rl_Key_ctrl_y            = 25      // Yank the last kill
+    ,lib_rl_Key_esc               = 27      // Starts a meta key or an escape sequence
+    ,lib_rl_Key_backspace         = 127     // Delete the character before the cursor
+    ,lib_rl_Key_up                = 256     // Previous history line
+    ,lib_rl_Key_down              = 257     // Next history line
+    ,lib_rl_Key_right             = 258     // Forward one character
+    ,lib_rl_Key_left              = 259     // Back one character
+    ,lib_rl_Key_home              = 260     // Beginning of line
+    ,lib_rl_Key_end               = 261     // End of line
+    ,lib_rl_Key_delete            = 262     // Delete the character under the cursor
+    ,lib_rl_Key_word_left         = 263     // Back one word (M-b, C-Left)
+    ,lib_rl_Key_word_right        = 264     // Forward one word (M-f, C-Right)
+    ,lib_rl_Key_kill_word         = 265     // Kill the word after the cursor (M-d, M-Delete)
+    ,lib_rl_Key_none              = 266     // A sequence the editor does not bind
+    ,lib_rl_Key_page_up           = 267     // Page Up, or M-v; the editor does not bind it
+    ,lib_rl_Key_page_down         = 268     // Page Down, or C-v; the editor does not bind it
+    ,lib_rl_Key_kill_word_back    = 269     // Kill the word before the cursor (M-DEL, M-C-h), as C-w, which an app may bind
+    ,lib_rl_Key_f1                = 270     // F1 (ESC O P, ESC [11~); the editor does not bind it
+    ,lib_rl_Key_meta              = 65536   // Base of M-<c>: ESC, then a byte c no other key decodes, is meta + c; the editor does not bind it
+    ,lib_rl_Key_f2                = 271     // F2 (ESC O Q, ESC [12~); the editor does not bind it
+    ,lib_rl_Key_f3                = 272     // F3 (ESC O R, ESC [13~); the editor does not bind it
+    ,lib_rl_Key_f4                = 273     // F4 (ESC O S, ESC [14~); the editor does not bind it
+    ,lib_rl_Key_f5                = 274     // F5 (ESC [15~); the editor does not bind it
+    ,lib_rl_Key_f6                = 275     // F6 (ESC [17~); the editor does not bind it
+    ,lib_rl_Key_f7                = 276     // F7 (ESC [18~); the editor does not bind it
+    ,lib_rl_Key_f8                = 277     // F8 (ESC [19~); the editor does not bind it
+    ,lib_rl_Key_f9                = 278     // F9 (ESC [20~); the editor does not bind it
+    ,lib_rl_Key_f10               = 279     // F10 (ESC [21~); the editor does not bind it
+    ,lib_rl_Key_f11               = 280     // F11 (ESC [23~); the editor does not bind it
+    ,lib_rl_Key_f12               = 281     // F12 (ESC [24~); the editor does not bind it
+    ,lib_rl_Key_paste             = 282     // A paste or its first piece, its text in FDb.paste; never an editor key
+    ,lib_rl_Key_paste_more        = 283     // A later piece of the paste a paste key began, its text in FDb.paste
+    ,lib_rl_Key_ctrl_underscore   = 31      // Undo the last group of edits; terminals send it for C-/ too
+    ,lib_rl_Key_paste_bare        = 284     // A paste the terminal sent unmarked: one read held a line break and text
 };
 
-enum { lib_rl_KeyEnum_N = 31 };
+enum { lib_rl_KeyEnum_N = 51 };
 
 namespace lib_rl { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -101,6 +122,8 @@ namespace lib_rl { // gen:ns_tclass_field
 // gen:ns_fwddecl2
 namespace lib_rl { struct Compl; }
 namespace lib_rl { struct _db_cand_curs; }
+namespace lib_rl { struct _db_killring_curs; }
+namespace lib_rl { struct _db_undo_curs; }
 namespace lib_rl { struct _db_hist_curs; }
 namespace lib_rl { struct Cmdline; }
 namespace lib_rl { struct State; }
@@ -109,6 +132,7 @@ namespace lib_rl { struct trace; }
 namespace lib_rl { struct FDb; }
 namespace lib_rl { struct FieldId; }
 namespace lib_rl { struct Key; }
+namespace lib_rl { struct Undo; }
 namespace lib_rl { extern struct lib_rl::FDb _db; }
 namespace lib_rl { // hook_fcn_typedef
     typedef void (*_db_h_compl_hook)(void* userctx, lib_rl::Compl& arg); // hook:lib_rl.FDb.h_compl
@@ -276,38 +300,53 @@ void                 trace_Print(lib_rl::trace& row, algo::cstring& str) __attri
 // --- lib_rl.FDb
 // create: lib_rl.FDb._db (Global)
 struct FDb { // lib_rl.FDb
-    lib_rl::Cmdline            cmdline;         //
-    algo::PrlogFcn             Prlog;           //
-    algo::cstring              history_file;    //
-    algo_lib::FIohook          iohook;          //
-    algo::cstring              line;            //
-    lib_rl::_db_h_compl_hook   h_compl;         //   NULL  Pointer to a function
-    u64                        h_compl_ctx;     //   0  Callback context
-    algo::cstring*             cand_lary[36];   // level array
-    i64                        cand_n;          // number of elements in array
-    algo::cstring              edit;            // The line being edited
-    algo::cstring              killbuf;         // Text the last kill removed, which ^Y yanks back
-    algo::cstring              keyarg;          // Parameter bytes of the escape sequence being read
-    algo::cstring*             hist_lary[36];   // level array
-    i64                        hist_n;          // number of elements in array
-    algo::cstring              hist_edit;       // The new line, kept while ^P and ^N browse history
-    algo::cstring              search_str;      // What the search looks for
-    algo::cstring              search_edit;     // The line as it stood when search began, which ^G restores
-    u64                        tio_lflag;       //   0  Terminal local flags the editor found, restored when it lets go
-    i32                        err;             //   0
-    i32                        point;           //   0  Byte offset of the cursor in edit
-    i32                        hist_pos;        //   0  History line that ^P and ^N show; hist_N() while editing a new line
-    i32                        search_pos;      //   0  History line the search matched, -1 when none
-    i32                        cursor_row;      //   0  Screen rows from the first row of the drawn line down to the cursor
-    bool                       line_valid;      //   false
-    bool                       eof;             //   false
-    bool                       isatty;          //   false
-    lib_rl::State              state;           // What the editor is doing with the keys it reads
-    lib_rl::Keystate           keystate;        // Where the decoder stands in a multi-byte key
-    bool                       tab_last;        //   false  The previous key was TAB, so another TAB lists the candidates
-    u8                         tio_vmin;        //   0  Terminal VMIN the editor found
-    u8                         tio_vtime;       //   0  Terminal VTIME the editor found
-    lib_rl::trace              trace;           //
+    lib_rl::Cmdline            cmdline;          //
+    algo::PrlogFcn             Prlog;            //
+    algo::cstring              history_file;     //
+    algo_lib::FIohook          iohook;           //
+    algo::cstring              line;             //
+    lib_rl::_db_h_compl_hook   h_compl;          //   NULL  Pointer to a function
+    u64                        h_compl_ctx;      //   0  Callback context
+    algo::cstring*             cand_lary[36];    // level array
+    i64                        cand_n;           // number of elements in array
+    algo::cstring              edit;             // The line being edited
+    algo::cstring*             killring_elems;   // pointer to elements
+    u64                        killring_n;       // number of elements in array
+    u64                        killring_max;     // max. capacity of array before realloc
+    lib_rl::Undo*              undo_elems;       // pointer to elements
+    u64                        undo_n;           // number of elements in array
+    u64                        undo_max;         // max. capacity of array before realloc
+    algo::cstring              keyarg;           // Parameter bytes of the escape sequence being read
+    algo::cstring*             hist_lary[36];    // level array
+    i64                        hist_n;           // number of elements in array
+    algo::cstring              hist_edit;        // The new line, kept while ^P and ^N browse history
+    algo::cstring              search_str;       // What the search looks for
+    algo::cstring              search_edit;      // The line as it stood when search began, which ^G restores
+    u64                        tio_lflag;        //   0  Terminal local flags the editor found, restored when it lets go
+    algo::cstring              pastebuf;         // Bytes of the paste being read, up to its end marker
+    algo::cstring              paste;            // Text of the paste key DecodeByte completed last, as the terminal sent it
+    u32                        undo_kind;        //   0  Kind of the open group of edits (EditKind), 0 when none is open
+    u32                        undo_key;         //   0  Kind of the edit being made, which joins the open group or opens one
+    i32                        err;              //   0
+    i32                        point;            //   0  Byte offset of the cursor in edit
+    i32                        hist_pos;         //   0  History line that ^P and ^N show; hist_N() while editing a new line
+    i32                        search_pos;       //   0  History line the search matched, -1 when none
+    i32                        yank_beg;         //   0  Offset in edit where the text the last C-y or M-y inserted begins
+    i32                        yank_pos;         //   0  Kill-ring entry the last C-y or M-y inserted, which M-y steps back from
+    i32                        cursor_row;       //   0  Screen rows from the first row of the drawn line down to the cursor
+    i32                        paste_ndrop;      //   0  Invisible characters the pieces of the last paste dropped
+    bool                       multiline;        //   false  The app takes a line of several lines: a paste keeps its breaks
+    bool                       line_valid;       //   false
+    bool                       eof;              //   false
+    bool                       isatty;           //   false
+    lib_rl::State              state;            // What the editor is doing with the keys it reads
+    lib_rl::Keystate           keystate;         // Where the decoder stands in a multi-byte key
+    bool                       tab_last;         //   false  The previous key was TAB, so another TAB lists the candidates
+    u8                         tio_vmin;         //   0  Terminal VMIN the editor found
+    u8                         tio_vtime;        //   0  Terminal VTIME the editor found
+    bool                       embed;            //   false  Another library owns the terminal and draws the line: the editor writes nothing to the terminal, and leaves its modes and prlog alone
+    bool                       paste_out;        //   false  A piece of the open paste has gone out as a key
+    lib_rl::trace              trace;            //
 };
 // Parse strptr into known type and add to database.
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
@@ -390,6 +429,163 @@ void                 cand_RemoveLast() __attribute__((nothrow));
 // func:lib_rl.FDb.cand.qFind
 inline algo::cstring& cand_qFind(u64 t) __attribute__((nothrow, pure));
 
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_rl.FDb.killring.Addary
+algo::aryptr<algo::cstring> killring_Addary(algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:lib_rl.FDb.killring.Alloc
+algo::cstring&       killring_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_rl.FDb.killring.AllocAt
+algo::cstring&       killring_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_rl.FDb.killring.AllocN
+algo::aryptr<algo::cstring> killring_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_rl.FDb.killring.AllocNAt
+algo::aryptr<algo::cstring> killring_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_rl.FDb.killring.EmptyQ
+inline bool          killring_EmptyQ() __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_rl.FDb.killring.Find
+inline algo::cstring* killring_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:lib_rl.FDb.killring.Getary
+inline algo::aryptr<algo::cstring> killring_Getary() __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_rl.FDb.killring.Last
+inline algo::cstring* killring_Last() __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:lib_rl.FDb.killring.Max
+inline i64           killring_Max() __attribute__((nothrow));
+// Return number of items in the array
+// func:lib_rl.FDb.killring.N
+inline i64           killring_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:lib_rl.FDb.killring.Remove
+void                 killring_Remove(u64 i) __attribute__((nothrow));
+// func:lib_rl.FDb.killring.RemoveAll
+void                 killring_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_rl.FDb.killring.RemoveLast
+void                 killring_RemoveLast() __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:lib_rl.FDb.killring.Reserve
+inline void          killring_Reserve(i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:lib_rl.FDb.killring.AbsReserve
+void                 killring_AbsReserve(i64 n) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_rl.FDb.killring.qFind
+inline algo::cstring& killring_qFind(u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:lib_rl.FDb.killring.qLast
+inline algo::cstring& killring_qLast() __attribute__((nothrow));
+// Return row id of specified element
+// func:lib_rl.FDb.killring.rowid_Get
+inline u64           killring_rowid_Get(algo::cstring &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_rl.FDb.killring.AllocNVal
+algo::aryptr<algo::cstring> killring_AllocNVal(i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:lib_rl.FDb.killring.ReadStrptrMaybe
+bool                 killring_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_rl.FDb.killring.Insary
+void                 killring_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:lib_rl.FDb.killring.RemRegion
+void                 killring_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
+
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_rl.FDb.undo.Addary
+algo::aryptr<lib_rl::Undo> undo_Addary(algo::aryptr<lib_rl::Undo> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:lib_rl.FDb.undo.Alloc
+lib_rl::Undo&        undo_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_rl.FDb.undo.AllocAt
+lib_rl::Undo&        undo_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_rl.FDb.undo.AllocN
+algo::aryptr<lib_rl::Undo> undo_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:lib_rl.FDb.undo.AllocNAt
+algo::aryptr<lib_rl::Undo> undo_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_rl.FDb.undo.EmptyQ
+inline bool          undo_EmptyQ() __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_rl.FDb.undo.Find
+inline lib_rl::Undo* undo_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:lib_rl.FDb.undo.Getary
+inline algo::aryptr<lib_rl::Undo> undo_Getary() __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_rl.FDb.undo.Last
+inline lib_rl::Undo* undo_Last() __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:lib_rl.FDb.undo.Max
+inline i64           undo_Max() __attribute__((nothrow));
+// Return number of items in the array
+// func:lib_rl.FDb.undo.N
+inline i64           undo_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:lib_rl.FDb.undo.Remove
+void                 undo_Remove(u64 i) __attribute__((nothrow));
+// func:lib_rl.FDb.undo.RemoveAll
+void                 undo_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_rl.FDb.undo.RemoveLast
+void                 undo_RemoveLast() __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:lib_rl.FDb.undo.Reserve
+inline void          undo_Reserve(i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:lib_rl.FDb.undo.AbsReserve
+void                 undo_AbsReserve(i64 n) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_rl.FDb.undo.qFind
+inline lib_rl::Undo& undo_qFind(u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:lib_rl.FDb.undo.qLast
+inline lib_rl::Undo& undo_qLast() __attribute__((nothrow));
+// Return row id of specified element
+// func:lib_rl.FDb.undo.rowid_Get
+inline u64           undo_rowid_Get(lib_rl::Undo &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:lib_rl.FDb.undo.AllocNVal
+algo::aryptr<lib_rl::Undo> undo_AllocNVal(i64 n_elems, const lib_rl::Undo& val) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:lib_rl.FDb.undo.Insary
+void                 undo_Insary(algo::aryptr<lib_rl::Undo> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:lib_rl.FDb.undo.RemRegion
+void                 undo_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
+
 // Allocate memory for new default row.
 // If out of memory, process is killed.
 // func:lib_rl.FDb.hist.Alloc
@@ -437,6 +633,28 @@ inline void          _db_cand_curs_Next(_db_cand_curs &curs) __attribute__((noth
 // item access
 // func:lib_rl.FDb.cand_curs.Access
 inline algo::cstring& _db_cand_curs_Access(_db_cand_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_rl.FDb.killring_curs.Next
+inline void          _db_killring_curs_Next(_db_killring_curs &curs) __attribute__((nothrow));
+// func:lib_rl.FDb.killring_curs.Reset
+inline void          _db_killring_curs_Reset(_db_killring_curs &curs, lib_rl::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_rl.FDb.killring_curs.ValidQ
+inline bool          _db_killring_curs_ValidQ(_db_killring_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_rl.FDb.killring_curs.Access
+inline algo::cstring& _db_killring_curs_Access(_db_killring_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_rl.FDb.undo_curs.Next
+inline void          _db_undo_curs_Next(_db_undo_curs &curs) __attribute__((nothrow));
+// func:lib_rl.FDb.undo_curs.Reset
+inline void          _db_undo_curs_Reset(_db_undo_curs &curs, lib_rl::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_rl.FDb.undo_curs.ValidQ
+inline bool          _db_undo_curs_ValidQ(_db_undo_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_rl.FDb.undo_curs.Access
+inline lib_rl::Undo& _db_undo_curs_Access(_db_undo_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:lib_rl.FDb.hist_curs.Reset
 inline void          _db_hist_curs_Reset(_db_hist_curs &curs, lib_rl::FDb &parent) __attribute__((nothrow));
@@ -564,6 +782,18 @@ inline bool          Key_Eq(lib_rl::Key lhs, lib_rl::Key rhs) __attribute__((not
 // cfmt:lib_rl.Key.String  printfmt:Raw
 // func:lib_rl.Key..Print
 void                 Key_Print(lib_rl::Key row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_rl.Undo
+// create: lib_rl.FDb.undo (Tary)
+struct Undo { // lib_rl.Undo: The line and cursor as they stood before a group of edits
+    algo::cstring   text;    // The line
+    i32             point;   //   0  Byte offset of the cursor in text
+    // func:lib_rl.Undo..Ctor
+    inline               Undo() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_rl.Undo..Init
+inline void          Undo_Init(lib_rl::Undo& parent);
 } // gen:ns_print_struct
 namespace lib_rl { // gen:ns_curstext
 
@@ -572,6 +802,24 @@ struct _db_cand_curs {// cursor
     lib_rl::FDb *parent;
     i64 index;
     _db_cand_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_killring_curs {// cursor
+    typedef algo::cstring ChildType;
+    algo::cstring* elems;
+    i64 n_elems;
+    i64 index;
+    _db_killring_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct _db_undo_curs {// cursor
+    typedef lib_rl::Undo ChildType;
+    lib_rl::Undo* elems;
+    i64 n_elems;
+    i64 index;
+    _db_undo_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

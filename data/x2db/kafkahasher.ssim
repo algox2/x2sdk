@@ -1,0 +1,2 @@
+x2db.kafkahasher  kafkahasher:murmur2  comment:"Kafka's murmur2 of the key, top bit cleared, mod the partitions"
+x2db.kafkahasher  kafkahasher:sarama_compat  comment:"FNV-1a 32 of the key, as a signed int mod the partitions, made positive"

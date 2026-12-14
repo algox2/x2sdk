@@ -38,7 +38,20 @@ Usage: amc [[-query:]<string>] [options]
 A plain `amc` loads every ssimfile under `data/` and generates code for every
 namespace.  Each namespace gets three files: `cpp/gen/<ns>_gen.cpp` holds the
 function bodies, `include/gen/<ns>_gen.h` the declarations, and
-`include/gen/<ns>_gen.inl.h` the inline bodies.  A namespace that holds a
+`include/gen/<ns>_gen.inl.h` the inline bodies.
+
+A large namespace compiles faster as several `.cpp` files built in parallel.
+The `ncpp` field of `dmmeta.nscpp` sets how many files the namespace gets (the
+default is 1).  With `ncpp:N` above 1, `amc` splits the ctypes, in their order,
+into N runs of about equal text.  The first run stays in `cpp/gen/<ns>_gen.cpp`
+with the code the whole namespace shares, and run K goes into
+`cpp/gen/<ns>_gen_K.cpp`.  Every file opens with the same includes and the
+prototypes of the namespace's private functions, which in a split namespace are
+neither static nor inline.  The set of files depends on N alone, so each file
+needs its `dev.gitfile` and `dev.targsrc` rows only once.  When a ctype grows,
+one cut point moves and two files recompile.  `command` is split into 8 files.
+
+A namespace that holds a
 projected ctype also gets a file in each language it is projected into, such as
 `ts/gen/<ns>_gen.ts` (see [foreign-language projection](/txt/exe/amc/lang.md)).  `amc` writes a file only
 when its contents changed, so an up-to-date tree comes out of a run untouched.
@@ -107,7 +120,7 @@ first and a plain `amc` after it, and the second run reads the new rows.
   [size assertions](/txt/exe/amc/csize.md), [protocols](/txt/exe/amc/proto.md),
   [dispatches](/txt/exe/amc/dispatch.md), [presence masks](/txt/exe/amc/pmask.md),
   [varlen fields](/txt/exe/amc/varlen.md), [FAST](/txt/exe/amc/fast.md),
-  [protobuf](/txt/exe/amc/pbuf.md), [Kafka](/txt/exe/amc/kafka.md),
+  [protobuf](/txt/exe/amc/pbuf.md), [Thrift](/txt/exe/amc/thrift.md), [Kafka](/txt/exe/amc/kafka.md),
   [subprocesses](/txt/exe/amc/exec.md), [byte buffers](/txt/exe/amc/fbuf.md),
   [hooks](/txt/exe/amc/hook.md), [trace counters](/txt/exe/amc/trace.md),
   [TypeScript](/txt/exe/amc/js.md) and

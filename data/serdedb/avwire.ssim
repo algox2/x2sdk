@@ -1,0 +1,6 @@
+serdedb.avwire  avwire:blocks  comment:"Blocks of items, each block after its count, ended by a zero count"
+serdedb.avwire  avwire:branch  comment:"A varint branch index, then that branch's value"
+serdedb.avwire  avwire:fields  comment:"The fields, in declaration order"
+serdedb.avwire  avwire:keyblocks  comment:"Blocks as wire blocks, each item after a lenbytes key"
+serdedb.avwire  avwire:none  comment:"No value"
+serdedb.avwire  avwire:scalar  comment:"One value that the codec of its type reads whole (serdedb.avscalar)"

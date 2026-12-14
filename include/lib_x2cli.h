@@ -42,6 +42,16 @@
 //                    sends its first UGOpenStreamMsg / UGSetInorderMsg /
 //                    UGFetchMsg here.
 
+namespace lib_x2cli {
+    // The ranges of request id values, each 2^40 wide, so the range of an id alone says
+    // whose request it is: an app's ids lie below 2^40; the library's own count from 2^40
+    // (NextLibRequestId); a metric's definition goes out in [2*2^40, 3*2^40) (MetricReqQ);
+    // a key query of the schema loader in [KEY_QUERY_BASE, KEY_QUERY_END) (SchemaReqQ), so
+    // the answer to any key query the loader sent is the loader's with no row kept for it.
+    static const u64 KEY_QUERY_BASE = u64(3) << 40;
+    static const u64 KEY_QUERY_END = u64(4) << 40;
+}
+
 namespace lib_x2cli { // update-hdr
     // Dear human:
     //     Text from here to the closing curly brace was produced by scanning
@@ -52,6 +62,10 @@ namespace lib_x2cli { // update-hdr
     // -------------------------------------------------------------------
     // cpp/lib_x2cli/appmsg.cpp
     //
+
+    // Return the outermost app message MSG carries: the message inside its X2 wrappers
+    // (UnwrapMsg), or MSG itself when it wraps nothing.
+    ams::MsgHeader &OutermostMsg(ams::MsgHeader &msg);
 
     // Make REQUEST_ID the id of the appmsg command out for layout ROW, the null id when none
     // is out.  This is the one place the id changes, so FDb.ind_appmsg_req finds each ask.
@@ -137,6 +151,10 @@ namespace lib_x2cli { // update-hdr
     // which CkptClearBook empties.
     void CkptStreamIdSet(lib_x2cli::FCkptstream &stream, x2::StreamId stream_id);
 
+    // True while this client folds a checkpoint sequence and some connection's out-buffer
+    // holds its high water (FDb.zd_conn_full).
+    bool CkptOutFullQ();
+
     // Return TRUE when PROC, the -proc argument a supervisor gave this process, makes it
     // a member of a shared cut: a template's child.  An app reads the answer before
     // CkptInit to choose its checkpointing mode when its own options name no cut.
@@ -173,9 +191,10 @@ namespace lib_x2cli { // update-hdr
     // the gateway drops the records the replay writes below the output's end.  An output
     // the cut does not name starts at 0.  The snapshot's x2.SnapBegMsg names no stream, so
     // the first output is known by its place in the declaration order: a client that
-    // reorders or renames its outputs must start from a fresh cut entry.  The library takes
-    // every open response that arrives before reading begins as part of the sequence, so an
-    // app cannot open an output of its own.
+    // reorders or renames its outputs must start from a fresh cut entry.  The sequence takes
+    // an open response only under the request id of its own open (CkptOwnOpenQ), so the
+    // answer to an open the app sends on the same session reaches the app alone.  A refusal of
+    // such an open still reaches CkptError, which matches no request id and ends the client.
     lib_x2cli::FCkptstream &CkptAddOutput(algo::strptr name);
 
     // Set whether the app PAUSEs the input IN.  A paused input asks for no further range
@@ -278,6 +297,12 @@ namespace lib_x2cli { // update-hdr
     // for a stream the phase does not wait for, is ignored.  Cost: O(1).
     void CkptSync(x2::GUSyncMsg &msg);
 
+    // True when MSG answers an open the checkpoint sent: the open of an input, an output or
+    // the state stream (pending_req), or the reference open of the resume (resume_req).  An
+    // open the app sends on the same session, such as a writer's, answers under the app's own
+    // id, and the checkpoint takes no stream id from it.
+    bool CkptOwnOpenQ(x2::GUOpenStreamResponseMsg &msg);
+
     // An open response.  In the resume phase it is a cut component, written down as it
     // arrives.  In the resolve and write phases it answers the one open in flight (named
     // by c_pending) and records the id it resolved to.  An output's append open seeds
@@ -334,6 +359,7 @@ namespace lib_x2cli { // update-hdr
     // hook, so a client with several inputs tells them apart.
     // ckpt_seq_time is the record's sequencing time.  A fold that stamps output from it
     // reproduces across a restart and a twin, where the wall clock would not.
+    // FCkpt.event_time is the message's own event time (x2::GetEventTime), stored in it.
     // FCkpt.part_seq is the message's partition position, a row number for all inputs on
     // one partition.
     // An x2.SnapReqMsg in the input asks for a checkpoint at its own position.  The
@@ -357,9 +383,10 @@ namespace lib_x2cli { // update-hdr
     // cut.  The caller ends the process.
     void CkptLost();
 
-    // InlineRecur step, 100 checks a second, paced and enabled by CkptInit.  It runs the
-    // next pass of the open snapshot run (CkptSnapPass) and acts on a stop signal, at a
-    // point where acting is safe: the handler only sets a flag.  Only a client that holds
+    // InlineRecur step, 100 checks a second, paced and enabled by CkptInit.  Each pass starts
+    // or ends the out-buffer hold (CkptOutHoldSync), runs the next pass of the open snapshot
+    // run (CkptSnapPass) and acts on a stop signal, at a point where acting is safe: the
+    // handler only sets a flag.  Only a client that holds
     // its state stream keeps a run open past its take (CkptSnapMore).
     // A stop takes no checkpoint (CkptOnTerminate).  Its deadline says the leaving has
     // begun, so a second signal cannot restart the sequence.  The exit comes half a
@@ -384,6 +411,15 @@ namespace lib_x2cli { // update-hdr
 
     // Return true when the checkpoint sequence can go on: a callback has not failed.
     bool CkptLiveQ();
+
+    // Return the stream position of the input message h_ckpt_input is handed, on its stream
+    // FCkpt.c_cur: CkptRecord advances c_cur's resume past the message before the call.
+    // Valid only inside the input hook: c_cur outlives the call, so elsewhere the value is stale.
+    u64 CkptInputSeq();
+
+    // Return the partition position of the input message being dispatched
+    // (FCkpt.part_seq) as an Entry holds it, 0 when the message has none.
+    u64 CkptPartSeq();
 
     // Return true when the library has finished the stop that CkptStop or a SIGTERM
     // asked for.  A stop takes no checkpoint: it waits for an open snapshot run to
@@ -462,6 +498,9 @@ namespace lib_x2cli { // update-hdr
     // Return the command line that creates the stream PATH.  A stream that exists is
     // no error for a token that may create.
     tempstr CmdLineCreateStream(algo::strptr path);
+
+    // Return the command line that creates the keyed stream PATH.
+    tempstr CmdLineCreateKeyedStream(algo::strptr path);
 
     // Return the command line that creates the directory PATH, which holds streams.
     tempstr CmdLineCreateDir(algo::strptr path);
@@ -588,15 +627,16 @@ namespace lib_x2cli { // update-hdr
     // void cd_dirread_send_Step(); // dmmeta.fstep:lib_x2cli.FDb.cd_dirread_send
 
     // Open a fresh response window for DIRREAD once it has consumed half the last, so the
-    // txn holds unspent credit.  A read the app holds (ReadPause) gets no fresh window,
+    // txn holds unspent credit.  A held read (ReadHoldApply) gets no fresh window,
     // which stops its records at the txn; the release tops it up.
     void DirreadTopup(lib_x2cli::FDirread &dirread);
 
     // A delivery lane LANE handed this client one message MSG: a run of records by
     // reference, a batch of copies, a gap, a reissue, or a boost on one of this process's
-    // metrics.  A delivery is counted on the shm channel it names, and the first one
-    // claims the read's partition channel (DirreadDeliveryRead).  Bound per lane as its
-    // lib_ams hook, so a response reaches here the moment the txn writes it.
+    // metrics.  A delivery is counted on the shm channel it names once it is consumed, and
+    // the first one claims the read's partition channel (DirreadDeliveryRead); a delivery
+    // a hold of the input stopped is counted when the lane offers it again.  Bound per lane
+    // as its lib_ams hook, so a response reaches here the moment the txn writes it.
     void DirreadRecv(lib_ams::FShm &lane, ams::MsgHeader &msg);
 
     // -------------------------------------------------------------------
@@ -708,8 +748,9 @@ namespace lib_x2cli { // update-hdr
     void ssl_ctx_Cleanup();
     void ssl_Cleanup(lib_x2cli::FConn &conn);
 
-    // Framing: locate one ams::MsgHeader at the head of conn.in.  Grow the buffer if
-    // needed; mark EOF if the length goes wild.
+    // Framing: locate one ams::MsgHeader at the head of conn.in.  A frame past 100 MB ends the
+    // input with E2BIG; the buffer grows to hold a smaller one, and in_BindMsg ends the input
+    // on a length below the header.
     //     (user-implemented function, prototype is in amc-generated header)
     // void in_ScanMsg(lib_x2cli::FConn &conn); // dmmeta.ffunc:lib_x2cli.FConn.in.ScanMsg
 
@@ -898,13 +939,18 @@ namespace lib_x2cli { // update-hdr
     // An established conn (cur_conn) stays.  The app re-arms with BeginConnect.
     void CancelConnect();
 
-    // Stop or resume taking input, as PAUSED says: the gateway connection's reads, and the
-    // credit of every direct read.  The connection's half is a value on the conn, and the
-    // fcond rows on it queue the conn for the step that carries the decision down to the
-    // descriptor.  A direct read's records arrive on a delivery lane while the read holds
-    // credit, so a held read spends what it holds and gets no more (DirreadTopup), and the
-    // release tops up every read that has spent half.
+    // Pause or resume the app's input, as PAUSED says (FDb.read_paused), and apply the
+    // input's hold (ReadHoldApply).
     void ReadPause(bool paused);
+
+    // Hold the input while the app's pause or the checkpoint's out-buffer hold stands, else
+    // resume it: the gateway connection's reads, and the credit and records of every direct
+    // read.  The connection's half is a value on the conn, and the fcond rows on it queue the
+    // conn for the step that carries the decision down to the descriptor.  A held read gets
+    // no more credit (DirreadTopup), and the records it already holds stop at the next
+    // record, with their lane on FDb.c_shm_held (DirreadHoldLane).  The release polls those
+    // lanes again and tops up every read that has spent half.
+    void ReadHoldApply();
 
     // Carry a hold down to the descriptor: stop it reporting reads, and take the conn off
     // the read list so no pass looks at it.  The kernel buffers what arrives, the window
@@ -1121,6 +1167,10 @@ namespace lib_x2cli { // update-hdr
     // see it, and it costs the app only the fields of the schemas it settles unknown.  An
     // error answering a read the library aborted is that read's own end and is withheld, as
     // is an error under the id of an open the app released.  Any other error is the app's.
+    // An error answering a metric's definition (MetricReqQ) reaches the app and is printed as
+    // the policy says, but ends neither the client nor its checkpoint: a metric is auxiliary, and
+    // the same refusal returns on every login, and one in flight when the app retires the metric
+    // is such an error too, since MetricReqQ reads the id's range and no row of the metric.
     // The error policy says what the library does beside handing the error on
     // (PolicyReport): exit prints and ends; report prints and goes on; app prints nothing,
     // because the app reports it itself.
@@ -1284,7 +1334,7 @@ namespace lib_x2cli { // update-hdr
     // larger than the whole buffer is still delivered rather than stuck
     // forever behind a size it can never satisfy.
     //
-    // A conn whose input the app holds (ReadPause) takes nothing from SHM.  The
+    // A conn whose input is held (ReadHoldApply) takes nothing from SHM.  The
     // message stays in the ring, and the ring leaves lib_ams's poll list, since a
     // refused ring left there would be presented again on every pass and keep the
     // loop from sleeping for as long as the hold lasts.  The conn keeps the ring
@@ -1378,8 +1428,20 @@ namespace lib_x2cli { // update-hdr
     // Run the shell command CMD to its end through ChildRun and return its wait status.
     int ChildRun(strptr cmd);
 
+    // Step lathist, InlineRecur once a second once LathistBegin sets FDb.lathist: close the window
+    // of each latency histogram this client records (lib_ams::LathistSnapshotAll), so its
+    // metrics publish one reading per window, as a module's main loop closes its own.
+    // O(histograms), a handful.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void lathist_Step(); // dmmeta.fstep:lib_x2cli.FDb.lathist
+
+    // Arm the lathist step, which closes the windows of the latency histograms this client
+    // records once a second.  A client that creates a histogram (lib_ams::LathistCreate) calls
+    // it once at setup; one with none leaves the step off.
+    void LathistBegin();
+
     // Send the next connection's heartbeat, and end a TCP connection whose gateway has been
-    // silent for ten seconds, so the rotation moves on and the retry budget decides whether
+    // silent for the deadline it granted at connect (FConn.hbtimeout), so the rotation moves on and the retry budget decides whether
     // the client survives.  Only a TCP connection judges its gateway's silence.  A
     // native-api userproc reaches its one gateway over the shm bridge, and a gateway that
     // stalls for twelve seconds behind an I/O storm would otherwise exit a client that has
@@ -1387,13 +1449,95 @@ namespace lib_x2cli { // update-hdr
     // on this step's list only when the gateway's connect reply grants heartbeats: a socket
     // client's -hb asks for them, and a bridged child has them only when its userproc
     // definition sets -hbtimeout, since its supervisor, as its parent, sees it end.
-    // The silence counts only once the client itself has run for those ten seconds.  A step
+    // The silence counts only once the client itself has run for that deadline.  A step
     // or hook that stops the main loop stops the heartbeat with it, so a gap of more than
     // two seconds since this step's last run logs lib_x2cli.loop_stall to the slowness log
     // category, which atf_x2 turns on in its clusters, since a process under valgrind stops
     // that long as a matter of course.
     //     (user-implemented function, prototype is in amc-generated header)
     // void cd_conn_hb_Step(); // dmmeta.fstep:lib_x2cli.FDb.cd_conn_hb
+
+    // -------------------------------------------------------------------
+    // cpp/lib_x2cli/metric.cpp
+    //
+
+    // Define the metric NAME, of TYPE in UNIT, which the app publishes through its
+    // session, and return it; a NAME already defined returns the metric it names.
+    // NAME is <client>.<name>, and the gateway keeps it under the head client. and the
+    // session's principal as client.<principal>.<client>.<name>, a '.' in the principal
+    // reading %2E.  LABEL is the metric's label
+    // tuple, printed: its head is the Prometheus family and each attribute a
+    // label, and empty leaves the metric off the /metrics page.
+    //
+    // The call records the metric and returns.  The definition is owed to the
+    // main connection from here on, and goes out on it once that connection has logged
+    // in.  A gateway that refuses it answers a GUErrorMsg under the metric's
+    // request_id, which reaches the app through h_msg.  The refusal ends neither
+    // the client nor its checkpoint, whatever the error policy, since a metric is
+    // auxiliary and the gateway restates the same refusal on each login.
+    // A refusal that arrives after the app retired the metric is the same refusal.
+    lib_x2cli::FMetric &MetricDef(algo::strptr name, x2_MetricTypeEnum type, x2_UnitEnum unit, algo::strptr label = "");
+
+    // Set METRIC to VALUE with N updates in all, and owe the new value to the main
+    // connection, when either differs from what METRIC holds.  A value set again
+    // before the next pass replaces the one owed.
+    void MetricSetN(lib_x2cli::FMetric &metric, u64 value, u64 n);
+
+    // Set METRIC to VALUE, counting one update, when VALUE differs from the value
+    // METRIC holds, since a reader learns only from a change.
+    void MetricSet(lib_x2cli::FMetric &metric, u64 value);
+
+    // Return whether REQUEST_ID is in the range of the ids a metric's definition goes
+    // out under, so a GUErrorMsg under it is a refused metric definition.  The range
+    // holds the id of a live metric and of one the app retired, whose refusal can
+    // still be in flight, and no row stands for either.
+    bool MetricReqQ(x2::RequestId request_id);
+
+    // Retire METRIC and forget it.  When the main connection's session holds its
+    // definition, the retirement goes out on it now; otherwise no session holds the
+    // metric, and the row alone goes.  A refusal of the definition that is still in
+    // flight comes back under the id the definition went out under, which
+    // MetricReqQ still tells from an error of the app's own.
+    void MetricUndef(lib_x2cli::FMetric &metric);
+
+    // Owe the whole metric table to CONN, the main connection, which has just
+    // logged in on a session that holds none of it.  Every definition and every
+    // value goes out again on the next pass, in the order the app defined the metrics, so
+    // the gateway's metrics resume where the last session left them, and a gateway that
+    // refuses the metrics past its bound refuses the same ones on each login.
+    void MetricRestate(lib_x2cli::FConn &conn);
+
+    // Send the main connection what it is owed: each metric's definition, when its
+    // session does not hold it yet, and then the metric's value, when it has one.
+    // While the main connection is down, or has not been sent the table yet, the
+    // list waits, and the step leaves the loop to sleep; the login that brings the
+    // connection back restates the table (MetricRestate).  A settle request the app made
+    // (MetricSettleAsk) goes out behind everything the list owed.
+    // Each definition that goes out is told under -verbose as lib_x2cli.metric_def_out,
+    // so a test that must act after the gateway has the definition can wait for it.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void zd_metric_send_Step(); // dmmeta.fstep:lib_x2cli.FDb.zd_metric_send
+
+    // Ask to hear that the gateway has handled every definition, value and retirement the app
+    // sent so far.  The request goes out behind them on the main connection once its session
+    // holds the table, and the gateway's answer, the end of that request, reaches the app through
+    // h_msg; MetricSettledQ then answers true.  A refusal of a definition comes back before the
+    // answer, since the gateway handles the messages of one connection in order.  An app that
+    // ends right after its last set (x2write -payload:metric) waits for this, or it would end
+    // with definitions unsent and refusals unheard.  Each ask covers what the app sent before
+    // it: an ask after an answer starts a new settle, and an ask while the request is in
+    // flight has another request follow its answer (MetricEnd).
+    void MetricSettleAsk();
+
+    // Return whether the app asked to settle (MetricSettleAsk), the table is sent, and the gateway
+    // answered the request.
+    bool MetricSettledQ();
+
+    // The end of request MSG.  The answer to the settle request completes the settle when it
+    // comes on the main connection, unless the app asked again while it was in flight: then
+    // another request goes out, behind what the app sent since.  The app hears the end as
+    // every other end.  Return whether MSG answers the settle request.
+    bool MetricEnd(x2::GUEndRequestMsg &msg);
 
     // -------------------------------------------------------------------
     // cpp/lib_x2cli/pubcredit.cpp
@@ -1429,6 +1573,13 @@ namespace lib_x2cli { // update-hdr
     // cpp/lib_x2cli/read.cpp
     //
 
+    // Compile INC, a reader's -inc regx, into REGX: SQL-style, matched anywhere in the text a
+    // record prints.  Return false when INC does not compile, so the reader refuses it.
+    bool IncRegxReadMaybe(algo_lib::Regx &regx, algo::strptr inc);
+
+    // The remedy a reader prints when IncRegxReadMaybe refuses its -inc regx.
+    algo::strptr IncRegxRemedy();
+
     // Append MSG to BATCH, as the message at position SEQ of STREAM_ID, at PART_SEQ
     // of its partition, sequenced at SEQ_TIME and produced at EVENT_TIME, one of the
     // NMSG messages of the record that carried it.  The entry is padded to 8 bytes
@@ -1449,6 +1600,11 @@ namespace lib_x2cli { // update-hdr
     // Mark READ done once every stream it reads has reached the end of its range.
     // A read the app hears through h_msg (tell) is owed its one end (zd_read_end).
     void ReadDoneMaybe(lib_x2cli::FRead &read);
+
+    // Fail READ with TEXT because the gateway refused its open or a fetch for REASON, and
+    // keep REASON in read.reason, so the app tells a lasting refusal (Unauthorized) from a
+    // passing one.  The first failure of a read names it.
+    void ReadRefuse(lib_x2cli::FRead &read, x2::Reason reason, algo::strptr text);
 
     // Mark READSTREAM done: its fetch reached the end of its range or ended.  It
     // leaves the index of live fetches, so the stream is free for another read.
@@ -1767,6 +1923,14 @@ namespace lib_x2cli { // update-hdr
     // This is the one place the id changes, so FDb.ind_schema_req finds each query out.
     void SchemaReqSet(lib_x2cli::FSchema &schema, x2::RequestId request_id);
 
+    // Step (InlineRecur, each second while a key query is out; SchemaAskDrain arms it by the
+    // insert into zd_schema_asked): expire each query out past schema_wait_sec, the oldest first.
+    // A schema_wait_sec of 0 expires none.  zd_schema_asked holds the queries in the order they
+    // went out, so the pass stops at the first one still in time.  Cost: one call per query
+    // expired, then one compare.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void zd_schema_asked_Step(); // dmmeta.fstep:lib_x2cli.FDb.zd_schema_asked
+
     // Begin loading schemas the way LOAD says, for a client that reads records naming them.  The
     // call opens /sys/schema for read under a request id of the library's own and returns; the
     // open goes out at the control gateway's login when the client is not connected yet, and the
@@ -1776,7 +1940,8 @@ namespace lib_x2cli { // update-hdr
     void SchemaInit(x2::Schemaload load);
 
     // Return whether REQUEST_ID is a request of the schema loader's: the open of /sys/schema,
-    // its snapshot, or a key query.
+    // its snapshot, or a key query, out or expired (KEY_QUERY_BASE).  The range of a metric's
+    // ids lies below it, so no metric's answer reads as a key query's.
     bool SchemaReqQ(x2::RequestId request_id);
 
     // /sys/schema answered the loader's open with MSG, on its first login or after a lost
@@ -1815,15 +1980,17 @@ namespace lib_x2cli { // update-hdr
 
     // The key query REQUEST_ID of the loader ended.  An answer arrives ahead of its end, so a
     // schema it asked for that is still asked found nothing under its key, and it settles
-    // unknown.  A gateway may end a key query with no record, and without this the records
-    // parked behind the schema would wait for good.
-    void SchemaAskEnd(x2::RequestId request_id);
+    // unknown: ANSWERED for an end the gateway sent, not for a query that failed.  A gateway
+    // may end a key query with no record, and without this the records parked behind the
+    // schema would wait for good.  The end or error of an expired query finds no schema.
+    void SchemaAskEnd(x2::RequestId request_id, bool answered);
 
     // The connection CONN was lost.  A key query out on it is answered nowhere, so each such
     // query goes back on zd_schema_ask and is sent again: at once when /sys/schema is still open
     // on a connection, or by the answer to its re-open.  A query out on another connection stays
-    // out under its request id, because its answer and end still arrive there and must be told
-    // apart from the app's traffic (SchemaReqQ).
+    // out under its request id, because its answer and end still arrive there, and the row lets
+    // SchemaAskEnd find the schema (ind_schema_req); the range of the request id alone keeps
+    // the answer from the app (SchemaReqQ).
     void SchemaConnLost(algo::strptr conn);
 
     // A key query of the loader's found nothing: MSG is a keyed message with no payload, a

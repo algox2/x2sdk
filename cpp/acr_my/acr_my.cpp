@@ -35,7 +35,7 @@ static tempstr MysqldSafeCmd(){
                  " --no-defaults"
                  " --log-error=$data_logdir/mysqld.log"
                  " --pid-file=$data_logdir/mysql_pid"
-                 " --socket=$data_dir/mysql.sock"
+                 " --socket=$sockname"
                  " --datadir=$data_dir"
                  " --skip-grant-tables"
                  );
@@ -83,7 +83,7 @@ static void Main_Start() {
                             , "mysqladmin"
                             " --no-defaults"
                             " --protocol=socket"
-                            " --socket=$data_dir/mysql.sock"
+                            " --socket=$sockpath"
                             " ping 1>/dev/null 2>&1");
     algo::SchedTime t0=algo::CurrSchedTime();
     do {
@@ -111,7 +111,7 @@ static void Main_Start() {
 
 static void Main_UploadNs(acr_my::FNsdb &nsdb) {
     command::ssim2mysql ssim2mysql;
-    ssim2mysql.url      = Subst(acr_my::_db.R, "sock:///$data_dir/mysql.sock");
+    ssim2mysql.url      = Subst(acr_my::_db.R, "sock:///$sockpath");
     ssim2mysql.db       = nsdb.ns;
     ssim2mysql.fkey     = acr_my::_db.cmdline.fkey;
     ssim2mysql.trunc    = true;
@@ -152,7 +152,7 @@ static void Main_Upload() {
 static void Main_DownloadNs(acr_my::FNsdb &nsdb) {
     command::mysql2ssim mysql2ssim;
     mysql2ssim.in = acr_my::_db.cmdline.in;
-    mysql2ssim.url << Subst(acr_my::_db.R, "sock:///$data_dir/mysql.sock/") << nsdb.ns;
+    mysql2ssim.url << Subst(acr_my::_db.R, "sock:///$sockpath/") << nsdb.ns;
     mysql2ssim.baddbok = true; // missing database is OK, keep calm and carry on
     // write directly to ssimfile (but not if fldfunc)
     mysql2ssim.writessimfile = !acr_my::_db.cmdline.fldfunc;
@@ -204,7 +204,7 @@ static void Main_Stop() {
                         , "mysqladmin"
                         " --no-defaults"
                         " --protocol=socket"
-                        " --socket=$data_dir/mysql.sock"
+                        " --socket=$sockpath"
                         " shutdown"
                         " >/dev/null"
                         " 2>&1");
@@ -230,8 +230,9 @@ static void Main_Shell() {
         lastns=nsdb.ns;
     }ind_end;
     Set(acr_my::_db.R, "$db", lastns);
-    // Enter the interactive shell; when the command returns, the user is done.
-    SysCmd(Subst(acr_my::_db.R, "mysql -S $data_dir/mysql.sock $db"), FailokQ(false));
+    // Enter the interactive shell; when the command returns, the user is done.  The shell speaks
+    // latin1 as ssim2mysql does, so the terminal gets a value's UTF-8 bytes unconverted.
+    SysCmd(Subst(acr_my::_db.R, "mysql --default-character-set=latin1 -S $sockpath $db"), FailokQ(false));
 }
 
 // -----------------------------------------------------------------------------
@@ -250,9 +251,14 @@ void acr_my::Main() {
         vrfy(0,"mysqld_safe is known not to work properly from root account. try another account");
     }
 
-    // has to be a full pathname, otherwise mysql fails.
-    acr_my::_db.data_dir << algo::GetCurDir() << "/temp/mysql";
+    // The datadir has to be a full pathname, otherwise mysql fails.
+    Set(acr_my::_db.R, "$data_reldir", "temp/mysql");
+    acr_my::_db.data_dir << algo::GetCurDir() << "/" << Subst(acr_my::_db.R, "$data_reldir");
     Set(acr_my::_db.R, "$data_dir", acr_my::_db.data_dir);
+    // A unix socket path holds at most 107 bytes, so no socket path depends on the checkout's
+    // depth: mysqld binds $sockname in its datadir, and a client connects to $sockpath from here.
+    Set(acr_my::_db.R, "$sockname", "mysql.sock");
+    Set(acr_my::_db.R, "$sockpath", Subst(acr_my::_db.R, "$data_reldir/$sockname"));
     // log has to go to a different dir, otherwise mysql --initialise fails
     acr_my::_db.data_logdir << algo::GetCurDir() << "/temp/mysql_log";
     Set(acr_my::_db.R, "$data_logdir", acr_my::_db.data_logdir);

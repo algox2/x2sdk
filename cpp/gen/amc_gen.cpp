@@ -496,6 +496,20 @@ namespace amc { // gen:ns_print_proto
     // Quick sort engine
     // func:amc.FDb.c_fixpad.IntQuickSort
     static void          c_fixpad_IntQuickSort(amc::FField* *elems, int n, int depth) __attribute__((nothrow));
+    // func:amc.FDb.dispget.InputMaybe
+    static bool          dispget_InputMaybe(dmmeta::Dispget &elem) __attribute__((nothrow));
+    // func:amc.FDb.fpbufjson.InputMaybe
+    static bool          fpbufjson_InputMaybe(dmmeta::Fpbufjson &elem) __attribute__((nothrow));
+    // func:amc.FDb.cpbufrev.InputMaybe
+    static bool          cpbufrev_InputMaybe(dmmeta::Cpbufrev &elem) __attribute__((nothrow));
+    // func:amc.FDb.fpbufalways.InputMaybe
+    static bool          fpbufalways_InputMaybe(dmmeta::Fpbufalways &elem) __attribute__((nothrow));
+    // func:amc.FDb.cthrift.InputMaybe
+    static bool          cthrift_InputMaybe(dmmeta::Cthrift &elem) __attribute__((nothrow));
+    // func:amc.FDb.fthrift.InputMaybe
+    static bool          fthrift_InputMaybe(dmmeta::Fthrift &elem) __attribute__((nothrow));
+    // func:amc.FDb.thrifttype.LoadStatic
+    static void          thrifttype_LoadStatic() __attribute__((nothrow));
     // func:amc.FDb.jsbltin.LoadStatic
     static void          jsbltin_LoadStatic() __attribute__((nothrow));
     // func:amc.FDb.tclass.LoadStatic
@@ -1826,6 +1840,28 @@ void amc::FCpbuf_Uninit(amc::FCpbuf& parent) {
     }
 }
 
+// --- amc.FCpbufrev.base.CopyOut
+// Copy fields out of row
+void amc::cpbufrev_CopyOut(amc::FCpbufrev &row, dmmeta::Cpbufrev &out) {
+    out.ctype = row.ctype;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- amc.FCpbufrev.base.CopyIn
+// Copy fields in to row
+void amc::cpbufrev_CopyIn(amc::FCpbufrev &row, dmmeta::Cpbufrev &in) {
+    row.ctype = in.ctype;
+    row.comment = in.comment;
+}
+
+// --- amc.FCpbufrev..Uninit
+void amc::FCpbufrev_Uninit(amc::FCpbufrev& parent) {
+    amc::FCtype* p_ctype = amc::ind_ctype_Find(parent.ctype);
+    if (p_ctype)  {
+        c_cpbufrev_Remove(*p_ctype, parent);// remove cpbufrev from index c_cpbufrev
+    }
+}
+
 // --- amc.FCppfunc.base.CopyOut
 // Copy fields out of row
 void amc::cppfunc_CopyOut(amc::FCppfunc &row, dmmeta::Cppfunc &out) {
@@ -1951,6 +1987,28 @@ void amc::FCstr_Uninit(amc::FCstr& parent) {
     amc::FCtype* p_ctype = amc::ind_ctype_Find(parent.ctype);
     if (p_ctype)  {
         c_cstr_Remove(*p_ctype, parent);// remove cstr from index c_cstr
+    }
+}
+
+// --- amc.FCthrift.base.CopyOut
+// Copy fields out of row
+void amc::cthrift_CopyOut(amc::FCthrift &row, dmmeta::Cthrift &out) {
+    out.ctype = row.ctype;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- amc.FCthrift.base.CopyIn
+// Copy fields in to row
+void amc::cthrift_CopyIn(amc::FCthrift &row, dmmeta::Cthrift &in) {
+    row.ctype = in.ctype;
+    row.comment = in.comment;
+}
+
+// --- amc.FCthrift..Uninit
+void amc::FCthrift_Uninit(amc::FCthrift& parent) {
+    amc::FCtype* p_ctype = amc::ind_ctype_Find(parent.ctype);
+    if (p_ctype)  {
+        c_cthrift_Remove(*p_ctype, parent);// remove cthrift from index c_cthrift
     }
 }
 
@@ -3693,6 +3751,9 @@ void amc::FCtype_Init(amc::FCtype& parent) {
     parent.c_dispxref_elems = NULL; // (amc.FCtype.c_dispxref)
     parent.c_dispxref_n = 0; // (amc.FCtype.c_dispxref)
     parent.c_dispxref_max = 0; // (amc.FCtype.c_dispxref)
+    parent.c_cpbufrev = NULL;
+    parent.c_cthrift = NULL;
+    parent.cppend = i64(0);
     parent.zd_inst_head = NULL; // (amc.FCtype.zd_inst)
     parent.zd_inst_n = 0; // (amc.FCtype.zd_inst)
     parent.zd_inst_tail = NULL; // (amc.FCtype.zd_inst)
@@ -4376,7 +4437,7 @@ static void amc::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'amc.Input'  signature:'4d5ab3c12ee22b2522cd1f94ac6110d8f9f17d81'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'amc.Input'  signature:'697edf6f7a2c93aa760e6e079240b750a5350acc'");
 }
 
 // --- amc.FDb._db.InsertStrptrMaybe
@@ -5115,6 +5176,42 @@ bool amc::InsertStrptrMaybe(algo::strptr str) {
             retval = retval && nsversion_InputMaybe(elem);
             break;
         }
+        case amc_TableId_dmmeta_Dispget: { // finput:amc.FDb.dispget
+            dmmeta::Dispget elem;
+            retval = dmmeta::Dispget_ReadStrptrMaybe(elem, str);
+            retval = retval && dispget_InputMaybe(elem);
+            break;
+        }
+        case amc_TableId_dmmeta_Fpbufjson: { // finput:amc.FDb.fpbufjson
+            dmmeta::Fpbufjson elem;
+            retval = dmmeta::Fpbufjson_ReadStrptrMaybe(elem, str);
+            retval = retval && fpbufjson_InputMaybe(elem);
+            break;
+        }
+        case amc_TableId_dmmeta_Cpbufrev: { // finput:amc.FDb.cpbufrev
+            dmmeta::Cpbufrev elem;
+            retval = dmmeta::Cpbufrev_ReadStrptrMaybe(elem, str);
+            retval = retval && cpbufrev_InputMaybe(elem);
+            break;
+        }
+        case amc_TableId_dmmeta_Fpbufalways: { // finput:amc.FDb.fpbufalways
+            dmmeta::Fpbufalways elem;
+            retval = dmmeta::Fpbufalways_ReadStrptrMaybe(elem, str);
+            retval = retval && fpbufalways_InputMaybe(elem);
+            break;
+        }
+        case amc_TableId_dmmeta_Cthrift: { // finput:amc.FDb.cthrift
+            dmmeta::Cthrift elem;
+            retval = dmmeta::Cthrift_ReadStrptrMaybe(elem, str);
+            retval = retval && cthrift_InputMaybe(elem);
+            break;
+        }
+        case amc_TableId_dmmeta_Fthrift: { // finput:amc.FDb.fthrift
+            dmmeta::Fthrift elem;
+            retval = dmmeta::Fthrift_ReadStrptrMaybe(elem, str);
+            retval = retval && fthrift_InputMaybe(elem);
+            break;
+        }
         default:
         break;
     } //switch
@@ -5137,6 +5234,7 @@ bool amc::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ns"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ctype"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.field"),recursive);
+        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fpbuf"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.xref"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.usertracefld"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.typefld"),recursive);
@@ -5183,14 +5281,16 @@ bool amc::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.funique"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.func"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ftrace"),recursive);
+        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fthrift"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"amcdb.stepband"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fstep"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fsteprate"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fsort"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fregx"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fprefix"),recursive);
-        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fpbuf"),recursive);
+        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fpbufjson"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fpbufcase"),recursive);
+        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fpbufalways"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.foutput"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.fnoremove"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.floadtuples"),recursive);
@@ -5218,15 +5318,18 @@ bool amc::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.disptrace"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.displang"),recursive);
+        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispget"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispfilter"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispctx"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispatch_msg"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ctypelang"),recursive);
+        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cthrift"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cstr"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.csize"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cpptype"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cppfunc"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cpbuf"),recursive);
+        retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cpbufrev"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ckafka"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cjson"),recursive);
         retval = retval && amc::LoadTuplesFile(algo::SsimFname(root,"dmmeta.cjsbltin"),recursive);
@@ -6051,6 +6154,42 @@ bool amc::RemoveStrptrMaybe(algo::strptr str) {
         }
         case amc_TableId_dmmeta_Nsversion: { // finput:amc.FDb.nsversion
             // finput amc.FDb.nsversion: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case amc_TableId_dmmeta_Dispget: { // finput:amc.FDb.dispget
+            // finput amc.FDb.dispget: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case amc_TableId_dmmeta_Fpbufjson: { // finput:amc.FDb.fpbufjson
+            // finput amc.FDb.fpbufjson: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case amc_TableId_dmmeta_Cpbufrev: { // finput:amc.FDb.cpbufrev
+            // finput amc.FDb.cpbufrev: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case amc_TableId_dmmeta_Fpbufalways: { // finput:amc.FDb.fpbufalways
+            // finput amc.FDb.fpbufalways: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case amc_TableId_dmmeta_Cthrift: { // finput:amc.FDb.cthrift
+            // finput amc.FDb.cthrift: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case amc_TableId_dmmeta_Fthrift: { // finput:amc.FDb.fthrift
+            // finput amc.FDb.fthrift: random delete unsupported
             // (need reftype del:Y plus a Thash on the pkey)
             retval = false;
             break;
@@ -17717,6 +17856,11 @@ static void amc::tfunc_LoadStatic() {
         ,{ "amcdb.tfunc  tfunc:Ctype.FixEncode  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Ctype_FixEncode }
         ,{ "amcdb.tfunc  tfunc:Ctype.PbufEncode  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Ctype_PbufEncode }
         ,{ "amcdb.tfunc  tfunc:Ctype.PbufDecode  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Ctype_PbufDecode }
+        ,{ "amcdb.tfunc  tfunc:Ctype.PbufJson  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Print a cpbuf ctype as proto3 JSON (amcdb.pbtype.json, dmmeta.fpbufjson)\"", amc::tfunc_Ctype_PbufJson }
+        ,{ "amcdb.tfunc  tfunc:Ctype.JsonDecode  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Read a cpbuf ctype from a proto3 JSON tree (amcdb.pbtype.json, dmmeta.fpbufjson)\"", amc::tfunc_Ctype_JsonDecode }
+        ,{ "amcdb.tfunc  tfunc:Ctype.PbufTree  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Read protobuf bytes straight into the lib_json tree of their proto3 JSON\"", amc::tfunc_Ctype_PbufTree }
+        ,{ "amcdb.tfunc  tfunc:Ctype.ThriftEncode  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Append a cthrift struct to a byte array in the Thrift compact protocol\"", amc::tfunc_Ctype_ThriftEncode }
+        ,{ "amcdb.tfunc  tfunc:Ctype.ThriftDecode  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Read a cthrift struct from bytes in the Thrift compact protocol\"", amc::tfunc_Ctype_ThriftDecode }
         ,{ "amcdb.tfunc  tfunc:Ctype2.Ctor  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Ctype2_Ctor }
         ,{ "amcdb.tfunc  tfunc:Ctype2.Dtor  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Ctype2_Dtor }
         ,{ "amcdb.tfunc  tfunc:Ctype2.CopyCtor  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Ctype2_CopyCtor }
@@ -17748,6 +17892,7 @@ static void amc::tfunc_LoadStatic() {
         ,{ "amcdb.tfunc  tfunc:Dispatch.KafkaEncode  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispatch_KafkaEncode }
         ,{ "amcdb.tfunc  tfunc:Dispatch.KafkaDecode  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispatch_KafkaDecode }
         ,{ "amcdb.tfunc  tfunc:Dispatch.Filter  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispatch_Filter }
+        ,{ "amcdb.tfunc  tfunc:Dispatch.Get  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispatch_Get }
         ,{ "amcdb.tfunc  tfunc:Dispref.EmptyQ  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispref_EmptyQ }
         ,{ "amcdb.tfunc  tfunc:Dispref.Get  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispref_Get }
         ,{ "amcdb.tfunc  tfunc:Dispref.Set  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispref_Set }
@@ -17755,14 +17900,11 @@ static void amc::tfunc_LoadStatic() {
         ,{ "amcdb.tfunc  tfunc:Dispref.Cascdel  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispref_Cascdel }
         ,{ "amcdb.tfunc  tfunc:Dispref.InsertMaybe  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Dispref_InsertMaybe }
         ,{ "amcdb.tfunc  tfunc:Exec.Start  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Start subprocess\"", amc::tfunc_Exec_Start }
-        ,{ "amcdb.tfunc  tfunc:Exec.Kill  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Kill subprocess and wait\"", amc::tfunc_Exec_Kill }
-        ,{ "amcdb.tfunc  tfunc:Exec.Wait  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Wait for subprocess to return\"", amc::tfunc_Exec_Wait }
         ,{ "amcdb.tfunc  tfunc:Exec.Exec  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Start + Wait\"", amc::tfunc_Exec_Exec }
         ,{ "amcdb.tfunc  tfunc:Exec.ExecX  hasthrow:Y  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Start + Wait, throw exception on error\"", amc::tfunc_Exec_ExecX }
         ,{ "amcdb.tfunc  tfunc:Exec.Execv  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Call execv()\"", amc::tfunc_Exec_Execv }
         ,{ "amcdb.tfunc  tfunc:Exec.ToCmdline  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Exec_ToCmdline }
-        ,{ "amcdb.tfunc  tfunc:Exec.Init  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Exec_Init }
-        ,{ "amcdb.tfunc  tfunc:Exec.Uninit  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:Y  comment:\"\"", amc::tfunc_Exec_Uninit }
+        ,{ "amcdb.tfunc  tfunc:Exec.Init  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:Y  comment:\"\"", amc::tfunc_Exec_Init }
         ,{ "amcdb.tfunc  tfunc:Exec.ToArgv  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Exec_ToArgv }
         ,{ "amcdb.tfunc  tfunc:Fbuf.BeginRead  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Attach fbuf to Iohook for reading\"", amc::tfunc_Fbuf_BeginRead }
         ,{ "amcdb.tfunc  tfunc:Fbuf.EndRead  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Set EOF flag\"", amc::tfunc_Fbuf_EndRead }
@@ -17795,6 +17937,7 @@ static void amc::tfunc_LoadStatic() {
         ,{ "amcdb.tfunc  tfunc:Fbuf.Trim  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Return a drained buffer that grew past its reserve to it\"", amc::tfunc_Fbuf_Trim }
         ,{ "amcdb.tfunc  tfunc:Fbuf.Reserve  hasthrow:N  leaf:Y  poolfunc:N  inl:Y  wur:N  pure:N  ismacro:N  comment:\"Return the bytes a buffer allocates at init and returns to\"", amc::tfunc_Fbuf_Reserve }
         ,{ "amcdb.tfunc  tfunc:Fbuf.FreeBlock  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Free the block; on an Lpool a grown block of 1 MiB or more gives its pages back first\"", amc::tfunc_Fbuf_FreeBlock }
+        ,{ "amcdb.tfunc  tfunc:Fbuf.BindMsg  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Report the length a hand scanner read, refused below its minimum\"", amc::tfunc_Fbuf_BindMsg }
         ,{ "amcdb.tfunc  tfunc:Fcast.Cast  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Fcast_Cast }
         ,{ "amcdb.tfunc  tfunc:Fconst.GetEnum  hasthrow:N  leaf:Y  poolfunc:N  inl:Y  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Fconst_GetEnum }
         ,{ "amcdb.tfunc  tfunc:Fconst.SetEnum  hasthrow:N  leaf:Y  poolfunc:N  inl:Y  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Fconst_SetEnum }
@@ -17899,6 +18042,9 @@ static void amc::tfunc_LoadStatic() {
         ,{ "amcdb.tfunc  tfunc:Malloc.ReallocMem  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Malloc_ReallocMem }
         ,{ "amcdb.tfunc  tfunc:Ns.StaticCheck  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Ns_StaticCheck }
         ,{ "amcdb.tfunc  tfunc:Ns.CmdNArgs  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"By-name lookup over the namespace commands option arity\"", amc::tfunc_Ns_CmdNArgs }
+        ,{ "amcdb.tfunc  tfunc:Ns.PbufEncodeTuple  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Encode a tuple of any protobuf message of the namespace, by its name\"", amc::tfunc_Ns_PbufEncodeTuple }
+        ,{ "amcdb.tfunc  tfunc:Ns.PbufDecodeTuple  hasthrow:N  leaf:N  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"Decode any protobuf message of the namespace, by name, into a tuple\"", amc::tfunc_Ns_PbufDecodeTuple }
+        ,{ "amcdb.tfunc  tfunc:Ns.CmdOpt  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"By-name lookup over the namespace commands options, in field order\"", amc::tfunc_Ns_CmdOpt }
         ,{ "amcdb.tfunc  tfunc:Numstr.Getnum  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Numstr_Getnum }
         ,{ "amcdb.tfunc  tfunc:Numstr.GetnumDflt  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Numstr_GetnumDflt }
         ,{ "amcdb.tfunc  tfunc:Numstr.Geti64  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:N  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Numstr_Geti64 }
@@ -17911,6 +18057,7 @@ static void amc::tfunc_LoadStatic() {
         ,{ "amcdb.tfunc  tfunc:Pmask.PresentQ  hasthrow:N  leaf:Y  poolfunc:N  inl:Y  wur:N  pure:N  ismacro:N  comment:\"Return true if the field is marked in the presence mask\"", amc::tfunc_Pmask_PresentQ }
         ,{ "amcdb.tfunc  tfunc:Pmask.SetPresent  hasthrow:N  leaf:Y  poolfunc:N  inl:Y  wur:N  pure:N  ismacro:N  comment:\"Set presence bit for this field in the pmask\"", amc::tfunc_Pmask_SetPresent }
         ,{ "amcdb.tfunc  tfunc:Pmask.GetBit  hasthrow:N  leaf:Y  poolfunc:N  inl:Y  wur:N  pure:N  ismacro:N  comment:\"Return field's bit number in the pmask\"", amc::tfunc_Pmask_GetBit }
+        ,{ "amcdb.tfunc  tfunc:Pmask.FindBit  hasthrow:N  leaf:Y  poolfunc:N  inl:N  wur:Y  pure:N  ismacro:N  comment:\"Return the bit of the member a field name names, or -1\"", amc::tfunc_Pmask_FindBit }
         ,{ "amcdb.tfunc  tfunc:Pool.Alloc  hasthrow:N  leaf:Y  poolfunc:Y  inl:N  wur:Y  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Pool_Alloc }
         ,{ "amcdb.tfunc  tfunc:Pool.AllocMaybe  hasthrow:N  leaf:Y  poolfunc:Y  inl:N  wur:Y  pure:N  ismacro:N  comment:\"Allocate memory for new element. If out of memory, return NULL.\"", amc::tfunc_Pool_AllocMaybe }
         ,{ "amcdb.tfunc  tfunc:Pool.AllocExtra  hasthrow:N  leaf:Y  poolfunc:Y  inl:N  wur:Y  pure:N  ismacro:N  comment:\"\"", amc::tfunc_Pool_AllocExtra }
@@ -18393,6 +18540,7 @@ static void amc::gen_LoadStatic() {
         ,{ "amcdb.gen  gen:load_gstatic  perns:N  comment:\"load static data\"", amc::gen_load_gstatic }
         ,{ "amcdb.gen  gen:pmask  perns:N  comment:\"Generate bitsets for pmask (presence mask) fields\"", amc::gen_pmask }
         ,{ "amcdb.gen  gen:check_pbufcase  perns:N  comment:\"Check that the variants of a oneof share one presence mask\"", amc::gen_check_pbufcase }
+        ,{ "amcdb.gen  gen:check_thrift  perns:N  comment:\"Check the shape of every fthrift field against its Thrift type\"", amc::gen_check_thrift }
         ,{ "amcdb.gen  gen:ssimdb  perns:N  comment:\"Check nsdb table consistency\"", amc::gen_ssimdb }
         ,{ "amcdb.gen  gen:xref2  perns:N  comment:\"For each ctype, calculate list of xrefs where the ctype is a child\"", amc::gen_xref2 }
         ,{ "amcdb.gen  gen:check_xref  perns:N  comment:\"Validate xrefs\"", amc::gen_check_xref }
@@ -26635,23 +26783,23 @@ static void amc::pbtype_LoadStatic() {
     static struct _t {
         const char *s;
     } data[] = {
-        { "amcdb.pbtype  pbtype:bool  wire_type:0  suffix:Bool  encval:$fldval  decval:$fldval  nondflt:$fldval  argtype:bool  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:bytes  wire_type:2  suffix:Bytes  encval:\"ary_Getary($fldval)\"  decval:$fldval  nondflt:\"ary_N($fldval)\"  argtype:algo.ByteAry  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:double  wire_type:1  suffix:Double  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0.0\"  argtype:double  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:enum  wire_type:0  suffix:VarintI32  encval:$fldval.value  decval:$fldval.value  nondflt:\"$fldval.value != 0\"  argtype:\"\"  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:fixed32  wire_type:5  suffix:Fixed32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u32  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:fixed64  wire_type:1  suffix:Fixed64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u64  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:float  wire_type:5  suffix:Float  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0.f\"  argtype:float  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:int32  wire_type:0  suffix:VarintI32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:int64  wire_type:0  suffix:VarintI64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:message  wire_type:2  suffix:\"\"  encval:\"\"  decval:\"\"  nondflt:\"\"  argtype:\"\"  comment:\"codec emission is special-cased: nested PbufEncode/PbufDecode\"" }
-        ,{ "amcdb.pbtype  pbtype:sfixed32  wire_type:5  suffix:Sfixed32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:sfixed64  wire_type:1  suffix:Sfixed64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:sint32  wire_type:0  suffix:Sint32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:sint64  wire_type:0  suffix:Sint64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:string  wire_type:2  suffix:String  encval:$fldval  decval:$fldval  nondflt:\"ch_N($fldval)\"  argtype:algo.cstring  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:uint32  wire_type:0  suffix:VarintU32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u32  comment:\"\"" }
-        ,{ "amcdb.pbtype  pbtype:uint64  wire_type:0  suffix:VarintU64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u64  comment:\"\"" }
+        { "amcdb.pbtype  pbtype:bool  wire_type:0  suffix:Bool  encval:$fldval  decval:$fldval  nondflt:$fldval  argtype:bool  json:bool  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:bytes  wire_type:2  suffix:Bytes  encval:\"ary_Getary($fldval)\"  decval:$fldval  nondflt:\"ary_N($fldval)\"  argtype:algo.ByteAry  json:base64  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:double  wire_type:1  suffix:Double  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0.0\"  argtype:double  json:real  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:enum  wire_type:0  suffix:VarintI32  encval:$fldval.value  decval:$fldval.value  nondflt:\"$fldval.value != 0\"  argtype:\"\"  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:fixed32  wire_type:5  suffix:Fixed32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:fixed64  wire_type:1  suffix:Fixed64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:float  wire_type:5  suffix:Float  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0.f\"  argtype:float  json:real  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:int32  wire_type:0  suffix:VarintI32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:int64  wire_type:0  suffix:VarintI64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:message  wire_type:2  suffix:\"\"  encval:\"\"  decval:\"\"  nondflt:\"\"  argtype:\"\"  json:none  comment:\"codec emission is special-cased: nested PbufEncode/PbufDecode\"" }
+        ,{ "amcdb.pbtype  pbtype:sfixed32  wire_type:5  suffix:Sfixed32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:sfixed64  wire_type:1  suffix:Sfixed64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:sint32  wire_type:0  suffix:Sint32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:sint64  wire_type:0  suffix:Sint64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:i64  json:quoted  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:string  wire_type:2  suffix:String  encval:$fldval  decval:$fldval  nondflt:\"ch_N($fldval)\"  argtype:algo.cstring  json:string  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:uint32  wire_type:0  suffix:VarintU32  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u32  json:int  comment:\"\"" }
+        ,{ "amcdb.pbtype  pbtype:uint64  wire_type:0  suffix:VarintU64  encval:$fldval  decval:$fldval  nondflt:\"$fldval != 0\"  argtype:u64  json:quoted  comment:\"\"" }
         ,{NULL}
     };
     (void)data;
@@ -30066,6 +30214,935 @@ void amc::c_fixpad_QuickSort() {
     c_fixpad_IntQuickSort(elems, n, max_depth);
 }
 
+// --- amc.FDb.dispget.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+amc::FDispget& amc::dispget_Alloc() {
+    amc::FDispget* row = dispget_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("amc.out_of_mem  field:amc.FDb.dispget  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- amc.FDb.dispget.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+amc::FDispget* amc::dispget_AllocMaybe() {
+    amc::FDispget *row = (amc::FDispget*)dispget_AllocMem();
+    if (row) {
+        new (row) amc::FDispget; // call constructor
+    }
+    return row;
+}
+
+// --- amc.FDb.dispget.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+amc::FDispget* amc::dispget_InsertMaybe(const dmmeta::Dispget &value) {
+    amc::FDispget *row = &dispget_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    dispget_CopyIn(*row,const_cast<dmmeta::Dispget&>(value));
+    bool ok = dispget_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        dispget_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- amc.FDb.dispget.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* amc::dispget_AllocMem() {
+    u64 new_nelems     = _db.dispget_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    amc::FDispget*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.dispget_lary[bsr];
+        if (!lev) {
+            lev=(amc::FDispget*)amc::lpool_AllocMem(sizeof(amc::FDispget) * (u64(1)<<bsr));
+            _db.dispget_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.dispget_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- amc.FDb.dispget.RemoveAll
+// Remove all elements from Lary
+void amc::dispget_RemoveAll() {
+    for (u64 n = _db.dispget_n; n>0; ) {
+        n--;
+        dispget_qFind(u64(n)).~FDispget(); // destroy last element
+        _db.dispget_n = i64(n);
+    }
+}
+
+// --- amc.FDb.dispget.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void amc::dispget_RemoveLast() {
+    u64 n = _db.dispget_n;
+    if (n > 0) {
+        n -= 1;
+        dispget_qFind(u64(n)).~FDispget();
+        _db.dispget_n = i64(n);
+    }
+}
+
+// --- amc.FDb.dispget.InputMaybe
+static bool amc::dispget_InputMaybe(dmmeta::Dispget &elem) {
+    bool retval = true;
+    retval = dispget_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- amc.FDb.dispget.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool amc::dispget_XrefMaybe(amc::FDispget &row) {
+    bool retval = true;
+    (void)row;
+    amc::FDispatch* p_dispatch = amc::ind_dispatch_Find(dispatch_Get(row));
+    if (UNLIKELY(!p_dispatch)) {
+        algo_lib::ResetErrtext() << "amc.bad_xref  index:amc.FDb.ind_dispatch" << Keyval("key", dispatch_Get(row));
+        return false;
+    }
+    // insert dispget into index c_dispget
+    if (true) { // user-defined insert condition
+        c_dispget_Insert(*p_dispatch, row);
+    }
+    return retval;
+}
+
+// --- amc.FDb.fpbufjson.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+amc::FFpbufjson& amc::fpbufjson_Alloc() {
+    amc::FFpbufjson* row = fpbufjson_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("amc.out_of_mem  field:amc.FDb.fpbufjson  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- amc.FDb.fpbufjson.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+amc::FFpbufjson* amc::fpbufjson_AllocMaybe() {
+    amc::FFpbufjson *row = (amc::FFpbufjson*)fpbufjson_AllocMem();
+    if (row) {
+        new (row) amc::FFpbufjson; // call constructor
+    }
+    return row;
+}
+
+// --- amc.FDb.fpbufjson.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+amc::FFpbufjson* amc::fpbufjson_InsertMaybe(const dmmeta::Fpbufjson &value) {
+    amc::FFpbufjson *row = &fpbufjson_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fpbufjson_CopyIn(*row,const_cast<dmmeta::Fpbufjson&>(value));
+    bool ok = fpbufjson_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fpbufjson_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- amc.FDb.fpbufjson.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* amc::fpbufjson_AllocMem() {
+    u64 new_nelems     = _db.fpbufjson_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    amc::FFpbufjson*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fpbufjson_lary[bsr];
+        if (!lev) {
+            lev=(amc::FFpbufjson*)amc::lpool_AllocMem(sizeof(amc::FFpbufjson) * (u64(1)<<bsr));
+            _db.fpbufjson_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fpbufjson_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- amc.FDb.fpbufjson.RemoveAll
+// Remove all elements from Lary
+void amc::fpbufjson_RemoveAll() {
+    for (u64 n = _db.fpbufjson_n; n>0; ) {
+        n--;
+        fpbufjson_qFind(u64(n)).~FFpbufjson(); // destroy last element
+        _db.fpbufjson_n = i64(n);
+    }
+}
+
+// --- amc.FDb.fpbufjson.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void amc::fpbufjson_RemoveLast() {
+    u64 n = _db.fpbufjson_n;
+    if (n > 0) {
+        n -= 1;
+        fpbufjson_qFind(u64(n)).~FFpbufjson();
+        _db.fpbufjson_n = i64(n);
+    }
+}
+
+// --- amc.FDb.fpbufjson.InputMaybe
+static bool amc::fpbufjson_InputMaybe(dmmeta::Fpbufjson &elem) {
+    bool retval = true;
+    retval = fpbufjson_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- amc.FDb.fpbufjson.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool amc::fpbufjson_XrefMaybe(amc::FFpbufjson &row) {
+    bool retval = true;
+    (void)row;
+    amc::FField* p_field = amc::ind_field_Find(row.field);
+    if (UNLIKELY(!p_field)) {
+        algo_lib::ResetErrtext() << "amc.bad_xref  index:amc.FDb.ind_field" << Keyval("key", row.field);
+        return false;
+    }
+    // insert fpbufjson into index c_fpbufjson
+    if (true) { // user-defined insert condition
+        bool success = c_fpbufjson_InsertMaybe(*p_field, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "amc.duplicate_key  xref:amc.FField.c_fpbufjson"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- amc.FDb.cpbufrev.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+amc::FCpbufrev& amc::cpbufrev_Alloc() {
+    amc::FCpbufrev* row = cpbufrev_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("amc.out_of_mem  field:amc.FDb.cpbufrev  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- amc.FDb.cpbufrev.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+amc::FCpbufrev* amc::cpbufrev_AllocMaybe() {
+    amc::FCpbufrev *row = (amc::FCpbufrev*)cpbufrev_AllocMem();
+    if (row) {
+        new (row) amc::FCpbufrev; // call constructor
+    }
+    return row;
+}
+
+// --- amc.FDb.cpbufrev.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+amc::FCpbufrev* amc::cpbufrev_InsertMaybe(const dmmeta::Cpbufrev &value) {
+    amc::FCpbufrev *row = &cpbufrev_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    cpbufrev_CopyIn(*row,const_cast<dmmeta::Cpbufrev&>(value));
+    bool ok = cpbufrev_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        cpbufrev_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- amc.FDb.cpbufrev.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* amc::cpbufrev_AllocMem() {
+    u64 new_nelems     = _db.cpbufrev_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    amc::FCpbufrev*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.cpbufrev_lary[bsr];
+        if (!lev) {
+            lev=(amc::FCpbufrev*)amc::lpool_AllocMem(sizeof(amc::FCpbufrev) * (u64(1)<<bsr));
+            _db.cpbufrev_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.cpbufrev_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- amc.FDb.cpbufrev.RemoveAll
+// Remove all elements from Lary
+void amc::cpbufrev_RemoveAll() {
+    for (u64 n = _db.cpbufrev_n; n>0; ) {
+        n--;
+        cpbufrev_qFind(u64(n)).~FCpbufrev(); // destroy last element
+        _db.cpbufrev_n = i64(n);
+    }
+}
+
+// --- amc.FDb.cpbufrev.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void amc::cpbufrev_RemoveLast() {
+    u64 n = _db.cpbufrev_n;
+    if (n > 0) {
+        n -= 1;
+        cpbufrev_qFind(u64(n)).~FCpbufrev();
+        _db.cpbufrev_n = i64(n);
+    }
+}
+
+// --- amc.FDb.cpbufrev.InputMaybe
+static bool amc::cpbufrev_InputMaybe(dmmeta::Cpbufrev &elem) {
+    bool retval = true;
+    retval = cpbufrev_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- amc.FDb.cpbufrev.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool amc::cpbufrev_XrefMaybe(amc::FCpbufrev &row) {
+    bool retval = true;
+    (void)row;
+    amc::FCtype* p_ctype = amc::ind_ctype_Find(row.ctype);
+    if (UNLIKELY(!p_ctype)) {
+        algo_lib::ResetErrtext() << "amc.bad_xref  index:amc.FDb.ind_ctype" << Keyval("key", row.ctype);
+        return false;
+    }
+    // insert cpbufrev into index c_cpbufrev
+    if (true) { // user-defined insert condition
+        bool success = c_cpbufrev_InsertMaybe(*p_ctype, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "amc.duplicate_key  xref:amc.FCtype.c_cpbufrev"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- amc.FDb.fpbufalways.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+amc::FFpbufalways& amc::fpbufalways_Alloc() {
+    amc::FFpbufalways* row = fpbufalways_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("amc.out_of_mem  field:amc.FDb.fpbufalways  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- amc.FDb.fpbufalways.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+amc::FFpbufalways* amc::fpbufalways_AllocMaybe() {
+    amc::FFpbufalways *row = (amc::FFpbufalways*)fpbufalways_AllocMem();
+    if (row) {
+        new (row) amc::FFpbufalways; // call constructor
+    }
+    return row;
+}
+
+// --- amc.FDb.fpbufalways.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+amc::FFpbufalways* amc::fpbufalways_InsertMaybe(const dmmeta::Fpbufalways &value) {
+    amc::FFpbufalways *row = &fpbufalways_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fpbufalways_CopyIn(*row,const_cast<dmmeta::Fpbufalways&>(value));
+    bool ok = fpbufalways_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fpbufalways_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- amc.FDb.fpbufalways.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* amc::fpbufalways_AllocMem() {
+    u64 new_nelems     = _db.fpbufalways_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    amc::FFpbufalways*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fpbufalways_lary[bsr];
+        if (!lev) {
+            lev=(amc::FFpbufalways*)amc::lpool_AllocMem(sizeof(amc::FFpbufalways) * (u64(1)<<bsr));
+            _db.fpbufalways_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fpbufalways_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- amc.FDb.fpbufalways.RemoveAll
+// Remove all elements from Lary
+void amc::fpbufalways_RemoveAll() {
+    for (u64 n = _db.fpbufalways_n; n>0; ) {
+        n--;
+        fpbufalways_qFind(u64(n)).~FFpbufalways(); // destroy last element
+        _db.fpbufalways_n = i64(n);
+    }
+}
+
+// --- amc.FDb.fpbufalways.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void amc::fpbufalways_RemoveLast() {
+    u64 n = _db.fpbufalways_n;
+    if (n > 0) {
+        n -= 1;
+        fpbufalways_qFind(u64(n)).~FFpbufalways();
+        _db.fpbufalways_n = i64(n);
+    }
+}
+
+// --- amc.FDb.fpbufalways.InputMaybe
+static bool amc::fpbufalways_InputMaybe(dmmeta::Fpbufalways &elem) {
+    bool retval = true;
+    retval = fpbufalways_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- amc.FDb.fpbufalways.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool amc::fpbufalways_XrefMaybe(amc::FFpbufalways &row) {
+    bool retval = true;
+    (void)row;
+    amc::FField* p_field = amc::ind_field_Find(row.field);
+    if (UNLIKELY(!p_field)) {
+        algo_lib::ResetErrtext() << "amc.bad_xref  index:amc.FDb.ind_field" << Keyval("key", row.field);
+        return false;
+    }
+    // insert fpbufalways into index c_fpbufalways
+    if (true) { // user-defined insert condition
+        bool success = c_fpbufalways_InsertMaybe(*p_field, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "amc.duplicate_key  xref:amc.FField.c_fpbufalways"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- amc.FDb.cthrift.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+amc::FCthrift& amc::cthrift_Alloc() {
+    amc::FCthrift* row = cthrift_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("amc.out_of_mem  field:amc.FDb.cthrift  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- amc.FDb.cthrift.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+amc::FCthrift* amc::cthrift_AllocMaybe() {
+    amc::FCthrift *row = (amc::FCthrift*)cthrift_AllocMem();
+    if (row) {
+        new (row) amc::FCthrift; // call constructor
+    }
+    return row;
+}
+
+// --- amc.FDb.cthrift.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+amc::FCthrift* amc::cthrift_InsertMaybe(const dmmeta::Cthrift &value) {
+    amc::FCthrift *row = &cthrift_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    cthrift_CopyIn(*row,const_cast<dmmeta::Cthrift&>(value));
+    bool ok = cthrift_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        cthrift_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- amc.FDb.cthrift.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* amc::cthrift_AllocMem() {
+    u64 new_nelems     = _db.cthrift_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    amc::FCthrift*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.cthrift_lary[bsr];
+        if (!lev) {
+            lev=(amc::FCthrift*)amc::lpool_AllocMem(sizeof(amc::FCthrift) * (u64(1)<<bsr));
+            _db.cthrift_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.cthrift_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- amc.FDb.cthrift.RemoveAll
+// Remove all elements from Lary
+void amc::cthrift_RemoveAll() {
+    for (u64 n = _db.cthrift_n; n>0; ) {
+        n--;
+        cthrift_qFind(u64(n)).~FCthrift(); // destroy last element
+        _db.cthrift_n = i64(n);
+    }
+}
+
+// --- amc.FDb.cthrift.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void amc::cthrift_RemoveLast() {
+    u64 n = _db.cthrift_n;
+    if (n > 0) {
+        n -= 1;
+        cthrift_qFind(u64(n)).~FCthrift();
+        _db.cthrift_n = i64(n);
+    }
+}
+
+// --- amc.FDb.cthrift.InputMaybe
+static bool amc::cthrift_InputMaybe(dmmeta::Cthrift &elem) {
+    bool retval = true;
+    retval = cthrift_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- amc.FDb.cthrift.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool amc::cthrift_XrefMaybe(amc::FCthrift &row) {
+    bool retval = true;
+    (void)row;
+    amc::FCtype* p_ctype = amc::ind_ctype_Find(row.ctype);
+    if (UNLIKELY(!p_ctype)) {
+        algo_lib::ResetErrtext() << "amc.bad_xref  index:amc.FDb.ind_ctype" << Keyval("key", row.ctype);
+        return false;
+    }
+    // insert cthrift into index c_cthrift
+    if (true) { // user-defined insert condition
+        bool success = c_cthrift_InsertMaybe(*p_ctype, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "amc.duplicate_key  xref:amc.FCtype.c_cthrift"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- amc.FDb.fthrift.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+amc::FFthrift& amc::fthrift_Alloc() {
+    amc::FFthrift* row = fthrift_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("amc.out_of_mem  field:amc.FDb.fthrift  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- amc.FDb.fthrift.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+amc::FFthrift* amc::fthrift_AllocMaybe() {
+    amc::FFthrift *row = (amc::FFthrift*)fthrift_AllocMem();
+    if (row) {
+        new (row) amc::FFthrift; // call constructor
+    }
+    return row;
+}
+
+// --- amc.FDb.fthrift.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+amc::FFthrift* amc::fthrift_InsertMaybe(const dmmeta::Fthrift &value) {
+    amc::FFthrift *row = &fthrift_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fthrift_CopyIn(*row,const_cast<dmmeta::Fthrift&>(value));
+    bool ok = fthrift_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fthrift_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- amc.FDb.fthrift.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* amc::fthrift_AllocMem() {
+    u64 new_nelems     = _db.fthrift_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    amc::FFthrift*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fthrift_lary[bsr];
+        if (!lev) {
+            lev=(amc::FFthrift*)amc::lpool_AllocMem(sizeof(amc::FFthrift) * (u64(1)<<bsr));
+            _db.fthrift_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fthrift_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- amc.FDb.fthrift.RemoveAll
+// Remove all elements from Lary
+void amc::fthrift_RemoveAll() {
+    for (u64 n = _db.fthrift_n; n>0; ) {
+        n--;
+        fthrift_qFind(u64(n)).~FFthrift(); // destroy last element
+        _db.fthrift_n = i64(n);
+    }
+}
+
+// --- amc.FDb.fthrift.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void amc::fthrift_RemoveLast() {
+    u64 n = _db.fthrift_n;
+    if (n > 0) {
+        n -= 1;
+        fthrift_qFind(u64(n)).~FFthrift();
+        _db.fthrift_n = i64(n);
+    }
+}
+
+// --- amc.FDb.fthrift.InputMaybe
+static bool amc::fthrift_InputMaybe(dmmeta::Fthrift &elem) {
+    bool retval = true;
+    retval = fthrift_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- amc.FDb.fthrift.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool amc::fthrift_XrefMaybe(amc::FFthrift &row) {
+    bool retval = true;
+    (void)row;
+    amc::FThrifttype* p_thrifttype = amc::ind_thrifttype_Find(row.thrifttype);
+    if (UNLIKELY(!p_thrifttype)) {
+        algo_lib::ResetErrtext() << "amc.bad_xref  index:amc.FDb.ind_thrifttype" << Keyval("key", row.thrifttype);
+        return false;
+    }
+    // fthrift: save pointer to thrifttype
+    if (true) { // user-defined insert condition
+        row.p_thrifttype = p_thrifttype;
+    }
+    amc::FField* p_field = amc::ind_field_Find(row.field);
+    if (UNLIKELY(!p_field)) {
+        algo_lib::ResetErrtext() << "amc.bad_xref  index:amc.FDb.ind_field" << Keyval("key", row.field);
+        return false;
+    }
+    // insert fthrift into index c_fthrift
+    if (true) { // user-defined insert condition
+        bool success = c_fthrift_InsertMaybe(*p_field, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "amc.duplicate_key  xref:amc.FField.c_fthrift"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- amc.FDb.thrifttype.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+amc::FThrifttype& amc::thrifttype_Alloc() {
+    amc::FThrifttype* row = thrifttype_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("amc.out_of_mem  field:amc.FDb.thrifttype  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- amc.FDb.thrifttype.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+amc::FThrifttype* amc::thrifttype_AllocMaybe() {
+    amc::FThrifttype *row = (amc::FThrifttype*)thrifttype_AllocMem();
+    if (row) {
+        new (row) amc::FThrifttype; // call constructor
+    }
+    return row;
+}
+
+// --- amc.FDb.thrifttype.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+amc::FThrifttype* amc::thrifttype_InsertMaybe(const amcdb::Thrifttype &value) {
+    amc::FThrifttype *row = &thrifttype_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    thrifttype_CopyIn(*row,const_cast<amcdb::Thrifttype&>(value));
+    bool ok = thrifttype_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        thrifttype_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- amc.FDb.thrifttype.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* amc::thrifttype_AllocMem() {
+    u64 new_nelems     = _db.thrifttype_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    amc::FThrifttype*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.thrifttype_lary[bsr];
+        if (!lev) {
+            lev=(amc::FThrifttype*)amc::lpool_AllocMem(sizeof(amc::FThrifttype) * (u64(1)<<bsr));
+            _db.thrifttype_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.thrifttype_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- amc.FDb.thrifttype.RemoveAll
+// Remove all elements from Lary
+void amc::thrifttype_RemoveAll() {
+    for (u64 n = _db.thrifttype_n; n>0; ) {
+        n--;
+        thrifttype_qFind(u64(n)).~FThrifttype(); // destroy last element
+        _db.thrifttype_n = i64(n);
+    }
+}
+
+// --- amc.FDb.thrifttype.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void amc::thrifttype_RemoveLast() {
+    u64 n = _db.thrifttype_n;
+    if (n > 0) {
+        n -= 1;
+        thrifttype_qFind(u64(n)).~FThrifttype();
+        _db.thrifttype_n = i64(n);
+    }
+}
+
+// --- amc.FDb.thrifttype.LoadStatic
+static void amc::thrifttype_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "amcdb.thrifttype  thrifttype:binary  typecode:8  suffix:Binary  valexpr:$fldval  argtype:algo.ByteAry  comment:\"\"" }
+        ,{ "amcdb.thrifttype  thrifttype:bool  typecode:1  suffix:Bool  valexpr:$fldval  argtype:bool  comment:\"A field carries its value in its header's type nibble (1 true, 2 false); a list element is a byte\"" }
+        ,{ "amcdb.thrifttype  thrifttype:byte  typecode:3  suffix:Byte  valexpr:$fldval  argtype:i8  comment:\"\"" }
+        ,{ "amcdb.thrifttype  thrifttype:double  typecode:7  suffix:Double  valexpr:$fldval  argtype:double  comment:\"\"" }
+        ,{ "amcdb.thrifttype  thrifttype:enum  typecode:5  suffix:I32  valexpr:$fldval.value  argtype:\"\"  comment:\"An i32 on the wire; the arg is an fconst-carrying ctype with an i32 value field\"" }
+        ,{ "amcdb.thrifttype  thrifttype:i16  typecode:4  suffix:I16  valexpr:$fldval  argtype:i16  comment:\"\"" }
+        ,{ "amcdb.thrifttype  thrifttype:i32  typecode:5  suffix:I32  valexpr:$fldval  argtype:i32  comment:\"\"" }
+        ,{ "amcdb.thrifttype  thrifttype:i64  typecode:6  suffix:I64  valexpr:$fldval  argtype:i64  comment:\"\"" }
+        ,{ "amcdb.thrifttype  thrifttype:string  typecode:8  suffix:String  valexpr:$fldval  argtype:algo.cstring  comment:\"\"" }
+        ,{ "amcdb.thrifttype  thrifttype:struct  typecode:12  suffix:\"\"  valexpr:\"\"  argtype:\"\"  comment:\"The arg's own ThriftEncode and ThriftDecode, ending at a stop byte\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        amcdb::Thrifttype thrifttype;
+        (void)amcdb::Thrifttype_ReadStrptrMaybe(thrifttype, algo::strptr(data[i].s));
+        amc::FThrifttype *elem = thrifttype_InsertMaybe(thrifttype);
+        (void)elem;
+    }
+}
+
+// --- amc.FDb.thrifttype.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool amc::thrifttype_XrefMaybe(amc::FThrifttype &row) {
+    bool retval = true;
+    (void)row;
+    // insert thrifttype into index ind_thrifttype
+    if (true) { // user-defined insert condition
+        bool success = ind_thrifttype_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "amc.duplicate_key  xref:amc.FDb.ind_thrifttype"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- amc.FDb.ind_thrifttype.Find
+// Find row by key. Return NULL if not found.
+amc::FThrifttype* amc::ind_thrifttype_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 20) { // a row stores at most 20 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr20_Hash(0, key) & (_db.ind_thrifttype_buckets_n - 1);
+    amc::FThrifttype *ret = _db.ind_thrifttype_buckets_elems[index];
+    for (; ret && !((*ret).thrifttype == key); ret = ret->ind_thrifttype_next) {
+    }
+    return ret;
+}
+
+// --- amc.FDb.ind_thrifttype.FindX
+// Look up row by key and return reference. Throw exception if not found
+amc::FThrifttype& amc::ind_thrifttype_FindX(const algo::strptr& key) {
+    amc::FThrifttype* ret = ind_thrifttype_Find(key);
+    vrfy(ret, tempstr() << "amc.key_error  table:ind_thrifttype  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- amc.FDb.ind_thrifttype.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+amc::FThrifttype& amc::ind_thrifttype_GetOrCreate(const algo::strptr& key) {
+    amc::FThrifttype* ret = ind_thrifttype_Find(key);
+    if (!ret && algo::ch_N(key) <= 20) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &thrifttype_Alloc();
+        (*ret).thrifttype = key;
+        bool good = thrifttype_XrefMaybe(*ret);
+        if (!good) {
+            thrifttype_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "amc.create_error  table:ind_thrifttype  key:'"<<key<<"'  comment:'bad xref or key over 20 chars'");
+    return *ret;
+}
+
+// --- amc.FDb.ind_thrifttype.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool amc::ind_thrifttype_InsertMaybe(amc::FThrifttype& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_thrifttype_next == (amc::FThrifttype*)-1)) {// check if in hash already
+        row.ind_thrifttype_hashval = algo::Smallstr20_Hash(0, row.thrifttype);
+        ind_thrifttype_Reserve(1);
+        u32 index = row.ind_thrifttype_hashval & (_db.ind_thrifttype_buckets_n - 1);
+        amc::FThrifttype* *prev = &_db.ind_thrifttype_buckets_elems[index];
+        do {
+            amc::FThrifttype* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).thrifttype == row.thrifttype) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_thrifttype_next;
+        } while (true);
+        if (retval) {
+            row.ind_thrifttype_next = *prev;
+            _db.ind_thrifttype_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- amc.FDb.ind_thrifttype.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void amc::ind_thrifttype_Remove(amc::FThrifttype& row) {
+    if (LIKELY(row.ind_thrifttype_next != (amc::FThrifttype*)-1)) {// check if in hash already
+        u32 index = row.ind_thrifttype_hashval & (_db.ind_thrifttype_buckets_n - 1);
+        amc::FThrifttype* *prev = &_db.ind_thrifttype_buckets_elems[index]; // addr of pointer to current element
+        while (amc::FThrifttype *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_thrifttype_next; // unlink (singly linked list)
+                _db.ind_thrifttype_n--;
+                row.ind_thrifttype_next = (amc::FThrifttype*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_thrifttype_next;
+        }
+    }
+}
+
+// --- amc.FDb.ind_thrifttype.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void amc::ind_thrifttype_Reserve(int n) {
+    ind_thrifttype_AbsReserve(_db.ind_thrifttype_n + n);
+}
+
+// --- amc.FDb.ind_thrifttype.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void amc::ind_thrifttype_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_thrifttype_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(amc::FThrifttype*);
+        u32 new_size = new_nbuckets * sizeof(amc::FThrifttype*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        amc::FThrifttype* *new_buckets = (amc::FThrifttype**)amc::lpool_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("amc.out_of_memory  field:amc.FDb.ind_thrifttype");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_thrifttype_buckets_n; i++) {
+            amc::FThrifttype* elem = _db.ind_thrifttype_buckets_elems[i];
+            while (elem) {
+                amc::FThrifttype &row        = *elem;
+                amc::FThrifttype* next       = row.ind_thrifttype_next;
+                u32 index          = row.ind_thrifttype_hashval & (new_nbuckets-1);
+                row.ind_thrifttype_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        amc::lpool_FreeMem(_db.ind_thrifttype_buckets_elems, old_size);
+        _db.ind_thrifttype_buckets_elems = new_buckets;
+        _db.ind_thrifttype_buckets_n = new_nbuckets;
+    }
+}
+
 // --- amc.FDb.jsbltin.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -32657,6 +33734,91 @@ void amc::FDb_Init() {
     _db.c_fixpad_elems = NULL; // (amc.FDb.c_fixpad)
     _db.c_fixpad_n = 0; // (amc.FDb.c_fixpad)
     _db.c_fixpad_max = 0; // (amc.FDb.c_fixpad)
+    // initialize LAry dispget (amc.FDb.dispget)
+    _db.dispget_n = 0;
+    memset(_db.dispget_lary, 0, sizeof(_db.dispget_lary)); // zero out all level pointers
+    amc::FDispget* dispget_first = (amc::FDispget*)amc::lpool_AllocMem(sizeof(amc::FDispget) * (u64(1)<<4));
+    if (!dispget_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.dispget_lary[i]  = dispget_first;
+        dispget_first    += 1ULL<<i;
+    }
+    // initialize LAry fpbufjson (amc.FDb.fpbufjson)
+    _db.fpbufjson_n = 0;
+    memset(_db.fpbufjson_lary, 0, sizeof(_db.fpbufjson_lary)); // zero out all level pointers
+    amc::FFpbufjson* fpbufjson_first = (amc::FFpbufjson*)amc::lpool_AllocMem(sizeof(amc::FFpbufjson) * (u64(1)<<4));
+    if (!fpbufjson_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fpbufjson_lary[i]  = fpbufjson_first;
+        fpbufjson_first    += 1ULL<<i;
+    }
+    // initialize LAry cpbufrev (amc.FDb.cpbufrev)
+    _db.cpbufrev_n = 0;
+    memset(_db.cpbufrev_lary, 0, sizeof(_db.cpbufrev_lary)); // zero out all level pointers
+    amc::FCpbufrev* cpbufrev_first = (amc::FCpbufrev*)amc::lpool_AllocMem(sizeof(amc::FCpbufrev) * (u64(1)<<4));
+    if (!cpbufrev_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.cpbufrev_lary[i]  = cpbufrev_first;
+        cpbufrev_first    += 1ULL<<i;
+    }
+    // initialize LAry fpbufalways (amc.FDb.fpbufalways)
+    _db.fpbufalways_n = 0;
+    memset(_db.fpbufalways_lary, 0, sizeof(_db.fpbufalways_lary)); // zero out all level pointers
+    amc::FFpbufalways* fpbufalways_first = (amc::FFpbufalways*)amc::lpool_AllocMem(sizeof(amc::FFpbufalways) * (u64(1)<<4));
+    if (!fpbufalways_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fpbufalways_lary[i]  = fpbufalways_first;
+        fpbufalways_first    += 1ULL<<i;
+    }
+    // initialize LAry cthrift (amc.FDb.cthrift)
+    _db.cthrift_n = 0;
+    memset(_db.cthrift_lary, 0, sizeof(_db.cthrift_lary)); // zero out all level pointers
+    amc::FCthrift* cthrift_first = (amc::FCthrift*)amc::lpool_AllocMem(sizeof(amc::FCthrift) * (u64(1)<<4));
+    if (!cthrift_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.cthrift_lary[i]  = cthrift_first;
+        cthrift_first    += 1ULL<<i;
+    }
+    // initialize LAry fthrift (amc.FDb.fthrift)
+    _db.fthrift_n = 0;
+    memset(_db.fthrift_lary, 0, sizeof(_db.fthrift_lary)); // zero out all level pointers
+    amc::FFthrift* fthrift_first = (amc::FFthrift*)amc::lpool_AllocMem(sizeof(amc::FFthrift) * (u64(1)<<4));
+    if (!fthrift_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fthrift_lary[i]  = fthrift_first;
+        fthrift_first    += 1ULL<<i;
+    }
+    // initialize LAry thrifttype (amc.FDb.thrifttype)
+    _db.thrifttype_n = 0;
+    memset(_db.thrifttype_lary, 0, sizeof(_db.thrifttype_lary)); // zero out all level pointers
+    amc::FThrifttype* thrifttype_first = (amc::FThrifttype*)amc::lpool_AllocMem(sizeof(amc::FThrifttype) * (u64(1)<<4));
+    if (!thrifttype_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.thrifttype_lary[i]  = thrifttype_first;
+        thrifttype_first    += 1ULL<<i;
+    }
+    // initialize hash table for amc::FThrifttype;
+    _db.ind_thrifttype_n             	= 0; // (amc.FDb.ind_thrifttype)
+    _db.ind_thrifttype_buckets_n     	= 4; // (amc.FDb.ind_thrifttype)
+    _db.ind_thrifttype_buckets_elems 	= (amc::FThrifttype**)amc::lpool_AllocMem(sizeof(amc::FThrifttype*)*_db.ind_thrifttype_buckets_n); // initial buckets (amc.FDb.ind_thrifttype)
+    if (!_db.ind_thrifttype_buckets_elems) {
+        FatalErrorExit("out of memory"); // (amc.FDb.ind_thrifttype)
+    }
+    memset(_db.ind_thrifttype_buckets_elems, 0, sizeof(amc::FThrifttype*)*_db.ind_thrifttype_buckets_n); // (amc.FDb.ind_thrifttype)
     _db.jsbltin_n = 0; // jsbltin: initialize count
     _db.tclass_n = 0; // tclass: initialize count
     _db.zd_substr_params_head = NULL; // (amc.FDb.zd_substr_params)
@@ -32669,6 +33831,7 @@ void amc::FDb_Init() {
     _db.zd_ssimfile_todo_tail = NULL; // (amc.FDb.zd_ssimfile_todo)
     _db.lim_ind_func = u32(0);
     _db.n_generr = i32(-1);
+    _db.copypriv_tary = u32(0);
     _db.has_ams_fwd_declare = bool(false);
     _db.datafile = bool(false);
     _db.sideload_noted = bool(false);
@@ -32684,6 +33847,7 @@ void amc::FDb_Init() {
     tcond_LoadStatic(); // gen:ns_gstatic  gstatic:amc.FDb.tcond  load amc.FTcond records
     pbtype_LoadStatic(); // gen:ns_gstatic  gstatic:amc.FDb.pbtype  load amc.FPbtype records
     pbsyntax_LoadStatic(); // gen:ns_gstatic  gstatic:amc.FDb.pbsyntax  load amc.FPbsyntax records
+    thrifttype_LoadStatic(); // gen:ns_gstatic  gstatic:amc.FDb.thrifttype  load amc.FThrifttype records
 }
 
 // --- amc.FDb..Uninit
@@ -32693,6 +33857,30 @@ void amc::FDb_Uninit() {
     // skip destruction in global scope
 
     // amc.FDb.jsbltin.Uninit (Inlary)  //
+    // skip destruction in global scope
+
+    // amc.FDb.ind_thrifttype.Uninit (Thash)  //
+    // skip destruction of ind_thrifttype in global scope
+
+    // amc.FDb.thrifttype.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // amc.FDb.fthrift.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // amc.FDb.cthrift.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // amc.FDb.fpbufalways.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // amc.FDb.cpbufrev.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // amc.FDb.fpbufjson.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // amc.FDb.dispget.Uninit (Lary)  //
     // skip destruction in global scope
 
     // amc.FDb.c_fixpad.Uninit (Ptrary)  //-fixpad: the field rows of one ctype, sorted by fixpad_key
@@ -33445,6 +34633,66 @@ void amc::c_displang_Reserve(amc::FDispatch& parent, u64 n) {
     }
 }
 
+// --- amc.FDispatch.c_dispget.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void amc::c_dispget_Insert(amc::FDispatch& parent, amc::FDispget& row) {
+    if (!row.dispatch_c_dispget_in_ary) {
+        c_dispget_Reserve(parent, 1);
+        u64 n  = parent.c_dispget_n++;
+        parent.c_dispget_elems[n] = &row;
+        row.dispatch_c_dispget_in_ary = true;
+    }
+}
+
+// --- amc.FDispatch.c_dispget.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool amc::c_dispget_InsertMaybe(amc::FDispatch& parent, amc::FDispget& row) {
+    bool retval = !dispatch_c_dispget_InAryQ(row);
+    c_dispget_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- amc.FDispatch.c_dispget.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void amc::c_dispget_Remove(amc::FDispatch& parent, amc::FDispget& row) {
+    i64 n = parent.c_dispget_n;
+    if (bool_Update(row.dispatch_c_dispget_in_ary,false)) {
+        amc::FDispget* *elems = parent.c_dispget_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            amc::FDispget* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(amc::FDispget*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_dispget_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- amc.FDispatch.c_dispget.Reserve
+// Reserve space in index for N more elements;
+void amc::c_dispget_Reserve(amc::FDispatch& parent, u64 n) {
+    u64 old_max = parent.c_dispget_max;
+    if (UNLIKELY(parent.c_dispget_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_dispget_n + n), 4);
+        u64 old_size = old_max * sizeof(amc::FDispget*);
+        u64 new_size = new_max * sizeof(amc::FDispget*);
+        void *new_mem = amc::lpool_ReallocMem(parent.c_dispget_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("amc.out_of_memory  field:amc.FDispatch.c_dispget");
+        }
+        parent.c_dispget_elems = (amc::FDispget**)new_mem;
+        parent.c_dispget_max = new_max;
+    }
+}
+
 // --- amc.FDispatch..Init
 // Set all fields to initial values.
 void amc::FDispatch_Init(amc::FDispatch& parent) {
@@ -33468,6 +34716,9 @@ void amc::FDispatch_Init(amc::FDispatch& parent) {
     parent.c_displang_n = 0; // (amc.FDispatch.c_displang)
     parent.c_displang_max = 0; // (amc.FDispatch.c_displang)
     parent.p_dispatch = NULL;
+    parent.c_dispget_elems = NULL; // (amc.FDispatch.c_dispget)
+    parent.c_dispget_n = 0; // (amc.FDispatch.c_dispget)
+    parent.c_dispget_max = 0; // (amc.FDispatch.c_dispget)
     parent.msgs = bool(false);
     parent.dyn = bool(false);
     parent.kafka = bool(false);
@@ -33487,6 +34738,9 @@ void amc::FDispatch_Uninit(amc::FDispatch& parent) {
     if (p_dispatch)  {
         c_dispatch_Remove(*p_dispatch, parent);// remove dispatch from index c_dispatch
     }
+
+    // amc.FDispatch.c_dispget.Uninit (Ptrary)  //
+    amc::lpool_FreeMem(parent.c_dispget_elems, sizeof(amc::FDispget*)*parent.c_dispget_max); // (amc.FDispatch.c_dispget)
 
     // amc.FDispatch.c_displang.Uninit (Ptrary)  //Languages the dispatch's messages are projected into
     amc::lpool_FreeMem(parent.c_displang_elems, sizeof(amc::FDisplang*)*parent.c_displang_max); // (amc.FDispatch.c_displang)
@@ -33572,6 +34826,42 @@ void amc::FDispfilter_Uninit(amc::FDispfilter& parent) {
     amc::FDispatch* p_dispatch = amc::ind_dispatch_Find(parent.dispatch);
     if (p_dispatch)  {
         c_dispfilter_Remove(*p_dispatch, parent);// remove dispfilter from index c_dispfilter
+    }
+}
+
+// --- amc.FDispget.base.CopyOut
+// Copy fields out of row
+void amc::dispget_CopyOut(amc::FDispget &row, dmmeta::Dispget &out) {
+    out.dispget = row.dispget;
+    out.arg = row.arg;
+    out.skipmsg = row.skipmsg;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- amc.FDispget.base.CopyIn
+// Copy fields in to row
+void amc::dispget_CopyIn(amc::FDispget &row, dmmeta::Dispget &in) {
+    row.dispget = in.dispget;
+    row.arg = in.arg;
+    row.skipmsg = in.skipmsg;
+    row.comment = in.comment;
+}
+
+// --- amc.FDispget.dispatch.Get
+algo::strptr amc::dispatch_Get(amc::FDispget& parent) {
+    return algo::Pathcomp(parent.dispget, "/RL");
+}
+
+// --- amc.FDispget.name.Get
+algo::strptr amc::name_Get(amc::FDispget& parent) {
+    return algo::Pathcomp(parent.dispget, "/RR");
+}
+
+// --- amc.FDispget..Uninit
+void amc::FDispget_Uninit(amc::FDispget& parent) {
+    amc::FDispatch* p_dispatch = amc::ind_dispatch_Find(dispatch_Get(parent));
+    if (p_dispatch)  {
+        c_dispget_Remove(*p_dispatch, parent);// remove dispget from index c_dispget
     }
 }
 
@@ -35421,6 +36711,9 @@ void amc::FField_Init(amc::FField& parent) {
     parent.c_bheap = NULL;
     parent.c_gfunc = NULL;
     parent.fixpad_key = u64(0);
+    parent.c_fpbufjson = NULL;
+    parent.c_fpbufalways = NULL;
+    parent.c_fthrift = NULL;
     parent.zd_xref_keyfld_head = NULL; // (amc.FField.zd_xref_keyfld)
     parent.zd_xref_keyfld_n = 0; // (amc.FField.zd_xref_keyfld)
     parent.zd_xref_keyfld_tail = NULL; // (amc.FField.zd_xref_keyfld)
@@ -35770,6 +37063,28 @@ void amc::FFpbuf_Uninit(amc::FFpbuf& parent) {
     }
 }
 
+// --- amc.FFpbufalways.base.CopyOut
+// Copy fields out of row
+void amc::fpbufalways_CopyOut(amc::FFpbufalways &row, dmmeta::Fpbufalways &out) {
+    out.field = row.field;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- amc.FFpbufalways.base.CopyIn
+// Copy fields in to row
+void amc::fpbufalways_CopyIn(amc::FFpbufalways &row, dmmeta::Fpbufalways &in) {
+    row.field = in.field;
+    row.comment = in.comment;
+}
+
+// --- amc.FFpbufalways..Uninit
+void amc::FFpbufalways_Uninit(amc::FFpbufalways& parent) {
+    amc::FField* p_field = amc::ind_field_Find(parent.field);
+    if (p_field)  {
+        c_fpbufalways_Remove(*p_field, parent);// remove fpbufalways from index c_fpbufalways
+    }
+}
+
 // --- amc.FFpbufcase.base.CopyOut
 // Copy fields out of row
 void amc::fpbufcase_CopyOut(amc::FFpbufcase &row, dmmeta::Fpbufcase &out) {
@@ -35808,6 +37123,30 @@ void amc::FFpbufcase_Uninit(amc::FFpbufcase& parent) {
     amc::FCtype* p_ctype = amc::ind_ctype_Find(ctype_Get(parent));
     if (p_ctype)  {
         c_fpbufcase_Remove(*p_ctype, parent);// remove fpbufcase from index c_fpbufcase
+    }
+}
+
+// --- amc.FFpbufjson.base.CopyOut
+// Copy fields out of row
+void amc::fpbufjson_CopyOut(amc::FFpbufjson &row, dmmeta::Fpbufjson &out) {
+    out.field = row.field;
+    out.json = row.json;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- amc.FFpbufjson.base.CopyIn
+// Copy fields in to row
+void amc::fpbufjson_CopyIn(amc::FFpbufjson &row, dmmeta::Fpbufjson &in) {
+    row.field = in.field;
+    row.json = in.json;
+    row.comment = in.comment;
+}
+
+// --- amc.FFpbufjson..Uninit
+void amc::FFpbufjson_Uninit(amc::FFpbufjson& parent) {
+    amc::FField* p_field = amc::ind_field_Find(parent.field);
+    if (p_field)  {
+        c_fpbufjson_Remove(*p_field, parent);// remove fpbufjson from index c_fpbufjson
     }
 }
 
@@ -35984,6 +37323,32 @@ void amc::FFsteprate_Uninit(amc::FFsteprate& parent) {
     amc::FFstep* p_fstep = amc::ind_fstep_Find(parent.fstep);
     if (p_fstep)  {
         c_fsteprate_Remove(*p_fstep, parent);// remove fsteprate from index c_fsteprate
+    }
+}
+
+// --- amc.FFthrift.base.CopyOut
+// Copy fields out of row
+void amc::fthrift_CopyOut(amc::FFthrift &row, dmmeta::Fthrift &out) {
+    out.field = row.field;
+    out.id = row.id;
+    out.thrifttype = row.thrifttype;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- amc.FFthrift.base.CopyIn
+// Copy fields in to row
+void amc::fthrift_CopyIn(amc::FFthrift &row, dmmeta::Fthrift &in) {
+    row.field = in.field;
+    row.id = in.id;
+    row.thrifttype = in.thrifttype;
+    row.comment = in.comment;
+}
+
+// --- amc.FFthrift..Uninit
+void amc::FFthrift_Uninit(amc::FFthrift& parent) {
+    amc::FField* p_field = amc::ind_field_Find(parent.field);
+    if (p_field)  {
+        c_fthrift_Remove(*p_field, parent);// remove fthrift from index c_fthrift
     }
 }
 
@@ -38612,6 +39977,7 @@ void amc::FNs_Uninit(amc::FNs& parent) {
 // Copy fields out of row
 void amc::nscpp_CopyOut(amc::FNscpp &row, dmmeta::Nscpp &out) {
     out.ns = row.ns;
+    out.ncpp = row.ncpp;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -38619,6 +39985,7 @@ void amc::nscpp_CopyOut(amc::FNscpp &row, dmmeta::Nscpp &out) {
 // Copy fields in to row
 void amc::nscpp_CopyIn(amc::FNscpp &row, dmmeta::Nscpp &in) {
     row.ns = in.ns;
+    row.ncpp = in.ncpp;
     row.comment = in.comment;
 }
 
@@ -38930,6 +40297,7 @@ void amc::pbtype_CopyOut(amc::FPbtype &row, amcdb::Pbtype &out) {
     out.decval = row.decval;
     out.nondflt = row.nondflt;
     out.argtype = row.argtype;
+    out.json = row.json;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -38943,6 +40311,7 @@ void amc::pbtype_CopyIn(amc::FPbtype &row, amcdb::Pbtype &in) {
     row.decval = in.decval;
     row.nondflt = in.nondflt;
     row.argtype = in.argtype;
+    row.json = in.json;
     row.comment = in.comment;
 }
 
@@ -38956,6 +40325,7 @@ void amc::FPbtype_Uninit(amc::FPbtype& parent) {
 void amc::pmaskfld_CopyOut(amc::FPmaskfld &row, dmmeta::Pmaskfld &out) {
     out.field = row.field;
     out.filter_print = row.filter_print;
+    out.minimal = row.minimal;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -38964,6 +40334,7 @@ void amc::pmaskfld_CopyOut(amc::FPmaskfld &row, dmmeta::Pmaskfld &out) {
 void amc::pmaskfld_CopyIn(amc::FPmaskfld &row, dmmeta::Pmaskfld &in) {
     row.field = in.field;
     row.filter_print = in.filter_print;
+    row.minimal = in.minimal;
     row.comment = in.comment;
 }
 
@@ -39030,6 +40401,21 @@ void amc::c_pmaskfld_member_Reserve(amc::FPmaskfld& parent, u64 n) {
         parent.c_pmaskfld_member_elems = (amc::FPmaskfldMember**)new_mem;
         parent.c_pmaskfld_member_max = new_max;
     }
+}
+
+// --- amc.FPmaskfld..Init
+// Set all fields to initial values.
+void amc::FPmaskfld_Init(amc::FPmaskfld& parent) {
+    parent.filter_print = bool(true);
+    parent.minimal = bool(false);
+    parent.p_field = NULL;
+    parent.c_pmaskfld_member_elems = NULL; // (amc.FPmaskfld.c_pmaskfld_member)
+    parent.c_pmaskfld_member_n = 0; // (amc.FPmaskfld.c_pmaskfld_member)
+    parent.c_pmaskfld_member_max = 0; // (amc.FPmaskfld.c_pmaskfld_member)
+    parent.nextbit = u32(0);
+    parent.ctype_c_pmaskfld_in_ary = bool(false);
+    parent.ind_pmaskfld_next = (amc::FPmaskfld*)-1; // (amc.FDb.ind_pmaskfld) not-in-hash
+    parent.ind_pmaskfld_hashval = 0; // stored hash value
 }
 
 // --- amc.FPmaskfld..Uninit
@@ -39984,6 +41370,33 @@ void amc::FThash_Uninit(amc::FThash& parent) {
     }
 }
 
+// --- amc.FThrifttype.base.CopyOut
+// Copy fields out of row
+void amc::thrifttype_CopyOut(amc::FThrifttype &row, amcdb::Thrifttype &out) {
+    out.thrifttype = row.thrifttype;
+    out.typecode = row.typecode;
+    out.suffix = row.suffix;
+    out.valexpr = row.valexpr;
+    out.argtype = row.argtype;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- amc.FThrifttype.base.CopyIn
+// Copy fields in to row
+void amc::thrifttype_CopyIn(amc::FThrifttype &row, amcdb::Thrifttype &in) {
+    row.thrifttype = in.thrifttype;
+    row.typecode = in.typecode;
+    row.suffix = in.suffix;
+    row.valexpr = in.valexpr;
+    row.argtype = in.argtype;
+    row.comment = in.comment;
+}
+
+// --- amc.FThrifttype..Uninit
+void amc::FThrifttype_Uninit(amc::FThrifttype& parent) {
+    ind_thrifttype_Remove(parent); // remove thrifttype from index ind_thrifttype
+}
+
 // --- amc.FTracefld.base.CopyOut
 // Copy fields out of row
 void amc::tracefld_CopyOut(amc::FTracefld &row, gendb::Tracefld &out) {
@@ -40651,16 +42064,19 @@ const char* amc::value_ToCstr(const amc::TableId& parent) {
         case amc_TableId_dmmeta_Cjson      : ret = "dmmeta.Cjson";  break;
         case amc_TableId_dmmeta_Ckafka     : ret = "dmmeta.Ckafka";  break;
         case amc_TableId_dmmeta_Cpbuf      : ret = "dmmeta.Cpbuf";  break;
+        case amc_TableId_dmmeta_Cpbufrev   : ret = "dmmeta.Cpbufrev";  break;
         case amc_TableId_dmmeta_Cppfunc    : ret = "dmmeta.Cppfunc";  break;
         case amc_TableId_dmmeta_Cpptype    : ret = "dmmeta.Cpptype";  break;
         case amc_TableId_dmmeta_Csize      : ret = "dmmeta.Csize";  break;
         case amc_TableId_dmmeta_Cstr       : ret = "dmmeta.Cstr";  break;
+        case amc_TableId_dmmeta_Cthrift    : ret = "dmmeta.Cthrift";  break;
         case amc_TableId_dmmeta_Ctype      : ret = "dmmeta.Ctype";  break;
         case amc_TableId_dmmeta_Ctypelang  : ret = "dmmeta.Ctypelang";  break;
         case amc_TableId_dmmeta_Dispatch   : ret = "dmmeta.Dispatch";  break;
         case amc_TableId_dmmeta_DispatchMsg: ret = "dmmeta.DispatchMsg";  break;
         case amc_TableId_dmmeta_Dispctx    : ret = "dmmeta.Dispctx";  break;
         case amc_TableId_dmmeta_Dispfilter : ret = "dmmeta.Dispfilter";  break;
+        case amc_TableId_dmmeta_Dispget    : ret = "dmmeta.Dispget";  break;
         case amc_TableId_dmmeta_Displang   : ret = "dmmeta.Displang";  break;
         case amc_TableId_dmmeta_Disptrace  : ret = "dmmeta.Disptrace";  break;
         case amc_TableId_dmmeta_Falias     : ret = "dmmeta.Falias";  break;
@@ -40688,12 +42104,15 @@ const char* amc::value_ToCstr(const amc::TableId& parent) {
         case amc_TableId_dmmeta_Fnoremove  : ret = "dmmeta.Fnoremove";  break;
         case amc_TableId_dmmeta_Foutput    : ret = "dmmeta.Foutput";  break;
         case amc_TableId_dmmeta_Fpbuf      : ret = "dmmeta.Fpbuf";  break;
+        case amc_TableId_dmmeta_Fpbufalways: ret = "dmmeta.Fpbufalways";  break;
         case amc_TableId_dmmeta_Fpbufcase  : ret = "dmmeta.Fpbufcase";  break;
+        case amc_TableId_dmmeta_Fpbufjson  : ret = "dmmeta.Fpbufjson";  break;
         case amc_TableId_dmmeta_Fprefix    : ret = "dmmeta.Fprefix";  break;
         case amc_TableId_dmmeta_Fregx      : ret = "dmmeta.Fregx";  break;
         case amc_TableId_dmmeta_Fsort      : ret = "dmmeta.Fsort";  break;
         case amc_TableId_dmmeta_Fstep      : ret = "dmmeta.Fstep";  break;
         case amc_TableId_dmmeta_Fsteprate  : ret = "dmmeta.Fsteprate";  break;
+        case amc_TableId_dmmeta_Fthrift    : ret = "dmmeta.Fthrift";  break;
         case amc_TableId_dmmeta_Ftrace     : ret = "dmmeta.Ftrace";  break;
         case amc_TableId_dmmeta_Func       : ret = "dmmeta.Func";  break;
         case amc_TableId_dmmeta_Funique    : ret = "dmmeta.Funique";  break;
@@ -41158,10 +42577,12 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"harset",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Charset); ret = true; break; }
                     if (memcmp(rhs.elems+8,"ppfunc",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Cppfunc); ret = true; break; }
                     if (memcmp(rhs.elems+8,"pptype",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Cpptype); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"thrift",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Cthrift); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','D'): {
                     if (memcmp(rhs.elems+8,"ispctx",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Dispctx); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"ispget",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Dispget); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','F'): {
@@ -41169,6 +42590,7 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"bitset",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fbitset); ret = true; break; }
                     if (memcmp(rhs.elems+8,"output",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Foutput); ret = true; break; }
                     if (memcmp(rhs.elems+8,"prefix",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fprefix); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"thrift",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fthrift); ret = true; break; }
                     if (memcmp(rhs.elems+8,"unique",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Funique); ret = true; break; }
                     if (memcmp(rhs.elems+8,"wddecl",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fwddecl); ret = true; break; }
                     break;
@@ -41208,10 +42630,12 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"harset",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_charset); ret = true; break; }
                     if (memcmp(rhs.elems+8,"ppfunc",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_cppfunc); ret = true; break; }
                     if (memcmp(rhs.elems+8,"pptype",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_cpptype); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"thrift",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_cthrift); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','d'): {
                     if (memcmp(rhs.elems+8,"ispctx",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_dispctx); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"ispget",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_dispget); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','f'): {
@@ -41219,6 +42643,7 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"bitset",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fbitset); ret = true; break; }
                     if (memcmp(rhs.elems+8,"output",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_foutput); ret = true; break; }
                     if (memcmp(rhs.elems+8,"prefix",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fprefix); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"thrift",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fthrift); ret = true; break; }
                     if (memcmp(rhs.elems+8,"unique",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_funique); ret = true; break; }
                     if (memcmp(rhs.elems+8,"wddecl",6)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fwddecl); ret = true; break; }
                     break;
@@ -41270,6 +42695,7 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                 case LE_STR8('d','m','m','e','t','a','.','C'): {
                     if (memcmp(rhs.elems+8,"cmdline",7)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Ccmdline); ret = true; break; }
                     if (memcmp(rhs.elems+8,"jsbltin",7)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Cjsbltin); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"pbufrev",7)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Cpbufrev); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','D'): {
@@ -41312,6 +42738,7 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                 case LE_STR8('d','m','m','e','t','a','.','c'): {
                     if (memcmp(rhs.elems+8,"cmdline",7)==0) { value_SetEnum(parent,amc_TableId_dmmeta_ccmdline); ret = true; break; }
                     if (memcmp(rhs.elems+8,"jsbltin",7)==0) { value_SetEnum(parent,amc_TableId_dmmeta_cjsbltin); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"pbufrev",7)==0) { value_SetEnum(parent,amc_TableId_dmmeta_cpbufrev); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','d'): {
@@ -41360,6 +42787,7 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"ldoffset",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fldoffset); ret = true; break; }
                     if (memcmp(rhs.elems+8,"noremove",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fnoremove); ret = true; break; }
                     if (memcmp(rhs.elems+8,"pbufcase",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fpbufcase); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"pbufjson",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fpbufjson); ret = true; break; }
                     if (memcmp(rhs.elems+8,"steprate",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fsteprate); ret = true; break; }
                     break;
                 }
@@ -41384,6 +42812,7 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"ldoffset",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fldoffset); ret = true; break; }
                     if (memcmp(rhs.elems+8,"noremove",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fnoremove); ret = true; break; }
                     if (memcmp(rhs.elems+8,"pbufcase",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fpbufcase); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"pbufjson",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fpbufjson); ret = true; break; }
                     if (memcmp(rhs.elems+8,"steprate",8)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fsteprate); ret = true; break; }
                     break;
                 }
@@ -41436,10 +42865,12 @@ bool amc::value_SetStrptrMaybe(amc::TableId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('d','m','m','e','t','a','.','F'): {
                     if (memcmp(rhs.elems+8,"loadtuples",10)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Floadtuples); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"pbufalways",10)==0) { value_SetEnum(parent,amc_TableId_dmmeta_Fpbufalways); ret = true; break; }
                     break;
                 }
                 case LE_STR8('d','m','m','e','t','a','.','f'): {
                     if (memcmp(rhs.elems+8,"loadtuples",10)==0) { value_SetEnum(parent,amc_TableId_dmmeta_floadtuples); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"pbufalways",10)==0) { value_SetEnum(parent,amc_TableId_dmmeta_fpbufalways); ret = true; break; }
                     break;
                 }
             }

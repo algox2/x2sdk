@@ -148,6 +148,20 @@ u64 lib_x2prot::TxnDedupShare(u32 dedupmb, u32 rxcachemb, int ntxn) {
     return u64_Min(TxnCacheShare(node_bytes, ntxn), u64(16000000000));
 }
 
+// Return the cache budget a node runs with, in MB: MB, a budget the topology states, at
+// PCT percent (topo cachepct, the share of the stated budgets that x2topo found the hosts
+// hold), floored at 1.  A budget of zero or less keeps its meaning (off, or derived from
+// another budget), so the cut returns it as it is.
+i64 lib_x2prot::CutMb(i64 mb, u32 pct) {
+    return mb > 0 ? i64_Max(1, mb * i64(pct) / 100) : mb;
+}
+
+// Return the cache budget of a node's txns in MB: RXCACHEMB, the topology's stated
+// rxcachemb, floored at 1 and cut to PCT percent (topo cachepct).
+u32 lib_x2prot::RxcacheMb(u32 rxcachemb, u32 pct) {
+    return u32(CutMb(u32_Max(rxcachemb, 1), pct));
+}
+
 // Bytes of a node board of BOARD_BYTES that one of the NTXN txns maps for its
 // readers, within a node cache of CACHE_BYTES.  The board divides between the
 // txns as the cache does (TxnCacheShare), and a txn's board is at most its cache
@@ -164,11 +178,64 @@ u32 lib_x2prot::CacheBlockSize(u32 maxpayload) {
     return u32_Max(131072, maxpayload + 1024);
 }
 
-// Return the partitions one txn handles when a node's TXNPERNODE txns spread the
-// topology's NPART partitions between them.
-u32 lib_x2prot::PartPerTxnN(i32 npart, i32 txnpernode) {
+// Return the largest message the segment of GRP carries in topology TOPO.  A lane that carries
+// a record (txnall, txnpr, and prtxn's data lane) takes the payload allowance, a board a cache
+// block, and every other lane 4096, one frame.  The lanes follow the topology a process boots
+// with, so a change of maxpayload reaches them at the next full restart.
+u32 lib_x2prot::ShmMaxmsg(x2db::Topo &topo, ams::GrpId grp) {
+    bool netlane = grp.grptype == ams_Grptype_txnall || grp.grptype == ams_Grptype_txnpr;
+    bool publane = grp.grptype == ams_Grptype_prtxn && grp.index % ams_Trafficclass_value_Enum_N == ams_Trafficclass_value_data;
+    u32 ret = 4096;
+    if (grp.grptype == ams_Grptype_board) {
+        ret = CacheBlockSize(topo.maxpayload);
+    } else if (netlane || publane) {
+        ret = u32_Max(4096, topo.maxpayload);
+    }
+    return ret;
+}
+
+// Return the body of the segment of GRP in topology TOPO, before the ring or board geometry
+// (lib_ams::ShmSize, lib_ams::BoardSize) adds its header and overflow.  A board is the txn's
+// share of boardmb, at most its share of rxcachemb.  A loopback topology is one machine, so a
+// ring absorbs less and a quarter suffices.
+u64 lib_x2prot::ShmBody(x2db::Topo &topo, ams::GrpId grp) {
+    u64 ret = 1 << 20;
+    if (grp.grptype == ams_Grptype_txnall) {
+        ret = 1 << 24;// from network, shared
+    } else if (grp.grptype == ams_Grptype_txnctl) {
+        ret = 1 << 17;// the txn's control to one process: small, bounded, unicast
+    } else if (grp.grptype == ams_Grptype_mongw || grp.grptype == ams_Grptype_cmtdev || grp.grptype == ams_Grptype_devcmt) {
+        ret = 1 << 16;// small bounded requests and answers, or a per-gateway metric feed
+    } else if (grp.grptype == ams_Grptype_lstdev || grp.grptype == ams_Grptype_devlst) {
+        ret = 1 << 18;// store requests and answers; reads and writes stay in the committer
+    } else if (grp.grptype == ams_Grptype_prtxn && grp.index % ams_Trafficclass_value_Enum_N == ams_Trafficclass_value_gapfill) {
+        ret = 1 << 18;// the control lane toward a txn carries the member heartbeats
+    } else if (grp.grptype == ams_Grptype_board) {
+        ret = TxnBoardShare(u64(topo.boardmb) * 1000000, u64(RxcacheMb(topo.rxcachemb, topo.cachepct)) * 1000000, topo.txnpernode);
+    }
+    if (grp.grptype != ams_Grptype_board && topo.nettype == x2db_Nettype_nettype_loop) {
+        ret /= 4;
+    }
+    return ret;
+}
+
+// Return the most partitions one txn of a node starts as handler of, when the topology deals
+// NPART partitions of a cluster of NSUP nodes to TXNPERNODE txns by PartTxnIdx.  Every node
+// deals each partition to the same txn index: the block of NSUP partitions b*NSUP .. b*NSUP+NSUP-1
+// goes to txn b mod TXNPERNODE.  Txn 0 takes block 0, so it handles the most: whole blocks 0,
+// TXNPERNODE, 2*TXNPERNODE and so on, and the partial last block when its index falls to txn 0.
+// With NPART <= NSUP txn 0 handles every partition, more than NPART / TXNPERNODE.  At least 1.
+// A txn cuts its cache share into 2 * PartPerTxnN + 1 bands (BandBytes), so where the deal is
+// uneven every txn's band is smaller than an even split of NPART would give: with NPART <= NSUP,
+// by about TXNPERNODE (9 partitions, 9 nodes, 2 txns: 19 bands, not 11), and txns 1 and up
+// handle no partition yet keep their share.
+u32 lib_x2prot::PartPerTxnN(i32 npart, i32 nsup, i32 txnpernode) {
     u32 ntxn = u32(i32_Max(txnpernode, 1));
-    return (u32(i32_Max(npart, 1)) + ntxn - 1) / ntxn;
+    u32 nblock = u32(i32_Max(nsup, 1));
+    u32 nfull = u32(i32_Max(npart, 0)) / nblock;
+    u32 rem = u32(i32_Max(npart, 0)) % nblock;
+    u32 ret = (nfull + ntxn - 1) / ntxn * nblock + (nfull % ntxn == 0 ? rem : 0);
+    return u32_Max(ret, 1);
 }
 
 // Return how many module processes of a node may write to one partition through
@@ -181,11 +248,13 @@ u32 lib_x2prot::PartWriterN(i32 gwpernode, i32 txnpernode, i32 cmtpernode) {
     return u32(nproc);
 }
 
-// Return the bytes a writer's grant runs ahead of its charged offset, for cache
-// chunks of CHUNK_SIZE bytes: two chunks, the smallest lead that keeps a writer
-// at full rate while its next grant is on the way.
-u32 lib_x2prot::GrantStepBytes(u32 chunk_size) {
-    return 2 * chunk_size;
+// Return the bytes a writer's grant runs ahead of its charged offset: 256 KB, the
+// smallest lead that keeps a writer at full rate while its next grant is on the
+// way.  The payload allowance leaves it alone: a data grant also covers the head of
+// the writer's queue (x2txn::GrantWantN), so one record past a step still goes, and
+// a larger allowance queues no more bytes.
+u32 lib_x2prot::GrantStepBytes() {
+    return 262144;
 }
 
 // Return the bytes of control-plane publishes a writer sends together: 8 KB, a few requests to
@@ -277,29 +346,65 @@ tempstr lib_x2prot::CheckTopoattrBound(x2db::Topo &row, algo::strptr attr, u64 m
 // segment size is checked the same way (CheckRetmb).  The heartbeat ceiling
 // maxhbtimeout is not judged: it shortens the session, and the interval follows
 // the session (KafkaHbMs).
+// Return the bytes of one partition band at a txn of topology ROW, as the topology sizes the
+// txn's cache: its share of rxcachemb at cachepct (RxcacheMb) in chunks of the cache block
+// size (BandBytes).  A txn computes its own band from the board it maps (x2txn::BandBytes);
+// a process with no board, such as a monitor, reads this one.
+u64 lib_x2prot::TopoBandBytes(x2db::Topo &row) {
+    return lib_x2prot::TopoBandBytes(row.maxpayload, row.npart, row.nsup, row.txnpernode, RxcacheMb(row.rxcachemb, row.cachepct));
+}
+
+// Return the bytes of one partition band at a txn of a topology of MAXPAYLOAD, NPART, NSUP,
+// TXNPERNODE and RXCACHEMB, the cache budget the txns run with (RxcacheMb), for a caller that holds
+// them in a record of its own (lib_x2::TopoBandBytes).
+u64 lib_x2prot::TopoBandBytes(u32 maxpayload, i32 npart, i32 nsup, i32 txnpernode, u32 rxcachemb) {
+    u32 chunk = lib_x2prot::CacheBlockSize(maxpayload);
+    u32 partpertxn = lib_x2prot::PartPerTxnN(npart, nsup, txnpernode);
+    u64 share = lib_x2prot::TxnCacheShare(u64(u32_Max(rxcachemb, 1)) * 1000000, txnpernode);
+    return lib_x2prot::BandBytes(share / chunk, chunk, partpertxn);
+}
+
 // A txn holds a band of protected bytes for every partition it handles, and the
 // partition's sources draw grants of a step from it (BandBytes, GrantStepBytes).
 // A writer keeps a step unspent while idle, so the band must hold a step for each
 // module writer of the node (PartWriterN) plus the largest record, a cache chunk,
 // past the control reserve, which data never spends (BandReserveBytes).  A band of
-// NEED * 8/7 bytes, and of NEED plus a chunk, holds both.  The refusal names the
-// rxcachemb that fits.  Idle userprocs each keep a step
-// from what the band holds past that, so a minimum cache leaves them little.  A
-// partition count past the partition axis of a stream id is refused first.
+// NEED * 8/7 bytes, and of NEED plus a chunk, holds both.  Return why ROW's band
+// is too small, naming the stated rxcachemb that fits at the row's cachepct, or an
+// empty string.  Idle userprocs each keep a step from what the band holds past
+// that, so a minimum cache leaves them little.  CheckTopoRelation and x2topo's
+// DeriveCache both judge the band through this.
+tempstr lib_x2prot::CheckBand(x2db::Topo &row) {
+    tempstr ret;
+    u32 chunk = lib_x2prot::CacheBlockSize(row.maxpayload);
+    u32 npart = lib_x2prot::PartPerTxnN(row.npart, row.nsup, row.txnpernode);
+    u64 nwriter = lib_x2prot::PartWriterN(row.gwpernode, row.txnpernode, row.cmtpernode);
+    u64 band = lib_x2prot::TopoBandBytes(row);
+    u64 nband = 2 * u64(npart) + 1;
+    u64 need = nwriter * u64_Max(lib_x2prot::GrantStepBytes(), chunk) + chunk;
+    u64 needband = u64_Max((need * 8 + 6) / 7, need + chunk);
+    u64 minshare = 2 * nband * (2 * needband + chunk) + 2 * nband * chunk;
+    u64 min_cutmb = (minshare * u64(i32_Max(row.txnpernode, 1)) + 999999) / 1000000;
+    u64 pct = u32_Max(row.cachepct, 1);
+    if (band - u64_Min(band, lib_x2prot::BandReserveBytes(band, chunk)) < need) {
+        ret << "rxcachemb leaves a partition band, past its control reserve, smaller than a grant step for each module writer and a chunk"
+            << Keyval("band", band)
+            << Keyval("nwriter", nwriter)
+            << Keyval("chunk", chunk)
+            << Keyval("cachepct", row.cachepct)
+            << Keyval("min_rxcachemb", (min_cutmb * 100 + pct - 1) / pct);
+    }
+    return ret;
+}
+
+// Return why ROW's fields cannot stand together, or an empty string.  A partition
+// count past the partition axis of a stream id is refused first, the band last.
 tempstr lib_x2prot::CheckTopoRelation(x2db::Topo &row) {
     tempstr ret;
     x2::StreamId partaxis;
     i32 maxpart = part_Get(partaxis);
-    u32 chunk = lib_x2prot::CacheBlockSize(row.maxpayload);
-    u32 npart = lib_x2prot::PartPerTxnN(row.npart, row.txnpernode);
-    u64 nwriter = lib_x2prot::PartWriterN(row.gwpernode, row.txnpernode, row.cmtpernode);
-    u64 share = lib_x2prot::TxnCacheShare(u64(u32_Max(row.rxcachemb, 1)) * 1000000, row.txnpernode);
-    u64 band = lib_x2prot::BandBytes(share / chunk, chunk, npart);
-    u64 nband = 2 * u64(npart) + 1;
-    u64 need = nwriter * lib_x2prot::GrantStepBytes(chunk) + chunk;
-    u64 needband = u64_Max((need * 8 + 6) / 7, need + chunk);
-    u64 minshare = 2 * nband * (2 * needband + chunk) + 2 * nband * chunk;
     tempstr retmb = CheckRetmb(row.retmb, row.cmtsegmb);
+    tempstr band = CheckBand(row);
     if (row.npart > maxpart) {
         ret << "npart is past what the partition axis names"
             << Keyval("npart", row.npart)
@@ -310,12 +415,61 @@ tempstr lib_x2prot::CheckTopoRelation(x2db::Topo &row) {
             << Keyval("kafkasessionms", row.kafkasessionms);
     } else if (ch_N(retmb)) {
         ret << retmb;
-    } else if (band - u64_Min(band, lib_x2prot::BandReserveBytes(band, chunk)) < need) {
-        ret << "rxcachemb leaves a partition band, past its control reserve, smaller than a grant step for each module writer and a chunk"
-            << Keyval("band", band)
-            << Keyval("nwriter", nwriter)
-            << Keyval("chunk", chunk)
-            << Keyval("min_rxcachemb", (minshare * u64(i32_Max(row.txnpernode, 1)) + 999999) / 1000000);
+    } else if (ch_N(band)) {
+        ret << band;
+    }
+    return ret;
+}
+
+// Return the partition stores one node holds when the topology's NPART partitions of NCMT
+// copies spread evenly over NSUP nodes: one store of partition 0 on every node, and the copies
+// of the others shared out.  A copy count past the node count counts each node once.
+u32 lib_x2prot::NodeStoreN(i32 npart, i32 ncmt, i32 nsup) {
+    u64 nnode = u64(i32_Max(nsup, 1));
+    u64 ncopy = u64_Min(u64(i32_Max(ncmt, 1)), nnode);
+    u64 nother = u64(i32_Max(npart - 1, 0));
+    return u32(1 + (nother * ncopy + nnode - 1) / nnode);
+}
+
+// Return the largest retmb whose stores fit LIMITMB MB of a volume holding PERVOL stores of
+// ROW's other sizes (CheckRetainFit), 0 when none does.
+static u64 MaxRetmb(x2db::Topo &row, u64 pervol, u64 limitmb) {
+    u64 fixed = u64(row.cmtfloormb) + u64(i32_Max(row.cmtsegmb, 0)) + u64(row.maxholdmb);
+    u64 room = algo::u64_SubClip(limitmb / u64_Max(pervol, 1), fixed);
+    return row.maxholdmb ? room : room / 2;
+}
+
+// Return why the retention of ROW does not fit a node of NVOL store volumes, the smallest of
+// MAXGB GB, or an empty string.  A committer places stores on its volumes in turn and reads no
+// free space, so a volume takes its share of the node's stores (NodeStoreN), and each store
+// grows to retmb, plus a principal's cuts (maxholdmb, 0 = retmb), plus the bytes a lagging copy
+// holds back (cmtfloormb), plus the open segment (cmtsegmb).  That sum stays within 80% of the
+// volume, below space_low, so a cluster under steady load raises no space alarm.  retmb 0 keeps
+// every record and fills a volume of any size, so it is refused once a volume states a size.
+// A MAXGB of 0 is a volume of unknown size and an NVOL of 0 a node with no store; both pass.
+// x2topo -check, topo -update and part -create refuse through this.
+tempstr lib_x2prot::CheckRetainFit(x2db::Topo &row, u32 nvol, u32 maxgb) {
+    tempstr ret;
+    u64 nstore = NodeStoreN(row.npart, row.ncmt, row.nsup);
+    u64 pervol = nvol > 0 ? (nstore + nvol - 1) / nvol : 0;
+    u64 holdmb = row.maxholdmb ? u64(row.maxholdmb) : u64(row.retmb);
+    u64 storemb = u64(row.retmb) + holdmb + u64(row.cmtfloormb) + u64(i32_Max(row.cmtsegmb, 0));
+    u64 limitmb = u64(maxgb) * 1000 * 80 / 100;
+    if (nvol == 0 || maxgb == 0) {
+        // no store, or a volume of unknown size
+    } else if (row.retmb == 0) {
+        ret << "retmb:0 keeps every record, so the store volumes fill; set retmb to a budget they hold"
+            << Keyval("maxgb", maxgb)
+            << Keyval("store_per_vol", pervol)
+            << Keyval("max_retmb", MaxRetmb(row, pervol, limitmb));
+    } else if (pervol * storemb > limitmb) {
+        ret << "retention does not fit the store volumes: their stores would pass 80% of a volume"
+            << Keyval("retmb", row.retmb)
+            << Keyval("maxholdmb", holdmb)
+            << Keyval("store_per_vol", pervol)
+            << Keyval("need_mb", pervol * storemb)
+            << Keyval("maxgb", maxgb)
+            << Keyval("max_retmb", MaxRetmb(row, pervol, limitmb));
     }
     return ret;
 }
@@ -512,6 +666,17 @@ bool lib_x2prot::IndexfldKeyMaybe(const x2::Indexfld &fld, ams::MsgHeader &msg, 
         key << algo::strptr((char*)base + beg, i32(end - beg));
     }
     return ret;
+}
+
+// Write to KEY the uncut key under which the field FLD of a keyed index files message
+// PAYLOAD, and return true when the field reads a key.  The field reads the message in
+// a response envelope (UnwrapResponse), and an empty key is not a key.  The indexer of
+// the store and the ACL judges of the gateway (lib_x2::IndexKeyMaybe,
+// x2gw::StreamKeyMaybe) read the key of a record with this function.  Thus a judge
+// examines a key where the store holds it.
+bool lib_x2prot::IndexfldPayloadKeyMaybe(const x2::Indexfld &fld, ams::MsgHeader &payload, algo::cstring &key) {
+    bool ret = lib_x2prot::IndexfldKeyMaybe(fld, lib_x2prot::UnwrapResponse(payload), key);
+    return ret && ch_N(key) > 0;
 }
 
 // TRUE when an index whose keys are at most KEYLEN bytes wide cuts KEY: KEY is
@@ -718,4 +883,13 @@ void lib_x2prot::UserprocReadreqStamp(ams::ProcId lane_proc_id, x2::ReadreqMsg &
         msg.member_id.role = x2::MemberRole(x2_MemberRole_read);
         msg.eof = 0;
     }
+}
+
+// -----------------------------------------------------------------------------
+
+// The host file that states the cycle counter's rate in kHz, where the kernel exports none (an
+// EC2 guest): the deploy writes the rate the kernel measured at boot, and a node's containers
+// mount it.  An x2 process and an x2bench worker name it to algo_lib::RequireKernelCpuHz.
+algo::strptr lib_x2prot::GetTscFreqPath() {
+    return "/etc/x2.d/tscfreq_khz";
 }

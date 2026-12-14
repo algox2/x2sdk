@@ -3941,3 +3941,21 @@ i32 lib_ctype::CmdNArgs(algo::strptr cmd, lib_ctype::FieldId field, algo::strptr
     }
     return retval;
 }
+
+// --- lib_ctype...CmdOpt
+// By-name lookup over the namespace commands options, in field order
+// Describe the IDX-th option of command CMD, in field order: OUT_FIELD names it, OUT_ARGVTYPE
+// names the value it takes (empty for a flag), OUT_COMMENT is its comment.
+// False past the last option, or if CMD is not a command of this namespace.
+bool lib_ctype::CmdOpt(algo::strptr cmd, i32 idx, lib_ctype::FieldId& out_field, algo::strptr& out_argvtype, algo::strptr& out_comment) {
+    bool retval = true;
+    if (cmd == "Cmdline") {
+        switch (idx) {
+            case 0: out_field = lib_ctype_FieldId_in; out_argvtype = "string"; out_comment = "Input directory or filename, - for stdin"; break;
+            default: retval = false; break;
+        }
+    } else {
+        retval = false;
+    }
+    return retval;
+}

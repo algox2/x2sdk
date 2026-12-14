@@ -37,7 +37,20 @@ void x2sync::RecvInit(algo::strptr local) {
     algo::CreateDirRecurse(local);
 }
 
-// The row of the stream at RELPATH under the prefix, created in state wait_conn.
+// True when every /-separated component of REL is a name: not empty, '.' or '..', and REL
+// holds no NUL, which would cut a component short where openat reads it.  A stream name
+// comes from the gateway's answer and becomes a path under the local root.
+static bool RelpathQ(algo::strptr rel) {
+    bool ret = ch_N(rel) > 0 && algo::FindChar(rel, '\0') == -1;
+    ind_beg(algo::Sep_curs, comp, rel, '/') {
+        ret = ret && comp != "" && comp != "." && comp != "..";
+    }ind_end;
+    return ret;
+}
+
+// The row of the stream at RELPATH under the prefix, created in state wait_conn.  A
+// RELPATH that RelpathQ refuses fails its new row at once: only a forged gateway answer
+// carries one, so the run reports it and exits nonzero, and its row keeps the verdict.
 x2sync::FFile &x2sync::RecvAddFile(algo::strptr relpath) {
     x2sync::FFile *ret = ind_file_Find(relpath);
     if (ret == NULL) {
@@ -45,19 +58,20 @@ x2sync::FFile &x2sync::RecvAddFile(algo::strptr relpath) {
         file.relpath = relpath;
         vrfy_(file_XrefMaybe(file));
         ret = &file;
-        SetRequest(file, NoRequest());
+        if (RelpathQ(relpath)) {
+            SetRequest(file, NoRequest());
+        } else {
+            FailFile(file, "the stream name holds an empty, . or .. component or a NUL under the prefix; no file is made");
+        }
     }
     return *ret;
 }
 
 // The path of a stream relative to the prefix, or empty for a path outside it.
 static tempstr GetRelpath(algo::strptr path) {
-    tempstr ret;
     tempstr dir;
     dir << x2sync::_db.prefix << "/";
-    if (StartsWithQ(path, dir)) {
-        ret << ch_RestFrom(path, ch_N(dir));
-    }
+    tempstr ret(StartsWithQ(path, dir) ? ch_RestFrom(path, ch_N(dir)) : algo::strptr());
     return ret;
 }
 
@@ -108,7 +122,7 @@ void x2sync::RecvListEnd() {
 }
 
 // A row of the path table from the watch.  A stream under the prefix with no file
-// gets one, opened by name once the listing has ended.
+// gets one, opened by name once the listing has ended unless RecvAddFile failed it.
 void x2sync::RecvWatchRow(x2::GUSsimMsg &msg) {
     x2db::Path path;
     bool ok = msg.verb != x2_SsimVerb_del && x2db::Path_ReadStrptrMaybe(path, data_Getary(msg));
@@ -116,10 +130,31 @@ void x2sync::RecvWatchRow(x2::GUSsimMsg &msg) {
     bool known = ch_N(rel) > 0 && ind_file_Find(rel) != NULL;
     if (ch_N(rel) > 0 && !known) {
         x2sync::FFile &file = RecvAddFile(rel);
-        if (_db.discover_done) {
+        if (_db.discover_done && file.state == x2sync_FileState_wait_conn) {
             RequestOpen(file, x2::Openmode(x2_Openmode_read));
         }
     }
+}
+
+// Open RELPATH under the local root for reading and writing, creating it and its
+// directories if absent; an invalid descriptor on failure.  Each component opens
+// relative to its parent with O_NOFOLLOW, so a symlink under the root fails the open.
+static algo::Fildes OpenUnderRoot(algo::strptr relpath) {
+    int dirfd = open(Zeroterm(tempstr() << x2sync::_db.root), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    ind_beg(algo::Sep_curs, comp, algo::Pathcomp(relpath, "/RL"), '/') if (dirfd >= 0 && comp != "") {
+        tempstr name(comp);
+        (void)mkdirat(dirfd, Zeroterm(name), 0755);
+        int subfd = openat(dirfd, Zeroterm(name), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        close(dirfd);
+        dirfd = subfd;
+    }ind_end;
+    algo::Fildes ret;
+    if (dirfd >= 0) {
+        tempstr name(algo::Pathcomp(relpath, "/RR"));
+        ret.value = openat(dirfd, Zeroterm(name), O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0644);
+        close(dirfd);
+    }
+    return ret;
 }
 
 // Start reading FILE's stream from its first message into the local file, opened
@@ -127,10 +162,8 @@ void x2sync::RecvWatchRow(x2::GUSsimMsg &msg) {
 // starts at the local size.  A following run reads without end; otherwise the read
 // stops at the eof the open answered.
 void x2sync::RecvFetch(x2sync::FFile &file) {
-    tempstr path = GetLocalPath(file.relpath);
     if (!ValidQ(file.fd.fd)) {
-        algo::CreateDirRecurse(algo::GetDirName(path), false);
-        file.fd.fd = algo::OpenFile(path, algo_FileFlags_read | algo_FileFlags_write);
+        file.fd.fd = OpenUnderRoot(file.relpath);
     }
     if (!ValidQ(file.fd.fd)) {
         FailFile(file, "cannot open the local file for writing");

@@ -851,6 +851,16 @@ static void RestartPace(x2bench::FTraf &traf) {
     traf.pace.phase_beg = traf.next_send;
 }
 
+// Append the words of -client_opts to OUT, the command line of a facade client.
+// x2bench reads none of them, so a benchtest row names any option of its client, and
+// the client refuses one it does not know.  The caller puts the words before the
+// options x2bench sets, so a client that takes the last value of an option keeps
+// x2bench's endpoint, count and rate; the nats client takes its endpoint (-s) before its
+// subcommand and the words, so an -s word replaces it.
+void x2bench::ClientOptsAppend(algo::StringAry &out) {
+    algo::CmdlineToArgv(x2bench::_db.cmdline.client_opts, out);
+}
+
 // Start TRAF's batch.  A native writer joins the send list; a reader fetches its
 // count, all at once unless it is paced; a facade traf (nats, otlp) spawns the client
 // that moves its count.  A traf with nothing to move leaves the batch at once.

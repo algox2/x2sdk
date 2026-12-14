@@ -37,6 +37,10 @@ namespace abt { // update-hdr
     // cpp/abt/build.cpp -- Build dag execution
     //
     abt::FSyscmd* NewCmd(abt::FSyscmd *start, abt::FSyscmd *end);
+
+    // Run the commands of the build, at most -maxjobs at a time, and fail when one fails.
+    // Among the ready commands abt starts the one with the highest rank first, so the
+    // longest remaining path, such as the target holding the largest source, starts first.
     void Main_Build();
 
     // -------------------------------------------------------------------
@@ -63,7 +67,8 @@ namespace abt { // update-hdr
     // Access cached 'stat' results for FNAME
     abt::FFilestat &GetFilestat(strptr fname);
 
-    // how are we using this execkey???
+    // Return the dev.Syscmd heap key of CMD, nprereq then syscmd, which abt.FSyscmd
+    // inherits from dev.Syscmd.  abt orders its heap by abt.FSyscmd.schedkey and never calls it.
     //     (user-implemented function, prototype is in amc-generated header)
     // i64 execkey_Get(abt::FSyscmd &cmd);
 
@@ -120,6 +125,19 @@ namespace abt { // update-hdr
     // The linker takes the first library of a name it finds, so with a LINK row of
     // -L /opt/homebrew/lib ahead, libssl could come from another installation than its headers.
     tempstr GetSyslibLibdir(abt::FBuilddir &builddir, abt::FTarget &target);
+
+    // Whether the dev.tool_opt row TOOL_OPT covers the compile of SRCFILE of TARGET in
+    // BUILDDIR: its builddir part matches BUILDDIR, its type fits the file's language, and
+    // its target part matches the name of TARGET or the path of SRCFILE.  A target name
+    // holds no '/', so a part with one names source files (cpp/gen/command_gen%).  A PCH
+    // row covers a C++ source in every cache mode; EvalSrcfileCmdline adds it only under
+    // gcache, and the include scan counts its header always.
+    bool ToolOptAppliesQ(abt::FBuilddir &builddir, abt::FTarget &target, abt::FSrcfile &srcfile, abt::FToolOpt &tool_opt);
+
+    // Return the command line that compiles SRCFILE of TARGET in BUILDDIR: the compiler, then
+    // each dev.tool_opt option that covers it (ToolOptAppliesQ).  A PCH option goes only on
+    // a compile gcache runs, the one place its precompiled header pays; a build without
+    // gcache (the bootstrap scripts, ccache, -cache:none) parses each source's own includes.
     tempstr EvalSrcfileCmdline(abt::FBuilddir &builddir, abt::FTarget &target, abt::FSrcfile &srcfile);
 
     // Return the dev.syslibuname row that says how BUILDDIR's platform provides the library

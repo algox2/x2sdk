@@ -30,6 +30,18 @@
 #include "include/lib_x2cli.h"
 
 
+// Compile INC, a reader's -inc regx, into REGX: SQL-style, matched anywhere in the text a
+// record prints.  Return false when INC does not compile, so the reader refuses it.
+bool lib_x2cli::IncRegxReadMaybe(algo_lib::Regx &regx, algo::strptr inc) {
+    algo_lib::Regx_ReadSql(regx, inc, false);
+    return valid_Get(regx.flags);
+}
+
+// The remedy a reader prints when IncRegxReadMaybe refuses its -inc regx.
+algo::strptr lib_x2cli::IncRegxRemedy() {
+    return "-inc is an SQL-style regx: % any run of characters, _ any one, \\d \\w \\s a digit, word or space, \\ before any other character makes it literal; close each ( and [";
+}
+
 // Append MSG to BATCH, as the message at position SEQ of STREAM_ID, at PART_SEQ
 // of its partition, sequenced at SEQ_TIME and produced at EVENT_TIME, one of the
 // NMSG messages of the record that carried it.  The entry is padded to 8 bytes
@@ -89,6 +101,16 @@ void lib_x2cli::ReadDoneMaybe(lib_x2cli::FRead &read) {
             lib_x2cli::zd_read_end_Insert(read);
         }
     }
+}
+
+// Fail READ with TEXT because the gateway refused its open or a fetch for REASON, and
+// keep REASON in read.reason, so the app tells a lasting refusal (Unauthorized) from a
+// passing one.  The first failure of a read names it.
+void lib_x2cli::ReadRefuse(lib_x2cli::FRead &read, x2::Reason reason, algo::strptr text) {
+    if (read.state != lib_x2cli_ReadStage_failed) {
+        read.reason = reason;
+    }
+    lib_x2cli::ReadFail(read, text);
 }
 
 // Mark READSTREAM done: its fetch reached the end of its range or ended.  It
@@ -417,7 +439,7 @@ static void ReadstreamStart(lib_x2cli::FReadstream &readstream) {
 // stream fails.
 void lib_x2cli::ReadOpenEnd(lib_x2cli::FRead &read, i32 retcode, algo::strptr text) {
     if (retcode != 0) {
-        lib_x2cli::ReadFail(read, text);
+        lib_x2cli::ReadRefuse(read, x2::Reason(u16(retcode)), text);
     } else if (read.state == lib_x2cli_ReadStage_opening && lib_x2cli::zd_readstream_EmptyQ(read)) {
         lib_x2cli::ReadFail(read, "no stream matches the spec");
     } else if (read.state == lib_x2cli_ReadStage_opening) {
@@ -441,10 +463,12 @@ void lib_x2cli::ReadOpenEnd(lib_x2cli::FRead &read, i32 retcode, algo::strptr te
 void lib_x2cli::ReadFetchEnd(lib_x2cli::FReadstream &readstream, i32 retcode, algo::strptr text) {
     readstream.fetch_out = false;
     if (!readstream.p_read) {
+        // the stream is free for a new read, which a caller may be waiting to open
         lib_x2cli::readstream_Delete(readstream);
+        lib_x2cli::Wake();
     } else if (retcode != 0) {
         lib_x2cli::ReadstreamDone(readstream);
-        lib_x2cli::ReadFail(*readstream.p_read, text);
+        lib_x2cli::ReadRefuse(*readstream.p_read, x2::Reason(u16(retcode)), text);
     } else if (readstream.keyspec.keyed && readstream.key_end < u32(ary_N(readstream.p_read->key)) && readstream.p_read->state == lib_x2cli_ReadStage_reading) {
         readstream.key_beg = readstream.key_end;
         ReadstreamQueryDue(readstream);
@@ -683,10 +707,7 @@ tempstr lib_x2cli::ReadExtend(lib_x2cli::FRead &read, u64 end) {
 // record, headers, an event time), and the whole message for any other.  The span
 // points into MSG.
 algo::strptr lib_x2cli::GetMsgData(ams::MsgHeader &msg) {
-    ams::MsgHeader *body = &msg;
-    while (ams::MsgHeader *inner = lib_x2cli::UnwrapMsg(*body)) {
-        body = inner;
-    }
+    ams::MsgHeader *body = &lib_x2cli::OutermostMsg(msg);
     x2::RawMsg *raw = x2::RawMsg_Castdown(*body);
     x2::TextMsg *text = raw ? NULL : x2::TextMsg_Castdown(*body);
     x2::JsonMsg *json = raw || text ? NULL : x2::JsonMsg_Castdown(*body);
@@ -720,7 +741,7 @@ tempstr lib_x2cli::GetReadFullText() {
 // client calls it before each pass of the main loop.
 void lib_x2cli::ReadHoldUpdate() {
     bool hold = lib_x2cli::ReadFullQ();
-    if (hold != lib_x2cli::_db.read_held) {
+    if (hold != lib_x2cli::_db.read_paused) {
         lib_x2cli::ReadPause(hold);
     }
 }

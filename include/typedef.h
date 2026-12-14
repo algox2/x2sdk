@@ -32,6 +32,7 @@ typedef int              pid_t;// TODO:IMPLEMENT ME
 #pragma warning(disable:4800) // forcing value to bool
 #else
 typedef __uint128_t        u128;
+typedef __int128_t         i128;
 #endif
 
 typedef unsigned char      byte;
@@ -58,10 +59,8 @@ typedef void               *thread_ret_t;
 
 #if defined(__MACH__)
 typedef u64 off64_t;
-// Supplied by cpp/lib/algo/macos.cpp, which is the whole of the macOS
-// adaptation layer.  Darwin's libc stops at pipe, so a caller asking for
-// O_CLOEXEC on both ends needs this declaration to reach that definition.
-int pipe2(int fd[2], int flags);
+// The declarations below are supplied by cpp/lib/algo/macos.cpp, which is the
+// whole of the macOS adaptation layer.
 // Darwin has no posix_fallocate; the layer answers with F_PREALLOCATE.
 int posix_fallocate(int fd, off_t offset, off_t len);
 // Darwin has no advice to populate page tables; madvise refuses the value with

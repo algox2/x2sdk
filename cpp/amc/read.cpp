@@ -19,7 +19,7 @@
 // Contacting ICE: <https://www.theice.com/contact>
 // Target: amc (exe) -- Algo Model Compiler: generate code under include/gen and cpp/gen
 // Exceptions: yes
-// Source: cpp/amc/read.cpp -- Read ctype from string
+// Source: cpp/amc/read.cpp -- Read ctype from string, tuple or JSON
 //
 
 #include "include/amc.h"
@@ -276,6 +276,214 @@ void amc::tfunc_Ctype_ReadFieldMaybe() {
 
 // -----------------------------------------------------------------------------
 
+// True when CTYPE has a Json cfmt with read:Y, so amc generates $Name_ReadJsonMaybe for it
+// (or the user writes it, for printfmt:Extern).
+bool amc::JsonReadQ(amc::FCtype &ctype) {
+    bool ret = false;
+    ind_beg(amc::ctype_zs_cfmt_curs, cfmt, ctype) {
+        ret = ret || (cfmt.read && strfmt_Get(cfmt) == dmmeta_Strfmt_strfmt_Json);
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// True when CTYPE prints a JSON object: it has a Json cfmt with print:Y whose printfmt
+// is neither Extern (a scalar's own print) nor Raw (the node of its one field).
+static bool JsonObjectPrintQ(amc::FCtype &ctype) {
+    bool ret = false;
+    ind_beg(amc::ctype_zs_cfmt_curs, cfmt, ctype) {
+        ret = ret || (cfmt.print && strfmt_Get(cfmt) == dmmeta_Strfmt_strfmt_Json
+                      && cfmt.printfmt != dmmeta_Printfmt_printfmt_Extern
+                      && cfmt.printfmt != dmmeta_Printfmt_printfmt_Raw);
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Emit into FUNC, at indent $ind, the read of one value of type VALTYPE from the JSON
+// node $jnode into $dest, setting retval.  A type with a Json cfmt read:Y reads the node
+// through its own ReadJsonMaybe; any other type reads the node's text
+// (lib_json::ScalarTextMaybe) through its String read.  $name names the locals.
+static void EmitReadJsonValue(algo_lib::Replscope &R, amc::FFunc &func, amc::FCtype &valtype) {
+    Set(R, "$Ftype", valtype.cpp_type);
+    if (amc::JsonReadQ(valtype)) {
+        Ins(&R, func.body, "${ind}retval = $Ftype_ReadJsonMaybe($dest, $jnode);");
+    } else {
+        Ins(&R, func.body, "${ind}algo::strptr $name_text;");
+        Ins(&R, func.body, "${ind}retval = lib_json::ScalarTextMaybe($jnode, $name_text);");
+        Ins(&R, func.body, "${ind}retval = retval && $Ftype_ReadStrptrMaybe($dest, $name_text);");
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Emit into FUNC, at indent $ind, the read of array field FIELD from the JSON node
+// $jnode: a JSON array whose elements replace the field's elements, each read as
+// EmitReadJsonValue reads a value.  An Inlary refuses more elements than it holds; a
+// fixed one refuses fewer, and a variable one with a min fills up to its min.
+static void EmitReadJsonArray(algo_lib::Replscope &R, amc::FFunc &func, amc::FField &field) {
+    bool inlary = field.reftype == dmmeta_Reftype_reftype_Inlary;
+    bool fixed = inlary && amc::FixaryQ(field);
+    Set(R, "$Ftype", field.p_arg->cpp_type);
+    Set(R, "$pararg", amc::ParentArgExpr(*field.p_ctype, "row", false));
+    Ins(&R, func.body, "${ind}retval = $jnode.type == lib_json_FNode_type_array;");
+    Ins(&R, func.body, "${ind}if (!retval) {");
+    Ins(&R, func.body, "${ind}    algo_lib::AppendErrtext(\"comment\", \"JSON array expected\");");
+    Ins(&R, func.body, "${ind}}");
+    if (fixed) {
+        Ins(&R, func.body, "${ind}algo::aryptr<$Ftype> $name_ary = $name_Getary($pararg);");
+        Ins(&R, func.body, "${ind}int $name_idx = 0;");
+    } else {
+        Ins(&R, func.body, "${ind}if (retval) {");
+        Ins(&R, func.body, "${ind}    $name_RemoveAll($pararg);");
+        Ins(&R, func.body, "${ind}}");
+    }
+    Ins(&R, func.body, "${ind}ind_beg(lib_json::node_c_child_curs, $name_elem, $jnode) if (retval) {");
+    if (fixed) {
+        Ins(&R, func.body, "${ind}    retval = $name_idx < $name_ary.n_elems;");
+    } else if (inlary) {
+        Ins(&R, func.body, "${ind}    retval = $name_N($pararg) < $name_Max($pararg);");
+    }
+    if (inlary) {
+        Ins(&R, func.body, "${ind}    if (!retval) {");
+        Ins(&R, func.body, "${ind}        algo_lib::AppendErrtext(\"comment\", \"too many array elements\");");
+        Ins(&R, func.body, "${ind}    }");
+    }
+    Ins(&R, func.body, "${ind}    if (retval) {");
+    if (fixed) {
+        Ins(&R, func.body, "${ind}        $Ftype &$name_val = $name_ary[$name_idx];");
+        Ins(&R, func.body, "${ind}        $name_idx++;");
+    } else {
+        Ins(&R, func.body, "${ind}        $Ftype &$name_val = $name_Alloc($pararg);");
+    }
+    algo_lib::Replscope R2(R);
+    Set(R2, "$ind", Subst(R, "${ind}        "));
+    Set(R2, "$dest", Subst(R, "$name_val"));
+    Set(R2, "$jnode", Subst(R, "$name_elem"));
+    EmitReadJsonValue(R2, func, *field.p_arg);
+    Ins(&R, func.body, "${ind}    }");
+    Ins(&R, func.body, "${ind}}ind_end;");
+    if (fixed) {
+        Ins(&R, func.body, "${ind}if (retval && $name_idx < $name_ary.n_elems) {");
+        Ins(&R, func.body, "${ind}    retval = false;");
+        Ins(&R, func.body, "${ind}    algo_lib::AppendErrtext(\"comment\", \"too few array elements\");");
+        Ins(&R, func.body, "${ind}}");
+    } else if (inlary && field.c_inlary->min > 0) {
+        Set(R, "$min", tempstr() << field.c_inlary->min);
+        Ins(&R, func.body, "${ind}while (retval && $name_N($pararg) < $min) { // restore the floor, as the String read does");
+        Ins(&R, func.body, "${ind}    $Ftype &$name_val = $name_Alloc($pararg);");
+        if (field.p_arg->plaindata) {
+            Ins(&R, func.body, "${ind}    $name_val = $Ftype();");
+        } else {
+            Ins(&R, func.body, "${ind}    (void)$name_val;");
+        }
+        Ins(&R, func.body, "${ind}}");
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Emit the body of $Name_ReadJsonMaybe for CTYPE under CFMT, the inverse of
+// $Name_FmtJson.  The walk visits the fields the print walk visits (amc::JsonWalkQ),
+// and a ctype whose cfmt inlines its one field (printfmt:Raw, amc::GetJsonInlfld)
+// reads NODE as that field's value.  Otherwise NODE is an object, and each field reads the member named
+// after it: an absent or null member leaves the field as it was, and a member the
+// ctype does not declare is ignored.  A Val field whose type has a Json read reads
+// through it; any other Val field reads the member's text through the field's own
+// String read (amc::ReadFieldExpr, the read of $Name_ReadFieldMaybe, which also sets
+// a presence bit); a Tary or Inlary reads as EmitReadJsonArray reads it.  A member of
+// the wrong JSON type, or a value its read refuses, ends the read with retval false
+// and the field's name in the error text; the fields read before it keep their new
+// values.  amc.badjsonfld refuses a field with no read: a Val type with neither a Json
+// read nor a String read, and, under print:Y, a type that prints a JSON object and has
+// no Json read.  Each field's locals take its name and a role suffix in a block of their own.
+static void GenReadJson(algo_lib::Replscope &R, amc::FCtype &ctype, amc::FCfmt &cfmt, amc::FFunc &func) {
+    amc::FField *inlfld = amc::GetJsonInlfld(ctype, cfmt);
+    if (!cfmt.print) {
+        amc::CheckJsonRaw(ctype, cfmt, inlfld);
+    }
+    if (!inlfld) {
+        Ins(&R, func.body, "retval = node.type == lib_json_FNode_type_object;");
+        Ins(&R, func.body, "if (!retval) {");
+        Ins(&R, func.body, "    algo_lib::AppendErrtext(\"comment\", \"JSON object expected\");");
+        Ins(&R, func.body, "}");
+    }
+    ind_beg(amc::ctype_c_field_curs, field, ctype) if (amc::JsonWalkQ(field)) {
+        Set(R, "$name", name_Get(field));
+        bool inl = &field == inlfld;
+        bool val = field.reftype == dmmeta_Reftype_reftype_Val;
+        bool ary = field.reftype == dmmeta_Reftype_reftype_Tary || field.reftype == dmmeta_Reftype_reftype_Inlary;
+        bool val_json = val && amc::JsonReadQ(*field.p_arg);
+        tempstr strread(amc::ReadFieldExpr(field, "row", Subst(R, "$name_text")));
+        bool val_str = val && !val_json && amc::HasStringReadQ(*field.p_arg) && strread != "false";
+        bool elem_ok = ary && (amc::JsonReadQ(*field.p_arg) || amc::HasStringReadQ(*field.p_arg));
+        // a type that prints a JSON object and reads none prints what this read refuses
+        bool noinverse = cfmt.print && (val || ary) && JsonObjectPrintQ(*field.p_arg) && !amc::JsonReadQ(*field.p_arg);
+        bool skip = field.reftype == dmmeta_Reftype_reftype_Base || field.reftype == dmmeta_Reftype_reftype_Global;
+        tempstr reason;// non-empty when the field has no JSON read
+        if (noinverse) {
+            reason << "field type prints a JSON object (Json cfmt print:Y) but has no Json read";
+        } else if (val && !val_json && !val_str) {
+            reason << "field type has neither a Json read nor a String read";
+        } else if (ary && !elem_ok) {
+            reason << "element type has neither a Json read nor a String read";
+        } else if (!val && !ary && !skip) {
+            reason << "unsupported reftype for JSON read";
+        }
+        if (!ch_N(reason) && !skip) {
+            algo_lib::Replscope R2(R);
+            Set(R2, "$ind", "        ");
+            Set(R2, "$jnode", inl ? strptr("node") : strptr(Subst(R, "(*$name_node)")));
+            Ins(&R, func.body, "{");
+            if (inl) {
+                Ins(&R, func.body, "    if (retval) {");
+            } else {
+                Ins(&R, func.body, "    lib_json::FNode *$name_node = lib_json::FindMapValue(&node, \"$name\");");
+                Ins(&R, func.body, "    if (retval && $name_node && $name_node->type != lib_json_FNode_type_null) {");
+            }
+            if (val_str) {
+                Set(R2, "$strread", strread);
+                Ins(&R2, func.body, "${ind}algo::strptr $name_text;");
+                Ins(&R2, func.body, "${ind}retval = lib_json::ScalarTextMaybe($jnode, $name_text);");
+                Ins(&R2, func.body, "${ind}retval = retval && $strread;");
+            } else {
+                if (val_json) {
+                    Set(R2, "$dest", amc::FieldvalExpr(&ctype, field, "row"));
+                    EmitReadJsonValue(R2, func, *field.p_arg);
+                } else {
+                    EmitReadJsonArray(R2, func, field);
+                }
+                if (c_pmaskfld_member_N(field) > 0) {
+                    Ins(&R2, func.body, "${ind}if (retval) {");
+                    ind_beg(amc::field_c_pmaskfld_member_curs, pmaskfld_member, field) {
+                        Set(R2, "$Present", pmaskfld_member.p_pmaskfld->funcname);
+                        Set(R2, "$pararg", amc::ParentArgExpr(ctype, "row", false));
+                        Ins(&R2, func.body, "${ind}    $name_Set$Present($pararg);");
+                    }ind_end;
+                    Ins(&R2, func.body, "${ind}}");
+                }
+            }
+            Ins(&R2, func.body, "${ind}if (!retval) {");
+            Ins(&R2, func.body, "${ind}    algo_lib::AppendErrtext(\"field\", \"$name\");");
+            Ins(&R2, func.body, "${ind}}");
+            Ins(&R, func.body, "    }");
+            Ins(&R, func.body, "}");
+        }
+        if (ch_N(reason)) {
+            prerr("amc.badjsonfld"
+                  <<Keyval("cfmt",cfmt.cfmt)
+                  <<Keyval("field",field.field)
+                  <<Keyval("reftype",field.reftype)
+                  <<Keyval("comment",reason));
+            algo_lib::_db.exit_code++;
+        }
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
 void amc::GenRead(amc::FCtype &ctype, amc::FCfmt &cfmt) {
     algo_lib::Replscope R;
     bool good = true;
@@ -308,6 +516,23 @@ void amc::GenRead(amc::FCtype &ctype, amc::FCfmt &cfmt) {
         }
     } else if (strfmt_Get(cfmt) == dmmeta_Strfmt_strfmt_Tuple) {
         GenRead_Tuple(R,ctype,cfmt);
+    } else if (strfmt_Get(cfmt) == dmmeta_Strfmt_strfmt_Json) {
+        amc::FFunc& func = amc::CreateCurFunc(false, "ReadJsonMaybe");
+        Ins(&R, func.proto, "$Name_ReadJsonMaybe()", false);
+        AddProtoArg(func, Subst(R,"$Cpptype &"), "row");
+        AddProtoArg(func, "lib_json::FNode &", "node");
+        AddRetval(func, "bool", "retval", "true");
+        Ins(&R, func.comment, "Read fields of $Cpptype from the JSON node NODE, the inverse of $Name_FmtJson.");
+        Ins(&R, func.comment, "An absent or null member leaves its field as it was.");
+        Ins(&R, func.comment, "Return false for a member of the wrong JSON type or a value its read refuses.");
+        if (cfmt.printfmt == dmmeta_Printfmt_printfmt_Extern) {
+            func.acrkey << "cfmt:"<<cfmt.cfmt;
+            func.extrn = true;
+        } else {
+            GenReadJson(R, ctype, cfmt, func);
+            MaybeUnused(func, "row");
+            MaybeUnused(func, "node");
+        }
     }
     if (!good) {
         prerr("amc.badcfmt"

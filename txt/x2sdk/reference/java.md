@@ -70,20 +70,23 @@ it throw an `X2Exception` ([Errors](#errors)).
 the loop's thread, inside a handler or an input function, and a call from
 another thread throws `IllegalStateException`.
 
-| request                            | what it does                         | answered by |
-| ---------------------------------- | ------------------------------------ | ----------- |
-| `open(id, name, mode, replica)`    | opens every stream `name` selects    | `Opened` per stream, then `OpenEnd` |
-| `closeOpen(id)`                    | ends the open `id`                   | `Closed` per stream it alone held |
-| `fetch(id, sid, beg, end, flags)`  | reads the positions `[beg, end)`     | `Records`, `Gap`, then `FetchEnd` |
-| `fetchAbort(id, text)`             | ends the fetch `id`                  | `FetchEnd` |
-| `publish(sid, seq, records...)`    | publishes records from `seq` on      | `Rejected` on a refused record |
-| `publishAck(id, sid, messages...)` | publishes messages with an ack       | `Acked` or `Rejected` |
-| `sync(sid)`                        | asks where the stream ends           | `SyncEnd` |
-| `closeStream(sid)`                 | closes one stream                    | `Closed` |
-| `send(frame)`                      | sends an x2 message as it is         | `GwMsg` or `GwError` |
-| `readPause(paused)`                | holds or releases the gateway input  | none |
-| `appmsgRegister(text)`             | registers a layout of an app message | `Appmsg` |
-| `leave()`                          | ends the run                         | `Disconnected`, `Ended` |
+| request                                                    | what it does                                          | answered by |
+| ---------------------------------------------------------- | ----------------------------------------------------- | ----------- |
+| `open(id, name, mode, replica)`                            | opens every stream `name` selects                     | `Opened` per stream, then `OpenEnd` |
+| `closeOpen(id)`                                            | ends the open `id`                                    | `Closed` per stream it alone held |
+| `fetch(id, sid, beg, end, flags)`                          | reads the positions `[beg, end)`                      | `Records`, `Gap`, then `FetchEnd` |
+| `fetchAbort(id, text)`                                     | ends the fetch `id`                                   | `FetchEnd` |
+| `publish(sid, seq, records...)`                            | publishes records from `seq` on                       | `Rejected` on a refused record |
+| `publishAck(id, sid, messages...)`                         | publishes messages with an ack                        | `Acked` or `Rejected` |
+| `sync(sid)`                                                | asks where the stream ends                            | `SyncEnd` |
+| `closeStream(sid)`                                         | closes one stream                                     | `Closed` |
+| `send(frame)`                                              | sends an x2 message as it is                          | `GwMsg` or `GwError` |
+| `readPause(paused)`                                        | holds or releases the gateway input                   | none |
+| `appmsgRegister(text)`                                     | registers a layout of an app message                  | `Appmsg` |
+| `metricDef(name, type, unit, label)`                       | defines a client metric, restated on each login       | `GwError` under its requestId |
+| `metricSet(m, v)`, `metricSetN(m, v, n)`, `metricUndef(m)` | sets or retires a metric                              | none |
+| `metricSettleAsk()`, `metricSettledQ()`                    | asks to hear the gateway handled every metric message | `GwMsg` |
+| `leave()`                                                  | ends the run                                          | `Disconnected`, `Ended` |
 
 - The app picks the request id of each open, fetch and publish with an ack: a
   `long` below 2^40 (`x2.x2cli.X2cli.CLI_ID_BASE`), which the client puts under
@@ -244,7 +247,7 @@ fetch read as `sid`.
 | `partSeq`, `streamSeq`, `laneSeq` | the position on the partition, stream and lane, or `SEQ_NONE` |
 | `streamId`                        | the record's stream id |
 | `src`, `epoch`                    | the node and the epoch that placed the record |
-| `seqTime`, `eventTime`            | the time the cluster placed the record, and the producer's time, in ns since the Unix epoch |
+| `seqTime`, `eventTime`            | the time the cluster placed the record, and the message's event time (its `x2.EventTimeMsg`'s, else the publish time), in ns since the Unix epoch |
 | `payload`                         | the message whole, header included |
 | `data()`                          | method: the data of an `x2.RawMsg`, or the message whole |
 
@@ -366,7 +369,7 @@ use the chained setters `gw`, `token`, `heartbeat`, `pubcredit`,
 | -------------- | ------- | ------- |
 | `gw`           | ""      | the gateways' x2 ports, `host:port`, separated by commas |
 | `token`        | ""      | the bearer token `<id>.<secret>`; empty logs in with no credentials |
-| `heartbeat`    | true    | send a heartbeat once a second and drop a connection silent for 10s |
+| `heartbeat`    | true    | send a heartbeat once a second and drop a connection silent for the deadline the gateway granted (10s by default) |
 | `hbtimeout`    | 0       | the gateway's idle drop to ask for, in seconds; 0 keeps the gateway's |
 | `pubcredit`    | false   | ask for pubcredit; a publish that does not fit is refused `why_no_room` |
 | `connMaxRetry` | 2^32-1  | passes over `gw` per outage before the client ends; 0 dials each once |

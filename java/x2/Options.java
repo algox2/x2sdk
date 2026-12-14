@@ -50,8 +50,9 @@ public final class Options {
     // (Unauthorized, with Ended's intended and announced).  Empty checks none.
     public String env = "";
     // Ask for heartbeats; granted, the x2cli library beats once a second and
-    // drops a connection silent for 10 seconds.  hbtimeout is the gateway's
-    // idle drop to ask for, in seconds; 0 keeps the gateway's.
+    // drops a connection whose gateway is silent for the deadline the gateway
+    // granted in its connect answer, 10 seconds by default.  hbtimeout is the
+    // gateway's idle drop to ask for, in seconds; 0 keeps the gateway's.
     public boolean heartbeat = true;
     public long hbtimeout;
     // Ask for pubcredit; the x2cli library then refuses a publish that does not

@@ -10,6 +10,7 @@ version = "0.1.0"
 name = "lib_ams"
 version = "0.1.0"
 dependencies = [
+ "algo_lib",
  "x2gen",
 ]
 

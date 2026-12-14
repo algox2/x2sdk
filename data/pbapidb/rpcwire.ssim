@@ -1,0 +1,3 @@
+pbapidb.rpcwire  rpc:otlppb.LogsService.Export  grpcpath:/opentelemetry.proto.collector.logs.v1.LogsService/Export  httppath:/v1/logs  comment:""
+pbapidb.rpcwire  rpc:otlppb.MetricsService.Export  grpcpath:/opentelemetry.proto.collector.metrics.v1.MetricsService/Export  httppath:/v1/metrics  comment:""
+pbapidb.rpcwire  rpc:otlppb.TraceService.Export  grpcpath:/opentelemetry.proto.collector.trace.v1.TraceService/Export  httppath:/v1/traces  comment:""

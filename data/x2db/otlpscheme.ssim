@@ -1,0 +1,5 @@
+x2db.otlpscheme  otlpscheme:grpc  otlpframing:grpc  comment:"OTLP/gRPC in clear text: grpc://host:port"
+x2db.otlpscheme  otlpscheme:grpcs  otlpframing:grpc  comment:"OTLP/gRPC over TLS: grpcs://host:port"
+x2db.otlpscheme  otlpscheme:http  otlpframing:http  comment:"OTLP/HTTP in clear text"
+x2db.otlpscheme  otlpscheme:https  otlpframing:http  comment:"OTLP/HTTP over TLS"
+x2db.otlpscheme  otlpscheme:kafka  otlpframing:kafka  comment:"A Kafka broker: kafka://host:port, the bootstrap broker of the cluster"

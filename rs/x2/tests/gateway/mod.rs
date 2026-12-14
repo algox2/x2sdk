@@ -125,6 +125,14 @@ pub struct Store {
     /// the request id of the watch's last add.  An add, and each record that
     /// arrives while the watch stands, sends a report of the stream's eof.
     pub neof: usize,
+    /// The client metric messages read, as text: `def <conn> <index> <name>`,
+    /// `pub <conn> <index> <value> <n>`, `undef <conn> <index>` and
+    /// `end <conn>` for an end request.  A definition whose name is in
+    /// `refuse_metric` is refused with Unauthorized, under its request id.
+    pub metrics: Vec<String>,
+    pub refuse_metric: Vec<String>,
+    /// The connection is dropped once, after the first metric value it reads.
+    pub cut_metric: bool,
 }
 
 impl Store {
@@ -486,6 +494,9 @@ fn conn(mut sock: TcpStream, store: &Mutex<Store>) {
             }
             UGEndRequestMsg::TYPE => {
                 let m = UGEndRequestMsg::decode(&frame).unwrap();
+                if x2::x2cli::metric_id_q(m.request_id) {
+                    st.metrics.push(format!("end {nconn}"));
+                }
                 let before = live.len();
                 live.retain(|l| l.id.value != m.request_id.value);
                 let ended = live.len() < before;
@@ -552,6 +563,36 @@ fn conn(mut sock: TcpStream, store: &Mutex<Store>) {
                         ..Default::default()
                     },
                 );
+            }
+            UGDefMetricMsg::TYPE => {
+                let m = UGDefMetricMsg::decode(&frame).unwrap();
+                let name = String::from_utf8_lossy(m.metric_name).into_owned();
+                st.metrics
+                    .push(format!("def {nconn} {} {name}", m.metric_index));
+                if st.refuse_metric.contains(&name) {
+                    send(
+                        &mut sock,
+                        &GUErrorMsg {
+                            request_id: m.request_id,
+                            reason: Reason::Unauthorized,
+                            text: b"need w on /sys/cap/metric",
+                        },
+                    );
+                }
+            }
+            UGPubMetricMsg::TYPE => {
+                let m = UGPubMetricMsg::decode(&frame).unwrap();
+                st.metrics.push(format!(
+                    "pub {nconn} {} {} {}",
+                    m.metric_index, m.vlast, m.n
+                ));
+                if std::mem::take(&mut st.cut_metric) {
+                    return;
+                }
+            }
+            UGUndefMetricMsg::TYPE => {
+                let m = UGUndefMetricMsg::decode(&frame).unwrap();
+                st.metrics.push(format!("undef {nconn} {}", m.metric_index));
             }
             _ => {}
         }

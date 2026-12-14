@@ -1181,11 +1181,12 @@ namespace doc { // update-hdr
     // through here.
     void ParseText(algo::strptr text);
 
-    // Return the title of the markdown document at PATH, the text of its first heading,
-    // and the empty string when the file is not markdown or has no heading.  A listing
-    // names documents by their title, since `txt/openacr/build.md` is "Build and Test".
-    // The title is an attribute of the `dev.readmefile` row that `abt_md` puts there, so
-    // a listing of sixty files opens none.  A row without one is read from the file.
+    // Return the title of the markdown document at PATH: the title key of its front matter,
+    // else the text of its first heading (algo::GetMarkdownTitle), and the empty string when
+    // the file is not markdown or has neither.  A listing names documents by their title,
+    // since `txt/openacr/build.md` is "Build and Test".  The title is an attribute of the
+    // `dev.readmefile` row that `abt_md` puts there, so a listing of sixty files opens none.
+    // A row without one is read from the file.
     tempstr Doctitle(algo::strptr path);
 
     // Fill the blocks with one listing holding TEXT, colored as the language LANG names.
@@ -1274,6 +1275,15 @@ namespace doc { // update-hdr
     // Return the byte offset just past the last cell of the table row LINE, before the
     // pipe that closes it when the author wrote one.
     int RowEnd(algo::strptr line);
+
+    // Return true when byte offset I of the table row LINE ends a cell: the row's end,
+    // or a pipe that no backslash escapes.
+    bool CellEndQ(algo::strptr line, int i);
+
+    // Return the text of the table cell CELL as the reader sees it: trimmed, and each
+    // escaped pipe a plain pipe.  GFM unescapes a pipe in a cell before any inline
+    // parsing, so the rule holds inside a code span too.
+    tempstr CellText(algo::strptr cell);
 
     // Return true when every cell of the pipe table row LINE is a separator, which
     // marks the row above as the header.  The row is dropped after that.

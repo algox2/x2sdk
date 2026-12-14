@@ -29,7 +29,7 @@ import * as algo from '../../gen/algo_gen'
 import * as lib_x2prot from '../../gen/lib_x2prot_gen'
 import { CLI_ID_BASE } from '../../lib_x2cli/x2cli'
 import { RawRecord } from '../../lib_x2cli/client'
-import { Cli, Sid, AppRid, View, Enc } from './cli'
+import { Cli, Sid, AppRid, View, Enc, TypeOf } from './cli'
 
 describe('lib_x2cli x2cli', () => {
   // Name the cluster the gateway must announce, and check that an answer for
@@ -50,6 +50,41 @@ describe('lib_x2cli x2cli', () => {
     expect(c.types().includes(x2.x2_Msgtype.UGAuthMsg)).toBe(login)
     expect(c.types().includes(x2.x2_Msgtype.UAEndedMsg)).toBe(!login)
     expect(c.cli.announced).toBe(login ? null : 'dev')
+  })
+
+  // Answer the login unavailable, a valid credential the cluster admits no
+  // login for now, and check that the library takes it as a lost connection:
+  // 1. Start with one gateway and conn_max_retry 1, and answer the login
+  //    unavailable.  Check the hangup, UADisconnectedMsg and the next dial, and
+  //    no UAEndedMsg.
+  // 2. Answer the next login with success, and check UAAuthOkMsg.
+  // 3. Do it again with a second unavailable, and check that the pass spent
+  //    the budget: UAEndedMsg Gateway_unreachable, not Unauthorized.
+  it.each([
+    [x2.AuthStatusEnum.success, x2.x2_Msgtype.UAAuthOkMsg],
+    [x2.AuthStatusEnum.unavailable, x2.x2_Msgtype.UAEndedMsg],
+  ])('takes an unavailable login as a lost connection (then status %s)', (last, want) => {
+    const c = new Cli()
+    c.cli.cfg.conn_max_retry = 1
+    const answer = (status: x2.AuthStatusEnum) => {
+      c.call((x) => x.dialed(true))
+      const signature = new algo.Signature(lib_x2prot.Client_Signature)
+      c.gw(x2.GUConnectMsg_Encode, new x2.GUConnectMsg(0, 10, signature, new x2.Protover(x2.Nsversion_major, x2.Nsversion_minor), new algo.Uuid()))
+      c.gw(x2.GUAuthMsg_Encode, new x2.GUAuthMsg(new x2.AuthStatus(status), '', '', ''))
+    }
+    c.call((x) => x.start())
+    answer(x2.AuthStatusEnum.unavailable)
+    const types = c.types()
+    expect(types[0]).toBe('hangup')
+    expect(types).toContain(x2.x2_Msgtype.UADisconnectedMsg)
+    expect(types).not.toContain(x2.x2_Msgtype.UAEndedMsg)
+    expect(types[types.length - 1]).toBe('dial')
+    answer(last)
+    expect(c.types()).toContain(want)
+    if (want === x2.x2_Msgtype.UAEndedMsg) {
+      const ended = c.frames().find((f) => TypeOf(f) === x2.x2_Msgtype.UAEndedMsg)!
+      expect(x2.UAEndedMsg_Decode(View(ended), 0).reason.value).toBe(x2.ReasonEnum.Gateway_unreachable)
+    }
   })
 
   // Release an append open that a login sent again, refuse it, and check that

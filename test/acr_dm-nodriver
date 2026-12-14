@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Rebase a branch's ssim row over a master that changed the same file, with
-# acr_dm on PATH, without it, with an acr_dm that fails, with one that fails
-# and a bin/abt that builds it, and in a tree that lacks bin/acr_dm-merge with
-# and without acr_dm, and check that no rebase loses the branch's row.
+# acr_dm in the tree's bin/, without it, with an acr_dm that fails, with one
+# that fails and a bin/abt that builds it, and in a tree that lacks
+# bin/acr_dm-merge with and without acr_dm on PATH, and check that no rebase
+# loses the branch's row.
 # Usage: test/acr_dm-nodriver <acr_dm-binary>
 #
 # 1. Make a scratch clone whose .gitattributes routes *.ssim through acr_dm,
@@ -10,17 +11,17 @@
 #    bin/gitconfig-setup.
 # 2. Commit t.ssim with rows a, c and e.  On master add row b; on branch br
 #    add row d.  Both sides change the file, so git runs the driver.
-# 3. Rebase br onto master with acr_dm on PATH.  Check that the rebase ends
-#    and the file holds a, b, c, d and e.
-# 4. Rebase br again with a PATH that holds git and no acr_dm.  Check that
-#    the driver names the remedy, the rebase stops on t.ssim, and the file
-#    still holds both b and d.
-# 5. Rebase br again with an acr_dm on PATH that refuses its command line and
-#    writes nothing, as a build that predates a flag of the driver line does.
+# 3. Rebase br onto master with acr_dm in the clone's bin/ and a PATH that
+#    holds no acr_dm, since the script takes acr_dm from its own tree.  Check
+#    that the rebase ends and the file holds a, b, c, d and e.
+# 4. Rebase br again with no acr_dm in bin/.  Check that the driver names the
+#    remedy, the rebase stops on t.ssim, and the file still holds both b and d.
+# 5. Rebase br again with a bin/acr_dm whose merge fails: it writes a marker
+#    into the ours file and exits 2, as a stale build that refuses a row does.
 #    Check that the driver names the remedy, the rebase stops on t.ssim, and
 #    the file still holds both b and d.
 # 6. Add a bin/abt that builds acr_dm, as the tree's abt does, and rebase br
-#    again with the refusing acr_dm on PATH.  Check that the driver runs
+#    again with the failing bin/acr_dm.  Check that the driver runs
 #    bin/abt acr_dm -build -install, the rebase ends, and the file holds a, b,
 #    c, d and e.
 # 7. Remove bin/abt, bin/acr_dm and bin/acr_dm-merge, as a tree that predates
@@ -31,8 +32,8 @@
 #    both b and d.
 #
 # The clone lives in a temporary directory outside the repo's tree, and it
-# reads no global or system git config.  It holds a copy of data/, since
-# acr_dm reads the schema from the directory it runs in.
+# reads no global or system git config.  It holds a copy of data/, which the
+# script passes acr_dm as the schema of its own tree.
 set -eo pipefail
 repo="$PWD"
 acr_dm="$repo/$1"
@@ -43,7 +44,8 @@ dir=$(mktemp -d "${TMPDIR:-/tmp}/acr_dm_nodriver.XXXXXX")
 trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/bin" "$dir/stale" "$dir/co/bin"
 ln -s "$acr_dm" "$dir/bin/acr_dm"
-printf '%s\n' '#!/bin/sh' 'echo "acr_dm.badflag  flag:-path" >&2' 'exit 1' > "$dir/stale/acr_dm"
+printf '%s\n' '#!/bin/sh' 'for a; do o=$p; p=$a; done' 'echo "<<<<<<< failed" > "$o"' \
+  'echo "acr_dm.mergefail  comment:stale" >&2' 'exit 2' > "$dir/stale/acr_dm"
 chmod +x "$dir/stale/acr_dm"
 cp "$repo/bin/acr_dm-merge" "$dir/co/bin/"
 cd "$dir/co"
@@ -71,13 +73,15 @@ show() {
   sed -n 's/^dmmeta.ns  ns:\([a-z]*\) .*/row \1/p; /^[<=>]\{7\}/p' t.ssim
 }
 echo "== with acr_dm"
-if PATH="$dir/bin:/usr/bin:/bin" git rebase -q master 2>&1; then
+ln -sf "$acr_dm" bin/acr_dm
+if PATH="/usr/bin:/bin" git rebase -q master 2>&1; then
   echo "rebase: done"
 fi
 show
 git rebase --abort 2>/dev/null || true
 git reset -q --hard "$base"
 echo "== without acr_dm"
+rm -f bin/acr_dm
 if PATH="/usr/bin:/bin" git rebase -q master 2>&1 | grep -E 'acr_dm|CONFLICT'; then
   :
 fi
@@ -95,11 +99,13 @@ rebase_with() {
   show
 }
 echo "== with an acr_dm that fails"
-rebase_with "$dir/stale"
+ln -sf "$dir/stale/acr_dm" bin/acr_dm
+rebase_with "$dir/none"
 echo "== with an acr_dm that fails and a bin/abt"
 printf '%s\n' '#!/bin/sh' 'echo "abt $*"' "ln -sf $acr_dm bin/acr_dm" > bin/abt
 chmod +x bin/abt
-rebase_with "$dir/stale"
+ln -sf "$dir/stale/acr_dm" bin/acr_dm
+rebase_with "$dir/none"
 echo "== without bin/acr_dm-merge"
 rm -f bin/abt bin/acr_dm bin/acr_dm-merge
 rebase_with "$dir/bin"

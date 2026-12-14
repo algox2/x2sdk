@@ -23,10 +23,10 @@
 #include "include/gen/apm_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
-#include "include/gen/amcdb_gen.h"
-#include "include/gen/amcdb_gen.inl.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/amcdb_gen.h"
+#include "include/gen/amcdb_gen.inl.h"
 #include "include/gen/gendb_gen.h"
 #include "include/gen/gendb_gen.inl.h"
 #include "include/gen/dmmeta_gen.h"
@@ -35,6 +35,8 @@
 #include "include/gen/command_gen.inl.h"
 #include "include/gen/dev_gen.h"
 #include "include/gen/dev_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -52,11 +54,17 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb    algo_lib::_db;     // dependency found via dev.targdep
+lib_json::FDb    lib_json::_db;     // dependency found via dev.targdep
 lib_pb::FDb      lib_pb::_db;       // dependency found via dev.targdep
 lib_cred::FDb    lib_cred::_db;     // dependency found via dev.targdep
 lib_ctype::FDb   lib_ctype::_db;    // dependency found via dev.targdep
 lib_git::FDb     lib_git::_db;      // dependency found via dev.targdep
 apm::FDb         apm::_db;          // dependency found via dev.targdep
+
+apm::_db_bh_oursrow_curs::~_db_bh_oursrow_curs() {
+    algo_lib::malloc_FreeMem(temp_elems, sizeof(void*) * temp_max);
+
+}
 
 namespace apm { // gen:ns_gsymbol
     const algo::strptr dev_package_openacr("openacr");
@@ -125,6 +133,18 @@ namespace apm { // gen:ns_print_proto
     static bool          pkgfile_InputMaybe(dev::Pkgfile &elem) __attribute__((nothrow));
     // func:apm.FDb.mdsection.InputMaybe
     static bool          mdsection_InputMaybe(dev::Mdsection &elem) __attribute__((nothrow));
+    // Find new location for ROW starting at IDX
+    // NOTE: Rest of heap is rearranged, but pointer to ROW is NOT stored in array.
+    // func:apm.FDb.bh_oursrow.Downheap
+    static int           bh_oursrow_Downheap(apm::FOursrow& row, int idx) __attribute__((nothrow));
+    // Find and return index of new location for element ROW in the heap, starting at index IDX.
+    // Move any elements along the way but do not modify ROW.
+    // func:apm.FDb.bh_oursrow.Upheap
+    static int           bh_oursrow_Upheap(apm::FOursrow& row, int idx) __attribute__((nothrow));
+    // func:apm.FDb.bh_oursrow.ElemLt
+    inline static bool   bh_oursrow_ElemLt(apm::FOursrow &a, apm::FOursrow &b) __attribute__((nothrow));
+    // func:apm.FDb.bh_oursrow_curs.Add
+    static void          _db_bh_oursrow_curs_Add(_db_bh_oursrow_curs &curs, apm::FOursrow& row);
     // find trace by row id (used to implement reflection)
     // func:apm.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -145,6 +165,11 @@ void apm::name_Print(apm::AttrRegx& parent, algo::cstring &out) {
 // Print back to string
 void apm::value_Print(apm::AttrRegx& parent, algo::cstring &out) {
     Regx_Print(parent.value, out);
+}
+
+// --- apm.FBaserow..Uninit
+void apm::FBaserow_Uninit(apm::FBaserow& parent) {
+    ind_baserow_Remove(parent); // remove baserow from index ind_baserow
 }
 
 // --- apm.FBltin.base.CopyOut
@@ -493,7 +518,7 @@ static void apm::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'apm.Input'  signature:'505ae7d647fb294e4c6b77402df91b4c21f5f9af'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'apm.Input'  signature:'42fbcdc26fb5aced376ee7e8b7bab9ada2466aee'");
 }
 
 // --- apm.FDb._db.InsertStrptrMaybe
@@ -651,6 +676,7 @@ bool apm::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && apm::LoadTuplesFile(algo::SsimFname(root,"dev.pkgfile"),recursive);
         retval = retval && apm::LoadTuplesFile(algo::SsimFname(root,"dev.pkgdep"),recursive);
         retval = retval && apm::LoadTuplesFile(algo::SsimFname(root,"dev.mdsection"),recursive);
+        retval = retval && apm::LoadTuplesFile(algo::SsimFname(root,"dev.gendir"),recursive);
         retval = retval && apm::LoadTuplesFile(algo::SsimFname(root,"amcdb.bltin"),recursive);
     } else {
         algo_lib::AppendErrtext("path", root);
@@ -686,6 +712,7 @@ bool apm::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
             retval = retval && lib_ctype::InsertStrptrMaybe(line);
+            retval = retval && lib_git::InsertStrptrMaybe(line);
         }
         retval = retval && apm::InsertStrptrMaybe(line);
         if (!retval) {
@@ -5354,6 +5381,478 @@ bool apm::mdsection_XrefMaybe(apm::FMdsection &row) {
     return retval;
 }
 
+// --- apm.FDb.regx_amcgen.Print
+// Print back to string
+void apm::regx_amcgen_Print(algo::cstring &out) {
+    Regx_Print(_db.regx_amcgen, out);
+}
+
+// --- apm.FDb.baserow.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+apm::FBaserow& apm::baserow_Alloc() {
+    apm::FBaserow* row = baserow_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("apm.out_of_mem  field:apm.FDb.baserow  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- apm.FDb.baserow.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+apm::FBaserow* apm::baserow_AllocMaybe() {
+    apm::FBaserow *row = (apm::FBaserow*)baserow_AllocMem();
+    if (row) {
+        new (row) apm::FBaserow; // call constructor
+    }
+    return row;
+}
+
+// --- apm.FDb.baserow.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* apm::baserow_AllocMem() {
+    u64 new_nelems     = _db.baserow_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    apm::FBaserow*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.baserow_lary[bsr];
+        if (!lev) {
+            lev=(apm::FBaserow*)algo_lib::malloc_AllocMem(sizeof(apm::FBaserow) * (u64(1)<<bsr));
+            _db.baserow_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.baserow_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- apm.FDb.baserow.RemoveAll
+// Remove all elements from Lary
+void apm::baserow_RemoveAll() {
+    for (u64 n = _db.baserow_n; n>0; ) {
+        n--;
+        baserow_qFind(u64(n)).~FBaserow(); // destroy last element
+        _db.baserow_n = i64(n);
+    }
+}
+
+// --- apm.FDb.baserow.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void apm::baserow_RemoveLast() {
+    u64 n = _db.baserow_n;
+    if (n > 0) {
+        n -= 1;
+        baserow_qFind(u64(n)).~FBaserow();
+        _db.baserow_n = i64(n);
+    }
+}
+
+// --- apm.FDb.baserow.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool apm::baserow_XrefMaybe(apm::FBaserow &row) {
+    bool retval = true;
+    (void)row;
+    // insert baserow into index ind_baserow
+    if (true) { // user-defined insert condition
+        bool success = ind_baserow_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "apm.duplicate_key  xref:apm.FDb.ind_baserow"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- apm.FDb.ind_baserow.Find
+// Find row by key. Return NULL if not found.
+apm::FBaserow* apm::ind_baserow_Find(const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (_db.ind_baserow_buckets_n - 1);
+    apm::FBaserow *ret = _db.ind_baserow_buckets_elems[index];
+    for (; ret && !((*ret).key == key); ret = ret->ind_baserow_next) {
+    }
+    return ret;
+}
+
+// --- apm.FDb.ind_baserow.FindX
+// Look up row by key and return reference. Throw exception if not found
+apm::FBaserow& apm::ind_baserow_FindX(const algo::strptr& key) {
+    apm::FBaserow* ret = ind_baserow_Find(key);
+    vrfy(ret, tempstr() << "apm.key_error  table:ind_baserow  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- apm.FDb.ind_baserow.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+apm::FBaserow& apm::ind_baserow_GetOrCreate(const algo::strptr& key) {
+    apm::FBaserow* ret = ind_baserow_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &baserow_Alloc();
+        (*ret).key = key;
+        bool good = baserow_XrefMaybe(*ret);
+        if (!good) {
+            baserow_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "apm.create_error  table:ind_baserow  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- apm.FDb.ind_baserow.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool apm::ind_baserow_InsertMaybe(apm::FBaserow& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_baserow_next == (apm::FBaserow*)-1)) {// check if in hash already
+        row.ind_baserow_hashval = algo::cstring_Hash(0, row.key);
+        ind_baserow_Reserve(1);
+        u32 index = row.ind_baserow_hashval & (_db.ind_baserow_buckets_n - 1);
+        apm::FBaserow* *prev = &_db.ind_baserow_buckets_elems[index];
+        do {
+            apm::FBaserow* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).key == row.key) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_baserow_next;
+        } while (true);
+        if (retval) {
+            row.ind_baserow_next = *prev;
+            _db.ind_baserow_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- apm.FDb.ind_baserow.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void apm::ind_baserow_Remove(apm::FBaserow& row) {
+    if (LIKELY(row.ind_baserow_next != (apm::FBaserow*)-1)) {// check if in hash already
+        u32 index = row.ind_baserow_hashval & (_db.ind_baserow_buckets_n - 1);
+        apm::FBaserow* *prev = &_db.ind_baserow_buckets_elems[index]; // addr of pointer to current element
+        while (apm::FBaserow *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_baserow_next; // unlink (singly linked list)
+                _db.ind_baserow_n--;
+                row.ind_baserow_next = (apm::FBaserow*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_baserow_next;
+        }
+    }
+}
+
+// --- apm.FDb.ind_baserow.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void apm::ind_baserow_Reserve(int n) {
+    ind_baserow_AbsReserve(_db.ind_baserow_n + n);
+}
+
+// --- apm.FDb.ind_baserow.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void apm::ind_baserow_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_baserow_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(apm::FBaserow*);
+        u32 new_size = new_nbuckets * sizeof(apm::FBaserow*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        apm::FBaserow* *new_buckets = (apm::FBaserow**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("apm.out_of_memory  field:apm.FDb.ind_baserow");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_baserow_buckets_n; i++) {
+            apm::FBaserow* elem = _db.ind_baserow_buckets_elems[i];
+            while (elem) {
+                apm::FBaserow &row        = *elem;
+                apm::FBaserow* next       = row.ind_baserow_next;
+                u32 index          = row.ind_baserow_hashval & (new_nbuckets-1);
+                row.ind_baserow_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_baserow_buckets_elems, old_size);
+        _db.ind_baserow_buckets_elems = new_buckets;
+        _db.ind_baserow_buckets_n = new_nbuckets;
+    }
+}
+
+// --- apm.FDb.oursrow.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+apm::FOursrow& apm::oursrow_Alloc() {
+    apm::FOursrow* row = oursrow_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("apm.out_of_mem  field:apm.FDb.oursrow  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- apm.FDb.oursrow.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+apm::FOursrow* apm::oursrow_AllocMaybe() {
+    apm::FOursrow *row = (apm::FOursrow*)oursrow_AllocMem();
+    if (row) {
+        new (row) apm::FOursrow; // call constructor
+    }
+    return row;
+}
+
+// --- apm.FDb.oursrow.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* apm::oursrow_AllocMem() {
+    u64 new_nelems     = _db.oursrow_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    apm::FOursrow*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.oursrow_lary[bsr];
+        if (!lev) {
+            lev=(apm::FOursrow*)algo_lib::malloc_AllocMem(sizeof(apm::FOursrow) * (u64(1)<<bsr));
+            _db.oursrow_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.oursrow_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- apm.FDb.oursrow.RemoveAll
+// Remove all elements from Lary
+void apm::oursrow_RemoveAll() {
+    for (u64 n = _db.oursrow_n; n>0; ) {
+        n--;
+        oursrow_qFind(u64(n)).~FOursrow(); // destroy last element
+        _db.oursrow_n = i64(n);
+    }
+}
+
+// --- apm.FDb.oursrow.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void apm::oursrow_RemoveLast() {
+    u64 n = _db.oursrow_n;
+    if (n > 0) {
+        n -= 1;
+        oursrow_qFind(u64(n)).~FOursrow();
+        _db.oursrow_n = i64(n);
+    }
+}
+
+// --- apm.FDb.oursrow.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool apm::oursrow_XrefMaybe(apm::FOursrow &row) {
+    bool retval = true;
+    (void)row;
+    // insert oursrow into index bh_oursrow
+    if (true) { // user-defined insert condition
+        bh_oursrow_Insert(row);
+    }
+    return retval;
+}
+
+// --- apm.FDb.bh_oursrow.Dealloc
+// Remove all elements from heap and free memory used by the array.
+void apm::bh_oursrow_Dealloc() {
+    bh_oursrow_RemoveAll();
+    algo_lib::malloc_FreeMem(_db.bh_oursrow_elems, sizeof(apm::FOursrow*)*_db.bh_oursrow_max);
+    _db.bh_oursrow_max   = 0;
+    _db.bh_oursrow_elems = NULL;
+}
+
+// --- apm.FDb.bh_oursrow.Downheap
+// Find new location for ROW starting at IDX
+// NOTE: Rest of heap is rearranged, but pointer to ROW is NOT stored in array.
+static int apm::bh_oursrow_Downheap(apm::FOursrow& row, int idx) {
+    apm::FOursrow* *elems = _db.bh_oursrow_elems;
+    int n = _db.bh_oursrow_n;
+    int child = idx*2+1;
+    while (child < n) {
+        apm::FOursrow* p = elems[child]; // left child
+        int rchild = child+1;
+        if (rchild < n) {
+            apm::FOursrow* q = elems[rchild]; // right child
+            if (bh_oursrow_ElemLt(*q,*p)) {
+                child = rchild;
+                p     = q;
+            }
+        }
+        if (!bh_oursrow_ElemLt(*p,row)) {
+            break;
+        }
+        p->bh_oursrow_idx   = idx;
+        elems[idx]     = p;
+        idx            = child;
+        child          = idx*2+1;
+    }
+    return idx;
+}
+
+// --- apm.FDb.bh_oursrow.Insert
+// Insert row. Row must not already be in index. If row is already in index, do nothing.
+void apm::bh_oursrow_Insert(apm::FOursrow& row) {
+    if (LIKELY(row.bh_oursrow_idx == -1)) {
+        bh_oursrow_Reserve(1);
+        int n = _db.bh_oursrow_n;
+        _db.bh_oursrow_n = n + 1;
+        int new_idx = bh_oursrow_Upheap(row, n);
+        row.bh_oursrow_idx = new_idx;
+        _db.bh_oursrow_elems[new_idx] = &row;
+    }
+}
+
+// --- apm.FDb.bh_oursrow.Reheap
+// If row is in heap, update its position. If row is not in heap, insert it.
+// Return new position of item in the heap (0=top)
+i32 apm::bh_oursrow_Reheap(apm::FOursrow& row) {
+    int old_idx = row.bh_oursrow_idx;
+    bool isnew = old_idx == -1;
+    if (isnew) {
+        bh_oursrow_Reserve(1);
+        old_idx = _db.bh_oursrow_n++;
+    }
+    int new_idx = bh_oursrow_Upheap(row, old_idx);
+    if (!isnew && new_idx == old_idx) {
+        new_idx = bh_oursrow_Downheap(row, old_idx);
+    }
+    row.bh_oursrow_idx = new_idx;
+    _db.bh_oursrow_elems[new_idx] = &row;
+    return new_idx;
+}
+
+// --- apm.FDb.bh_oursrow.ReheapFirst
+// Key of first element in the heap changed. Move it.
+// This function does not check the insert condition.
+// Return new position of item in the heap (0=top).
+// Heap must be non-empty or behavior is undefined.
+i32 apm::bh_oursrow_ReheapFirst() {
+    apm::FOursrow &row = *_db.bh_oursrow_elems[0];
+    i32 new_idx = bh_oursrow_Downheap(row, 0);
+    row.bh_oursrow_idx = new_idx;
+    _db.bh_oursrow_elems[new_idx] = &row;
+    return new_idx;
+}
+
+// --- apm.FDb.bh_oursrow.Remove
+// Remove element from index. If element is not in index, do nothing.
+void apm::bh_oursrow_Remove(apm::FOursrow& row) {
+    if (bh_oursrow_InBheapQ(row)) {
+        int old_idx = row.bh_oursrow_idx;
+        if (_db.bh_oursrow_elems[old_idx] == &row) { // sanity check: heap points back to row
+            row.bh_oursrow_idx = -1;           // mark not in heap
+            i32 n = _db.bh_oursrow_n - 1; // index of last element in heap
+            _db.bh_oursrow_n = n;         // decrease count
+            if (old_idx != n) {
+                apm::FOursrow *elem = _db.bh_oursrow_elems[n];
+                int new_idx = bh_oursrow_Upheap(*elem, old_idx);
+                if (new_idx == old_idx) {
+                    new_idx = bh_oursrow_Downheap(*elem, old_idx);
+                }
+                elem->bh_oursrow_idx = new_idx;
+                _db.bh_oursrow_elems[new_idx] = elem;
+            }
+        }
+    }
+}
+
+// --- apm.FDb.bh_oursrow.RemoveAll
+// Remove all elements from binary heap
+void apm::bh_oursrow_RemoveAll() {
+    int n = _db.bh_oursrow_n;
+    for (int i = n - 1; i>=0; i--) {
+        _db.bh_oursrow_elems[i]->bh_oursrow_idx = -1; // mark not-in-heap
+    }
+    _db.bh_oursrow_n = 0;
+}
+
+// --- apm.FDb.bh_oursrow.RemoveFirst
+// If index is empty, return NULL. Otherwise remove and return first key in index.
+//  Call 'head changed' trigger.
+apm::FOursrow* apm::bh_oursrow_RemoveFirst() {
+    apm::FOursrow *row = NULL;
+    if (_db.bh_oursrow_n > 0) {
+        row = _db.bh_oursrow_elems[0];
+        row->bh_oursrow_idx = -1;           // mark not in heap
+        i32 n = _db.bh_oursrow_n - 1; // index of last element in heap
+        _db.bh_oursrow_n = n;         // decrease count
+        if (n) {
+            apm::FOursrow &elem = *_db.bh_oursrow_elems[n];
+            int new_idx = bh_oursrow_Downheap(elem, 0);
+            elem.bh_oursrow_idx = new_idx;
+            _db.bh_oursrow_elems[new_idx] = &elem;
+        }
+    }
+    return row;
+}
+
+// --- apm.FDb.bh_oursrow.Reserve
+// Reserve space in index for N more elements
+void apm::bh_oursrow_Reserve(int n) {
+    i32 old_max = _db.bh_oursrow_max;
+    if (UNLIKELY(_db.bh_oursrow_n + n > old_max)) {
+        u32 new_max  = u32_Max(4, old_max * 2);
+        u32 old_size = old_max * sizeof(apm::FOursrow*);
+        u32 new_size = new_max * sizeof(apm::FOursrow*);
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.bh_oursrow_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("apm.out_of_memory  field:apm.FDb.bh_oursrow");
+        }
+        _db.bh_oursrow_elems = (apm::FOursrow**)new_mem;
+        _db.bh_oursrow_max = new_max;
+    }
+}
+
+// --- apm.FDb.bh_oursrow.Upheap
+// Find and return index of new location for element ROW in the heap, starting at index IDX.
+// Move any elements along the way but do not modify ROW.
+static int apm::bh_oursrow_Upheap(apm::FOursrow& row, int idx) {
+    apm::FOursrow* *elems = _db.bh_oursrow_elems;
+    while (idx>0) {
+        int j = (idx-1)/2;
+        apm::FOursrow* p = elems[j];
+        if (!bh_oursrow_ElemLt(row, *p)) {
+            break;
+        }
+        p->bh_oursrow_idx = idx;
+        elems[idx] = p;
+        idx = j;
+    }
+    return idx;
+}
+
+// --- apm.FDb.bh_oursrow.ElemLt
+inline static bool apm::bh_oursrow_ElemLt(apm::FOursrow &a, apm::FOursrow &b) {
+    (void)_db;
+    return a.sortkey < b.sortkey;
+}
+
 // --- apm.FDb.zd_sel_package.Insert
 // Insert row into linked list. If row is already in linked list, do nothing.
 void apm::zd_sel_package_Insert(apm::FPackage& row) {
@@ -5906,6 +6405,87 @@ inline static i32 apm::trace_N() {
     return 1;
 }
 
+// --- apm.FDb.bh_oursrow_curs.Add
+static void apm::_db_bh_oursrow_curs_Add(_db_bh_oursrow_curs &curs, apm::FOursrow& row) {
+    // the helper heap grows as the walk widens, so a walk that stops early allocates little
+    if (curs.temp_n == curs.temp_max) {
+        int max = i32_Max(16, curs.temp_max * 2);
+        curs.temp_elems = (apm::FOursrow**)algo_lib::malloc_ReallocMem(curs.temp_elems, sizeof(void*) * curs.temp_max, sizeof(void*) * max);
+        if (!curs.temp_elems) {
+            algo::FatalErrorExit("apm.cursor_out_of_memory  func:apm.FDb.bh_oursrow_curs.Add");
+        }
+        curs.temp_max = max;
+    }
+    u32 n = curs.temp_n;
+    int i = n;
+    curs.temp_n = n+1;
+    apm::FOursrow* *elems = curs.temp_elems;
+    while (i>0) {
+        int j = (i-1)/2;
+        apm::FOursrow* p = elems[j];
+        if (!bh_oursrow_ElemLt(row,*p)) {
+            break;
+        }
+        elems[i]=p;
+        i=j;
+    }
+    elems[i]=&row;
+}
+
+// --- apm.FDb.bh_oursrow_curs.Reset
+// Reset cursor. If HEAP is non-empty, add its top element to CURS.
+void apm::_db_bh_oursrow_curs_Reset(_db_bh_oursrow_curs &curs, apm::FDb &parent) {
+    curs.parent       = &parent;
+    curs.temp_n = 0;
+    if (parent.bh_oursrow_n > 0) {
+        _db_bh_oursrow_curs_Add(curs, *parent.bh_oursrow_elems[0]);
+    }
+}
+
+// --- apm.FDb.bh_oursrow_curs.Next
+// Advance cursor.
+void apm::_db_bh_oursrow_curs_Next(_db_bh_oursrow_curs &curs) {
+    apm::FOursrow* *elems = curs.temp_elems;
+    int n = curs.temp_n;
+    if (n > 0) {
+        // remove top element from heap
+        apm::FOursrow* dead = elems[0];
+        int i       = 0;
+        apm::FOursrow* last = curs.temp_elems[n-1];
+        // downheap last elem
+        do {
+            apm::FOursrow* choose = last;
+            int l         = i*2+1;
+            if (l<n) {
+                apm::FOursrow* el = elems[l];
+                int r     = l+1;
+                r        -= r==n;
+                apm::FOursrow* er = elems[r];
+                if (bh_oursrow_ElemLt(*er,*el)) {
+                    el  = er;
+                    l   = r;
+                }
+                bool b = bh_oursrow_ElemLt(*el,*last);
+                if (b) choose = el;
+                if (!b) l = n;
+            }
+            elems[i] = choose;
+            i = l;
+        } while (i < n);
+        curs.temp_n = n-1;
+        int index = dead->bh_oursrow_idx;
+        i = (index*2+1);
+        if (i < bh_oursrow_N()) {
+            apm::FOursrow &elem = *curs.parent->bh_oursrow_elems[i];
+            _db_bh_oursrow_curs_Add(curs, elem);
+        }
+        if (i+1 < bh_oursrow_N()) {
+            apm::FOursrow &elem = *curs.parent->bh_oursrow_elems[i + 1];
+            _db_bh_oursrow_curs_Add(curs, elem);
+        }
+    }
+}
+
 // --- apm.FDb..Init
 // Set all fields to initial values.
 void apm::FDb_Init() {
@@ -6262,6 +6842,39 @@ void apm::FDb_Init() {
         _db.mdsection_lary[i]  = mdsection_first;
         mdsection_first    += 1ULL<<i;
     }
+    // initialize LAry baserow (apm.FDb.baserow)
+    _db.baserow_n = 0;
+    memset(_db.baserow_lary, 0, sizeof(_db.baserow_lary)); // zero out all level pointers
+    apm::FBaserow* baserow_first = (apm::FBaserow*)algo_lib::malloc_AllocMem(sizeof(apm::FBaserow) * (u64(1)<<4));
+    if (!baserow_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.baserow_lary[i]  = baserow_first;
+        baserow_first    += 1ULL<<i;
+    }
+    // initialize hash table for apm::FBaserow;
+    _db.ind_baserow_n             	= 0; // (apm.FDb.ind_baserow)
+    _db.ind_baserow_buckets_n     	= 4; // (apm.FDb.ind_baserow)
+    _db.ind_baserow_buckets_elems 	= (apm::FBaserow**)algo_lib::malloc_AllocMem(sizeof(apm::FBaserow*)*_db.ind_baserow_buckets_n); // initial buckets (apm.FDb.ind_baserow)
+    if (!_db.ind_baserow_buckets_elems) {
+        FatalErrorExit("out of memory"); // (apm.FDb.ind_baserow)
+    }
+    memset(_db.ind_baserow_buckets_elems, 0, sizeof(apm::FBaserow*)*_db.ind_baserow_buckets_n); // (apm.FDb.ind_baserow)
+    // initialize LAry oursrow (apm.FDb.oursrow)
+    _db.oursrow_n = 0;
+    memset(_db.oursrow_lary, 0, sizeof(_db.oursrow_lary)); // zero out all level pointers
+    apm::FOursrow* oursrow_first = (apm::FOursrow*)algo_lib::malloc_AllocMem(sizeof(apm::FOursrow) * (u64(1)<<4));
+    if (!oursrow_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.oursrow_lary[i]  = oursrow_first;
+        oursrow_first    += 1ULL<<i;
+    }
+    _db.bh_oursrow_max   	= 0; // (apm.FDb.bh_oursrow)
+    _db.bh_oursrow_n     	= 0; // (apm.FDb.bh_oursrow)
+    _db.bh_oursrow_elems 	= NULL; // (apm.FDb.bh_oursrow)
     _db.zd_sel_package_head = NULL; // (apm.FDb.zd_sel_package)
     _db.zd_sel_package_n = 0; // (apm.FDb.zd_sel_package)
     _db.zd_sel_package_tail = NULL; // (apm.FDb.zd_sel_package)
@@ -6286,6 +6899,18 @@ void apm::FDb_Init() {
 
 // --- apm.FDb..Uninit
 void apm::FDb_Uninit() {
+
+    // apm.FDb.bh_oursrow.Uninit (Bheap)  //
+    // skip destruction in global scope
+
+    // apm.FDb.oursrow.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // apm.FDb.ind_baserow.Uninit (Thash)  //
+    // skip destruction of ind_baserow in global scope
+
+    // apm.FDb.baserow.Uninit (Lary)  //
+    // skip destruction in global scope
 
     // apm.FDb.mdsection.Uninit (Lary)  //
     // skip destruction in global scope
@@ -6552,6 +7177,11 @@ void apm::ns_CopyIn(apm::FNs &row, dmmeta::Ns &in) {
     row.nstype = in.nstype;
     row.license = in.license;
     row.comment = in.comment;
+}
+
+// --- apm.FOursrow..Uninit
+void apm::FOursrow_Uninit(apm::FOursrow& parent) {
+    bh_oursrow_Remove(parent); // remove oursrow from index bh_oursrow
 }
 
 // --- apm.FPackage.base.CopyOut
@@ -7088,6 +7718,7 @@ void apm::FPackage_Init(apm::FPackage& parent) {
     parent.zd_pkgrec_n = 0; // (apm.FPackage.zd_pkgrec)
     parent.zd_pkgrec_tail = NULL; // (apm.FPackage.zd_pkgrec)
     parent.visited = bool(false);
+    parent.installed = bool(false);
     parent.ind_package_next = (apm::FPackage*)-1; // (apm.FDb.ind_package) not-in-hash
     parent.ind_package_hashval = 0; // stored hash value
     parent.zd_sel_package_next = (apm::FPackage*)-1; // (apm.FDb.zd_sel_package) not-in-list
@@ -7542,6 +8173,7 @@ void apm::pkgupstream_CopyOut(apm::FPkgupstream &row, dev::Pkgupstream &out) {
     out.cred = row.cred;
     out.baseref = row.baseref;
     out.localref = row.localref;
+    out.install = row.install;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -7553,6 +8185,7 @@ void apm::pkgupstream_CopyIn(apm::FPkgupstream &row, dev::Pkgupstream &in) {
     row.cred = in.cred;
     row.baseref = in.baseref;
     row.localref = in.localref;
+    row.install = in.install;
     row.comment = in.comment;
 }
 
@@ -7564,6 +8197,13 @@ algo::strptr apm::package_Get(apm::FPkgupstream& parent) {
 // --- apm.FPkgupstream.dest.Get
 algo::strptr apm::dest_Get(apm::FPkgupstream& parent) {
     return algo::Pathcomp(parent.pkgupstream, "/LR");
+}
+
+// --- apm.FPkgupstream..Init
+// Set all fields to initial values.
+void apm::FPkgupstream_Init(apm::FPkgupstream& parent) {
+    parent.install = bool(false);
+    parent.package_c_pkgupstream_in_ary = bool(false);
 }
 
 // --- apm.FPkgupstream..Uninit
@@ -7952,6 +8592,69 @@ void apm::c_def_Reserve(apm::FRec& parent, u64 n) {
     }
 }
 
+// --- apm.FRec.c_reqparent.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void apm::c_reqparent_Insert(apm::FRec& parent, apm::FRec& row) {
+    c_reqparent_Reserve(parent, 1);
+    u64 n  = parent.c_reqparent_n++;
+    parent.c_reqparent_elems[n] = &row;
+}
+
+// --- apm.FRec.c_reqparent.ScanInsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Linear search is used to locate the element.
+// Return value: whether element was inserted into array.
+bool apm::c_reqparent_ScanInsertMaybe(apm::FRec& parent, apm::FRec& row) {
+    bool retval = true;
+    u64 n  = parent.c_reqparent_n;
+    for (u64 i = 0; i < n; i++) {
+        if (parent.c_reqparent_elems[i] == &row) {
+            retval = false;
+            break;
+        }
+    }
+    if (retval) {
+        c_reqparent_Insert(parent,row); // row known absent; the append is Insert's
+    }
+    return retval;
+}
+
+// --- apm.FRec.c_reqparent.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void apm::c_reqparent_Remove(apm::FRec& parent, apm::FRec& row) {
+    i64 n = parent.c_reqparent_n;
+    i64 j=0;
+    for (i64 i=0; i<n; i++) {
+        if (parent.c_reqparent_elems[i] == &row) {
+        } else {
+            if (j != i) {
+                parent.c_reqparent_elems[j] = parent.c_reqparent_elems[i];
+            }
+            j++;
+        }
+    }
+    parent.c_reqparent_n = j;
+}
+
+// --- apm.FRec.c_reqparent.Reserve
+// Reserve space in index for N more elements;
+void apm::c_reqparent_Reserve(apm::FRec& parent, u64 n) {
+    u64 old_max = parent.c_reqparent_max;
+    if (UNLIKELY(parent.c_reqparent_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_reqparent_n + n), 4);
+        u64 old_size = old_max * sizeof(apm::FRec*);
+        u64 new_size = new_max * sizeof(apm::FRec*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_reqparent_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("apm.out_of_memory  field:apm.FRec.c_reqparent");
+        }
+        parent.c_reqparent_elems = (apm::FRec**)new_mem;
+        parent.c_reqparent_max = new_max;
+    }
+}
+
 // --- apm.FRec.zd_rec_pkgrec.Cascdel
 // Delete all elements in the linked list.
 void apm::zd_rec_pkgrec_Cascdel(apm::FRec& parent) {
@@ -8074,6 +8777,9 @@ void apm::FRec_Init(apm::FRec& parent) {
     parent.c_def_max = 0; // (apm.FRec.c_def)
     parent.p_via = NULL;
     parent.p_target = NULL;
+    parent.c_reqparent_elems = NULL; // (apm.FRec.c_reqparent)
+    parent.c_reqparent_n = 0; // (apm.FRec.c_reqparent)
+    parent.c_reqparent_max = 0; // (apm.FRec.c_reqparent)
     parent.zd_rec_pkgrec_head = NULL; // (apm.FRec.zd_rec_pkgrec)
     parent.zd_rec_pkgrec_n = 0; // (apm.FRec.zd_rec_pkgrec)
     parent.zd_rec_pkgrec_tail = NULL; // (apm.FRec.zd_rec_pkgrec)
@@ -8108,6 +8814,9 @@ void apm::FRec_Uninit(apm::FRec& parent) {
     if (p_p_ssimfile)  {
         c_ssimfile_rec_Remove(*p_p_ssimfile, parent);// remove rec from index c_ssimfile_rec
     }
+
+    // apm.FRec.c_reqparent.Uninit (Ptrary)  //Records that require this record to exist (reqchild ssimreq)
+    algo_lib::malloc_FreeMem(parent.c_reqparent_elems, sizeof(apm::FRec*)*parent.c_reqparent_max); // (apm.FRec.c_reqparent)
 
     // apm.FRec.c_def.Uninit (Ptrary)  //(source scan) files that define this record's user function
     algo_lib::malloc_FreeMem(parent.c_def_elems, sizeof(apm::FRec*)*parent.c_def_max); // (apm.FRec.c_def)
@@ -8688,6 +9397,7 @@ void apm::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_cred::FDb_Init();
         lib_ctype::FDb_Init();
@@ -8712,6 +9422,7 @@ int main(int argc, char **argv) {
         lib_ctype::FDb_Uninit();
         lib_cred::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

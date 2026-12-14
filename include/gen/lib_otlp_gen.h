@@ -19,26 +19,97 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.h"
+#include "include/gen/dmmeta_gen.h"
+#include "include/gen/pbapidb_gen.h"
+#include "include/gen/x2db_gen.h"
+#include "include/gen/otlppb_gen.h"
+#include "include/gen/ams_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
 // --- lib_otlp_FieldIdEnum
 
 enum lib_otlp_FieldIdEnum {    // lib_otlp.FieldId.value
-     lib_otlp_FieldId_value
+     lib_otlp_FieldId_type
+    ,lib_otlp_FieldId_ptr
+    ,lib_otlp_FieldId_value
 };
 
-enum { lib_otlp_FieldIdEnum_N = 1 };
+enum { lib_otlp_FieldIdEnum_N = 3 };
+
+
+// --- lib_otlp_InEnum
+
+enum lib_otlp_InEnum {                     // lib_otlp.In.type
+     lib_otlp_In_x2_HeadersMsg      = 670
+    ,lib_otlp_In_x2_NatsRecord      = 665
+    ,lib_otlp_In_x2_RawMsg          = 610
+    ,lib_otlp_In_x2_TimeMarkerMsg   = 707
+};
+
+enum { lib_otlp_InEnum_N = 4 };
+
+
+// --- lib_otlp_PayloadEnum
+
+enum lib_otlp_PayloadEnum {               // lib_otlp.Payload.type
+     lib_otlp_Payload_x2_JsonMsg   = 667
+    ,lib_otlp_Payload_x2_PbufMsg   = 668
+    ,lib_otlp_Payload_x2_RawMsg    = 610
+};
+
+enum { lib_otlp_PayloadEnum_N = 3 };
 
 namespace lib_otlp { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
 namespace lib_otlp { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
+namespace pbapidb { struct Fpbufsub; }
+namespace x2db { struct Otlpsignal; }
+namespace lib_otlp { struct Pbconv; }
+namespace lib_otlp { struct FRpcwire; }
+namespace pbapidb { struct Rpc; }
+namespace pbapidb { struct Rpcwire; }
+namespace lib_otlp { struct FSplittrace; }
+namespace lib_otlp { struct FSplitscope; }
+namespace lib_otlp { struct Otlpreq; }
+namespace lib_otlp { struct _db_otlpsignal_curs; }
+namespace lib_otlp { struct _db_rpcwire_curs; }
+namespace lib_otlp { struct _db_splitscope_curs; }
+namespace lib_otlp { struct _db_splittrace_curs; }
+namespace lib_otlp { struct _db_splitspan_curs; }
+namespace lib_otlp { struct _db_fpbuf_curs; }
+namespace lib_otlp { struct _db_fpbufjson_curs; }
+namespace lib_otlp { struct _db_fpbufcase_curs; }
+namespace lib_otlp { struct _db_fpbufsub_curs; }
+namespace lib_otlp { struct _db_rpc_curs; }
+namespace lib_otlp { struct _db_pmaskfld_member_curs; }
+namespace lib_otlp { struct _db_fpbufalways_curs; }
+namespace lib_otlp { struct _db_zd_splittrace_curs; }
+namespace lib_otlp { struct _db_zd_splitempty_curs; }
+namespace lib_otlp { struct splittrace_zd_splitspan_curs; }
 namespace lib_otlp { struct trace; }
 namespace lib_otlp { struct FDb; }
+namespace lib_otlp { struct FFpbuf; }
+namespace lib_otlp { struct FFpbufalways; }
+namespace lib_otlp { struct FFpbufcase; }
+namespace lib_otlp { struct FFpbufjson; }
+namespace lib_otlp { struct FFpbufsub; }
+namespace lib_otlp { struct FOtlpsignal; }
+namespace lib_otlp { struct FPmaskfldMember; }
+namespace lib_otlp { struct FRpc; }
+namespace lib_otlp { struct FSplitspan; }
 namespace lib_otlp { struct FieldId; }
+namespace lib_otlp { struct In; }
+namespace lib_otlp { struct Payload; }
+namespace lib_otlp { struct Split; }
 namespace lib_otlp { extern struct lib_otlp::FDb _db; }
+namespace lib_otlp { // hook_fcn_typedef
+    typedef void (*otlpsignal_tojson_hook)(lib_otlp::Pbconv& arg); // hook:lib_otlp.FOtlpsignal.tojson
+    typedef void (*otlpsignal_toreq_hook)(lib_otlp::Pbconv& arg); // hook:lib_otlp.FOtlpsignal.toreq
+} // hook_decl
 namespace lib_otlp { // gen:ns_print_struct
 
 // --- lib_otlp.trace
@@ -56,7 +127,66 @@ void                 trace_Print(lib_otlp::trace& row, algo::cstring& str) __att
 // --- lib_otlp.FDb
 // create: lib_otlp.FDb._db (Global)
 struct FDb { // lib_otlp.FDb
-    lib_otlp::trace   trace;   //
+    lib_otlp::FOtlpsignal*       otlpsignal_lary[36];                       // level array
+    i64                          otlpsignal_n;                              // number of elements in array
+    lib_otlp::FOtlpsignal**      ind_otlpsignal_buckets_elems;              // pointer to bucket array
+    i32                          ind_otlpsignal_buckets_n;                  // number of elements in bucket array
+    i32                          ind_otlpsignal_n;                          // number of elements in the hash table
+    lib_otlp::FRpcwire*          rpcwire_lary[36];                          // level array
+    i64                          rpcwire_n;                                 // number of elements in array
+    lib_otlp::FRpcwire**         ind_rpcwire_buckets_elems;                 // pointer to bucket array
+    i32                          ind_rpcwire_buckets_n;                     // number of elements in bucket array
+    i32                          ind_rpcwire_n;                             // number of elements in the hash table
+    lib_otlp::FRpcwire**         ind_rpcwire_httppath_buckets_elems;        // pointer to bucket array
+    i32                          ind_rpcwire_httppath_buckets_n;            // number of elements in bucket array
+    i32                          ind_rpcwire_httppath_n;                    // number of elements in the hash table
+    lib_otlp::FRpcwire**         ind_rpcwire_grpcpath_buckets_elems;        // pointer to bucket array
+    i32                          ind_rpcwire_grpcpath_buckets_n;            // number of elements in bucket array
+    i32                          ind_rpcwire_grpcpath_n;                    // number of elements in the hash table
+    lib_otlp::FSplitscope*       splitscope_lary[36];                       // level array
+    i64                          splitscope_n;                              // number of elements in array
+    lib_otlp::FSplittrace*       splittrace_lary[36];                       // level array
+    i64                          splittrace_n;                              // number of elements in array
+    lib_otlp::FSplitspan*        splitspan_lary[36];                        // level array
+    i64                          splitspan_n;                               // number of elements in array
+    lib_otlp::FSplittrace**      ind_splittrace_buckets_elems;              // pointer to bucket array
+    i32                          ind_splittrace_buckets_n;                  // number of elements in bucket array
+    i32                          ind_splittrace_n;                          // number of elements in the hash table
+    lib_otlp::FFpbuf*            fpbuf_lary[36];                            // level array
+    i64                          fpbuf_n;                                   // number of elements in array
+    lib_otlp::FFpbufjson*        fpbufjson_lary[36];                        // level array
+    i64                          fpbufjson_n;                               // number of elements in array
+    lib_otlp::FFpbufjson**       ind_fpbufjson_buckets_elems;               // pointer to bucket array
+    i32                          ind_fpbufjson_buckets_n;                   // number of elements in bucket array
+    i32                          ind_fpbufjson_n;                           // number of elements in the hash table
+    lib_otlp::FFpbufcase*        fpbufcase_lary[36];                        // level array
+    i64                          fpbufcase_n;                               // number of elements in array
+    lib_otlp::FFpbufsub*         fpbufsub_lary[36];                         // level array
+    i64                          fpbufsub_n;                                // number of elements in array
+    lib_otlp::FFpbufsub**        ind_fpbufsub_buckets_elems;                // pointer to bucket array
+    i32                          ind_fpbufsub_buckets_n;                    // number of elements in bucket array
+    i32                          ind_fpbufsub_n;                            // number of elements in the hash table
+    lib_otlp::FRpc*              rpc_lary[36];                              // level array
+    i64                          rpc_n;                                     // number of elements in array
+    lib_otlp::FRpc**             ind_rpc_buckets_elems;                     // pointer to bucket array
+    i32                          ind_rpc_buckets_n;                         // number of elements in bucket array
+    i32                          ind_rpc_n;                                 // number of elements in the hash table
+    lib_otlp::FOtlpsignal**      ind_otlpsignal_kafkatopic_buckets_elems;   // pointer to bucket array
+    i32                          ind_otlpsignal_kafkatopic_buckets_n;       // number of elements in bucket array
+    i32                          ind_otlpsignal_kafkatopic_n;               // number of elements in the hash table
+    algo::ByteAry                jsonreqpb;                                 // Protobuf of the JSON request JsonToReq decodes, kept for the next call
+    lib_otlp::FPmaskfldMember*   pmaskfld_member_lary[36];                  // level array
+    i64                          pmaskfld_member_n;                         // number of elements in array
+    lib_otlp::FFpbufalways*      fpbufalways_lary[36];                      // level array
+    i64                          fpbufalways_n;                             // number of elements in array
+    lib_otlp::FSplittrace*       zd_splittrace_head;                        // zero-terminated doubly linked list
+    lib_otlp::FSplittrace*       zd_splittrace_tail;                        // pointer to last element
+    i32                          zd_splittrace_n;                           // zero-terminated doubly linked list
+    lib_otlp::FSplitscope*       zd_splitempty_head;                        // zero-terminated doubly linked list
+    lib_otlp::FSplitscope*       zd_splitempty_tail;                        // pointer to last element
+    i32                          zd_splitempty_n;                           // zero-terminated doubly linked list
+    u32                          dedupsec;                                  //   300  Window of the dedup row an OTLP sink declares (GetSinkRows); the collector retries for 300 s
+    lib_otlp::trace              trace;                                     //
 };
 // Parse strptr into known type and add to database.
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
@@ -88,11 +218,1472 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // func:lib_otlp.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.otlpsignal.Alloc
+lib_otlp::FOtlpsignal& otlpsignal_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.otlpsignal.AllocMaybe
+lib_otlp::FOtlpsignal* otlpsignal_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.otlpsignal.InsertMaybe
+lib_otlp::FOtlpsignal* otlpsignal_InsertMaybe(const x2db::Otlpsignal &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.otlpsignal.AllocMem
+void*                otlpsignal_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.otlpsignal.EmptyQ
+inline bool          otlpsignal_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.otlpsignal.Find
+inline lib_otlp::FOtlpsignal* otlpsignal_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.otlpsignal.Last
+inline lib_otlp::FOtlpsignal* otlpsignal_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.otlpsignal.N
+inline i64           otlpsignal_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.otlpsignal.RemoveAll
+void                 otlpsignal_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.otlpsignal.RemoveLast
+void                 otlpsignal_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.otlpsignal.qFind
+inline lib_otlp::FOtlpsignal& otlpsignal_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.otlpsignal.XrefMaybe
+bool                 otlpsignal_XrefMaybe(lib_otlp::FOtlpsignal &row);
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_otlpsignal.EmptyQ
+inline bool          ind_otlpsignal_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_otlpsignal.Find
+lib_otlp::FOtlpsignal* ind_otlpsignal_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_otlpsignal.FindX
+lib_otlp::FOtlpsignal& ind_otlpsignal_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_otlpsignal.GetOrCreate
+lib_otlp::FOtlpsignal* ind_otlpsignal_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_otlpsignal.N
+inline i32           ind_otlpsignal_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_otlpsignal.InsertMaybe
+bool                 ind_otlpsignal_InsertMaybe(lib_otlp::FOtlpsignal& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_otlpsignal.Remove
+void                 ind_otlpsignal_Remove(lib_otlp::FOtlpsignal& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_otlpsignal.Reserve
+void                 ind_otlpsignal_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_otlpsignal.AbsReserve
+void                 ind_otlpsignal_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.rpcwire.Alloc
+lib_otlp::FRpcwire&  rpcwire_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.rpcwire.AllocMaybe
+lib_otlp::FRpcwire*  rpcwire_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.rpcwire.InsertMaybe
+lib_otlp::FRpcwire*  rpcwire_InsertMaybe(const pbapidb::Rpcwire &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.rpcwire.AllocMem
+void*                rpcwire_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.rpcwire.EmptyQ
+inline bool          rpcwire_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.rpcwire.Find
+inline lib_otlp::FRpcwire* rpcwire_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.rpcwire.Last
+inline lib_otlp::FRpcwire* rpcwire_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.rpcwire.N
+inline i64           rpcwire_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.rpcwire.RemoveAll
+void                 rpcwire_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.rpcwire.RemoveLast
+void                 rpcwire_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.rpcwire.qFind
+inline lib_otlp::FRpcwire& rpcwire_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.rpcwire.XrefMaybe
+bool                 rpcwire_XrefMaybe(lib_otlp::FRpcwire &row);
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_rpcwire.EmptyQ
+inline bool          ind_rpcwire_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_rpcwire.Find
+lib_otlp::FRpcwire*  ind_rpcwire_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_rpcwire.FindX
+lib_otlp::FRpcwire&  ind_rpcwire_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_rpcwire.GetOrCreate
+lib_otlp::FRpcwire*  ind_rpcwire_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_rpcwire.N
+inline i32           ind_rpcwire_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_rpcwire.InsertMaybe
+bool                 ind_rpcwire_InsertMaybe(lib_otlp::FRpcwire& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_rpcwire.Remove
+void                 ind_rpcwire_Remove(lib_otlp::FRpcwire& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_rpcwire.Reserve
+void                 ind_rpcwire_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_rpcwire.AbsReserve
+void                 ind_rpcwire_AbsReserve(int n) __attribute__((nothrow));
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_rpcwire_httppath.EmptyQ
+inline bool          ind_rpcwire_httppath_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_rpcwire_httppath.Find
+lib_otlp::FRpcwire*  ind_rpcwire_httppath_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_rpcwire_httppath.FindX
+lib_otlp::FRpcwire&  ind_rpcwire_httppath_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_rpcwire_httppath.GetOrCreate
+lib_otlp::FRpcwire*  ind_rpcwire_httppath_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_rpcwire_httppath.N
+inline i32           ind_rpcwire_httppath_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_rpcwire_httppath.InsertMaybe
+bool                 ind_rpcwire_httppath_InsertMaybe(lib_otlp::FRpcwire& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_rpcwire_httppath.Remove
+void                 ind_rpcwire_httppath_Remove(lib_otlp::FRpcwire& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_rpcwire_httppath.Reserve
+void                 ind_rpcwire_httppath_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_rpcwire_httppath.AbsReserve
+void                 ind_rpcwire_httppath_AbsReserve(int n) __attribute__((nothrow));
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.EmptyQ
+inline bool          ind_rpcwire_grpcpath_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.Find
+lib_otlp::FRpcwire*  ind_rpcwire_grpcpath_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.FindX
+lib_otlp::FRpcwire&  ind_rpcwire_grpcpath_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.GetOrCreate
+lib_otlp::FRpcwire*  ind_rpcwire_grpcpath_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.N
+inline i32           ind_rpcwire_grpcpath_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.InsertMaybe
+bool                 ind_rpcwire_grpcpath_InsertMaybe(lib_otlp::FRpcwire& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.Remove
+void                 ind_rpcwire_grpcpath_Remove(lib_otlp::FRpcwire& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.Reserve
+void                 ind_rpcwire_grpcpath_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_rpcwire_grpcpath.AbsReserve
+void                 ind_rpcwire_grpcpath_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.splitscope.Alloc
+lib_otlp::FSplitscope& splitscope_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.splitscope.AllocMaybe
+lib_otlp::FSplitscope* splitscope_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.splitscope.AllocMem
+void*                splitscope_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.splitscope.EmptyQ
+inline bool          splitscope_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.splitscope.Find
+inline lib_otlp::FSplitscope* splitscope_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.splitscope.Last
+inline lib_otlp::FSplitscope* splitscope_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.splitscope.N
+inline i64           splitscope_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.splitscope.RemoveAll
+void                 splitscope_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.splitscope.RemoveLast
+void                 splitscope_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.splitscope.qFind
+inline lib_otlp::FSplitscope& splitscope_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.splitscope.XrefMaybe
+bool                 splitscope_XrefMaybe(lib_otlp::FSplitscope &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.splittrace.Alloc
+lib_otlp::FSplittrace& splittrace_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.splittrace.AllocMaybe
+lib_otlp::FSplittrace* splittrace_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.splittrace.AllocMem
+void*                splittrace_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.splittrace.EmptyQ
+inline bool          splittrace_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.splittrace.Find
+inline lib_otlp::FSplittrace* splittrace_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.splittrace.Last
+inline lib_otlp::FSplittrace* splittrace_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.splittrace.N
+inline i64           splittrace_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.splittrace.RemoveAll
+void                 splittrace_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.splittrace.RemoveLast
+void                 splittrace_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.splittrace.qFind
+inline lib_otlp::FSplittrace& splittrace_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.splittrace.XrefMaybe
+bool                 splittrace_XrefMaybe(lib_otlp::FSplittrace &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.splitspan.Alloc
+lib_otlp::FSplitspan& splitspan_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.splitspan.AllocMaybe
+lib_otlp::FSplitspan* splitspan_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.splitspan.AllocMem
+void*                splitspan_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.splitspan.EmptyQ
+inline bool          splitspan_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.splitspan.Find
+inline lib_otlp::FSplitspan* splitspan_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.splitspan.Last
+inline lib_otlp::FSplitspan* splitspan_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.splitspan.N
+inline i64           splitspan_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.splitspan.RemoveAll
+void                 splitspan_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.splitspan.RemoveLast
+void                 splitspan_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.splitspan.qFind
+inline lib_otlp::FSplitspan& splitspan_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.splitspan.XrefMaybe
+bool                 splitspan_XrefMaybe(lib_otlp::FSplitspan &row);
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_splittrace.EmptyQ
+inline bool          ind_splittrace_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_splittrace.Find
+lib_otlp::FSplittrace* ind_splittrace_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_splittrace.FindX
+lib_otlp::FSplittrace& ind_splittrace_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_splittrace.GetOrCreate
+lib_otlp::FSplittrace& ind_splittrace_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_splittrace.N
+inline i32           ind_splittrace_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_splittrace.InsertMaybe
+bool                 ind_splittrace_InsertMaybe(lib_otlp::FSplittrace& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_splittrace.Remove
+void                 ind_splittrace_Remove(lib_otlp::FSplittrace& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_splittrace.Reserve
+void                 ind_splittrace_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_splittrace.AbsReserve
+void                 ind_splittrace_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.fpbuf.Alloc
+lib_otlp::FFpbuf&    fpbuf_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.fpbuf.AllocMaybe
+lib_otlp::FFpbuf*    fpbuf_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.fpbuf.InsertMaybe
+lib_otlp::FFpbuf*    fpbuf_InsertMaybe(const dmmeta::Fpbuf &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.fpbuf.AllocMem
+void*                fpbuf_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.fpbuf.EmptyQ
+inline bool          fpbuf_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.fpbuf.Find
+inline lib_otlp::FFpbuf* fpbuf_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.fpbuf.Last
+inline lib_otlp::FFpbuf* fpbuf_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.fpbuf.N
+inline i64           fpbuf_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.fpbuf.RemoveAll
+void                 fpbuf_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.fpbuf.RemoveLast
+void                 fpbuf_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.fpbuf.qFind
+inline lib_otlp::FFpbuf& fpbuf_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.fpbuf.XrefMaybe
+bool                 fpbuf_XrefMaybe(lib_otlp::FFpbuf &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.fpbufjson.Alloc
+lib_otlp::FFpbufjson& fpbufjson_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.fpbufjson.AllocMaybe
+lib_otlp::FFpbufjson* fpbufjson_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.fpbufjson.InsertMaybe
+lib_otlp::FFpbufjson* fpbufjson_InsertMaybe(const dmmeta::Fpbufjson &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.fpbufjson.AllocMem
+void*                fpbufjson_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.fpbufjson.EmptyQ
+inline bool          fpbufjson_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.fpbufjson.Find
+inline lib_otlp::FFpbufjson* fpbufjson_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.fpbufjson.Last
+inline lib_otlp::FFpbufjson* fpbufjson_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.fpbufjson.N
+inline i64           fpbufjson_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.fpbufjson.RemoveAll
+void                 fpbufjson_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.fpbufjson.RemoveLast
+void                 fpbufjson_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.fpbufjson.qFind
+inline lib_otlp::FFpbufjson& fpbufjson_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.fpbufjson.XrefMaybe
+bool                 fpbufjson_XrefMaybe(lib_otlp::FFpbufjson &row);
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_fpbufjson.EmptyQ
+inline bool          ind_fpbufjson_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_fpbufjson.Find
+lib_otlp::FFpbufjson* ind_fpbufjson_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_fpbufjson.FindX
+lib_otlp::FFpbufjson& ind_fpbufjson_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_fpbufjson.GetOrCreate
+lib_otlp::FFpbufjson& ind_fpbufjson_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_fpbufjson.N
+inline i32           ind_fpbufjson_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_fpbufjson.InsertMaybe
+bool                 ind_fpbufjson_InsertMaybe(lib_otlp::FFpbufjson& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_fpbufjson.Remove
+void                 ind_fpbufjson_Remove(lib_otlp::FFpbufjson& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_fpbufjson.Reserve
+void                 ind_fpbufjson_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_fpbufjson.AbsReserve
+void                 ind_fpbufjson_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.fpbufcase.Alloc
+lib_otlp::FFpbufcase& fpbufcase_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.fpbufcase.AllocMaybe
+lib_otlp::FFpbufcase* fpbufcase_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.fpbufcase.InsertMaybe
+lib_otlp::FFpbufcase* fpbufcase_InsertMaybe(const dmmeta::Fpbufcase &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.fpbufcase.AllocMem
+void*                fpbufcase_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.fpbufcase.EmptyQ
+inline bool          fpbufcase_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.fpbufcase.Find
+inline lib_otlp::FFpbufcase* fpbufcase_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.fpbufcase.Last
+inline lib_otlp::FFpbufcase* fpbufcase_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.fpbufcase.N
+inline i64           fpbufcase_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.fpbufcase.RemoveAll
+void                 fpbufcase_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.fpbufcase.RemoveLast
+void                 fpbufcase_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.fpbufcase.qFind
+inline lib_otlp::FFpbufcase& fpbufcase_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.fpbufcase.XrefMaybe
+bool                 fpbufcase_XrefMaybe(lib_otlp::FFpbufcase &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.fpbufsub.Alloc
+lib_otlp::FFpbufsub& fpbufsub_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.fpbufsub.AllocMaybe
+lib_otlp::FFpbufsub* fpbufsub_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.fpbufsub.InsertMaybe
+lib_otlp::FFpbufsub* fpbufsub_InsertMaybe(const pbapidb::Fpbufsub &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.fpbufsub.AllocMem
+void*                fpbufsub_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.fpbufsub.EmptyQ
+inline bool          fpbufsub_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.fpbufsub.Find
+inline lib_otlp::FFpbufsub* fpbufsub_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.fpbufsub.Last
+inline lib_otlp::FFpbufsub* fpbufsub_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.fpbufsub.N
+inline i64           fpbufsub_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.fpbufsub.RemoveAll
+void                 fpbufsub_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.fpbufsub.RemoveLast
+void                 fpbufsub_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.fpbufsub.qFind
+inline lib_otlp::FFpbufsub& fpbufsub_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.fpbufsub.XrefMaybe
+bool                 fpbufsub_XrefMaybe(lib_otlp::FFpbufsub &row);
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_fpbufsub.EmptyQ
+inline bool          ind_fpbufsub_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_fpbufsub.Find
+lib_otlp::FFpbufsub* ind_fpbufsub_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_fpbufsub.FindX
+lib_otlp::FFpbufsub& ind_fpbufsub_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_fpbufsub.GetOrCreate
+lib_otlp::FFpbufsub& ind_fpbufsub_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_fpbufsub.N
+inline i32           ind_fpbufsub_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_fpbufsub.InsertMaybe
+bool                 ind_fpbufsub_InsertMaybe(lib_otlp::FFpbufsub& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_fpbufsub.Remove
+void                 ind_fpbufsub_Remove(lib_otlp::FFpbufsub& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_fpbufsub.Reserve
+void                 ind_fpbufsub_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_fpbufsub.AbsReserve
+void                 ind_fpbufsub_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.rpc.Alloc
+lib_otlp::FRpc&      rpc_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.rpc.AllocMaybe
+lib_otlp::FRpc*      rpc_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.rpc.InsertMaybe
+lib_otlp::FRpc*      rpc_InsertMaybe(const pbapidb::Rpc &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.rpc.AllocMem
+void*                rpc_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.rpc.EmptyQ
+inline bool          rpc_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.rpc.Find
+inline lib_otlp::FRpc* rpc_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.rpc.Last
+inline lib_otlp::FRpc* rpc_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.rpc.N
+inline i64           rpc_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.rpc.RemoveAll
+void                 rpc_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.rpc.RemoveLast
+void                 rpc_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.rpc.qFind
+inline lib_otlp::FRpc& rpc_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.rpc.XrefMaybe
+bool                 rpc_XrefMaybe(lib_otlp::FRpc &row);
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_rpc.EmptyQ
+inline bool          ind_rpc_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_rpc.Find
+lib_otlp::FRpc*      ind_rpc_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_rpc.FindX
+lib_otlp::FRpc&      ind_rpc_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_rpc.GetOrCreate
+lib_otlp::FRpc&      ind_rpc_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_rpc.N
+inline i32           ind_rpc_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_rpc.InsertMaybe
+bool                 ind_rpc_InsertMaybe(lib_otlp::FRpc& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_rpc.Remove
+void                 ind_rpc_Remove(lib_otlp::FRpc& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_rpc.Reserve
+void                 ind_rpc_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_rpc.AbsReserve
+void                 ind_rpc_AbsReserve(int n) __attribute__((nothrow));
+
+// Return true if hash is empty
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.EmptyQ
+inline bool          ind_otlpsignal_kafkatopic_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.Find
+lib_otlp::FOtlpsignal* ind_otlpsignal_kafkatopic_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.FindX
+lib_otlp::FOtlpsignal& ind_otlpsignal_kafkatopic_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.GetOrCreate
+lib_otlp::FOtlpsignal* ind_otlpsignal_kafkatopic_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.N
+inline i32           ind_otlpsignal_kafkatopic_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.InsertMaybe
+bool                 ind_otlpsignal_kafkatopic_InsertMaybe(lib_otlp::FOtlpsignal& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.Remove
+void                 ind_otlpsignal_kafkatopic_Remove(lib_otlp::FOtlpsignal& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.Reserve
+void                 ind_otlpsignal_kafkatopic_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_otlp.FDb.ind_otlpsignal_kafkatopic.AbsReserve
+void                 ind_otlpsignal_kafkatopic_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.pmaskfld_member.Alloc
+lib_otlp::FPmaskfldMember& pmaskfld_member_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.pmaskfld_member.AllocMaybe
+lib_otlp::FPmaskfldMember* pmaskfld_member_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.pmaskfld_member.InsertMaybe
+lib_otlp::FPmaskfldMember* pmaskfld_member_InsertMaybe(const dmmeta::PmaskfldMember &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.pmaskfld_member.AllocMem
+void*                pmaskfld_member_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.pmaskfld_member.EmptyQ
+inline bool          pmaskfld_member_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.pmaskfld_member.Find
+inline lib_otlp::FPmaskfldMember* pmaskfld_member_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.pmaskfld_member.Last
+inline lib_otlp::FPmaskfldMember* pmaskfld_member_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.pmaskfld_member.N
+inline i64           pmaskfld_member_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.pmaskfld_member.RemoveAll
+void                 pmaskfld_member_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.pmaskfld_member.RemoveLast
+void                 pmaskfld_member_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.pmaskfld_member.qFind
+inline lib_otlp::FPmaskfldMember& pmaskfld_member_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.pmaskfld_member.XrefMaybe
+bool                 pmaskfld_member_XrefMaybe(lib_otlp::FPmaskfldMember &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_otlp.FDb.fpbufalways.Alloc
+lib_otlp::FFpbufalways& fpbufalways_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_otlp.FDb.fpbufalways.AllocMaybe
+lib_otlp::FFpbufalways* fpbufalways_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_otlp.FDb.fpbufalways.InsertMaybe
+lib_otlp::FFpbufalways* fpbufalways_InsertMaybe(const dmmeta::Fpbufalways &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_otlp.FDb.fpbufalways.AllocMem
+void*                fpbufalways_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_otlp.FDb.fpbufalways.EmptyQ
+inline bool          fpbufalways_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_otlp.FDb.fpbufalways.Find
+inline lib_otlp::FFpbufalways* fpbufalways_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_otlp.FDb.fpbufalways.Last
+inline lib_otlp::FFpbufalways* fpbufalways_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_otlp.FDb.fpbufalways.N
+inline i64           fpbufalways_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_otlp.FDb.fpbufalways.RemoveAll
+void                 fpbufalways_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_otlp.FDb.fpbufalways.RemoveLast
+void                 fpbufalways_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_otlp.FDb.fpbufalways.qFind
+inline lib_otlp::FFpbufalways& fpbufalways_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_otlp.FDb.fpbufalways.XrefMaybe
+bool                 fpbufalways_XrefMaybe(lib_otlp::FFpbufalways &row);
+
+// Return true if index is empty
+// func:lib_otlp.FDb.zd_splittrace.EmptyQ
+inline bool          zd_splittrace_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_otlp.FDb.zd_splittrace.First
+inline lib_otlp::FSplittrace* zd_splittrace_First() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_otlp.FDb.zd_splittrace.InLlistQ
+inline bool          zd_splittrace_InLlistQ(lib_otlp::FSplittrace& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_otlp.FDb.zd_splittrace.Insert
+void                 zd_splittrace_Insert(lib_otlp::FSplittrace& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_otlp.FDb.zd_splittrace.Last
+inline lib_otlp::FSplittrace* zd_splittrace_Last() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:lib_otlp.FDb.zd_splittrace.N
+inline i32           zd_splittrace_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_otlp.FDb.zd_splittrace.Next
+inline lib_otlp::FSplittrace* zd_splittrace_Next(lib_otlp::FSplittrace &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_otlp.FDb.zd_splittrace.Prev
+inline lib_otlp::FSplittrace* zd_splittrace_Prev(lib_otlp::FSplittrace &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_otlp.FDb.zd_splittrace.Remove
+void                 zd_splittrace_Remove(lib_otlp::FSplittrace& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_otlp.FDb.zd_splittrace.RemoveAll
+void                 zd_splittrace_RemoveAll() __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:lib_otlp.FDb.zd_splittrace.RemoveFirst
+lib_otlp::FSplittrace* zd_splittrace_RemoveFirst() __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_otlp.FDb.zd_splittrace.qLast
+inline lib_otlp::FSplittrace& zd_splittrace_qLast() __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_otlp.FDb.zd_splittrace.InsertBefore
+void                 zd_splittrace_InsertBefore(lib_otlp::FSplittrace& row, lib_otlp::FSplittrace* before) __attribute__((nothrow));
+
+// Return true if index is empty
+// func:lib_otlp.FDb.zd_splitempty.EmptyQ
+inline bool          zd_splitempty_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_otlp.FDb.zd_splitempty.First
+inline lib_otlp::FSplitscope* zd_splitempty_First() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_otlp.FDb.zd_splitempty.InLlistQ
+inline bool          zd_splitempty_InLlistQ(lib_otlp::FSplitscope& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_otlp.FDb.zd_splitempty.Insert
+void                 zd_splitempty_Insert(lib_otlp::FSplitscope& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_otlp.FDb.zd_splitempty.Last
+inline lib_otlp::FSplitscope* zd_splitempty_Last() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:lib_otlp.FDb.zd_splitempty.N
+inline i32           zd_splitempty_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_otlp.FDb.zd_splitempty.Next
+inline lib_otlp::FSplitscope* zd_splitempty_Next(lib_otlp::FSplitscope &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_otlp.FDb.zd_splitempty.Prev
+inline lib_otlp::FSplitscope* zd_splitempty_Prev(lib_otlp::FSplitscope &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_otlp.FDb.zd_splitempty.Remove
+void                 zd_splitempty_Remove(lib_otlp::FSplitscope& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_otlp.FDb.zd_splitempty.RemoveAll
+void                 zd_splitempty_RemoveAll() __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:lib_otlp.FDb.zd_splitempty.RemoveFirst
+lib_otlp::FSplitscope* zd_splitempty_RemoveFirst() __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_otlp.FDb.zd_splitempty.qLast
+inline lib_otlp::FSplitscope& zd_splitempty_qLast() __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_otlp.FDb.zd_splitempty.InsertBefore
+void                 zd_splitempty_InsertBefore(lib_otlp::FSplitscope& row, lib_otlp::FSplitscope* before) __attribute__((nothrow));
+
+// cursor points to valid item
+// func:lib_otlp.FDb.otlpsignal_curs.Reset
+inline void          _db_otlpsignal_curs_Reset(_db_otlpsignal_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.otlpsignal_curs.ValidQ
+inline bool          _db_otlpsignal_curs_ValidQ(_db_otlpsignal_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.otlpsignal_curs.Next
+inline void          _db_otlpsignal_curs_Next(_db_otlpsignal_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.otlpsignal_curs.Access
+inline lib_otlp::FOtlpsignal& _db_otlpsignal_curs_Access(_db_otlpsignal_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.rpcwire_curs.Reset
+inline void          _db_rpcwire_curs_Reset(_db_rpcwire_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.rpcwire_curs.ValidQ
+inline bool          _db_rpcwire_curs_ValidQ(_db_rpcwire_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.rpcwire_curs.Next
+inline void          _db_rpcwire_curs_Next(_db_rpcwire_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.rpcwire_curs.Access
+inline lib_otlp::FRpcwire& _db_rpcwire_curs_Access(_db_rpcwire_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.splitscope_curs.Reset
+inline void          _db_splitscope_curs_Reset(_db_splitscope_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.splitscope_curs.ValidQ
+inline bool          _db_splitscope_curs_ValidQ(_db_splitscope_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.splitscope_curs.Next
+inline void          _db_splitscope_curs_Next(_db_splitscope_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.splitscope_curs.Access
+inline lib_otlp::FSplitscope& _db_splitscope_curs_Access(_db_splitscope_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.splittrace_curs.Reset
+inline void          _db_splittrace_curs_Reset(_db_splittrace_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.splittrace_curs.ValidQ
+inline bool          _db_splittrace_curs_ValidQ(_db_splittrace_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.splittrace_curs.Next
+inline void          _db_splittrace_curs_Next(_db_splittrace_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.splittrace_curs.Access
+inline lib_otlp::FSplittrace& _db_splittrace_curs_Access(_db_splittrace_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.splitspan_curs.Reset
+inline void          _db_splitspan_curs_Reset(_db_splitspan_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.splitspan_curs.ValidQ
+inline bool          _db_splitspan_curs_ValidQ(_db_splitspan_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.splitspan_curs.Next
+inline void          _db_splitspan_curs_Next(_db_splitspan_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.splitspan_curs.Access
+inline lib_otlp::FSplitspan& _db_splitspan_curs_Access(_db_splitspan_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbuf_curs.Reset
+inline void          _db_fpbuf_curs_Reset(_db_fpbuf_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbuf_curs.ValidQ
+inline bool          _db_fpbuf_curs_ValidQ(_db_fpbuf_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.fpbuf_curs.Next
+inline void          _db_fpbuf_curs_Next(_db_fpbuf_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.fpbuf_curs.Access
+inline lib_otlp::FFpbuf& _db_fpbuf_curs_Access(_db_fpbuf_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufjson_curs.Reset
+inline void          _db_fpbufjson_curs_Reset(_db_fpbufjson_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufjson_curs.ValidQ
+inline bool          _db_fpbufjson_curs_ValidQ(_db_fpbufjson_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.fpbufjson_curs.Next
+inline void          _db_fpbufjson_curs_Next(_db_fpbufjson_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.fpbufjson_curs.Access
+inline lib_otlp::FFpbufjson& _db_fpbufjson_curs_Access(_db_fpbufjson_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufcase_curs.Reset
+inline void          _db_fpbufcase_curs_Reset(_db_fpbufcase_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufcase_curs.ValidQ
+inline bool          _db_fpbufcase_curs_ValidQ(_db_fpbufcase_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.fpbufcase_curs.Next
+inline void          _db_fpbufcase_curs_Next(_db_fpbufcase_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.fpbufcase_curs.Access
+inline lib_otlp::FFpbufcase& _db_fpbufcase_curs_Access(_db_fpbufcase_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufsub_curs.Reset
+inline void          _db_fpbufsub_curs_Reset(_db_fpbufsub_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufsub_curs.ValidQ
+inline bool          _db_fpbufsub_curs_ValidQ(_db_fpbufsub_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.fpbufsub_curs.Next
+inline void          _db_fpbufsub_curs_Next(_db_fpbufsub_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.fpbufsub_curs.Access
+inline lib_otlp::FFpbufsub& _db_fpbufsub_curs_Access(_db_fpbufsub_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.rpc_curs.Reset
+inline void          _db_rpc_curs_Reset(_db_rpc_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.rpc_curs.ValidQ
+inline bool          _db_rpc_curs_ValidQ(_db_rpc_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.rpc_curs.Next
+inline void          _db_rpc_curs_Next(_db_rpc_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.rpc_curs.Access
+inline lib_otlp::FRpc& _db_rpc_curs_Access(_db_rpc_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.pmaskfld_member_curs.Reset
+inline void          _db_pmaskfld_member_curs_Reset(_db_pmaskfld_member_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.pmaskfld_member_curs.ValidQ
+inline bool          _db_pmaskfld_member_curs_ValidQ(_db_pmaskfld_member_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.pmaskfld_member_curs.Next
+inline void          _db_pmaskfld_member_curs_Next(_db_pmaskfld_member_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.pmaskfld_member_curs.Access
+inline lib_otlp::FPmaskfldMember& _db_pmaskfld_member_curs_Access(_db_pmaskfld_member_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufalways_curs.Reset
+inline void          _db_fpbufalways_curs_Reset(_db_fpbufalways_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.fpbufalways_curs.ValidQ
+inline bool          _db_fpbufalways_curs_ValidQ(_db_fpbufalways_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.fpbufalways_curs.Next
+inline void          _db_fpbufalways_curs_Next(_db_fpbufalways_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.fpbufalways_curs.Access
+inline lib_otlp::FFpbufalways& _db_fpbufalways_curs_Access(_db_fpbufalways_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.zd_splittrace_curs.Reset
+inline void          _db_zd_splittrace_curs_Reset(_db_zd_splittrace_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.zd_splittrace_curs.ValidQ
+inline bool          _db_zd_splittrace_curs_ValidQ(_db_zd_splittrace_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.zd_splittrace_curs.Next
+inline void          _db_zd_splittrace_curs_Next(_db_zd_splittrace_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.zd_splittrace_curs.Access
+inline lib_otlp::FSplittrace& _db_zd_splittrace_curs_Access(_db_zd_splittrace_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.zd_splitempty_curs.Reset
+inline void          _db_zd_splitempty_curs_Reset(_db_zd_splitempty_curs &curs, lib_otlp::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FDb.zd_splitempty_curs.ValidQ
+inline bool          _db_zd_splitempty_curs_ValidQ(_db_zd_splitempty_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FDb.zd_splitempty_curs.Next
+inline void          _db_zd_splitempty_curs_Next(_db_zd_splitempty_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FDb.zd_splitempty_curs.Access
+inline lib_otlp::FSplitscope& _db_zd_splitempty_curs_Access(_db_zd_splitempty_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_otlp.FDb..Init
 void                 FDb_Init();
 // func:lib_otlp.FDb..Uninit
-inline void          FDb_Uninit() __attribute__((nothrow));
+void                 FDb_Uninit() __attribute__((nothrow));
+
+// --- lib_otlp.FFpbuf
+// create: lib_otlp.FDb.fpbuf (Lary)
+// global access: fpbuf (Lary, by rowid)
+struct FFpbuf { // lib_otlp.FFpbuf: A protobuf field of a pb namespace: its number and type (dmmeta.fpbuf)
+    algo::Smallstr150   field;          //
+    u32                 field_number;   //   0
+    algo::Smallstr20    pb_type;        //   ""
+    bool                packed;         //   false
+    algo::cstring       comment;        //
+private:
+    // func:lib_otlp.FFpbuf..Ctor
+    inline               FFpbuf() __attribute__((nothrow));
+    friend lib_otlp::FFpbuf&    fpbuf_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FFpbuf*    fpbuf_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fpbuf_RemoveAll() __attribute__((nothrow));
+    friend void                 fpbuf_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FFpbuf.base.CopyOut
+void                 fpbuf_CopyOut(lib_otlp::FFpbuf &row, dmmeta::Fpbuf &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FFpbuf.base.CopyIn
+void                 fpbuf_CopyIn(lib_otlp::FFpbuf &row, dmmeta::Fpbuf &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_otlp.FFpbuf..Init
+inline void          FFpbuf_Init(lib_otlp::FFpbuf& parent);
+
+// --- lib_otlp.FFpbufalways
+// create: lib_otlp.FDb.fpbufalways (Lary)
+// global access: fpbufalways (Lary, by rowid)
+struct FFpbufalways { // lib_otlp.FFpbufalways: A protobuf field the encoder writes even at its default (dmmeta.fpbufalways)
+    algo::Smallstr150   field;     //
+    algo::cstring       comment;   //
+private:
+    // func:lib_otlp.FFpbufalways..Ctor
+    inline               FFpbufalways() __attribute__((nothrow));
+    friend lib_otlp::FFpbufalways& fpbufalways_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FFpbufalways* fpbufalways_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fpbufalways_RemoveAll() __attribute__((nothrow));
+    friend void                 fpbufalways_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FFpbufalways.base.CopyOut
+void                 fpbufalways_CopyOut(lib_otlp::FFpbufalways &row, dmmeta::Fpbufalways &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FFpbufalways.base.CopyIn
+void                 fpbufalways_CopyIn(lib_otlp::FFpbufalways &row, dmmeta::Fpbufalways &in) __attribute__((nothrow));
+
+
+// --- lib_otlp.FFpbufcase
+// create: lib_otlp.FDb.fpbufcase (Lary)
+// global access: fpbufcase (Lary, by rowid)
+struct FFpbufcase { // lib_otlp.FFpbufcase: A protobuf field that is a member of a oneof (dmmeta.fpbufcase)
+    algo::Smallstr150   fpbufcase;   //
+    algo::cstring       comment;     //
+private:
+    // func:lib_otlp.FFpbufcase..Ctor
+    inline               FFpbufcase() __attribute__((nothrow));
+    friend lib_otlp::FFpbufcase& fpbufcase_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FFpbufcase* fpbufcase_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fpbufcase_RemoveAll() __attribute__((nothrow));
+    friend void                 fpbufcase_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FFpbufcase.base.CopyOut
+void                 fpbufcase_CopyOut(lib_otlp::FFpbufcase &row, dmmeta::Fpbufcase &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FFpbufcase.base.CopyIn
+void                 fpbufcase_CopyIn(lib_otlp::FFpbufcase &row, dmmeta::Fpbufcase &in) __attribute__((nothrow));
+
+// func:lib_otlp.FFpbufcase.fpbuf.Get
+algo::strptr         fpbuf_Get(lib_otlp::FFpbufcase& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:lib_otlp.FFpbufcase.oneof.Get
+algo::strptr         oneof_Get(lib_otlp::FFpbufcase& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:lib_otlp.FFpbufcase.ctype.Get
+algo::strptr         ctype_Get(lib_otlp::FFpbufcase& parent) __attribute__((__warn_unused_result__, nothrow));
+
+
+// --- lib_otlp.FFpbufjson
+// create: lib_otlp.FDb.fpbufjson (Lary)
+// global access: fpbufjson (Lary, by rowid)
+// global access: ind_fpbufjson (Thash, hash field field)
+struct FFpbufjson { // lib_otlp.FFpbufjson: A protobuf field whose JSON form differs from proto3 JSON, such as hex ids
+    lib_otlp::FFpbufjson*   ind_fpbufjson_next;      // hash next
+    u32                     ind_fpbufjson_hashval;   // hash value
+    algo::Smallstr150       field;                   //
+    algo::Smallstr50        json;                    // JSON form of the field's value
+    algo::cstring           comment;                 //
+    // func:lib_otlp.FFpbufjson..AssignOp
+    inline lib_otlp::FFpbufjson& operator =(const lib_otlp::FFpbufjson &rhs) = delete;
+    // func:lib_otlp.FFpbufjson..CopyCtor
+    inline               FFpbufjson(const lib_otlp::FFpbufjson &rhs) = delete;
+private:
+    // func:lib_otlp.FFpbufjson..Ctor
+    inline               FFpbufjson() __attribute__((nothrow));
+    // func:lib_otlp.FFpbufjson..Dtor
+    inline               ~FFpbufjson() __attribute__((nothrow));
+    friend lib_otlp::FFpbufjson& fpbufjson_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FFpbufjson* fpbufjson_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fpbufjson_RemoveAll() __attribute__((nothrow));
+    friend void                 fpbufjson_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FFpbufjson.base.CopyOut
+void                 fpbufjson_CopyOut(lib_otlp::FFpbufjson &row, dmmeta::Fpbufjson &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FFpbufjson.base.CopyIn
+void                 fpbufjson_CopyIn(lib_otlp::FFpbufjson &row, dmmeta::Fpbufjson &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_otlp.FFpbufjson..Init
+inline void          FFpbufjson_Init(lib_otlp::FFpbufjson& parent);
+// func:lib_otlp.FFpbufjson..Uninit
+void                 FFpbufjson_Uninit(lib_otlp::FFpbufjson& parent) __attribute__((nothrow));
+
+// --- lib_otlp.FFpbufsub
+// create: lib_otlp.FDb.fpbufsub (Lary)
+// global access: fpbufsub (Lary, by rowid)
+// global access: ind_fpbufsub (Thash, hash field field)
+struct FFpbufsub { // lib_otlp.FFpbufsub: A protobuf field that holds a message or repeats (pbapidb.fpbufsub)
+    lib_otlp::FFpbufsub*   ind_fpbufsub_next;      // hash next
+    u32                    ind_fpbufsub_hashval;   // hash value
+    algo::Smallstr150      field;                  //
+    algo::Smallstr100      msg;                    //   ""  Message the field holds, its dmmeta.field arg; empty for a scalar
+    bool                   rep;                    //   false  The field repeats (reftype Tary): a JSON array
+    algo::cstring          comment;                //
+    // func:lib_otlp.FFpbufsub..AssignOp
+    inline lib_otlp::FFpbufsub& operator =(const lib_otlp::FFpbufsub &rhs) = delete;
+    // func:lib_otlp.FFpbufsub..CopyCtor
+    inline               FFpbufsub(const lib_otlp::FFpbufsub &rhs) = delete;
+private:
+    // func:lib_otlp.FFpbufsub..Ctor
+    inline               FFpbufsub() __attribute__((nothrow));
+    // func:lib_otlp.FFpbufsub..Dtor
+    inline               ~FFpbufsub() __attribute__((nothrow));
+    friend lib_otlp::FFpbufsub& fpbufsub_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FFpbufsub* fpbufsub_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fpbufsub_RemoveAll() __attribute__((nothrow));
+    friend void                 fpbufsub_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FFpbufsub.base.CopyOut
+void                 fpbufsub_CopyOut(lib_otlp::FFpbufsub &row, pbapidb::Fpbufsub &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FFpbufsub.base.CopyIn
+void                 fpbufsub_CopyIn(lib_otlp::FFpbufsub &row, pbapidb::Fpbufsub &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_otlp.FFpbufsub..Init
+inline void          FFpbufsub_Init(lib_otlp::FFpbufsub& parent);
+// func:lib_otlp.FFpbufsub..Uninit
+void                 FFpbufsub_Uninit(lib_otlp::FFpbufsub& parent) __attribute__((nothrow));
+
+// --- lib_otlp.FOtlpsignal
+// create: lib_otlp.FDb.otlpsignal (Lary)
+// global access: otlpsignal (Lary, by rowid)
+// global access: ind_otlpsignal (Thash, hash field otlpsignal)
+// global access: ind_otlpsignal_kafkatopic (Thash, hash field kafkatopic)
+// access: lib_otlp.FRpcwire.c_otlpsignal (Ptr)
+// access: lib_otlp.Otlpreq.signal (Ptr)
+// access: lib_otlp.Otlpreq.topic (Ptr)
+struct FOtlpsignal { // lib_otlp.FOtlpsignal: An OTLP signal a record of x2gw's route holds
+    lib_otlp::FOtlpsignal*             ind_otlpsignal_next;                 // hash next
+    lib_otlp::FOtlpsignal*             ind_otlpsignal_kafkatopic_next;      // hash next
+    u32                                ind_otlpsignal_hashval;              // hash value
+    u32                                ind_otlpsignal_kafkatopic_hashval;   // hash value
+    algo::Smallstr50                   otlpsignal;                          //
+    algo::Smallstr50                   rpc;                                 // Export rpc of the signal; its wire names are the rpc's
+    algo::Smallstr50                   top;                                 // Key of the batch's resource array
+    algo::Smallstr50                   scope;                               // Key of a resource's scope array
+    algo::Smallstr50                   item;                                // Key of a scope's item array: spans, log records or metrics
+    algo::Smallstr50                   rejected;                            // Key of partialSuccess's count of rejected items
+    algo::Smallstr50                   kafkatopic;                          // Kafka topic of the signal under the otelcol kafka exporter's defaults
+    algo::cstring                      comment;                             //
+    lib_otlp::otlpsignal_tojson_hook   tojson;                              //   NULL  Pointer to a function
+    lib_otlp::FRpcwire*                p_rpc;                               // reference to parent row
+    lib_otlp::otlpsignal_toreq_hook    toreq;                               //   NULL  Pointer to a function
+    // reftype Hook of lib_otlp.FOtlpsignal.tojson prohibits copy
+    // x-reference on lib_otlp.FOtlpsignal.p_rpc prevents copy
+    // reftype Hook of lib_otlp.FOtlpsignal.toreq prohibits copy
+    // func:lib_otlp.FOtlpsignal..AssignOp
+    lib_otlp::FOtlpsignal& operator =(const lib_otlp::FOtlpsignal &rhs) = delete;
+    // reftype Hook of lib_otlp.FOtlpsignal.tojson prohibits copy
+    // x-reference on lib_otlp.FOtlpsignal.p_rpc prevents copy
+    // reftype Hook of lib_otlp.FOtlpsignal.toreq prohibits copy
+    // func:lib_otlp.FOtlpsignal..CopyCtor
+    FOtlpsignal(const lib_otlp::FOtlpsignal &rhs) = delete;
+private:
+    // func:lib_otlp.FOtlpsignal..Ctor
+    inline               FOtlpsignal() __attribute__((nothrow));
+    // func:lib_otlp.FOtlpsignal..Dtor
+    inline               ~FOtlpsignal() __attribute__((nothrow));
+    friend lib_otlp::FOtlpsignal& otlpsignal_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FOtlpsignal* otlpsignal_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 otlpsignal_RemoveAll() __attribute__((nothrow));
+    friend void                 otlpsignal_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FOtlpsignal.base.CopyOut
+void                 otlpsignal_CopyOut(lib_otlp::FOtlpsignal &row, x2db::Otlpsignal &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FOtlpsignal.base.CopyIn
+void                 otlpsignal_CopyIn(lib_otlp::FOtlpsignal &row, x2db::Otlpsignal &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_otlp.FOtlpsignal.tojson.Call
+inline void          tojson_Call(lib_otlp::FOtlpsignal& parent, lib_otlp::Pbconv& arg);
+
+// Invoke function by pointer
+// func:lib_otlp.FOtlpsignal.toreq.Call
+inline void          toreq_Call(lib_otlp::FOtlpsignal& parent, lib_otlp::Pbconv& arg);
+
+// Set all fields to initial values.
+// func:lib_otlp.FOtlpsignal..Init
+void                 FOtlpsignal_Init(lib_otlp::FOtlpsignal& parent);
+// func:lib_otlp.FOtlpsignal..Uninit
+void                 FOtlpsignal_Uninit(lib_otlp::FOtlpsignal& parent) __attribute__((nothrow));
+
+// --- lib_otlp.FPmaskfldMember
+// create: lib_otlp.FDb.pmaskfld_member (Lary)
+// global access: pmaskfld_member (Lary, by rowid)
+struct FPmaskfldMember { // lib_otlp.FPmaskfldMember: A protobuf field with presence: a oneof member, an optional or a message field
+    algo::Smallstr250   pmaskfld_member;   //
+    algo::cstring       comment;           //
+private:
+    // func:lib_otlp.FPmaskfldMember..Ctor
+    inline               FPmaskfldMember() __attribute__((nothrow));
+    friend lib_otlp::FPmaskfldMember& pmaskfld_member_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FPmaskfldMember* pmaskfld_member_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 pmaskfld_member_RemoveAll() __attribute__((nothrow));
+    friend void                 pmaskfld_member_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FPmaskfldMember.base.CopyOut
+void                 pmaskfld_member_CopyOut(lib_otlp::FPmaskfldMember &row, dmmeta::PmaskfldMember &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FPmaskfldMember.base.CopyIn
+void                 pmaskfld_member_CopyIn(lib_otlp::FPmaskfldMember &row, dmmeta::PmaskfldMember &in) __attribute__((nothrow));
+
+// func:lib_otlp.FPmaskfldMember.pmaskfld.Get
+algo::strptr         pmaskfld_Get(lib_otlp::FPmaskfldMember& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:lib_otlp.FPmaskfldMember.field.Get
+algo::strptr         field_Get(lib_otlp::FPmaskfldMember& parent) __attribute__((__warn_unused_result__, nothrow));
+
+
+// --- lib_otlp.FRpc
+// create: lib_otlp.FDb.rpc (Lary)
+// global access: rpc (Lary, by rowid)
+// global access: ind_rpc (Thash, hash field rpc)
+struct FRpc { // lib_otlp.FRpc: An rpc of a pb namespace: its request and response messages (pbapidb.rpc)
+    lib_otlp::FRpc*     ind_rpc_next;      // hash next
+    u32                 ind_rpc_hashval;   // hash value
+    algo::Smallstr50    rpc;               //
+    algo::Smallstr100   request_type;      // Fully qualified request message type
+    algo::Smallstr100   response_type;     // Fully qualified response message type
+    algo::cstring       comment;           //
+    // func:lib_otlp.FRpc..AssignOp
+    inline lib_otlp::FRpc& operator =(const lib_otlp::FRpc &rhs) = delete;
+    // func:lib_otlp.FRpc..CopyCtor
+    inline               FRpc(const lib_otlp::FRpc &rhs) = delete;
+private:
+    // func:lib_otlp.FRpc..Ctor
+    inline               FRpc() __attribute__((nothrow));
+    // func:lib_otlp.FRpc..Dtor
+    inline               ~FRpc() __attribute__((nothrow));
+    friend lib_otlp::FRpc&      rpc_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FRpc*      rpc_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 rpc_RemoveAll() __attribute__((nothrow));
+    friend void                 rpc_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FRpc.base.CopyOut
+void                 rpc_CopyOut(lib_otlp::FRpc &row, pbapidb::Rpc &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FRpc.base.CopyIn
+void                 rpc_CopyIn(lib_otlp::FRpc &row, pbapidb::Rpc &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_otlp.FRpc..Init
+inline void          FRpc_Init(lib_otlp::FRpc& parent);
+// func:lib_otlp.FRpc..Uninit
+void                 FRpc_Uninit(lib_otlp::FRpc& parent) __attribute__((nothrow));
+
+// --- lib_otlp.FRpcwire
+// create: lib_otlp.FDb.rpcwire (Lary)
+// global access: rpcwire (Lary, by rowid)
+// global access: ind_rpcwire (Thash, hash field rpc)
+// global access: ind_rpcwire_httppath (Thash, hash field httppath)
+// global access: ind_rpcwire_grpcpath (Thash, hash field grpcpath)
+// access: lib_otlp.FOtlpsignal.p_rpc (Upptr)
+struct FRpcwire { // lib_otlp.FRpcwire
+    lib_otlp::FRpcwire*      ind_rpcwire_next;               // hash next
+    lib_otlp::FRpcwire*      ind_rpcwire_httppath_next;      // hash next
+    lib_otlp::FRpcwire*      ind_rpcwire_grpcpath_next;      // hash next
+    u32                      ind_rpcwire_hashval;            // hash value
+    u32                      ind_rpcwire_httppath_hashval;   // hash value
+    u32                      ind_rpcwire_grpcpath_hashval;   // hash value
+    algo::Smallstr50         rpc;                            //
+    algo::Smallstr100        grpcpath;                       // gRPC call path: /<proto package>.<Service>/<Method>
+    algo::Smallstr50         httppath;                       // OTLP/HTTP path a request of the rpc goes to
+    algo::cstring            comment;                        //
+    lib_otlp::FOtlpsignal*   c_otlpsignal;                   // Signal whose export the rpc carries. optional pointer
+    // x-reference on lib_otlp.FRpcwire.c_otlpsignal prevents copy
+    // func:lib_otlp.FRpcwire..AssignOp
+    inline lib_otlp::FRpcwire& operator =(const lib_otlp::FRpcwire &rhs) = delete;
+    // x-reference on lib_otlp.FRpcwire.c_otlpsignal prevents copy
+    // func:lib_otlp.FRpcwire..CopyCtor
+    inline               FRpcwire(const lib_otlp::FRpcwire &rhs) = delete;
+private:
+    // func:lib_otlp.FRpcwire..Ctor
+    inline               FRpcwire() __attribute__((nothrow));
+    // func:lib_otlp.FRpcwire..Dtor
+    inline               ~FRpcwire() __attribute__((nothrow));
+    friend lib_otlp::FRpcwire&  rpcwire_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FRpcwire*  rpcwire_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 rpcwire_RemoveAll() __attribute__((nothrow));
+    friend void                 rpcwire_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_otlp.FRpcwire.base.CopyOut
+void                 rpcwire_CopyOut(lib_otlp::FRpcwire &row, pbapidb::Rpcwire &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_otlp.FRpcwire.base.CopyIn
+void                 rpcwire_CopyIn(lib_otlp::FRpcwire &row, pbapidb::Rpcwire &in) __attribute__((nothrow));
+
+// Insert row into pointer index. Return final membership status.
+// func:lib_otlp.FRpcwire.c_otlpsignal.InsertMaybe
+inline bool          c_otlpsignal_InsertMaybe(lib_otlp::FRpcwire& parent, lib_otlp::FOtlpsignal& row) __attribute__((nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_otlp.FRpcwire.c_otlpsignal.Remove
+inline void          c_otlpsignal_Remove(lib_otlp::FRpcwire& parent, lib_otlp::FOtlpsignal& row) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_otlp.FRpcwire..Init
+inline void          FRpcwire_Init(lib_otlp::FRpcwire& parent);
+// func:lib_otlp.FRpcwire..Uninit
+void                 FRpcwire_Uninit(lib_otlp::FRpcwire& parent) __attribute__((nothrow));
+
+// --- lib_otlp.FSplitscope
+// create: lib_otlp.FDb.splitscope (Lary)
+// global access: splitscope (Lary, by rowid)
+// global access: zd_splitempty (Llist)
+// access: lib_otlp.FSplitspan.p_splitscope (Upptr)
+struct FSplitscope { // lib_otlp.FSplitscope: A resource and scope of the export being grouped by trace
+    lib_otlp::FSplitscope*   zd_splitempty_next;   // zslist link; -1 means not-in-list
+    lib_otlp::FSplitscope*   zd_splitempty_prev;   // previous element
+    i32                      resource;             //   0  Position of the scope's resource in the export
+    algo::ByteAry            rhdr;                 // The resource without its scopes
+    algo::ByteAry            shdr;                 // The scope without its items
+    bool                     noscope;              //   false  A resource with no scope, which holds no scope header
+    // func:lib_otlp.FSplitscope..AssignOp
+    inline lib_otlp::FSplitscope& operator =(const lib_otlp::FSplitscope &rhs) = delete;
+    // func:lib_otlp.FSplitscope..CopyCtor
+    inline               FSplitscope(const lib_otlp::FSplitscope &rhs) = delete;
+private:
+    // func:lib_otlp.FSplitscope..Ctor
+    inline               FSplitscope() __attribute__((nothrow));
+    // func:lib_otlp.FSplitscope..Dtor
+    inline               ~FSplitscope() __attribute__((nothrow));
+    friend lib_otlp::FSplitscope& splitscope_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FSplitscope* splitscope_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 splitscope_RemoveAll() __attribute__((nothrow));
+    friend void                 splitscope_RemoveLast() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_otlp.FSplitscope..Init
+inline void          FSplitscope_Init(lib_otlp::FSplitscope& parent);
+// func:lib_otlp.FSplitscope..Uninit
+void                 FSplitscope_Uninit(lib_otlp::FSplitscope& parent) __attribute__((nothrow));
+
+// --- lib_otlp.FSplitspan
+// create: lib_otlp.FDb.splitspan (Lary)
+// global access: splitspan (Lary, by rowid)
+// access: lib_otlp.FSplittrace.zd_splitspan (Llist)
+struct FSplitspan { // lib_otlp.FSplitspan: A span of the export being grouped by trace
+    lib_otlp::FSplitspan*    splittrace_zd_splitspan_next;   // zslist link; -1 means not-in-list
+    lib_otlp::FSplitspan*    splittrace_zd_splitspan_prev;   // previous element
+    algo::memptr             item;                           // The span's bytes in the export
+    lib_otlp::FSplittrace*   p_splittrace;                   // reference to parent row
+    lib_otlp::FSplitscope*   p_splitscope;                   // reference to parent row
+    // func:lib_otlp.FSplitspan..AssignOp
+    inline lib_otlp::FSplitspan& operator =(const lib_otlp::FSplitspan &rhs) = delete;
+    // func:lib_otlp.FSplitspan..CopyCtor
+    inline               FSplitspan(const lib_otlp::FSplitspan &rhs) = delete;
+private:
+    // func:lib_otlp.FSplitspan..Ctor
+    inline               FSplitspan() __attribute__((nothrow));
+    // func:lib_otlp.FSplitspan..Dtor
+    inline               ~FSplitspan() __attribute__((nothrow));
+    friend lib_otlp::FSplitspan& splitspan_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FSplitspan* splitspan_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 splitspan_RemoveAll() __attribute__((nothrow));
+    friend void                 splitspan_RemoveLast() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_otlp.FSplitspan..Init
+inline void          FSplitspan_Init(lib_otlp::FSplitspan& parent);
+// func:lib_otlp.FSplitspan..Uninit
+void                 FSplitspan_Uninit(lib_otlp::FSplitspan& parent) __attribute__((nothrow));
+
+// --- lib_otlp.FSplittrace
+// create: lib_otlp.FDb.splittrace (Lary)
+// global access: splittrace (Lary, by rowid)
+// global access: ind_splittrace (Thash, hash field key)
+// global access: zd_splittrace (Llist)
+// access: lib_otlp.FSplitspan.p_splittrace (Upptr)
+struct FSplittrace { // lib_otlp.FSplittrace: A trace of the export being grouped by trace
+    lib_otlp::FSplittrace*   ind_splittrace_next;      // hash next
+    lib_otlp::FSplittrace*   zd_splittrace_next;       // zslist link; -1 means not-in-list
+    lib_otlp::FSplittrace*   zd_splittrace_prev;       // previous element
+    algo::cstring            key;                      // Trace id as 32 hex digits; empty for a span with no 16-byte id
+    lib_otlp::FSplitspan*    zd_splitspan_head;        // zero-terminated doubly linked list
+    lib_otlp::FSplitspan*    zd_splitspan_tail;        // pointer to last element
+    u32                      ind_splittrace_hashval;   // hash value
+    i32                      zd_splitspan_n;           // zero-terminated doubly linked list
+    // reftype Llist of lib_otlp.FSplittrace.zd_splitspan prohibits copy
+    // func:lib_otlp.FSplittrace..AssignOp
+    inline lib_otlp::FSplittrace& operator =(const lib_otlp::FSplittrace &rhs) = delete;
+    // reftype Llist of lib_otlp.FSplittrace.zd_splitspan prohibits copy
+    // func:lib_otlp.FSplittrace..CopyCtor
+    inline               FSplittrace(const lib_otlp::FSplittrace &rhs) = delete;
+private:
+    // func:lib_otlp.FSplittrace..Ctor
+    inline               FSplittrace() __attribute__((nothrow));
+    // func:lib_otlp.FSplittrace..Dtor
+    inline               ~FSplittrace() __attribute__((nothrow));
+    friend lib_otlp::FSplittrace& splittrace_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_otlp::FSplittrace* splittrace_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 splittrace_RemoveAll() __attribute__((nothrow));
+    friend void                 splittrace_RemoveLast() __attribute__((nothrow));
+};
+// Return true if index is empty
+// func:lib_otlp.FSplittrace.zd_splitspan.EmptyQ
+inline bool          zd_splitspan_EmptyQ(lib_otlp::FSplittrace& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_otlp.FSplittrace.zd_splitspan.First
+inline lib_otlp::FSplitspan* zd_splitspan_First(lib_otlp::FSplittrace& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_otlp.FSplittrace.zd_splitspan.InLlistQ
+inline bool          splittrace_zd_splitspan_InLlistQ(lib_otlp::FSplitspan& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_otlp.FSplittrace.zd_splitspan.Insert
+void                 zd_splitspan_Insert(lib_otlp::FSplittrace& parent, lib_otlp::FSplitspan& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_otlp.FSplittrace.zd_splitspan.Last
+inline lib_otlp::FSplitspan* zd_splitspan_Last(lib_otlp::FSplittrace& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:lib_otlp.FSplittrace.zd_splitspan.N
+inline i32           zd_splitspan_N(const lib_otlp::FSplittrace& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_otlp.FSplittrace.zd_splitspan.Next
+inline lib_otlp::FSplitspan* splittrace_zd_splitspan_Next(lib_otlp::FSplitspan &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_otlp.FSplittrace.zd_splitspan.Prev
+inline lib_otlp::FSplitspan* splittrace_zd_splitspan_Prev(lib_otlp::FSplitspan &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_otlp.FSplittrace.zd_splitspan.Remove
+void                 zd_splitspan_Remove(lib_otlp::FSplittrace& parent, lib_otlp::FSplitspan& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_otlp.FSplittrace.zd_splitspan.RemoveAll
+void                 zd_splitspan_RemoveAll(lib_otlp::FSplittrace& parent) __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:lib_otlp.FSplittrace.zd_splitspan.RemoveFirst
+lib_otlp::FSplitspan* zd_splitspan_RemoveFirst(lib_otlp::FSplittrace& parent) __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_otlp.FSplittrace.zd_splitspan.qLast
+inline lib_otlp::FSplitspan& zd_splitspan_qLast(lib_otlp::FSplittrace& parent) __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_otlp.FSplittrace.zd_splitspan.InsertBefore
+void                 zd_splitspan_InsertBefore(lib_otlp::FSplittrace& parent, lib_otlp::FSplitspan& row, lib_otlp::FSplitspan* before) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_otlp.FSplittrace..Init
+inline void          FSplittrace_Init(lib_otlp::FSplittrace& parent);
+// cursor points to valid item
+// func:lib_otlp.FSplittrace.zd_splitspan_curs.Reset
+inline void          splittrace_zd_splitspan_curs_Reset(splittrace_zd_splitspan_curs &curs, lib_otlp::FSplittrace &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_otlp.FSplittrace.zd_splitspan_curs.ValidQ
+inline bool          splittrace_zd_splitspan_curs_ValidQ(splittrace_zd_splitspan_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_otlp.FSplittrace.zd_splitspan_curs.Next
+inline void          splittrace_zd_splitspan_curs_Next(splittrace_zd_splitspan_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_otlp.FSplittrace.zd_splitspan_curs.Access
+inline lib_otlp::FSplitspan& splittrace_zd_splitspan_curs_Access(splittrace_zd_splitspan_curs &curs) __attribute__((nothrow));
+// func:lib_otlp.FSplittrace..Uninit
+void                 FSplittrace_Uninit(lib_otlp::FSplittrace& parent) __attribute__((nothrow));
 
 // --- lib_otlp.FieldId
 #pragma pack(push,1)
@@ -146,8 +1737,347 @@ inline void          FieldId_Init(lib_otlp::FieldId& parent);
 // cfmt:lib_otlp.FieldId.String  printfmt:Raw
 // func:lib_otlp.FieldId..Print
 void                 FieldId_Print(lib_otlp::FieldId row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_otlp.In
+struct In { // lib_otlp.In: Dispatch lib_otlp.In: one member, by its case and a pointer to it
+    u32   type;   //   0  Discriminant
+    u8*   ptr;    // The member, or NULL. optional pointer
+    // func:lib_otlp.In.type.Cast
+    inline               operator lib_otlp_InEnum() const __attribute__((nothrow));
+    // func:lib_otlp.In..Ctor
+    inline               In() __attribute__((nothrow));
+    // func:lib_otlp.In..FieldwiseCtor
+    explicit inline               In(u32 in_type, u8* in_ptr) __attribute__((nothrow));
+};
+// Get value of field as enum type
+// func:lib_otlp.In.type.GetEnum
+inline lib_otlp_InEnum type_GetEnum(const lib_otlp::In& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:lib_otlp.In.type.SetEnum
+inline void          type_SetEnum(lib_otlp::In& parent, lib_otlp_InEnum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:lib_otlp.In.type.ToCstr
+const char*          type_ToCstr(const lib_otlp::In& parent) __attribute__((nothrow));
+// Convert type to a string. First, attempt conversion to a known string.
+// If no string matches, print type as a numeric value.
+// func:lib_otlp.In.type.Print
+void                 type_Print(const lib_otlp::In& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:lib_otlp.In.type.SetStrptrMaybe
+bool                 type_SetStrptrMaybe(lib_otlp::In& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:lib_otlp.In.type.SetStrptr
+void                 type_SetStrptr(lib_otlp::In& parent, algo::strptr rhs, lib_otlp_InEnum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:lib_otlp.In.type.ReadStrptrMaybe
+bool                 type_ReadStrptrMaybe(lib_otlp::In& parent, algo::strptr rhs) __attribute__((nothrow));
+// User-implemented callback function for dispatch In
+// func:lib_otlp.In.type.Msg_x2_HeadersMsg
+// this function is 'extrn' and implemented by user
+void                 In_HeadersMsg(lib_otlp::Otlpreq &ctx, x2::HeadersMsg &msg);
+// User-implemented callback function for dispatch In
+// func:lib_otlp.In.type.Msg_x2_NatsRecord
+// this function is 'extrn' and implemented by user
+void                 In_NatsRecord(lib_otlp::Otlpreq &ctx, x2::NatsRecord &msg);
+// User-implemented callback function for dispatch In
+// func:lib_otlp.In.type.Msg_x2_RawMsg
+// this function is 'extrn' and implemented by user
+void                 In_RawMsg(lib_otlp::Otlpreq &ctx, x2::RawMsg &msg);
+// User-implemented callback function for dispatch In
+// func:lib_otlp.In.type.Msg_x2_TimeMarkerMsg
+// this function is 'extrn' and implemented by user
+void                 In_TimeMarkerMsg(lib_otlp::Otlpreq &ctx, x2::TimeMarkerMsg &msg);
+// func:lib_otlp.In.type.DispatchRaw
+int                  In_DispatchRaw(lib_otlp::Otlpreq &ctx, lib_otlp::In d, u32 len);
+// func:lib_otlp.In.type.Dispatch
+int                  In_Dispatch(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg);
+// void rettype useful for hooks
+// func:lib_otlp.In.type.DispatchVoid
+void                 In_DispatchVoid(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg);
+
+// Read fields of lib_otlp::In from an ascii string.
+// The format of the string is the format of the lib_otlp::In's only field
+// func:lib_otlp.In..ReadStrptrMaybe
+bool                 In_ReadStrptrMaybe(lib_otlp::In &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:lib_otlp.In..Init
+inline void          In_Init(lib_otlp::In& parent);
+
+// --- lib_otlp.Otlpreq
+// access: lib_otlp.Pbconv.req (Ptr)
+struct Otlpreq { // lib_otlp.Otlpreq: The OTLP export request of one record, decoded into the typed message of its signal
+    lib_otlp::FOtlpsignal*                signal;    // Signal of the request (x2db.otlpsignal); NULL before a decode. optional pointer
+    otlppb::ExportTraceServiceRequest     traces;    // The request of a traces record
+    otlppb::ExportLogsServiceRequest      logs;      // The request of a logs record
+    otlppb::ExportMetricsServiceRequest   metrics;   // The request of a metrics record
+    algo::strptr                          hdr;       // Canonical header block of the record, into the record; empty for none
+    bool                                  marker;    //   false  The record is a time marker, which holds no batch
+    bool                                  ok;        //   false  The record decoded into the request of its signal
+    lib_otlp::FOtlpsignal*                topic;     // Signal of the Kafka topic of the record's stream (TopicSignal); NULL for a route stream. optional pointer
+    // func:lib_otlp.Otlpreq..Ctor
+    inline               Otlpreq() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_otlp.Otlpreq..Init
+inline void          Otlpreq_Init(lib_otlp::Otlpreq& parent);
+
+// --- lib_otlp.Payload
+struct Payload { // lib_otlp.Payload: Dispatch lib_otlp.Payload: one member, by its case and a pointer to it
+    u32   type;   //   0  Discriminant
+    u8*   ptr;    // The member, or NULL. optional pointer
+    // func:lib_otlp.Payload.type.Cast
+    inline               operator lib_otlp_PayloadEnum() const __attribute__((nothrow));
+    // func:lib_otlp.Payload..Ctor
+    inline               Payload() __attribute__((nothrow));
+    // func:lib_otlp.Payload..FieldwiseCtor
+    explicit inline               Payload(u32 in_type, u8* in_ptr) __attribute__((nothrow));
+};
+// Get value of field as enum type
+// func:lib_otlp.Payload.type.GetEnum
+inline lib_otlp_PayloadEnum type_GetEnum(const lib_otlp::Payload& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:lib_otlp.Payload.type.SetEnum
+inline void          type_SetEnum(lib_otlp::Payload& parent, lib_otlp_PayloadEnum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:lib_otlp.Payload.type.ToCstr
+const char*          type_ToCstr(const lib_otlp::Payload& parent) __attribute__((nothrow));
+// Convert type to a string. First, attempt conversion to a known string.
+// If no string matches, print type as a numeric value.
+// func:lib_otlp.Payload.type.Print
+void                 type_Print(const lib_otlp::Payload& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:lib_otlp.Payload.type.SetStrptrMaybe
+bool                 type_SetStrptrMaybe(lib_otlp::Payload& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:lib_otlp.Payload.type.SetStrptr
+void                 type_SetStrptr(lib_otlp::Payload& parent, algo::strptr rhs, lib_otlp_PayloadEnum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:lib_otlp.Payload.type.ReadStrptrMaybe
+bool                 type_ReadStrptrMaybe(lib_otlp::Payload& parent, algo::strptr rhs) __attribute__((nothrow));
+// User-implemented callback function for dispatch Payload
+// func:lib_otlp.Payload.type.Msg_x2_JsonMsg
+// this function is 'extrn' and implemented by user
+void                 Payload_JsonMsg(lib_otlp::Otlpreq &ctx, x2::JsonMsg &msg);
+// User-implemented callback function for dispatch Payload
+// func:lib_otlp.Payload.type.Msg_x2_PbufMsg
+// this function is 'extrn' and implemented by user
+void                 Payload_PbufMsg(lib_otlp::Otlpreq &ctx, x2::PbufMsg &msg);
+// User-implemented callback function for dispatch Payload
+// func:lib_otlp.Payload.type.Msg_x2_RawMsg
+// this function is 'extrn' and implemented by user
+void                 Payload_RawMsg(lib_otlp::Otlpreq &ctx, x2::RawMsg &msg);
+// func:lib_otlp.Payload.type.DispatchRaw
+int                  Payload_DispatchRaw(lib_otlp::Otlpreq &ctx, lib_otlp::Payload d, u32 len);
+// func:lib_otlp.Payload.type.Dispatch
+int                  Payload_Dispatch(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg);
+// void rettype useful for hooks
+// func:lib_otlp.Payload.type.DispatchVoid
+void                 Payload_DispatchVoid(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg);
+
+// Read fields of lib_otlp::Payload from an ascii string.
+// The format of the string is the format of the lib_otlp::Payload's only field
+// func:lib_otlp.Payload..ReadStrptrMaybe
+bool                 Payload_ReadStrptrMaybe(lib_otlp::Payload &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:lib_otlp.Payload..Init
+inline void          Payload_Init(lib_otlp::Payload& parent);
+
+// --- lib_otlp.Pbconv
+// access: lib_otlp.FOtlpsignal.tojson (Hook)
+// access: lib_otlp.FOtlpsignal.toreq (Hook)
+struct Pbconv { // lib_otlp.Pbconv
+    algo::memptr         pb;    // Protobuf export request to read (toreq)
+    algo::cstring*       out;   // OTLP JSON text the conversion writes (tojson). optional pointer
+    bool                 ok;    //   false  The conversion read its input whole within the bounds
+    lib_otlp::Otlpreq*   req;   // Typed request the decode writes (toreq) and the print reads (tojson). optional pointer
+    // func:lib_otlp.Pbconv..Ctor
+    inline               Pbconv() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_otlp.Pbconv..Init
+inline void          Pbconv_Init(lib_otlp::Pbconv& parent);
+
+// --- lib_otlp.Split
+struct Split { // lib_otlp.Split: State of one split of an OTLP export request into bounded requests
+    algo::ByteAry   chunk;      // The request being packed: its closed resources
+    algo::ByteAry   out;        // The packed requests, each a length-delimited value
+    algo::ByteAry   outkey;     // Key of each packed request, length-delimited, empty for none
+    algo::cstring   key;        // Key of the request being packed: its trace id, or empty
+    algo::ByteAry   rhdr;       // The current resource without its scopes
+    algo::ByteAry   shdr;       // The current scope without its items
+    algo::ByteAry   rbody;      // Body of the open resource: its copy, then its closed scopes
+    algo::ByteAry   sbody;      // Body of the open scope: its copy, then its items
+    bool            ropen;      //   false  The current resource is open in the request being packed
+    bool            sopen;      //   false  The current scope is open in the request being packed
+    bool            bytrace;    //   false  Group a trace export's spans by trace id, and key each request
+    i64             limit;      //   0  Most bytes one packed request may take
+    i64             ncollect;   //   0  Bytes the grouping by trace holds: header copies and rows, at most BatchMax
+    i64             nreject;    //   0  Items, or data points of a metric, no request could hold
+    // func:lib_otlp.Split..Ctor
+    inline               Split() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_otlp.Split..Init
+void                 Split_Init(lib_otlp::Split& parent);
 } // gen:ns_print_struct
+namespace lib_otlp { // gen:ns_curstext
+
+struct _db_otlpsignal_curs {// cursor
+    typedef lib_otlp::FOtlpsignal ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_otlpsignal_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_rpcwire_curs {// cursor
+    typedef lib_otlp::FRpcwire ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_rpcwire_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_splitscope_curs {// cursor
+    typedef lib_otlp::FSplitscope ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_splitscope_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_splittrace_curs {// cursor
+    typedef lib_otlp::FSplittrace ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_splittrace_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_splitspan_curs {// cursor
+    typedef lib_otlp::FSplitspan ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_splitspan_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fpbuf_curs {// cursor
+    typedef lib_otlp::FFpbuf ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_fpbuf_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fpbufjson_curs {// cursor
+    typedef lib_otlp::FFpbufjson ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_fpbufjson_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fpbufcase_curs {// cursor
+    typedef lib_otlp::FFpbufcase ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_fpbufcase_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fpbufsub_curs {// cursor
+    typedef lib_otlp::FFpbufsub ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_fpbufsub_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_rpc_curs {// cursor
+    typedef lib_otlp::FRpc ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_rpc_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_pmaskfld_member_curs {// cursor
+    typedef lib_otlp::FPmaskfldMember ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_pmaskfld_member_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fpbufalways_curs {// cursor
+    typedef lib_otlp::FFpbufalways ChildType;
+    lib_otlp::FDb *parent;
+    i64 index;
+    _db_fpbufalways_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_zd_splittrace_curs {// fcurs:lib_otlp.FDb.zd_splittrace/curs
+    typedef lib_otlp::FSplittrace ChildType;
+    lib_otlp::FSplittrace* row;
+    _db_zd_splittrace_curs() {
+        row = NULL;
+    }
+};
+
+
+struct _db_zd_splitempty_curs {// fcurs:lib_otlp.FDb.zd_splitempty/curs
+    typedef lib_otlp::FSplitscope ChildType;
+    lib_otlp::FSplitscope* row;
+    _db_zd_splitempty_curs() {
+        row = NULL;
+    }
+};
+
+
+struct splittrace_zd_splitspan_curs {// fcurs:lib_otlp.FSplittrace.zd_splitspan/curs
+    typedef lib_otlp::FSplitspan ChildType;
+    lib_otlp::FSplitspan* row;
+    splittrace_zd_splitspan_curs() {
+        row = NULL;
+    }
+};
+
+} // gen:ns_curstext
 namespace lib_otlp { // gen:ns_func
+// User-implemented function from gstatic:lib_otlp.FDb.otlpsignal
+// func:lib_otlp...otlpsignal_logs_tojson
+// this function is 'extrn' and implemented by user
+void                 otlpsignal_logs_tojson(lib_otlp::Pbconv&);
+// User-implemented function from gstatic:lib_otlp.FDb.otlpsignal
+// func:lib_otlp...otlpsignal_metrics_tojson
+// this function is 'extrn' and implemented by user
+void                 otlpsignal_metrics_tojson(lib_otlp::Pbconv&);
+// User-implemented function from gstatic:lib_otlp.FDb.otlpsignal
+// func:lib_otlp...otlpsignal_traces_tojson
+// this function is 'extrn' and implemented by user
+void                 otlpsignal_traces_tojson(lib_otlp::Pbconv&);
+// User-implemented function from gstatic:lib_otlp.FDb.otlpsignal
+// func:lib_otlp...otlpsignal_logs_toreq
+// this function is 'extrn' and implemented by user
+void                 otlpsignal_logs_toreq(lib_otlp::Pbconv&);
+// User-implemented function from gstatic:lib_otlp.FDb.otlpsignal
+// func:lib_otlp...otlpsignal_metrics_toreq
+// this function is 'extrn' and implemented by user
+void                 otlpsignal_metrics_toreq(lib_otlp::Pbconv&);
+// User-implemented function from gstatic:lib_otlp.FDb.otlpsignal
+// func:lib_otlp...otlpsignal_traces_toreq
+// this function is 'extrn' and implemented by user
+void                 otlpsignal_traces_toreq(lib_otlp::Pbconv&);
 // func:lib_otlp...StaticCheck
 void                 StaticCheck();
 } // gen:ns_func

@@ -21,6 +21,7 @@
 #pragma once
 #include "include/gen/command_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/algo_lib_gen.inl.h"
 //#pragma endinclude
 
 // --- atf_nrun.trace..Init

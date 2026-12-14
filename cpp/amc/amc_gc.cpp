@@ -111,10 +111,10 @@ static int SandboxDeleteRec(strptr line, strptr pkey) {
     command::abt_proc abt;
 
     // redirect all to the build log
-    amc.fstdout     << ">>"<<DirFileJoin(algo_lib::dirstack_qLast(), amc_gc::_db.buildlog);
-    amc.fstderr     = amc.fstdout;
-    abt.fstdout     = amc.fstdout;
-    abt.fstderr     = amc.fstdout;
+    amc.proc.fstdout     << ">>"<<DirFileJoin(algo_lib::dirstack_qLast(), amc_gc::_db.buildlog);
+    amc.proc.fstderr     = amc.proc.fstdout;
+    abt.proc.fstdout     = amc.proc.fstdout;
+    abt.proc.fstderr     = amc.proc.fstdout;
 
     int rc = DeleteRec(line, pkey);
     if (rc==0) {

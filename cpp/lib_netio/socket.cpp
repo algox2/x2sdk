@@ -98,13 +98,14 @@ algo::Fildes lib_netio::CreateTcpSocket() {
 // Return TRUE when the stream socket FD has nothing more to deliver from a peer that is gone:
 // poll reports a hangup or an error, and no byte waits unread.  A peer that writes its last
 // requests and then closes or resets leaves those bytes queued here, and the reader still owes
-// them their answers, so the socket reads as gone only once they are read.
+// them their answers, so the socket reads as gone only once they are read.  The poll asks for
+// input, since macOS reports the hangup of a unix socket only to a poll that asks for it.
 bool lib_netio::SockGoneQ(algo::Fildes fd) {
     bool gone = false;
     if (ValidQ(fd)) {
         pollfd pfd;
         pfd.fd = fd.value;
-        pfd.events = 0;
+        pfd.events = POLLIN;
         pfd.revents = 0;
         int unread = 0;
         gone = poll(&pfd, 1, 0) > 0 && (pfd.revents & (POLLHUP | POLLERR)) != 0

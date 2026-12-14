@@ -164,6 +164,9 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_unkcount
     ,dmmeta_FieldId_dispatch_msg
     ,dmmeta_FieldId_match_all
+    ,dmmeta_FieldId_dispget
+    ,dmmeta_FieldId_arg
+    ,dmmeta_FieldId_skipmsg
     ,dmmeta_FieldId_displang
     ,dmmeta_FieldId_dispsig
     ,dmmeta_FieldId_signature
@@ -208,7 +211,6 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_cumulative
     ,dmmeta_FieldId_emptyval
     ,dmmeta_FieldId_ffunc
-    ,dmmeta_FieldId_arg
     ,dmmeta_FieldId_reftype
     ,dmmeta_FieldId_update
     ,dmmeta_FieldId_finsertwhen
@@ -224,6 +226,7 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_fpbufcase
     ,dmmeta_FieldId_fpbuf
     ,dmmeta_FieldId_oneof
+    ,dmmeta_FieldId_json
     ,dmmeta_FieldId_fprefix
     ,dmmeta_FieldId_prefix
     ,dmmeta_FieldId_require
@@ -235,6 +238,7 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_stepband
     ,dmmeta_FieldId_ncall
     ,dmmeta_FieldId_npass
+    ,dmmeta_FieldId_thrifttype
     ,dmmeta_FieldId_func
     ,dmmeta_FieldId_fwddecl
     ,dmmeta_FieldId_namefld
@@ -252,6 +256,7 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_min
     ,dmmeta_FieldId_max
     ,dmmeta_FieldId_cons
+    ,dmmeta_FieldId_jsonform
     ,dmmeta_FieldId_kafka_type_kind
     ,dmmeta_FieldId_extra
     ,dmmeta_FieldId_listtype
@@ -276,6 +281,7 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_heartbeat
     ,dmmeta_FieldId_nstype
     ,dmmeta_FieldId_license
+    ,dmmeta_FieldId_ncpp
     ,dmmeta_FieldId_nsinclude
     ,dmmeta_FieldId_sys
     ,dmmeta_FieldId_nslang
@@ -290,6 +296,7 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_pbsyntax
     ,dmmeta_FieldId_implicit_presence
     ,dmmeta_FieldId_filter_print
+    ,dmmeta_FieldId_minimal
     ,dmmeta_FieldId_pmaskfld_member
     ,dmmeta_FieldId_pmaskfld
     ,dmmeta_FieldId_pnew
@@ -321,14 +328,13 @@ enum dmmeta_FieldIdEnum {    // dmmeta.FieldId.value
     ,dmmeta_FieldId_fixedwid1
     ,dmmeta_FieldId_fixedwid2
     ,dmmeta_FieldId_aliased
-    ,dmmeta_FieldId_minimal
     ,dmmeta_FieldId_nbit
     ,dmmeta_FieldId_tracefld
     ,dmmeta_FieldId_inscond
     ,dmmeta_FieldId_viafld
 };
 
-enum { dmmeta_FieldIdEnum_N = 227 };
+enum { dmmeta_FieldIdEnum_N = 233 };
 
 extern const char *  dmmeta_Hashtype_hashtype_Extern;   // Extern    fconst:dmmeta.Hashtype.hashtype/Extern
 extern const char *  dmmeta_Hashtype_hashtype_CRC32;    // CRC32     fconst:dmmeta.Hashtype.hashtype/CRC32
@@ -337,155 +343,165 @@ extern const char *  dmmeta_Msgstrip_msgstrip_Always;   // Always    fconst:dmme
 extern const char *  dmmeta_Msgstrip_msgstrip_Decode;   // Decode    fconst:dmmeta.Msgstrip.msgstrip/Decode
 extern const char *  dmmeta_Msgstrip_msgstrip_Extern;   // Extern    fconst:dmmeta.Msgstrip.msgstrip/Extern
 extern const char *  dmmeta_Msgstrip_msgstrip_N;        // N         fconst:dmmeta.Msgstrip.msgstrip/N
-extern const char *  dmmeta_Ns_ns_;                 //                   fconst:dmmeta.Ns.ns/
-extern const char *  dmmeta_Ns_ns_abt;              // abt               fconst:dmmeta.Ns.ns/abt
-extern const char *  dmmeta_Ns_ns_abt_md;           // abt_md            fconst:dmmeta.Ns.ns/abt_md
-extern const char *  dmmeta_Ns_ns_abt_ts;           // abt_ts            fconst:dmmeta.Ns.ns/abt_ts
-extern const char *  dmmeta_Ns_ns_acr;              // acr               fconst:dmmeta.Ns.ns/acr
-extern const char *  dmmeta_Ns_ns_acr_compl;        // acr_compl         fconst:dmmeta.Ns.ns/acr_compl
-extern const char *  dmmeta_Ns_ns_acr_dm;           // acr_dm            fconst:dmmeta.Ns.ns/acr_dm
-extern const char *  dmmeta_Ns_ns_acr_ed;           // acr_ed            fconst:dmmeta.Ns.ns/acr_ed
-extern const char *  dmmeta_Ns_ns_acr_in;           // acr_in            fconst:dmmeta.Ns.ns/acr_in
-extern const char *  dmmeta_Ns_ns_acr_my;           // acr_my            fconst:dmmeta.Ns.ns/acr_my
-extern const char *  dmmeta_Ns_ns_ainst;            // ainst             fconst:dmmeta.Ns.ns/ainst
-extern const char *  dmmeta_Ns_ns_algo;             // algo              fconst:dmmeta.Ns.ns/algo
-extern const char *  dmmeta_Ns_ns_algo_lib;         // algo_lib          fconst:dmmeta.Ns.ns/algo_lib
-extern const char *  dmmeta_Ns_ns_amc;              // amc               fconst:dmmeta.Ns.ns/amc
-extern const char *  dmmeta_Ns_ns_amc_gc;           // amc_gc            fconst:dmmeta.Ns.ns/amc_gc
-extern const char *  dmmeta_Ns_ns_amc_vis;          // amc_vis           fconst:dmmeta.Ns.ns/amc_vis
-extern const char *  dmmeta_Ns_ns_amcdb;            // amcdb             fconst:dmmeta.Ns.ns/amcdb
-extern const char *  dmmeta_Ns_ns_ams;              // ams               fconst:dmmeta.Ns.ns/ams
-extern const char *  dmmeta_Ns_ns_ams_sendtest;     // ams_sendtest      fconst:dmmeta.Ns.ns/ams_sendtest
-extern const char *  dmmeta_Ns_ns_amsdb;            // amsdb             fconst:dmmeta.Ns.ns/amsdb
-extern const char *  dmmeta_Ns_ns_amsspy;           // amsspy            fconst:dmmeta.Ns.ns/amsspy
-extern const char *  dmmeta_Ns_ns_apm;              // apm               fconst:dmmeta.Ns.ns/apm
-extern const char *  dmmeta_Ns_ns_aqlite;           // aqlite            fconst:dmmeta.Ns.ns/aqlite
-extern const char *  dmmeta_Ns_ns_atf;              // atf               fconst:dmmeta.Ns.ns/atf
-extern const char *  dmmeta_Ns_ns_atf_amc;          // atf_amc           fconst:dmmeta.Ns.ns/atf_amc
-extern const char *  dmmeta_Ns_ns_atf_ci;           // atf_ci            fconst:dmmeta.Ns.ns/atf_ci
-extern const char *  dmmeta_Ns_ns_atf_cmdline;      // atf_cmdline       fconst:dmmeta.Ns.ns/atf_cmdline
-extern const char *  dmmeta_Ns_ns_atf_comp;         // atf_comp          fconst:dmmeta.Ns.ns/atf_comp
-extern const char *  dmmeta_Ns_ns_atf_cov;          // atf_cov           fconst:dmmeta.Ns.ns/atf_cov
-extern const char *  dmmeta_Ns_ns_atf_fuzz;         // atf_fuzz          fconst:dmmeta.Ns.ns/atf_fuzz
-extern const char *  dmmeta_Ns_ns_atf_nrun;         // atf_nrun          fconst:dmmeta.Ns.ns/atf_nrun
-extern const char *  dmmeta_Ns_ns_atf_unit;         // atf_unit          fconst:dmmeta.Ns.ns/atf_unit
-extern const char *  dmmeta_Ns_ns_atfdb;            // atfdb             fconst:dmmeta.Ns.ns/atfdb
-extern const char *  dmmeta_Ns_ns_bash2html;        // bash2html         fconst:dmmeta.Ns.ns/bash2html
-extern const char *  dmmeta_Ns_ns_command;          // command           fconst:dmmeta.Ns.ns/command
-extern const char *  dmmeta_Ns_ns_credd;            // credd             fconst:dmmeta.Ns.ns/credd
-extern const char *  dmmeta_Ns_ns_creddb;           // creddb            fconst:dmmeta.Ns.ns/creddb
-extern const char *  dmmeta_Ns_ns_dev;              // dev               fconst:dmmeta.Ns.ns/dev
-extern const char *  dmmeta_Ns_ns_dmmeta;           // dmmeta            fconst:dmmeta.Ns.ns/dmmeta
-extern const char *  dmmeta_Ns_ns_doc;              // doc               fconst:dmmeta.Ns.ns/doc
-extern const char *  dmmeta_Ns_ns_fm;               // fm                fconst:dmmeta.Ns.ns/fm
-extern const char *  dmmeta_Ns_ns_gcache;           // gcache            fconst:dmmeta.Ns.ns/gcache
-extern const char *  dmmeta_Ns_ns_gendb;            // gendb             fconst:dmmeta.Ns.ns/gendb
-extern const char *  dmmeta_Ns_ns_goalgo_lib;       // goalgo_lib        fconst:dmmeta.Ns.ns/goalgo_lib
-extern const char *  dmmeta_Ns_ns_golib_ams;        // golib_ams         fconst:dmmeta.Ns.ns/golib_ams
-extern const char *  dmmeta_Ns_ns_golib_x2cli;      // golib_x2cli       fconst:dmmeta.Ns.ns/golib_x2cli
-extern const char *  dmmeta_Ns_ns_golib_x2prot;     // golib_x2prot      fconst:dmmeta.Ns.ns/golib_x2prot
-extern const char *  dmmeta_Ns_ns_http;             // http              fconst:dmmeta.Ns.ns/http
-extern const char *  dmmeta_Ns_ns_httpdb;           // httpdb            fconst:dmmeta.Ns.ns/httpdb
-extern const char *  dmmeta_Ns_ns_ietf;             // ietf              fconst:dmmeta.Ns.ns/ietf
-extern const char *  dmmeta_Ns_ns_jkv;              // jkv               fconst:dmmeta.Ns.ns/jkv
-extern const char *  dmmeta_Ns_ns_jlib_x2cli;       // jlib_x2cli        fconst:dmmeta.Ns.ns/jlib_x2cli
-extern const char *  dmmeta_Ns_ns_js;               // js                fconst:dmmeta.Ns.ns/js
-extern const char *  dmmeta_Ns_ns_lib_agg;          // lib_agg           fconst:dmmeta.Ns.ns/lib_agg
-extern const char *  dmmeta_Ns_ns_lib_amcdb;        // lib_amcdb         fconst:dmmeta.Ns.ns/lib_amcdb
-extern const char *  dmmeta_Ns_ns_lib_ams;          // lib_ams           fconst:dmmeta.Ns.ns/lib_ams
-extern const char *  dmmeta_Ns_ns_lib_avro;         // lib_avro          fconst:dmmeta.Ns.ns/lib_avro
-extern const char *  dmmeta_Ns_ns_lib_ccsettings;   // lib_ccsettings    fconst:dmmeta.Ns.ns/lib_ccsettings
-extern const char *  dmmeta_Ns_ns_lib_cred;         // lib_cred          fconst:dmmeta.Ns.ns/lib_cred
-extern const char *  dmmeta_Ns_ns_lib_crypto;       // lib_crypto        fconst:dmmeta.Ns.ns/lib_crypto
-extern const char *  dmmeta_Ns_ns_lib_ctype;        // lib_ctype         fconst:dmmeta.Ns.ns/lib_ctype
-extern const char *  dmmeta_Ns_ns_lib_curl;         // lib_curl          fconst:dmmeta.Ns.ns/lib_curl
-extern const char *  dmmeta_Ns_ns_lib_exec;         // lib_exec          fconst:dmmeta.Ns.ns/lib_exec
-extern const char *  dmmeta_Ns_ns_lib_git;          // lib_git           fconst:dmmeta.Ns.ns/lib_git
-extern const char *  dmmeta_Ns_ns_lib_gzip;         // lib_gzip          fconst:dmmeta.Ns.ns/lib_gzip
-extern const char *  dmmeta_Ns_ns_lib_http;         // lib_http          fconst:dmmeta.Ns.ns/lib_http
-extern const char *  dmmeta_Ns_ns_lib_iconv;        // lib_iconv         fconst:dmmeta.Ns.ns/lib_iconv
-extern const char *  dmmeta_Ns_ns_lib_impl;         // lib_impl          fconst:dmmeta.Ns.ns/lib_impl
-extern const char *  dmmeta_Ns_ns_lib_json;         // lib_json          fconst:dmmeta.Ns.ns/lib_json
-extern const char *  dmmeta_Ns_ns_lib_llm;          // lib_llm           fconst:dmmeta.Ns.ns/lib_llm
-extern const char *  dmmeta_Ns_ns_lib_mysql;        // lib_mysql         fconst:dmmeta.Ns.ns/lib_mysql
-extern const char *  dmmeta_Ns_ns_lib_netio;        // lib_netio         fconst:dmmeta.Ns.ns/lib_netio
-extern const char *  dmmeta_Ns_ns_lib_otlp;         // lib_otlp          fconst:dmmeta.Ns.ns/lib_otlp
-extern const char *  dmmeta_Ns_ns_lib_pb;           // lib_pb            fconst:dmmeta.Ns.ns/lib_pb
-extern const char *  dmmeta_Ns_ns_lib_prefix;       // lib_prefix        fconst:dmmeta.Ns.ns/lib_prefix
-extern const char *  dmmeta_Ns_ns_lib_prot;         // lib_prot          fconst:dmmeta.Ns.ns/lib_prot
-extern const char *  dmmeta_Ns_ns_lib_rl;           // lib_rl            fconst:dmmeta.Ns.ns/lib_rl
-extern const char *  dmmeta_Ns_ns_lib_rocksdb;      // lib_rocksdb       fconst:dmmeta.Ns.ns/lib_rocksdb
-extern const char *  dmmeta_Ns_ns_lib_snf;          // lib_snf           fconst:dmmeta.Ns.ns/lib_snf
-extern const char *  dmmeta_Ns_ns_lib_sql;          // lib_sql           fconst:dmmeta.Ns.ns/lib_sql
-extern const char *  dmmeta_Ns_ns_lib_sqlite;       // lib_sqlite        fconst:dmmeta.Ns.ns/lib_sqlite
-extern const char *  dmmeta_Ns_ns_lib_ws;           // lib_ws            fconst:dmmeta.Ns.ns/lib_ws
-extern const char *  dmmeta_Ns_ns_lib_x2cli;        // lib_x2cli         fconst:dmmeta.Ns.ns/lib_x2cli
-extern const char *  dmmeta_Ns_ns_lib_x2prot;       // lib_x2prot        fconst:dmmeta.Ns.ns/lib_x2prot
-extern const char *  dmmeta_Ns_ns_lib_x2s3;         // lib_x2s3          fconst:dmmeta.Ns.ns/lib_x2s3
-extern const char *  dmmeta_Ns_ns_llp;              // llp               fconst:dmmeta.Ns.ns/llp
-extern const char *  dmmeta_Ns_ns_llrule;           // llrule            fconst:dmmeta.Ns.ns/llrule
-extern const char *  dmmeta_Ns_ns_llt;              // llt               fconst:dmmeta.Ns.ns/llt
-extern const char *  dmmeta_Ns_ns_lltdb;            // lltdb             fconst:dmmeta.Ns.ns/lltdb
-extern const char *  dmmeta_Ns_ns_mdbg;             // mdbg              fconst:dmmeta.Ns.ns/mdbg
-extern const char *  dmmeta_Ns_ns_mysql2ssim;       // mysql2ssim        fconst:dmmeta.Ns.ns/mysql2ssim
-extern const char *  dmmeta_Ns_ns_napix2;           // napix2            fconst:dmmeta.Ns.ns/napix2
-extern const char *  dmmeta_Ns_ns_orgfile;          // orgfile           fconst:dmmeta.Ns.ns/orgfile
-extern const char *  dmmeta_Ns_ns_pyalgo_lib;       // pyalgo_lib        fconst:dmmeta.Ns.ns/pyalgo_lib
-extern const char *  dmmeta_Ns_ns_pylib_ams;        // pylib_ams         fconst:dmmeta.Ns.ns/pylib_ams
-extern const char *  dmmeta_Ns_ns_pylib_x2cli;      // pylib_x2cli       fconst:dmmeta.Ns.ns/pylib_x2cli
-extern const char *  dmmeta_Ns_ns_pylib_x2prot;     // pylib_x2prot      fconst:dmmeta.Ns.ns/pylib_x2prot
-extern const char *  dmmeta_Ns_ns_pyx2;             // pyx2              fconst:dmmeta.Ns.ns/pyx2
-extern const char *  dmmeta_Ns_ns_report;           // report            fconst:dmmeta.Ns.ns/report
-extern const char *  dmmeta_Ns_ns_rsalgo_lib;       // rsalgo_lib        fconst:dmmeta.Ns.ns/rsalgo_lib
-extern const char *  dmmeta_Ns_ns_rslib_ams;        // rslib_ams         fconst:dmmeta.Ns.ns/rslib_ams
-extern const char *  dmmeta_Ns_ns_rslib_x2cli;      // rslib_x2cli       fconst:dmmeta.Ns.ns/rslib_x2cli
-extern const char *  dmmeta_Ns_ns_rslib_x2prot;     // rslib_x2prot      fconst:dmmeta.Ns.ns/rslib_x2prot
-extern const char *  dmmeta_Ns_ns_samp_agg;         // samp_agg          fconst:dmmeta.Ns.ns/samp_agg
-extern const char *  dmmeta_Ns_ns_samp_cat;         // samp_cat          fconst:dmmeta.Ns.ns/samp_cat
-extern const char *  dmmeta_Ns_ns_samp_cdc;         // samp_cdc          fconst:dmmeta.Ns.ns/samp_cdc
-extern const char *  dmmeta_Ns_ns_samp_ckpt;        // samp_ckpt         fconst:dmmeta.Ns.ns/samp_ckpt
-extern const char *  dmmeta_Ns_ns_samp_exch;        // samp_exch         fconst:dmmeta.Ns.ns/samp_exch
-extern const char *  dmmeta_Ns_ns_samp_fleet;       // samp_fleet        fconst:dmmeta.Ns.ns/samp_fleet
-extern const char *  dmmeta_Ns_ns_samp_geo;         // samp_geo          fconst:dmmeta.Ns.ns/samp_geo
-extern const char *  dmmeta_Ns_ns_samp_make;        // samp_make         fconst:dmmeta.Ns.ns/samp_make
-extern const char *  dmmeta_Ns_ns_samp_md;          // samp_md           fconst:dmmeta.Ns.ns/samp_md
-extern const char *  dmmeta_Ns_ns_samp_meng;        // samp_meng         fconst:dmmeta.Ns.ns/samp_meng
-extern const char *  dmmeta_Ns_ns_samp_pcapgen;     // samp_pcapgen      fconst:dmmeta.Ns.ns/samp_pcapgen
-extern const char *  dmmeta_Ns_ns_samp_pcapjoin;    // samp_pcapjoin     fconst:dmmeta.Ns.ns/samp_pcapjoin
-extern const char *  dmmeta_Ns_ns_samp_regx;        // samp_regx         fconst:dmmeta.Ns.ns/samp_regx
-extern const char *  dmmeta_Ns_ns_samp_rpc;         // samp_rpc          fconst:dmmeta.Ns.ns/samp_rpc
-extern const char *  dmmeta_Ns_ns_samp_state;       // samp_state        fconst:dmmeta.Ns.ns/samp_state
-extern const char *  dmmeta_Ns_ns_samp_tsdb;        // samp_tsdb         fconst:dmmeta.Ns.ns/samp_tsdb
-extern const char *  dmmeta_Ns_ns_samp_usdedit;     // samp_usdedit      fconst:dmmeta.Ns.ns/samp_usdedit
-extern const char *  dmmeta_Ns_ns_samp_vod;         // samp_vod          fconst:dmmeta.Ns.ns/samp_vod
-extern const char *  dmmeta_Ns_ns_sampdb;           // sampdb            fconst:dmmeta.Ns.ns/sampdb
-extern const char *  dmmeta_Ns_ns_sandbox;          // sandbox           fconst:dmmeta.Ns.ns/sandbox
-extern const char *  dmmeta_Ns_ns_src_ed;           // src_ed            fconst:dmmeta.Ns.ns/src_ed
-extern const char *  dmmeta_Ns_ns_ssim2csv;         // ssim2csv          fconst:dmmeta.Ns.ns/ssim2csv
-extern const char *  dmmeta_Ns_ns_ssim2mysql;       // ssim2mysql        fconst:dmmeta.Ns.ns/ssim2mysql
-extern const char *  dmmeta_Ns_ns_ssimfilt;         // ssimfilt          fconst:dmmeta.Ns.ns/ssimfilt
-extern const char *  dmmeta_Ns_ns_strconv;          // strconv           fconst:dmmeta.Ns.ns/strconv
-extern const char *  dmmeta_Ns_ns_sv2ssim;          // sv2ssim           fconst:dmmeta.Ns.ns/sv2ssim
-extern const char *  dmmeta_Ns_ns_tracker;          // tracker           fconst:dmmeta.Ns.ns/tracker
-extern const char *  dmmeta_Ns_ns_tslib_x2cli;      // tslib_x2cli       fconst:dmmeta.Ns.ns/tslib_x2cli
-extern const char *  dmmeta_Ns_ns_tssamp_agg;       // tssamp_agg        fconst:dmmeta.Ns.ns/tssamp_agg
-extern const char *  dmmeta_Ns_ns_tssamp_fleet;     // tssamp_fleet      fconst:dmmeta.Ns.ns/tssamp_fleet
-extern const char *  dmmeta_Ns_ns_tssamp_rpc;       // tssamp_rpc        fconst:dmmeta.Ns.ns/tssamp_rpc
-extern const char *  dmmeta_Ns_ns_tssamp_synth;     // tssamp_synth      fconst:dmmeta.Ns.ns/tssamp_synth
-extern const char *  dmmeta_Ns_ns_ws;               // ws                fconst:dmmeta.Ns.ns/ws
-extern const char *  dmmeta_Ns_ns_wsdb;             // wsdb              fconst:dmmeta.Ns.ns/wsdb
-extern const char *  dmmeta_Ns_ns_wt;               // wt                fconst:dmmeta.Ns.ns/wt
-extern const char *  dmmeta_Ns_ns_x2;               // x2                fconst:dmmeta.Ns.ns/x2
-extern const char *  dmmeta_Ns_ns_x2bench;          // x2bench           fconst:dmmeta.Ns.ns/x2bench
-extern const char *  dmmeta_Ns_ns_x2cdc;            // x2cdc             fconst:dmmeta.Ns.ns/x2cdc
-extern const char *  dmmeta_Ns_ns_x2cli;            // x2cli             fconst:dmmeta.Ns.ns/x2cli
-extern const char *  dmmeta_Ns_ns_x2cmd;            // x2cmd             fconst:dmmeta.Ns.ns/x2cmd
-extern const char *  dmmeta_Ns_ns_x2db;             // x2db              fconst:dmmeta.Ns.ns/x2db
-extern const char *  dmmeta_Ns_ns_x2read;           // x2read            fconst:dmmeta.Ns.ns/x2read
-extern const char *  dmmeta_Ns_ns_x2rest;           // x2rest            fconst:dmmeta.Ns.ns/x2rest
-extern const char *  dmmeta_Ns_ns_x2s3;             // x2s3              fconst:dmmeta.Ns.ns/x2s3
-extern const char *  dmmeta_Ns_ns_x2sync;           // x2sync            fconst:dmmeta.Ns.ns/x2sync
-extern const char *  dmmeta_Ns_ns_x2write;          // x2write           fconst:dmmeta.Ns.ns/x2write
+extern const char *  dmmeta_Ns_ns_;                //                  fconst:dmmeta.Ns.ns/
+extern const char *  dmmeta_Ns_ns_abt;             // abt              fconst:dmmeta.Ns.ns/abt
+extern const char *  dmmeta_Ns_ns_abt_md;          // abt_md           fconst:dmmeta.Ns.ns/abt_md
+extern const char *  dmmeta_Ns_ns_abt_ts;          // abt_ts           fconst:dmmeta.Ns.ns/abt_ts
+extern const char *  dmmeta_Ns_ns_acr;             // acr              fconst:dmmeta.Ns.ns/acr
+extern const char *  dmmeta_Ns_ns_acr_compl;       // acr_compl        fconst:dmmeta.Ns.ns/acr_compl
+extern const char *  dmmeta_Ns_ns_acr_dm;          // acr_dm           fconst:dmmeta.Ns.ns/acr_dm
+extern const char *  dmmeta_Ns_ns_acr_ed;          // acr_ed           fconst:dmmeta.Ns.ns/acr_ed
+extern const char *  dmmeta_Ns_ns_acr_in;          // acr_in           fconst:dmmeta.Ns.ns/acr_in
+extern const char *  dmmeta_Ns_ns_acr_my;          // acr_my           fconst:dmmeta.Ns.ns/acr_my
+extern const char *  dmmeta_Ns_ns_ainst;           // ainst            fconst:dmmeta.Ns.ns/ainst
+extern const char *  dmmeta_Ns_ns_algo;            // algo             fconst:dmmeta.Ns.ns/algo
+extern const char *  dmmeta_Ns_ns_algo_lib;        // algo_lib         fconst:dmmeta.Ns.ns/algo_lib
+extern const char *  dmmeta_Ns_ns_amc;             // amc              fconst:dmmeta.Ns.ns/amc
+extern const char *  dmmeta_Ns_ns_amc_gc;          // amc_gc           fconst:dmmeta.Ns.ns/amc_gc
+extern const char *  dmmeta_Ns_ns_amc_vis;         // amc_vis          fconst:dmmeta.Ns.ns/amc_vis
+extern const char *  dmmeta_Ns_ns_amcdb;           // amcdb            fconst:dmmeta.Ns.ns/amcdb
+extern const char *  dmmeta_Ns_ns_ams;             // ams              fconst:dmmeta.Ns.ns/ams
+extern const char *  dmmeta_Ns_ns_ams_sendtest;    // ams_sendtest     fconst:dmmeta.Ns.ns/ams_sendtest
+extern const char *  dmmeta_Ns_ns_amsdb;           // amsdb            fconst:dmmeta.Ns.ns/amsdb
+extern const char *  dmmeta_Ns_ns_amsspy;          // amsspy           fconst:dmmeta.Ns.ns/amsspy
+extern const char *  dmmeta_Ns_ns_apm;             // apm              fconst:dmmeta.Ns.ns/apm
+extern const char *  dmmeta_Ns_ns_aqlite;          // aqlite           fconst:dmmeta.Ns.ns/aqlite
+extern const char *  dmmeta_Ns_ns_atf;             // atf              fconst:dmmeta.Ns.ns/atf
+extern const char *  dmmeta_Ns_ns_atf_amc;         // atf_amc          fconst:dmmeta.Ns.ns/atf_amc
+extern const char *  dmmeta_Ns_ns_atf_ci;          // atf_ci           fconst:dmmeta.Ns.ns/atf_ci
+extern const char *  dmmeta_Ns_ns_atf_cmdline;     // atf_cmdline      fconst:dmmeta.Ns.ns/atf_cmdline
+extern const char *  dmmeta_Ns_ns_atf_comp;        // atf_comp         fconst:dmmeta.Ns.ns/atf_comp
+extern const char *  dmmeta_Ns_ns_atf_cov;         // atf_cov          fconst:dmmeta.Ns.ns/atf_cov
+extern const char *  dmmeta_Ns_ns_atf_fuzz;        // atf_fuzz         fconst:dmmeta.Ns.ns/atf_fuzz
+extern const char *  dmmeta_Ns_ns_atf_nrun;        // atf_nrun         fconst:dmmeta.Ns.ns/atf_nrun
+extern const char *  dmmeta_Ns_ns_atf_unit;        // atf_unit         fconst:dmmeta.Ns.ns/atf_unit
+extern const char *  dmmeta_Ns_ns_atfdb;           // atfdb            fconst:dmmeta.Ns.ns/atfdb
+extern const char *  dmmeta_Ns_ns_bash2html;       // bash2html        fconst:dmmeta.Ns.ns/bash2html
+extern const char *  dmmeta_Ns_ns_command;         // command          fconst:dmmeta.Ns.ns/command
+extern const char *  dmmeta_Ns_ns_credd;           // credd            fconst:dmmeta.Ns.ns/credd
+extern const char *  dmmeta_Ns_ns_creddb;          // creddb           fconst:dmmeta.Ns.ns/creddb
+extern const char *  dmmeta_Ns_ns_dev;             // dev              fconst:dmmeta.Ns.ns/dev
+extern const char *  dmmeta_Ns_ns_dmmeta;          // dmmeta           fconst:dmmeta.Ns.ns/dmmeta
+extern const char *  dmmeta_Ns_ns_doc;             // doc              fconst:dmmeta.Ns.ns/doc
+extern const char *  dmmeta_Ns_ns_fm;              // fm               fconst:dmmeta.Ns.ns/fm
+extern const char *  dmmeta_Ns_ns_gcache;          // gcache           fconst:dmmeta.Ns.ns/gcache
+extern const char *  dmmeta_Ns_ns_gendb;           // gendb            fconst:dmmeta.Ns.ns/gendb
+extern const char *  dmmeta_Ns_ns_glidb;           // glidb            fconst:dmmeta.Ns.ns/glidb
+extern const char *  dmmeta_Ns_ns_goalgo_lib;      // goalgo_lib       fconst:dmmeta.Ns.ns/goalgo_lib
+extern const char *  dmmeta_Ns_ns_golib_ams;       // golib_ams        fconst:dmmeta.Ns.ns/golib_ams
+extern const char *  dmmeta_Ns_ns_golib_x2cli;     // golib_x2cli      fconst:dmmeta.Ns.ns/golib_x2cli
+extern const char *  dmmeta_Ns_ns_golib_x2prot;    // golib_x2prot     fconst:dmmeta.Ns.ns/golib_x2prot
+extern const char *  dmmeta_Ns_ns_http;            // http             fconst:dmmeta.Ns.ns/http
+extern const char *  dmmeta_Ns_ns_httpdb;          // httpdb           fconst:dmmeta.Ns.ns/httpdb
+extern const char *  dmmeta_Ns_ns_ietf;            // ietf             fconst:dmmeta.Ns.ns/ietf
+extern const char *  dmmeta_Ns_ns_jkv;             // jkv              fconst:dmmeta.Ns.ns/jkv
+extern const char *  dmmeta_Ns_ns_jlib_x2cli;      // jlib_x2cli       fconst:dmmeta.Ns.ns/jlib_x2cli
+extern const char *  dmmeta_Ns_ns_js;              // js               fconst:dmmeta.Ns.ns/js
+extern const char *  dmmeta_Ns_ns_kafka;           // kafka            fconst:dmmeta.Ns.ns/kafka
+extern const char *  dmmeta_Ns_ns_kapicli;         // kapicli          fconst:dmmeta.Ns.ns/kapicli
+extern const char *  dmmeta_Ns_ns_kapidb;          // kapidb           fconst:dmmeta.Ns.ns/kapidb
+extern const char *  dmmeta_Ns_ns_lib_agg;         // lib_agg          fconst:dmmeta.Ns.ns/lib_agg
+extern const char *  dmmeta_Ns_ns_lib_amcdb;       // lib_amcdb        fconst:dmmeta.Ns.ns/lib_amcdb
+extern const char *  dmmeta_Ns_ns_lib_ams;         // lib_ams          fconst:dmmeta.Ns.ns/lib_ams
+extern const char *  dmmeta_Ns_ns_lib_avro;        // lib_avro         fconst:dmmeta.Ns.ns/lib_avro
+extern const char *  dmmeta_Ns_ns_lib_cred;        // lib_cred         fconst:dmmeta.Ns.ns/lib_cred
+extern const char *  dmmeta_Ns_ns_lib_crypto;      // lib_crypto       fconst:dmmeta.Ns.ns/lib_crypto
+extern const char *  dmmeta_Ns_ns_lib_ctype;       // lib_ctype        fconst:dmmeta.Ns.ns/lib_ctype
+extern const char *  dmmeta_Ns_ns_lib_curl;        // lib_curl         fconst:dmmeta.Ns.ns/lib_curl
+extern const char *  dmmeta_Ns_ns_lib_exec;        // lib_exec         fconst:dmmeta.Ns.ns/lib_exec
+extern const char *  dmmeta_Ns_ns_lib_git;         // lib_git          fconst:dmmeta.Ns.ns/lib_git
+extern const char *  dmmeta_Ns_ns_lib_gzip;        // lib_gzip         fconst:dmmeta.Ns.ns/lib_gzip
+extern const char *  dmmeta_Ns_ns_lib_http;        // lib_http         fconst:dmmeta.Ns.ns/lib_http
+extern const char *  dmmeta_Ns_ns_lib_iconv;       // lib_iconv        fconst:dmmeta.Ns.ns/lib_iconv
+extern const char *  dmmeta_Ns_ns_lib_impl;        // lib_impl         fconst:dmmeta.Ns.ns/lib_impl
+extern const char *  dmmeta_Ns_ns_lib_json;        // lib_json         fconst:dmmeta.Ns.ns/lib_json
+extern const char *  dmmeta_Ns_ns_lib_kapicli;     // lib_kapicli      fconst:dmmeta.Ns.ns/lib_kapicli
+extern const char *  dmmeta_Ns_ns_lib_llp;         // lib_llp          fconst:dmmeta.Ns.ns/lib_llp
+extern const char *  dmmeta_Ns_ns_lib_mysql;       // lib_mysql        fconst:dmmeta.Ns.ns/lib_mysql
+extern const char *  dmmeta_Ns_ns_lib_netio;       // lib_netio        fconst:dmmeta.Ns.ns/lib_netio
+extern const char *  dmmeta_Ns_ns_lib_otlp;        // lib_otlp         fconst:dmmeta.Ns.ns/lib_otlp
+extern const char *  dmmeta_Ns_ns_lib_parquet;     // lib_parquet      fconst:dmmeta.Ns.ns/lib_parquet
+extern const char *  dmmeta_Ns_ns_lib_pb;          // lib_pb           fconst:dmmeta.Ns.ns/lib_pb
+extern const char *  dmmeta_Ns_ns_lib_prot;        // lib_prot         fconst:dmmeta.Ns.ns/lib_prot
+extern const char *  dmmeta_Ns_ns_lib_rl;          // lib_rl           fconst:dmmeta.Ns.ns/lib_rl
+extern const char *  dmmeta_Ns_ns_lib_rocksdb;     // lib_rocksdb      fconst:dmmeta.Ns.ns/lib_rocksdb
+extern const char *  dmmeta_Ns_ns_lib_snf;         // lib_snf          fconst:dmmeta.Ns.ns/lib_snf
+extern const char *  dmmeta_Ns_ns_lib_sql;         // lib_sql          fconst:dmmeta.Ns.ns/lib_sql
+extern const char *  dmmeta_Ns_ns_lib_sqlite;      // lib_sqlite       fconst:dmmeta.Ns.ns/lib_sqlite
+extern const char *  dmmeta_Ns_ns_lib_thrift;      // lib_thrift       fconst:dmmeta.Ns.ns/lib_thrift
+extern const char *  dmmeta_Ns_ns_lib_tui;         // lib_tui          fconst:dmmeta.Ns.ns/lib_tui
+extern const char *  dmmeta_Ns_ns_lib_ws;          // lib_ws           fconst:dmmeta.Ns.ns/lib_ws
+extern const char *  dmmeta_Ns_ns_lib_x2cli;       // lib_x2cli        fconst:dmmeta.Ns.ns/lib_x2cli
+extern const char *  dmmeta_Ns_ns_lib_x2prot;      // lib_x2prot       fconst:dmmeta.Ns.ns/lib_x2prot
+extern const char *  dmmeta_Ns_ns_lib_x2s3;        // lib_x2s3         fconst:dmmeta.Ns.ns/lib_x2s3
+extern const char *  dmmeta_Ns_ns_llp;             // llp              fconst:dmmeta.Ns.ns/llp
+extern const char *  dmmeta_Ns_ns_llrule;          // llrule           fconst:dmmeta.Ns.ns/llrule
+extern const char *  dmmeta_Ns_ns_lltdb;           // lltdb            fconst:dmmeta.Ns.ns/lltdb
+extern const char *  dmmeta_Ns_ns_mdbg;            // mdbg             fconst:dmmeta.Ns.ns/mdbg
+extern const char *  dmmeta_Ns_ns_mysql2ssim;      // mysql2ssim       fconst:dmmeta.Ns.ns/mysql2ssim
+extern const char *  dmmeta_Ns_ns_napix2;          // napix2           fconst:dmmeta.Ns.ns/napix2
+extern const char *  dmmeta_Ns_ns_orgfile;         // orgfile          fconst:dmmeta.Ns.ns/orgfile
+extern const char *  dmmeta_Ns_ns_otlppb;          // otlppb           fconst:dmmeta.Ns.ns/otlppb
+extern const char *  dmmeta_Ns_ns_otlptraf;        // otlptraf         fconst:dmmeta.Ns.ns/otlptraf
+extern const char *  dmmeta_Ns_ns_parquet;         // parquet          fconst:dmmeta.Ns.ns/parquet
+extern const char *  dmmeta_Ns_ns_pbapidb;         // pbapidb          fconst:dmmeta.Ns.ns/pbapidb
+extern const char *  dmmeta_Ns_ns_pyalgo_lib;      // pyalgo_lib       fconst:dmmeta.Ns.ns/pyalgo_lib
+extern const char *  dmmeta_Ns_ns_pylib_ams;       // pylib_ams        fconst:dmmeta.Ns.ns/pylib_ams
+extern const char *  dmmeta_Ns_ns_pylib_x2cli;     // pylib_x2cli      fconst:dmmeta.Ns.ns/pylib_x2cli
+extern const char *  dmmeta_Ns_ns_pylib_x2prot;    // pylib_x2prot     fconst:dmmeta.Ns.ns/pylib_x2prot
+extern const char *  dmmeta_Ns_ns_pyx2;            // pyx2             fconst:dmmeta.Ns.ns/pyx2
+extern const char *  dmmeta_Ns_ns_report;          // report           fconst:dmmeta.Ns.ns/report
+extern const char *  dmmeta_Ns_ns_rsalgo_lib;      // rsalgo_lib       fconst:dmmeta.Ns.ns/rsalgo_lib
+extern const char *  dmmeta_Ns_ns_rslib_ams;       // rslib_ams        fconst:dmmeta.Ns.ns/rslib_ams
+extern const char *  dmmeta_Ns_ns_rslib_x2cli;     // rslib_x2cli      fconst:dmmeta.Ns.ns/rslib_x2cli
+extern const char *  dmmeta_Ns_ns_rslib_x2prot;    // rslib_x2prot     fconst:dmmeta.Ns.ns/rslib_x2prot
+extern const char *  dmmeta_Ns_ns_samp_agg;        // samp_agg         fconst:dmmeta.Ns.ns/samp_agg
+extern const char *  dmmeta_Ns_ns_samp_cat;        // samp_cat         fconst:dmmeta.Ns.ns/samp_cat
+extern const char *  dmmeta_Ns_ns_samp_cdc;        // samp_cdc         fconst:dmmeta.Ns.ns/samp_cdc
+extern const char *  dmmeta_Ns_ns_samp_ckpt;       // samp_ckpt        fconst:dmmeta.Ns.ns/samp_ckpt
+extern const char *  dmmeta_Ns_ns_samp_exch;       // samp_exch        fconst:dmmeta.Ns.ns/samp_exch
+extern const char *  dmmeta_Ns_ns_samp_fleet;      // samp_fleet       fconst:dmmeta.Ns.ns/samp_fleet
+extern const char *  dmmeta_Ns_ns_samp_geo;        // samp_geo         fconst:dmmeta.Ns.ns/samp_geo
+extern const char *  dmmeta_Ns_ns_samp_make;       // samp_make        fconst:dmmeta.Ns.ns/samp_make
+extern const char *  dmmeta_Ns_ns_samp_md;         // samp_md          fconst:dmmeta.Ns.ns/samp_md
+extern const char *  dmmeta_Ns_ns_samp_meng;       // samp_meng        fconst:dmmeta.Ns.ns/samp_meng
+extern const char *  dmmeta_Ns_ns_samp_pcapgen;    // samp_pcapgen     fconst:dmmeta.Ns.ns/samp_pcapgen
+extern const char *  dmmeta_Ns_ns_samp_pcapjoin;   // samp_pcapjoin    fconst:dmmeta.Ns.ns/samp_pcapjoin
+extern const char *  dmmeta_Ns_ns_samp_regx;       // samp_regx        fconst:dmmeta.Ns.ns/samp_regx
+extern const char *  dmmeta_Ns_ns_samp_rpc;        // samp_rpc         fconst:dmmeta.Ns.ns/samp_rpc
+extern const char *  dmmeta_Ns_ns_samp_state;      // samp_state       fconst:dmmeta.Ns.ns/samp_state
+extern const char *  dmmeta_Ns_ns_samp_tsdb;       // samp_tsdb        fconst:dmmeta.Ns.ns/samp_tsdb
+extern const char *  dmmeta_Ns_ns_samp_vod;        // samp_vod         fconst:dmmeta.Ns.ns/samp_vod
+extern const char *  dmmeta_Ns_ns_sampdb;          // sampdb           fconst:dmmeta.Ns.ns/sampdb
+extern const char *  dmmeta_Ns_ns_sandbox;         // sandbox          fconst:dmmeta.Ns.ns/sandbox
+extern const char *  dmmeta_Ns_ns_serdedb;         // serdedb          fconst:dmmeta.Ns.ns/serdedb
+extern const char *  dmmeta_Ns_ns_src_ed;          // src_ed           fconst:dmmeta.Ns.ns/src_ed
+extern const char *  dmmeta_Ns_ns_ssim2csv;        // ssim2csv         fconst:dmmeta.Ns.ns/ssim2csv
+extern const char *  dmmeta_Ns_ns_ssim2mysql;      // ssim2mysql       fconst:dmmeta.Ns.ns/ssim2mysql
+extern const char *  dmmeta_Ns_ns_ssimfilt;        // ssimfilt         fconst:dmmeta.Ns.ns/ssimfilt
+extern const char *  dmmeta_Ns_ns_strconv;         // strconv          fconst:dmmeta.Ns.ns/strconv
+extern const char *  dmmeta_Ns_ns_sv2ssim;         // sv2ssim          fconst:dmmeta.Ns.ns/sv2ssim
+extern const char *  dmmeta_Ns_ns_tracker;         // tracker          fconst:dmmeta.Ns.ns/tracker
+extern const char *  dmmeta_Ns_ns_tslib_x2cli;     // tslib_x2cli      fconst:dmmeta.Ns.ns/tslib_x2cli
+extern const char *  dmmeta_Ns_ns_tssamp_agg;      // tssamp_agg       fconst:dmmeta.Ns.ns/tssamp_agg
+extern const char *  dmmeta_Ns_ns_tssamp_fleet;    // tssamp_fleet     fconst:dmmeta.Ns.ns/tssamp_fleet
+extern const char *  dmmeta_Ns_ns_tssamp_rpc;      // tssamp_rpc       fconst:dmmeta.Ns.ns/tssamp_rpc
+extern const char *  dmmeta_Ns_ns_tssamp_synth;    // tssamp_synth     fconst:dmmeta.Ns.ns/tssamp_synth
+extern const char *  dmmeta_Ns_ns_ws;              // ws               fconst:dmmeta.Ns.ns/ws
+extern const char *  dmmeta_Ns_ns_wsdb;            // wsdb             fconst:dmmeta.Ns.ns/wsdb
+extern const char *  dmmeta_Ns_ns_wt;              // wt               fconst:dmmeta.Ns.ns/wt
+extern const char *  dmmeta_Ns_ns_x2;              // x2               fconst:dmmeta.Ns.ns/x2
+extern const char *  dmmeta_Ns_ns_x2bench;         // x2bench          fconst:dmmeta.Ns.ns/x2bench
+extern const char *  dmmeta_Ns_ns_x2benchlaunch;   // x2benchlaunch    fconst:dmmeta.Ns.ns/x2benchlaunch
+extern const char *  dmmeta_Ns_ns_x2cdc;           // x2cdc            fconst:dmmeta.Ns.ns/x2cdc
+extern const char *  dmmeta_Ns_ns_x2cli;           // x2cli            fconst:dmmeta.Ns.ns/x2cli
+extern const char *  dmmeta_Ns_ns_x2cmd;           // x2cmd            fconst:dmmeta.Ns.ns/x2cmd
+extern const char *  dmmeta_Ns_ns_x2db;            // x2db             fconst:dmmeta.Ns.ns/x2db
+extern const char *  dmmeta_Ns_ns_x2read;          // x2read           fconst:dmmeta.Ns.ns/x2read
+extern const char *  dmmeta_Ns_ns_x2rest;          // x2rest           fconst:dmmeta.Ns.ns/x2rest
+extern const char *  dmmeta_Ns_ns_x2s3;            // x2s3             fconst:dmmeta.Ns.ns/x2s3
+extern const char *  dmmeta_Ns_ns_x2sync;          // x2sync           fconst:dmmeta.Ns.ns/x2sync
+extern const char *  dmmeta_Ns_ns_x2write;         // x2write          fconst:dmmeta.Ns.ns/x2write
 extern const char *  dmmeta_Nstype_custom;     // custom      fconst:dmmeta.Nstype.nstype/custom
 extern const char *  dmmeta_Nstype_exe;        // exe         fconst:dmmeta.Nstype.nstype/exe
 extern const char *  dmmeta_Nstype_lib;        // lib         fconst:dmmeta.Nstype.nstype/lib
@@ -590,6 +606,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_cbtype;                // am
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_curstype;              // amcdb.curstype               fconst:dmmeta.Ssimfile.ssimfile/amcdb.curstype
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_gen;                   // amcdb.gen                    fconst:dmmeta.Ssimfile.ssimfile/amcdb.gen
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_lang;                  // amcdb.lang                   fconst:dmmeta.Ssimfile.ssimfile/amcdb.lang
+extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_langsrc;               // amcdb.langsrc                fconst:dmmeta.Ssimfile.ssimfile/amcdb.langsrc
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_pbtype;                // amcdb.pbtype                 fconst:dmmeta.Ssimfile.ssimfile/amcdb.pbtype
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_regxcase;              // amcdb.regxcase               fconst:dmmeta.Ssimfile.ssimfile/amcdb.regxcase
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_regxlenient;           // amcdb.regxlenient            fconst:dmmeta.Ssimfile.ssimfile/amcdb.regxlenient
@@ -602,6 +619,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_tclass;                // am
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_tcond;                 // amcdb.tcond                  fconst:dmmeta.Ssimfile.ssimfile/amcdb.tcond
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_tcurs;                 // amcdb.tcurs                  fconst:dmmeta.Ssimfile.ssimfile/amcdb.tcurs
 extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_tfunc;                 // amcdb.tfunc                  fconst:dmmeta.Ssimfile.ssimfile/amcdb.tfunc
+extern const char *  dmmeta_Ssimfile_ssimfile_amcdb_thrifttype;            // amcdb.thrifttype             fconst:dmmeta.Ssimfile.ssimfile/amcdb.thrifttype
 extern const char *  dmmeta_Ssimfile_ssimfile_amsdb_grptype;               // amsdb.grptype                fconst:dmmeta.Ssimfile.ssimfile/amsdb.grptype
 extern const char *  dmmeta_Ssimfile_ssimfile_amsdb_mcgrptype;             // amsdb.mcgrptype              fconst:dmmeta.Ssimfile.ssimfile/amsdb.mcgrptype
 extern const char *  dmmeta_Ssimfile_ssimfile_amsdb_proctype;              // amsdb.proctype               fconst:dmmeta.Ssimfile.ssimfile/amsdb.proctype
@@ -610,6 +628,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_age;                   // at
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_amctest;               // atfdb.amctest                fconst:dmmeta.Ssimfile.ssimfile/atfdb.amctest
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchbasis;            // atfdb.benchbasis             fconst:dmmeta.Ssimfile.ssimfile/atfdb.benchbasis
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchcap;              // atfdb.benchcap               fconst:dmmeta.Ssimfile.ssimfile/atfdb.benchcap
+extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchcapopt;           // atfdb.benchcapopt            fconst:dmmeta.Ssimfile.ssimfile/atfdb.benchcapopt
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchenv;              // atfdb.benchenv               fconst:dmmeta.Ssimfile.ssimfile/atfdb.benchenv
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchflow;             // atfdb.benchflow              fconst:dmmeta.Ssimfile.ssimfile/atfdb.benchflow
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchgate;             // atfdb.benchgate              fconst:dmmeta.Ssimfile.ssimfile/atfdb.benchgate
@@ -622,6 +641,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchtest;             // at
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_benchtopo;             // atfdb.benchtopo              fconst:dmmeta.Ssimfile.ssimfile/atfdb.benchtopo
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_cijob;                 // atfdb.cijob                  fconst:dmmeta.Ssimfile.ssimfile/atfdb.cijob
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_citest;                // atfdb.citest                 fconst:dmmeta.Ssimfile.ssimfile/atfdb.citest
+extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_citestdep;             // atfdb.citestdep              fconst:dmmeta.Ssimfile.ssimfile/atfdb.citestdep
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_comptest;              // atfdb.comptest               fconst:dmmeta.Ssimfile.ssimfile/atfdb.comptest
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_comptestdep;           // atfdb.comptestdep            fconst:dmmeta.Ssimfile.ssimfile/atfdb.comptestdep
 extern const char *  dmmeta_Ssimfile_ssimfile_atfdb_fuzzstrat;             // atfdb.fuzzstrat              fconst:dmmeta.Ssimfile.ssimfile/atfdb.fuzzstrat
@@ -678,6 +698,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_dev_extpkgnoarch;            // de
 extern const char *  dmmeta_Ssimfile_ssimfile_dev_extpkgprobe;             // dev.extpkgprobe              fconst:dmmeta.Ssimfile.ssimfile/dev.extpkgprobe
 extern const char *  dmmeta_Ssimfile_ssimfile_dev_extpkgsrc;               // dev.extpkgsrc                fconst:dmmeta.Ssimfile.ssimfile/dev.extpkgsrc
 extern const char *  dmmeta_Ssimfile_ssimfile_dev_extpkgver;               // dev.extpkgver                fconst:dmmeta.Ssimfile.ssimfile/dev.extpkgver
+extern const char *  dmmeta_Ssimfile_ssimfile_dev_gendir;                  // dev.gendir                   fconst:dmmeta.Ssimfile.ssimfile/dev.gendir
 extern const char *  dmmeta_Ssimfile_ssimfile_dev_gitfile;                 // dev.gitfile                  fconst:dmmeta.Ssimfile.ssimfile/dev.gitfile
 extern const char *  dmmeta_Ssimfile_ssimfile_dev_gitinfo;                 // dev.gitinfo                  fconst:dmmeta.Ssimfile.ssimfile/dev.gitinfo
 extern const char *  dmmeta_Ssimfile_ssimfile_dev_gitpath;                 // dev.gitpath                  fconst:dmmeta.Ssimfile.ssimfile/dev.gitpath
@@ -756,17 +777,20 @@ extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cjsbltin;             // dm
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cjson;                // dmmeta.cjson                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cjson
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_ckafka;               // dmmeta.ckafka                fconst:dmmeta.Ssimfile.ssimfile/dmmeta.ckafka
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cpbuf;                // dmmeta.cpbuf                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cpbuf
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cpbufrev;             // dmmeta.cpbufrev              fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cpbufrev
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cppfunc;              // dmmeta.cppfunc               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cppfunc
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cppkeyword;           // dmmeta.cppkeyword            fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cppkeyword
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cpptype;              // dmmeta.cpptype               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cpptype
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_csize;                // dmmeta.csize                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.csize
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cstr;                 // dmmeta.cstr                  fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cstr
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_cthrift;              // dmmeta.cthrift               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.cthrift
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_ctype;                // dmmeta.ctype                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.ctype
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_ctypelang;            // dmmeta.ctypelang             fconst:dmmeta.Ssimfile.ssimfile/dmmeta.ctypelang
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_dispatch;             // dmmeta.dispatch              fconst:dmmeta.Ssimfile.ssimfile/dmmeta.dispatch
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_dispatch_msg;         // dmmeta.dispatch_msg          fconst:dmmeta.Ssimfile.ssimfile/dmmeta.dispatch_msg
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_dispctx;              // dmmeta.dispctx               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.dispctx
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_dispfilter;           // dmmeta.dispfilter            fconst:dmmeta.Ssimfile.ssimfile/dmmeta.dispfilter
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_dispget;              // dmmeta.dispget               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.dispget
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_displang;             // dmmeta.displang              fconst:dmmeta.Ssimfile.ssimfile/dmmeta.displang
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_dispsigcheck;         // dmmeta.dispsigcheck          fconst:dmmeta.Ssimfile.ssimfile/dmmeta.dispsigcheck
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_disptrace;            // dmmeta.disptrace             fconst:dmmeta.Ssimfile.ssimfile/dmmeta.disptrace
@@ -802,12 +826,15 @@ extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_floadtuples;          // dm
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fnoremove;            // dmmeta.fnoremove             fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fnoremove
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_foutput;              // dmmeta.foutput               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.foutput
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fpbuf;                // dmmeta.fpbuf                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fpbuf
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fpbufalways;          // dmmeta.fpbufalways           fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fpbufalways
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fpbufcase;            // dmmeta.fpbufcase             fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fpbufcase
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fpbufjson;            // dmmeta.fpbufjson             fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fpbufjson
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fprefix;              // dmmeta.fprefix               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fprefix
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fregx;                // dmmeta.fregx                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fregx
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fsort;                // dmmeta.fsort                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fsort
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fstep;                // dmmeta.fstep                 fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fstep
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fsteprate;            // dmmeta.fsteprate             fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fsteprate
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_fthrift;              // dmmeta.fthrift               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.fthrift
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_ftrace;               // dmmeta.ftrace                fconst:dmmeta.Ssimfile.ssimfile/dmmeta.ftrace
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_ftuple;               // dmmeta.ftuple                fconst:dmmeta.Ssimfile.ssimfile/dmmeta.ftuple
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_func;                 // dmmeta.func                  fconst:dmmeta.Ssimfile.ssimfile/dmmeta.func
@@ -823,6 +850,7 @@ extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_hashtype;             // dm
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_hook;                 // dmmeta.hook                  fconst:dmmeta.Ssimfile.ssimfile/dmmeta.hook
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_inlary;               // dmmeta.inlary                fconst:dmmeta.Ssimfile.ssimfile/dmmeta.inlary
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_jsbltin;              // dmmeta.jsbltin               fconst:dmmeta.Ssimfile.ssimfile/dmmeta.jsbltin
+extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_jsonform;             // dmmeta.jsonform              fconst:dmmeta.Ssimfile.ssimfile/dmmeta.jsonform
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_kafka_type_kind;      // dmmeta.kafka_type_kind       fconst:dmmeta.Ssimfile.ssimfile/dmmeta.kafka_type_kind
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_lenfld;               // dmmeta.lenfld                fconst:dmmeta.Ssimfile.ssimfile/dmmeta.lenfld
 extern const char *  dmmeta_Ssimfile_ssimfile_dmmeta_listtype;             // dmmeta.listtype              fconst:dmmeta.Ssimfile.ssimfile/dmmeta.listtype
@@ -880,27 +908,43 @@ extern const char *  dmmeta_Ssimfile_ssimfile_gendb_msgfield;              // ge
 extern const char *  dmmeta_Ssimfile_ssimfile_gendb_payloadhdr;            // gendb.payloadhdr             fconst:dmmeta.Ssimfile.ssimfile/gendb.payloadhdr
 extern const char *  dmmeta_Ssimfile_ssimfile_gendb_tracefld;              // gendb.tracefld               fconst:dmmeta.Ssimfile.ssimfile/gendb.tracefld
 extern const char *  dmmeta_Ssimfile_ssimfile_gendb_tracerec;              // gendb.tracerec               fconst:dmmeta.Ssimfile.ssimfile/gendb.tracerec
+extern const char *  dmmeta_Ssimfile_ssimfile_glidb_reviewangle;           // glidb.reviewangle            fconst:dmmeta.Ssimfile.ssimfile/glidb.reviewangle
+extern const char *  dmmeta_Ssimfile_ssimfile_glidb_reviewlayer;           // glidb.reviewlayer            fconst:dmmeta.Ssimfile.ssimfile/glidb.reviewlayer
 extern const char *  dmmeta_Ssimfile_ssimfile_httpdb_content;              // httpdb.content               fconst:dmmeta.Ssimfile.ssimfile/httpdb.content
 extern const char *  dmmeta_Ssimfile_ssimfile_httpdb_header;               // httpdb.header                fconst:dmmeta.Ssimfile.ssimfile/httpdb.header
 extern const char *  dmmeta_Ssimfile_ssimfile_httpdb_method;               // httpdb.method                fconst:dmmeta.Ssimfile.ssimfile/httpdb.method
 extern const char *  dmmeta_Ssimfile_ssimfile_httpdb_status;               // httpdb.status                fconst:dmmeta.Ssimfile.ssimfile/httpdb.status
 extern const char *  dmmeta_Ssimfile_ssimfile_httpdb_version;              // httpdb.version               fconst:dmmeta.Ssimfile.ssimfile/httpdb.version
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_inject;                // lltdb.inject                 fconst:dmmeta.Ssimfile.ssimfile/lltdb.inject
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_model;                 // lltdb.model                  fconst:dmmeta.Ssimfile.ssimfile/lltdb.model
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_modelalias;            // lltdb.modelalias             fconst:dmmeta.Ssimfile.ssimfile/lltdb.modelalias
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_mult;                  // lltdb.mult                   fconst:dmmeta.Ssimfile.ssimfile/lltdb.mult
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_opts;                  // lltdb.opts                   fconst:dmmeta.Ssimfile.ssimfile/lltdb.opts
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_price;                 // lltdb.price                  fconst:dmmeta.Ssimfile.ssimfile/lltdb.price
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_sidecall;              // lltdb.sidecall               fconst:dmmeta.Ssimfile.ssimfile/lltdb.sidecall
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_speed;                 // lltdb.speed                  fconst:dmmeta.Ssimfile.ssimfile/lltdb.speed
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_tool;                  // lltdb.tool                   fconst:dmmeta.Ssimfile.ssimfile/lltdb.tool
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_tooluse;               // lltdb.tooluse                fconst:dmmeta.Ssimfile.ssimfile/lltdb.tooluse
-extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_usagefld;              // lltdb.usagefld               fconst:dmmeta.Ssimfile.ssimfile/lltdb.usagefld
+extern const char *  dmmeta_Ssimfile_ssimfile_kapidb_compression;          // kapidb.compression           fconst:dmmeta.Ssimfile.ssimfile/kapidb.compression
+extern const char *  dmmeta_Ssimfile_ssimfile_kapidb_error;                // kapidb.error                 fconst:dmmeta.Ssimfile.ssimfile/kapidb.error
+extern const char *  dmmeta_Ssimfile_ssimfile_lltdb_uiverb;                // lltdb.uiverb                 fconst:dmmeta.Ssimfile.ssimfile/lltdb.uiverb
+extern const char *  dmmeta_Ssimfile_ssimfile_pbapidb_fpbufsub;            // pbapidb.fpbufsub             fconst:dmmeta.Ssimfile.ssimfile/pbapidb.fpbufsub
+extern const char *  dmmeta_Ssimfile_ssimfile_pbapidb_rpc;                 // pbapidb.rpc                  fconst:dmmeta.Ssimfile.ssimfile/pbapidb.rpc
+extern const char *  dmmeta_Ssimfile_ssimfile_pbapidb_rpcwire;             // pbapidb.rpcwire              fconst:dmmeta.Ssimfile.ssimfile/pbapidb.rpcwire
 extern const char *  dmmeta_Ssimfile_ssimfile_sampdb_gitfile;              // sampdb.gitfile               fconst:dmmeta.Ssimfile.ssimfile/sampdb.gitfile
 extern const char *  dmmeta_Ssimfile_ssimfile_sampdb_targdep;              // sampdb.targdep               fconst:dmmeta.Ssimfile.ssimfile/sampdb.targdep
 extern const char *  dmmeta_Ssimfile_ssimfile_sampdb_target;               // sampdb.target                fconst:dmmeta.Ssimfile.ssimfile/sampdb.target
 extern const char *  dmmeta_Ssimfile_ssimfile_sampdb_targrec;              // sampdb.targrec               fconst:dmmeta.Ssimfile.ssimfile/sampdb.targrec
 extern const char *  dmmeta_Ssimfile_ssimfile_sampdb_targsrc;              // sampdb.targsrc               fconst:dmmeta.Ssimfile.ssimfile/sampdb.targsrc
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_avjson;              // serdedb.avjson               fconst:dmmeta.Ssimfile.ssimfile/serdedb.avjson
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_avkind;              // serdedb.avkind               fconst:dmmeta.Ssimfile.ssimfile/serdedb.avkind
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_avlogical;           // serdedb.avlogical            fconst:dmmeta.Ssimfile.ssimfile/serdedb.avlogical
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_avscalar;            // serdedb.avscalar             fconst:dmmeta.Ssimfile.ssimfile/serdedb.avscalar
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_avwire;              // serdedb.avwire               fconst:dmmeta.Ssimfile.ssimfile/serdedb.avwire
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_codec;               // serdedb.codec                fconst:dmmeta.Ssimfile.ssimfile/serdedb.codec
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqavgroup;           // serdedb.pqavgroup            fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqavgroup
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqavtype;            // serdedb.pqavtype             fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqavtype
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqcodec;             // serdedb.pqcodec              fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqcodec
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqconv;              // serdedb.pqconv               fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqconv
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqencoding;          // serdedb.pqencoding           fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqencoding
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqlogical;           // serdedb.pqlogical            fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqlogical
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqlparam;            // serdedb.pqlparam             fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqlparam
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqorder;             // serdedb.pqorder              fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqorder
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqrepgroup;          // serdedb.pqrepgroup           fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqrepgroup
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqrole;              // serdedb.pqrole               fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqrole
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_pqtype;              // serdedb.pqtype               fconst:dmmeta.Ssimfile.ssimfile/serdedb.pqtype
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_timeunit;            // serdedb.timeunit             fconst:dmmeta.Ssimfile.ssimfile/serdedb.timeunit
+extern const char *  dmmeta_Ssimfile_ssimfile_serdedb_walkevent;           // serdedb.walkevent            fconst:dmmeta.Ssimfile.ssimfile/serdedb.walkevent
 extern const char *  dmmeta_Ssimfile_ssimfile_wsdb_status;                 // wsdb.status                  fconst:dmmeta.Ssimfile.ssimfile/wsdb.status
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_alarm;                  // x2db.alarm                   fconst:dmmeta.Ssimfile.ssimfile/x2db.alarm
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_alm;                    // x2db.alm                     fconst:dmmeta.Ssimfile.ssimfile/x2db.alm
@@ -913,6 +957,8 @@ extern const char *  dmmeta_Ssimfile_ssimfile_x2db_cmdsample;              // x2
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_conn;                   // x2db.conn                    fconst:dmmeta.Ssimfile.ssimfile/x2db.conn
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_core;                   // x2db.core                    fconst:dmmeta.Ssimfile.ssimfile/x2db.core
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_ctlctype;               // x2db.ctlctype                fconst:dmmeta.Ssimfile.ssimfile/x2db.ctlctype
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_dedup;                  // x2db.dedup                   fconst:dmmeta.Ssimfile.ssimfile/x2db.dedup
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_dedupfld;               // x2db.dedupfld                fconst:dmmeta.Ssimfile.ssimfile/x2db.dedupfld
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_fldformat;              // x2db.fldformat               fconst:dmmeta.Ssimfile.ssimfile/x2db.fldformat
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_fldstyle;               // x2db.fldstyle                fconst:dmmeta.Ssimfile.ssimfile/x2db.fldstyle
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_framing;                // x2db.framing                 fconst:dmmeta.Ssimfile.ssimfile/x2db.framing
@@ -922,12 +968,25 @@ extern const char *  dmmeta_Ssimfile_ssimfile_x2db_gwproto;                // x2
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_gwprotonet;             // x2db.gwprotonet              fconst:dmmeta.Ssimfile.ssimfile/x2db.gwprotonet
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_httpmethod;             // x2db.httpmethod              fconst:dmmeta.Ssimfile.ssimfile/x2db.httpmethod
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_intkind;                // x2db.intkind                 fconst:dmmeta.Ssimfile.ssimfile/x2db.intkind
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_kafkahasher;            // x2db.kafkahasher             fconst:dmmeta.Ssimfile.ssimfile/x2db.kafkahasher
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_kafkapartitioner;       // x2db.kafkapartitioner        fconst:dmmeta.Ssimfile.ssimfile/x2db.kafkapartitioner
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_labelkey;               // x2db.labelkey                fconst:dmmeta.Ssimfile.ssimfile/x2db.labelkey
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_metric_label;           // x2db.metric_label            fconst:dmmeta.Ssimfile.ssimfile/x2db.metric_label
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_metric_name;            // x2db.metric_name             fconst:dmmeta.Ssimfile.ssimfile/x2db.metric_name
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_metric_type;            // x2db.metric_type             fconst:dmmeta.Ssimfile.ssimfile/x2db.metric_type
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_netstack;               // x2db.netstack                fconst:dmmeta.Ssimfile.ssimfile/x2db.netstack
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_netstackvar;            // x2db.netstackvar             fconst:dmmeta.Ssimfile.ssimfile/x2db.netstackvar
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_nettype;                // x2db.nettype                 fconst:dmmeta.Ssimfile.ssimfile/x2db.nettype
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_oidc;                   // x2db.oidc                    fconst:dmmeta.Ssimfile.ssimfile/x2db.oidc
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpframing;            // x2db.otlpframing             fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpframing
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlphandshake;          // x2db.otlphandshake           fconst:dmmeta.Ssimfile.ssimfile/x2db.otlphandshake
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpkafkaenc;           // x2db.otlpkafkaenc            fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpkafkaenc
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpkafkapart;          // x2db.otlpkafkapart           fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpkafkapart
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpkafkaunit;          // x2db.otlpkafkaunit           fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpkafkaunit
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpscheme;             // x2db.otlpscheme              fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpscheme
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpsignal;             // x2db.otlpsignal              fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpsignal
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpsink;               // x2db.otlpsink                fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpsink
+extern const char *  dmmeta_Ssimfile_ssimfile_x2db_otlpsynth;              // x2db.otlpsynth               fconst:dmmeta.Ssimfile.ssimfile/x2db.otlpsynth
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_path;                   // x2db.path                    fconst:dmmeta.Ssimfile.ssimfile/x2db.path
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_pathtype;               // x2db.pathtype                fconst:dmmeta.Ssimfile.ssimfile/x2db.pathtype
 extern const char *  dmmeta_Ssimfile_ssimfile_x2db_principal;              // x2db.principal               fconst:dmmeta.Ssimfile.ssimfile/x2db.principal
@@ -966,11 +1025,13 @@ namespace dmmeta { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 BuftypePkey;
     typedef algo::Smallstr50 CafterPkey;
     typedef algo::Smallstr100 CfmtPkey;
+    typedef algo::Smallstr100 CpbufPkey;
     typedef algo::Smallstr20 CppkeywordPkey;
     typedef algo::Smallstr100 CtypePkey;
     typedef algo::Smallstr100 CtypelangPkey;
     typedef algo::Smallstr100 DispatchPkey;
     typedef algo::Smallstr100 DispatchMsgPkey;
+    typedef algo::Smallstr100 DispgetPkey;
     typedef algo::Smallstr100 DisplangPkey;
     typedef algo::Smallstr50 FastencPkey;
     typedef algo::Smallstr50 FastinstrPkey;
@@ -995,6 +1056,7 @@ namespace dmmeta { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 GsymbolPkey;
     typedef algo::Smallstr50 HashtypePkey;
     typedef algo::Smallstr50 JsbltinPkey;
+    typedef algo::Smallstr50 JsonformPkey;
     typedef algo::Smallstr50 KafkaTypeKindPkey;
     typedef algo::Smallstr5 ListtypePkey;
     typedef algo::Smallstr50 LogcatPkey;
@@ -1044,17 +1106,20 @@ namespace dmmeta { struct Cjsbltin; }
 namespace dmmeta { struct Cjson; }
 namespace dmmeta { struct Ckafka; }
 namespace dmmeta { struct Cpbuf; }
+namespace dmmeta { struct Cpbufrev; }
 namespace dmmeta { struct Cppfunc; }
 namespace dmmeta { struct Cppkeyword; }
 namespace dmmeta { struct Cpptype; }
 namespace dmmeta { struct Csize; }
 namespace dmmeta { struct Cstr; }
+namespace dmmeta { struct Cthrift; }
 namespace dmmeta { struct Ctype; }
 namespace dmmeta { struct Ctypelang; }
 namespace dmmeta { struct Dispatch; }
 namespace dmmeta { struct DispatchMsg; }
 namespace dmmeta { struct Dispctx; }
 namespace dmmeta { struct Dispfilter; }
+namespace dmmeta { struct Dispget; }
 namespace dmmeta { struct Displang; }
 namespace dmmeta { struct Dispsigcheck; }
 namespace dmmeta { struct Disptrace; }
@@ -1094,12 +1159,15 @@ namespace dmmeta { struct Floadtuples; }
 namespace dmmeta { struct Fnoremove; }
 namespace dmmeta { struct Foutput; }
 namespace dmmeta { struct Fpbuf; }
+namespace dmmeta { struct Fpbufalways; }
 namespace dmmeta { struct Fpbufcase; }
+namespace dmmeta { struct Fpbufjson; }
 namespace dmmeta { struct Fprefix; }
 namespace dmmeta { struct Fregx; }
 namespace dmmeta { struct Fsort; }
 namespace dmmeta { struct Fstep; }
 namespace dmmeta { struct Fsteprate; }
+namespace dmmeta { struct Fthrift; }
 namespace dmmeta { struct Ftrace; }
 namespace dmmeta { struct Ftuple; }
 namespace dmmeta { struct Func; }
@@ -1115,6 +1183,7 @@ namespace dmmeta { struct Hashtype; }
 namespace dmmeta { struct Hook; }
 namespace dmmeta { struct Inlary; }
 namespace dmmeta { struct Jsbltin; }
+namespace dmmeta { struct Jsonform; }
 namespace dmmeta { struct KafkaTypeKind; }
 namespace dmmeta { struct Lenfld; }
 namespace dmmeta { struct Listtype; }
@@ -1681,6 +1750,24 @@ bool                 Cpbuf_ReadStrptrMaybe(dmmeta::Cpbuf &parent, algo::strptr i
 // func:dmmeta.Cpbuf..Print
 void                 Cpbuf_Print(dmmeta::Cpbuf& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- dmmeta.Cpbufrev
+struct Cpbufrev { // dmmeta.Cpbufrev: Message whose encoder writes its fields in reverse field order
+    algo::Smallstr100   ctype;     //
+    algo::Comment       comment;   //
+    // func:dmmeta.Cpbufrev..Ctor
+    inline               Cpbufrev() __attribute__((nothrow));
+};
+// func:dmmeta.Cpbufrev..ReadFieldMaybe
+bool                 Cpbufrev_ReadFieldMaybe(dmmeta::Cpbufrev& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Cpbufrev from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Cpbufrev..ReadStrptrMaybe
+bool                 Cpbufrev_ReadStrptrMaybe(dmmeta::Cpbufrev &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Cpbufrev.String  printfmt:Tuple
+// func:dmmeta.Cpbufrev..Print
+void                 Cpbufrev_Print(dmmeta::Cpbufrev& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- dmmeta.Cppfunc
 struct Cppfunc { // dmmeta.Cppfunc: Value of field provided by this expression
     algo::Smallstr150   field;   //
@@ -1792,6 +1879,24 @@ inline void          Cstr_Init(dmmeta::Cstr& parent);
 // cfmt:dmmeta.Cstr.String  printfmt:Tuple
 // func:dmmeta.Cstr..Print
 void                 Cstr_Print(dmmeta::Cstr& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- dmmeta.Cthrift
+struct Cthrift { // dmmeta.Cthrift: Thrift struct: amc generates its compact-protocol codec
+    algo::Smallstr100   ctype;     //
+    algo::Comment       comment;   //
+    // func:dmmeta.Cthrift..Ctor
+    inline               Cthrift() __attribute__((nothrow));
+};
+// func:dmmeta.Cthrift..ReadFieldMaybe
+bool                 Cthrift_ReadFieldMaybe(dmmeta::Cthrift& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Cthrift from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Cthrift..ReadStrptrMaybe
+bool                 Cthrift_ReadStrptrMaybe(dmmeta::Cthrift &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Cthrift.String  printfmt:Tuple
+// func:dmmeta.Cthrift..Print
+void                 Cthrift_Print(dmmeta::Cthrift& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- dmmeta.Ctype
 struct Ctype { // dmmeta.Ctype: Struct
@@ -1969,6 +2074,38 @@ inline void          Dispfilter_Init(dmmeta::Dispfilter& parent);
 // cfmt:dmmeta.Dispfilter.String  printfmt:Tuple
 // func:dmmeta.Dispfilter..Print
 void                 Dispfilter_Print(dmmeta::Dispfilter& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- dmmeta.Dispget
+struct Dispget { // dmmeta.Dispget: Generate a getter of one field across the messages of a dispatch
+    algo::Smallstr100   dispget;   // <dispatch>/<field name>
+    algo::Smallstr100   arg;       // Type of the field
+    algo::Smallstr250   skipmsg;   // SQL regex of member messages left out, whose field of that name is about another stream
+    algo::Comment       comment;   //
+    // func:dmmeta.Dispget..Ctor
+    inline               Dispget() __attribute__((nothrow));
+};
+// func:dmmeta.Dispget.dispatch.Get
+algo::strptr         dispatch_Get(dmmeta::Dispget& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:dmmeta.Dispget.dispatch.Get2
+algo::strptr         Dispget_dispatch_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:dmmeta.Dispget.name.Get
+algo::strptr         name_Get(dmmeta::Dispget& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:dmmeta.Dispget.name.Get2
+algo::strptr         Dispget_name_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:dmmeta.Dispget..Concat_dispatch_name
+tempstr              Dispget_Concat_dispatch_name( const algo::strptr& dispatch ,const algo::strptr& name );
+// func:dmmeta.Dispget..ReadFieldMaybe
+bool                 Dispget_ReadFieldMaybe(dmmeta::Dispget& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Dispget from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Dispget..ReadStrptrMaybe
+bool                 Dispget_ReadStrptrMaybe(dmmeta::Dispget &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Dispget.String  printfmt:Tuple
+// func:dmmeta.Dispget..Print
+void                 Dispget_Print(dmmeta::Dispget& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- dmmeta.Displang
 struct Displang { // dmmeta.Displang: Project the messages of a dispatch into a target language
@@ -3043,6 +3180,24 @@ inline void          Fpbuf_Init(dmmeta::Fpbuf& parent);
 // func:dmmeta.Fpbuf..Print
 void                 Fpbuf_Print(dmmeta::Fpbuf& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- dmmeta.Fpbufalways
+struct Fpbufalways { // dmmeta.Fpbufalways: Field the encoder writes even when it holds its default value
+    algo::Smallstr150   field;     //
+    algo::Comment       comment;   //
+    // func:dmmeta.Fpbufalways..Ctor
+    inline               Fpbufalways() __attribute__((nothrow));
+};
+// func:dmmeta.Fpbufalways..ReadFieldMaybe
+bool                 Fpbufalways_ReadFieldMaybe(dmmeta::Fpbufalways& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Fpbufalways from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Fpbufalways..ReadStrptrMaybe
+bool                 Fpbufalways_ReadStrptrMaybe(dmmeta::Fpbufalways &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Fpbufalways.String  printfmt:Tuple
+// func:dmmeta.Fpbufalways..Print
+void                 Fpbufalways_Print(dmmeta::Fpbufalways& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- dmmeta.Fpbufcase
 struct Fpbufcase { // dmmeta.Fpbufcase
     algo::Smallstr150   fpbufcase;   //
@@ -3077,6 +3232,25 @@ bool                 Fpbufcase_ReadStrptrMaybe(dmmeta::Fpbufcase &parent, algo::
 // cfmt:dmmeta.Fpbufcase.String  printfmt:Tuple
 // func:dmmeta.Fpbufcase..Print
 void                 Fpbufcase_Print(dmmeta::Fpbufcase& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- dmmeta.Fpbufjson
+struct Fpbufjson { // dmmeta.Fpbufjson: A field's JSON form, overriding the json form of its pb_type (amcdb.pbtype.json)
+    algo::Smallstr150   field;     //
+    algo::Smallstr50    json;      // JSON form of the field's value
+    algo::Comment       comment;   //
+    // func:dmmeta.Fpbufjson..Ctor
+    inline               Fpbufjson() __attribute__((nothrow));
+};
+// func:dmmeta.Fpbufjson..ReadFieldMaybe
+bool                 Fpbufjson_ReadFieldMaybe(dmmeta::Fpbufjson& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Fpbufjson from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Fpbufjson..ReadStrptrMaybe
+bool                 Fpbufjson_ReadStrptrMaybe(dmmeta::Fpbufjson &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Fpbufjson.String  printfmt:Tuple
+// func:dmmeta.Fpbufjson..Print
+void                 Fpbufjson_Print(dmmeta::Fpbufjson& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- dmmeta.Fprefix
 struct Fprefix { // dmmeta.Fprefix: Allowed pairing of field-name prefix and reftype
@@ -3218,6 +3392,29 @@ inline void          Fsteprate_Init(dmmeta::Fsteprate& parent);
 // cfmt:dmmeta.Fsteprate.String  printfmt:Tuple
 // func:dmmeta.Fsteprate..Print
 void                 Fsteprate_Print(dmmeta::Fsteprate& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- dmmeta.Fthrift
+struct Fthrift { // dmmeta.Fthrift: Thrift field of a cthrift struct: field id and Thrift type
+    algo::Smallstr150   field;        //
+    i32                 id;           //   0  Thrift field id, 1..32767
+    algo::Smallstr20    thrifttype;   // Thrift type of the field, or of each element of a Tary field (a Thrift list)
+    algo::Comment       comment;      //
+    // func:dmmeta.Fthrift..Ctor
+    inline               Fthrift() __attribute__((nothrow));
+};
+// func:dmmeta.Fthrift..ReadFieldMaybe
+bool                 Fthrift_ReadFieldMaybe(dmmeta::Fthrift& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Fthrift from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Fthrift..ReadStrptrMaybe
+bool                 Fthrift_ReadStrptrMaybe(dmmeta::Fthrift &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:dmmeta.Fthrift..Init
+inline void          Fthrift_Init(dmmeta::Fthrift& parent);
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Fthrift.String  printfmt:Tuple
+// func:dmmeta.Fthrift..Print
+void                 Fthrift_Print(dmmeta::Fthrift& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- dmmeta.Ftrace
 struct Ftrace { // dmmeta.Ftrace: Generate counters for a field: allocations, buffer traffic, or step cycles
@@ -3576,6 +3773,24 @@ bool                 Jsbltin_ReadStrptrMaybe(dmmeta::Jsbltin &parent, algo::strp
 // func:dmmeta.Jsbltin..Print
 void                 Jsbltin_Print(dmmeta::Jsbltin& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- dmmeta.Jsonform
+struct Jsonform { // dmmeta.Jsonform: A JSON form of a scalar value; its print hook prints a value in it
+    algo::Smallstr50   jsonform;   //
+    algo::Comment      comment;    //
+    // func:dmmeta.Jsonform..Ctor
+    inline               Jsonform() __attribute__((nothrow));
+};
+// func:dmmeta.Jsonform..ReadFieldMaybe
+bool                 Jsonform_ReadFieldMaybe(dmmeta::Jsonform& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dmmeta::Jsonform from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dmmeta.Jsonform..ReadStrptrMaybe
+bool                 Jsonform_ReadStrptrMaybe(dmmeta::Jsonform &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dmmeta.Jsonform.String  printfmt:Tuple
+// func:dmmeta.Jsonform..Print
+void                 Jsonform_Print(dmmeta::Jsonform& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- dmmeta.KafkaTypeKind
 struct KafkaTypeKind { // dmmeta.KafkaTypeKind
     algo::Smallstr50   kafka_type_kind;   //
@@ -3815,11 +4030,12 @@ void                 Ns_Print(dmmeta::Ns& row, algo::cstring& str) __attribute__
 // --- dmmeta.Nscpp
 struct Nscpp { // dmmeta.Nscpp: Generate C++ code for this namespace
     algo::Smallstr16   ns;        //
+    u32                ncpp;      //   1  Number of .cpp files amc writes for the namespace
     algo::Comment      comment;   //
     // func:dmmeta.Nscpp..Ctor
     inline               Nscpp() __attribute__((nothrow));
     // func:dmmeta.Nscpp..FieldwiseCtor
-    explicit inline               Nscpp(const algo::strptr& in_ns, const algo::Comment& in_comment) __attribute__((nothrow));
+    explicit inline               Nscpp(const algo::strptr& in_ns, u32 in_ncpp, const algo::Comment& in_comment) __attribute__((nothrow));
 };
 // func:dmmeta.Nscpp..ReadFieldMaybe
 bool                 Nscpp_ReadFieldMaybe(dmmeta::Nscpp& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
@@ -3827,6 +4043,9 @@ bool                 Nscpp_ReadFieldMaybe(dmmeta::Nscpp& parent, algo::strptr fi
 // The format of the string is an ssim Tuple
 // func:dmmeta.Nscpp..ReadStrptrMaybe
 bool                 Nscpp_ReadStrptrMaybe(dmmeta::Nscpp &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:dmmeta.Nscpp..Init
+inline void          Nscpp_Init(dmmeta::Nscpp& parent);
 // print string representation of ROW to string STR
 // cfmt:dmmeta.Nscpp.String  printfmt:Tuple
 // func:dmmeta.Nscpp..Print
@@ -4092,11 +4311,12 @@ void                 Pbsyntax_Print(dmmeta::Pbsyntax& row, algo::cstring& str) _
 struct Pmaskfld { // dmmeta.Pmaskfld: Specify which field holds presence mask bits (one for each field in struct)
     algo::Smallstr150   field;          //
     bool                filter_print;   //   true  Omit non-present fields when printing
+    bool                minimal;        //   false  Emit only the accessors message code uses (txt/exe/amc/pmask.md)
     algo::Comment       comment;        //
     // func:dmmeta.Pmaskfld..Ctor
     inline               Pmaskfld() __attribute__((nothrow));
     // func:dmmeta.Pmaskfld..FieldwiseCtor
-    explicit inline               Pmaskfld(const algo::strptr& in_field, bool in_filter_print, const algo::Comment& in_comment) __attribute__((nothrow));
+    explicit inline               Pmaskfld(const algo::strptr& in_field, bool in_filter_print, bool in_minimal, const algo::Comment& in_comment) __attribute__((nothrow));
 };
 // func:dmmeta.Pmaskfld.ctype.Get
 algo::strptr         ctype_Get(dmmeta::Pmaskfld& parent) __attribute__((__warn_unused_result__, nothrow));
@@ -4805,17 +5025,20 @@ inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cjsbltin &ro
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cjson &row);// cfmt:dmmeta.Cjson.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Ckafka &row);// cfmt:dmmeta.Ckafka.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cpbuf &row);// cfmt:dmmeta.Cpbuf.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cpbufrev &row);// cfmt:dmmeta.Cpbufrev.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cppfunc &row);// cfmt:dmmeta.Cppfunc.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cppkeyword &row);// cfmt:dmmeta.Cppkeyword.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cpptype &row);// cfmt:dmmeta.Cpptype.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Csize &row);// cfmt:dmmeta.Csize.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cstr &row);// cfmt:dmmeta.Cstr.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Cthrift &row);// cfmt:dmmeta.Cthrift.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Ctype &row);// cfmt:dmmeta.Ctype.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Ctypelang &row);// cfmt:dmmeta.Ctypelang.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Dispatch &row);// cfmt:dmmeta.Dispatch.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::DispatchMsg &row);// cfmt:dmmeta.DispatchMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Dispctx &row);// cfmt:dmmeta.Dispctx.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Dispfilter &row);// cfmt:dmmeta.Dispfilter.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Dispget &row);// cfmt:dmmeta.Dispget.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Displang &row);// cfmt:dmmeta.Displang.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Dispsigcheck &row);// cfmt:dmmeta.Dispsigcheck.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Disptrace &row);// cfmt:dmmeta.Disptrace.String
@@ -4852,12 +5075,15 @@ inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Floadtuples 
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fnoremove &row);// cfmt:dmmeta.Fnoremove.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Foutput &row);// cfmt:dmmeta.Foutput.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fpbuf &row);// cfmt:dmmeta.Fpbuf.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fpbufalways &row);// cfmt:dmmeta.Fpbufalways.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fpbufcase &row);// cfmt:dmmeta.Fpbufcase.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fpbufjson &row);// cfmt:dmmeta.Fpbufjson.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fprefix &row);// cfmt:dmmeta.Fprefix.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fregx &row);// cfmt:dmmeta.Fregx.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fsort &row);// cfmt:dmmeta.Fsort.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fstep &row);// cfmt:dmmeta.Fstep.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fsteprate &row);// cfmt:dmmeta.Fsteprate.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Fthrift &row);// cfmt:dmmeta.Fthrift.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Ftrace &row);// cfmt:dmmeta.Ftrace.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Ftuple &row);// cfmt:dmmeta.Ftuple.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Func &row);// cfmt:dmmeta.Func.String
@@ -4873,6 +5099,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Hashtype &ro
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Hook &row);// cfmt:dmmeta.Hook.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Inlary &row);// cfmt:dmmeta.Inlary.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Jsbltin &row);// cfmt:dmmeta.Jsbltin.String
+inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Jsonform &row);// cfmt:dmmeta.Jsonform.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::KafkaTypeKind &row);// cfmt:dmmeta.KafkaTypeKind.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Lenfld &row);// cfmt:dmmeta.Lenfld.String
 inline algo::cstring &operator <<(algo::cstring &str, const dmmeta::Listtype &row);// cfmt:dmmeta.Listtype.String

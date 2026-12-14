@@ -344,3 +344,24 @@ void atf_amc::amctest_DispReadValue() {
     vrfy_(d3.ptr == NULL);
     vrfy_(!atf_amc::MsgHeaderMsgs_ReadMsgMaybe("no.SuchMsg  x:1", buf));
 }
+
+// Read field key across the messages of dispatch Getdisp through its generated getter:
+// 1. Check that a message with key at the top level and in a nested struct reads the top one.
+// 2. Check that a message with key only in a nested struct reads the nested one.
+// 3. Check that a message with no key, and one the row's skipmsg names, read NULL.
+void atf_amc::amctest_DispGet() {
+    atf_amc::GetTopMsg top;
+    top.key = 1;
+    top.inner.key = 2;
+    u32 *topkey = atf_amc::Getdisp_key_Get(atf_amc::Castbase(top));
+    vrfy_(topkey && *topkey == 1);
+    atf_amc::GetNestedMsg nested;
+    nested.inner.key = 3;
+    u32 *nestedkey = atf_amc::Getdisp_key_Get(atf_amc::Castbase(nested));
+    vrfy_(nestedkey && *nestedkey == 3);
+    atf_amc::GetNoneMsg none;
+    vrfy_(atf_amc::Getdisp_key_Get(atf_amc::Castbase(none)) == NULL);
+    atf_amc::GetSkipMsg skip;
+    skip.key = 4;
+    vrfy_(atf_amc::Getdisp_key_Get(atf_amc::Castbase(skip)) == NULL);
+}

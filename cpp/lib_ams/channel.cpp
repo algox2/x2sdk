@@ -35,7 +35,8 @@
 //
 // Each slot field has one storing process: the writer stores nwrite, the reader
 // stores nread, wlim, window and reader, and the key is claimed once by
-// compare-and-swap.  A slot is never freed, so the claimed slots are a prefix of
+// compare-and-swap.  At a reader's rejoin (ChannelSkip) the reaper stores nread and
+// wlim for it, while no incarnation of that reader runs.  A slot is never freed, so the claimed slots are a prefix of
 // the table.
 
 #include "include/algo.h"
@@ -231,6 +232,28 @@ bool lib_ams::ChannelGrant(lib_ams::FChannel &channel, u64 wlim) {
         ret = ChannelRaise(channel, wlim);
     }
     return ret;
+}
+
+// Count as read, on every channel of ring SHM whose reader is PROC_ID, the bytes written that the
+// reader never read, and raise each limit by as much, so the channel keeps the room it would have
+// had once they drained.  A reader incarnation that dies leaves them unread, and the next one
+// rejoins the ring past them (ReaderJoin), so without the skip nread never meets nwrite again and
+// a channel full at the death stays full.  The skip is exact once the writer has stopped
+// charging the dead reader's channels: a message published before the join and charged after
+// it is skipped uncounted, and leaves the channel that many bytes short.  A writer that stops
+// writing to a reader as soon as it learns of the death, before the new incarnation starts,
+// closes that window.
+void lib_ams::ChannelSkip(lib_ams::FShm &shm, ams::ProcId proc_id) {
+    ind_beg(lib_ams::shm_c_channel_curs, slot, shm) {
+        u64 nwrite = slot.nwrite;
+        if (slot.key != 0 && slot.reader == proc_id && nwrite > slot.nread) {
+            u64 skip = nwrite - slot.nread;
+            slot.nread += skip;
+            sfence();
+            slot.wlim += skip;
+            lib_ams::_db.trace.n_channel_skip++;
+        }
+    }ind_end;
 }
 
 // Step the channel cursor CURS to the next slot.

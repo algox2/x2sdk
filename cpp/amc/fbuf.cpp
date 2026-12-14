@@ -333,25 +333,37 @@ void amc::tfunc_Fbuf_BeginRead() {
     }
 }
 
-// Emit to OUT, at INDENT, the call of FIELD's ScanMsg.  A hand scanner (ffunc ScanMsg
-// with extrn:Y) takes its length from the peer, so the call is followed by the bound
-// that every message the buffer reports holds: a length the bytes held do not cover
-// waits for more bytes, and a negative length or one above the buffer's Max ends the buffer
-// with E2BIG.  A valid length of 0 is a message of no bytes that the scanner holds as its own
-// state until the reader consumes it (a refused command that waits its turn); a scanner that reads a frame
-// length from the wire refuses one below its header, since a frame of 0 bytes would skip nothing
-// and read the same frame forever.  amc's own scanners bound the length themselves.
-static void InsScanMsg(algo_lib::Replscope &R, amc::FField &field, cstring &out, strptr indent) {
+// Generate $name_BindMsg for a read fbuf whose ScanMsg is hand-written (ffunc ScanMsg with
+// extrn:Y).  A hand scanner takes the length of the message at the read cursor from the peer:
+// a frame header or a parser.  BindMsg is the one place a hand scanner reports a message,
+// and badline hand_msgvalid refuses a hand write of the msgvalid flag, so every length a
+// peer names is bounded here before GetMsg returns it or SkipMsg advances by it.
+// A length below MINLEN ends the buffer with EBADMSG: a frame shorter than its header would
+// skip less than itself, and 0 would read the same frame forever.  A length the bytes held
+// cover is the message; a longer one waits, since the scanner may grow the buffer toward it
+// (a gateway grows it with the bytes that arrive), and Refill ends a full buffer that holds no
+// message with E2BIG.
+// A scanner that holds a message of no bytes as its own state passes MINLEN 0.
+void amc::tfunc_Fbuf_BindMsg() {
+    algo_lib::Replscope &R = amc::_db.genctx.R;
+    amc::FField &field = *amc::_db.genctx.p_field;
+    amc::FFbuf &fbuf = *field.c_fbuf;
     amc::FFfunc *scanff = amc::FindFfunc(field, "ScanMsg", true);
-    Ins(&R, out, tempstr() << indent << "$name_ScanMsg($pararg);");
-    if (scanff && scanff->extrn) {
-        Ins(&R, out, tempstr() << indent << "if ($parname.$name_msgvalid && ($parname.$name_msglen < 0 || $parname.$name_msglen > $name_Max($pararg))) {");
-        Ins(&R, out, tempstr() << indent << "    $parname.$name_msgvalid = false;");
-        Ins(&R, out, tempstr() << indent << "    $parname.$name_eof = true;");
-        Ins(&R, out, tempstr() << indent << "    $parname.$name_err = algo::FromErrno(E2BIG);");
-        Ins(&R, out, tempstr() << indent << "} else if ($parname.$name_msgvalid && $parname.$name_msglen > $name_N($pararg)) {");
-        Ins(&R, out, tempstr() << indent << "    $parname.$name_msgvalid = false; // not whole yet");
-        Ins(&R, out, tempstr() << indent << "}");
+    if (ReadQ(fbuf) && scanff && scanff->extrn) {
+        amc::FFunc& func = amc::CreateCurFunc();
+        Ins(&R, func.comment, "Report MSGLEN, the length a hand scanner read for the message at the read cursor.");
+        Ins(&R, func.comment, "A length below MINLEN ends the buffer with EBADMSG; a length the bytes held cover");
+        Ins(&R, func.comment, "is the current message; a longer one waits for bytes.");
+        Ins(&R, func.ret  , "void",false);
+        Ins(&R, func.proto, "$name_BindMsg($Parent, i64 msglen, i64 minlen)",false);
+        Ins(&R, func.body, "bool shortframe = msglen < minlen;");
+        Ins(&R, func.body, "bool found = !shortframe && msglen <= $name_N($pararg);");
+        Ins(&R, func.body, "if (shortframe) {");
+        Ins(&R, func.body, "    $parname.$name_eof = true;");
+        Ins(&R, func.body, "    $parname.$name_err = algo::FromErrno(EBADMSG);");
+        Ins(&R, func.body, "}");
+        Ins(&R, func.body, "$parname.$name_msglen = found ? i32(msglen) : 0;");
+        Ins(&R, func.body, "$parname.$name_msgvalid = found;");
     }
 }
 
@@ -395,12 +407,12 @@ void amc::tfunc_Fbuf_GetMsg() {
         Ins(&R, getmsg.proto, "$name_GetMsg($Parent)",false);
         Ins(&R, getmsg.body,    "$Rettype ret;");
         Ins(&R, getmsg.body,    "if (!$parname.$name_msgvalid) {");
-        InsScanMsg(R, field, getmsg.body, "    ");
+        Ins(&R, getmsg.body,    "    $name_ScanMsg($pararg);");
         if (HasFdQ(fbuf)) {
             Ins(&R, getmsg.body, "    if (!$parname.$name_msgvalid) {");
             Ins(&R, getmsg.body, "        bool readable = $name_Refill($pararg);");
             Ins(&R, getmsg.body, "        if (readable) {");
-            InsScanMsg(R, field, getmsg.body, "            ");
+            Ins(&R, getmsg.body, "            $name_ScanMsg($pararg);");
             Ins(&R, getmsg.body, "        }");
             Ins(&R, getmsg.body, "    }");
         }
@@ -794,10 +806,13 @@ void amc::tfunc_Fbuf_SkipMsg() {
     if (linebuf) {
         Ins(&R, skipmsg.body, "    skip += ssizeof($Cpptype); // delimiter");
     }
-    Ins(&R, skipmsg.body    , "    i32 start = $parname.$name_start;");
-    Ins(&R, skipmsg.body    , "    skip = i32_Max(i32_Min(skip, $parname.$name_end - start), 0); // a message never ends past the bytes held");
-    Ins(&R, skipmsg.body    , "    start += skip;");
-    Ins(&R, skipmsg.body    , "    $parname.$name_start = start;");
+    Ins(&R, skipmsg.body    , "    if (skip < 0 || skip > $parname.$name_end - $parname.$name_start) {");
+    Ins(&R, skipmsg.body    , "        // a message ends within the bytes held; one that does not names no place to resume");
+    Ins(&R, skipmsg.body    , "        $parname.$name_eof = true;");
+    Ins(&R, skipmsg.body    , "        $parname.$name_err = algo::FromErrno(EBADMSG);");
+    Ins(&R, skipmsg.body    , "        skip = 0;");
+    Ins(&R, skipmsg.body    , "    }");
+    Ins(&R, skipmsg.body    , "    $parname.$name_start += skip;");
     Ins(&R, skipmsg.body    , "    $parname.$name_msgvalid = false;");
     Ins(&R, skipmsg.body    , "    $parname.$name_msglen   = 0; // reset message length -- important for delimited streams");
     if (field.do_trace && ReadQ(fbuf)) {
@@ -900,17 +915,18 @@ void amc::tfunc_Fbuf_WriteAll() {
     Ins(&R, writeall.proto, "$name_WriteAll($Parent, u8 *in, i32 in_n)",false);
     Ins(&R, writeall.body    , "int max = $name_Max($pararg);");
     Ins(&R, writeall.body    , "// check if message doesn't fit. if so, shift bytes over.");
-    Ins(&R, writeall.body    , "if ($parname.$name_end + in_n > max) {");
+    Ins(&R, writeall.body    , "// the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32");
+    Ins(&R, writeall.body    , "if (i64($parname.$name_end) + in_n > max) {");
     Ins(&R, writeall.body    , "    $name_Shift($pararg);");
     Ins(&R, writeall.body    , "}");
     Ins(&R, writeall.body    , "// now try to write the message.");
     Ins(&R, writeall.body    , "i32 end = $parname.$name_end;");
     if (ReadQ(fbuf)) {
-        Ins(&R, writeall.body, "bool fits = end + in_n <= max;");
+        Ins(&R, writeall.body, "bool fits = i64(end) + in_n <= max;");
     } else {
         Ins(&R, writeall.body, "// a buffer at eof is closed, and a byte after a refused one would reach the");
         Ins(&R, writeall.body, "// peer past a hole in its stream");
-        Ins(&R, writeall.body, "bool fits = !$parname.$name_eof && end + in_n <= max;");
+        Ins(&R, writeall.body, "bool fits = !$parname.$name_eof && i64(end) + in_n <= max;");
     }
     Ins(&R, writeall.body, "    if (fits) {");
     if (field.do_trace && !ReadQ(fbuf)) {
@@ -1341,13 +1357,14 @@ void amc::tfunc_Fbuf_BeginAlloc() {
         Ins(&R, func.comment, "// No reallocation is performed. If not possible, return NULL.");
         Ins(&R, func.proto, "$name_BeginAlloc($Partype &$parname, i32 in_n)", false);
         Ins(&R, func.body    , "int max = $name_Max($pararg);");
-        Ins(&R, func.body    , "if ($parname.$name_end + in_n > max) {");
+        Ins(&R, func.body    , "// the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32");
+        Ins(&R, func.body    , "if (i64($parname.$name_end) + in_n > max) {");
         Ins(&R, func.body    , "    $name_Shift($pararg);");
         Ins(&R, func.body    , "}");
         if (ReadQ(fbuf)) {
-            Ins(&R, func.body, "if ($parname.$name_end + in_n <= max) {");
+            Ins(&R, func.body, "if (i64($parname.$name_end) + in_n <= max) {");
         } else {
-            Ins(&R, func.body, "if (!$parname.$name_eof && $parname.$name_end + in_n <= max) {// a closed buffer refuses the block");
+            Ins(&R, func.body, "if (!$parname.$name_eof && i64($parname.$name_end) + in_n <= max) {// a closed buffer refuses the block");
         }
         Ins(&R, func.body    , "    ret = (u8*)$parname.$name_elems + $parname.$name_end;");
         Ins(&R, func.body    , "    $parname.$name_end += in_n;");

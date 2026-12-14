@@ -19,14 +19,285 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.inl.h"
+#include "include/gen/lib_json_gen.inl.h"
 //#pragma endinclude
 
 // --- lib_pb.trace..Ctor
 inline  lib_pb::trace::trace() {
 }
 
-// --- lib_pb.FDb..Uninit
-inline void lib_pb::FDb_Uninit() {
+// --- lib_pb.FDb.pbmsg.EmptyQ
+// Return true if index is empty
+inline bool lib_pb::pbmsg_EmptyQ() {
+    return _db.pbmsg_n == 0;
+}
+
+// --- lib_pb.FDb.pbmsg.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_pb::FPbmsg* lib_pb::pbmsg_Find(u64 t) {
+    lib_pb::FPbmsg *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.pbmsg_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.pbmsg_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_pb.FDb.pbmsg.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_pb::FPbmsg* lib_pb::pbmsg_Last() {
+    return pbmsg_Find(u64(_db.pbmsg_n-1));
+}
+
+// --- lib_pb.FDb.pbmsg.N
+// Return number of items in the pool
+inline i64 lib_pb::pbmsg_N() {
+    return _db.pbmsg_n;
+}
+
+// --- lib_pb.FDb.pbmsg.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_pb::FPbmsg& lib_pb::pbmsg_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.pbmsg_lary[bsr][index];
+}
+
+// --- lib_pb.FDb.ind_pbmsg.EmptyQ
+// Return true if hash is empty
+inline bool lib_pb::ind_pbmsg_EmptyQ() {
+    return _db.ind_pbmsg_n == 0;
+}
+
+// --- lib_pb.FDb.ind_pbmsg.N
+// Return number of items in the hash
+inline i32 lib_pb::ind_pbmsg_N() {
+    return _db.ind_pbmsg_n;
+}
+
+// --- lib_pb.FDb.pbkey.EmptyQ
+// Return true if index is empty
+inline bool lib_pb::pbkey_EmptyQ() {
+    return _db.pbkey_n == 0;
+}
+
+// --- lib_pb.FDb.pbkey.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_pb::FPbkey* lib_pb::pbkey_Find(u64 t) {
+    lib_pb::FPbkey *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.pbkey_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.pbkey_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_pb.FDb.pbkey.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_pb::FPbkey* lib_pb::pbkey_Last() {
+    return pbkey_Find(u64(_db.pbkey_n-1));
+}
+
+// --- lib_pb.FDb.pbkey.N
+// Return number of items in the pool
+inline i64 lib_pb::pbkey_N() {
+    return _db.pbkey_n;
+}
+
+// --- lib_pb.FDb.pbkey.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_pb::FPbkey& lib_pb::pbkey_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.pbkey_lary[bsr][index];
+}
+
+// --- lib_pb.FDb.pbmsg_curs.Reset
+// cursor points to valid item
+inline void lib_pb::_db_pbmsg_curs_Reset(_db_pbmsg_curs &curs, lib_pb::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_pb.FDb.pbmsg_curs.ValidQ
+// cursor points to valid item
+inline bool lib_pb::_db_pbmsg_curs_ValidQ(_db_pbmsg_curs &curs) {
+    return curs.index < _db.pbmsg_n;
+}
+
+// --- lib_pb.FDb.pbmsg_curs.Next
+// proceed to next item
+inline void lib_pb::_db_pbmsg_curs_Next(_db_pbmsg_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_pb.FDb.pbmsg_curs.Access
+// item access
+inline lib_pb::FPbmsg& lib_pb::_db_pbmsg_curs_Access(_db_pbmsg_curs &curs) {
+    return pbmsg_qFind(u64(curs.index));
+}
+
+// --- lib_pb.FDb.pbkey_curs.Reset
+// cursor points to valid item
+inline void lib_pb::_db_pbkey_curs_Reset(_db_pbkey_curs &curs, lib_pb::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_pb.FDb.pbkey_curs.ValidQ
+// cursor points to valid item
+inline bool lib_pb::_db_pbkey_curs_ValidQ(_db_pbkey_curs &curs) {
+    return curs.index < _db.pbkey_n;
+}
+
+// --- lib_pb.FDb.pbkey_curs.Next
+// proceed to next item
+inline void lib_pb::_db_pbkey_curs_Next(_db_pbkey_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_pb.FDb.pbkey_curs.Access
+// item access
+inline lib_pb::FPbkey& lib_pb::_db_pbkey_curs_Access(_db_pbkey_curs &curs) {
+    return pbkey_qFind(u64(curs.index));
+}
+
+// --- lib_pb.FPbkey.kind.GetEnum
+// Get value of field as enum type
+inline lib_pb_FPbkey_kind_Enum lib_pb::kind_GetEnum(const lib_pb::FPbkey& parent) {
+    return lib_pb_FPbkey_kind_Enum(parent.kind);
+}
+
+// --- lib_pb.FPbkey.kind.SetEnum
+// Set value of field from enum type.
+inline void lib_pb::kind_SetEnum(lib_pb::FPbkey& parent, lib_pb_FPbkey_kind_Enum rhs) {
+    parent.kind = u8(rhs);
+}
+
+// --- lib_pb.FPbkey..Ctor
+inline  lib_pb::FPbkey::FPbkey() {
+    lib_pb::FPbkey_Init(*this);
+}
+
+// --- lib_pb.FPbkey..Dtor
+inline  lib_pb::FPbkey::~FPbkey() {
+    lib_pb::FPbkey_Uninit(*this);
+}
+
+// --- lib_pb.FPbmsg.ind_pbkey.EmptyQ
+// Return true if hash is empty
+inline bool lib_pb::ind_pbkey_EmptyQ(lib_pb::FPbmsg& parent) {
+    return parent.ind_pbkey_n == 0;
+}
+
+// --- lib_pb.FPbmsg.ind_pbkey.N
+// Return number of items in the hash
+inline i32 lib_pb::ind_pbkey_N(const lib_pb::FPbmsg& parent) {
+    return parent.ind_pbkey_n;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.EmptyQ
+// Return true if index is empty
+inline bool lib_pb::c_pbkey_EmptyQ(lib_pb::FPbmsg& parent) {
+    return parent.c_pbkey_n == 0;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_pb::FPbkey* lib_pb::c_pbkey_Find(lib_pb::FPbmsg& parent, u64 t) {
+    lib_pb::FPbkey *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_pbkey_n;
+    if (idx < lim) {
+        retval = parent.c_pbkey_elems[idx];
+    }
+    return retval;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.Getary
+// Return array of pointers
+inline algo::aryptr<lib_pb::FPbkey*> lib_pb::c_pbkey_Getary(lib_pb::FPbmsg& parent) {
+    return algo::aryptr<lib_pb::FPbkey*>(parent.c_pbkey_elems, parent.c_pbkey_n);
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.N
+// Return number of items in the pointer array
+inline i64 lib_pb::c_pbkey_N(const lib_pb::FPbmsg& parent) {
+    return parent.c_pbkey_n;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void lib_pb::c_pbkey_RemoveAll(lib_pb::FPbmsg& parent) {
+    for (u64 i = 0; i < parent.c_pbkey_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_pbkey_elems[i]->pbmsg_c_pbkey_in_ary = false;
+    }
+    parent.c_pbkey_n = 0;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.qFind
+// Return reference without bounds checking
+inline lib_pb::FPbkey& lib_pb::c_pbkey_qFind(lib_pb::FPbmsg& parent, u64 idx) {
+    return *parent.c_pbkey_elems[idx];
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.InAryQ
+// True if row is in any ptrary instance
+inline bool lib_pb::pbmsg_c_pbkey_InAryQ(lib_pb::FPbkey& row) {
+    return row.pbmsg_c_pbkey_in_ary;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey.qLast
+// Reference to last element without bounds checking
+inline lib_pb::FPbkey& lib_pb::c_pbkey_qLast(lib_pb::FPbmsg& parent) {
+    return *parent.c_pbkey_elems[parent.c_pbkey_n-1];
+}
+
+// --- lib_pb.FPbmsg.c_pbkey_curs.Reset
+inline void lib_pb::pbmsg_c_pbkey_curs_Reset(pbmsg_c_pbkey_curs &curs, lib_pb::FPbmsg &parent) {
+    curs.elems = parent.c_pbkey_elems;
+    curs.n_elems = parent.c_pbkey_n;
+    curs.index = 0;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey_curs.ValidQ
+// cursor points to valid item
+inline bool lib_pb::pbmsg_c_pbkey_curs_ValidQ(pbmsg_c_pbkey_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey_curs.Next
+// proceed to next item
+inline void lib_pb::pbmsg_c_pbkey_curs_Next(pbmsg_c_pbkey_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_pb.FPbmsg.c_pbkey_curs.Access
+// item access
+inline lib_pb::FPbkey& lib_pb::pbmsg_c_pbkey_curs_Access(pbmsg_c_pbkey_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- lib_pb.FPbmsg..Ctor
+inline  lib_pb::FPbmsg::FPbmsg() {
+    lib_pb::FPbmsg_Init(*this);
+}
+
+// --- lib_pb.FPbmsg..Dtor
+inline  lib_pb::FPbmsg::~FPbmsg() {
+    lib_pb::FPbmsg_Uninit(*this);
 }
 
 // --- lib_pb.FieldId.value.GetEnum

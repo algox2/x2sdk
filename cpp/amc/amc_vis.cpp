@@ -81,8 +81,13 @@ static void Main_RowLayout() {
         link->outrow = nextrow++;
         amc_vis::c_linklist_Insert(*link);
         // schedule rest sooner
+        // Reheap inserts a link the heap lacks, so each reheap below is of a link still in it:
+        // a link placed already comes back on a cycle (OTLP AnyValue through ArrayValue), and
+        // the loop would never end
         if (link == link->p_node2->c_top) {
-            amc_vis::bh_link_Reheap(*link->p_node2->c_bottom);
+            if (bh_link_InBheapQ(*link->p_node2->c_bottom)) {
+                amc_vis::bh_link_Reheap(*link->p_node2->c_bottom);
+            }
             ind_beg(amc_vis::node_zd_link_out_curs, out, *link->p_node2) if (bh_link_InBheapQ(out)) {
                 out.linkkey.samecol --;
                 amc_vis::bh_link_Reheap(out);
@@ -93,7 +98,7 @@ static void Main_RowLayout() {
             }ind_end;
         }
         // reduce dependency count for target columns
-        ind_beg(amc_vis::link_zd_linkdep_out_curs, from, *link) {
+        ind_beg(amc_vis::link_zd_linkdep_out_curs, from, *link) if (bh_link_InBheapQ(*from.p_link_to)) {
             from.p_link_to->linkkey.n_link_in--;
             amc_vis::bh_link_Reheap(*from.p_link_to);
         }ind_end;
@@ -150,6 +155,12 @@ static void ShowCircular(amc_vis::FNode *node, int level) {
 
 // -----------------------------------------------------------------------------
 
+// Check whether the dependency NODEDEP orders its types under -check: a Tary holds its
+// elements by pointer, so a cycle through one is legal C++, as amc's CopyPrivQ accepts it.
+static bool CheckDepQ(amc_vis::FNodedep &nodedep) {
+    return !amc_vis::_db.cmdline.check || nodedep.reftype != dmmeta_Reftype_reftype_Tary;
+}
+
 // Check whether the reference indicates a dependency between types for column layout.
 static bool DepRefQ(amc_vis::FField &field) {
     return field.p_arg != field.p_ctype
@@ -184,7 +195,7 @@ static void Main_ColLayout() {
     // Construct a heap of entities keyed by the number of incoming edges.  Do not assign
     // the count to the link list, because the count changes while the list stays.
     ind_beg(amc_vis::_db_node_curs, node, amc_vis::_db) {
-        ind_beg(amc_vis::node_zd_nodedep_out_curs, nodedep, node) {
+        ind_beg(amc_vis::node_zd_nodedep_out_curs, nodedep, node) if (CheckDepQ(nodedep)) {
             nodedep.p_node2->nodekey.n_ct_in++;
         }ind_end;
     }ind_end;
@@ -204,7 +215,7 @@ static void Main_ColLayout() {
         }
         node->xpos = ComputeXpos(node);
         // Reduce the dependency count for target columns.
-        ind_beg(amc_vis::node_zd_nodedep_out_curs, nodedep, *node) if (amc_vis::bh_node_InBheapQ(*nodedep.p_node2)) {
+        ind_beg(amc_vis::node_zd_nodedep_out_curs, nodedep, *node) if (amc_vis::bh_node_InBheapQ(*nodedep.p_node2) && CheckDepQ(nodedep)) {
             nodedep.p_node2->nodekey.n_ct_in--;
             amc_vis::bh_node_Reheap(*nodedep.p_node2);
         }ind_end;

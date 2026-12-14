@@ -53,21 +53,6 @@ inline void src_ed::c_func_Remove(src_ed::FBlock& parent, src_ed::FFunc& row) {
     }
 }
 
-// --- src_ed.FBlock..Init
-// Set all fields to initial values.
-inline void src_ed::FBlock_Init(src_ed::FBlock& parent) {
-    parent.p_gitfile = NULL;
-    parent.c_func = NULL;
-    parent.beg = i32(0);
-    parent.end = i32(0);
-    parent.line = i32(0);
-    parent.select = bool(false);
-    parent.dirty = bool(false);
-    parent.block_next = (src_ed::FBlock*)-1; // (src_ed.FDb.block) not-in-tpool's freelist
-    parent.gitfile_zd_block_next = (src_ed::FBlock*)-1; // (src_ed.FGitfile.zd_block) not-in-list
-    parent.gitfile_zd_block_prev = NULL; // (src_ed.FGitfile.zd_block)
-}
-
 // --- src_ed.FBlock..Ctor
 inline  src_ed::FBlock::FBlock() {
     src_ed::FBlock_Init(*this);
@@ -1937,6 +1922,7 @@ inline src_ed::FOldblock& src_ed::_db_oldblock_curs_Access(_db_oldblock_curs &cu
 // Set all fields to initial values.
 inline void src_ed::FExt_Init(src_ed::FExt& parent) {
     parent.code = bool(false);
+    parent.lang = algo::strptr("");
     parent.ind_ext_next = (src_ed::FExt*)-1; // (src_ed.FDb.ind_ext) not-in-hash
     parent.ind_ext_hashval = 0; // stored hash value
 }
@@ -2396,6 +2382,7 @@ inline src_ed::FTargsrc& src_ed::cd_targsrc_qLast(src_ed::FTarget& parent) {
 inline void src_ed::FTarget_Init(src_ed::FTarget& parent) {
     parent.cd_targsrc_head = NULL; // (src_ed.FTarget.cd_targsrc)
     parent.cd_targsrc_n = 0; // (src_ed.FTarget.cd_targsrc)
+    parent.n_checked = i32(0);
     parent.select = bool(false);
     parent.linked = bool(false);
     parent.ind_target_next = (src_ed::FTarget*)-1; // (src_ed.FDb.ind_target) not-in-hash
@@ -2545,8 +2532,15 @@ inline  src_ed::FTargsrc::~FTargsrc() {
     src_ed::FTargsrc_Uninit(*this);
 }
 
+// --- src_ed.FWhere..Init
+// Set all fields to initial values.
+inline void src_ed::FWhere_Init(src_ed::FWhere& parent) {
+    parent.block = bool(false);
+}
+
 // --- src_ed.FWhere..Ctor
 inline  src_ed::FWhere::FWhere() {
+    src_ed::FWhere_Init(*this);
 }
 
 // --- src_ed.FieldId.value.GetEnum
@@ -2586,14 +2580,6 @@ inline  src_ed::FieldId::FieldId(i32 in_value)
 // --- src_ed.FieldId..EnumCtor
 inline  src_ed::FieldId::FieldId(src_ed_FieldIdEnum arg) {
     this->value = i32(arg);
-}
-
-// --- src_ed.Gitfile..Init
-// Set all fields to initial values.
-inline void src_ed::Gitfile_Init(src_ed::Gitfile& parent) {
-    parent.nline = i32(0);
-    parent.nblock = i32(0);
-    parent.nfunc = i32(0);
 }
 
 // --- src_ed.Gitfile..Ctor

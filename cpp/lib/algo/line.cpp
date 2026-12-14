@@ -71,14 +71,16 @@ bool algo::LinebufNext(LineBuf &L, strptr &result) {
 // -----------------------------------------------------------------------------
 
 // Read up to newline (\n or \r\n) or end of file and return the substring without it.
+// memchr finds the newline, a word at a time.
 strptr algo::GetLine(StringIter &S) {
     strptr ret(S.Rest());
-    for (i64 i=0; i<ret.n_elems; i++) {
-        S.index++;// skip character in S
-        if (ret[i]=='\n') {
-            ret.n_elems = i-(i>0 && ret[i-1]=='\r');
-            break;
-        }
+    const char *nl = ret.n_elems > 0 ? (const char*)memchr(ret.elems, '\n', size_t(ret.n_elems)) : NULL;
+    if (nl) {
+        i64 i = nl - ret.elems;
+        S.index += i + 1;
+        ret.n_elems = i - (i > 0 && ret[i-1] == '\r');
+    } else {
+        S.index += ret.n_elems;
     }
     return ret;
 }
@@ -237,4 +239,98 @@ tempstr algo::GetShellStatement(strptr text, strptr prefix) {
     }ind_end;
     tempstr trimmed(algo::Trimmed(ret));
     return trimmed;
+}
+
+// -----------------------------------------------------------------------------
+
+// Read LINE as a `key: value` line of front matter, the YAML block that opens a Markdoc
+// page or a skill file.  On success set NAME to the key and VALUE to the trimmed value
+// without the double or single quotes YAML writes around a string, and return true.
+// A key starts the line, holds no space, and is followed by a colon that ends the line
+// or precedes a space, so a URL such as http://host is no key.
+bool algo::ReadFrontMatterFieldMaybe(strptr line, strptr &name, strptr &value) {
+    int colon = FindStr(line, ":");
+    strptr key = colon > 0 ? FirstN(line, colon) : strptr();
+    bool ok = ch_N(key) > 0 && FindChar(key, ' ') < 0 && FindChar(key, '\t') < 0
+        && key.elems[0] != '-' && key.elems[0] != '#'
+        && (colon + 1 == ch_N(line) || line.elems[colon + 1] == ' ');
+    if (ok) {
+        strptr rest = Trimmed(RestFrom(line, colon + 1));
+        bool quoted = ch_N(rest) >= 2 && (rest.elems[0] == '"' || rest.elems[0] == '\'')
+            && rest.elems[ch_N(rest) - 1] == rest.elems[0];
+        name = key;
+        value = quoted ? qGetRegion(rest, 1, ch_N(rest) - 2) : rest;
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the offset just past the front matter that opens the markdown TEXT, or 0 when
+// it opens with none.  Front matter is a block between two lines of three dashes at the
+// very top, holding at least one `key: value` line (ReadFrontMatterFieldMaybe), where every
+// other line is blank or continues the value above it, indented or dashed as YAML writes
+// a list.  Any other top line of dashes is a horizontal rule, and the text after it stays
+// text.  Every tool that reads front matter reads it through here alone.
+int algo::GetFrontMatterEnd(strptr text) {
+    bool open = StartsWithQ(text, "---\n");
+    int ret = 0;
+    int nkey = 0;
+    int pos = 4;
+    // Each pass reads the line at POS; the loop ends at the closing line, a line that
+    // is no front matter, or the text's end.
+    while (open && ret == 0 && pos < ch_N(text)) {
+        int eol = pos;
+        while (eol < ch_N(text) && text.elems[eol] != '\n') {
+            eol++;
+        }
+        strptr line = qGetRegion(text, pos, eol - pos);
+        strptr name;
+        strptr value;
+        bool cont = ch_N(line) > 0
+            && (line.elems[0] == ' ' || line.elems[0] == '\t' || line.elems[0] == '-');
+        if (Trimmed(line) == "---") {
+            ret = nkey == 0 ? 0 : eol < ch_N(text) ? eol + 1 : eol;
+            open = false;
+        } else if (ReadFrontMatterFieldMaybe(line, name, value)) {
+            nkey++;
+        } else if (ch_N(Trimmed(line)) == 0 || (cont && nkey > 0)) {
+            // a blank line or a continued value keeps the block open
+        } else {
+            open = false;
+        }
+        pos = eol + 1;
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the title of the markdown TEXT: the title key of its front matter, else the
+// text of its first heading after the front matter, else the empty string.  A Markdoc
+// page carries its title only in the front matter, and a plain markdown page only in
+// its heading.
+tempstr algo::GetMarkdownTitle(strptr text) {
+    int body = GetFrontMatterEnd(text);
+    strptr front = FirstN(text, body);
+    strptr rest = RestFrom(text, body);
+    tempstr ret;
+    ind_beg(algo::Line_curs, line, front) {
+        strptr name;
+        strptr value;
+        if (ReadFrontMatterFieldMaybe(line, name, value) && name == "title") {
+            ret = value;
+        }
+    }ind_end;
+    ind_beg(algo::Line_curs, line, rest) {
+        strptr trim = Trimmed(line);
+        int level = 0;
+        while (level < ch_N(trim) && trim.elems[level] == '#') {
+            level++;
+        }
+        if (ch_N(ret) == 0 && level > 0) {
+            ret = Trimmed(RestFrom(trim, level));
+        }
+    }ind_end;
+    return ret;
 }

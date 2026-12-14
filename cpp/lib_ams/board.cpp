@@ -163,7 +163,8 @@ u64 lib_ams::BoardSize(u64 body, u32 chunk_size) {
 // The board keeps the chunk arena, the allocation and the eviction, and gives up
 // the segment: no other process can open it, so a reference sent into it would
 // resolve to nothing.  The board says so on `privateq`, and a writer tests that
-// before sending a reference.
+// before sending a reference.  The mapping is populated at creation (BoardPopulate),
+// so the arena's first fill takes no page faults.
 lib_ams::FShm *lib_ams::BoardCreatePrivate(u64 body, u32 chunk_size, u32 index DFLTVAL(0)) {
     lib_ams::FShm *ret = lib_ams::ind_shm_GetOrCreate(ams::GrpId(lib_ams::_db.proc_id, ams::Grptype(ams_Grptype_board), u8(index)));
     i64 size = i64(lib_ams::BoardSize(body, chunk_size));
@@ -188,6 +189,7 @@ lib_ams::FShm *lib_ams::BoardCreatePrivate(u64 body, u32 chunk_size, u32 index D
         ret->c_shmhdr->writer_pid = algo_lib::GetHostPid();
         ret->c_data = ret->shm_region.elems + 4096;
         write_Set(ret->flags, true);
+        lib_ams::BoardPopulate(*ret, ret->flags);
         lib_ams::BoardInitChunks(*ret);
     }
     return ret;
@@ -207,14 +209,19 @@ lib_ams::FShm *lib_ams::BoardOpen(ams::ProcId writer) {
 }
 
 // Return the offset of lane SHM's slowest reader: the least consume offset over
-// its members, and the ring start when it has none.  A message at or below it
+// its members that read, the ring start when it has no members, and the write
+// offset when every member has left (ReaderLeave).  A message at or below it
 // has been read by every reader, so the writer may overwrite its bytes and free
 // its board chunk.  Each reader fences its loads of a message before it stores
 // the offset past it (cd_poll_read_Step); the fence here is the writer's half.
 u64 lib_ams::SlowestReaderOffset(lib_ams::FShm &shm) {
-    u64 ret = shm.c_shmhdr->n_shmember ? (ULLONG_MAX/2) : 0;
+    u64 ret = shm.c_shmhdr->n_shmember ? shm.c_shmhdr->woff : 0;
+    bool reader = false;
     ind_beg(lib_ams::shm_c_shmember_curs,shmember,shm) {
-        u64_UpdateMin(ret,shmember.offset);
+        if (r_Get(shmember.grpmember_id.flags)) {
+            ret = reader ? u64_Min(ret,shmember.offset) : shmember.offset;
+            reader = true;
+        }
     }ind_end;
     lfence();
     return ret;

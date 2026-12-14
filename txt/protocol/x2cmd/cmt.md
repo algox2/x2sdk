@@ -22,6 +22,7 @@ Usage: cmt [[-name:]<regx>] [options]
     -lststat                 (select) Show the commit stores' resident index nodes and their memory
     -hold                    (select) Show the holds this committer enforces, with resolved positions
     -maxreadfly  int   0     (action) Reads in flight each store may hold on the ring; 0 keeps the cap
+    -maxcursor   int   -1    (action) Live cursors and query holds allowed; -1 keeps the bound
 ```
 
 ### Description
@@ -36,9 +37,17 @@ partition -- what has been committed, how much is retained, where the stored
 data ends -- and `-flush` writes a snapshot first so the numbers include what was still
 in memory.  `-cursor` lists the cursors currently serving reads from disk, which is
 where a slow reader shows up, and `-all` adds the ones that have finished.
+`-hold` lists the holds this committer enforces; a row's eof is the stream's end this
+committer has committed, and a committer that is no commit member of the partition
+prints `statted:N`.
 `-kvstat` reports the key-value query counters.  To list the ids of a declared
 index, read it as a key range, `x2read '<path>:<index>[]..'`
 ([index.md](/txt/protocol/x2cmd/index.md)).
+
+`-maxcursor:N` sets how many live serving cursors, and how many held queries, each
+committer allows (`max_cursor`, 1024 at start).  A fetch past the bound is dropped
+and asked again; a query past it is refused at once with `Query_table_full`.
+`-maxcursor:0` refuses every query, which a test uses to see refusals.
 
 ### Sample output
 <a href="#sample-output"></a>
@@ -61,6 +70,7 @@ Every endpoint below takes these parameters, as URL query parameters:
 | lststat    | `bool`   |         | (select) Show the commit stores' resident index nodes and their memory |
 | hold       | `bool`   |         | (select) Show the holds this committer enforces, with resolved positions |
 | maxreadfly | `u32`    | 0       | (action) Reads in flight each store may hold on the ring; 0 keeps the cap |
+| maxcursor  | `i32`    | -1      | (action) Live cursors and query holds allowed; -1 keeps the bound |
 
 #### GET /api/v1/cmt
 <a href="#get-api-v1-cmt"></a>
@@ -132,6 +142,7 @@ curl -s -X GET http://<gateway>:<httpport>/api/v1/cmt/hold
 | entry    | `string` |         | the entry that references the cut, such as /group/g1/cut; empty when nothing does |
 | cut      | `string` |         | the cut this component belongs to |
 | member   | `string` | ""      | member reading this component, empty when none is connected |
+| statted  | `bool`   | false   | Y when a holder at the listing's ack level stated the stream's end |
 
 #### GET /api/v1/cmt/kvstat
 <a href="#get-api-v1-cmt-kvstat"></a>

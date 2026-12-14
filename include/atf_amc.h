@@ -570,6 +570,12 @@ namespace atf_amc { // update-hdr
     // returns false.
     // void amctest_DispReadValue(); // atfdb.amctest:DispReadValue
 
+    // Read field key across the messages of dispatch Getdisp through its generated getter:
+    // 1. Check that a message with key at the top level and in a nested struct reads the top one.
+    // 2. Check that a message with key only in a nested struct reads the nested one.
+    // 3. Check that a message with no key, and one the row's skipmsg names, read NULL.
+    // void amctest_DispGet(); // atfdb.amctest:DispGet
+
     // -------------------------------------------------------------------
     // cpp/atf_amc/exec.cpp
     //
@@ -607,20 +613,23 @@ namespace atf_amc { // update-hdr
     // void amctest_bytebuf_test2(); // atfdb.amctest:bytebuf_test2
     // void amctest_bytebuf_dyn_test1(); // atfdb.amctest:bytebuf_dyn_test1
 
-    // Custom framer: 4 bytes at a time, or, when _db.custom_msglen is set, a message of
-    // that length reported as whole whatever the buffer holds, as a scanner that trusts a
-    // peer's length field does.
+    // Custom framer: 4 bytes at a time, or, when _db.custom_msglen is set, a frame of that
+    // length with a 4-byte header, as a scanner that reads a peer's length field does.
     // void in_custom_ScanMsg(atf_amc::Msgbuf &msgbuf); // dmmeta.ffunc:atf_amc.Msgbuf.in_custom.ScanMsg
 
     // Check that the generated buffer bounds the length a hand scanner reports.
     // 1. Write 10 bytes and make the scanner report 20; check that GetMsg returns no
     // message and leaves the buffer open.
     // 2. Make the scanner report 4 again; check that the message is served.
-    // 3. Make it report more than the buffer can hold; check that GetMsg returns no
-    // message and ends the buffer with an error.
-    // 4. Make it report -1 on a fresh buffer; check the same.
-    // 5. Force msgvalid with an over-long msglen and call SkipMsg; check that the read
-    // cursor stays within the bytes held, and that a write after it lands in the buffer.
+    // 3. On a fresh buffer, make it report more than the buffer holds; check that GetMsg
+    // waits with the buffer open, and that it serves the message once the buffer grows
+    // to the length and the bytes arrive, as a gateway grows a buffer with a frame's bytes.
+    // 4. Make it report -1 on a fresh buffer; check the same, with EBADMSG.
+    // 5. Make it report 2, below its 4-byte header, on a fresh buffer; check that GetMsg
+    // returns no message and ends the buffer with EBADMSG, where a frame of 2 bytes would
+    // lose the frame alignment.
+    // 6. Force msgvalid with a msglen past the bytes held and call SkipMsg; check that the
+    // read cursor stays put and that the buffer ends with EBADMSG.
     // void amctest_FbufScanBound(); // atfdb.amctest:FbufScanBound
     // void amctest_msgbuf_custom(); // atfdb.amctest:msgbuf_custom
 
@@ -693,6 +702,16 @@ namespace atf_amc { // update-hdr
     // hold a pointer into the buffer until the caller trims.
     // 4. Trim, and check that the allocation is back at 64 bytes and the buffer is empty.
     // void amctest_FbufTrim(); // atfdb.amctest:FbufTrim
+
+    // Write blocks into a buffer whose cursor sits 10 bytes below INT32_MAX, where the
+    // cursor plus the block overflows an i32, and check that each write shifts to the front:
+    // 1. Grow the buffer to INT32_MAX bytes, and put both cursors 10 bytes below its end,
+    // so the buffer holds no bytes.
+    // 2. Write 100 bytes by WriteAll.
+    // 3. Check that the write succeeded, and that the buffer holds the 100 bytes at the front.
+    // 4. Put both cursors 10 bytes below the end again, and reserve 100 bytes by BeginAlloc.
+    // 5. Check that the block is at the front of the buffer and the buffer holds 100 bytes.
+    // void amctest_FbufOffsetOverflow(); // atfdb.amctest:FbufOffsetOverflow
 
     // Grow an lpool-backed buffer to 2 MiB and trim it, once with the block recorded as a
     // huge-route range and once without, and check that the generated FreeBlock keeps the
@@ -906,6 +925,53 @@ namespace atf_amc { // update-hdr
     // ReadStrptrMaybe into a variable-length char inlary on a global ctype:
     // the string is copied and the length updated on _db
     // void amctest_InlaryCharReadGlobal(); // atfdb.amctest:InlaryCharReadGlobal
+
+    // -------------------------------------------------------------------
+    // cpp/atf_amc/json.cpp -- JSON read and print of generated ctypes
+    //
+
+    // Print a JsonRecord that sets every field kind with FmtJson, read the text back with
+    // ReadJsonMaybe, and check that the copy holds the values and prints the same text.
+    // 1. Fill scalars, a nested ctype, a Tary of scalars, a Tary of ctypes and both Inlary kinds.
+    // 2. Print it and read the text into a new row; check that the read succeeds.
+    // 3. Check the values, then check that the new row prints the same text.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void amctest_JsonReadRoundTrip(); // atfdb.amctest:JsonReadRoundTrip
+
+    // Read an object that omits most members, holds a null and a member the ctype does not
+    // declare, and check that each absent field keeps its default and its presence bit.
+    // 1. Read {"label":"x","flag":null,"other":[1]}; check that the read succeeds.
+    // 2. Check that count keeps its default 7 and num stays empty.
+    // 3. Check that only label is present.
+    // void amctest_JsonReadAbsent(); // atfdb.amctest:JsonReadAbsent
+
+    // Read members of the wrong JSON type and values a read refuses, and check that each
+    // read fails and names the reason and the field.
+    // 1. Check a root that is no object.
+    // 2. Check an object and an array for a scalar, and a text the scalar read refuses.
+    // 3. Check a scalar for an array, an object for an array element, and a string for a ctype.
+    // 4. Check one element more than each Inlary holds.
+    // void amctest_JsonReadWrongType(); // atfdb.amctest:JsonReadWrongType
+
+    // Read an array member into a row that holds elements, and check that the JSON array
+    // replaces them.
+    // 1. Read {"num":[1]}, then {"num":[2,3]} into the same row.
+    // 2. Check that num holds 2 and 3.
+    // void amctest_JsonReadReplace(); // atfdb.amctest:JsonReadReplace
+
+    // Print and read JsonWrap, a ctype with one field and printfmt:Raw, whose JSON node is the field's
+    // array itself, and check that an object is refused.
+    // 1. Print a JsonWrap holding 1 and 2; check the text is [1,2].
+    // 2. Read the text back; check the elements.
+    // 3. Read {"num":[1]}; check that the read fails.
+    // void amctest_JsonReadWrap(); // atfdb.amctest:JsonReadWrap
+
+    // Print and read JsonOne, a one-field ctype whose Json cfmt has printfmt:Auto, and
+    // check that its JSON node is an object, never the field's value.
+    // 1. Print a JsonOne holding 5; check the text is {"id":5}.
+    // 2. Read the text back; check the field.
+    // 3. Read the bare value 5; check that the read fails.
+    // void amctest_JsonReadOne(); // atfdb.amctest:JsonReadOne
 
     // -------------------------------------------------------------------
     // cpp/atf_amc/lary.cpp
@@ -1288,6 +1354,17 @@ namespace atf_amc { // update-hdr
     // 6. With no row at the prefix, check that GetOrCreate with A throws, the table stays empty, and
     // Find with the prefix finds nothing: a clipped row would answer the prefix.
     // void amctest_ThashSmallstrKey(); // atfdb.amctest:ThashSmallstrKey
+
+    // -------------------------------------------------------------------
+    // cpp/atf_amc/thrift.cpp -- Thrift compact protocol codec
+    //
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void amctest_ThriftEncode(); // atfdb.amctest:ThriftEncode
+    // void amctest_ThriftDecode(); // atfdb.amctest:ThriftDecode
+    // void amctest_ThriftSkip(); // atfdb.amctest:ThriftSkip
+    // void amctest_ThriftTruncated(); // atfdb.amctest:ThriftTruncated
+    // void amctest_ThriftOptional(); // atfdb.amctest:ThriftOptional
+    // void amctest_ThriftMalformed(); // atfdb.amctest:ThriftMalformed
 
     // -------------------------------------------------------------------
     // cpp/atf_amc/trie.cpp

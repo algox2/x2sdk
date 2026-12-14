@@ -1028,6 +1028,20 @@ inline  x2write::In::In(u32 in_type, u8* in_ptr)
  {
 }
 
+// --- x2write.Metric..Init
+// Set all fields to initial values.
+inline void x2write::Metric_Init(x2write::Metric& parent) {
+    parent.value = u64(0);
+    parent.type = x2::MetricType(x2_MetricType_gauge);
+    parent.unit = x2_UnitEnum(x2_Unit_count);
+    parent.undef = bool(false);
+}
+
+// --- x2write.Metric..Ctor
+inline  x2write::Metric::Metric() {
+    x2write::Metric_Init(*this);
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2write::trace &row) {// cfmt:x2write.trace.String
     x2write::trace_Print(const_cast<x2write::trace&>(row), str);
     return str;
@@ -1035,5 +1049,10 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2write::trace
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2write::FieldId &row) {// cfmt:x2write.FieldId.String
     x2write::FieldId_Print(const_cast<x2write::FieldId&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2write::Metric &row) {// cfmt:x2write.Metric.String
+    x2write::Metric_Print(const_cast<x2write::Metric&>(row), str);
     return str;
 }

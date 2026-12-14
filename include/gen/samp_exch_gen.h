@@ -308,7 +308,7 @@ struct FTopo { // samp_exch.FTopo
     i32                 gfpernode;          //   1  Txns per node that serve history to other nodes
     i32                 npart;              //   8  Total partition count; placed round-robin over nodes
     algo::Smallstr50    netstack;           //   "kernel"  Network stack this topology accelerated procs run on
-    u32                 rxcachemb;          //   6144  Cache budget of a node's txns in MB (10^6), split evenly among them; half may hold protected records
+    u32                 rxcachemb;          //   6144  Stated cache of a node's txns, MB, split evenly; a node runs cachepct of it
     u32                 maxpath;            //   0  Cap on path entries the cluster may hold; sizes each proc's namespace memory term and refuses a create past it (0=unlimited)
     u32                 maxuser;            //   0  Cap on users the cluster may hold; the office refuses a create past it (0=unlimited); no memory term is derived from it
     u32                 maxopen;            //   0  Cap on open-stream rows the cluster may hold; the gateway refuses an open past it, x2gw.open_cap_reached (0=unlimited); no memory term
@@ -316,7 +316,7 @@ struct FTopo { // samp_exch.FTopo
     bool                perf;               //   false  Take every performance option the host can pay for: spin rather than sleep, huge-page heaps, a prefaulted txn cache
     bool                mc;                 //   false
     u64                 sockbuf;            //   33554432  UDP socket buffer (SO_RCVBUF/SO_SNDBUF) for node-to-node sockets; tune per env (AWS ENA vs IB)
-    i32                 cmtcachemb;         //   1000  Storage cache budget per node (MB), across all open partitions
+    i32                 cmtcachemb;         //   1000  Stated storage cache of each committer, MB; a node runs cachepct of it
     u32                 retmb;              //   0  Per-partition commit retention: max live bytes in MB (10^6); oldest committed messages dropped above this (0=unlimited)
     u32                 retsec;             //   0  Per-partition commit retention: max message age in seconds; older dropped (0=unlimited)
     algo::cstring       isolpart;           // acr-style regex over partition number (e.g. 1|3|1%); matched partitions reserved from auto stream assignment; part-0 never isolated.
@@ -358,7 +358,7 @@ struct FTopo { // samp_exch.FTopo
     x2::Confine         confine;            // Loosest isolation any userproc of the cluster may run under
     u32                 volpernode;         //   1  Storage directories x2topo gives each node when the topology names no volume
     u32                 nvmepernode;        //   0  Memory nvme volumes x2topo gives each node, which x2dev serves from memory; for tests
-    u32                 dedupmb;            //   0  Dedup window budget per node, MB (10^6), split among the txns; 0 = rxcachemb/8
+    u32                 dedupmb;            //   0  Stated dedup window per node, MB, split among txns; 0 = rxcachemb/8
     u32                 jailfsizemb;        //   0  Largest file a confined userproc writes, in MB (0=unbounded)
     u32                 jailnproc;          //   0  Processes per userproc slot uid under a private uid (0=unbounded)
     u64                 maxforfeit;         //   1000000  Cap in records on a userproc band's forfeit; a band past it is refused (0=unbounded)
@@ -368,6 +368,9 @@ struct FTopo { // samp_exch.FTopo
     u32                 storereservemb;     //   4096  Free MB (10^6) a committer keeps on each store volume, at most storereservepct of it; below it the volume goes under storage hold
     u32                 storereservepct;    //   5  Cap on the store reserve, percent of each volume: a committer keeps the smaller of storereservemb and this share free
     u32                 jsusesec;           //   60  Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer
+    bool                createtime;         //   true  message.timestamp.type of a new Kafka topic whose request names none: Y CreateTime, N LogAppendTime
+    u32                 cachepct;           //   100  Percent of the stated cache budgets the hosts hold; x2topo derives it
+    u32                 monmb;              //   0  x2mon memory per node, MB (10^6); 0 = the proctype overheadmb
     // func:samp_exch.FTopo..AssignOp
     samp_exch::FTopo&    operator =(const samp_exch::FTopo &rhs) = delete;
     // func:samp_exch.FTopo..CopyCtor

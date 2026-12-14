@@ -110,12 +110,15 @@
 //! reopen's `Opened`.
 
 mod admin;
+mod ckpt;
 mod client;
 mod layout;
 mod link;
+mod metric;
 mod record;
 mod run;
 mod schema;
+pub mod signal;
 
 mod streamid;
 #[cfg(feature = "tokio")]
@@ -133,9 +136,11 @@ use x2gen::ams::ProcId;
 use x2gen::x2::{RawMsg, Reason};
 
 pub use admin::{Admin, AdminEnd, AdminError, AdminFail};
+pub use ckpt::{Ckpt, CkptApp, CkptCx, CkptError, CkptStop};
 pub use client::{Client, Event, Handler};
 pub use layout::LayoutStore;
 pub use lib_ams::{ProcSpec, args, parse_proc_spec, proc_arg};
+pub use metric::{MetricLink, MetricSession};
 pub use record::{Rec, messages};
 use run::Failure;
 pub use run::{Feed, Input, run};

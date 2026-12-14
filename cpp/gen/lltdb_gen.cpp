@@ -25,9 +25,6 @@
 #include "include/gen/algo_gen.inl.h"
 //#pragma endinclude
 namespace lltdb { // gen:ns_print_proto
-    // Extract next character from STR and advance IDX
-    // func:lltdb.Model.model.Nextchar
-    inline static int    model_Nextchar(const lltdb::Model& parent, algo::strptr &str, int &idx) __attribute__((nothrow));
     // func:lltdb...SizeCheck
     inline static void   SizeCheck();
 } // gen:ns_print_proto
@@ -38,37 +35,14 @@ namespace lltdb { // gen:ns_print_proto
 const char* lltdb::value_ToCstr(const lltdb::FieldId& parent) {
     const char *ret = NULL;
     switch(value_GetEnum(parent)) {
-        case lltdb_FieldId_inject          : ret = "inject";  break;
-        case lltdb_FieldId_text            : ret = "text";  break;
-        case lltdb_FieldId_wrap            : ret = "wrap";  break;
-        case lltdb_FieldId_comment         : ret = "comment";  break;
+        case lltdb_FieldId_uiverb          : ret = "uiverb";  break;
+        case lltdb_FieldId_args            : ret = "args";  break;
         case lltdb_FieldId_model           : ret = "model";  break;
-        case lltdb_FieldId_url             : ret = "url";  break;
-        case lltdb_FieldId_modelalias      : ret = "modelalias";  break;
-        case lltdb_FieldId_mult            : ret = "mult";  break;
-        case lltdb_FieldId_usagefld        : ret = "usagefld";  break;
+        case lltdb_FieldId_log             : ret = "log";  break;
+        case lltdb_FieldId_nav             : ret = "nav";  break;
+        case lltdb_FieldId_operand         : ret = "operand";  break;
+        case lltdb_FieldId_comment         : ret = "comment";  break;
         case lltdb_FieldId_value           : ret = "value";  break;
-        case lltdb_FieldId_factor          : ret = "factor";  break;
-        case lltdb_FieldId_opts            : ret = "opts";  break;
-        case lltdb_FieldId_journal_days    : ret = "journal_days";  break;
-        case lltdb_FieldId_evallog_mb      : ret = "evallog_mb";  break;
-        case lltdb_FieldId_port            : ret = "port";  break;
-        case lltdb_FieldId_price           : ret = "price";  break;
-        case lltdb_FieldId_speed           : ret = "speed";  break;
-        case lltdb_FieldId_minprompt       : ret = "minprompt";  break;
-        case lltdb_FieldId_input           : ret = "input";  break;
-        case lltdb_FieldId_output          : ret = "output";  break;
-        case lltdb_FieldId_cache_read      : ret = "cache_read";  break;
-        case lltdb_FieldId_cache_write_5m  : ret = "cache_write_5m";  break;
-        case lltdb_FieldId_cache_write_1h  : ret = "cache_write_1h";  break;
-        case lltdb_FieldId_sidecall        : ret = "sidecall";  break;
-        case lltdb_FieldId_header          : ret = "header";  break;
-        case lltdb_FieldId_system          : ret = "system";  break;
-        case lltdb_FieldId_user            : ret = "user";  break;
-        case lltdb_FieldId_dflt            : ret = "dflt";  break;
-        case lltdb_FieldId_tool            : ret = "tool";  break;
-        case lltdb_FieldId_tooluse         : ret = "tooluse";  break;
-        case lltdb_FieldId_usd             : ret = "usd";  break;
     }
     return ret;
 }
@@ -94,57 +68,27 @@ bool lltdb::value_SetStrptrMaybe(lltdb::FieldId& parent, algo::strptr rhs) {
     switch (elems_N(rhs)) {
         case 3: {
             switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
-                case LE_STR3('u','r','l'): {
-                    value_SetEnum(parent,lltdb_FieldId_url); ret = true; break;
+                case LE_STR3('l','o','g'): {
+                    value_SetEnum(parent,lltdb_FieldId_log); ret = true; break;
                 }
-                case LE_STR3('u','s','d'): {
-                    value_SetEnum(parent,lltdb_FieldId_usd); ret = true; break;
+                case LE_STR3('n','a','v'): {
+                    value_SetEnum(parent,lltdb_FieldId_nav); ret = true; break;
                 }
             }
             break;
         }
         case 4: {
             switch (u64(algo::ReadLE32(rhs.elems))) {
-                case LE_STR4('d','f','l','t'): {
-                    value_SetEnum(parent,lltdb_FieldId_dflt); ret = true; break;
-                }
-                case LE_STR4('m','u','l','t'): {
-                    value_SetEnum(parent,lltdb_FieldId_mult); ret = true; break;
-                }
-                case LE_STR4('o','p','t','s'): {
-                    value_SetEnum(parent,lltdb_FieldId_opts); ret = true; break;
-                }
-                case LE_STR4('p','o','r','t'): {
-                    value_SetEnum(parent,lltdb_FieldId_port); ret = true; break;
-                }
-                case LE_STR4('t','e','x','t'): {
-                    value_SetEnum(parent,lltdb_FieldId_text); ret = true; break;
-                }
-                case LE_STR4('t','o','o','l'): {
-                    value_SetEnum(parent,lltdb_FieldId_tool); ret = true; break;
-                }
-                case LE_STR4('u','s','e','r'): {
-                    value_SetEnum(parent,lltdb_FieldId_user); ret = true; break;
-                }
-                case LE_STR4('w','r','a','p'): {
-                    value_SetEnum(parent,lltdb_FieldId_wrap); ret = true; break;
+                case LE_STR4('a','r','g','s'): {
+                    value_SetEnum(parent,lltdb_FieldId_args); ret = true; break;
                 }
             }
             break;
         }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
-                case LE_STR5('i','n','p','u','t'): {
-                    value_SetEnum(parent,lltdb_FieldId_input); ret = true; break;
-                }
                 case LE_STR5('m','o','d','e','l'): {
                     value_SetEnum(parent,lltdb_FieldId_model); ret = true; break;
-                }
-                case LE_STR5('p','r','i','c','e'): {
-                    value_SetEnum(parent,lltdb_FieldId_price); ret = true; break;
-                }
-                case LE_STR5('s','p','e','e','d'): {
-                    value_SetEnum(parent,lltdb_FieldId_speed); ret = true; break;
                 }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,lltdb_FieldId_value); ret = true; break;
@@ -154,20 +98,8 @@ bool lltdb::value_SetStrptrMaybe(lltdb::FieldId& parent, algo::strptr rhs) {
         }
         case 6: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
-                case LE_STR6('f','a','c','t','o','r'): {
-                    value_SetEnum(parent,lltdb_FieldId_factor); ret = true; break;
-                }
-                case LE_STR6('h','e','a','d','e','r'): {
-                    value_SetEnum(parent,lltdb_FieldId_header); ret = true; break;
-                }
-                case LE_STR6('i','n','j','e','c','t'): {
-                    value_SetEnum(parent,lltdb_FieldId_inject); ret = true; break;
-                }
-                case LE_STR6('o','u','t','p','u','t'): {
-                    value_SetEnum(parent,lltdb_FieldId_output); ret = true; break;
-                }
-                case LE_STR6('s','y','s','t','e','m'): {
-                    value_SetEnum(parent,lltdb_FieldId_system); ret = true; break;
+                case LE_STR6('u','i','v','e','r','b'): {
+                    value_SetEnum(parent,lltdb_FieldId_uiverb); ret = true; break;
                 }
             }
             break;
@@ -177,64 +109,8 @@ bool lltdb::value_SetStrptrMaybe(lltdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('c','o','m','m','e','n','t'): {
                     value_SetEnum(parent,lltdb_FieldId_comment); ret = true; break;
                 }
-                case LE_STR7('t','o','o','l','u','s','e'): {
-                    value_SetEnum(parent,lltdb_FieldId_tooluse); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 8: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('s','i','d','e','c','a','l','l'): {
-                    value_SetEnum(parent,lltdb_FieldId_sidecall); ret = true; break;
-                }
-                case LE_STR8('u','s','a','g','e','f','l','d'): {
-                    value_SetEnum(parent,lltdb_FieldId_usagefld); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 9: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('m','i','n','p','r','o','m','p'): {
-                    if (memcmp(rhs.elems+8,"t",1)==0) { value_SetEnum(parent,lltdb_FieldId_minprompt); ret = true; break; }
-                    break;
-                }
-            }
-            break;
-        }
-        case 10: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('c','a','c','h','e','_','r','e'): {
-                    if (memcmp(rhs.elems+8,"ad",2)==0) { value_SetEnum(parent,lltdb_FieldId_cache_read); ret = true; break; }
-                    break;
-                }
-                case LE_STR8('e','v','a','l','l','o','g','_'): {
-                    if (memcmp(rhs.elems+8,"mb",2)==0) { value_SetEnum(parent,lltdb_FieldId_evallog_mb); ret = true; break; }
-                    break;
-                }
-                case LE_STR8('m','o','d','e','l','a','l','i'): {
-                    if (memcmp(rhs.elems+8,"as",2)==0) { value_SetEnum(parent,lltdb_FieldId_modelalias); ret = true; break; }
-                    break;
-                }
-            }
-            break;
-        }
-        case 12: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('j','o','u','r','n','a','l','_'): {
-                    if (memcmp(rhs.elems+8,"days",4)==0) { value_SetEnum(parent,lltdb_FieldId_journal_days); ret = true; break; }
-                    break;
-                }
-            }
-            break;
-        }
-        case 14: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('c','a','c','h','e','_','w','r'): {
-                    if (memcmp(rhs.elems+8,"ite_5m",6)==0) { value_SetEnum(parent,lltdb_FieldId_cache_write_5m); ret = true; break; }
-                    if (memcmp(rhs.elems+8,"ite_1h",6)==0) { value_SetEnum(parent,lltdb_FieldId_cache_write_1h); ret = true; break; }
-                    break;
+                case LE_STR7('o','p','e','r','a','n','d'): {
+                    value_SetEnum(parent,lltdb_FieldId_operand); ret = true; break;
                 }
             }
             break;
@@ -277,91 +153,29 @@ void lltdb::FieldId_Print(lltdb::FieldId row, algo::cstring& str) {
     lltdb::value_Print(row, str);
 }
 
-// --- lltdb.Inject..ReadFieldMaybe
-bool lltdb::Inject_ReadFieldMaybe(lltdb::Inject& parent, algo::strptr field, algo::strptr strval) {
+// --- lltdb.Uiverb..ReadFieldMaybe
+bool lltdb::Uiverb_ReadFieldMaybe(lltdb::Uiverb& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
     lltdb::FieldId field_id;
     (void)value_SetStrptrMaybe(field_id,field);
     switch(field_id) {
-        case lltdb_FieldId_inject: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.inject, strval);
+        case lltdb_FieldId_uiverb: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.uiverb, strval);
         } break;
-        case lltdb_FieldId_text: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.text, strval);
+        case lltdb_FieldId_args: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.args, strval);
         } break;
-        case lltdb_FieldId_wrap: {
-            retval = bool_ReadStrptrMaybe(parent.wrap, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Inject..ReadStrptrMaybe
-// Read fields of lltdb::Inject from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Inject_ReadStrptrMaybe(lltdb::Inject &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.inject") || algo::StripTypeTag(in_str, "lltdb.Inject");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Inject_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Inject..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Inject.String  printfmt:Tuple
-void lltdb::Inject_Print(lltdb::Inject& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.inject";
-
-    algo::Smallstr50_Print(row.inject, temp);
-    PrintAttrSpaceReset(str,"inject", temp);
-
-    algo::cstring_Print(row.text, temp);
-    PrintAttrSpaceReset(str,"text", temp);
-
-    bool_Print(row.wrap, temp);
-    PrintAttrSpaceReset(str,"wrap", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Model.model.Nextchar
-// Extract next character from STR and advance IDX
-inline static int lltdb::model_Nextchar(const lltdb::Model& parent, algo::strptr &str, int &idx) {
-    (void)parent;
-    int i = idx;
-    int ch = str.elems[i];
-    i++;
-    idx = i;
-    return ch;
-}
-
-// --- lltdb.Model..ReadFieldMaybe
-bool lltdb::Model_ReadFieldMaybe(lltdb::Model& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
         case lltdb_FieldId_model: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.model, strval);
+            retval = bool_ReadStrptrMaybe(parent.model, strval);
         } break;
-        case lltdb_FieldId_url: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.url, strval);
+        case lltdb_FieldId_log: {
+            retval = bool_ReadStrptrMaybe(parent.log, strval);
+        } break;
+        case lltdb_FieldId_nav: {
+            retval = bool_ReadStrptrMaybe(parent.nav, strval);
+        } break;
+        case lltdb_FieldId_operand: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.operand, strval);
         } break;
         case lltdb_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
@@ -379,672 +193,42 @@ bool lltdb::Model_ReadFieldMaybe(lltdb::Model& parent, algo::strptr field, algo:
     return retval;
 }
 
-// --- lltdb.Model..ReadStrptrMaybe
-// Read fields of lltdb::Model from an ascii string.
+// --- lltdb.Uiverb..ReadStrptrMaybe
+// Read fields of lltdb::Uiverb from an ascii string.
 // The format of the string is an ssim Tuple
-bool lltdb::Model_ReadStrptrMaybe(lltdb::Model &parent, algo::strptr in_str) {
+bool lltdb::Uiverb_ReadStrptrMaybe(lltdb::Uiverb &parent, algo::strptr in_str) {
     bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.model") || algo::StripTypeTag(in_str, "lltdb.Model");
+    retval = algo::StripTypeTag(in_str, "lltdb.uiverb") || algo::StripTypeTag(in_str, "lltdb.Uiverb");
     ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Model_ReadFieldMaybe(parent, attr.name, attr.value);
+        retval = retval && Uiverb_ReadFieldMaybe(parent, attr.name, attr.value);
     }ind_end;
     return retval;
 }
 
-// --- lltdb.Model..Print
+// --- lltdb.Uiverb..Print
 // print string representation of ROW to string STR
-// cfmt:lltdb.Model.String  printfmt:Tuple
-void lltdb::Model_Print(lltdb::Model& row, algo::cstring& str) {
+// cfmt:lltdb.Uiverb.String  printfmt:Tuple
+void lltdb::Uiverb_Print(lltdb::Uiverb& row, algo::cstring& str) {
     algo::tempstr temp;
-    str << "lltdb.model";
+    str << "lltdb.uiverb";
 
-    algo::Smallstr50_Print(row.model, temp);
+    algo::Smallstr50_Print(row.uiverb, temp);
+    PrintAttrSpaceReset(str,"uiverb", temp);
+
+    algo::cstring_Print(row.args, temp);
+    PrintAttrSpaceReset(str,"args", temp);
+
+    bool_Print(row.model, temp);
     PrintAttrSpaceReset(str,"model", temp);
 
-    algo::cstring_Print(row.url, temp);
-    PrintAttrSpaceReset(str,"url", temp);
+    bool_Print(row.log, temp);
+    PrintAttrSpaceReset(str,"log", temp);
 
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
+    bool_Print(row.nav, temp);
+    PrintAttrSpaceReset(str,"nav", temp);
 
-// --- lltdb.Modelalias..ReadFieldMaybe
-bool lltdb::Modelalias_ReadFieldMaybe(lltdb::Modelalias& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_modelalias: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.modelalias, strval);
-        } break;
-        case lltdb_FieldId_model: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.model, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Modelalias..ReadStrptrMaybe
-// Read fields of lltdb::Modelalias from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Modelalias_ReadStrptrMaybe(lltdb::Modelalias &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.modelalias") || algo::StripTypeTag(in_str, "lltdb.Modelalias");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Modelalias_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Modelalias..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Modelalias.String  printfmt:Tuple
-void lltdb::Modelalias_Print(lltdb::Modelalias& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.modelalias";
-
-    algo::Smallstr50_Print(row.modelalias, temp);
-    PrintAttrSpaceReset(str,"modelalias", temp);
-
-    algo::Smallstr50_Print(row.model, temp);
-    PrintAttrSpaceReset(str,"model", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Mult.usagefld.Get
-algo::strptr lltdb::usagefld_Get(lltdb::Mult& parent) {
-    return algo::Pathcomp(parent.mult, "/LL");
-}
-
-// --- lltdb.Mult.usagefld.Get2
-algo::strptr lltdb::Mult_usagefld_Get(algo::strptr arg) {
-    return algo::Pathcomp(arg, "/LL");
-}
-
-// --- lltdb.Mult.value.Get
-algo::strptr lltdb::value_Get(lltdb::Mult& parent) {
-    return algo::Pathcomp(parent.mult, "/LR");
-}
-
-// --- lltdb.Mult.value.Get2
-algo::strptr lltdb::Mult_value_Get(algo::strptr arg) {
-    return algo::Pathcomp(arg, "/LR");
-}
-
-// --- lltdb.Mult..Concat_usagefld_value
-tempstr lltdb::Mult_Concat_usagefld_value( const algo::strptr& usagefld ,const algo::strptr& value ) {
-    return tempstr() << usagefld <<'/'<< value ;
-}
-
-// --- lltdb.Mult..ReadFieldMaybe
-bool lltdb::Mult_ReadFieldMaybe(lltdb::Mult& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_mult: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.mult, strval);
-        } break;
-        case lltdb_FieldId_usagefld: {
-            retval = false;
-        } break;
-        case lltdb_FieldId_value: {
-            retval = false;
-        } break;
-        case lltdb_FieldId_factor: {
-            retval = algo::U64Dec4_ReadStrptrMaybe(parent.factor, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Mult..ReadStrptrMaybe
-// Read fields of lltdb::Mult from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Mult_ReadStrptrMaybe(lltdb::Mult &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.mult") || algo::StripTypeTag(in_str, "lltdb.Mult");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Mult_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Mult..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Mult.String  printfmt:Tuple
-void lltdb::Mult_Print(lltdb::Mult& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.mult";
-
-    algo::Smallstr50_Print(row.mult, temp);
-    PrintAttrSpaceReset(str,"mult", temp);
-
-    algo::U64Dec4_Print(row.factor, temp);
-    PrintAttrSpaceReset(str,"factor", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Opts..ReadFieldMaybe
-bool lltdb::Opts_ReadFieldMaybe(lltdb::Opts& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_opts: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.opts, strval);
-        } break;
-        case lltdb_FieldId_journal_days: {
-            retval = u32_ReadStrptrMaybe(parent.journal_days, strval);
-        } break;
-        case lltdb_FieldId_evallog_mb: {
-            retval = u32_ReadStrptrMaybe(parent.evallog_mb, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        case lltdb_FieldId_model: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.model, strval);
-        } break;
-        case lltdb_FieldId_port: {
-            retval = u16_ReadStrptrMaybe(parent.port, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Opts..ReadStrptrMaybe
-// Read fields of lltdb::Opts from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Opts_ReadStrptrMaybe(lltdb::Opts &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.opts") || algo::StripTypeTag(in_str, "lltdb.Opts");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Opts_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Opts..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Opts.String  printfmt:Tuple
-void lltdb::Opts_Print(lltdb::Opts& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.opts";
-
-    algo::Smallstr50_Print(row.opts, temp);
-    PrintAttrSpaceReset(str,"opts", temp);
-
-    u32_Print(row.journal_days, temp);
-    PrintAttrSpaceReset(str,"journal_days", temp);
-
-    u32_Print(row.evallog_mb, temp);
-    PrintAttrSpaceReset(str,"evallog_mb", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-
-    algo::Smallstr50_Print(row.model, temp);
-    PrintAttrSpaceReset(str,"model", temp);
-
-    u16_Print(row.port, temp);
-    PrintAttrSpaceReset(str,"port", temp);
-}
-
-// --- lltdb.Price.model.Get
-algo::strptr lltdb::model_Get(lltdb::Price& parent) {
-    return algo::Pathcomp(parent.price, "/LL");
-}
-
-// --- lltdb.Price.model.Get2
-algo::strptr lltdb::Price_model_Get(algo::strptr arg) {
-    return algo::Pathcomp(arg, "/LL");
-}
-
-// --- lltdb.Price.speed.Get
-algo::strptr lltdb::speed_Get(lltdb::Price& parent) {
-    return algo::Pathcomp(parent.price, "/LR/LL");
-}
-
-// --- lltdb.Price.speed.Get2
-algo::strptr lltdb::Price_speed_Get(algo::strptr arg) {
-    return algo::Pathcomp(arg, "/LR/LL");
-}
-
-// --- lltdb.Price.minprompt.Get
-u64 lltdb::minprompt_Get(lltdb::Price& parent) {
-    u64 ret;
-    ret = 0; // default value
-    (void)u64_ReadStrptrMaybe(ret, algo::Pathcomp(parent.price, "/LR/LR"));
-    return ret;
-}
-
-// --- lltdb.Price.minprompt.Get2
-u64 lltdb::Price_minprompt_Get(algo::strptr arg) {
-    u64 ret;
-    ret = 0; // default value
-    (void)u64_ReadStrptrMaybe(ret, algo::Pathcomp(arg, "/LR/LR"));
-    return ret;
-}
-
-// --- lltdb.Price..Concat_model_speed_minprompt
-tempstr lltdb::Price_Concat_model_speed_minprompt( const algo::strptr& model ,const algo::strptr& speed ,u64 minprompt ) {
-    return tempstr() << model <<'/'<< speed <<'/'<< minprompt ;
-}
-
-// --- lltdb.Price..ReadFieldMaybe
-bool lltdb::Price_ReadFieldMaybe(lltdb::Price& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_price: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.price, strval);
-        } break;
-        case lltdb_FieldId_model: {
-            retval = false;
-        } break;
-        case lltdb_FieldId_speed: {
-            retval = false;
-        } break;
-        case lltdb_FieldId_minprompt: {
-            retval = false;
-        } break;
-        case lltdb_FieldId_input: {
-            retval = algo::U64Dec4_ReadStrptrMaybe(parent.input, strval);
-        } break;
-        case lltdb_FieldId_output: {
-            retval = algo::U64Dec4_ReadStrptrMaybe(parent.output, strval);
-        } break;
-        case lltdb_FieldId_cache_read: {
-            retval = algo::U64Dec4_ReadStrptrMaybe(parent.cache_read, strval);
-        } break;
-        case lltdb_FieldId_cache_write_5m: {
-            retval = algo::U64Dec4_ReadStrptrMaybe(parent.cache_write_5m, strval);
-        } break;
-        case lltdb_FieldId_cache_write_1h: {
-            retval = algo::U64Dec4_ReadStrptrMaybe(parent.cache_write_1h, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Price..ReadStrptrMaybe
-// Read fields of lltdb::Price from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Price_ReadStrptrMaybe(lltdb::Price &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.price") || algo::StripTypeTag(in_str, "lltdb.Price");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Price_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Price..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Price.String  printfmt:Tuple
-void lltdb::Price_Print(lltdb::Price& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.price";
-
-    algo::Smallstr50_Print(row.price, temp);
-    PrintAttrSpaceReset(str,"price", temp);
-
-    algo::U64Dec4_Print(row.input, temp);
-    PrintAttrSpaceReset(str,"input", temp);
-
-    algo::U64Dec4_Print(row.output, temp);
-    PrintAttrSpaceReset(str,"output", temp);
-
-    algo::U64Dec4_Print(row.cache_read, temp);
-    PrintAttrSpaceReset(str,"cache_read", temp);
-
-    algo::U64Dec4_Print(row.cache_write_5m, temp);
-    PrintAttrSpaceReset(str,"cache_write_5m", temp);
-
-    algo::U64Dec4_Print(row.cache_write_1h, temp);
-    PrintAttrSpaceReset(str,"cache_write_1h", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Sidecall..ReadFieldMaybe
-bool lltdb::Sidecall_ReadFieldMaybe(lltdb::Sidecall& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_sidecall: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.sidecall, strval);
-        } break;
-        case lltdb_FieldId_header: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.header, strval);
-        } break;
-        case lltdb_FieldId_system: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.system, strval);
-        } break;
-        case lltdb_FieldId_user: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.user, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Sidecall..ReadStrptrMaybe
-// Read fields of lltdb::Sidecall from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Sidecall_ReadStrptrMaybe(lltdb::Sidecall &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.sidecall") || algo::StripTypeTag(in_str, "lltdb.Sidecall");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Sidecall_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Sidecall..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Sidecall.String  printfmt:Tuple
-void lltdb::Sidecall_Print(lltdb::Sidecall& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.sidecall";
-
-    algo::Smallstr50_Print(row.sidecall, temp);
-    PrintAttrSpaceReset(str,"sidecall", temp);
-
-    algo::Smallstr50_Print(row.header, temp);
-    PrintAttrSpaceReset(str,"header", temp);
-
-    algo::cstring_Print(row.system, temp);
-    PrintAttrSpaceReset(str,"system", temp);
-
-    algo::cstring_Print(row.user, temp);
-    PrintAttrSpaceReset(str,"user", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Speed..ReadFieldMaybe
-bool lltdb::Speed_ReadFieldMaybe(lltdb::Speed& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_speed: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.speed, strval);
-        } break;
-        case lltdb_FieldId_dflt: {
-            retval = bool_ReadStrptrMaybe(parent.dflt, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Speed..ReadStrptrMaybe
-// Read fields of lltdb::Speed from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Speed_ReadStrptrMaybe(lltdb::Speed &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.speed") || algo::StripTypeTag(in_str, "lltdb.Speed");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Speed_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Speed..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Speed.String  printfmt:Tuple
-void lltdb::Speed_Print(lltdb::Speed& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.speed";
-
-    algo::Smallstr50_Print(row.speed, temp);
-    PrintAttrSpaceReset(str,"speed", temp);
-
-    bool_Print(row.dflt, temp);
-    PrintAttrSpaceReset(str,"dflt", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Tool..ReadFieldMaybe
-bool lltdb::Tool_ReadFieldMaybe(lltdb::Tool& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_tool: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.tool, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Tool..ReadStrptrMaybe
-// Read fields of lltdb::Tool from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Tool_ReadStrptrMaybe(lltdb::Tool &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.tool") || algo::StripTypeTag(in_str, "lltdb.Tool");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Tool_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Tool..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Tool.String  printfmt:Tuple
-void lltdb::Tool_Print(lltdb::Tool& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.tool";
-
-    algo::Smallstr50_Print(row.tool, temp);
-    PrintAttrSpaceReset(str,"tool", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Tooluse..ReadFieldMaybe
-bool lltdb::Tooluse_ReadFieldMaybe(lltdb::Tooluse& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_tooluse: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.tooluse, strval);
-        } break;
-        case lltdb_FieldId_usd: {
-            retval = algo::U64Dec4_ReadStrptrMaybe(parent.usd, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Tooluse..ReadStrptrMaybe
-// Read fields of lltdb::Tooluse from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Tooluse_ReadStrptrMaybe(lltdb::Tooluse &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.tooluse") || algo::StripTypeTag(in_str, "lltdb.Tooluse");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Tooluse_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Tooluse..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Tooluse.String  printfmt:Tuple
-void lltdb::Tooluse_Print(lltdb::Tooluse& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.tooluse";
-
-    algo::Smallstr50_Print(row.tooluse, temp);
-    PrintAttrSpaceReset(str,"tooluse", temp);
-
-    algo::U64Dec4_Print(row.usd, temp);
-    PrintAttrSpaceReset(str,"usd", temp);
-
-    algo::Comment_Print(row.comment, temp);
-    PrintAttrSpaceReset(str,"comment", temp);
-}
-
-// --- lltdb.Usagefld..ReadFieldMaybe
-bool lltdb::Usagefld_ReadFieldMaybe(lltdb::Usagefld& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    lltdb::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case lltdb_FieldId_usagefld: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.usagefld, strval);
-        } break;
-        case lltdb_FieldId_dflt: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.dflt, strval);
-        } break;
-        case lltdb_FieldId_comment: {
-            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- lltdb.Usagefld..ReadStrptrMaybe
-// Read fields of lltdb::Usagefld from an ascii string.
-// The format of the string is an ssim Tuple
-bool lltdb::Usagefld_ReadStrptrMaybe(lltdb::Usagefld &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "lltdb.usagefld") || algo::StripTypeTag(in_str, "lltdb.Usagefld");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Usagefld_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- lltdb.Usagefld..Print
-// print string representation of ROW to string STR
-// cfmt:lltdb.Usagefld.String  printfmt:Tuple
-void lltdb::Usagefld_Print(lltdb::Usagefld& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "lltdb.usagefld";
-
-    algo::Smallstr50_Print(row.usagefld, temp);
-    PrintAttrSpaceReset(str,"usagefld", temp);
-
-    algo::Smallstr50_Print(row.dflt, temp);
-    PrintAttrSpaceReset(str,"dflt", temp);
+    algo::Smallstr50_Print(row.operand, temp);
+    PrintAttrSpaceReset(str,"operand", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);

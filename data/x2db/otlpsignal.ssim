@@ -1,0 +1,3 @@
+x2db.otlpsignal  otlpsignal:logs  rpc:otlppb.LogsService.Export  top:resourceLogs  scope:scopeLogs  item:logRecords  rejected:rejectedLogRecords  kafkatopic:otlp_logs  comment:ExportLogsServiceRequest
+x2db.otlpsignal  otlpsignal:metrics  rpc:otlppb.MetricsService.Export  top:resourceMetrics  scope:scopeMetrics  item:metrics  rejected:rejectedDataPoints  kafkatopic:otlp_metrics  comment:ExportMetricsServiceRequest
+x2db.otlpsignal  otlpsignal:traces  rpc:otlppb.TraceService.Export  top:resourceSpans  scope:scopeSpans  item:spans  rejected:rejectedSpans  kafkatopic:otlp_spans  comment:ExportTraceServiceRequest

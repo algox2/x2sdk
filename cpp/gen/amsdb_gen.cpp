@@ -50,6 +50,7 @@ const char* amsdb::value_ToCstr(const amsdb::FieldId& parent) {
         case amsdb_FieldId_stoprank        : ret = "stoprank";  break;
         case amsdb_FieldId_dmamb           : ret = "dmamb";  break;
         case amsdb_FieldId_regionmb        : ret = "regionmb";  break;
+        case amsdb_FieldId_maxrestart      : ret = "maxrestart";  break;
         case amsdb_FieldId_value           : ret = "value";  break;
     }
     return ret;
@@ -143,6 +144,10 @@ bool amsdb::value_SetStrptrMaybe(amsdb::FieldId& parent, algo::strptr rhs) {
         }
         case 10: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('m','a','x','r','e','s','t','a'): {
+                    if (memcmp(rhs.elems+8,"rt",2)==0) { value_SetEnum(parent,amsdb_FieldId_maxrestart); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('o','v','e','r','h','e','a','d'): {
                     if (memcmp(rhs.elems+8,"mb",2)==0) { value_SetEnum(parent,amsdb_FieldId_overheadmb); ret = true; break; }
                     break;
@@ -351,6 +356,9 @@ bool amsdb::Proctype_ReadFieldMaybe(amsdb::Proctype& parent, algo::strptr field,
         case amsdb_FieldId_regionmb: {
             retval = u32_ReadStrptrMaybe(parent.regionmb, strval);
         } break;
+        case amsdb_FieldId_maxrestart: {
+            retval = u32_ReadStrptrMaybe(parent.maxrestart, strval);
+        } break;
         case amsdb_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -389,6 +397,7 @@ void amsdb::Proctype_Init(amsdb::Proctype& parent) {
     parent.stoprank = i32(0);
     parent.dmamb = u32(0);
     parent.regionmb = u32(0);
+    parent.maxrestart = u32(0);
 }
 
 // --- amsdb.Proctype..Print
@@ -424,6 +433,9 @@ void amsdb::Proctype_Print(amsdb::Proctype& row, algo::cstring& str) {
 
     u32_Print(row.regionmb, temp);
     PrintAttrSpaceReset(str,"regionmb", temp);
+
+    u32_Print(row.maxrestart, temp);
+    PrintAttrSpaceReset(str,"maxrestart", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);

@@ -118,16 +118,33 @@ void x2cli::In_Txnmsg(x2::Txnmsg &msg) {
     FetchRecvData(msg);
 }
 
-// print message
+// Print each line of log record MSG.
 void x2cli::In_LogMsg(ams::LogMsg &msg) {
-    strptr text = text_Getary(msg);
+    tempstr out;
+    LogMsgFmt(msg, NULL, out);
+    PrintLines(out);
+}
+
+// Append to OUT each line of log record MSG as x2cli prints it, behind the sender's proc id
+// under -showsrc, ending each in a newline; with INC, only the lines that contain a match of INC.
+void x2cli::LogMsgFmt(ams::LogMsg &msg, algo_lib::Regx *inc, algo::cstring &out) {
+    algo::strptr text = text_Getary(msg);
     ind_beg(algo::Line_curs,line,text) {
-        tempstr out;
+        tempstr fmt;
         if (_db.cmdline.showsrc) {
-            out << msg.proc_id << " ";
+            fmt << msg.proc_id << " ";
         }
-        out << line;
-        prlog(out);
+        fmt << line;
+        if (!inc || Regx_Match(*inc, fmt)) {
+            out << fmt << "\n";
+        }
+    }ind_end;
+}
+
+// Print each line of TEXT, as LogMsgFmt appends them, as a log line.
+void x2cli::PrintLines(algo::strptr text) {
+    ind_beg(algo::Line_curs,line,text) {
+        prlog(line);
     }ind_end;
 }
 
@@ -543,7 +560,7 @@ static void DisconnectCb() {
 // background read if requested, refresh the prompt, and accept keystrokes.
 static void AuthOkCb() {
     if (x2cli::_db.cmdline.showlog) {
-        x2cli::ReadBegin("/sys/log-%", false, true);
+        x2cli::ReadBegin("/sys/log-%", false, true, "");
     }
     x2cli::RefreshPrompt();
     x2cli::ResumeRead();

@@ -1,2 +1,0 @@
-lltdb.usagefld  usagefld:inference_geo  dflt:global  comment:"Where the call ran; US-only inference costs more"
-lltdb.usagefld  usagefld:service_tier  dflt:standard  comment:"Standard, or the Batch API's discount"

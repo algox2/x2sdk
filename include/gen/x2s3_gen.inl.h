@@ -19,14 +19,24 @@
 
 
 #pragma once
-#include "include/gen/command_gen.inl.h"
+#include "include/gen/lib_x2s3_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
-#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/x2_gen.inl.h"
-#include "include/gen/lib_curl_gen.inl.h"
-#include "include/gen/lib_gzip_gen.inl.h"
+#include "include/gen/command_gen.inl.h"
+#include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_parquet_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 //#pragma endinclude
+
+// --- x2s3.FBatch..Ctor
+inline  x2s3::FBatch::FBatch() {
+    x2s3::FBatch_Init(*this);
+}
+
+// --- x2s3.FBatch..Dtor
+inline  x2s3::FBatch::~FBatch() {
+    x2s3::FBatch_Uninit(*this);
+}
 
 // --- x2s3.trace..Ctor
 inline  x2s3::trace::trace() {
@@ -43,36 +53,6 @@ inline bool x2s3::ind_fetch_EmptyQ() {
 // Return number of items in the hash
 inline i32 x2s3::ind_fetch_N() {
     return _db.ind_fetch_n;
-}
-
-// --- x2s3.FDb.bh_upload_retry.EmptyQ
-// Return true if index is empty
-inline bool x2s3::bh_upload_retry_EmptyQ() {
-    return _db.bh_upload_retry_n == 0;
-}
-
-// --- x2s3.FDb.bh_upload_retry.First
-// If index empty, return NULL. Otherwise return pointer to first element in index
-inline x2s3::FUpload* x2s3::bh_upload_retry_First() {
-    x2s3::FUpload *row = NULL;
-    if (_db.bh_upload_retry_n > 0) {
-        row = _db.bh_upload_retry_elems[0];
-    }
-    return row;
-}
-
-// --- x2s3.FDb.bh_upload_retry.InBheapQ
-// Return true if row is in index, false otherwise
-inline bool x2s3::bh_upload_retry_InBheapQ(x2s3::FUpload& row) {
-    bool result = false;
-    result = row.bh_upload_retry_idx != -1;
-    return result;
-}
-
-// --- x2s3.FDb.bh_upload_retry.N
-// Return number of items in the heap
-inline i32 x2s3::bh_upload_retry_N() {
-    return _db.bh_upload_retry_n;
 }
 
 // --- x2s3.FDb.bh_fetch_retry.EmptyQ
@@ -103,6 +83,18 @@ inline bool x2s3::bh_fetch_retry_InBheapQ(x2s3::FFetch& row) {
 // Return number of items in the heap
 inline i32 x2s3::bh_fetch_retry_N() {
     return _db.bh_fetch_retry_n;
+}
+
+// --- x2s3.FDb.ind_parqform.EmptyQ
+// Return true if hash is empty
+inline bool x2s3::ind_parqform_EmptyQ() {
+    return _db.ind_parqform_n == 0;
+}
+
+// --- x2s3.FDb.ind_parqform.N
+// Return number of items in the hash
+inline i32 x2s3::ind_parqform_N() {
+    return _db.ind_parqform_n;
 }
 
 // --- x2s3.FDb.zd_fetch.EmptyQ
@@ -161,186 +153,6 @@ inline x2s3::FFetch& x2s3::zd_fetch_qLast() {
     return *row;
 }
 
-// --- x2s3.FDb.zd_upload_ready.EmptyQ
-// Return true if index is empty
-inline bool x2s3::zd_upload_ready_EmptyQ() {
-    return _db.zd_upload_ready_head == NULL;
-}
-
-// --- x2s3.FDb.zd_upload_ready.First
-// If index empty, return NULL. Otherwise return pointer to first element in index
-inline x2s3::FUpload* x2s3::zd_upload_ready_First() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_ready_head;
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_ready.InLlistQ
-// Return true if row is in the linked list, false otherwise
-inline bool x2s3::zd_upload_ready_InLlistQ(x2s3::FUpload& row) {
-    bool result = false;
-    result = !(row.zd_upload_ready_next == (x2s3::FUpload*)-1);
-    return result;
-}
-
-// --- x2s3.FDb.zd_upload_ready.Last
-// If index empty, return NULL. Otherwise return pointer to last element in index
-inline x2s3::FUpload* x2s3::zd_upload_ready_Last() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_ready_tail;
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_ready.N
-// Return number of items in the linked list
-inline i32 x2s3::zd_upload_ready_N() {
-    return _db.zd_upload_ready_n;
-}
-
-// --- x2s3.FDb.zd_upload_ready.Next
-// Return pointer to next element in the list
-inline x2s3::FUpload* x2s3::zd_upload_ready_Next(x2s3::FUpload &row) {
-    return row.zd_upload_ready_next;
-}
-
-// --- x2s3.FDb.zd_upload_ready.Prev
-// Return pointer to previous element in the list
-inline x2s3::FUpload* x2s3::zd_upload_ready_Prev(x2s3::FUpload &row) {
-    return row.zd_upload_ready_prev;
-}
-
-// --- x2s3.FDb.zd_upload_ready.qLast
-// Return reference to last element in the index. No bounds checking.
-inline x2s3::FUpload& x2s3::zd_upload_ready_qLast() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_ready_tail;
-    return *row;
-}
-
-// --- x2s3.FDb.zd_upload_all.EmptyQ
-// Return true if index is empty
-inline bool x2s3::zd_upload_all_EmptyQ() {
-    return _db.zd_upload_all_head == NULL;
-}
-
-// --- x2s3.FDb.zd_upload_all.First
-// If index empty, return NULL. Otherwise return pointer to first element in index
-inline x2s3::FUpload* x2s3::zd_upload_all_First() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_all_head;
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_all.InLlistQ
-// Return true if row is in the linked list, false otherwise
-inline bool x2s3::zd_upload_all_InLlistQ(x2s3::FUpload& row) {
-    bool result = false;
-    result = !(row.zd_upload_all_next == (x2s3::FUpload*)-1);
-    return result;
-}
-
-// --- x2s3.FDb.zd_upload_all.Last
-// If index empty, return NULL. Otherwise return pointer to last element in index
-inline x2s3::FUpload* x2s3::zd_upload_all_Last() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_all_tail;
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_all.N
-// Return number of items in the linked list
-inline i32 x2s3::zd_upload_all_N() {
-    return _db.zd_upload_all_n;
-}
-
-// --- x2s3.FDb.zd_upload_all.Next
-// Return pointer to next element in the list
-inline x2s3::FUpload* x2s3::zd_upload_all_Next(x2s3::FUpload &row) {
-    return row.zd_upload_all_next;
-}
-
-// --- x2s3.FDb.zd_upload_all.Prev
-// Return pointer to previous element in the list
-inline x2s3::FUpload* x2s3::zd_upload_all_Prev(x2s3::FUpload &row) {
-    return row.zd_upload_all_prev;
-}
-
-// --- x2s3.FDb.zd_upload_all.qLast
-// Return reference to last element in the index. No bounds checking.
-inline x2s3::FUpload& x2s3::zd_upload_all_qLast() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_all_tail;
-    return *row;
-}
-
-// --- x2s3.FDb.zd_upload_done.EmptyQ
-// Return true if index is empty
-inline bool x2s3::zd_upload_done_EmptyQ() {
-    return _db.zd_upload_done_head == NULL;
-}
-
-// --- x2s3.FDb.zd_upload_done.First
-// If index empty, return NULL. Otherwise return pointer to first element in index
-inline x2s3::FUpload* x2s3::zd_upload_done_First() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_done_head;
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_done.InLlistQ
-// Return true if row is in the linked list, false otherwise
-inline bool x2s3::zd_upload_done_InLlistQ(x2s3::FUpload& row) {
-    bool result = false;
-    result = !(row.zd_upload_done_next == (x2s3::FUpload*)-1);
-    return result;
-}
-
-// --- x2s3.FDb.zd_upload_done.Last
-// If index empty, return NULL. Otherwise return pointer to last element in index
-inline x2s3::FUpload* x2s3::zd_upload_done_Last() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_done_tail;
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_done.N
-// Return number of items in the linked list
-inline i32 x2s3::zd_upload_done_N() {
-    return _db.zd_upload_done_n;
-}
-
-// --- x2s3.FDb.zd_upload_done.Next
-// Return pointer to next element in the list
-inline x2s3::FUpload* x2s3::zd_upload_done_Next(x2s3::FUpload &row) {
-    return row.zd_upload_done_next;
-}
-
-// --- x2s3.FDb.zd_upload_done.Prev
-// Return pointer to previous element in the list
-inline x2s3::FUpload* x2s3::zd_upload_done_Prev(x2s3::FUpload &row) {
-    return row.zd_upload_done_prev;
-}
-
-// --- x2s3.FDb.zd_upload_done.qLast
-// Return reference to last element in the index. No bounds checking.
-inline x2s3::FUpload& x2s3::zd_upload_done_qLast() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_done_tail;
-    return *row;
-}
-
-// --- x2s3.FDb.bh_upload_retry_curs.Access
-// Access current element. If not more elements, return NULL
-inline x2s3::FUpload& x2s3::_db_bh_upload_retry_curs_Access(_db_bh_upload_retry_curs &curs) {
-    return *curs.temp_elems[0];
-}
-
-// --- x2s3.FDb.bh_upload_retry_curs.ValidQ
-// Return true if Access() will return non-NULL.
-inline bool x2s3::_db_bh_upload_retry_curs_ValidQ(_db_bh_upload_retry_curs &curs) {
-    return curs.temp_n > 0;
-}
-
 // --- x2s3.FDb.bh_fetch_retry_curs.Access
 // Access current element. If not more elements, return NULL
 inline x2s3::FFetch& x2s3::_db_bh_fetch_retry_curs_Access(_db_bh_fetch_retry_curs &curs) {
@@ -375,81 +187,6 @@ inline void x2s3::_db_zd_fetch_curs_Next(_db_zd_fetch_curs &curs) {
 // --- x2s3.FDb.zd_fetch_curs.Access
 // item access
 inline x2s3::FFetch& x2s3::_db_zd_fetch_curs_Access(_db_zd_fetch_curs &curs) {
-    return *curs.row;
-}
-
-// --- x2s3.FDb.zd_upload_ready_curs.Reset
-// cursor points to valid item
-inline void x2s3::_db_zd_upload_ready_curs_Reset(_db_zd_upload_ready_curs &curs, x2s3::FDb &parent) {
-    curs.row = parent.zd_upload_ready_head;
-}
-
-// --- x2s3.FDb.zd_upload_ready_curs.ValidQ
-// cursor points to valid item
-inline bool x2s3::_db_zd_upload_ready_curs_ValidQ(_db_zd_upload_ready_curs &curs) {
-    return curs.row != NULL;
-}
-
-// --- x2s3.FDb.zd_upload_ready_curs.Next
-// proceed to next item
-inline void x2s3::_db_zd_upload_ready_curs_Next(_db_zd_upload_ready_curs &curs) {
-    x2s3::FUpload *next = (*curs.row).zd_upload_ready_next;
-    curs.row = next;
-}
-
-// --- x2s3.FDb.zd_upload_ready_curs.Access
-// item access
-inline x2s3::FUpload& x2s3::_db_zd_upload_ready_curs_Access(_db_zd_upload_ready_curs &curs) {
-    return *curs.row;
-}
-
-// --- x2s3.FDb.zd_upload_all_curs.Reset
-// cursor points to valid item
-inline void x2s3::_db_zd_upload_all_curs_Reset(_db_zd_upload_all_curs &curs, x2s3::FDb &parent) {
-    curs.row = parent.zd_upload_all_head;
-}
-
-// --- x2s3.FDb.zd_upload_all_curs.ValidQ
-// cursor points to valid item
-inline bool x2s3::_db_zd_upload_all_curs_ValidQ(_db_zd_upload_all_curs &curs) {
-    return curs.row != NULL;
-}
-
-// --- x2s3.FDb.zd_upload_all_curs.Next
-// proceed to next item
-inline void x2s3::_db_zd_upload_all_curs_Next(_db_zd_upload_all_curs &curs) {
-    x2s3::FUpload *next = (*curs.row).zd_upload_all_next;
-    curs.row = next;
-}
-
-// --- x2s3.FDb.zd_upload_all_curs.Access
-// item access
-inline x2s3::FUpload& x2s3::_db_zd_upload_all_curs_Access(_db_zd_upload_all_curs &curs) {
-    return *curs.row;
-}
-
-// --- x2s3.FDb.zd_upload_done_curs.Reset
-// cursor points to valid item
-inline void x2s3::_db_zd_upload_done_curs_Reset(_db_zd_upload_done_curs &curs, x2s3::FDb &parent) {
-    curs.row = parent.zd_upload_done_head;
-}
-
-// --- x2s3.FDb.zd_upload_done_curs.ValidQ
-// cursor points to valid item
-inline bool x2s3::_db_zd_upload_done_curs_ValidQ(_db_zd_upload_done_curs &curs) {
-    return curs.row != NULL;
-}
-
-// --- x2s3.FDb.zd_upload_done_curs.Next
-// proceed to next item
-inline void x2s3::_db_zd_upload_done_curs_Next(_db_zd_upload_done_curs &curs) {
-    x2s3::FUpload *next = (*curs.row).zd_upload_done_next;
-    curs.row = next;
-}
-
-// --- x2s3.FDb.zd_upload_done_curs.Access
-// item access
-inline x2s3::FUpload& x2s3::_db_zd_upload_done_curs_Access(_db_zd_upload_done_curs &curs) {
     return *curs.row;
 }
 
@@ -578,59 +315,59 @@ inline  x2s3::FetchState::FetchState(x2s3_FetchState_value_Enum arg) {
     this->value = u8(arg);
 }
 
-// --- x2s3.FFetch.zd_upload.EmptyQ
+// --- x2s3.FFetch.zd_batch.EmptyQ
 // Return true if index is empty
-inline bool x2s3::zd_upload_EmptyQ(x2s3::FFetch& parent) {
-    return parent.zd_upload_head == NULL;
+inline bool x2s3::zd_batch_EmptyQ(x2s3::FFetch& parent) {
+    return parent.zd_batch_head == NULL;
 }
 
-// --- x2s3.FFetch.zd_upload.First
+// --- x2s3.FFetch.zd_batch.First
 // If index empty, return NULL. Otherwise return pointer to first element in index
-inline x2s3::FUpload* x2s3::zd_upload_First(x2s3::FFetch& parent) {
-    x2s3::FUpload *row = NULL;
-    row = parent.zd_upload_head;
+inline x2s3::FBatch* x2s3::zd_batch_First(x2s3::FFetch& parent) {
+    x2s3::FBatch *row = NULL;
+    row = parent.zd_batch_head;
     return row;
 }
 
-// --- x2s3.FFetch.zd_upload.InLlistQ
+// --- x2s3.FFetch.zd_batch.InLlistQ
 // Return true if row is in the linked list, false otherwise
-inline bool x2s3::fetch_zd_upload_InLlistQ(x2s3::FUpload& row) {
+inline bool x2s3::fetch_zd_batch_InLlistQ(x2s3::FBatch& row) {
     bool result = false;
-    result = !(row.fetch_zd_upload_next == (x2s3::FUpload*)-1);
+    result = !(row.fetch_zd_batch_next == (x2s3::FBatch*)-1);
     return result;
 }
 
-// --- x2s3.FFetch.zd_upload.Last
+// --- x2s3.FFetch.zd_batch.Last
 // If index empty, return NULL. Otherwise return pointer to last element in index
-inline x2s3::FUpload* x2s3::zd_upload_Last(x2s3::FFetch& parent) {
-    x2s3::FUpload *row = NULL;
-    row = parent.zd_upload_tail;
+inline x2s3::FBatch* x2s3::zd_batch_Last(x2s3::FFetch& parent) {
+    x2s3::FBatch *row = NULL;
+    row = parent.zd_batch_tail;
     return row;
 }
 
-// --- x2s3.FFetch.zd_upload.N
+// --- x2s3.FFetch.zd_batch.N
 // Return number of items in the linked list
-inline i32 x2s3::zd_upload_N(const x2s3::FFetch& parent) {
-    return parent.zd_upload_n;
+inline i32 x2s3::zd_batch_N(const x2s3::FFetch& parent) {
+    return parent.zd_batch_n;
 }
 
-// --- x2s3.FFetch.zd_upload.Next
+// --- x2s3.FFetch.zd_batch.Next
 // Return pointer to next element in the list
-inline x2s3::FUpload* x2s3::fetch_zd_upload_Next(x2s3::FUpload &row) {
-    return row.fetch_zd_upload_next;
+inline x2s3::FBatch* x2s3::fetch_zd_batch_Next(x2s3::FBatch &row) {
+    return row.fetch_zd_batch_next;
 }
 
-// --- x2s3.FFetch.zd_upload.Prev
+// --- x2s3.FFetch.zd_batch.Prev
 // Return pointer to previous element in the list
-inline x2s3::FUpload* x2s3::fetch_zd_upload_Prev(x2s3::FUpload &row) {
-    return row.fetch_zd_upload_prev;
+inline x2s3::FBatch* x2s3::fetch_zd_batch_Prev(x2s3::FBatch &row) {
+    return row.fetch_zd_batch_prev;
 }
 
-// --- x2s3.FFetch.zd_upload.qLast
+// --- x2s3.FFetch.zd_batch.qLast
 // Return reference to last element in the index. No bounds checking.
-inline x2s3::FUpload& x2s3::zd_upload_qLast(x2s3::FFetch& parent) {
-    x2s3::FUpload *row = NULL;
-    row = parent.zd_upload_tail;
+inline x2s3::FBatch& x2s3::zd_batch_qLast(x2s3::FFetch& parent) {
+    x2s3::FBatch *row = NULL;
+    row = parent.zd_batch_tail;
     return *row;
 }
 
@@ -648,28 +385,28 @@ inline i32 x2s3::next_time_Cmp(x2s3::FFetch& parent, x2s3::FFetch &rhs) {
     return retval;
 }
 
-// --- x2s3.FFetch.zd_upload_curs.Reset
+// --- x2s3.FFetch.zd_batch_curs.Reset
 // cursor points to valid item
-inline void x2s3::fetch_zd_upload_curs_Reset(fetch_zd_upload_curs &curs, x2s3::FFetch &parent) {
-    curs.row = parent.zd_upload_head;
+inline void x2s3::fetch_zd_batch_curs_Reset(fetch_zd_batch_curs &curs, x2s3::FFetch &parent) {
+    curs.row = parent.zd_batch_head;
 }
 
-// --- x2s3.FFetch.zd_upload_curs.ValidQ
+// --- x2s3.FFetch.zd_batch_curs.ValidQ
 // cursor points to valid item
-inline bool x2s3::fetch_zd_upload_curs_ValidQ(fetch_zd_upload_curs &curs) {
+inline bool x2s3::fetch_zd_batch_curs_ValidQ(fetch_zd_batch_curs &curs) {
     return curs.row != NULL;
 }
 
-// --- x2s3.FFetch.zd_upload_curs.Next
+// --- x2s3.FFetch.zd_batch_curs.Next
 // proceed to next item
-inline void x2s3::fetch_zd_upload_curs_Next(fetch_zd_upload_curs &curs) {
-    x2s3::FUpload *next = (*curs.row).fetch_zd_upload_next;
+inline void x2s3::fetch_zd_batch_curs_Next(fetch_zd_batch_curs &curs) {
+    x2s3::FBatch *next = (*curs.row).fetch_zd_batch_next;
     curs.row = next;
 }
 
-// --- x2s3.FFetch.zd_upload_curs.Access
+// --- x2s3.FFetch.zd_batch_curs.Access
 // item access
-inline x2s3::FUpload& x2s3::fetch_zd_upload_curs_Access(fetch_zd_upload_curs &curs) {
+inline x2s3::FBatch& x2s3::fetch_zd_batch_curs_Access(fetch_zd_batch_curs &curs) {
     return *curs.row;
 }
 
@@ -683,257 +420,23 @@ inline  x2s3::FFetch::~FFetch() {
     x2s3::FFetch_Uninit(*this);
 }
 
-// --- x2s3.FPart..Init
+// --- x2s3.FParqform..Init
 // Set all fields to initial values.
-inline void x2s3::FPart_Init(x2s3::FPart& parent) {
-    parent.partnum = i32(0);
-    parent.p_upload = NULL;
-    parent.c_call = NULL;
-    parent.sealed = bool(false);
-    parent.landed = bool(false);
-    parent.part_next = (x2s3::FPart*)-1; // (x2s3.FDb.part) not-in-tpool's freelist
-    parent.upload_zd_part_next = (x2s3::FPart*)-1; // (x2s3.FUpload.zd_part) not-in-list
-    parent.upload_zd_part_prev = NULL; // (x2s3.FUpload.zd_part)
+inline void x2s3::FParqform_Init(x2s3::FParqform& parent) {
+    parent.form = bool(false);
+    parent.parqform_next = (x2s3::FParqform*)-1; // (x2s3.FDb.parqform) not-in-tpool's freelist
+    parent.ind_parqform_next = (x2s3::FParqform*)-1; // (x2s3.FDb.ind_parqform) not-in-hash
+    parent.ind_parqform_hashval = 0; // stored hash value
 }
 
-// --- x2s3.FPart..Ctor
-inline  x2s3::FPart::FPart() {
-    x2s3::FPart_Init(*this);
+// --- x2s3.FParqform..Ctor
+inline  x2s3::FParqform::FParqform() {
+    x2s3::FParqform_Init(*this);
 }
 
-// --- x2s3.FPart..Dtor
-inline  x2s3::FPart::~FPart() {
-    x2s3::FPart_Uninit(*this);
-}
-
-// --- x2s3.UploadState.value.GetEnum
-// Get value of field as enum type
-inline x2s3_UploadState_value_Enum x2s3::value_GetEnum(const x2s3::UploadState& parent) {
-    return x2s3_UploadState_value_Enum(parent.value);
-}
-
-// --- x2s3.UploadState.value.SetEnum
-// Set value of field from enum type.
-inline void x2s3::value_SetEnum(x2s3::UploadState& parent, x2s3_UploadState_value_Enum rhs) {
-    parent.value = u8(rhs);
-}
-
-// --- x2s3.UploadState..EqOp
-inline bool x2s3::UploadState::operator ==(const x2s3::UploadState &rhs) const {
-    return x2s3::UploadState_Eq(const_cast<x2s3::UploadState&>(*this),const_cast<x2s3::UploadState&>(rhs));
-}
-
-// --- x2s3.UploadState..NeOp
-inline bool x2s3::UploadState::operator !=(const x2s3::UploadState &rhs) const {
-    return !x2s3::UploadState_Eq(const_cast<x2s3::UploadState&>(*this),const_cast<x2s3::UploadState&>(rhs));
-}
-
-// --- x2s3.UploadState..LtOp
-inline bool x2s3::UploadState::operator <(const x2s3::UploadState &rhs) const {
-    return x2s3::UploadState_Lt(const_cast<x2s3::UploadState&>(*this),const_cast<x2s3::UploadState&>(rhs));
-}
-
-// --- x2s3.UploadState..GtOp
-inline bool x2s3::UploadState::operator >(const x2s3::UploadState &rhs) const {
-    return x2s3::UploadState_Lt(const_cast<x2s3::UploadState&>(rhs),const_cast<x2s3::UploadState&>(*this));
-}
-
-// --- x2s3.UploadState..LeOp
-inline bool x2s3::UploadState::operator <=(const x2s3::UploadState &rhs) const {
-    return !x2s3::UploadState_Lt(const_cast<x2s3::UploadState&>(rhs),const_cast<x2s3::UploadState&>(*this));
-}
-
-// --- x2s3.UploadState..GeOp
-inline bool x2s3::UploadState::operator >=(const x2s3::UploadState &rhs) const {
-    return !x2s3::UploadState_Lt(const_cast<x2s3::UploadState&>(*this),const_cast<x2s3::UploadState&>(rhs));
-}
-
-// --- x2s3.UploadState..Lt
-inline bool x2s3::UploadState_Lt(x2s3::UploadState lhs, x2s3::UploadState rhs) {
-    return u8_Lt(lhs.value, rhs.value);
-}
-
-// --- x2s3.UploadState..Cmp
-inline i32 x2s3::UploadState_Cmp(x2s3::UploadState lhs, x2s3::UploadState rhs) {
-    i32 retval = 0;
-    retval = u8_Cmp(lhs.value, rhs.value);
-    return retval;
-}
-
-// --- x2s3.UploadState..Init
-// Set all fields to initial values.
-inline void x2s3::UploadState_Init(x2s3::UploadState& parent) {
-    parent.value = u8(0);
-}
-
-// --- x2s3.UploadState..UpdateMax
-// Attempt to make LHS bigger. Return true if it was changed
-inline bool x2s3::UploadState_UpdateMax(x2s3::UploadState &lhs, x2s3::UploadState rhs) {
-    bool retval = lhs < rhs;
-    if (retval) {
-        lhs = rhs;
-    }
-    return retval;
-}
-
-// --- x2s3.UploadState..Min
-// Return the lesser of two values
-inline x2s3::UploadState x2s3::UploadState_Min(x2s3::UploadState lhs, x2s3::UploadState rhs) {
-    return lhs < rhs ? lhs : rhs;
-}
-
-// --- x2s3.UploadState..UpdateMin
-// Attempt to make LHS smaller. Return true if it was changed
-inline bool x2s3::UploadState_UpdateMin(x2s3::UploadState &lhs, x2s3::UploadState rhs) {
-    bool retval = rhs < lhs;
-    if (retval) {
-        lhs = rhs;
-    }
-    return retval;
-}
-
-// --- x2s3.UploadState..Max
-// Return the greater of two values
-inline x2s3::UploadState x2s3::UploadState_Max(x2s3::UploadState lhs, x2s3::UploadState rhs) {
-    return rhs < lhs ? lhs : rhs;
-}
-
-// --- x2s3.UploadState..Eq
-inline bool x2s3::UploadState_Eq(x2s3::UploadState lhs, x2s3::UploadState rhs) {
-    bool retval = true;
-    retval = u8_Eq(lhs.value, rhs.value);
-    return retval;
-}
-
-// --- x2s3.UploadState..Update
-// Set value. Return true if new value is different from old value.
-inline bool x2s3::UploadState_Update(x2s3::UploadState &lhs, x2s3::UploadState rhs) {
-    bool ret = !UploadState_Eq(lhs, rhs); // compare values
-    if (ret) {
-        lhs = rhs; // update
-    }
-    return ret;
-}
-
-// --- x2s3.UploadState..EqEnum
-// define enum comparison operator to avoid ambiguity
-inline bool x2s3::UploadState::operator ==(x2s3_UploadState_value_Enum rhs) const {
-    return x2s3_UploadState_value_Enum(value) == rhs;
-}
-
-// --- x2s3.UploadState..Ctor
-inline  x2s3::UploadState::UploadState() {
-    x2s3::UploadState_Init(*this);
-}
-
-// --- x2s3.UploadState..EnumCtor
-inline  x2s3::UploadState::UploadState(x2s3_UploadState_value_Enum arg) {
-    this->value = u8(arg);
-}
-
-// --- x2s3.FUpload.zd_part.EmptyQ
-// Return true if index is empty
-inline bool x2s3::zd_part_EmptyQ(x2s3::FUpload& parent) {
-    return parent.zd_part_head == NULL;
-}
-
-// --- x2s3.FUpload.zd_part.First
-// If index empty, return NULL. Otherwise return pointer to first element in index
-inline x2s3::FPart* x2s3::zd_part_First(x2s3::FUpload& parent) {
-    x2s3::FPart *row = NULL;
-    row = parent.zd_part_head;
-    return row;
-}
-
-// --- x2s3.FUpload.zd_part.InLlistQ
-// Return true if row is in the linked list, false otherwise
-inline bool x2s3::upload_zd_part_InLlistQ(x2s3::FPart& row) {
-    bool result = false;
-    result = !(row.upload_zd_part_next == (x2s3::FPart*)-1);
-    return result;
-}
-
-// --- x2s3.FUpload.zd_part.Last
-// If index empty, return NULL. Otherwise return pointer to last element in index
-inline x2s3::FPart* x2s3::zd_part_Last(x2s3::FUpload& parent) {
-    x2s3::FPart *row = NULL;
-    row = parent.zd_part_tail;
-    return row;
-}
-
-// --- x2s3.FUpload.zd_part.N
-// Return number of items in the linked list
-inline i32 x2s3::zd_part_N(const x2s3::FUpload& parent) {
-    return parent.zd_part_n;
-}
-
-// --- x2s3.FUpload.zd_part.Next
-// Return pointer to next element in the list
-inline x2s3::FPart* x2s3::upload_zd_part_Next(x2s3::FPart &row) {
-    return row.upload_zd_part_next;
-}
-
-// --- x2s3.FUpload.zd_part.Prev
-// Return pointer to previous element in the list
-inline x2s3::FPart* x2s3::upload_zd_part_Prev(x2s3::FPart &row) {
-    return row.upload_zd_part_prev;
-}
-
-// --- x2s3.FUpload.zd_part.qLast
-// Return reference to last element in the index. No bounds checking.
-inline x2s3::FPart& x2s3::zd_part_qLast(x2s3::FUpload& parent) {
-    x2s3::FPart *row = NULL;
-    row = parent.zd_part_tail;
-    return *row;
-}
-
-// --- x2s3.FUpload.next_time.Lt
-// Compare two fields. Comparison is anti-symmetric: if a>b, then !(b>a).
-inline bool x2s3::next_time_Lt(x2s3::FUpload& parent, x2s3::FUpload &rhs) {
-    return algo::SchedTime_Lt(parent.next_time,rhs.next_time);
-}
-
-// --- x2s3.FUpload.next_time.Cmp
-// Compare two fields.
-inline i32 x2s3::next_time_Cmp(x2s3::FUpload& parent, x2s3::FUpload &rhs) {
-    i32 retval = 0;
-    retval = algo::SchedTime_Cmp(parent.next_time, rhs.next_time);
-    return retval;
-}
-
-// --- x2s3.FUpload.zd_part_curs.Reset
-// cursor points to valid item
-inline void x2s3::upload_zd_part_curs_Reset(upload_zd_part_curs &curs, x2s3::FUpload &parent) {
-    curs.row = parent.zd_part_head;
-}
-
-// --- x2s3.FUpload.zd_part_curs.ValidQ
-// cursor points to valid item
-inline bool x2s3::upload_zd_part_curs_ValidQ(upload_zd_part_curs &curs) {
-    return curs.row != NULL;
-}
-
-// --- x2s3.FUpload.zd_part_curs.Next
-// proceed to next item
-inline void x2s3::upload_zd_part_curs_Next(upload_zd_part_curs &curs) {
-    x2s3::FPart *next = (*curs.row).upload_zd_part_next;
-    curs.row = next;
-}
-
-// --- x2s3.FUpload.zd_part_curs.Access
-// item access
-inline x2s3::FPart& x2s3::upload_zd_part_curs_Access(upload_zd_part_curs &curs) {
-    return *curs.row;
-}
-
-// --- x2s3.FUpload..Ctor
-inline  x2s3::FUpload::FUpload() {
-    x2s3::FUpload_Init(*this);
-}
-
-// --- x2s3.FUpload..Dtor
-inline  x2s3::FUpload::~FUpload() {
-    x2s3::FUpload_Uninit(*this);
+// --- x2s3.FParqform..Dtor
+inline  x2s3::FParqform::~FParqform() {
+    x2s3::FParqform_Uninit(*this);
 }
 
 // --- x2s3.FieldId.value.GetEnum

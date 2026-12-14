@@ -1,0 +1,8 @@
+serdedb.pqtype  pqtype:BOOLEAN  fixedlen:N  bits:Y  width:1  comment:"One bit"
+serdedb.pqtype  pqtype:BYTE_ARRAY  fixedlen:N  bits:N  width:0  comment:"A u32 length, then the bytes"
+serdedb.pqtype  pqtype:DOUBLE  fixedlen:N  bits:N  width:8  comment:"IEEE 754, eight bytes"
+serdedb.pqtype  pqtype:FIXED_LEN_BYTE_ARRAY  fixedlen:Y  bits:N  width:0  comment:"type_length bytes"
+serdedb.pqtype  pqtype:FLOAT  fixedlen:N  bits:N  width:4  comment:"IEEE 754, four bytes"
+serdedb.pqtype  pqtype:INT32  fixedlen:N  bits:N  width:4  comment:"Four bytes, little-endian"
+serdedb.pqtype  pqtype:INT64  fixedlen:N  bits:N  width:8  comment:"Eight bytes, little-endian"
+serdedb.pqtype  pqtype:INT96  fixedlen:N  bits:N  width:12  comment:"Twelve bytes; a legacy timestamp"

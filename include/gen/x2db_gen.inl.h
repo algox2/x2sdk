@@ -92,6 +92,7 @@ inline  x2db::Cmdsample::Cmdsample() {
 // Set all fields to initial values.
 inline void x2db::Conn_Init(x2db::Conn& parent) {
     parent.session = algo::strptr("");
+    parent.incarnation_seq = u64(0);
 }
 
 // --- x2db.Conn..Ctor
@@ -112,6 +113,15 @@ inline  x2db::Core::Core() {
 
 // --- x2db.Ctlctype..Ctor
 inline  x2db::Ctlctype::Ctlctype() {
+}
+
+// --- x2db.Dedup..Ctor
+inline  x2db::Dedup::Dedup() {
+}
+
+// --- x2db.Dedupfld..Ctor
+inline  x2db::Dedupfld::Dedupfld() {
+    x2db::Dedupfld_Init(*this);
 }
 
 // --- x2db.FieldId.value.GetEnum
@@ -158,6 +168,7 @@ inline  x2db::FieldId::FieldId(x2db_FieldIdEnum arg) {
 inline void x2db::Fldformat_Init(x2db::Fldformat& parent) {
     parent.minwidth = u32(0);
     parent.cumulative = bool(false);
+    parent.gate = algo::strptr("");
 }
 
 // --- x2db.Fldformat..Ctor
@@ -177,6 +188,7 @@ inline void x2db::Framing_Init(x2db::Framing& parent) {
     parent.maxframe = u32(1048576);
     parent.wholerec = bool(false);
     parent.gap = bool(false);
+    parent.batch = bool(false);
 }
 
 // --- x2db.Framing..Ctor
@@ -237,8 +249,31 @@ inline  x2db::Intkind::Intkind() {
     x2db::Intkind_Init(*this);
 }
 
+// --- x2db.Kafkahasher..Ctor
+inline  x2db::Kafkahasher::Kafkahasher() {
+}
+
+// --- x2db.Kafkapartitioner..Ctor
+inline  x2db::Kafkapartitioner::Kafkapartitioner() {
+}
+
 // --- x2db.LabelKey..Ctor
 inline  x2db::LabelKey::LabelKey() {
+}
+
+// --- x2db.MetricLabel..Ctor
+inline  x2db::MetricLabel::MetricLabel() {
+}
+
+// --- x2db.MetricName..Init
+// Set all fields to initial values.
+inline void x2db::MetricName_Init(x2db::MetricName& parent) {
+    parent.boost = bool(false);
+}
+
+// --- x2db.MetricName..Ctor
+inline  x2db::MetricName::MetricName() {
+    x2db::MetricName_Init(*this);
 }
 
 // --- x2db.MetricType..Init
@@ -282,8 +317,65 @@ inline  x2db::Netstackvar::Netstackvar() {
 inline  x2db::Nettype::Nettype() {
 }
 
+// --- x2db.Oidc..Init
+// Set all fields to initial values.
+inline void x2db::Oidc_Init(x2db::Oidc& parent) {
+    parent.claim = algo::strptr("sub");
+}
+
+// --- x2db.Oidc..Ctor
+inline  x2db::Oidc::Oidc() {
+    x2db::Oidc_Init(*this);
+}
+
+// --- x2db.Otlpframing..Ctor
+inline  x2db::Otlpframing::Otlpframing() {
+}
+
+// --- x2db.Otlphandshake..Ctor
+inline  x2db::Otlphandshake::Otlphandshake() {
+}
+
+// --- x2db.Otlpkafkaenc..Init
+// Set all fields to initial values.
+inline void x2db::Otlpkafkaenc_Init(x2db::Otlpkafkaenc& parent) {
+    parent.text = bool(false);
+}
+
+// --- x2db.Otlpkafkaenc..Ctor
+inline  x2db::Otlpkafkaenc::Otlpkafkaenc() {
+    x2db::Otlpkafkaenc_Init(*this);
+}
+
+// --- x2db.Otlpkafkapart..Init
+// Set all fields to initial values.
+inline void x2db::Otlpkafkapart_Init(x2db::Otlpkafkapart& parent) {
+    parent.scoperun = bool(false);
+}
+
+// --- x2db.Otlpkafkapart..Ctor
+inline  x2db::Otlpkafkapart::Otlpkafkapart() {
+    x2db::Otlpkafkapart_Init(*this);
+}
+
+// --- x2db.Otlpkafkaunit..Ctor
+inline  x2db::Otlpkafkaunit::Otlpkafkaunit() {
+}
+
+// --- x2db.Otlpscheme..Ctor
+inline  x2db::Otlpscheme::Otlpscheme() {
+}
+
+// --- x2db.Otlpsignal..Ctor
+inline  x2db::Otlpsignal::Otlpsignal() {
+}
+
 // --- x2db.Otlpsink..Ctor
 inline  x2db::Otlpsink::Otlpsink() {
+}
+
+// --- x2db.Otlpsynth..Ctor
+inline  x2db::Otlpsynth::Otlpsynth() {
 }
 
 // --- x2db.Path..Init
@@ -362,6 +454,7 @@ inline  x2db::Storagetype::Storagetype() {
 // Set all fields to initial values.
 inline void x2db::Tlsconf_Init(x2db::Tlsconf& parent) {
     parent.mtls = bool(false);
+    parent.anon = bool(true);
     parent.verify = algo::strptr("full");
     parent.cipher = algo::strptr("ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305");
 }
@@ -473,6 +566,16 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Ctlctype
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Dedup &row) {// cfmt:x2db.Dedup.String
+    x2db::Dedup_Print(const_cast<x2db::Dedup&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Dedupfld &row) {// cfmt:x2db.Dedupfld.String
+    x2db::Dedupfld_Print(const_cast<x2db::Dedupfld&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::FieldId &row) {// cfmt:x2db.FieldId.String
     x2db::FieldId_Print(const_cast<x2db::FieldId&>(row), str);
     return str;
@@ -523,8 +626,28 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Intkind 
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Kafkahasher &row) {// cfmt:x2db.Kafkahasher.String
+    x2db::Kafkahasher_Print(const_cast<x2db::Kafkahasher&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Kafkapartitioner &row) {// cfmt:x2db.Kafkapartitioner.String
+    x2db::Kafkapartitioner_Print(const_cast<x2db::Kafkapartitioner&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::LabelKey &row) {// cfmt:x2db.LabelKey.String
     x2db::LabelKey_Print(const_cast<x2db::LabelKey&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::MetricLabel &row) {// cfmt:x2db.MetricLabel.String
+    x2db::MetricLabel_Print(const_cast<x2db::MetricLabel&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::MetricName &row) {// cfmt:x2db.MetricName.String
+    x2db::MetricName_Print(const_cast<x2db::MetricName&>(row), str);
     return str;
 }
 
@@ -548,8 +671,53 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Nettype 
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Oidc &row) {// cfmt:x2db.Oidc.String
+    x2db::Oidc_Print(const_cast<x2db::Oidc&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpframing &row) {// cfmt:x2db.Otlpframing.String
+    x2db::Otlpframing_Print(const_cast<x2db::Otlpframing&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlphandshake &row) {// cfmt:x2db.Otlphandshake.String
+    x2db::Otlphandshake_Print(const_cast<x2db::Otlphandshake&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpkafkaenc &row) {// cfmt:x2db.Otlpkafkaenc.String
+    x2db::Otlpkafkaenc_Print(const_cast<x2db::Otlpkafkaenc&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpkafkapart &row) {// cfmt:x2db.Otlpkafkapart.String
+    x2db::Otlpkafkapart_Print(const_cast<x2db::Otlpkafkapart&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpkafkaunit &row) {// cfmt:x2db.Otlpkafkaunit.String
+    x2db::Otlpkafkaunit_Print(const_cast<x2db::Otlpkafkaunit&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpscheme &row) {// cfmt:x2db.Otlpscheme.String
+    x2db::Otlpscheme_Print(const_cast<x2db::Otlpscheme&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpsignal &row) {// cfmt:x2db.Otlpsignal.String
+    x2db::Otlpsignal_Print(const_cast<x2db::Otlpsignal&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpsink &row) {// cfmt:x2db.Otlpsink.String
     x2db::Otlpsink_Print(const_cast<x2db::Otlpsink&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2db::Otlpsynth &row) {// cfmt:x2db.Otlpsynth.String
+    x2db::Otlpsynth_Print(const_cast<x2db::Otlpsynth&>(row), str);
     return str;
 }
 

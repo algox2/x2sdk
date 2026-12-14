@@ -69,12 +69,12 @@ from .keyread import KeyRead
 from .layout import LayoutStore
 from .loop import Client, Options, dial_tcp, fetch_flags, run
 from .schema import Schema, fieldval_text
-from .x2cli import CONTRACT, SEQ_NONE, Refusal
+from .x2cli import CONTRACT, SEQ_NONE, Metric, Refusal, metric_id_q
 
 __all__ = [
     'Acked', 'Admin', 'Appmsg', 'AdminEnd', 'AdminError', 'AdminLost', 'AuthOk', 'CONTRACT', 'Ckpt', 'CkptError', 'Client', 'Closed', 'Disconnected', 'Ended', 'Event',
-    'FetchEnd', 'Gap', 'GwError', 'GwMsg', 'Io', 'KeyRead', 'LayoutStore', 'Lines', 'OpenEnd', 'Opened', 'Options',
+    'FetchEnd', 'Gap', 'GwError', 'GwMsg', 'Io', 'KeyRead', 'LayoutStore', 'Lines', 'Metric', 'OpenEnd', 'Opened', 'Options',
     'Protocol', 'PubRoom', 'Queue', 'Rec', 'Records', 'Refusal', 'Refused', 'Rejected',
     'SEQ_NONE', 'Schema', 'SyncEnd', 'TAIL', 'Unreachable', 'WriteEnd', 'X2Error', 'aio', 'dial_tcp',
-    'fetch_flags', 'fieldval_text', 'lines', 'queue', 'raw', 'run',
+    'fetch_flags', 'fieldval_text', 'lines', 'metric_id_q', 'queue', 'raw', 'run',
 ]

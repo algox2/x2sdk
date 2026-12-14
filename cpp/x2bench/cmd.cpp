@@ -357,6 +357,8 @@ void x2bench::Main_Cmd() {
             worker.wname      = child.wname;
             worker.cmd_stream = x2bench::_db.cmdline.cmd_stream;
             worker.netproto   = x2bench::_db.cmdline.netproto;
+            worker.client_endpoint   = x2bench::_db.cmdline.client_endpoint;
+            worker.client_opts = x2bench::_db.cmdline.client_opts;
             worker.attach     = place.attach;
             worker.pubcredit         = place.pubcredit;
             worker.ack        = place.ack;
@@ -516,11 +518,11 @@ static u64 GrpBatchWrite(x2bench::FStreamgrp &grp) {
 // worker (name, gateway, then one column per stream: W if the worker writes
 // that stream, R if it reads it, '.' otherwise).  Streams are columns in
 // cd_stream order, with a legend mapping each index to its name below.
-// Node a worker runs on, for the roster.  A TCP worker runs on the worker host
-// the orchestrator ssh'd it to (p_benchhost), or the local box when that is
-// unset.  A worker on an shm twin runs as a uproc on its gateway's node, so name
-// <topo>.x2-<nodeidx> of the assigned gwport.
-static tempstr WorkerNodeName(x2bench::FChild &child) {
+// Node a worker runs on, for the roster and the missing-worker report.  A TCP
+// worker runs on the worker host the orchestrator ssh'd it to (p_benchhost), or
+// the local box when that is unset.  A worker on an shm twin runs as a uproc on
+// its gateway's node, so name <topo>.x2-<nodeidx> of the assigned gwport.
+tempstr x2bench::WorkerNodeName(x2bench::FChild &child) {
     tempstr ret;
     x2bench::FProc *gwproc = child.p_gwport ? x2bench::ind_proc_Find(proc_Get(*child.p_gwport)) : NULL;
     if (child.p_benchhost) {
@@ -568,7 +570,7 @@ static void PrintStreamMap() {
         bool any_shm = false;
         ind_beg(x2bench::_db_zd_child_joined_curs, child, x2bench::_db) {
             if (child.p_stage) {
-                child.node = WorkerNodeName(child);
+                child.node = x2bench::WorkerNodeName(child);
                 x2bench::c_roster_Insert(child);
                 any_shm = any_shm || (child.p_gwport && x2bench::GwportShmQ(*child.p_gwport));
             }
@@ -657,11 +659,11 @@ static void PrintStreamMap() {
 // and the batch never ends.  The floor keeps a slot's quota equal to what its
 // stream's readers expect (batch_write).
 static u64 GetWslotBatchWrite(x2bench::FStage &stage, u32 nwrite) {
-    double rate = double(algo::ParseSize(stage.rate));
+    double rate = algo::ParseSizeD(stage.rate);
     double fastest = 0;
     ind_beg(x2bench::_db_stage_curs, other, x2bench::_db) {
         if (other.p_out && !other.p_in) {
-            fastest = double_Max(double(algo::ParseSize(other.rate)), fastest);
+            fastest = double_Max(algo::ParseSizeD(other.rate), fastest);
         }
     }ind_end;
     u64 budget = x2bench::_db.batch_msgs;
@@ -775,7 +777,7 @@ void x2bench::AssignWork() {
         // A group's rate divides across a reader's read slots or a pure producer's write
         // slots.  Widen to double first, or integer division floors a low pace to zero.
         u32 ndrive = stage.p_in ? nread : nwrite;
-        double stage_pace = double(algo::ParseSize(stage.rate));
+        double stage_pace = algo::ParseSizeD(stage.rate);
         double pace_per_traf = ndrive > 0 ? stage_pace / double(ndrive) : stage_pace;
 
         // A homed stage (PlaceHomedQ) deals each worker its own node's write slots, so its

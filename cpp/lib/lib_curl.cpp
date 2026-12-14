@@ -58,13 +58,21 @@ static size_t WriteCb(char* ptr, size_t size, size_t nmemb, void* userdata) {
 // -----------------------------------------------------------------------------
 // Write callback of an asynchronous exchange: append the bytes curl received to
 // the response body of the call USERDATA names, and put the call on
-// zd_call_data so a program that streams the body learns that it grew.
+// zd_call_data so a program that streams the body learns that it grew.  A body that
+// would pass req.max_body ends the exchange with lib_curl.body_too_big in call.err.
 static size_t CallWriteCb(char* ptr, size_t size, size_t nmemb, void* userdata) {
     vrfy_(userdata);
     lib_curl::FCall &call = *(lib_curl::FCall *)userdata;
-    call.resp.body << strptr(ptr,size*nmemb);
-    lib_curl::zd_call_data_Insert(call);
-    return size*nmemb;
+    u64 n = u64(size) * u64(nmemb);
+    bool fits = call.req.max_body == 0 || u64(ch_N(call.resp.body)) + n <= call.req.max_body;
+    if (fits) {
+        call.resp.body << strptr(ptr, i32(n));
+        lib_curl::zd_call_data_Insert(call);
+    } else {
+        call.err = tempstr() << "lib_curl.body_too_big" << Keyval("max_body", call.req.max_body)
+                             << Keyval("url", call.req.url);
+    }
+    return fits ? size*nmemb : 0;
 }
 
 // -----------------------------------------------------------------------------
@@ -126,6 +134,22 @@ bool lib_curl::KnownMethodQ(strptr method) {
 }
 
 // -----------------------------------------------------------------------------
+// Apply req.connect of REQ to the easy handle CURL and return the connect-to list the exchange
+// owns, NULL when connect is empty; the caller frees it at the end.  An entry with an empty
+// host and port matches the URL's, so the exchange dials req.connect while TLS, the
+// certificate check and the Host header keep the URL's host.  OUT_RESP takes the curlrc line.
+static struct curl_slist *ConnectToSetopt(CURL *curl, lib_curl::FRequest &req, lib_curl::FResponse &out_resp){
+    struct curl_slist *ret = NULL;
+    if (req.connect != "") {
+        tempstr entry;
+        entry << "::" << req.connect;
+        ret = curl_slist_append(ret, Zeroterm(entry));
+        curl_vrfy_rc(curl_easy_setopt(curl, CURLOPT_CONNECT_TO, ret),"connect-to",entry,out_resp.curlrc);
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
 // Apply REQ to the easy handle CURL and return the header list the exchange
 // owns; the caller frees it at the end.  OUT_RESP is the sink for the reply.
 static struct curl_slist *CurlSetopt(CURL *curl, lib_curl::FRequest &req, lib_curl::FResponse &out_resp){
@@ -166,6 +190,15 @@ static struct curl_slist *CurlSetopt(CURL *curl, lib_curl::FRequest &req, lib_cu
     if (req.insecure_tls){
         out_resp.curlrc<<"insecure"<<eol;
     }
+    if (req.cafile != "") {
+        curl_vrfy_rc(curl_easy_setopt(curl, CURLOPT_CAINFO, Zeroterm(req.cafile)),"cacert",req.cafile,out_resp.curlrc);
+    }
+    if (req.certfile != "") {
+        curl_vrfy_rc(curl_easy_setopt(curl, CURLOPT_SSLCERT, Zeroterm(req.certfile)),"cert",req.certfile,out_resp.curlrc);
+    }
+    if (req.keyfile != "") {
+        curl_vrfy_rc(curl_easy_setopt(curl, CURLOPT_SSLKEY, Zeroterm(req.keyfile)),"key",req.keyfile,out_resp.curlrc);
+    }
 
     // AWS SigV4 as curl's --aws-sigv4 does it.  A temporary STS credential adds its session
     // token as X-Amz-Security-Token in req.headers.
@@ -197,6 +230,11 @@ static struct curl_slist *CurlSetopt(CURL *curl, lib_curl::FRequest &req, lib_cu
     // write that must not run twice takes a new connection
     if (req.fresh_connect) {
         curl_vrfy_rc(curl_easy_setopt(curl, CURLOPT_FRESH_CONNECT, 1L),"fresh-connect",1,out_resp.curlrc);
+    }
+
+    // gRPC on a clear-text port speaks HTTP/2 with no upgrade; over TLS, ALPN picks h2
+    if (req.http2) {
+        curl_vrfy_rc(curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, long(CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE)),"http2-prior-knowledge",1,out_resp.curlrc);
     }
 
     // An outfile takes the reply body, so a download of any size holds no copy in memory.
@@ -287,6 +325,7 @@ static CURLcode HttpJsonAttempt(lib_curl::FRequest &req, lib_curl::FResponse &ou
         lib_curl::_db.curl = (u64)(uintptr_t)curl;
     }
     struct curl_slist *hdrs = CurlSetopt(curl, req, out_resp);
+    struct curl_slist *connect = ConnectToSetopt(curl, req, out_resp);
 
     // Perform
     if (req.curlrc_only){
@@ -298,6 +337,7 @@ static CURLcode HttpJsonAttempt(lib_curl::FRequest &req, lib_curl::FResponse &ou
         out_resp.code = (u16)response_code;
     }
     curl_slist_free_all(hdrs);
+    curl_slist_free_all(connect);
     CloseFile(out_resp);
     return out_cc;
 }
@@ -330,6 +370,34 @@ tempstr lib_curl::PrintCurlResp(lib_curl::FResponse &resp, bool nodate DFLTVAL(f
 }
 
 // -----------------------------------------------------------------------------
+// Release EASY, the easy handle of CALL, with CALL's header and connect-to lists and
+// files, once no multi handle holds it; CALL then names no handle.
+static void CallRelease(lib_curl::FCall &call, CURL *easy) {
+    curl_easy_cleanup(easy);
+    curl_slist_free_all((struct curl_slist*)(uintptr_t)call.hdrs);
+    curl_slist_free_all((struct curl_slist*)(uintptr_t)call.connect_to);
+    CloseFile(call.resp);
+    call.hdrs = 0;
+    call.connect_to = 0;
+    call.easy = 0;
+    call.multi = 0;
+}
+
+// -----------------------------------------------------------------------------
+// Take the easy handle of CALL, which a delete frees, off the multi handle that holds
+// it, and release it with its lists and files: curl holds the call's response by
+// address and would write into freed memory at the next byte of the exchange.  A call
+// whose exchange ended holds no handle.
+void lib_curl::easy_Cleanup(lib_curl::FCall &call) {
+    if (call.easy) {
+        CURL *easy = (CURL*)(uintptr_t)call.easy;
+        curl_multi_remove_handle((CURLM*)(uintptr_t)call.multi, easy);
+        CallRelease(call, easy);
+        call.active = false;
+    }
+}
+
+// -----------------------------------------------------------------------------
 // Settle every finished exchange of the multi handle MULTI: record its status and
 // transport error, release its handle, header list and files, clear active, and
 // fire its done hook.  A hook may delete its own call and start the next exchange.
@@ -348,14 +416,12 @@ static void ReapCall(CURLM *multi) {
             long response_code = 0;// getinfo writes a long; a u16* would be overrun
             curl_easy_getinfo(easy, CURLINFO_RESPONSE_CODE, &response_code);
             call->resp.code = (u16)response_code;
-            if (cc != CURLE_OK) {
+            // a refusal the write callback named stands over curl's generic write error
+            if (cc != CURLE_OK && ch_N(call->err) == 0) {
                 call->err = curl_easy_strerror(cc);
             }
             curl_multi_remove_handle(multi, easy);
-            curl_easy_cleanup(easy);
-            curl_slist_free_all((struct curl_slist*)(uintptr_t)call->hdrs);
-            CloseFile(call->resp);
-            call->hdrs = 0;
+            CallRelease(*call, easy);
             call->active = false;
             done_Call(*call, *call);
         }
@@ -363,16 +429,19 @@ static void ReapCall(CURLM *multi) {
 }
 
 // -----------------------------------------------------------------------------
-// Clear the previous answer of CALL, since a call is reused to retry, and return a
-// new easy handle set up from call.req, which names CALL as its private pointer.  A
-// setup that throws cleans up the handle and closes the files it opened.
+// Clear the previous answer of CALL, since a call is reused to retry, stamp its
+// begin_time, and return a new easy handle set up from call.req, which names CALL as
+// its private pointer.  A setup that throws cleans up the handle and closes the files
+// it opened.
 static CURL *NewEasy(lib_curl::FCall &call) {
     ClearResponse(call.resp);
     call.err = "";
+    call.begin_time = algo::CurrUnTime();
     CURL *easy = curl_easy_init();
     vrfy(easy, "curl_easy_init failed");
     try {
         call.hdrs = (u64)(uintptr_t)CurlSetopt(easy, call.req, call.resp);
+        call.connect_to = (u64)(uintptr_t)ConnectToSetopt(easy, call.req, call.resp);
     } catch (algo_lib::ErrorX &) {
         curl_easy_cleanup(easy);
         CloseFile(call.resp);
@@ -388,9 +457,17 @@ static CURL *NewEasy(lib_curl::FCall &call) {
 }
 
 // -----------------------------------------------------------------------------
-// Add the easy handle EASY to the multi handle MULTI, which starts its exchange.
-static void AddEasy(CURLM *multi, CURL *easy) {
+// Add EASY, the easy handle of CALL, to the multi handle MULTI, which starts its
+// exchange.  A refused add releases the handle, header list and files and throws,
+// so a caller that catches it holds no curl state of CALL and may delete it.
+static void AddEasy(CURLM *multi, CURL *easy, lib_curl::FCall &call) {
     CURLMcode mc = curl_multi_add_handle(multi, easy);
+    if (mc != CURLM_OK) {
+        CallRelease(call, easy);
+    } else {
+        call.easy = (u64)(uintptr_t)easy;
+        call.multi = (u64)(uintptr_t)multi;
+    }
     vrfy(mc == CURLM_OK, tempstr()<<"lib_curl.multi_add_failed"<<Keyval("comment",curl_multi_strerror(mc)));
 }
 
@@ -513,7 +590,7 @@ void lib_curl::CurlBegin(lib_curl::FCall &call) {
         curl_easy_setopt(easy, CURLOPT_WRITEFUNCTION, &CallWriteCb);
         curl_easy_setopt(easy, CURLOPT_WRITEDATA, (void*)&call);
     }
-    AddEasy(multi, easy);
+    AddEasy(multi, easy, call);
 }
 
 // -----------------------------------------------------------------------------
@@ -546,7 +623,7 @@ static CURLM *CurlmPoll() {
 // ends, because curl holds it by address.
 void lib_curl::CurlStart(lib_curl::FCall &call) {
     CURLM *multi = CurlmPoll();
-    AddEasy(multi, NewEasy(call));
+    AddEasy(multi, NewEasy(call), call);
     call.active = true;
 }
 

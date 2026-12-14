@@ -114,7 +114,8 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // The board keeps the chunk arena, the allocation and the eviction, and gives up
     // the segment: no other process can open it, so a reference sent into it would
     // resolve to nothing.  The board says so on `privateq`, and a writer tests that
-    // before sending a reference.
+    // before sending a reference.  The mapping is populated at creation (BoardPopulate),
+    // so the arena's first fill takes no page faults.
     lib_ams::FShm *BoardCreatePrivate(u64 body, u32 chunk_size, u32 index = 0);
 
     // Open process WRITER's message board for reading, so references arriving on
@@ -124,7 +125,8 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     lib_ams::FShm *BoardOpen(ams::ProcId writer);
 
     // Return the offset of lane SHM's slowest reader: the least consume offset over
-    // its members, and the ring start when it has none.  A message at or below it
+    // its members that read, the ring start when it has no members, and the write
+    // offset when every member has left (ReaderLeave).  A message at or below it
     // has been read by every reader, so the writer may overwrite its bytes and free
     // its board chunk.  Each reader fences its loads of a message before it stores
     // the offset past it (cd_poll_read_Step); the fence here is the writer's half.
@@ -352,6 +354,17 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // such as records it holds until others release them.
     bool ChannelGrant(lib_ams::FChannel &channel, u64 wlim);
 
+    // Count as read, on every channel of ring SHM whose reader is PROC_ID, the bytes written that the
+    // reader never read, and raise each limit by as much, so the channel keeps the room it would have
+    // had once they drained.  A reader incarnation that dies leaves them unread, and the next one
+    // rejoins the ring past them (ReaderJoin), so without the skip nread never meets nwrite again and
+    // a channel full at the death stays full.  The skip is exact once the writer has stopped
+    // charging the dead reader's channels: a message published before the join and charged after
+    // it is skipped uncounted, and leaves the channel that many bytes short.  A writer that stops
+    // writing to a reader as soon as it learns of the death, before the new incarnation starts,
+    // closes that window.
+    void ChannelSkip(lib_ams::FShm &shm, ams::ProcId proc_id);
+
     // Step the channel cursor CURS to the next slot.
     void shm_c_channel_curs_Next(shm_c_channel_curs &curs);
 
@@ -502,12 +515,27 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // - If HOST_PID was a reader, clear that shmember's pid so the writer's budget
     // no longer waits on it.
     //
+    // The number of this process's cgroup members that the kernel's out-of-memory killer
+    // ended, global OOMs included (oom_kill of the cgroup v2 memory.events), or -1 when
+    // the host has no such file (the mac fabric, a cgroup v1 kernel).
+    i64 OomKillCount();
+
+    // Classify the wait STATUS of child PID into BY, the actor that ended it, and REASON, plus the
+    // first line of INITDIR/<pid>.fatal that a fail-stop leaves; the read removes the file, so a
+    // later pid of that number reads no stale cause.  A SIGKILL is the out-of-memory killer's
+    // (by:oom) when COUNT (OomKillCount) exceeds BASE, the kills already given to deaths, and the
+    // caller adds the kill it takes to BASE; -1 names none.  So N kills label at most N deaths, and
+    // a kill that no death reports (a grandchild's) labels at most the next SIGKILL.
+    void DeathCause(strptr initdir, int pid, int status, i64 count, i64 base, cstring &by, cstring &reason);
+
     // A segment's name belongs to the proc its grp id names, and only that proc's
     // death retires the name (ShmRetire, which leaves a tombstone for a late reader).
     // So the unlink is scoped to the segments the dead proc owns.  A writer of another proc's ring only clears writer_pid.  Unlinking every
     // segment the dead pid wrote would take the name from a bridged child that has not
     // yet opened its ring, and the child would report a startup failure from ENOENT.
     // A segment whose writer is gone and whose lock is free falls to the orphan sweep.
+    // The dead proc leaves every ring it read (ReaderLeave), so a surviving writer
+    // moves on, and a new incarnation rejoins at the write offset (ReaderJoin).
     lib_ams::FProc *ProcExit(int pid, int host_pid, int status);
 
     // Decline the message the hook is handling, so the poll step keeps the reader's
@@ -592,18 +620,28 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     algo::tempstr ShmPath(algo::strptr filename);
 
     // Return the bytes the segment of GRP_ID already occupies on the tmpfs, or zero
-    // when it does not exist yet.  A caller sizing a topology against GetShmAvail
-    // subtracts it, because free space already excludes the segments created, while a
-    // walk of the topology's rows counts them again, and a node whose segments exist
-    // before the comparison would be refused at a little over half its real capacity.
-    // It counts the space consumed (st_blocks) rather than the size declared, because
-    // a fresh tmpfs segment stands at its full length while holding almost no blocks,
-    // and the untouched remainder is still a claim on free space.
+    // when it does not exist yet; lib_x2's open reads a nonzero answer as a board the
+    // supervisor placed.  It counts the space consumed (st_blocks) rather than the size
+    // declared, because a fresh tmpfs segment stands at its full length while holding
+    // almost no blocks.
     i64 ShmExistingSize(ams::GrpId grp_id);
 
     // Return TRUE when the segment of group GRP_ID exists on this node's tmpfs,
     // whoever made it and whether or not this process has opened it.
     bool ShmExistsQ(ams::GrpId grp_id);
+
+    // Populate this process's page tables over the whole of board SHM, so no store or
+    // read into the board takes a page fault later.  FLAGS are the open's: a writer
+    // populates for stores, a reader, whose mapping is read-only, for loads.
+    // Committing fills the tmpfs and
+    // leaves each mapping process a minor fault on every 4K page; a txn filling a 6 GB
+    // board took about 600K faults inside the pass that reads the fabric.  This call
+    // moves them to startup.  A private board (BoardCreatePrivate) has no file but the
+    // same first-touch cost: a txn filling its 4.2 GB private board took ~590K
+    // faults/s over its first three benchmark runs, so it is populated too.  A
+    // kernel that refuses the advice leaves the board to fault on first touch, counted
+    // in n_board_unpopulated and logged at verbose level.
+    void BoardPopulate(lib_ams::FShm &shm, ams::ShmFlags flags);
 
     // Open the segment file at PATH for reading, for a tool that inspects a ring, and return the
     // descriptor, or -1 when the open fails or the file is not the effective user's own segment
@@ -637,6 +675,10 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // body below two puts the write limit behind the reader.  Four leaves the ring
     // half its body to write into.
     u32 ShmSize(u32 body, u32 maxmsg);
+
+    // Return the bytes the segment of a group of GRPTYPE takes for a body of BODY bytes and
+    // messages of up to MAXMSG: a board's chunks (BoardSize), or a ring (ShmSize).
+    i64 SegmentSize(ams::Grptype grptype, u64 body, u32 maxmsg);
 
     // Return whether HDR, the header of a segment another process created, describes a
     // layout inside the SIZE bytes this process mapped.  Every opener reads its geometry
@@ -777,6 +819,21 @@ namespace lib_ams { // update-hdr srcfile:"(cpp/lib_ams/(board|bridge|channel|du
     // moment it happens and names the table's size.
     ams::Shmember *AddReadShmember(lib_ams::FShm &shm, ams::ProcId proc_id);
     ams::Shmember *FindReadShmember(lib_ams::FShm &shm, ams::ProcId proc_id);
+
+    // Take PROC_ID, a reader that died, off ring SHM: its slot stops holding the
+    // writer back (SlowestReaderOffset) and the wake step skips it.  The slot stays in
+    // the table, since live readers hold pointers into the table, and keeps its place
+    // for the next incarnation (ReaderJoin).  A ring with no slot for PROC_ID is left
+    // alone.  The reaper calls this; the writer sees the change at its next budget test.
+    void ReaderLeave(lib_ams::FShm &shm, ams::ProcId proc_id);
+
+    // Register PROC_ID as reader of ring SHM for a new incarnation: a slot a dead
+    // incarnation left (ReaderLeave) rejoins at the ring's write offset with no
+    // heartbeat yet, so the reader starts at the live position and the watchdog waits
+    // for its first heartbeat, and the channels it reads count the skipped bytes as read
+    // (ChannelSkip); a proc with no slot gets one (AddReadShmember).
+    // Return the slot, or NULL when the table is full.
+    ams::Shmember *ReaderJoin(lib_ams::FShm &shm, ams::ProcId proc_id);
     void CloseAllShms();
 
     // Return the current budget of SHM.  A ring that cannot be written has no budget:

@@ -26,15 +26,18 @@
 // Install the redpanda broker from the vendor's apt repository, which Google Artifact
 // Registry serves and signs.  The keyring and list keep the names of an earlier
 // repository, so staging over an older install replaces its source line.
+// The package's postinst runs /opt/redpanda/bin/rpk as user redpanda, so user
+// rdpusr, whose home is /opt/redpanda, is added after the install: useradd -m
+// on a missing home creates it mode 0750, which denies user redpanda the exec.
 void ainst::extpkg_redpanda(ainst::FExtpkg &extpkg) {
     AddStage(extpkg,tempstr()<<"gpg --dearmor --yes --batch -o \"$(ainst_root /usr/share/keyrings/redpanda-redpanda-archive-keyring.gpg)\" < "<<GetExtpkgsrcVar(extpkg,"key"));
     AddStage(extpkg,"chmod 644 \"$(ainst_root /usr/share/keyrings/redpanda-redpanda-archive-keyring.gpg)\"");
     AddStageFile(extpkg,"/etc/apt/sources.list.d/redpanda-redpanda.list",
                  "deb [signed-by=/usr/share/keyrings/redpanda-redpanda-archive-keyring.gpg]"
                  " https://linux.pkg.redpanda.com/apt redpanda-apt main\n");
-    AddPost(extpkg,"useradd rdpusr -u 1082 -d /opt/redpanda -U -m -s /bin/bash || true");
     AddPost(extpkg,"apt-get update -q");
     AddPost(extpkg,"apt-get install -y -o Dpkg::Options::=--force-confold redpanda");
+    AddPost(extpkg,"useradd rdpusr -u 1082 -d /opt/redpanda -U -m -s /bin/bash || true");
     AddPost(extpkg,"ln -sfn /home/rdpusr/.ssh /opt/redpanda/.ssh");
     AddPost(extpkg,"chown -hLR rdpusr:rdpusr /opt/redpanda");
 }

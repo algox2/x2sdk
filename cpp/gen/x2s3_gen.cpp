@@ -21,65 +21,66 @@
 #include "include/algo.h"  // hard-coded include
 #include "include/gen/x2s3_gen.h"
 #include "include/gen/x2s3_gen.inl.h"
-#include "include/gen/command_gen.h"
-#include "include/gen/command_gen.inl.h"
+#include "include/gen/lib_x2s3_gen.h"
+#include "include/gen/lib_x2s3_gen.inl.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
-#include "include/gen/algo_lib_gen.h"
-#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/x2_gen.h"
 #include "include/gen/x2_gen.inl.h"
-#include "include/gen/lib_curl_gen.h"
-#include "include/gen/lib_curl_gen.inl.h"
-#include "include/gen/lib_gzip_gen.h"
-#include "include/gen/lib_gzip_gen.inl.h"
+#include "include/gen/command_gen.h"
+#include "include/gen/command_gen.inl.h"
+#include "include/gen/algo_lib_gen.h"
+#include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_parquet_gen.h"
+#include "include/gen/lib_parquet_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_ams_gen.h"
 #include "include/gen/lib_ams_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/lib_curl_gen.h"
+#include "include/gen/lib_curl_gen.inl.h"
+#include "include/gen/lib_gzip_gen.h"
+#include "include/gen/lib_gzip_gen.inl.h"
 #include "include/gen/lib_netio_gen.h"
 #include "include/gen/lib_netio_gen.inl.h"
 #include "include/gen/lib_avro_gen.h"
 #include "include/gen/lib_avro_gen.inl.h"
-#include "include/gen/lib_cred_gen.h"
-#include "include/gen/lib_cred_gen.inl.h"
 #include "include/gen/lib_crypto_gen.h"
 #include "include/gen/lib_crypto_gen.inl.h"
+#include "include/gen/lib_thrift_gen.h"
+#include "include/gen/lib_thrift_gen.inl.h"
+#include "include/gen/lib_cred_gen.h"
+#include "include/gen/lib_cred_gen.inl.h"
 #include "include/gen/lib_x2prot_gen.h"
 #include "include/gen/lib_x2prot_gen.inl.h"
 #include "include/gen/lib_x2cli_gen.h"
 #include "include/gen/lib_x2cli_gen.inl.h"
-#include "include/gen/lib_x2s3_gen.h"
-#include "include/gen/lib_x2s3_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
 // in dependency order
-algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
-lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
-lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
-lib_curl::FDb     lib_curl::_db;      // dependency found via dev.targdep
-lib_gzip::FDb     lib_gzip::_db;      // dependency found via dev.targdep
-lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
-lib_netio::FDb    lib_netio::_db;     // dependency found via dev.targdep
-lib_avro::FDb     lib_avro::_db;      // dependency found via dev.targdep
-lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
-lib_crypto::FDb   lib_crypto::_db;    // dependency found via dev.targdep
-lib_x2prot::FDb   lib_x2prot::_db;    // dependency found via dev.targdep
-lib_x2cli::FDb    lib_x2cli::_db;     // dependency found via dev.targdep
-lib_x2s3::FDb     lib_x2s3::_db;      // dependency found via dev.targdep
-x2s3::FDb         x2s3::_db;          // dependency found via dev.targdep
-
-x2s3::_db_bh_upload_retry_curs::~_db_bh_upload_retry_curs() {
-    algo_lib::malloc_FreeMem(temp_elems, sizeof(void*) * temp_max);
-
-}
+algo_lib::FDb      algo_lib::_db;       // dependency found via dev.targdep
+lib_json::FDb      lib_json::_db;       // dependency found via dev.targdep
+lib_pb::FDb        lib_pb::_db;         // dependency found via dev.targdep
+lib_ams::FDb       lib_ams::_db;        // dependency found via dev.targdep
+lib_curl::FDb      lib_curl::_db;       // dependency found via dev.targdep
+lib_gzip::FDb      lib_gzip::_db;       // dependency found via dev.targdep
+lib_netio::FDb     lib_netio::_db;      // dependency found via dev.targdep
+lib_avro::FDb      lib_avro::_db;       // dependency found via dev.targdep
+lib_crypto::FDb    lib_crypto::_db;     // dependency found via dev.targdep
+lib_thrift::FDb    lib_thrift::_db;     // dependency found via dev.targdep
+lib_parquet::FDb   lib_parquet::_db;    // dependency found via dev.targdep
+lib_cred::FDb      lib_cred::_db;       // dependency found via dev.targdep
+lib_x2prot::FDb    lib_x2prot::_db;     // dependency found via dev.targdep
+lib_x2cli::FDb     lib_x2cli::_db;      // dependency found via dev.targdep
+lib_x2s3::FDb      lib_x2s3::_db;       // dependency found via dev.targdep
+x2s3::FDb          x2s3::_db;           // dependency found via dev.targdep
 
 x2s3::_db_bh_fetch_retry_curs::~_db_bh_fetch_retry_curs() {
     algo_lib::malloc_FreeMem(temp_elems, sizeof(void*) * temp_max);
@@ -90,25 +91,6 @@ namespace x2s3 { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:x2s3.FDb._db.InitReflection
     static void          InitReflection();
-    // Find new location for ROW starting at IDX
-    // NOTE: Rest of heap is rearranged, but pointer to ROW is NOT stored in array.
-    // func:x2s3.FDb.bh_upload_retry.Downheap
-    static int           bh_upload_retry_Downheap(x2s3::FUpload& row, int idx) __attribute__((nothrow));
-    // Find and return index of new location for element ROW in the heap, starting at index IDX.
-    // Move any elements along the way but do not modify ROW.
-    // func:x2s3.FDb.bh_upload_retry.Upheap
-    static int           bh_upload_retry_Upheap(x2s3::FUpload& row, int idx) __attribute__((nothrow));
-    // func:x2s3.FDb.bh_upload_retry.ElemLt
-    inline static bool   bh_upload_retry_ElemLt(x2s3::FUpload &a, x2s3::FUpload &b) __attribute__((nothrow));
-    // func:x2s3.FDb.bh_upload_retry_curs.Add
-    static void          _db_bh_upload_retry_curs_Add(_db_bh_upload_retry_curs &curs, x2s3::FUpload& row);
-    // First element of index changed.
-    // If index bh_upload_retry is empty, deschedule time hook _db.th_bh_upload_retry.
-    // If index is non-empty, update time hook to fire at specified time.
-    // func:x2s3.FDb.bh_upload_retry.FirstChanged
-    static void          bh_upload_retry_FirstChanged() __attribute__((nothrow));
-    // func:x2s3.FDb.bh_upload_retry.Call
-    static void          bh_upload_retry_Call();
     // Find new location for ROW starting at IDX
     // NOTE: Rest of heap is rearranged, but pointer to ROW is NOT stored in array.
     // func:x2s3.FDb.bh_fetch_retry.Downheap
@@ -128,16 +110,6 @@ namespace x2s3 { // gen:ns_print_proto
     static void          bh_fetch_retry_FirstChanged() __attribute__((nothrow));
     // func:x2s3.FDb.bh_fetch_retry.Call
     static void          bh_fetch_retry_Call();
-    // First element of index changed.
-    // func:x2s3.FDb.zd_upload_ready.FirstChanged
-    static void          zd_upload_ready_FirstChanged() __attribute__((nothrow));
-    // func:x2s3.FDb.zd_upload_ready.Call
-    inline static void   zd_upload_ready_Call();
-    // First element of index changed.
-    // func:x2s3.FDb.zd_upload_done.FirstChanged
-    static void          zd_upload_done_FirstChanged() __attribute__((nothrow));
-    // func:x2s3.FDb.zd_upload_done.Call
-    inline static void   zd_upload_done_Call();
     // find trace by row id (used to implement reflection)
     // func:x2s3.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -154,6 +126,30 @@ namespace x2s3 { // gen:ns_print_proto
     static void          In_Txnmsg_UpdateCycles();
 } // gen:ns_print_proto
 
+// --- x2s3.FBatch..Init
+// Set all fields to initial values.
+void x2s3::FBatch_Init(x2s3::FBatch& parent) {
+    parent.start_seq = i64(0);
+    parent.last_part_seq = i64(0);
+    parent.last_seq = i64(0);
+    parent.p_fetch = NULL;
+    parent.nskip = i64(0);
+    parent.c_upload = NULL;
+    parent.c_manifest = NULL;
+    parent.sealed = bool(false);
+    parent.batch_next = (x2s3::FBatch*)-1; // (x2s3.FDb.batch) not-in-tpool's freelist
+    parent.fetch_zd_batch_next = (x2s3::FBatch*)-1; // (x2s3.FFetch.zd_batch) not-in-list
+    parent.fetch_zd_batch_prev = NULL; // (x2s3.FFetch.zd_batch)
+}
+
+// --- x2s3.FBatch..Uninit
+void x2s3::FBatch_Uninit(x2s3::FBatch& parent) {
+    x2s3::FFetch* p_p_fetch = parent.p_fetch;
+    if (p_p_fetch)  {
+        zd_batch_Remove(*p_p_fetch, parent);// remove batch from index zd_batch
+    }
+}
+
 // --- x2s3.trace..Init
 // Set all fields to initial values.
 void x2s3::trace_Init(x2s3::trace& parent) {
@@ -162,16 +158,14 @@ void x2s3::trace_Init(x2s3::trace& parent) {
     parent.n_object_abandon = u64(0);
     parent.n_record_gap = u64(0);
     parent.n_record_stale = u64(0);
+    parent.n_row_skip = u64(0);
     parent.n_stream_recover = u64(0);
     parent.n_stream_refused = u64(0);
-    parent.step_zd_upload_ready = u64(0);
-    parent.step_zd_upload_ready_cycles = u64(0);
-    parent.step_bh_upload_retry = u64(0);
-    parent.step_bh_upload_retry_cycles = u64(0);
+    parent.n_stream_stall = u64(0);
+    parent.n_sweep_abort = u64(0);
+    parent.n_upload_refused = u64(0);
     parent.step_bh_fetch_retry = u64(0);
     parent.step_bh_fetch_retry_cycles = u64(0);
-    parent.step_zd_upload_done = u64(0);
-    parent.step_zd_upload_done_cycles = u64(0);
     parent.dispatch_In_GUErrorMsg = u64(0);
     parent.dispatch_In_GUErrorMsg_cycles = u64(0);
     parent.dispatch_In_GUOpenStreamResponseMsg = u64(0);
@@ -204,35 +198,29 @@ void x2s3::trace_Print(x2s3::trace& row, algo::cstring& str) {
     u64_Print(row.n_record_stale, temp);
     PrintAttrSpaceReset(str,"n_record_stale", temp);
 
+    u64_Print(row.n_row_skip, temp);
+    PrintAttrSpaceReset(str,"n_row_skip", temp);
+
     u64_Print(row.n_stream_recover, temp);
     PrintAttrSpaceReset(str,"n_stream_recover", temp);
 
     u64_Print(row.n_stream_refused, temp);
     PrintAttrSpaceReset(str,"n_stream_refused", temp);
 
-    u64_Print(row.step_zd_upload_ready, temp);
-    PrintAttrSpaceReset(str,"step_zd_upload_ready", temp);
+    u64_Print(row.n_stream_stall, temp);
+    PrintAttrSpaceReset(str,"n_stream_stall", temp);
 
-    u64_Print(row.step_zd_upload_ready_cycles, temp);
-    PrintAttrSpaceReset(str,"step_zd_upload_ready_cycles", temp);
+    u64_Print(row.n_sweep_abort, temp);
+    PrintAttrSpaceReset(str,"n_sweep_abort", temp);
 
-    u64_Print(row.step_bh_upload_retry, temp);
-    PrintAttrSpaceReset(str,"step_bh_upload_retry", temp);
-
-    u64_Print(row.step_bh_upload_retry_cycles, temp);
-    PrintAttrSpaceReset(str,"step_bh_upload_retry_cycles", temp);
+    u64_Print(row.n_upload_refused, temp);
+    PrintAttrSpaceReset(str,"n_upload_refused", temp);
 
     u64_Print(row.step_bh_fetch_retry, temp);
     PrintAttrSpaceReset(str,"step_bh_fetch_retry", temp);
 
     u64_Print(row.step_bh_fetch_retry_cycles, temp);
     PrintAttrSpaceReset(str,"step_bh_fetch_retry_cycles", temp);
-
-    u64_Print(row.step_zd_upload_done, temp);
-    PrintAttrSpaceReset(str,"step_zd_upload_done", temp);
-
-    u64_Print(row.step_zd_upload_done_cycles, temp);
-    PrintAttrSpaceReset(str,"step_zd_upload_done_cycles", temp);
 
     u64_Print(row.dispatch_In_GUErrorMsg, temp);
     PrintAttrSpaceReset(str,"dispatch_In_GUErrorMsg", temp);
@@ -408,8 +396,8 @@ void x2s3::Steps() {
     lib_x2cli::cd_conn_read_Call(); // fstep:lib_x2cli.FDb.cd_conn_read  stepband:input
     lib_ams::cd_fdin_read_Call(); // fstep:lib_ams.FDb.cd_fdin_read  stepband:input
     lib_ams::cd_poll_read_Call(); // fstep:lib_ams.FDb.cd_poll_read  stepband:input
-    x2s3::zd_upload_ready_Call(); // fstep:x2s3.FDb.zd_upload_ready  stepband:work
-    x2s3::zd_upload_done_Call(); // fstep:x2s3.FDb.zd_upload_done  stepband:work
+    lib_x2s3::zd_upload_ready_Call(); // fstep:lib_x2s3.FDb.zd_upload_ready  stepband:work
+    lib_x2s3::zd_upload_done_Call(); // fstep:lib_x2s3.FDb.zd_upload_done  stepband:work
     lib_x2cli::zd_write_drop_Call(); // fstep:lib_x2cli.FDb.zd_write_drop  stepband:work
     lib_x2cli::zd_write_held_Call(); // fstep:lib_x2cli.FDb.zd_write_held  stepband:work
     lib_x2cli::zd_read_drop_Call(); // fstep:lib_x2cli.FDb.zd_read_drop  stepband:work
@@ -423,7 +411,10 @@ void x2s3::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_metric_send_Call(); // fstep:lib_x2cli.FDb.zd_metric_send  stepband:work
     lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
+    lib_x2cli::lathist_Call(); // fstep:lib_x2cli.FDb.lathist  stepband:work
+    lib_x2cli::zd_schema_asked_Call(); // fstep:lib_x2cli.FDb.zd_schema_asked  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output
@@ -696,466 +687,6 @@ void x2s3::ind_fetch_AbsReserve(int n) {
     }
 }
 
-// --- x2s3.FDb.upload.Alloc
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-x2s3::FUpload& x2s3::upload_Alloc() {
-    x2s3::FUpload* row = upload_AllocMaybe();
-    if (UNLIKELY(row == NULL)) {
-        FatalErrorExit("x2s3.out_of_mem  field:x2s3.FDb.upload  comment:'Alloc failed'");
-    }
-    return *row;
-}
-
-// --- x2s3.FDb.upload.AllocMaybe
-// Allocate memory for new element. If out of memory, return NULL.
-x2s3::FUpload* x2s3::upload_AllocMaybe() {
-    x2s3::FUpload *row = (x2s3::FUpload*)upload_AllocMem();
-    if (row) {
-        new (row) x2s3::FUpload; // call constructor
-    }
-    return row;
-}
-
-// --- x2s3.FDb.upload.Delete
-// Remove row from all global and cross indices, then deallocate row
-void x2s3::upload_Delete(x2s3::FUpload &row) {
-    row.~FUpload();
-    upload_FreeMem(row);
-}
-
-// --- x2s3.FDb.upload.AllocMem
-// Allocate space for one element
-// If no memory available, return NULL.
-void* x2s3::upload_AllocMem() {
-    x2s3::FUpload *row = _db.upload_free;
-    if (UNLIKELY(!row)) {
-        upload_Reserve(1);
-        row = _db.upload_free;
-    }
-    if (row) {
-        _db.upload_free = row->upload_next;
-    }
-    return row;
-}
-
-// --- x2s3.FDb.upload.FreeMem
-// Remove mem from all global and cross indices, then deallocate mem
-void x2s3::upload_FreeMem(x2s3::FUpload &row) {
-    if (UNLIKELY(row.upload_next != (x2s3::FUpload*)-1)) {
-        FatalErrorExit("x2s3.tpool_double_delete  pool:x2s3.FDb.upload  comment:'double deletion caught'");
-    }
-    row.upload_next = _db.upload_free; // insert into free list
-    _db.upload_free  = &row;
-}
-
-// --- x2s3.FDb.upload.Reserve
-// Preallocate memory for N more elements
-// Return number of elements actually reserved.
-u64 x2s3::upload_Reserve(u64 n_elems) {
-    u64 ret = 0;
-    while (ret < n_elems) {
-        u64 size = _db.upload_blocksize; // underlying allocator is probably Lpool
-        u64 reserved = upload_ReserveMem(size);
-        ret += reserved;
-        if (reserved == 0) {
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- x2s3.FDb.upload.ReserveMem
-// Allocate block of given size, break up into small elements and append to free list.
-// Return number of elements reserved.
-u64 x2s3::upload_ReserveMem(u64 size) {
-    u64 ret = 0;
-    if (size >= sizeof(x2s3::FUpload)) {
-        x2s3::FUpload *mem = (x2s3::FUpload*)algo_lib::malloc_AllocMem(size);
-        ret = mem ? size / sizeof(x2s3::FUpload) : 0;
-        // add newly allocated elements to the free list;
-        for (u64 i=0; i < ret; i++) {
-            mem[i].upload_next = _db.upload_free;
-            _db.upload_free = mem+i;
-        }
-    }
-    return ret;
-}
-
-// --- x2s3.FDb.upload.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool x2s3::upload_XrefMaybe(x2s3::FUpload &row) {
-    bool retval = true;
-    (void)row;
-    x2s3::FFetch* p_p_fetch = row.p_fetch;
-    if (UNLIKELY(!p_p_fetch)) {
-        algo_lib::ResetErrtext() << "x2s3.null_ref  xref:x2s3.FFetch.zd_upload";
-        return false;
-    }
-    // insert upload into index zd_upload
-    if (true) { // user-defined insert condition
-        zd_upload_Insert(*p_p_fetch, row);
-    }
-    // insert upload into index zd_upload_all
-    if (true) { // user-defined insert condition
-        zd_upload_all_Insert(row);
-    }
-    // fcond x2s3.FUpload.upstate/backoff: the initial value decides initial membership
-    if (row.upstate == x2s3_UploadState_value_backoff) {
-        x2s3::bh_upload_retry_Insert(row);
-    }
-    // fcond x2s3.FUpload.upstate/drop: the initial value decides initial membership
-    if (row.upstate == x2s3_UploadState_value_drop) {
-        x2s3::zd_upload_done_Insert(row);
-    }
-    // fcond x2s3.FUpload.upstate/land: the initial value decides initial membership
-    if (row.upstate == x2s3_UploadState_value_land) {
-        x2s3::zd_upload_done_Insert(row);
-    }
-    // fcond x2s3.FUpload.upstate/ready: the initial value decides initial membership
-    if (row.upstate == x2s3_UploadState_value_ready) {
-        x2s3::zd_upload_ready_Insert(row);
-    }
-    // fcond x2s3.FUpload.upstate/reread: the initial value decides initial membership
-    if (row.upstate == x2s3_UploadState_value_reread) {
-        x2s3::zd_upload_done_Insert(row);
-    }
-    return retval;
-}
-
-// --- x2s3.FDb.part.Alloc
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-x2s3::FPart& x2s3::part_Alloc() {
-    x2s3::FPart* row = part_AllocMaybe();
-    if (UNLIKELY(row == NULL)) {
-        FatalErrorExit("x2s3.out_of_mem  field:x2s3.FDb.part  comment:'Alloc failed'");
-    }
-    return *row;
-}
-
-// --- x2s3.FDb.part.AllocMaybe
-// Allocate memory for new element. If out of memory, return NULL.
-x2s3::FPart* x2s3::part_AllocMaybe() {
-    x2s3::FPart *row = (x2s3::FPart*)part_AllocMem();
-    if (row) {
-        new (row) x2s3::FPart; // call constructor
-    }
-    return row;
-}
-
-// --- x2s3.FDb.part.Delete
-// Remove row from all global and cross indices, then deallocate row
-void x2s3::part_Delete(x2s3::FPart &row) {
-    row.~FPart();
-    part_FreeMem(row);
-}
-
-// --- x2s3.FDb.part.AllocMem
-// Allocate space for one element
-// If no memory available, return NULL.
-void* x2s3::part_AllocMem() {
-    x2s3::FPart *row = _db.part_free;
-    if (UNLIKELY(!row)) {
-        part_Reserve(1);
-        row = _db.part_free;
-    }
-    if (row) {
-        _db.part_free = row->part_next;
-    }
-    return row;
-}
-
-// --- x2s3.FDb.part.FreeMem
-// Remove mem from all global and cross indices, then deallocate mem
-void x2s3::part_FreeMem(x2s3::FPart &row) {
-    if (UNLIKELY(row.part_next != (x2s3::FPart*)-1)) {
-        FatalErrorExit("x2s3.tpool_double_delete  pool:x2s3.FDb.part  comment:'double deletion caught'");
-    }
-    row.part_next = _db.part_free; // insert into free list
-    _db.part_free  = &row;
-}
-
-// --- x2s3.FDb.part.Reserve
-// Preallocate memory for N more elements
-// Return number of elements actually reserved.
-u64 x2s3::part_Reserve(u64 n_elems) {
-    u64 ret = 0;
-    while (ret < n_elems) {
-        u64 size = _db.part_blocksize; // underlying allocator is probably Lpool
-        u64 reserved = part_ReserveMem(size);
-        ret += reserved;
-        if (reserved == 0) {
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- x2s3.FDb.part.ReserveMem
-// Allocate block of given size, break up into small elements and append to free list.
-// Return number of elements reserved.
-u64 x2s3::part_ReserveMem(u64 size) {
-    u64 ret = 0;
-    if (size >= sizeof(x2s3::FPart)) {
-        x2s3::FPart *mem = (x2s3::FPart*)algo_lib::malloc_AllocMem(size);
-        ret = mem ? size / sizeof(x2s3::FPart) : 0;
-        // add newly allocated elements to the free list;
-        for (u64 i=0; i < ret; i++) {
-            mem[i].part_next = _db.part_free;
-            _db.part_free = mem+i;
-        }
-    }
-    return ret;
-}
-
-// --- x2s3.FDb.part.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool x2s3::part_XrefMaybe(x2s3::FPart &row) {
-    bool retval = true;
-    (void)row;
-    x2s3::FUpload* p_p_upload = row.p_upload;
-    if (UNLIKELY(!p_p_upload)) {
-        algo_lib::ResetErrtext() << "x2s3.null_ref  xref:x2s3.FUpload.zd_part";
-        return false;
-    }
-    // insert part into index zd_part
-    if (true) { // user-defined insert condition
-        zd_part_Insert(*p_p_upload, row);
-    }
-    return retval;
-}
-
-// --- x2s3.FDb.bh_upload_retry.Dealloc
-// Remove all elements from heap and free memory used by the array.
-void x2s3::bh_upload_retry_Dealloc() {
-    bh_upload_retry_RemoveAll();
-    algo_lib::malloc_FreeMem(_db.bh_upload_retry_elems, sizeof(x2s3::FUpload*)*_db.bh_upload_retry_max);
-    _db.bh_upload_retry_max   = 0;
-    _db.bh_upload_retry_elems = NULL;
-}
-
-// --- x2s3.FDb.bh_upload_retry.Downheap
-// Find new location for ROW starting at IDX
-// NOTE: Rest of heap is rearranged, but pointer to ROW is NOT stored in array.
-static int x2s3::bh_upload_retry_Downheap(x2s3::FUpload& row, int idx) {
-    x2s3::FUpload* *elems = _db.bh_upload_retry_elems;
-    int n = _db.bh_upload_retry_n;
-    int child = idx*2+1;
-    while (child < n) {
-        x2s3::FUpload* p = elems[child]; // left child
-        int rchild = child+1;
-        if (rchild < n) {
-            x2s3::FUpload* q = elems[rchild]; // right child
-            if (bh_upload_retry_ElemLt(*q,*p)) {
-                child = rchild;
-                p     = q;
-            }
-        }
-        if (!bh_upload_retry_ElemLt(*p,row)) {
-            break;
-        }
-        p->bh_upload_retry_idx   = idx;
-        elems[idx]     = p;
-        idx            = child;
-        child          = idx*2+1;
-    }
-    return idx;
-}
-
-// --- x2s3.FDb.bh_upload_retry.Insert
-// Insert row. Row must not already be in index. If row is already in index, do nothing.
-void x2s3::bh_upload_retry_Insert(x2s3::FUpload& row) {
-    if (LIKELY(row.bh_upload_retry_idx == -1)) {
-        bh_upload_retry_Reserve(1);
-        int n = _db.bh_upload_retry_n;
-        _db.bh_upload_retry_n = n + 1;
-        int new_idx = bh_upload_retry_Upheap(row, n);
-        row.bh_upload_retry_idx = new_idx;
-        _db.bh_upload_retry_elems[new_idx] = &row;
-        if (new_idx==0) {
-            bh_upload_retry_FirstChanged();
-        }
-    }
-}
-
-// --- x2s3.FDb.bh_upload_retry.Reheap
-// If row is in heap, update its position. If row is not in heap, insert it.
-// Return new position of item in the heap (0=top)
-// If first item of the is changed, update fstep:x2s3.FDb.bh_upload_retry
-i32 x2s3::bh_upload_retry_Reheap(x2s3::FUpload& row) {
-    int old_idx = row.bh_upload_retry_idx;
-    bool isnew = old_idx == -1;
-    if (isnew) {
-        bh_upload_retry_Reserve(1);
-        old_idx = _db.bh_upload_retry_n++;
-    }
-    int new_idx = bh_upload_retry_Upheap(row, old_idx);
-    if (!isnew && new_idx == old_idx) {
-        new_idx = bh_upload_retry_Downheap(row, old_idx);
-    }
-    row.bh_upload_retry_idx = new_idx;
-    _db.bh_upload_retry_elems[new_idx] = &row;
-    bool changed = new_idx==0 || old_idx==0;
-    if (changed) {
-        bh_upload_retry_FirstChanged();
-    }
-    return new_idx;
-}
-
-// --- x2s3.FDb.bh_upload_retry.ReheapFirst
-// Key of first element in the heap changed. Move it.
-// This function does not check the insert condition.
-// Return new position of item in the heap (0=top).
-// Heap must be non-empty or behavior is undefined.
-// Update fstep:x2s3.FDb.bh_upload_retry
-i32 x2s3::bh_upload_retry_ReheapFirst() {
-    x2s3::FUpload &row = *_db.bh_upload_retry_elems[0];
-    i32 new_idx = bh_upload_retry_Downheap(row, 0);
-    row.bh_upload_retry_idx = new_idx;
-    _db.bh_upload_retry_elems[new_idx] = &row;
-    if (new_idx != 0) {
-        bh_upload_retry_FirstChanged();
-    }
-    return new_idx;
-}
-
-// --- x2s3.FDb.bh_upload_retry.Remove
-// Remove element from index. If element is not in index, do nothing.
-void x2s3::bh_upload_retry_Remove(x2s3::FUpload& row) {
-    if (bh_upload_retry_InBheapQ(row)) {
-        int old_idx = row.bh_upload_retry_idx;
-        if (_db.bh_upload_retry_elems[old_idx] == &row) { // sanity check: heap points back to row
-            row.bh_upload_retry_idx = -1;           // mark not in heap
-            i32 n = _db.bh_upload_retry_n - 1; // index of last element in heap
-            _db.bh_upload_retry_n = n;         // decrease count
-            if (old_idx != n) {
-                x2s3::FUpload *elem = _db.bh_upload_retry_elems[n];
-                int new_idx = bh_upload_retry_Upheap(*elem, old_idx);
-                if (new_idx == old_idx) {
-                    new_idx = bh_upload_retry_Downheap(*elem, old_idx);
-                }
-                elem->bh_upload_retry_idx = new_idx;
-                _db.bh_upload_retry_elems[new_idx] = elem;
-            }
-            if (old_idx == 0) {
-                bh_upload_retry_FirstChanged();
-            }
-        }
-    }
-}
-
-// --- x2s3.FDb.bh_upload_retry.RemoveAll
-// Remove all elements from binary heap
-void x2s3::bh_upload_retry_RemoveAll() {
-    int n = _db.bh_upload_retry_n;
-    for (int i = n - 1; i>=0; i--) {
-        _db.bh_upload_retry_elems[i]->bh_upload_retry_idx = -1; // mark not-in-heap
-    }
-    _db.bh_upload_retry_n = 0;
-    if (n > 0) {
-        bh_upload_retry_FirstChanged();
-    }
-}
-
-// --- x2s3.FDb.bh_upload_retry.RemoveFirst
-// If index is empty, return NULL. Otherwise remove and return first key in index.
-//  Call 'head changed' trigger.
-x2s3::FUpload* x2s3::bh_upload_retry_RemoveFirst() {
-    x2s3::FUpload *row = NULL;
-    if (_db.bh_upload_retry_n > 0) {
-        row = _db.bh_upload_retry_elems[0];
-        row->bh_upload_retry_idx = -1;           // mark not in heap
-        i32 n = _db.bh_upload_retry_n - 1; // index of last element in heap
-        _db.bh_upload_retry_n = n;         // decrease count
-        if (n) {
-            x2s3::FUpload &elem = *_db.bh_upload_retry_elems[n];
-            int new_idx = bh_upload_retry_Downheap(elem, 0);
-            elem.bh_upload_retry_idx = new_idx;
-            _db.bh_upload_retry_elems[new_idx] = &elem;
-        }
-        bh_upload_retry_FirstChanged();
-    }
-    return row;
-}
-
-// --- x2s3.FDb.bh_upload_retry.Reserve
-// Reserve space in index for N more elements
-void x2s3::bh_upload_retry_Reserve(int n) {
-    i32 old_max = _db.bh_upload_retry_max;
-    if (UNLIKELY(_db.bh_upload_retry_n + n > old_max)) {
-        u32 new_max  = u32_Max(4, old_max * 2);
-        u32 old_size = old_max * sizeof(x2s3::FUpload*);
-        u32 new_size = new_max * sizeof(x2s3::FUpload*);
-        void *new_mem = algo_lib::malloc_ReallocMem(_db.bh_upload_retry_elems, old_size, new_size);
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("x2s3.out_of_memory  field:x2s3.FDb.bh_upload_retry");
-        }
-        _db.bh_upload_retry_elems = (x2s3::FUpload**)new_mem;
-        _db.bh_upload_retry_max = new_max;
-    }
-}
-
-// --- x2s3.FDb.bh_upload_retry.Upheap
-// Find and return index of new location for element ROW in the heap, starting at index IDX.
-// Move any elements along the way but do not modify ROW.
-static int x2s3::bh_upload_retry_Upheap(x2s3::FUpload& row, int idx) {
-    x2s3::FUpload* *elems = _db.bh_upload_retry_elems;
-    while (idx>0) {
-        int j = (idx-1)/2;
-        x2s3::FUpload* p = elems[j];
-        if (!bh_upload_retry_ElemLt(row, *p)) {
-            break;
-        }
-        p->bh_upload_retry_idx = idx;
-        elems[idx] = p;
-        idx = j;
-    }
-    return idx;
-}
-
-// --- x2s3.FDb.bh_upload_retry.ElemLt
-inline static bool x2s3::bh_upload_retry_ElemLt(x2s3::FUpload &a, x2s3::FUpload &b) {
-    (void)_db;
-    return next_time_Lt(a, b);
-}
-
-// --- x2s3.FDb.bh_upload_retry.FirstChanged
-// First element of index changed.
-// If index bh_upload_retry is empty, deschedule time hook _db.th_bh_upload_retry.
-// If index is non-empty, update time hook to fire at specified time.
-static void x2s3::bh_upload_retry_FirstChanged() {
-    FUpload* row = bh_upload_retry_First();
-    if (row) {
-        _db.th_bh_upload_retry.time = row->next_time;
-        bh_timehook_idle_Reheap(_db.th_bh_upload_retry); // (x2s3.FDb.bh_upload_retry) TimeHookOnce
-    } else {
-        bh_timehook_idle_Remove(_db.th_bh_upload_retry);
-    }
-}
-
-// --- x2s3.FDb.bh_upload_retry.Call
-static void x2s3::bh_upload_retry_Call() {
-    // Call Step for all entries expired by this time.
-    // (_db.clock may get updated during this loop, but only those entries
-    // that expired prior will be processed.)
-    algo_lib::_db.step_limit = algo_lib::_db.clock;
-    while (x2s3::FUpload *bh_upload_retry = x2s3::bh_upload_retry_First()) { // fstep:x2s3.FDb.bh_upload_retry
-        algo::SchedTime expire = (*bh_upload_retry).next_time;
-        if (expire < algo_lib::_db.step_limit) {
-            x2s3::bh_upload_retry_Step(); // steptype:InlineOnce: call function at specified time
-            u64 cur_cycles = algo::get_cycles();
-            ++x2s3::_db.trace.step_bh_upload_retry;
-            x2s3::_db.trace.step_bh_upload_retry_cycles += cur_cycles - algo_lib::_db.clock.value;
-            algo_lib::_db.clock = algo::SchedTime(cur_cycles);
-        } else {
-            break;
-        }
-    }
-}
-
 // --- x2s3.FDb.bh_fetch_retry.Dealloc
 // Remove all elements from heap and free memory used by the array.
 void x2s3::bh_fetch_retry_Dealloc() {
@@ -1384,6 +915,338 @@ static void x2s3::bh_fetch_retry_Call() {
     }
 }
 
+// --- x2s3.FDb.parqform.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+x2s3::FParqform& x2s3::parqform_Alloc() {
+    x2s3::FParqform* row = parqform_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("x2s3.out_of_mem  field:x2s3.FDb.parqform  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- x2s3.FDb.parqform.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+x2s3::FParqform* x2s3::parqform_AllocMaybe() {
+    x2s3::FParqform *row = (x2s3::FParqform*)parqform_AllocMem();
+    if (row) {
+        new (row) x2s3::FParqform; // call constructor
+    }
+    return row;
+}
+
+// --- x2s3.FDb.parqform.Delete
+// Remove row from all global and cross indices, then deallocate row
+void x2s3::parqform_Delete(x2s3::FParqform &row) {
+    row.~FParqform();
+    parqform_FreeMem(row);
+}
+
+// --- x2s3.FDb.parqform.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* x2s3::parqform_AllocMem() {
+    x2s3::FParqform *row = _db.parqform_free;
+    if (UNLIKELY(!row)) {
+        parqform_Reserve(1);
+        row = _db.parqform_free;
+    }
+    if (row) {
+        _db.parqform_free = row->parqform_next;
+    }
+    return row;
+}
+
+// --- x2s3.FDb.parqform.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void x2s3::parqform_FreeMem(x2s3::FParqform &row) {
+    if (UNLIKELY(row.parqform_next != (x2s3::FParqform*)-1)) {
+        FatalErrorExit("x2s3.tpool_double_delete  pool:x2s3.FDb.parqform  comment:'double deletion caught'");
+    }
+    row.parqform_next = _db.parqform_free; // insert into free list
+    _db.parqform_free  = &row;
+}
+
+// --- x2s3.FDb.parqform.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 x2s3::parqform_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.parqform_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = parqform_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- x2s3.FDb.parqform.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 x2s3::parqform_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(x2s3::FParqform)) {
+        x2s3::FParqform *mem = (x2s3::FParqform*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(x2s3::FParqform) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].parqform_next = _db.parqform_free;
+            _db.parqform_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- x2s3.FDb.parqform.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool x2s3::parqform_XrefMaybe(x2s3::FParqform &row) {
+    bool retval = true;
+    (void)row;
+    // insert parqform into index ind_parqform
+    if (true) { // user-defined insert condition
+        bool success = ind_parqform_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "x2s3.duplicate_key  xref:x2s3.FDb.ind_parqform"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- x2s3.FDb.ind_parqform.Find
+// Find row by key. Return NULL if not found.
+x2s3::FParqform* x2s3::ind_parqform_Find(const x2::SchemaId& key) {
+    u32 index = x2::SchemaId_Hash(0, key) & (_db.ind_parqform_buckets_n - 1);
+    x2s3::FParqform *ret = _db.ind_parqform_buckets_elems[index];
+    for (; ret && !((*ret).schema == key); ret = ret->ind_parqform_next) {
+    }
+    return ret;
+}
+
+// --- x2s3.FDb.ind_parqform.FindX
+// Look up row by key and return reference. Throw exception if not found
+x2s3::FParqform& x2s3::ind_parqform_FindX(const x2::SchemaId& key) {
+    x2s3::FParqform* ret = ind_parqform_Find(key);
+    vrfy(ret, tempstr() << "x2s3.key_error  table:ind_parqform  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- x2s3.FDb.ind_parqform.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+x2s3::FParqform& x2s3::ind_parqform_GetOrCreate(const x2::SchemaId& key) {
+    x2s3::FParqform* ret = ind_parqform_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &parqform_Alloc();
+        (*ret).schema = key;
+        bool good = parqform_XrefMaybe(*ret);
+        if (!good) {
+            parqform_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "x2s3.create_error  table:ind_parqform  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- x2s3.FDb.ind_parqform.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool x2s3::ind_parqform_InsertMaybe(x2s3::FParqform& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_parqform_next == (x2s3::FParqform*)-1)) {// check if in hash already
+        row.ind_parqform_hashval = x2::SchemaId_Hash(0, row.schema);
+        ind_parqform_Reserve(1);
+        u32 index = row.ind_parqform_hashval & (_db.ind_parqform_buckets_n - 1);
+        x2s3::FParqform* *prev = &_db.ind_parqform_buckets_elems[index];
+        do {
+            x2s3::FParqform* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).schema == row.schema) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_parqform_next;
+        } while (true);
+        if (retval) {
+            row.ind_parqform_next = *prev;
+            _db.ind_parqform_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- x2s3.FDb.ind_parqform.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void x2s3::ind_parqform_Remove(x2s3::FParqform& row) {
+    if (LIKELY(row.ind_parqform_next != (x2s3::FParqform*)-1)) {// check if in hash already
+        u32 index = row.ind_parqform_hashval & (_db.ind_parqform_buckets_n - 1);
+        x2s3::FParqform* *prev = &_db.ind_parqform_buckets_elems[index]; // addr of pointer to current element
+        while (x2s3::FParqform *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_parqform_next; // unlink (singly linked list)
+                _db.ind_parqform_n--;
+                row.ind_parqform_next = (x2s3::FParqform*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_parqform_next;
+        }
+    }
+}
+
+// --- x2s3.FDb.ind_parqform.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void x2s3::ind_parqform_Reserve(int n) {
+    ind_parqform_AbsReserve(_db.ind_parqform_n + n);
+}
+
+// --- x2s3.FDb.ind_parqform.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void x2s3::ind_parqform_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_parqform_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(x2s3::FParqform*);
+        u32 new_size = new_nbuckets * sizeof(x2s3::FParqform*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        x2s3::FParqform* *new_buckets = (x2s3::FParqform**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("x2s3.out_of_memory  field:x2s3.FDb.ind_parqform");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_parqform_buckets_n; i++) {
+            x2s3::FParqform* elem = _db.ind_parqform_buckets_elems[i];
+            while (elem) {
+                x2s3::FParqform &row        = *elem;
+                x2s3::FParqform* next       = row.ind_parqform_next;
+                u32 index          = row.ind_parqform_hashval & (new_nbuckets-1);
+                row.ind_parqform_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_parqform_buckets_elems, old_size);
+        _db.ind_parqform_buckets_elems = new_buckets;
+        _db.ind_parqform_buckets_n = new_nbuckets;
+    }
+}
+
+// --- x2s3.FDb.batch.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+x2s3::FBatch& x2s3::batch_Alloc() {
+    x2s3::FBatch* row = batch_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("x2s3.out_of_mem  field:x2s3.FDb.batch  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- x2s3.FDb.batch.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+x2s3::FBatch* x2s3::batch_AllocMaybe() {
+    x2s3::FBatch *row = (x2s3::FBatch*)batch_AllocMem();
+    if (row) {
+        new (row) x2s3::FBatch; // call constructor
+    }
+    return row;
+}
+
+// --- x2s3.FDb.batch.Delete
+// Remove row from all global and cross indices, then deallocate row
+void x2s3::batch_Delete(x2s3::FBatch &row) {
+    row.~FBatch();
+    batch_FreeMem(row);
+}
+
+// --- x2s3.FDb.batch.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* x2s3::batch_AllocMem() {
+    x2s3::FBatch *row = _db.batch_free;
+    if (UNLIKELY(!row)) {
+        batch_Reserve(1);
+        row = _db.batch_free;
+    }
+    if (row) {
+        _db.batch_free = row->batch_next;
+    }
+    return row;
+}
+
+// --- x2s3.FDb.batch.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void x2s3::batch_FreeMem(x2s3::FBatch &row) {
+    if (UNLIKELY(row.batch_next != (x2s3::FBatch*)-1)) {
+        FatalErrorExit("x2s3.tpool_double_delete  pool:x2s3.FDb.batch  comment:'double deletion caught'");
+    }
+    row.batch_next = _db.batch_free; // insert into free list
+    _db.batch_free  = &row;
+}
+
+// --- x2s3.FDb.batch.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 x2s3::batch_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.batch_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = batch_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- x2s3.FDb.batch.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 x2s3::batch_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(x2s3::FBatch)) {
+        x2s3::FBatch *mem = (x2s3::FBatch*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(x2s3::FBatch) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].batch_next = _db.batch_free;
+            _db.batch_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- x2s3.FDb.batch.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool x2s3::batch_XrefMaybe(x2s3::FBatch &row) {
+    bool retval = true;
+    (void)row;
+    x2s3::FFetch* p_p_fetch = row.p_fetch;
+    if (UNLIKELY(!p_p_fetch)) {
+        algo_lib::ResetErrtext() << "x2s3.null_ref  xref:x2s3.FFetch.zd_batch";
+        return false;
+    }
+    // insert batch into index zd_batch
+    if (true) { // user-defined insert condition
+        zd_batch_Insert(*p_p_fetch, row);
+    }
+    return retval;
+}
+
 // --- x2s3.FDb.zd_fetch.Insert
 // Insert row into linked list. If row is already in linked list, do nothing.
 void x2s3::zd_fetch_Insert(x2s3::FFetch& row) {
@@ -1474,340 +1337,6 @@ void x2s3::zd_fetch_InsertBefore(x2s3::FFetch& row, x2s3::FFetch* before) {
     }
 }
 
-// --- x2s3.FDb.zd_upload_ready.Insert
-// Insert row into linked list. If row is already in linked list, do nothing.
-void x2s3::zd_upload_ready_Insert(x2s3::FUpload& row) {
-    if (!zd_upload_ready_InLlistQ(row)) {
-        x2s3::FUpload* old_tail = _db.zd_upload_ready_tail;
-        row.zd_upload_ready_next = NULL;
-        row.zd_upload_ready_prev = old_tail;
-        _db.zd_upload_ready_tail = &row;
-        x2s3::FUpload **new_row_a = &old_tail->zd_upload_ready_next;
-        x2s3::FUpload **new_row_b = &_db.zd_upload_ready_head;
-        x2s3::FUpload **new_row = old_tail ? new_row_a : new_row_b;
-        *new_row = &row;
-        _db.zd_upload_ready_n++;
-        if (_db.zd_upload_ready_head == &row) {
-            zd_upload_ready_FirstChanged();
-        }
-    }
-}
-
-// --- x2s3.FDb.zd_upload_ready.Remove
-// Remove element from index. If element is not in index, do nothing.
-void x2s3::zd_upload_ready_Remove(x2s3::FUpload& row) {
-    if (zd_upload_ready_InLlistQ(row)) {
-        x2s3::FUpload* old_head       = _db.zd_upload_ready_head;
-        (void)old_head; // in case it's not used
-        x2s3::FUpload* prev = row.zd_upload_ready_prev;
-        x2s3::FUpload* next = row.zd_upload_ready_next;
-        // if element is first, adjust list head; otherwise, adjust previous element's next
-        x2s3::FUpload **new_next_a = &prev->zd_upload_ready_next;
-        x2s3::FUpload **new_next_b = &_db.zd_upload_ready_head;
-        x2s3::FUpload **new_next = prev ? new_next_a : new_next_b;
-        *new_next = next;
-        // if element is last, adjust list tail; otherwise, adjust next element's prev
-        x2s3::FUpload **new_prev_a = &next->zd_upload_ready_prev;
-        x2s3::FUpload **new_prev_b = &_db.zd_upload_ready_tail;
-        x2s3::FUpload **new_prev = next ? new_prev_a : new_prev_b;
-        *new_prev = prev;
-        _db.zd_upload_ready_n--;
-        row.zd_upload_ready_next=(x2s3::FUpload*)-1; // not-in-list
-        if (old_head != _db.zd_upload_ready_head) {
-            zd_upload_ready_FirstChanged();
-        }
-    }
-}
-
-// --- x2s3.FDb.zd_upload_ready.RemoveAll
-// Empty the index. (The rows are not deleted)
-void x2s3::zd_upload_ready_RemoveAll() {
-    x2s3::FUpload* row = _db.zd_upload_ready_head;
-    _db.zd_upload_ready_head = NULL;
-    _db.zd_upload_ready_tail = NULL;
-    _db.zd_upload_ready_n = 0;
-    bool do_fire = (NULL != row);
-    while (row) {
-        x2s3::FUpload* row_next = row->zd_upload_ready_next;
-        row->zd_upload_ready_next  = (x2s3::FUpload*)-1;
-        row->zd_upload_ready_prev  = NULL;
-        row = row_next;
-    }
-    if (do_fire) {
-        zd_upload_ready_FirstChanged();
-    }
-}
-
-// --- x2s3.FDb.zd_upload_ready.RemoveFirst
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// Call FirstChanged trigger.
-x2s3::FUpload* x2s3::zd_upload_ready_RemoveFirst() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_ready_head;
-    if (row) {
-        x2s3::FUpload *next = row->zd_upload_ready_next;
-        _db.zd_upload_ready_head = next;
-        x2s3::FUpload **new_end_a = &next->zd_upload_ready_prev;
-        x2s3::FUpload **new_end_b = &_db.zd_upload_ready_tail;
-        x2s3::FUpload **new_end = next ? new_end_a : new_end_b;
-        *new_end = NULL;
-        _db.zd_upload_ready_n--;
-        row->zd_upload_ready_next = (x2s3::FUpload*)-1; // mark as not-in-list
-        zd_upload_ready_FirstChanged();
-    }
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_ready.InsertBefore
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-void x2s3::zd_upload_ready_InsertBefore(x2s3::FUpload& row, x2s3::FUpload* before) {
-    if (!zd_upload_ready_InLlistQ(row) && &row != before) {
-        x2s3::FUpload* next = before;
-        x2s3::FUpload* prev = next ? next->zd_upload_ready_prev : _db.zd_upload_ready_tail;
-        row.zd_upload_ready_next = next;
-        row.zd_upload_ready_prev = prev;
-        x2s3::FUpload **prev_link_a = &prev->zd_upload_ready_next;
-        x2s3::FUpload **prev_link_b = &_db.zd_upload_ready_head;
-        *(prev ? prev_link_a : prev_link_b) = &row;
-        x2s3::FUpload **next_link_a = &next->zd_upload_ready_prev;
-        x2s3::FUpload **next_link_b = &_db.zd_upload_ready_tail;
-        *(next ? next_link_a : next_link_b) = &row;
-        _db.zd_upload_ready_n++;
-        if (_db.zd_upload_ready_head == &row) {
-            zd_upload_ready_FirstChanged();
-        }
-    }
-}
-
-// --- x2s3.FDb.zd_upload_ready.FirstChanged
-// First element of index changed.
-static void x2s3::zd_upload_ready_FirstChanged() {
-}
-
-// --- x2s3.FDb.zd_upload_ready.Call
-inline static void x2s3::zd_upload_ready_Call() {
-    if (!x2s3::zd_upload_ready_EmptyQ()) { // fstep:x2s3.FDb.zd_upload_ready
-        x2s3::zd_upload_ready_Step(); // steptype:Inline: call function on every step
-        u64 cur_cycles = algo::get_cycles();
-        ++x2s3::_db.trace.step_zd_upload_ready;
-        x2s3::_db.trace.step_zd_upload_ready_cycles += cur_cycles - algo_lib::_db.clock.value;
-        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
-        algo_lib::_db.next_loop = algo_lib::_db.clock;
-    }
-}
-
-// --- x2s3.FDb.zd_upload_all.Insert
-// Insert row into linked list. If row is already in linked list, do nothing.
-void x2s3::zd_upload_all_Insert(x2s3::FUpload& row) {
-    if (!zd_upload_all_InLlistQ(row)) {
-        x2s3::FUpload* old_tail = _db.zd_upload_all_tail;
-        row.zd_upload_all_next = NULL;
-        row.zd_upload_all_prev = old_tail;
-        _db.zd_upload_all_tail = &row;
-        x2s3::FUpload **new_row_a = &old_tail->zd_upload_all_next;
-        x2s3::FUpload **new_row_b = &_db.zd_upload_all_head;
-        x2s3::FUpload **new_row = old_tail ? new_row_a : new_row_b;
-        *new_row = &row;
-        _db.zd_upload_all_n++;
-    }
-}
-
-// --- x2s3.FDb.zd_upload_all.Remove
-// Remove element from index. If element is not in index, do nothing.
-void x2s3::zd_upload_all_Remove(x2s3::FUpload& row) {
-    if (zd_upload_all_InLlistQ(row)) {
-        x2s3::FUpload* old_head       = _db.zd_upload_all_head;
-        (void)old_head; // in case it's not used
-        x2s3::FUpload* prev = row.zd_upload_all_prev;
-        x2s3::FUpload* next = row.zd_upload_all_next;
-        // if element is first, adjust list head; otherwise, adjust previous element's next
-        x2s3::FUpload **new_next_a = &prev->zd_upload_all_next;
-        x2s3::FUpload **new_next_b = &_db.zd_upload_all_head;
-        x2s3::FUpload **new_next = prev ? new_next_a : new_next_b;
-        *new_next = next;
-        // if element is last, adjust list tail; otherwise, adjust next element's prev
-        x2s3::FUpload **new_prev_a = &next->zd_upload_all_prev;
-        x2s3::FUpload **new_prev_b = &_db.zd_upload_all_tail;
-        x2s3::FUpload **new_prev = next ? new_prev_a : new_prev_b;
-        *new_prev = prev;
-        _db.zd_upload_all_n--;
-        row.zd_upload_all_next=(x2s3::FUpload*)-1; // not-in-list
-    }
-}
-
-// --- x2s3.FDb.zd_upload_all.RemoveAll
-// Empty the index. (The rows are not deleted)
-void x2s3::zd_upload_all_RemoveAll() {
-    x2s3::FUpload* row = _db.zd_upload_all_head;
-    _db.zd_upload_all_head = NULL;
-    _db.zd_upload_all_tail = NULL;
-    _db.zd_upload_all_n = 0;
-    while (row) {
-        x2s3::FUpload* row_next = row->zd_upload_all_next;
-        row->zd_upload_all_next  = (x2s3::FUpload*)-1;
-        row->zd_upload_all_prev  = NULL;
-        row = row_next;
-    }
-}
-
-// --- x2s3.FDb.zd_upload_all.RemoveFirst
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-x2s3::FUpload* x2s3::zd_upload_all_RemoveFirst() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_all_head;
-    if (row) {
-        x2s3::FUpload *next = row->zd_upload_all_next;
-        _db.zd_upload_all_head = next;
-        x2s3::FUpload **new_end_a = &next->zd_upload_all_prev;
-        x2s3::FUpload **new_end_b = &_db.zd_upload_all_tail;
-        x2s3::FUpload **new_end = next ? new_end_a : new_end_b;
-        *new_end = NULL;
-        _db.zd_upload_all_n--;
-        row->zd_upload_all_next = (x2s3::FUpload*)-1; // mark as not-in-list
-    }
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_all.InsertBefore
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-void x2s3::zd_upload_all_InsertBefore(x2s3::FUpload& row, x2s3::FUpload* before) {
-    if (!zd_upload_all_InLlistQ(row) && &row != before) {
-        x2s3::FUpload* next = before;
-        x2s3::FUpload* prev = next ? next->zd_upload_all_prev : _db.zd_upload_all_tail;
-        row.zd_upload_all_next = next;
-        row.zd_upload_all_prev = prev;
-        x2s3::FUpload **prev_link_a = &prev->zd_upload_all_next;
-        x2s3::FUpload **prev_link_b = &_db.zd_upload_all_head;
-        *(prev ? prev_link_a : prev_link_b) = &row;
-        x2s3::FUpload **next_link_a = &next->zd_upload_all_prev;
-        x2s3::FUpload **next_link_b = &_db.zd_upload_all_tail;
-        *(next ? next_link_a : next_link_b) = &row;
-        _db.zd_upload_all_n++;
-    }
-}
-
-// --- x2s3.FDb.zd_upload_done.Insert
-// Insert row into linked list. If row is already in linked list, do nothing.
-void x2s3::zd_upload_done_Insert(x2s3::FUpload& row) {
-    if (!zd_upload_done_InLlistQ(row)) {
-        x2s3::FUpload* old_tail = _db.zd_upload_done_tail;
-        row.zd_upload_done_next = NULL;
-        row.zd_upload_done_prev = old_tail;
-        _db.zd_upload_done_tail = &row;
-        x2s3::FUpload **new_row_a = &old_tail->zd_upload_done_next;
-        x2s3::FUpload **new_row_b = &_db.zd_upload_done_head;
-        x2s3::FUpload **new_row = old_tail ? new_row_a : new_row_b;
-        *new_row = &row;
-        _db.zd_upload_done_n++;
-        if (_db.zd_upload_done_head == &row) {
-            zd_upload_done_FirstChanged();
-        }
-    }
-}
-
-// --- x2s3.FDb.zd_upload_done.Remove
-// Remove element from index. If element is not in index, do nothing.
-void x2s3::zd_upload_done_Remove(x2s3::FUpload& row) {
-    if (zd_upload_done_InLlistQ(row)) {
-        x2s3::FUpload* old_head       = _db.zd_upload_done_head;
-        (void)old_head; // in case it's not used
-        x2s3::FUpload* prev = row.zd_upload_done_prev;
-        x2s3::FUpload* next = row.zd_upload_done_next;
-        // if element is first, adjust list head; otherwise, adjust previous element's next
-        x2s3::FUpload **new_next_a = &prev->zd_upload_done_next;
-        x2s3::FUpload **new_next_b = &_db.zd_upload_done_head;
-        x2s3::FUpload **new_next = prev ? new_next_a : new_next_b;
-        *new_next = next;
-        // if element is last, adjust list tail; otherwise, adjust next element's prev
-        x2s3::FUpload **new_prev_a = &next->zd_upload_done_prev;
-        x2s3::FUpload **new_prev_b = &_db.zd_upload_done_tail;
-        x2s3::FUpload **new_prev = next ? new_prev_a : new_prev_b;
-        *new_prev = prev;
-        _db.zd_upload_done_n--;
-        row.zd_upload_done_next=(x2s3::FUpload*)-1; // not-in-list
-        if (old_head != _db.zd_upload_done_head) {
-            zd_upload_done_FirstChanged();
-        }
-    }
-}
-
-// --- x2s3.FDb.zd_upload_done.RemoveAll
-// Empty the index. (The rows are not deleted)
-void x2s3::zd_upload_done_RemoveAll() {
-    x2s3::FUpload* row = _db.zd_upload_done_head;
-    _db.zd_upload_done_head = NULL;
-    _db.zd_upload_done_tail = NULL;
-    _db.zd_upload_done_n = 0;
-    bool do_fire = (NULL != row);
-    while (row) {
-        x2s3::FUpload* row_next = row->zd_upload_done_next;
-        row->zd_upload_done_next  = (x2s3::FUpload*)-1;
-        row->zd_upload_done_prev  = NULL;
-        row = row_next;
-    }
-    if (do_fire) {
-        zd_upload_done_FirstChanged();
-    }
-}
-
-// --- x2s3.FDb.zd_upload_done.RemoveFirst
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// Call FirstChanged trigger.
-x2s3::FUpload* x2s3::zd_upload_done_RemoveFirst() {
-    x2s3::FUpload *row = NULL;
-    row = _db.zd_upload_done_head;
-    if (row) {
-        x2s3::FUpload *next = row->zd_upload_done_next;
-        _db.zd_upload_done_head = next;
-        x2s3::FUpload **new_end_a = &next->zd_upload_done_prev;
-        x2s3::FUpload **new_end_b = &_db.zd_upload_done_tail;
-        x2s3::FUpload **new_end = next ? new_end_a : new_end_b;
-        *new_end = NULL;
-        _db.zd_upload_done_n--;
-        row->zd_upload_done_next = (x2s3::FUpload*)-1; // mark as not-in-list
-        zd_upload_done_FirstChanged();
-    }
-    return row;
-}
-
-// --- x2s3.FDb.zd_upload_done.InsertBefore
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-void x2s3::zd_upload_done_InsertBefore(x2s3::FUpload& row, x2s3::FUpload* before) {
-    if (!zd_upload_done_InLlistQ(row) && &row != before) {
-        x2s3::FUpload* next = before;
-        x2s3::FUpload* prev = next ? next->zd_upload_done_prev : _db.zd_upload_done_tail;
-        row.zd_upload_done_next = next;
-        row.zd_upload_done_prev = prev;
-        x2s3::FUpload **prev_link_a = &prev->zd_upload_done_next;
-        x2s3::FUpload **prev_link_b = &_db.zd_upload_done_head;
-        *(prev ? prev_link_a : prev_link_b) = &row;
-        x2s3::FUpload **next_link_a = &next->zd_upload_done_prev;
-        x2s3::FUpload **next_link_b = &_db.zd_upload_done_tail;
-        *(next ? next_link_a : next_link_b) = &row;
-        _db.zd_upload_done_n++;
-        if (_db.zd_upload_done_head == &row) {
-            zd_upload_done_FirstChanged();
-        }
-    }
-}
-
-// --- x2s3.FDb.zd_upload_done.FirstChanged
-// First element of index changed.
-static void x2s3::zd_upload_done_FirstChanged() {
-}
-
-// --- x2s3.FDb.zd_upload_done.Call
-inline static void x2s3::zd_upload_done_Call() {
-    if (!x2s3::zd_upload_done_EmptyQ()) { // fstep:x2s3.FDb.zd_upload_done
-        x2s3::zd_upload_done_Step(); // steptype:Inline: call function on every step
-        u64 cur_cycles = algo::get_cycles();
-        ++x2s3::_db.trace.step_zd_upload_done;
-        x2s3::_db.trace.step_zd_upload_done_cycles += cur_cycles - algo_lib::_db.clock.value;
-        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
-        algo_lib::_db.next_loop = algo_lib::_db.clock;
-    }
-}
-
 // --- x2s3.FDb.trace.RowidFind
 // find trace by row id (used to implement reflection)
 static algo::ImrowPtr x2s3::trace_RowidFind(int t) {
@@ -1818,87 +1347,6 @@ static algo::ImrowPtr x2s3::trace_RowidFind(int t) {
 // Function return 1
 inline static i32 x2s3::trace_N() {
     return 1;
-}
-
-// --- x2s3.FDb.bh_upload_retry_curs.Add
-static void x2s3::_db_bh_upload_retry_curs_Add(_db_bh_upload_retry_curs &curs, x2s3::FUpload& row) {
-    // the helper heap grows as the walk widens, so a walk that stops early allocates little
-    if (curs.temp_n == curs.temp_max) {
-        int max = i32_Max(16, curs.temp_max * 2);
-        curs.temp_elems = (x2s3::FUpload**)algo_lib::malloc_ReallocMem(curs.temp_elems, sizeof(void*) * curs.temp_max, sizeof(void*) * max);
-        if (!curs.temp_elems) {
-            algo::FatalErrorExit("x2s3.cursor_out_of_memory  func:x2s3.FDb.bh_upload_retry_curs.Add");
-        }
-        curs.temp_max = max;
-    }
-    u32 n = curs.temp_n;
-    int i = n;
-    curs.temp_n = n+1;
-    x2s3::FUpload* *elems = curs.temp_elems;
-    while (i>0) {
-        int j = (i-1)/2;
-        x2s3::FUpload* p = elems[j];
-        if (!bh_upload_retry_ElemLt(row,*p)) {
-            break;
-        }
-        elems[i]=p;
-        i=j;
-    }
-    elems[i]=&row;
-}
-
-// --- x2s3.FDb.bh_upload_retry_curs.Reset
-// Reset cursor. If HEAP is non-empty, add its top element to CURS.
-void x2s3::_db_bh_upload_retry_curs_Reset(_db_bh_upload_retry_curs &curs, x2s3::FDb &parent) {
-    curs.parent       = &parent;
-    curs.temp_n = 0;
-    if (parent.bh_upload_retry_n > 0) {
-        _db_bh_upload_retry_curs_Add(curs, *parent.bh_upload_retry_elems[0]);
-    }
-}
-
-// --- x2s3.FDb.bh_upload_retry_curs.Next
-// Advance cursor.
-void x2s3::_db_bh_upload_retry_curs_Next(_db_bh_upload_retry_curs &curs) {
-    x2s3::FUpload* *elems = curs.temp_elems;
-    int n = curs.temp_n;
-    if (n > 0) {
-        // remove top element from heap
-        x2s3::FUpload* dead = elems[0];
-        int i       = 0;
-        x2s3::FUpload* last = curs.temp_elems[n-1];
-        // downheap last elem
-        do {
-            x2s3::FUpload* choose = last;
-            int l         = i*2+1;
-            if (l<n) {
-                x2s3::FUpload* el = elems[l];
-                int r     = l+1;
-                r        -= r==n;
-                x2s3::FUpload* er = elems[r];
-                if (bh_upload_retry_ElemLt(*er,*el)) {
-                    el  = er;
-                    l   = r;
-                }
-                bool b = bh_upload_retry_ElemLt(*el,*last);
-                if (b) choose = el;
-                if (!b) l = n;
-            }
-            elems[i] = choose;
-            i = l;
-        } while (i < n);
-        curs.temp_n = n-1;
-        int index = dead->bh_upload_retry_idx;
-        i = (index*2+1);
-        if (i < bh_upload_retry_N()) {
-            x2s3::FUpload &elem = *curs.parent->bh_upload_retry_elems[i];
-            _db_bh_upload_retry_curs_Add(curs, elem);
-        }
-        if (i+1 < bh_upload_retry_N()) {
-            x2s3::FUpload &elem = *curs.parent->bh_upload_retry_elems[i + 1];
-            _db_bh_upload_retry_curs_Add(curs, elem);
-        }
-    }
 }
 
 // --- x2s3.FDb.bh_fetch_retry_curs.Add
@@ -1996,35 +1444,31 @@ void x2s3::FDb_Init() {
         FatalErrorExit("out of memory"); // (x2s3.FDb.ind_fetch)
     }
     memset(_db.ind_fetch_buckets_elems, 0, sizeof(x2s3::FFetch*)*_db.ind_fetch_buckets_n); // (x2s3.FDb.ind_fetch)
-    // upload: initialize Tpool
-    _db.upload_free      = NULL;
-    _db.upload_blocksize = algo::BumpToPow2(64 * sizeof(x2s3::FUpload)); // allocate 64-127 elements at a time
-    // part: initialize Tpool
-    _db.part_free      = NULL;
-    _db.part_blocksize = algo::BumpToPow2(64 * sizeof(x2s3::FPart)); // allocate 64-127 elements at a time
-    _db.bh_upload_retry_max   	= 0; // (x2s3.FDb.bh_upload_retry)
-    _db.bh_upload_retry_n     	= 0; // (x2s3.FDb.bh_upload_retry)
-    _db.bh_upload_retry_elems 	= NULL; // (x2s3.FDb.bh_upload_retry)
-    // initialize fstep timehook (x2s3.FDb.bh_upload_retry)
-    hook_Set0(_db.th_bh_upload_retry, x2s3::bh_upload_retry_Call);
     _db.bh_fetch_retry_max   	= 0; // (x2s3.FDb.bh_fetch_retry)
     _db.bh_fetch_retry_n     	= 0; // (x2s3.FDb.bh_fetch_retry)
     _db.bh_fetch_retry_elems 	= NULL; // (x2s3.FDb.bh_fetch_retry)
     // initialize fstep timehook (x2s3.FDb.bh_fetch_retry)
     hook_Set0(_db.th_bh_fetch_retry, x2s3::bh_fetch_retry_Call);
+    // parqform: initialize Tpool
+    _db.parqform_free      = NULL;
+    _db.parqform_blocksize = algo::BumpToPow2(64 * sizeof(x2s3::FParqform)); // allocate 64-127 elements at a time
+    // initialize hash table for x2s3::FParqform;
+    _db.ind_parqform_n             	= 0; // (x2s3.FDb.ind_parqform)
+    _db.ind_parqform_buckets_n     	= 4; // (x2s3.FDb.ind_parqform)
+    _db.ind_parqform_buckets_elems 	= (x2s3::FParqform**)algo_lib::malloc_AllocMem(sizeof(x2s3::FParqform*)*_db.ind_parqform_buckets_n); // initial buckets (x2s3.FDb.ind_parqform)
+    if (!_db.ind_parqform_buckets_elems) {
+        FatalErrorExit("out of memory"); // (x2s3.FDb.ind_parqform)
+    }
+    memset(_db.ind_parqform_buckets_elems, 0, sizeof(x2s3::FParqform*)*_db.ind_parqform_buckets_n); // (x2s3.FDb.ind_parqform)
+    // batch: initialize Tpool
+    _db.batch_free      = NULL;
+    _db.batch_blocksize = algo::BumpToPow2(64 * sizeof(x2s3::FBatch)); // allocate 64-127 elements at a time
     _db.zd_fetch_head = NULL; // (x2s3.FDb.zd_fetch)
     _db.zd_fetch_n = 0; // (x2s3.FDb.zd_fetch)
     _db.zd_fetch_tail = NULL; // (x2s3.FDb.zd_fetch)
-    _db.zd_upload_ready_head = NULL; // (x2s3.FDb.zd_upload_ready)
-    _db.zd_upload_ready_n = 0; // (x2s3.FDb.zd_upload_ready)
-    _db.zd_upload_ready_tail = NULL; // (x2s3.FDb.zd_upload_ready)
-    _db.zd_upload_all_head = NULL; // (x2s3.FDb.zd_upload_all)
-    _db.zd_upload_all_n = 0; // (x2s3.FDb.zd_upload_all)
-    _db.zd_upload_all_tail = NULL; // (x2s3.FDb.zd_upload_all)
-    _db.zd_upload_done_head = NULL; // (x2s3.FDb.zd_upload_done)
-    _db.zd_upload_done_n = 0; // (x2s3.FDb.zd_upload_done)
-    _db.zd_upload_done_tail = NULL; // (x2s3.FDb.zd_upload_done)
     _db.cut_dirty = bool(false);
+    _db.sweep_started = bool(false);
+    _db.sweep_done = bool(false);
 
     x2s3::InitReflection();
 }
@@ -2032,10 +1476,10 @@ void x2s3::FDb_Init() {
 // --- x2s3.FDb..Uninit
 void x2s3::FDb_Uninit() {
 
-    // x2s3.FDb.bh_fetch_retry.Uninit (Bheap)  //Streams by the time each may take its next step
-    // skip destruction in global scope
+    // x2s3.FDb.ind_parqform.Uninit (Thash)  //
+    // skip destruction of ind_parqform in global scope
 
-    // x2s3.FDb.bh_upload_retry.Uninit (Bheap)  //Backed-off objects by the time their next request may go
+    // x2s3.FDb.bh_fetch_retry.Uninit (Bheap)  //Streams by the time each may take its next step
     // skip destruction in global scope
 
     // x2s3.FDb.ind_fetch.Uninit (Thash)  //
@@ -2053,6 +1497,7 @@ const char* x2s3::value_ToCstr(const x2s3::FetchState& parent) {
         case x2s3_FetchState_value_skipped : ret = "skipped";  break;
         case x2s3_FetchState_value_backoff : ret = "backoff";  break;
         case x2s3_FetchState_value_manifest: ret = "manifest";  break;
+        case x2s3_FetchState_value_sweep   : ret = "sweep";  break;
     }
     return ret;
 }
@@ -2076,6 +1521,14 @@ void x2s3::value_Print(const x2s3::FetchState& parent, algo::cstring &lhs) {
 bool x2s3::value_SetStrptrMaybe(x2s3::FetchState& parent, algo::strptr rhs) {
     bool ret = false;
     switch (elems_N(rhs)) {
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('s','w','e','e','p'): {
+                    value_SetEnum(parent,x2s3_FetchState_value_sweep); ret = true; break;
+                }
+            }
+            break;
+        }
         case 6: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
                 case LE_STR6('o','p','e','n','e','d'): {
@@ -2123,101 +1576,101 @@ void x2s3::value_SetStrptr(x2s3::FetchState& parent, algo::strptr rhs, x2s3_Fetc
     if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
 }
 
-// --- x2s3.FFetch.zd_upload.Cascdel
+// --- x2s3.FFetch.zd_batch.Cascdel
 // Delete all elements in the linked list.
-void x2s3::zd_upload_Cascdel(x2s3::FFetch& parent) {
-    while (x2s3::FUpload *zd_upload_first = zd_upload_First(parent)) {
-        upload_Delete(*zd_upload_first);
+void x2s3::zd_batch_Cascdel(x2s3::FFetch& parent) {
+    while (x2s3::FBatch *zd_batch_first = zd_batch_First(parent)) {
+        batch_Delete(*zd_batch_first);
     }
 }
 
-// --- x2s3.FFetch.zd_upload.Insert
+// --- x2s3.FFetch.zd_batch.Insert
 // Insert row into linked list. If row is already in linked list, do nothing.
-void x2s3::zd_upload_Insert(x2s3::FFetch& parent, x2s3::FUpload& row) {
-    if (!fetch_zd_upload_InLlistQ(row)) {
-        x2s3::FUpload* old_tail = parent.zd_upload_tail;
-        row.fetch_zd_upload_next = NULL;
-        row.fetch_zd_upload_prev = old_tail;
-        parent.zd_upload_tail = &row;
-        x2s3::FUpload **new_row_a = &old_tail->fetch_zd_upload_next;
-        x2s3::FUpload **new_row_b = &parent.zd_upload_head;
-        x2s3::FUpload **new_row = old_tail ? new_row_a : new_row_b;
+void x2s3::zd_batch_Insert(x2s3::FFetch& parent, x2s3::FBatch& row) {
+    if (!fetch_zd_batch_InLlistQ(row)) {
+        x2s3::FBatch* old_tail = parent.zd_batch_tail;
+        row.fetch_zd_batch_next = NULL;
+        row.fetch_zd_batch_prev = old_tail;
+        parent.zd_batch_tail = &row;
+        x2s3::FBatch **new_row_a = &old_tail->fetch_zd_batch_next;
+        x2s3::FBatch **new_row_b = &parent.zd_batch_head;
+        x2s3::FBatch **new_row = old_tail ? new_row_a : new_row_b;
         *new_row = &row;
-        parent.zd_upload_n++;
+        parent.zd_batch_n++;
     }
 }
 
-// --- x2s3.FFetch.zd_upload.Remove
+// --- x2s3.FFetch.zd_batch.Remove
 // Remove element from index. If element is not in index, do nothing.
-void x2s3::zd_upload_Remove(x2s3::FFetch& parent, x2s3::FUpload& row) {
-    if (fetch_zd_upload_InLlistQ(row)) {
-        x2s3::FUpload* old_head       = parent.zd_upload_head;
+void x2s3::zd_batch_Remove(x2s3::FFetch& parent, x2s3::FBatch& row) {
+    if (fetch_zd_batch_InLlistQ(row)) {
+        x2s3::FBatch* old_head       = parent.zd_batch_head;
         (void)old_head; // in case it's not used
-        x2s3::FUpload* prev = row.fetch_zd_upload_prev;
-        x2s3::FUpload* next = row.fetch_zd_upload_next;
+        x2s3::FBatch* prev = row.fetch_zd_batch_prev;
+        x2s3::FBatch* next = row.fetch_zd_batch_next;
         // if element is first, adjust list head; otherwise, adjust previous element's next
-        x2s3::FUpload **new_next_a = &prev->fetch_zd_upload_next;
-        x2s3::FUpload **new_next_b = &parent.zd_upload_head;
-        x2s3::FUpload **new_next = prev ? new_next_a : new_next_b;
+        x2s3::FBatch **new_next_a = &prev->fetch_zd_batch_next;
+        x2s3::FBatch **new_next_b = &parent.zd_batch_head;
+        x2s3::FBatch **new_next = prev ? new_next_a : new_next_b;
         *new_next = next;
         // if element is last, adjust list tail; otherwise, adjust next element's prev
-        x2s3::FUpload **new_prev_a = &next->fetch_zd_upload_prev;
-        x2s3::FUpload **new_prev_b = &parent.zd_upload_tail;
-        x2s3::FUpload **new_prev = next ? new_prev_a : new_prev_b;
+        x2s3::FBatch **new_prev_a = &next->fetch_zd_batch_prev;
+        x2s3::FBatch **new_prev_b = &parent.zd_batch_tail;
+        x2s3::FBatch **new_prev = next ? new_prev_a : new_prev_b;
         *new_prev = prev;
-        parent.zd_upload_n--;
-        row.fetch_zd_upload_next=(x2s3::FUpload*)-1; // not-in-list
+        parent.zd_batch_n--;
+        row.fetch_zd_batch_next=(x2s3::FBatch*)-1; // not-in-list
     }
 }
 
-// --- x2s3.FFetch.zd_upload.RemoveAll
+// --- x2s3.FFetch.zd_batch.RemoveAll
 // Empty the index. (The rows are not deleted)
-void x2s3::zd_upload_RemoveAll(x2s3::FFetch& parent) {
-    x2s3::FUpload* row = parent.zd_upload_head;
-    parent.zd_upload_head = NULL;
-    parent.zd_upload_tail = NULL;
-    parent.zd_upload_n = 0;
+void x2s3::zd_batch_RemoveAll(x2s3::FFetch& parent) {
+    x2s3::FBatch* row = parent.zd_batch_head;
+    parent.zd_batch_head = NULL;
+    parent.zd_batch_tail = NULL;
+    parent.zd_batch_n = 0;
     while (row) {
-        x2s3::FUpload* row_next = row->fetch_zd_upload_next;
-        row->fetch_zd_upload_next  = (x2s3::FUpload*)-1;
-        row->fetch_zd_upload_prev  = NULL;
+        x2s3::FBatch* row_next = row->fetch_zd_batch_next;
+        row->fetch_zd_batch_next  = (x2s3::FBatch*)-1;
+        row->fetch_zd_batch_prev  = NULL;
         row = row_next;
     }
 }
 
-// --- x2s3.FFetch.zd_upload.RemoveFirst
+// --- x2s3.FFetch.zd_batch.RemoveFirst
 // If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-x2s3::FUpload* x2s3::zd_upload_RemoveFirst(x2s3::FFetch& parent) {
-    x2s3::FUpload *row = NULL;
-    row = parent.zd_upload_head;
+x2s3::FBatch* x2s3::zd_batch_RemoveFirst(x2s3::FFetch& parent) {
+    x2s3::FBatch *row = NULL;
+    row = parent.zd_batch_head;
     if (row) {
-        x2s3::FUpload *next = row->fetch_zd_upload_next;
-        parent.zd_upload_head = next;
-        x2s3::FUpload **new_end_a = &next->fetch_zd_upload_prev;
-        x2s3::FUpload **new_end_b = &parent.zd_upload_tail;
-        x2s3::FUpload **new_end = next ? new_end_a : new_end_b;
+        x2s3::FBatch *next = row->fetch_zd_batch_next;
+        parent.zd_batch_head = next;
+        x2s3::FBatch **new_end_a = &next->fetch_zd_batch_prev;
+        x2s3::FBatch **new_end_b = &parent.zd_batch_tail;
+        x2s3::FBatch **new_end = next ? new_end_a : new_end_b;
         *new_end = NULL;
-        parent.zd_upload_n--;
-        row->fetch_zd_upload_next = (x2s3::FUpload*)-1; // mark as not-in-list
+        parent.zd_batch_n--;
+        row->fetch_zd_batch_next = (x2s3::FBatch*)-1; // mark as not-in-list
     }
     return row;
 }
 
-// --- x2s3.FFetch.zd_upload.InsertBefore
+// --- x2s3.FFetch.zd_batch.InsertBefore
 // Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-void x2s3::zd_upload_InsertBefore(x2s3::FFetch& parent, x2s3::FUpload& row, x2s3::FUpload* before) {
-    if (!fetch_zd_upload_InLlistQ(row) && &row != before) {
-        x2s3::FUpload* next = before;
-        x2s3::FUpload* prev = next ? next->fetch_zd_upload_prev : parent.zd_upload_tail;
-        row.fetch_zd_upload_next = next;
-        row.fetch_zd_upload_prev = prev;
-        x2s3::FUpload **prev_link_a = &prev->fetch_zd_upload_next;
-        x2s3::FUpload **prev_link_b = &parent.zd_upload_head;
+void x2s3::zd_batch_InsertBefore(x2s3::FFetch& parent, x2s3::FBatch& row, x2s3::FBatch* before) {
+    if (!fetch_zd_batch_InLlistQ(row) && &row != before) {
+        x2s3::FBatch* next = before;
+        x2s3::FBatch* prev = next ? next->fetch_zd_batch_prev : parent.zd_batch_tail;
+        row.fetch_zd_batch_next = next;
+        row.fetch_zd_batch_prev = prev;
+        x2s3::FBatch **prev_link_a = &prev->fetch_zd_batch_next;
+        x2s3::FBatch **prev_link_b = &parent.zd_batch_head;
         *(prev ? prev_link_a : prev_link_b) = &row;
-        x2s3::FUpload **next_link_a = &next->fetch_zd_upload_prev;
-        x2s3::FUpload **next_link_b = &parent.zd_upload_tail;
+        x2s3::FBatch **next_link_a = &next->fetch_zd_batch_prev;
+        x2s3::FBatch **next_link_b = &parent.zd_batch_tail;
         *(next ? next_link_a : next_link_b) = &row;
-        parent.zd_upload_n++;
+        parent.zd_batch_n++;
     }
 }
 
@@ -2255,11 +1708,13 @@ void x2s3::FFetch_Init(x2s3::FFetch& parent) {
     parent.nattempt = i64(0);
     parent.eof_seq = i64(0);
     parent.expect_seq = i64(0);
-    parent.zd_upload_head = NULL; // (x2s3.FFetch.zd_upload)
-    parent.zd_upload_n = 0; // (x2s3.FFetch.zd_upload)
-    parent.zd_upload_tail = NULL; // (x2s3.FFetch.zd_upload)
+    parent.nstall = i64(0);
+    parent.zd_batch_head = NULL; // (x2s3.FFetch.zd_batch)
+    parent.zd_batch_n = 0; // (x2s3.FFetch.zd_batch)
+    parent.zd_batch_tail = NULL; // (x2s3.FFetch.zd_batch)
     parent.next_seq_known = bool(false);
     parent.open_acked = bool(false);
+    parent.swept = bool(false);
     parent.fetch_next = (x2s3::FFetch*)-1; // (x2s3.FDb.fetch) not-in-tpool's freelist
     parent.ind_fetch_next = (x2s3::FFetch*)-1; // (x2s3.FDb.ind_fetch) not-in-hash
     parent.ind_fetch_hashval = 0; // stored hash value
@@ -2270,287 +1725,15 @@ void x2s3::FFetch_Init(x2s3::FFetch& parent) {
 
 // --- x2s3.FFetch..Uninit
 void x2s3::FFetch_Uninit(x2s3::FFetch& parent) {
-    zd_upload_Cascdel(parent); // dmmeta.cascdel:x2s3.FFetch.zd_upload
+    zd_batch_Cascdel(parent); // dmmeta.cascdel:x2s3.FFetch.zd_batch
     zd_fetch_Remove(parent); // remove fetch from index zd_fetch
     ind_fetch_Remove(parent); // remove fetch from index ind_fetch
     bh_fetch_retry_Remove(parent); // remove fetch from index bh_fetch_retry
 }
 
-// --- x2s3.FPart..Uninit
-void x2s3::FPart_Uninit(x2s3::FPart& parent) {
-    x2s3::FUpload* p_p_upload = parent.p_upload;
-    if (p_p_upload)  {
-        zd_part_Remove(*p_p_upload, parent);// remove part from index zd_part
-    }
-}
-
-// --- x2s3.UploadState.value.ToCstr
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-const char* x2s3::value_ToCstr(const x2s3::UploadState& parent) {
-    const char *ret = NULL;
-    switch(value_GetEnum(parent)) {
-        case x2s3_UploadState_value_idle   : ret = "idle";  break;
-        case x2s3_UploadState_value_ready  : ret = "ready";  break;
-        case x2s3_UploadState_value_backoff: ret = "backoff";  break;
-        case x2s3_UploadState_value_inflight: ret = "inflight";  break;
-        case x2s3_UploadState_value_land   : ret = "land";  break;
-        case x2s3_UploadState_value_drop   : ret = "drop";  break;
-        case x2s3_UploadState_value_reread : ret = "reread";  break;
-    }
-    return ret;
-}
-
-// --- x2s3.UploadState.value.Print
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-void x2s3::value_Print(const x2s3::UploadState& parent, algo::cstring &lhs) {
-    const char *strval = value_ToCstr(parent);
-    if (strval) {
-        lhs << strval;
-    } else {
-        lhs << parent.value;
-    }
-}
-
-// --- x2s3.UploadState.value.SetStrptrMaybe
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-bool x2s3::value_SetStrptrMaybe(x2s3::UploadState& parent, algo::strptr rhs) {
-    bool ret = false;
-    switch (elems_N(rhs)) {
-        case 4: {
-            switch (u64(algo::ReadLE32(rhs.elems))) {
-                case LE_STR4('d','r','o','p'): {
-                    value_SetEnum(parent,x2s3_UploadState_value_drop); ret = true; break;
-                }
-                case LE_STR4('i','d','l','e'): {
-                    value_SetEnum(parent,x2s3_UploadState_value_idle); ret = true; break;
-                }
-                case LE_STR4('l','a','n','d'): {
-                    value_SetEnum(parent,x2s3_UploadState_value_land); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 5: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
-                case LE_STR5('r','e','a','d','y'): {
-                    value_SetEnum(parent,x2s3_UploadState_value_ready); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 6: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
-                case LE_STR6('r','e','r','e','a','d'): {
-                    value_SetEnum(parent,x2s3_UploadState_value_reread); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 7: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
-                case LE_STR7('b','a','c','k','o','f','f'): {
-                    value_SetEnum(parent,x2s3_UploadState_value_backoff); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 8: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('i','n','f','l','i','g','h','t'): {
-                    value_SetEnum(parent,x2s3_UploadState_value_inflight); ret = true; break;
-                }
-            }
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- x2s3.UploadState.value.SetStrptr
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-void x2s3::value_SetStrptr(x2s3::UploadState& parent, algo::strptr rhs, x2s3_UploadState_value_Enum dflt) {
-    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
-}
-
-// --- x2s3.FUpload.zd_part.Cascdel
-// Delete all elements in the linked list.
-void x2s3::zd_part_Cascdel(x2s3::FUpload& parent) {
-    while (x2s3::FPart *zd_part_first = zd_part_First(parent)) {
-        part_Delete(*zd_part_first);
-    }
-}
-
-// --- x2s3.FUpload.zd_part.Insert
-// Insert row into linked list. If row is already in linked list, do nothing.
-void x2s3::zd_part_Insert(x2s3::FUpload& parent, x2s3::FPart& row) {
-    if (!upload_zd_part_InLlistQ(row)) {
-        x2s3::FPart* old_tail = parent.zd_part_tail;
-        row.upload_zd_part_next = NULL;
-        row.upload_zd_part_prev = old_tail;
-        parent.zd_part_tail = &row;
-        x2s3::FPart **new_row_a = &old_tail->upload_zd_part_next;
-        x2s3::FPart **new_row_b = &parent.zd_part_head;
-        x2s3::FPart **new_row = old_tail ? new_row_a : new_row_b;
-        *new_row = &row;
-        parent.zd_part_n++;
-    }
-}
-
-// --- x2s3.FUpload.zd_part.Remove
-// Remove element from index. If element is not in index, do nothing.
-void x2s3::zd_part_Remove(x2s3::FUpload& parent, x2s3::FPart& row) {
-    if (upload_zd_part_InLlistQ(row)) {
-        x2s3::FPart* old_head       = parent.zd_part_head;
-        (void)old_head; // in case it's not used
-        x2s3::FPart* prev = row.upload_zd_part_prev;
-        x2s3::FPart* next = row.upload_zd_part_next;
-        // if element is first, adjust list head; otherwise, adjust previous element's next
-        x2s3::FPart **new_next_a = &prev->upload_zd_part_next;
-        x2s3::FPart **new_next_b = &parent.zd_part_head;
-        x2s3::FPart **new_next = prev ? new_next_a : new_next_b;
-        *new_next = next;
-        // if element is last, adjust list tail; otherwise, adjust next element's prev
-        x2s3::FPart **new_prev_a = &next->upload_zd_part_prev;
-        x2s3::FPart **new_prev_b = &parent.zd_part_tail;
-        x2s3::FPart **new_prev = next ? new_prev_a : new_prev_b;
-        *new_prev = prev;
-        parent.zd_part_n--;
-        row.upload_zd_part_next=(x2s3::FPart*)-1; // not-in-list
-    }
-}
-
-// --- x2s3.FUpload.zd_part.RemoveAll
-// Empty the index. (The rows are not deleted)
-void x2s3::zd_part_RemoveAll(x2s3::FUpload& parent) {
-    x2s3::FPart* row = parent.zd_part_head;
-    parent.zd_part_head = NULL;
-    parent.zd_part_tail = NULL;
-    parent.zd_part_n = 0;
-    while (row) {
-        x2s3::FPart* row_next = row->upload_zd_part_next;
-        row->upload_zd_part_next  = (x2s3::FPart*)-1;
-        row->upload_zd_part_prev  = NULL;
-        row = row_next;
-    }
-}
-
-// --- x2s3.FUpload.zd_part.RemoveFirst
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-x2s3::FPart* x2s3::zd_part_RemoveFirst(x2s3::FUpload& parent) {
-    x2s3::FPart *row = NULL;
-    row = parent.zd_part_head;
-    if (row) {
-        x2s3::FPart *next = row->upload_zd_part_next;
-        parent.zd_part_head = next;
-        x2s3::FPart **new_end_a = &next->upload_zd_part_prev;
-        x2s3::FPart **new_end_b = &parent.zd_part_tail;
-        x2s3::FPart **new_end = next ? new_end_a : new_end_b;
-        *new_end = NULL;
-        parent.zd_part_n--;
-        row->upload_zd_part_next = (x2s3::FPart*)-1; // mark as not-in-list
-    }
-    return row;
-}
-
-// --- x2s3.FUpload.zd_part.InsertBefore
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-void x2s3::zd_part_InsertBefore(x2s3::FUpload& parent, x2s3::FPart& row, x2s3::FPart* before) {
-    if (!upload_zd_part_InLlistQ(row) && &row != before) {
-        x2s3::FPart* next = before;
-        x2s3::FPart* prev = next ? next->upload_zd_part_prev : parent.zd_part_tail;
-        row.upload_zd_part_next = next;
-        row.upload_zd_part_prev = prev;
-        x2s3::FPart **prev_link_a = &prev->upload_zd_part_next;
-        x2s3::FPart **prev_link_b = &parent.zd_part_head;
-        *(prev ? prev_link_a : prev_link_b) = &row;
-        x2s3::FPart **next_link_a = &next->upload_zd_part_prev;
-        x2s3::FPart **next_link_b = &parent.zd_part_tail;
-        *(next ? next_link_a : next_link_b) = &row;
-        parent.zd_part_n++;
-    }
-}
-
-// --- x2s3.FUpload.upstate.Set
-void x2s3::upstate_Set(x2s3::FUpload& parent, x2s3::UploadState rhs) {
-    if (!(parent.upstate == rhs)) {
-        if (parent.upstate == x2s3_UploadState_value_backoff) {
-            x2s3::bh_upload_retry_Remove(parent);
-        }
-        if (parent.upstate == x2s3_UploadState_value_drop) {
-            x2s3::zd_upload_done_Remove(parent);
-        }
-        if (parent.upstate == x2s3_UploadState_value_land) {
-            x2s3::zd_upload_done_Remove(parent);
-        }
-        if (parent.upstate == x2s3_UploadState_value_ready) {
-            x2s3::zd_upload_ready_Remove(parent);
-        }
-        if (parent.upstate == x2s3_UploadState_value_reread) {
-            x2s3::zd_upload_done_Remove(parent);
-        }
-        parent.upstate = rhs;
-        if (rhs == x2s3_UploadState_value_backoff) {
-            x2s3::bh_upload_retry_Insert(parent);
-        }
-        if (rhs == x2s3_UploadState_value_drop) {
-            x2s3::zd_upload_done_Insert(parent);
-        }
-        if (rhs == x2s3_UploadState_value_land) {
-            x2s3::zd_upload_done_Insert(parent);
-        }
-        if (rhs == x2s3_UploadState_value_ready) {
-            x2s3::zd_upload_ready_Insert(parent);
-        }
-        if (rhs == x2s3_UploadState_value_reread) {
-            x2s3::zd_upload_done_Insert(parent);
-        }
-    }
-}
-
-// --- x2s3.FUpload..Init
-// Set all fields to initial values.
-void x2s3::FUpload_Init(x2s3::FUpload& parent) {
-    parent.start_seq = i64(0);
-    parent.last_seq = i64(0);
-    parent.last_part_seq = i64(0);
-    parent.nbyte = i64(0);
-    parent.nattempt = i64(0);
-    parent.p_fetch = NULL;
-    parent.c_call = NULL;
-    parent.zd_part_head = NULL; // (x2s3.FUpload.zd_part)
-    parent.zd_part_n = 0; // (x2s3.FUpload.zd_part)
-    parent.zd_part_tail = NULL; // (x2s3.FUpload.zd_part)
-    parent.sealed = bool(false);
-    parent.landed = bool(false);
-    parent.abandon = bool(false);
-    parent.upload_next = (x2s3::FUpload*)-1; // (x2s3.FDb.upload) not-in-tpool's freelist
-    parent.bh_upload_retry_idx = -1; // (x2s3.FDb.bh_upload_retry) not-in-heap
-    parent.zd_upload_ready_next = (x2s3::FUpload*)-1; // (x2s3.FDb.zd_upload_ready) not-in-list
-    parent.zd_upload_ready_prev = NULL; // (x2s3.FDb.zd_upload_ready)
-    parent.zd_upload_all_next = (x2s3::FUpload*)-1; // (x2s3.FDb.zd_upload_all) not-in-list
-    parent.zd_upload_all_prev = NULL; // (x2s3.FDb.zd_upload_all)
-    parent.zd_upload_done_next = (x2s3::FUpload*)-1; // (x2s3.FDb.zd_upload_done) not-in-list
-    parent.zd_upload_done_prev = NULL; // (x2s3.FDb.zd_upload_done)
-    parent.fetch_zd_upload_next = (x2s3::FUpload*)-1; // (x2s3.FFetch.zd_upload) not-in-list
-    parent.fetch_zd_upload_prev = NULL; // (x2s3.FFetch.zd_upload)
-}
-
-// --- x2s3.FUpload..Uninit
-void x2s3::FUpload_Uninit(x2s3::FUpload& parent) {
-    zd_part_Cascdel(parent); // dmmeta.cascdel:x2s3.FUpload.zd_part
-    x2s3::FFetch* p_p_fetch = parent.p_fetch;
-    if (p_p_fetch)  {
-        zd_upload_Remove(*p_p_fetch, parent);// remove upload from index zd_upload
-    }
-    zd_upload_ready_Remove(parent); // remove upload from index zd_upload_ready
-    bh_upload_retry_Remove(parent); // remove upload from index bh_upload_retry
-    zd_upload_all_Remove(parent); // remove upload from index zd_upload_all
-    zd_upload_done_Remove(parent); // remove upload from index zd_upload_done
+// --- x2s3.FParqform..Uninit
+void x2s3::FParqform_Uninit(x2s3::FParqform& parent) {
+    ind_parqform_Remove(parent); // remove parqform from index ind_parqform
 }
 
 // --- x2s3.FieldId.value.ToCstr
@@ -2895,15 +2078,17 @@ x2::UGOpenStreamMsg * x2s3::UGOpenStreamMsg_FmtByteAry(algo::ByteAry &buf, x2::R
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_ams::FDb_Init();
         lib_curl::FDb_Init();
         lib_gzip::FDb_Init();
-        lib_json::FDb_Init();
         lib_netio::FDb_Init();
         lib_avro::FDb_Init();
-        lib_cred::FDb_Init();
         lib_crypto::FDb_Init();
+        lib_thrift::FDb_Init();
+        lib_parquet::FDb_Init();
+        lib_cred::FDb_Init();
         lib_x2prot::FDb_Init();
         lib_x2cli::FDb_Init();
         lib_x2s3::FDb_Init();
@@ -2926,15 +2111,17 @@ int main(int argc, char **argv) {
         lib_x2s3::FDb_Uninit();
         lib_x2cli::FDb_Uninit();
         lib_x2prot::FDb_Uninit();
-        lib_crypto::FDb_Uninit();
         lib_cred::FDb_Uninit();
+        lib_parquet::FDb_Uninit();
+        lib_thrift::FDb_Uninit();
+        lib_crypto::FDb_Uninit();
         lib_avro::FDb_Uninit();
         lib_netio::FDb_Uninit();
-        lib_json::FDb_Uninit();
         lib_gzip::FDb_Uninit();
         lib_curl::FDb_Uninit();
         lib_ams::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

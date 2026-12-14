@@ -5,15 +5,16 @@
 <a href="#syntax"></a>
 ```usage
 cut: Show saved stream positions
-Usage: cut [-path:]<string>
-    OPTION  TYPE    DFLT  COMMENT
-    -n                    Show numeric output (default: human-readable)
-    -ssim                 Print raw ssim tuples instead of a table
-    -help                 Display help and exit; alias -h
-    -u                    Use unreliable channel (debugging)
-    -count                Show line count
-    -v                    Verbose output
-    [path]  string        Show only holds on the streams this pattern selects
+Usage: cut [-path:]<string> [options]
+    OPTION     TYPE    DFLT  COMMENT
+    -n                       Show numeric output (default: human-readable)
+    -ssim                    Print raw ssim tuples instead of a table
+    -help                    Display help and exit; alias -h
+    -u                       Use unreliable channel (debugging)
+    -count                   Show line count
+    -v                       Verbose output
+    [path]     string        Show only holds on the streams this pattern selects
+    -acklevel  int     1     Who answers each held stream's end: 1 the partition's appender, 2 its committers
 ```
 
 ### Description
@@ -26,7 +27,11 @@ stream now ends, and how many messages lie between the two.
 
 That last number is the answer to "why is this partition not shrinking".  A cut
 whose lag keeps growing is a reader that has stopped consuming while its cut is
-still referenced.
+still referenced.  The end comes from the stream's holders at `-acklevel`, as
+`ls -l` takes a count: at 1, the default, the partition's appender states it, also
+for a stream nobody reads; at 2 the committers do, so the lag counts messages every
+live node has committed.  A row whose stream no holder stated says `statted:N`,
+with eof and lag 0.
 
 The command only displays.  A cut is recorded by creating the entry that references
 it -- `path <entry> -create -linkto:<pattern>` -- because a cut nothing references
@@ -42,9 +47,10 @@ No sample is recorded for `cut`.
 
 Every endpoint below takes these parameters, as URL query parameters:
 
-| Field | Type     | Default | Comment |
-| ----- | -------- | ------- | ------- |
-| path  | `string` |         | Show only holds on the streams this pattern selects |
+| Field    | Type     | Default | Comment |
+| -------- | -------- | ------- | ------- |
+| path     | `string` |         | Show only holds on the streams this pattern selects |
+| acklevel | `u8`     | 1       | Who answers each held stream's end: 1 the partition's appender, 2 its committers |
 
 #### GET /api/v1/cut
 <a href="#get-api-v1-cut"></a>
@@ -70,3 +76,4 @@ curl -s -X GET http://<gateway>:<httpport>/api/v1/cut
 | entry    | `string` |         | the entry that references the cut, such as /group/g1/cut; empty when nothing does |
 | cut      | `string` |         | the cut this component belongs to |
 | member   | `string` | ""      | member reading this component, empty when none is connected |
+| statted  | `bool`   | false   | Y when a holder at the listing's ack level stated the stream's end |

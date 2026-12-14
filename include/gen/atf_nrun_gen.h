@@ -21,6 +21,7 @@
 #pragma once
 #include "include/gen/command_gen.h"
 #include "include/gen/algo_gen.h"
+#include "include/gen/algo_lib_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
@@ -292,28 +293,15 @@ struct FEntry { // atf_nrun.FEntry
     algo::cstring       command;               // Command to execute
     algo::cstring       job_path;              //   "bin/bash"  path for executable
     command::bash       job_cmd;               // command line for child process
-    algo::cstring       job_fstdin;            // redirect for stdin
-    algo::cstring       job_fstdout;           // redirect for stdout
-    algo::cstring       job_fstderr;           // redirect for stderr
+    algo_lib::FProc     job_proc;              // child process: redirects, pid, status; algo_lib runs it
     u32                 ind_running_hashval;   // hash value
-    algo::Fildes        job_to_stdin;          // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        job_from_stdout;       // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        job_from_stderr;       // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               job_pid;               //   0  pid of running child process
-    i32                 job_timeout;           //   0  optional timeout for child process
-    u32                 job_memlimitmb;        //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   job_coreaffinity;      // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 job_status;            //   0  last exit status of child process
-    bool                job_pgroup;            //   false  run child in its own process group; _Kill targets the group
-    bool                job_reaper;            //   false  run child under an init that kills every descendant with it
-    i32                 job_cmdpid;            //   0  host pid of the command: the init's child with reaper, else the child
     i32                 pid;                   //   0  Pid of running bash job
     // reftype Exec of atf_nrun.FEntry.job prohibits copy
     // func:atf_nrun.FEntry..AssignOp
-    atf_nrun::FEntry&    operator =(const atf_nrun::FEntry &rhs) = delete;
+    inline atf_nrun::FEntry& operator =(const atf_nrun::FEntry &rhs) = delete;
     // reftype Exec of atf_nrun.FEntry.job prohibits copy
     // func:atf_nrun.FEntry..CopyCtor
-    FEntry(const atf_nrun::FEntry &rhs) = delete;
+    inline               FEntry(const atf_nrun::FEntry &rhs) = delete;
 private:
     // func:atf_nrun.FEntry..Ctor
     inline               FEntry() __attribute__((nothrow));
@@ -326,14 +314,9 @@ private:
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:atf_nrun.FEntry.job.Start
 int                  job_Start(atf_nrun::FEntry& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:atf_nrun.FEntry.job.Kill
-void                 job_Kill(atf_nrun::FEntry& parent);
-// Wait for subprocess to return
-// func:atf_nrun.FEntry.job.Wait
-void                 job_Wait(atf_nrun::FEntry& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:atf_nrun.FEntry.job.Exec
@@ -343,9 +326,10 @@ int                  job_Exec(atf_nrun::FEntry& parent) __attribute__((nothrow))
 // func:atf_nrun.FEntry.job.ExecX
 void                 job_ExecX(atf_nrun::FEntry& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:atf_nrun.FEntry.job.Execv
 int                  job_Execv(atf_nrun::FEntry& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:atf_nrun.FEntry.job.ToCmdline
 algo::tempstr        job_ToCmdline(atf_nrun::FEntry& parent) __attribute__((nothrow));
 // Form array from the command line

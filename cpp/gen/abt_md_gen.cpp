@@ -37,10 +37,16 @@
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/dev_gen.h"
 #include "include/gen/dev_gen.inl.h"
+#include "include/gen/glidb_gen.h"
+#include "include/gen/glidb_gen.inl.h"
 #include "include/gen/amcdb_gen.h"
 #include "include/gen/amcdb_gen.inl.h"
+#include "include/gen/lltdb_gen.h"
+#include "include/gen/lltdb_gen.inl.h"
 #include "include/gen/lib_amcdb_gen.h"
 #include "include/gen/lib_amcdb_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -50,6 +56,7 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
+lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
 abt_md::FDb     abt_md::_db;      // dependency found via dev.targdep
 
@@ -130,6 +137,18 @@ namespace abt_md { // gen:ns_print_proto
     static bool          package_InputMaybe(dev::Package &elem) __attribute__((nothrow));
     // func:abt_md.FDb.ctlctype.InputMaybe
     static bool          ctlctype_InputMaybe(x2db::Ctlctype &elem) __attribute__((nothrow));
+    // func:abt_md.FDb.pkgupstream.InputMaybe
+    static bool          pkgupstream_InputMaybe(dev::Pkgupstream &elem) __attribute__((nothrow));
+    // func:abt_md.FDb.reviewlayer.InputMaybe
+    static bool          reviewlayer_InputMaybe(glidb::Reviewlayer &elem) __attribute__((nothrow));
+    // func:abt_md.FDb.reviewangle.InputMaybe
+    static bool          reviewangle_InputMaybe(glidb::Reviewangle &elem) __attribute__((nothrow));
+    // func:abt_md.FDb.uiverb.InputMaybe
+    static bool          uiverb_InputMaybe(lltdb::Uiverb &elem) __attribute__((nothrow));
+    // func:abt_md.FDb.metric_name.InputMaybe
+    static bool          metric_name_InputMaybe(x2db::MetricName &elem) __attribute__((nothrow));
+    // func:abt_md.FDb.metric_label.InputMaybe
+    static bool          metric_label_InputMaybe(x2db::MetricLabel &elem) __attribute__((nothrow));
     // func:abt_md.FDb.mdsection.LoadStatic
     static void          mdsection_LoadStatic() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
@@ -909,7 +928,7 @@ static void abt_md::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt_md.Input'  signature:'968b7e4b577013552627353f5d60db1fed433fca'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt_md.Input'  signature:'5cd8292d31050af44a87b1130056a50b2930a380'");
 }
 
 // --- abt_md.FDb._db.InsertStrptrMaybe
@@ -1088,6 +1107,42 @@ bool abt_md::InsertStrptrMaybe(algo::strptr str) {
             retval = retval && ctlctype_InputMaybe(elem);
             break;
         }
+        case abt_md_TableId_dev_Pkgupstream: { // finput:abt_md.FDb.pkgupstream
+            dev::Pkgupstream elem;
+            retval = dev::Pkgupstream_ReadStrptrMaybe(elem, str);
+            retval = retval && pkgupstream_InputMaybe(elem);
+            break;
+        }
+        case abt_md_TableId_glidb_Reviewlayer: { // finput:abt_md.FDb.reviewlayer
+            glidb::Reviewlayer elem;
+            retval = glidb::Reviewlayer_ReadStrptrMaybe(elem, str);
+            retval = retval && reviewlayer_InputMaybe(elem);
+            break;
+        }
+        case abt_md_TableId_glidb_Reviewangle: { // finput:abt_md.FDb.reviewangle
+            glidb::Reviewangle elem;
+            retval = glidb::Reviewangle_ReadStrptrMaybe(elem, str);
+            retval = retval && reviewangle_InputMaybe(elem);
+            break;
+        }
+        case abt_md_TableId_lltdb_Uiverb: { // finput:abt_md.FDb.uiverb
+            lltdb::Uiverb elem;
+            retval = lltdb::Uiverb_ReadStrptrMaybe(elem, str);
+            retval = retval && uiverb_InputMaybe(elem);
+            break;
+        }
+        case abt_md_TableId_x2db_MetricName: { // finput:abt_md.FDb.metric_name
+            x2db::MetricName elem;
+            retval = x2db::MetricName_ReadStrptrMaybe(elem, str);
+            retval = retval && metric_name_InputMaybe(elem);
+            break;
+        }
+        case abt_md_TableId_x2db_MetricLabel: { // finput:abt_md.FDb.metric_label
+            x2db::MetricLabel elem;
+            retval = x2db::MetricLabel_ReadStrptrMaybe(elem, str);
+            retval = retval && metric_label_InputMaybe(elem);
+            break;
+        }
         default:
         break;
     } //switch
@@ -1112,12 +1167,17 @@ bool abt_md::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ns"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ctype"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.field"),recursive);
+        retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"x2db.metric_name"),recursive);
+        retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"x2db.metric_label"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"x2db.ctlctype"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"atfdb.comptest"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"x2db.cmd"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"x2db.cmdsample"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"x2db.apimethod"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"x2db.alm"),recursive);
+        retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"lltdb.uiverb"),recursive);
+        retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"glidb.reviewlayer"),recursive);
+        retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"glidb.reviewangle"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.substr"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.ssimfile"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dmmeta.gstatic"),recursive);
@@ -1135,6 +1195,7 @@ bool abt_md::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dev.targdep"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dev.scriptfile"),recursive);
         retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dev.package"),recursive);
+        retval = retval && abt_md::LoadTuplesFile(algo::SsimFname(root,"dev.pkgupstream"),recursive);
     } else {
         algo_lib::AppendErrtext("path", root);
         algo_lib::AppendErrtext("comment", "Wrong working directory?");
@@ -1373,6 +1434,42 @@ bool abt_md::RemoveStrptrMaybe(algo::strptr str) {
         }
         case abt_md_TableId_x2db_Ctlctype: { // finput:abt_md.FDb.ctlctype
             // finput abt_md.FDb.ctlctype: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case abt_md_TableId_dev_Pkgupstream: { // finput:abt_md.FDb.pkgupstream
+            // finput abt_md.FDb.pkgupstream: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case abt_md_TableId_glidb_Reviewlayer: { // finput:abt_md.FDb.reviewlayer
+            // finput abt_md.FDb.reviewlayer: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case abt_md_TableId_glidb_Reviewangle: { // finput:abt_md.FDb.reviewangle
+            // finput abt_md.FDb.reviewangle: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case abt_md_TableId_lltdb_Uiverb: { // finput:abt_md.FDb.uiverb
+            // finput abt_md.FDb.uiverb: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case abt_md_TableId_x2db_MetricName: { // finput:abt_md.FDb.metric_name
+            // finput abt_md.FDb.metric_name: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case abt_md_TableId_x2db_MetricLabel: { // finput:abt_md.FDb.metric_label
+            // finput abt_md.FDb.metric_label: random delete unsupported
             // (need reftype del:Y plus a Thash on the pkey)
             retval = false;
             break;
@@ -7980,6 +8077,1020 @@ void abt_md::ind_ctlctype_AbsReserve(int n) {
     }
 }
 
+// --- abt_md.FDb.pkgupstream.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+abt_md::FPkgupstream& abt_md::pkgupstream_Alloc() {
+    abt_md::FPkgupstream* row = pkgupstream_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("abt_md.out_of_mem  field:abt_md.FDb.pkgupstream  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- abt_md.FDb.pkgupstream.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+abt_md::FPkgupstream* abt_md::pkgupstream_AllocMaybe() {
+    abt_md::FPkgupstream *row = (abt_md::FPkgupstream*)pkgupstream_AllocMem();
+    if (row) {
+        new (row) abt_md::FPkgupstream; // call constructor
+    }
+    return row;
+}
+
+// --- abt_md.FDb.pkgupstream.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+abt_md::FPkgupstream* abt_md::pkgupstream_InsertMaybe(const dev::Pkgupstream &value) {
+    abt_md::FPkgupstream *row = &pkgupstream_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    pkgupstream_CopyIn(*row,const_cast<dev::Pkgupstream&>(value));
+    bool ok = pkgupstream_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        pkgupstream_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- abt_md.FDb.pkgupstream.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* abt_md::pkgupstream_AllocMem() {
+    u64 new_nelems     = _db.pkgupstream_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    abt_md::FPkgupstream*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.pkgupstream_lary[bsr];
+        if (!lev) {
+            lev=(abt_md::FPkgupstream*)algo_lib::malloc_AllocMem(sizeof(abt_md::FPkgupstream) * (u64(1)<<bsr));
+            _db.pkgupstream_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.pkgupstream_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.pkgupstream.RemoveAll
+// Remove all elements from Lary
+void abt_md::pkgupstream_RemoveAll() {
+    for (u64 n = _db.pkgupstream_n; n>0; ) {
+        n--;
+        pkgupstream_qFind(u64(n)).~FPkgupstream(); // destroy last element
+        _db.pkgupstream_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.pkgupstream.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void abt_md::pkgupstream_RemoveLast() {
+    u64 n = _db.pkgupstream_n;
+    if (n > 0) {
+        n -= 1;
+        pkgupstream_qFind(u64(n)).~FPkgupstream();
+        _db.pkgupstream_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.pkgupstream.InputMaybe
+static bool abt_md::pkgupstream_InputMaybe(dev::Pkgupstream &elem) {
+    bool retval = true;
+    retval = pkgupstream_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- abt_md.FDb.pkgupstream.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool abt_md::pkgupstream_XrefMaybe(abt_md::FPkgupstream &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- abt_md.FDb.reviewlayer.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+abt_md::FReviewlayer& abt_md::reviewlayer_Alloc() {
+    abt_md::FReviewlayer* row = reviewlayer_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("abt_md.out_of_mem  field:abt_md.FDb.reviewlayer  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- abt_md.FDb.reviewlayer.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+abt_md::FReviewlayer* abt_md::reviewlayer_AllocMaybe() {
+    abt_md::FReviewlayer *row = (abt_md::FReviewlayer*)reviewlayer_AllocMem();
+    if (row) {
+        new (row) abt_md::FReviewlayer; // call constructor
+    }
+    return row;
+}
+
+// --- abt_md.FDb.reviewlayer.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+abt_md::FReviewlayer* abt_md::reviewlayer_InsertMaybe(const glidb::Reviewlayer &value) {
+    abt_md::FReviewlayer *row = &reviewlayer_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    reviewlayer_CopyIn(*row,const_cast<glidb::Reviewlayer&>(value));
+    bool ok = reviewlayer_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        reviewlayer_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- abt_md.FDb.reviewlayer.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* abt_md::reviewlayer_AllocMem() {
+    u64 new_nelems     = _db.reviewlayer_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    abt_md::FReviewlayer*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.reviewlayer_lary[bsr];
+        if (!lev) {
+            lev=(abt_md::FReviewlayer*)algo_lib::malloc_AllocMem(sizeof(abt_md::FReviewlayer) * (u64(1)<<bsr));
+            _db.reviewlayer_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.reviewlayer_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.reviewlayer.RemoveAll
+// Remove all elements from Lary
+void abt_md::reviewlayer_RemoveAll() {
+    for (u64 n = _db.reviewlayer_n; n>0; ) {
+        n--;
+        reviewlayer_qFind(u64(n)).~FReviewlayer(); // destroy last element
+        _db.reviewlayer_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.reviewlayer.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void abt_md::reviewlayer_RemoveLast() {
+    u64 n = _db.reviewlayer_n;
+    if (n > 0) {
+        n -= 1;
+        reviewlayer_qFind(u64(n)).~FReviewlayer();
+        _db.reviewlayer_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.reviewlayer.InputMaybe
+static bool abt_md::reviewlayer_InputMaybe(glidb::Reviewlayer &elem) {
+    bool retval = true;
+    retval = reviewlayer_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- abt_md.FDb.reviewlayer.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool abt_md::reviewlayer_XrefMaybe(abt_md::FReviewlayer &row) {
+    bool retval = true;
+    (void)row;
+    // insert reviewlayer into index ind_reviewlayer
+    if (true) { // user-defined insert condition
+        bool success = ind_reviewlayer_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "abt_md.duplicate_key  xref:abt_md.FDb.ind_reviewlayer"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.reviewangle.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+abt_md::FReviewangle& abt_md::reviewangle_Alloc() {
+    abt_md::FReviewangle* row = reviewangle_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("abt_md.out_of_mem  field:abt_md.FDb.reviewangle  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- abt_md.FDb.reviewangle.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+abt_md::FReviewangle* abt_md::reviewangle_AllocMaybe() {
+    abt_md::FReviewangle *row = (abt_md::FReviewangle*)reviewangle_AllocMem();
+    if (row) {
+        new (row) abt_md::FReviewangle; // call constructor
+    }
+    return row;
+}
+
+// --- abt_md.FDb.reviewangle.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+abt_md::FReviewangle* abt_md::reviewangle_InsertMaybe(const glidb::Reviewangle &value) {
+    abt_md::FReviewangle *row = &reviewangle_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    reviewangle_CopyIn(*row,const_cast<glidb::Reviewangle&>(value));
+    bool ok = reviewangle_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        reviewangle_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- abt_md.FDb.reviewangle.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* abt_md::reviewangle_AllocMem() {
+    u64 new_nelems     = _db.reviewangle_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    abt_md::FReviewangle*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.reviewangle_lary[bsr];
+        if (!lev) {
+            lev=(abt_md::FReviewangle*)algo_lib::malloc_AllocMem(sizeof(abt_md::FReviewangle) * (u64(1)<<bsr));
+            _db.reviewangle_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.reviewangle_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.reviewangle.RemoveAll
+// Remove all elements from Lary
+void abt_md::reviewangle_RemoveAll() {
+    for (u64 n = _db.reviewangle_n; n>0; ) {
+        n--;
+        reviewangle_qFind(u64(n)).~FReviewangle(); // destroy last element
+        _db.reviewangle_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.reviewangle.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void abt_md::reviewangle_RemoveLast() {
+    u64 n = _db.reviewangle_n;
+    if (n > 0) {
+        n -= 1;
+        reviewangle_qFind(u64(n)).~FReviewangle();
+        _db.reviewangle_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.reviewangle.InputMaybe
+static bool abt_md::reviewangle_InputMaybe(glidb::Reviewangle &elem) {
+    bool retval = true;
+    retval = reviewangle_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- abt_md.FDb.reviewangle.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool abt_md::reviewangle_XrefMaybe(abt_md::FReviewangle &row) {
+    bool retval = true;
+    (void)row;
+    abt_md::FReviewlayer* p_reviewlayer = abt_md::ind_reviewlayer_Find(reviewlayer_Get(row));
+    if (UNLIKELY(!p_reviewlayer)) {
+        algo_lib::ResetErrtext() << "abt_md.bad_xref  index:abt_md.FDb.ind_reviewlayer" << Keyval("key", reviewlayer_Get(row));
+        return false;
+    }
+    // insert reviewangle into index c_reviewangle
+    if (true) { // user-defined insert condition
+        c_reviewangle_Insert(*p_reviewlayer, row);
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.ind_reviewlayer.Find
+// Find row by key. Return NULL if not found.
+abt_md::FReviewlayer* abt_md::ind_reviewlayer_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_reviewlayer_buckets_n - 1);
+    abt_md::FReviewlayer *ret = _db.ind_reviewlayer_buckets_elems[index];
+    for (; ret && !((*ret).reviewlayer == key); ret = ret->ind_reviewlayer_next) {
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.ind_reviewlayer.FindX
+// Look up row by key and return reference. Throw exception if not found
+abt_md::FReviewlayer& abt_md::ind_reviewlayer_FindX(const algo::strptr& key) {
+    abt_md::FReviewlayer* ret = ind_reviewlayer_Find(key);
+    vrfy(ret, tempstr() << "abt_md.key_error  table:ind_reviewlayer  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- abt_md.FDb.ind_reviewlayer.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+abt_md::FReviewlayer& abt_md::ind_reviewlayer_GetOrCreate(const algo::strptr& key) {
+    abt_md::FReviewlayer* ret = ind_reviewlayer_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &reviewlayer_Alloc();
+        (*ret).reviewlayer = key;
+        bool good = reviewlayer_XrefMaybe(*ret);
+        if (!good) {
+            reviewlayer_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "abt_md.create_error  table:ind_reviewlayer  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- abt_md.FDb.ind_reviewlayer.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool abt_md::ind_reviewlayer_InsertMaybe(abt_md::FReviewlayer& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_reviewlayer_next == (abt_md::FReviewlayer*)-1)) {// check if in hash already
+        row.ind_reviewlayer_hashval = algo::Smallstr50_Hash(0, row.reviewlayer);
+        ind_reviewlayer_Reserve(1);
+        u32 index = row.ind_reviewlayer_hashval & (_db.ind_reviewlayer_buckets_n - 1);
+        abt_md::FReviewlayer* *prev = &_db.ind_reviewlayer_buckets_elems[index];
+        do {
+            abt_md::FReviewlayer* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).reviewlayer == row.reviewlayer) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_reviewlayer_next;
+        } while (true);
+        if (retval) {
+            row.ind_reviewlayer_next = *prev;
+            _db.ind_reviewlayer_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.ind_reviewlayer.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void abt_md::ind_reviewlayer_Remove(abt_md::FReviewlayer& row) {
+    if (LIKELY(row.ind_reviewlayer_next != (abt_md::FReviewlayer*)-1)) {// check if in hash already
+        u32 index = row.ind_reviewlayer_hashval & (_db.ind_reviewlayer_buckets_n - 1);
+        abt_md::FReviewlayer* *prev = &_db.ind_reviewlayer_buckets_elems[index]; // addr of pointer to current element
+        while (abt_md::FReviewlayer *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_reviewlayer_next; // unlink (singly linked list)
+                _db.ind_reviewlayer_n--;
+                row.ind_reviewlayer_next = (abt_md::FReviewlayer*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_reviewlayer_next;
+        }
+    }
+}
+
+// --- abt_md.FDb.ind_reviewlayer.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void abt_md::ind_reviewlayer_Reserve(int n) {
+    ind_reviewlayer_AbsReserve(_db.ind_reviewlayer_n + n);
+}
+
+// --- abt_md.FDb.ind_reviewlayer.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void abt_md::ind_reviewlayer_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_reviewlayer_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(abt_md::FReviewlayer*);
+        u32 new_size = new_nbuckets * sizeof(abt_md::FReviewlayer*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        abt_md::FReviewlayer* *new_buckets = (abt_md::FReviewlayer**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("abt_md.out_of_memory  field:abt_md.FDb.ind_reviewlayer");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_reviewlayer_buckets_n; i++) {
+            abt_md::FReviewlayer* elem = _db.ind_reviewlayer_buckets_elems[i];
+            while (elem) {
+                abt_md::FReviewlayer &row        = *elem;
+                abt_md::FReviewlayer* next       = row.ind_reviewlayer_next;
+                u32 index          = row.ind_reviewlayer_hashval & (new_nbuckets-1);
+                row.ind_reviewlayer_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_reviewlayer_buckets_elems, old_size);
+        _db.ind_reviewlayer_buckets_elems = new_buckets;
+        _db.ind_reviewlayer_buckets_n = new_nbuckets;
+    }
+}
+
+// --- abt_md.FDb.uiverb.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+abt_md::FUiverb& abt_md::uiverb_Alloc() {
+    abt_md::FUiverb* row = uiverb_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("abt_md.out_of_mem  field:abt_md.FDb.uiverb  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- abt_md.FDb.uiverb.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+abt_md::FUiverb* abt_md::uiverb_AllocMaybe() {
+    abt_md::FUiverb *row = (abt_md::FUiverb*)uiverb_AllocMem();
+    if (row) {
+        new (row) abt_md::FUiverb; // call constructor
+    }
+    return row;
+}
+
+// --- abt_md.FDb.uiverb.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+abt_md::FUiverb* abt_md::uiverb_InsertMaybe(const lltdb::Uiverb &value) {
+    abt_md::FUiverb *row = &uiverb_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    uiverb_CopyIn(*row,const_cast<lltdb::Uiverb&>(value));
+    bool ok = uiverb_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        uiverb_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- abt_md.FDb.uiverb.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* abt_md::uiverb_AllocMem() {
+    u64 new_nelems     = _db.uiverb_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    abt_md::FUiverb*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.uiverb_lary[bsr];
+        if (!lev) {
+            lev=(abt_md::FUiverb*)algo_lib::malloc_AllocMem(sizeof(abt_md::FUiverb) * (u64(1)<<bsr));
+            _db.uiverb_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.uiverb_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.uiverb.RemoveAll
+// Remove all elements from Lary
+void abt_md::uiverb_RemoveAll() {
+    for (u64 n = _db.uiverb_n; n>0; ) {
+        n--;
+        uiverb_qFind(u64(n)).~FUiverb(); // destroy last element
+        _db.uiverb_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.uiverb.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void abt_md::uiverb_RemoveLast() {
+    u64 n = _db.uiverb_n;
+    if (n > 0) {
+        n -= 1;
+        uiverb_qFind(u64(n)).~FUiverb();
+        _db.uiverb_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.uiverb.InputMaybe
+static bool abt_md::uiverb_InputMaybe(lltdb::Uiverb &elem) {
+    bool retval = true;
+    retval = uiverb_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- abt_md.FDb.uiverb.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool abt_md::uiverb_XrefMaybe(abt_md::FUiverb &row) {
+    bool retval = true;
+    (void)row;
+    // insert uiverb into index ind_uiverb
+    if (true) { // user-defined insert condition
+        bool success = ind_uiverb_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "abt_md.duplicate_key  xref:abt_md.FDb.ind_uiverb"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.ind_uiverb.Find
+// Find row by key. Return NULL if not found.
+abt_md::FUiverb* abt_md::ind_uiverb_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_uiverb_buckets_n - 1);
+    abt_md::FUiverb *ret = _db.ind_uiverb_buckets_elems[index];
+    for (; ret && !((*ret).uiverb == key); ret = ret->ind_uiverb_next) {
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.ind_uiverb.FindX
+// Look up row by key and return reference. Throw exception if not found
+abt_md::FUiverb& abt_md::ind_uiverb_FindX(const algo::strptr& key) {
+    abt_md::FUiverb* ret = ind_uiverb_Find(key);
+    vrfy(ret, tempstr() << "abt_md.key_error  table:ind_uiverb  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- abt_md.FDb.ind_uiverb.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+abt_md::FUiverb& abt_md::ind_uiverb_GetOrCreate(const algo::strptr& key) {
+    abt_md::FUiverb* ret = ind_uiverb_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &uiverb_Alloc();
+        (*ret).uiverb = key;
+        bool good = uiverb_XrefMaybe(*ret);
+        if (!good) {
+            uiverb_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "abt_md.create_error  table:ind_uiverb  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- abt_md.FDb.ind_uiverb.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool abt_md::ind_uiverb_InsertMaybe(abt_md::FUiverb& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_uiverb_next == (abt_md::FUiverb*)-1)) {// check if in hash already
+        row.ind_uiverb_hashval = algo::Smallstr50_Hash(0, row.uiverb);
+        ind_uiverb_Reserve(1);
+        u32 index = row.ind_uiverb_hashval & (_db.ind_uiverb_buckets_n - 1);
+        abt_md::FUiverb* *prev = &_db.ind_uiverb_buckets_elems[index];
+        do {
+            abt_md::FUiverb* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).uiverb == row.uiverb) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_uiverb_next;
+        } while (true);
+        if (retval) {
+            row.ind_uiverb_next = *prev;
+            _db.ind_uiverb_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.ind_uiverb.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void abt_md::ind_uiverb_Remove(abt_md::FUiverb& row) {
+    if (LIKELY(row.ind_uiverb_next != (abt_md::FUiverb*)-1)) {// check if in hash already
+        u32 index = row.ind_uiverb_hashval & (_db.ind_uiverb_buckets_n - 1);
+        abt_md::FUiverb* *prev = &_db.ind_uiverb_buckets_elems[index]; // addr of pointer to current element
+        while (abt_md::FUiverb *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_uiverb_next; // unlink (singly linked list)
+                _db.ind_uiverb_n--;
+                row.ind_uiverb_next = (abt_md::FUiverb*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_uiverb_next;
+        }
+    }
+}
+
+// --- abt_md.FDb.ind_uiverb.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void abt_md::ind_uiverb_Reserve(int n) {
+    ind_uiverb_AbsReserve(_db.ind_uiverb_n + n);
+}
+
+// --- abt_md.FDb.ind_uiverb.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void abt_md::ind_uiverb_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_uiverb_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(abt_md::FUiverb*);
+        u32 new_size = new_nbuckets * sizeof(abt_md::FUiverb*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        abt_md::FUiverb* *new_buckets = (abt_md::FUiverb**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("abt_md.out_of_memory  field:abt_md.FDb.ind_uiverb");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_uiverb_buckets_n; i++) {
+            abt_md::FUiverb* elem = _db.ind_uiverb_buckets_elems[i];
+            while (elem) {
+                abt_md::FUiverb &row        = *elem;
+                abt_md::FUiverb* next       = row.ind_uiverb_next;
+                u32 index          = row.ind_uiverb_hashval & (new_nbuckets-1);
+                row.ind_uiverb_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_uiverb_buckets_elems, old_size);
+        _db.ind_uiverb_buckets_elems = new_buckets;
+        _db.ind_uiverb_buckets_n = new_nbuckets;
+    }
+}
+
+// --- abt_md.FDb.metric_name.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+abt_md::FMetricName& abt_md::metric_name_Alloc() {
+    abt_md::FMetricName* row = metric_name_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("abt_md.out_of_mem  field:abt_md.FDb.metric_name  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- abt_md.FDb.metric_name.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+abt_md::FMetricName* abt_md::metric_name_AllocMaybe() {
+    abt_md::FMetricName *row = (abt_md::FMetricName*)metric_name_AllocMem();
+    if (row) {
+        new (row) abt_md::FMetricName; // call constructor
+    }
+    return row;
+}
+
+// --- abt_md.FDb.metric_name.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+abt_md::FMetricName* abt_md::metric_name_InsertMaybe(const x2db::MetricName &value) {
+    abt_md::FMetricName *row = &metric_name_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    metric_name_CopyIn(*row,const_cast<x2db::MetricName&>(value));
+    bool ok = metric_name_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        metric_name_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- abt_md.FDb.metric_name.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* abt_md::metric_name_AllocMem() {
+    u64 new_nelems     = _db.metric_name_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    abt_md::FMetricName*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.metric_name_lary[bsr];
+        if (!lev) {
+            lev=(abt_md::FMetricName*)algo_lib::malloc_AllocMem(sizeof(abt_md::FMetricName) * (u64(1)<<bsr));
+            _db.metric_name_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.metric_name_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.metric_name.RemoveAll
+// Remove all elements from Lary
+void abt_md::metric_name_RemoveAll() {
+    for (u64 n = _db.metric_name_n; n>0; ) {
+        n--;
+        metric_name_qFind(u64(n)).~FMetricName(); // destroy last element
+        _db.metric_name_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.metric_name.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void abt_md::metric_name_RemoveLast() {
+    u64 n = _db.metric_name_n;
+    if (n > 0) {
+        n -= 1;
+        metric_name_qFind(u64(n)).~FMetricName();
+        _db.metric_name_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.metric_name.InputMaybe
+static bool abt_md::metric_name_InputMaybe(x2db::MetricName &elem) {
+    bool retval = true;
+    retval = metric_name_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- abt_md.FDb.metric_name.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool abt_md::metric_name_XrefMaybe(abt_md::FMetricName &row) {
+    bool retval = true;
+    (void)row;
+    // insert metric_name into index ind_metric_name
+    if (true) { // user-defined insert condition
+        bool success = ind_metric_name_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "abt_md.duplicate_key  xref:abt_md.FDb.ind_metric_name"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.metric_label.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+abt_md::FMetricLabel& abt_md::metric_label_Alloc() {
+    abt_md::FMetricLabel* row = metric_label_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("abt_md.out_of_mem  field:abt_md.FDb.metric_label  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- abt_md.FDb.metric_label.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+abt_md::FMetricLabel* abt_md::metric_label_AllocMaybe() {
+    abt_md::FMetricLabel *row = (abt_md::FMetricLabel*)metric_label_AllocMem();
+    if (row) {
+        new (row) abt_md::FMetricLabel; // call constructor
+    }
+    return row;
+}
+
+// --- abt_md.FDb.metric_label.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+abt_md::FMetricLabel* abt_md::metric_label_InsertMaybe(const x2db::MetricLabel &value) {
+    abt_md::FMetricLabel *row = &metric_label_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    metric_label_CopyIn(*row,const_cast<x2db::MetricLabel&>(value));
+    bool ok = metric_label_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        metric_label_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- abt_md.FDb.metric_label.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* abt_md::metric_label_AllocMem() {
+    u64 new_nelems     = _db.metric_label_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    abt_md::FMetricLabel*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.metric_label_lary[bsr];
+        if (!lev) {
+            lev=(abt_md::FMetricLabel*)algo_lib::malloc_AllocMem(sizeof(abt_md::FMetricLabel) * (u64(1)<<bsr));
+            _db.metric_label_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.metric_label_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.metric_label.RemoveAll
+// Remove all elements from Lary
+void abt_md::metric_label_RemoveAll() {
+    for (u64 n = _db.metric_label_n; n>0; ) {
+        n--;
+        metric_label_qFind(u64(n)).~FMetricLabel(); // destroy last element
+        _db.metric_label_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.metric_label.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void abt_md::metric_label_RemoveLast() {
+    u64 n = _db.metric_label_n;
+    if (n > 0) {
+        n -= 1;
+        metric_label_qFind(u64(n)).~FMetricLabel();
+        _db.metric_label_n = i64(n);
+    }
+}
+
+// --- abt_md.FDb.metric_label.InputMaybe
+static bool abt_md::metric_label_InputMaybe(x2db::MetricLabel &elem) {
+    bool retval = true;
+    retval = metric_label_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- abt_md.FDb.metric_label.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool abt_md::metric_label_XrefMaybe(abt_md::FMetricLabel &row) {
+    bool retval = true;
+    (void)row;
+    abt_md::FMetricName* p_metric_name = abt_md::ind_metric_name_Find(metric_name_Get(row));
+    if (UNLIKELY(!p_metric_name)) {
+        algo_lib::ResetErrtext() << "abt_md.bad_xref  index:abt_md.FDb.ind_metric_name" << Keyval("key", metric_name_Get(row));
+        return false;
+    }
+    // insert metric_label into index c_metric_label
+    if (true) { // user-defined insert condition
+        c_metric_label_Insert(*p_metric_name, row);
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.ind_metric_name.Find
+// Find row by key. Return NULL if not found.
+abt_md::FMetricName* abt_md::ind_metric_name_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_metric_name_buckets_n - 1);
+    abt_md::FMetricName *ret = _db.ind_metric_name_buckets_elems[index];
+    for (; ret && !((*ret).metric_name == key); ret = ret->ind_metric_name_next) {
+    }
+    return ret;
+}
+
+// --- abt_md.FDb.ind_metric_name.FindX
+// Look up row by key and return reference. Throw exception if not found
+abt_md::FMetricName& abt_md::ind_metric_name_FindX(const algo::strptr& key) {
+    abt_md::FMetricName* ret = ind_metric_name_Find(key);
+    vrfy(ret, tempstr() << "abt_md.key_error  table:ind_metric_name  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- abt_md.FDb.ind_metric_name.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+abt_md::FMetricName& abt_md::ind_metric_name_GetOrCreate(const algo::strptr& key) {
+    abt_md::FMetricName* ret = ind_metric_name_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &metric_name_Alloc();
+        (*ret).metric_name = key;
+        bool good = metric_name_XrefMaybe(*ret);
+        if (!good) {
+            metric_name_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "abt_md.create_error  table:ind_metric_name  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- abt_md.FDb.ind_metric_name.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool abt_md::ind_metric_name_InsertMaybe(abt_md::FMetricName& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_metric_name_next == (abt_md::FMetricName*)-1)) {// check if in hash already
+        row.ind_metric_name_hashval = algo::Smallstr50_Hash(0, row.metric_name);
+        ind_metric_name_Reserve(1);
+        u32 index = row.ind_metric_name_hashval & (_db.ind_metric_name_buckets_n - 1);
+        abt_md::FMetricName* *prev = &_db.ind_metric_name_buckets_elems[index];
+        do {
+            abt_md::FMetricName* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).metric_name == row.metric_name) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_metric_name_next;
+        } while (true);
+        if (retval) {
+            row.ind_metric_name_next = *prev;
+            _db.ind_metric_name_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.ind_metric_name.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void abt_md::ind_metric_name_Remove(abt_md::FMetricName& row) {
+    if (LIKELY(row.ind_metric_name_next != (abt_md::FMetricName*)-1)) {// check if in hash already
+        u32 index = row.ind_metric_name_hashval & (_db.ind_metric_name_buckets_n - 1);
+        abt_md::FMetricName* *prev = &_db.ind_metric_name_buckets_elems[index]; // addr of pointer to current element
+        while (abt_md::FMetricName *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_metric_name_next; // unlink (singly linked list)
+                _db.ind_metric_name_n--;
+                row.ind_metric_name_next = (abt_md::FMetricName*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_metric_name_next;
+        }
+    }
+}
+
+// --- abt_md.FDb.ind_metric_name.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void abt_md::ind_metric_name_Reserve(int n) {
+    ind_metric_name_AbsReserve(_db.ind_metric_name_n + n);
+}
+
+// --- abt_md.FDb.ind_metric_name.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void abt_md::ind_metric_name_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_metric_name_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(abt_md::FMetricName*);
+        u32 new_size = new_nbuckets * sizeof(abt_md::FMetricName*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        abt_md::FMetricName* *new_buckets = (abt_md::FMetricName**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("abt_md.out_of_memory  field:abt_md.FDb.ind_metric_name");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_metric_name_buckets_n; i++) {
+            abt_md::FMetricName* elem = _db.ind_metric_name_buckets_elems[i];
+            while (elem) {
+                abt_md::FMetricName &row        = *elem;
+                abt_md::FMetricName* next       = row.ind_metric_name_next;
+                u32 index          = row.ind_metric_name_hashval & (new_nbuckets-1);
+                row.ind_metric_name_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_metric_name_buckets_elems, old_size);
+        _db.ind_metric_name_buckets_elems = new_buckets;
+        _db.ind_metric_name_buckets_n = new_nbuckets;
+    }
+}
+
 // --- abt_md.FDb.mdsection.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -8053,7 +9164,7 @@ static void abt_md::mdsection_LoadStatic() {
         ,{ "dev.mdsection  mdsection:ApiMethods  match:\"### API Methods\"  path:txt/protocol/x2rest/README.md  genlist:\"\"  gen:Y  comment:\"REST API endpoint reference\"", abt_md::mdsection_ApiMethods }
         ,{ "dev.mdsection  mdsection:Options  match:\"### Options\"  path:txt/exe/%/README.md  genlist:\"####\"  gen:N  comment:\"List of command-line options\"", abt_md::mdsection_Options }
         ,{ "dev.mdsection  mdsection:Copyright  match:\"### Copyright\"  path:\"\"  genlist:\"\"  gen:Y  comment:\"(gen) Copyright information\"", abt_md::mdsection_Copyright }
-        ,{ "dev.mdsection  mdsection:Commands  match:\"### Commands\"  path:txt/protocol/x2cmd/README.md  genlist:\"\"  gen:Y  comment:\"Index of every command a cluster answers\"", abt_md::mdsection_Commands }
+        ,{ "dev.mdsection  mdsection:Commands  match:\"### Commands\"  path:\"txt/protocol/(x2cmd|lltcmd)/README.md\"  genlist:\"\"  gen:Y  comment:\"Index of the commands of a command namespace: x2cmd, lltcmd\"", abt_md::mdsection_Commands }
         ,{ "dev.mdsection  mdsection:Sample  match:\"### Sample output\"  path:txt/protocol/x2cmd/%.md  genlist:\"\"  gen:Y  comment:\"Output captured from the comptest that runs this command\"", abt_md::mdsection_Sample }
         ,{ "dev.mdsection  mdsection:Endpoint  match:\"### REST endpoint\"  path:txt/protocol/x2cmd/%.md  genlist:\"\"  gen:Y  comment:\"How the command is reached over HTTP, and what it answers\"", abt_md::mdsection_Endpoint }
         ,{NULL, NULL}
@@ -8834,6 +9945,96 @@ void abt_md::FDb_Init() {
         FatalErrorExit("out of memory"); // (abt_md.FDb.ind_ctlctype)
     }
     memset(_db.ind_ctlctype_buckets_elems, 0, sizeof(abt_md::FCtlctype*)*_db.ind_ctlctype_buckets_n); // (abt_md.FDb.ind_ctlctype)
+    // initialize LAry pkgupstream (abt_md.FDb.pkgupstream)
+    _db.pkgupstream_n = 0;
+    memset(_db.pkgupstream_lary, 0, sizeof(_db.pkgupstream_lary)); // zero out all level pointers
+    abt_md::FPkgupstream* pkgupstream_first = (abt_md::FPkgupstream*)algo_lib::malloc_AllocMem(sizeof(abt_md::FPkgupstream) * (u64(1)<<4));
+    if (!pkgupstream_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.pkgupstream_lary[i]  = pkgupstream_first;
+        pkgupstream_first    += 1ULL<<i;
+    }
+    // initialize LAry reviewlayer (abt_md.FDb.reviewlayer)
+    _db.reviewlayer_n = 0;
+    memset(_db.reviewlayer_lary, 0, sizeof(_db.reviewlayer_lary)); // zero out all level pointers
+    abt_md::FReviewlayer* reviewlayer_first = (abt_md::FReviewlayer*)algo_lib::malloc_AllocMem(sizeof(abt_md::FReviewlayer) * (u64(1)<<4));
+    if (!reviewlayer_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.reviewlayer_lary[i]  = reviewlayer_first;
+        reviewlayer_first    += 1ULL<<i;
+    }
+    // initialize LAry reviewangle (abt_md.FDb.reviewangle)
+    _db.reviewangle_n = 0;
+    memset(_db.reviewangle_lary, 0, sizeof(_db.reviewangle_lary)); // zero out all level pointers
+    abt_md::FReviewangle* reviewangle_first = (abt_md::FReviewangle*)algo_lib::malloc_AllocMem(sizeof(abt_md::FReviewangle) * (u64(1)<<4));
+    if (!reviewangle_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.reviewangle_lary[i]  = reviewangle_first;
+        reviewangle_first    += 1ULL<<i;
+    }
+    // initialize hash table for abt_md::FReviewlayer;
+    _db.ind_reviewlayer_n             	= 0; // (abt_md.FDb.ind_reviewlayer)
+    _db.ind_reviewlayer_buckets_n     	= 4; // (abt_md.FDb.ind_reviewlayer)
+    _db.ind_reviewlayer_buckets_elems 	= (abt_md::FReviewlayer**)algo_lib::malloc_AllocMem(sizeof(abt_md::FReviewlayer*)*_db.ind_reviewlayer_buckets_n); // initial buckets (abt_md.FDb.ind_reviewlayer)
+    if (!_db.ind_reviewlayer_buckets_elems) {
+        FatalErrorExit("out of memory"); // (abt_md.FDb.ind_reviewlayer)
+    }
+    memset(_db.ind_reviewlayer_buckets_elems, 0, sizeof(abt_md::FReviewlayer*)*_db.ind_reviewlayer_buckets_n); // (abt_md.FDb.ind_reviewlayer)
+    // initialize LAry uiverb (abt_md.FDb.uiverb)
+    _db.uiverb_n = 0;
+    memset(_db.uiverb_lary, 0, sizeof(_db.uiverb_lary)); // zero out all level pointers
+    abt_md::FUiverb* uiverb_first = (abt_md::FUiverb*)algo_lib::malloc_AllocMem(sizeof(abt_md::FUiverb) * (u64(1)<<4));
+    if (!uiverb_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.uiverb_lary[i]  = uiverb_first;
+        uiverb_first    += 1ULL<<i;
+    }
+    // initialize hash table for abt_md::FUiverb;
+    _db.ind_uiverb_n             	= 0; // (abt_md.FDb.ind_uiverb)
+    _db.ind_uiverb_buckets_n     	= 4; // (abt_md.FDb.ind_uiverb)
+    _db.ind_uiverb_buckets_elems 	= (abt_md::FUiverb**)algo_lib::malloc_AllocMem(sizeof(abt_md::FUiverb*)*_db.ind_uiverb_buckets_n); // initial buckets (abt_md.FDb.ind_uiverb)
+    if (!_db.ind_uiverb_buckets_elems) {
+        FatalErrorExit("out of memory"); // (abt_md.FDb.ind_uiverb)
+    }
+    memset(_db.ind_uiverb_buckets_elems, 0, sizeof(abt_md::FUiverb*)*_db.ind_uiverb_buckets_n); // (abt_md.FDb.ind_uiverb)
+    // initialize LAry metric_name (abt_md.FDb.metric_name)
+    _db.metric_name_n = 0;
+    memset(_db.metric_name_lary, 0, sizeof(_db.metric_name_lary)); // zero out all level pointers
+    abt_md::FMetricName* metric_name_first = (abt_md::FMetricName*)algo_lib::malloc_AllocMem(sizeof(abt_md::FMetricName) * (u64(1)<<4));
+    if (!metric_name_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.metric_name_lary[i]  = metric_name_first;
+        metric_name_first    += 1ULL<<i;
+    }
+    // initialize LAry metric_label (abt_md.FDb.metric_label)
+    _db.metric_label_n = 0;
+    memset(_db.metric_label_lary, 0, sizeof(_db.metric_label_lary)); // zero out all level pointers
+    abt_md::FMetricLabel* metric_label_first = (abt_md::FMetricLabel*)algo_lib::malloc_AllocMem(sizeof(abt_md::FMetricLabel) * (u64(1)<<4));
+    if (!metric_label_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.metric_label_lary[i]  = metric_label_first;
+        metric_label_first    += 1ULL<<i;
+    }
+    // initialize hash table for abt_md::FMetricName;
+    _db.ind_metric_name_n             	= 0; // (abt_md.FDb.ind_metric_name)
+    _db.ind_metric_name_buckets_n     	= 4; // (abt_md.FDb.ind_metric_name)
+    _db.ind_metric_name_buckets_elems 	= (abt_md::FMetricName**)algo_lib::malloc_AllocMem(sizeof(abt_md::FMetricName*)*_db.ind_metric_name_buckets_n); // initial buckets (abt_md.FDb.ind_metric_name)
+    if (!_db.ind_metric_name_buckets_elems) {
+        FatalErrorExit("out of memory"); // (abt_md.FDb.ind_metric_name)
+    }
+    memset(_db.ind_metric_name_buckets_elems, 0, sizeof(abt_md::FMetricName*)*_db.ind_metric_name_buckets_n); // (abt_md.FDb.ind_metric_name)
     _db.mdsection_n = 0; // mdsection: initialize count
     _db.zd_cmdpage_head = NULL; // (abt_md.FDb.zd_cmdpage)
     _db.zd_cmdpage_n = 0; // (abt_md.FDb.zd_cmdpage)
@@ -8850,6 +10051,33 @@ void abt_md::FDb_Uninit() {
     ind_human_text_Cascdel(); // dmmeta.cascdel:abt_md.FDb.ind_human_text
 
     // abt_md.FDb.mdsection.Uninit (Inlary)  //
+    // skip destruction in global scope
+
+    // abt_md.FDb.ind_metric_name.Uninit (Thash)  //
+    // skip destruction of ind_metric_name in global scope
+
+    // abt_md.FDb.metric_label.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // abt_md.FDb.metric_name.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // abt_md.FDb.ind_uiverb.Uninit (Thash)  //
+    // skip destruction of ind_uiverb in global scope
+
+    // abt_md.FDb.uiverb.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // abt_md.FDb.ind_reviewlayer.Uninit (Thash)  //
+    // skip destruction of ind_reviewlayer in global scope
+
+    // abt_md.FDb.reviewangle.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // abt_md.FDb.reviewlayer.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // abt_md.FDb.pkgupstream.Uninit (Lary)  //
     // skip destruction in global scope
 
     // abt_md.FDb.ind_ctlctype.Uninit (Thash)  //
@@ -9490,6 +10718,128 @@ void abt_md::FHumanText_Uninit(abt_md::FHumanText& parent) {
     ind_human_text_Remove(parent); // remove human_text from index ind_human_text
 }
 
+// --- abt_md.FMetricLabel.base.CopyOut
+// Copy fields out of row
+void abt_md::metric_label_CopyOut(abt_md::FMetricLabel &row, x2db::MetricLabel &out) {
+    out.metric_label = row.metric_label;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- abt_md.FMetricLabel.base.CopyIn
+// Copy fields in to row
+void abt_md::metric_label_CopyIn(abt_md::FMetricLabel &row, x2db::MetricLabel &in) {
+    row.metric_label = in.metric_label;
+    row.comment = in.comment;
+}
+
+// --- abt_md.FMetricLabel.metric_name.Get
+algo::strptr abt_md::metric_name_Get(abt_md::FMetricLabel& parent) {
+    return algo::Pathcomp(parent.metric_label, "/RL");
+}
+
+// --- abt_md.FMetricLabel.labelkey.Get
+algo::strptr abt_md::labelkey_Get(abt_md::FMetricLabel& parent) {
+    return algo::Pathcomp(parent.metric_label, "/RR");
+}
+
+// --- abt_md.FMetricLabel..Uninit
+void abt_md::FMetricLabel_Uninit(abt_md::FMetricLabel& parent) {
+    abt_md::FMetricName* p_metric_name = abt_md::ind_metric_name_Find(metric_name_Get(parent));
+    if (p_metric_name)  {
+        c_metric_label_Remove(*p_metric_name, parent);// remove metric_label from index c_metric_label
+    }
+}
+
+// --- abt_md.FMetricName.base.CopyOut
+// Copy fields out of row
+void abt_md::metric_name_CopyOut(abt_md::FMetricName &row, x2db::MetricName &out) {
+    out.metric_name = row.metric_name;
+    out.metric_type = row.metric_type;
+    out.unit = row.unit;
+    out.boost = row.boost;
+    out.metric_family = row.metric_family;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- abt_md.FMetricName.base.CopyIn
+// Copy fields in to row
+void abt_md::metric_name_CopyIn(abt_md::FMetricName &row, x2db::MetricName &in) {
+    row.metric_name = in.metric_name;
+    row.metric_type = in.metric_type;
+    row.unit = in.unit;
+    row.boost = in.boost;
+    row.metric_family = in.metric_family;
+    row.comment = in.comment;
+}
+
+// --- abt_md.FMetricName.c_metric_label.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void abt_md::c_metric_label_Insert(abt_md::FMetricName& parent, abt_md::FMetricLabel& row) {
+    if (!row.metric_name_c_metric_label_in_ary) {
+        c_metric_label_Reserve(parent, 1);
+        u64 n  = parent.c_metric_label_n++;
+        parent.c_metric_label_elems[n] = &row;
+        row.metric_name_c_metric_label_in_ary = true;
+    }
+}
+
+// --- abt_md.FMetricName.c_metric_label.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool abt_md::c_metric_label_InsertMaybe(abt_md::FMetricName& parent, abt_md::FMetricLabel& row) {
+    bool retval = !metric_name_c_metric_label_InAryQ(row);
+    c_metric_label_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- abt_md.FMetricName.c_metric_label.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void abt_md::c_metric_label_Remove(abt_md::FMetricName& parent, abt_md::FMetricLabel& row) {
+    i64 n = parent.c_metric_label_n;
+    if (bool_Update(row.metric_name_c_metric_label_in_ary,false)) {
+        abt_md::FMetricLabel* *elems = parent.c_metric_label_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            abt_md::FMetricLabel* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(abt_md::FMetricLabel*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_metric_label_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- abt_md.FMetricName.c_metric_label.Reserve
+// Reserve space in index for N more elements;
+void abt_md::c_metric_label_Reserve(abt_md::FMetricName& parent, u64 n) {
+    u64 old_max = parent.c_metric_label_max;
+    if (UNLIKELY(parent.c_metric_label_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_metric_label_n + n), 4);
+        u64 old_size = old_max * sizeof(abt_md::FMetricLabel*);
+        u64 new_size = new_max * sizeof(abt_md::FMetricLabel*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_metric_label_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("abt_md.out_of_memory  field:abt_md.FMetricName.c_metric_label");
+        }
+        parent.c_metric_label_elems = (abt_md::FMetricLabel**)new_mem;
+        parent.c_metric_label_max = new_max;
+    }
+}
+
+// --- abt_md.FMetricName..Uninit
+void abt_md::FMetricName_Uninit(abt_md::FMetricName& parent) {
+    ind_metric_name_Remove(parent); // remove metric_name from index ind_metric_name
+
+    // abt_md.FMetricName.c_metric_label.Uninit (Ptrary)  //
+    algo_lib::malloc_FreeMem(parent.c_metric_label_elems, sizeof(abt_md::FMetricLabel*)*parent.c_metric_label_max); // (abt_md.FMetricName.c_metric_label)
+}
+
 // --- abt_md.FNs.base.CopyOut
 // Copy fields out of row
 void abt_md::ns_CopyOut(abt_md::FNs &row, dmmeta::Ns &out) {
@@ -9927,6 +11277,40 @@ void abt_md::FPackage_Uninit(abt_md::FPackage& parent) {
     c_current_Remove(parent); // remove package from index c_current
 }
 
+// --- abt_md.FPkgupstream.base.CopyOut
+// Copy fields out of row
+void abt_md::pkgupstream_CopyOut(abt_md::FPkgupstream &row, dev::Pkgupstream &out) {
+    out.pkgupstream = row.pkgupstream;
+    out.origin = row.origin;
+    out.cred = row.cred;
+    out.baseref = row.baseref;
+    out.localref = row.localref;
+    out.install = row.install;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- abt_md.FPkgupstream.base.CopyIn
+// Copy fields in to row
+void abt_md::pkgupstream_CopyIn(abt_md::FPkgupstream &row, dev::Pkgupstream &in) {
+    row.pkgupstream = in.pkgupstream;
+    row.origin = in.origin;
+    row.cred = in.cred;
+    row.baseref = in.baseref;
+    row.localref = in.localref;
+    row.install = in.install;
+    row.comment = in.comment;
+}
+
+// --- abt_md.FPkgupstream.package.Get
+algo::strptr abt_md::package_Get(abt_md::FPkgupstream& parent) {
+    return algo::Pathcomp(parent.pkgupstream, "/LL");
+}
+
+// --- abt_md.FPkgupstream.dest.Get
+algo::strptr abt_md::dest_Get(abt_md::FPkgupstream& parent) {
+    return algo::Pathcomp(parent.pkgupstream, "/LR");
+}
+
 // --- abt_md.FReadmefile.base.CopyOut
 // Copy fields out of row
 void abt_md::readmefile_CopyOut(abt_md::FReadmefile &row, dev::Readmefile &out) {
@@ -9968,6 +11352,7 @@ void abt_md::FReadmefile_Init(abt_md::FReadmefile& parent) {
     parent.p_cmd = NULL;
     parent.select = bool(false);
     parent.evalcmd = bool(false);
+    parent.installed = bool(false);
     parent.ind_readmefile_next = (abt_md::FReadmefile*)-1; // (abt_md.FDb.ind_readmefile) not-in-hash
     parent.ind_readmefile_hashval = 0; // stored hash value
     parent.zd_cmdpage_next = (abt_md::FReadmefile*)-1; // (abt_md.FDb.zd_cmdpage) not-in-list
@@ -10030,6 +11415,121 @@ void abt_md::FReftype_Init(abt_md::FReftype& parent) {
     parent.inst = bool(false);
     parent.varlen = bool(false);
     parent.p_tclass = NULL;
+}
+
+// --- abt_md.FReviewangle.base.CopyOut
+// Copy fields out of row
+void abt_md::reviewangle_CopyOut(abt_md::FReviewangle &row, glidb::Reviewangle &out) {
+    out.reviewangle = row.reviewangle;
+    out.paths = row.paths;
+    out.authority = row.authority;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- abt_md.FReviewangle.base.CopyIn
+// Copy fields in to row
+void abt_md::reviewangle_CopyIn(abt_md::FReviewangle &row, glidb::Reviewangle &in) {
+    row.reviewangle = in.reviewangle;
+    row.paths = in.paths;
+    row.authority = in.authority;
+    row.comment = in.comment;
+}
+
+// --- abt_md.FReviewangle.reviewlayer.Get
+algo::strptr abt_md::reviewlayer_Get(abt_md::FReviewangle& parent) {
+    return algo::Pathcomp(parent.reviewangle, ".RL");
+}
+
+// --- abt_md.FReviewangle..Uninit
+void abt_md::FReviewangle_Uninit(abt_md::FReviewangle& parent) {
+    abt_md::FReviewlayer* p_reviewlayer = abt_md::ind_reviewlayer_Find(reviewlayer_Get(parent));
+    if (p_reviewlayer)  {
+        c_reviewangle_Remove(*p_reviewlayer, parent);// remove reviewangle from index c_reviewangle
+    }
+}
+
+// --- abt_md.FReviewlayer.base.CopyOut
+// Copy fields out of row
+void abt_md::reviewlayer_CopyOut(abt_md::FReviewlayer &row, glidb::Reviewlayer &out) {
+    out.reviewlayer = row.reviewlayer;
+    out.rank = row.rank;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- abt_md.FReviewlayer.base.CopyIn
+// Copy fields in to row
+void abt_md::reviewlayer_CopyIn(abt_md::FReviewlayer &row, glidb::Reviewlayer &in) {
+    row.reviewlayer = in.reviewlayer;
+    row.rank = in.rank;
+    row.comment = in.comment;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void abt_md::c_reviewangle_Insert(abt_md::FReviewlayer& parent, abt_md::FReviewangle& row) {
+    if (!row.reviewlayer_c_reviewangle_in_ary) {
+        c_reviewangle_Reserve(parent, 1);
+        u64 n  = parent.c_reviewangle_n++;
+        parent.c_reviewangle_elems[n] = &row;
+        row.reviewlayer_c_reviewangle_in_ary = true;
+    }
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool abt_md::c_reviewangle_InsertMaybe(abt_md::FReviewlayer& parent, abt_md::FReviewangle& row) {
+    bool retval = !reviewlayer_c_reviewangle_InAryQ(row);
+    c_reviewangle_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void abt_md::c_reviewangle_Remove(abt_md::FReviewlayer& parent, abt_md::FReviewangle& row) {
+    i64 n = parent.c_reviewangle_n;
+    if (bool_Update(row.reviewlayer_c_reviewangle_in_ary,false)) {
+        abt_md::FReviewangle* *elems = parent.c_reviewangle_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            abt_md::FReviewangle* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(abt_md::FReviewangle*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_reviewangle_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.Reserve
+// Reserve space in index for N more elements;
+void abt_md::c_reviewangle_Reserve(abt_md::FReviewlayer& parent, u64 n) {
+    u64 old_max = parent.c_reviewangle_max;
+    if (UNLIKELY(parent.c_reviewangle_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_reviewangle_n + n), 4);
+        u64 old_size = old_max * sizeof(abt_md::FReviewangle*);
+        u64 new_size = new_max * sizeof(abt_md::FReviewangle*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_reviewangle_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("abt_md.out_of_memory  field:abt_md.FReviewlayer.c_reviewangle");
+        }
+        parent.c_reviewangle_elems = (abt_md::FReviewangle**)new_mem;
+        parent.c_reviewangle_max = new_max;
+    }
+}
+
+// --- abt_md.FReviewlayer..Uninit
+void abt_md::FReviewlayer_Uninit(abt_md::FReviewlayer& parent) {
+    ind_reviewlayer_Remove(parent); // remove reviewlayer from index ind_reviewlayer
+
+    // abt_md.FReviewlayer.c_reviewangle.Uninit (Ptrary)  //
+    algo_lib::malloc_FreeMem(parent.c_reviewangle_elems, sizeof(abt_md::FReviewangle*)*parent.c_reviewangle_max); // (abt_md.FReviewlayer.c_reviewangle)
 }
 
 // --- abt_md.FScriptfile.base.CopyOut
@@ -10292,6 +11792,35 @@ void abt_md::FTclass_Uninit(abt_md::FTclass& parent) {
     ind_tclass_Remove(parent); // remove tclass from index ind_tclass
 }
 
+// --- abt_md.FUiverb.base.CopyOut
+// Copy fields out of row
+void abt_md::uiverb_CopyOut(abt_md::FUiverb &row, lltdb::Uiverb &out) {
+    out.uiverb = row.uiverb;
+    out.args = row.args;
+    out.model = row.model;
+    out.log = row.log;
+    out.nav = row.nav;
+    out.operand = row.operand;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- abt_md.FUiverb.base.CopyIn
+// Copy fields in to row
+void abt_md::uiverb_CopyIn(abt_md::FUiverb &row, lltdb::Uiverb &in) {
+    row.uiverb = in.uiverb;
+    row.args = in.args;
+    row.model = in.model;
+    row.log = in.log;
+    row.nav = in.nav;
+    row.operand = in.operand;
+    row.comment = in.comment;
+}
+
+// --- abt_md.FUiverb..Uninit
+void abt_md::FUiverb_Uninit(abt_md::FUiverb& parent) {
+    ind_uiverb_Remove(parent); // remove uiverb from index ind_uiverb
+}
+
 // --- abt_md.FieldId.value.ToCstr
 // Convert numeric value of field to one of predefined string constants.
 // If string is found, return a static C string. Otherwise, return NULL.
@@ -10390,11 +11919,16 @@ const char* abt_md::value_ToCstr(const abt_md::TableId& parent) {
         case abt_md_TableId_dmmeta_Gconst  : ret = "dmmeta.Gconst";  break;
         case abt_md_TableId_dev_Gitfile    : ret = "dev.Gitfile";  break;
         case abt_md_TableId_dmmeta_Gstatic : ret = "dmmeta.Gstatic";  break;
+        case abt_md_TableId_x2db_MetricLabel: ret = "x2db.MetricLabel";  break;
+        case abt_md_TableId_x2db_MetricName: ret = "x2db.MetricName";  break;
         case abt_md_TableId_dmmeta_Ns      : ret = "dmmeta.Ns";  break;
         case abt_md_TableId_dmmeta_Nstype  : ret = "dmmeta.Nstype";  break;
         case abt_md_TableId_dev_Package    : ret = "dev.Package";  break;
+        case abt_md_TableId_dev_Pkgupstream: ret = "dev.Pkgupstream";  break;
         case abt_md_TableId_dev_Readmefile : ret = "dev.Readmefile";  break;
         case abt_md_TableId_dmmeta_Reftype : ret = "dmmeta.Reftype";  break;
+        case abt_md_TableId_glidb_Reviewangle: ret = "glidb.Reviewangle";  break;
+        case abt_md_TableId_glidb_Reviewlayer: ret = "glidb.Reviewlayer";  break;
         case abt_md_TableId_dev_Scriptfile : ret = "dev.Scriptfile";  break;
         case abt_md_TableId_dmmeta_Ssimfile: ret = "dmmeta.Ssimfile";  break;
         case abt_md_TableId_dmmeta_Substr  : ret = "dmmeta.Substr";  break;
@@ -10402,6 +11936,7 @@ const char* abt_md::value_ToCstr(const abt_md::TableId& parent) {
         case abt_md_TableId_dev_Target     : ret = "dev.Target";  break;
         case abt_md_TableId_dev_Targsrc    : ret = "dev.Targsrc";  break;
         case abt_md_TableId_amcdb_Tclass   : ret = "amcdb.Tclass";  break;
+        case abt_md_TableId_lltdb_Uiverb   : ret = "lltdb.Uiverb";  break;
     }
     return ret;
 }
@@ -10533,6 +12068,14 @@ bool abt_md::value_SetStrptrMaybe(abt_md::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"ield",4)==0) { value_SetEnum(parent,abt_md_TableId_dmmeta_field); ret = true; break; }
                     break;
                 }
+                case LE_STR8('l','l','t','d','b','.','U','i'): {
+                    if (memcmp(rhs.elems+8,"verb",4)==0) { value_SetEnum(parent,abt_md_TableId_lltdb_Uiverb); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('l','l','t','d','b','.','u','i'): {
+                    if (memcmp(rhs.elems+8,"verb",4)==0) { value_SetEnum(parent,abt_md_TableId_lltdb_uiverb); ret = true; break; }
+                    break;
+                }
             }
             break;
         }
@@ -10646,6 +12189,14 @@ bool abt_md::value_SetStrptrMaybe(abt_md::TableId& parent, algo::strptr rhs) {
         }
         case 15: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('d','e','v','.','P','k','g','u'): {
+                    if (memcmp(rhs.elems+8,"pstream",7)==0) { value_SetEnum(parent,abt_md_TableId_dev_Pkgupstream); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('d','e','v','.','p','k','g','u'): {
+                    if (memcmp(rhs.elems+8,"pstream",7)==0) { value_SetEnum(parent,abt_md_TableId_dev_pkgupstream); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('d','m','m','e','t','a','.','D'): {
                     if (memcmp(rhs.elems+8,"ispatch",7)==0) { value_SetEnum(parent,abt_md_TableId_dmmeta_Dispatch); ret = true; break; }
                     break;
@@ -10660,6 +12211,42 @@ bool abt_md::value_SetStrptrMaybe(abt_md::TableId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('d','m','m','e','t','a','.','s'): {
                     if (memcmp(rhs.elems+8,"simfile",7)==0) { value_SetEnum(parent,abt_md_TableId_dmmeta_ssimfile); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','d','b','.','M','e','t'): {
+                    if (memcmp(rhs.elems+8,"ricName",7)==0) { value_SetEnum(parent,abt_md_TableId_x2db_MetricName); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 16: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','d','b','.','M','e','t'): {
+                    if (memcmp(rhs.elems+8,"ricLabel",8)==0) { value_SetEnum(parent,abt_md_TableId_x2db_MetricLabel); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','d','b','.','m','e','t'): {
+                    if (memcmp(rhs.elems+8,"ric_name",8)==0) { value_SetEnum(parent,abt_md_TableId_x2db_metric_name); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 17: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('g','l','i','d','b','.','R','e'): {
+                    if (memcmp(rhs.elems+8,"viewangle",9)==0) { value_SetEnum(parent,abt_md_TableId_glidb_Reviewangle); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"viewlayer",9)==0) { value_SetEnum(parent,abt_md_TableId_glidb_Reviewlayer); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('g','l','i','d','b','.','r','e'): {
+                    if (memcmp(rhs.elems+8,"viewangle",9)==0) { value_SetEnum(parent,abt_md_TableId_glidb_reviewangle); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"viewlayer",9)==0) { value_SetEnum(parent,abt_md_TableId_glidb_reviewlayer); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','d','b','.','m','e','t'): {
+                    if (memcmp(rhs.elems+8,"ric_label",9)==0) { value_SetEnum(parent,abt_md_TableId_x2db_metric_label); ret = true; break; }
                     break;
                 }
             }
@@ -10735,6 +12322,7 @@ void abt_md::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         abt_md::FDb_Init();
         algo_lib::_db.argc = argc;
@@ -10753,6 +12341,7 @@ int main(int argc, char **argv) {
     try {
         abt_md::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

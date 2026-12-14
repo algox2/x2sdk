@@ -26,7 +26,7 @@ Usage: abt [[-target:]<regx>] [options]
     -srcfile    regx    "%"     Build/disassemble/preprocess specific file
     -clean                      Delete all output files
     -dry_run                    Print actions, do not perform
-    -maxjobs    int     0       Maximum number of child build processes. 0=pick good default
+    -maxjobs    int     0       Child build processes at once; 0: 4 per CPU tier of 8, 16, 32...
     -printcmd                   Print commands. Do not execute
     -force                      Assume all files are out-of-date
     -install                    Update soft-link under bin/
@@ -55,6 +55,17 @@ abt reads its inputs from the `dev` namespace of the ssim database under `-in`.
 compiler and linker flags, and `dev.builddir`, `dev.cfg`, `dev.compiler`,
 `dev.uname` and `dev.arch` list the supported configurations.  To see every row
 behind one target, run `acr target:<name> -t`.
+
+The target part of a `dev.tool_opt` key matches a target name or, for a compile
+option, a source path; a target name holds no `/`, so a part with one names
+files.  `%-g++.release-%/cpp/gen/command_gen%-CC:-Os` compiles the generated
+command line code for size.  abt appends options in row order, and the
+compiler takes the last `-O`.  An option of type `PCH` goes on a C++ compile
+only when gcache runs it: `-include <header>` makes gcache precompile that
+header, and a build without gcache, such as a bootstrap script, parses each
+source's own includes instead.  abt counts the header as an include of every
+source the option reaches, so an edit of the header recompiles them all; the
+tree has no `PCH` row ([/txt/rule/gcache.md](/txt/rule/gcache.md)).
 
 #### Selecting targets
 <a href="#selecting-targets"></a>
@@ -90,11 +101,28 @@ says that pkg-config is missing.
 <a href="#how-abt-decides-what-to-rebuild"></a>
 
 abt scans each source file for `#include` lines and follows them through the
-headers, so a source file is as new as the newest file it includes.  A source
+headers, so a source file is as new as the newest file it includes.  A
+`dev.tool_opt` option `-include <header>` counts as an include of every source
+file it reaches, judged under the first selected build directory, with or
+without gcache.  A source
 file newer than its object gets recompiled.  A target whose object files, or
 whose dependencies, are newer than its output gets relinked.  abt runs the
 compiles and links as a dependency graph, so a target links as soon as its own
 objects and its libraries are done.
+
+#### Order of commands
+<a href="#order-of-commands"></a>
+
+A long compile that starts last adds its whole time to the build, so abt starts
+the longest work first.  abt estimates the time of each command in source
+lines: a compile costs the lines of its source plus a fixed 3000 for the process
+start and the header parse, and a link costs the fixed 3000.  The rank of a
+command is its cost plus the largest rank among the commands that wait on it.
+Whenever a job slot is free, abt starts the ready command with the highest rank,
+and the command it created first among equal ranks.  A compile in a library
+therefore carries the library's link and the link of every executable that waits
+on it, and the target holding the largest source starts first.  `-printcmd`
+lists the commands in this order.
 
 When a compiler cache is enabled, abt runs each compile through it.  By default
 abt uses [gcache](/txt/exe/gcache/README.md) when `.gcache` exists in the
@@ -367,12 +395,14 @@ Print the commands the build would run, as `dev.syscmd` records and the
 `dev.syscmddep` records that order them, and run none of them.  `-printcmd`
 prints the same commands as a shell script.
 
-#### -maxjobs -- Maximum number of child build processes. 0=pick good default
+#### -maxjobs -- Child build processes at once; 0: 4 per CPU tier of 8, 16, 32...
 <a href="#-maxjobs"></a>
 
-Run at most this many compiles and links at once.  The default of 0 picks half
-the processors on the machine, and never fewer than 4.  `-printcmd` sets it to
-1.
+Run at most this many compiles and links at once.  The default of 0 leaves most
+of a big machine to its other users: it runs 4 jobs for each tier of CPUs the
+process may run on fills completely, the tiers taking 8, 16, 32 and more CPUs,
+each twice the last.  8 CPUs give 4 jobs, 24 give 8, 56 give 12, 120 give 16,
+and never fewer than 4.  `-printcmd` sets it to 1.
 
 #### -printcmd -- Print commands. Do not execute
 <a href="#-printcmd"></a>

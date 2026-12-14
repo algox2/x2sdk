@@ -109,12 +109,16 @@ namespace x2 { // update-hdr
     x2::KeyedMsg *AllocKeyedRecord(const algo::Alloc &alloc, algo::UnTime expires, x2::KeyedFlags flags, algo::strptr key, algo::strptr value);
 
     // Whether every keyed message among RECORDS, the framed messages of one publish,
-    // wraps at most one message.  A keyed message carries zero or one payload message
+    // wraps at most one message, and RECORDS hold an x2.KafkaBatchMsg or an x2.KafkaMarkerMsg only
+    // when BATCHOK.
+    // A keyed message carries zero or one payload message
     // (zero for a tombstone or a key-query miss); its payload field is a Varlen
     // because amc admits no Opt behind a Varlen key, so this function checks the
     // bound.  Every reader takes the first message the key wraps, so a second one
-    // would be stored and shown by no reader.
-    bool KeyedShapeOkQ(algo::memptr records);
+    // would be stored and shown by no reader.  A Kafka consumer gets a stored batch
+    // verbatim, and a batch's header and a marker say whose records are a transaction's and how it
+    // ended, so only the Kafka broker, which validated the batch, stores one (BATCHOK).
+    bool KeyedShapeOkQ(algo::memptr records, bool batchok);
 
     // True when RECORDS, the bytes of one publish, hold a time marker.  Only the
     // appender that sequences a stream can say that nothing earlier follows on it, so

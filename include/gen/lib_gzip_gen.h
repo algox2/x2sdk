@@ -19,6 +19,8 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.h"
+#include "include/gen/serdedb_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
@@ -35,12 +37,87 @@ namespace lib_gzip { // gen:ns_pkeytypedef
 namespace lib_gzip { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
+namespace serdedb { struct Codec; }
+namespace lib_gzip { struct Codecctx; }
+namespace lib_gzip { struct _db_codec_curs; }
+namespace lib_gzip { struct FCodec; }
 namespace lib_gzip { struct trace; }
 namespace lib_gzip { struct FDb; }
 namespace lib_gzip { struct FGzip; }
 namespace lib_gzip { struct FieldId; }
 namespace lib_gzip { extern struct lib_gzip::FDb _db; }
+namespace lib_gzip { // hook_fcn_typedef
+    typedef void (*codec_compress_hook)(lib_gzip::Codecctx& arg); // hook:lib_gzip.FCodec.compress
+    typedef void (*codec_inflate_hook)(lib_gzip::Codecctx& arg); // hook:lib_gzip.FCodec.inflate
+} // hook_decl
 namespace lib_gzip { // gen:ns_print_struct
+
+// --- lib_gzip.Codecctx
+// access: lib_gzip.FCodec.compress (Hook)
+// access: lib_gzip.FCodec.inflate (Hook)
+struct Codecctx { // lib_gzip.Codecctx: Bytes that a codec compresses or inflates
+    algo::memptr     src;       // The bytes to compress or inflate
+    i32              level;     //   0  Compress: the level; 0 is the codec's default
+    i64              max_out;   //   0  Inflate: most bytes the output may grow by; 0 is no limit
+    algo::cstring*   p_out;     // Receives the result, appended. optional pointer
+    bool             ok;        //   false  The codec did its work
+    bool             capped;    //   false  Inflate: the output would pass max_out
+    // func:lib_gzip.Codecctx..Ctor
+    inline               Codecctx() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_gzip.Codecctx..Init
+inline void          Codecctx_Init(lib_gzip::Codecctx& parent);
+
+// --- lib_gzip.FCodec
+// create: lib_gzip.FDb.codec (Lary)
+// global access: codec (Lary, by rowid)
+// global access: ind_codec (Thash, hash field codec)
+struct FCodec { // lib_gzip.FCodec
+    lib_gzip::FCodec*               ind_codec_next;      // hash next
+    u32                             ind_codec_hashval;   // hash value
+    algo::Smallstr50                codec;               //
+    algo::cstring                   comment;             //
+    lib_gzip::codec_compress_hook   compress;            //   NULL  Pointer to a function
+    lib_gzip::codec_inflate_hook    inflate;             //   NULL  Pointer to a function
+    // reftype Hook of lib_gzip.FCodec.compress prohibits copy
+    // reftype Hook of lib_gzip.FCodec.inflate prohibits copy
+    // func:lib_gzip.FCodec..AssignOp
+    inline lib_gzip::FCodec& operator =(const lib_gzip::FCodec &rhs) = delete;
+    // reftype Hook of lib_gzip.FCodec.compress prohibits copy
+    // reftype Hook of lib_gzip.FCodec.inflate prohibits copy
+    // func:lib_gzip.FCodec..CopyCtor
+    inline               FCodec(const lib_gzip::FCodec &rhs) = delete;
+private:
+    // func:lib_gzip.FCodec..Ctor
+    inline               FCodec() __attribute__((nothrow));
+    // func:lib_gzip.FCodec..Dtor
+    inline               ~FCodec() __attribute__((nothrow));
+    friend lib_gzip::FCodec&    codec_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_gzip::FCodec*    codec_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 codec_RemoveAll() __attribute__((nothrow));
+    friend void                 codec_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_gzip.FCodec.base.CopyOut
+void                 codec_CopyOut(lib_gzip::FCodec &row, serdedb::Codec &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_gzip.FCodec.base.CopyIn
+void                 codec_CopyIn(lib_gzip::FCodec &row, serdedb::Codec &in) __attribute__((nothrow));
+
+// Invoke function by pointer
+// func:lib_gzip.FCodec.compress.Call
+inline void          compress_Call(lib_gzip::FCodec& parent, lib_gzip::Codecctx& arg);
+
+// Invoke function by pointer
+// func:lib_gzip.FCodec.inflate.Call
+inline void          inflate_Call(lib_gzip::FCodec& parent, lib_gzip::Codecctx& arg);
+
+// Set all fields to initial values.
+// func:lib_gzip.FCodec..Init
+inline void          FCodec_Init(lib_gzip::FCodec& parent);
+// func:lib_gzip.FCodec..Uninit
+void                 FCodec_Uninit(lib_gzip::FCodec& parent) __attribute__((nothrow));
 
 // --- lib_gzip.trace
 #pragma pack(push,1)
@@ -57,7 +134,12 @@ void                 trace_Print(lib_gzip::trace& row, algo::cstring& str) __att
 // --- lib_gzip.FDb
 // create: lib_gzip.FDb._db (Global)
 struct FDb { // lib_gzip.FDb
-    lib_gzip::trace   trace;   //
+    lib_gzip::FCodec*    codec_lary[36];            // level array
+    i64                  codec_n;                   // number of elements in array
+    lib_gzip::FCodec**   ind_codec_buckets_elems;   // pointer to bucket array
+    i32                  ind_codec_buckets_n;       // number of elements in bucket array
+    i32                  ind_codec_n;               // number of elements in the hash table
+    lib_gzip::trace      trace;                     //
 };
 // Parse strptr into known type and add to database.
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
@@ -89,11 +171,91 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // func:lib_gzip.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_gzip.FDb.codec.Alloc
+lib_gzip::FCodec&    codec_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_gzip.FDb.codec.AllocMaybe
+lib_gzip::FCodec*    codec_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_gzip.FDb.codec.InsertMaybe
+lib_gzip::FCodec*    codec_InsertMaybe(const serdedb::Codec &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_gzip.FDb.codec.AllocMem
+void*                codec_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_gzip.FDb.codec.EmptyQ
+inline bool          codec_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_gzip.FDb.codec.Find
+inline lib_gzip::FCodec* codec_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_gzip.FDb.codec.Last
+inline lib_gzip::FCodec* codec_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_gzip.FDb.codec.N
+inline i64           codec_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_gzip.FDb.codec.RemoveAll
+void                 codec_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_gzip.FDb.codec.RemoveLast
+void                 codec_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_gzip.FDb.codec.qFind
+inline lib_gzip::FCodec& codec_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_gzip.FDb.codec.XrefMaybe
+bool                 codec_XrefMaybe(lib_gzip::FCodec &row);
+
+// Return true if hash is empty
+// func:lib_gzip.FDb.ind_codec.EmptyQ
+inline bool          ind_codec_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_gzip.FDb.ind_codec.Find
+lib_gzip::FCodec*    ind_codec_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_gzip.FDb.ind_codec.FindX
+lib_gzip::FCodec&    ind_codec_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_gzip.FDb.ind_codec.GetOrCreate
+lib_gzip::FCodec&    ind_codec_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_gzip.FDb.ind_codec.N
+inline i32           ind_codec_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_gzip.FDb.ind_codec.InsertMaybe
+bool                 ind_codec_InsertMaybe(lib_gzip::FCodec& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_gzip.FDb.ind_codec.Remove
+void                 ind_codec_Remove(lib_gzip::FCodec& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_gzip.FDb.ind_codec.Reserve
+void                 ind_codec_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_gzip.FDb.ind_codec.AbsReserve
+void                 ind_codec_AbsReserve(int n) __attribute__((nothrow));
+
+// cursor points to valid item
+// func:lib_gzip.FDb.codec_curs.Reset
+inline void          _db_codec_curs_Reset(_db_codec_curs &curs, lib_gzip::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_gzip.FDb.codec_curs.ValidQ
+inline bool          _db_codec_curs_ValidQ(_db_codec_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_gzip.FDb.codec_curs.Next
+inline void          _db_codec_curs_Next(_db_codec_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_gzip.FDb.codec_curs.Access
+inline lib_gzip::FCodec& _db_codec_curs_Access(_db_codec_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_gzip.FDb..Init
 void                 FDb_Init();
 // func:lib_gzip.FDb..Uninit
-inline void          FDb_Uninit() __attribute__((nothrow));
+void                 FDb_Uninit() __attribute__((nothrow));
 
 // --- lib_gzip.FGzip
 struct FGzip { // lib_gzip.FGzip: One gzip stream being written a record at a time
@@ -158,7 +320,73 @@ inline void          FieldId_Init(lib_gzip::FieldId& parent);
 // func:lib_gzip.FieldId..Print
 void                 FieldId_Print(lib_gzip::FieldId row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
+namespace lib_gzip { // gen:ns_curstext
+
+struct _db_codec_curs {// cursor
+    typedef lib_gzip::FCodec ChildType;
+    lib_gzip::FDb *parent;
+    i64 index;
+    _db_codec_curs(){ parent=NULL; index=0; }
+};
+
+} // gen:ns_curstext
 namespace lib_gzip { // gen:ns_func
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_gzip_compress
+// this function is 'extrn' and implemented by user
+void                 codec_gzip_compress(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_lz4_compress
+// this function is 'extrn' and implemented by user
+void                 codec_lz4_compress(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_lz4block_compress
+// this function is 'extrn' and implemented by user
+void                 codec_lz4block_compress(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_lz4hadoop_compress
+// this function is 'extrn' and implemented by user
+void                 codec_lz4hadoop_compress(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_none_compress
+// this function is 'extrn' and implemented by user
+void                 codec_none_compress(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_snappy_compress
+// this function is 'extrn' and implemented by user
+void                 codec_snappy_compress(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_zstd_compress
+// this function is 'extrn' and implemented by user
+void                 codec_zstd_compress(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_gzip_inflate
+// this function is 'extrn' and implemented by user
+void                 codec_gzip_inflate(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_lz4_inflate
+// this function is 'extrn' and implemented by user
+void                 codec_lz4_inflate(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_lz4block_inflate
+// this function is 'extrn' and implemented by user
+void                 codec_lz4block_inflate(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_lz4hadoop_inflate
+// this function is 'extrn' and implemented by user
+void                 codec_lz4hadoop_inflate(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_none_inflate
+// this function is 'extrn' and implemented by user
+void                 codec_none_inflate(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_snappy_inflate
+// this function is 'extrn' and implemented by user
+void                 codec_snappy_inflate(lib_gzip::Codecctx&);
+// User-implemented function from gstatic:lib_gzip.FDb.codec
+// func:lib_gzip...codec_zstd_inflate
+// this function is 'extrn' and implemented by user
+void                 codec_zstd_inflate(lib_gzip::Codecctx&);
 // func:lib_gzip...StaticCheck
 void                 StaticCheck();
 } // gen:ns_func

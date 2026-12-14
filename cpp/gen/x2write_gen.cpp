@@ -39,14 +39,14 @@
 #include "include/gen/gendb_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_ams_gen.h"
 #include "include/gen/lib_ams_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_netio_gen.h"
 #include "include/gen/lib_netio_gen.inl.h"
 #include "include/gen/lib_cred_gen.h"
@@ -62,9 +62,9 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
+lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
 lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
-lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_avro::FDb     lib_avro::_db;      // dependency found via dev.targdep
 lib_netio::FDb    lib_netio::_db;     // dependency found via dev.targdep
 lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
@@ -429,7 +429,10 @@ void x2write::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_metric_send_Call(); // fstep:lib_x2cli.FDb.zd_metric_send  stepband:work
     lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
+    lib_x2cli::lathist_Call(); // fstep:lib_x2cli.FDb.lathist  stepband:work
+    lib_x2cli::zd_schema_asked_Call(); // fstep:lib_x2cli.FDb.zd_schema_asked  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output
@@ -1899,10 +1902,11 @@ void x2write::in_EndRead(x2write::FFdin& parent) {
 void* x2write::in_BeginAlloc(x2write::FFdin &parent, i32 in_n) {
     void *ret = NULL;
     int max = in_Max(parent);
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
-    if (parent.in_end + in_n <= max) {
+    if (i64(parent.in_end) + in_n <= max) {
         ret = (u8*)parent.in_elems + parent.in_end;
         parent.in_end += in_n;
     }
@@ -1928,24 +1932,10 @@ algo::aryptr<char> x2write::in_GetMsg(x2write::FFdin& parent) {
     algo::aryptr<char> ret;
     if (!parent.in_msgvalid) {
         in_ScanMsg(parent);
-        if (parent.in_msgvalid && (parent.in_msglen < 0 || parent.in_msglen > in_Max(parent))) {
-            parent.in_msgvalid = false;
-            parent.in_eof = true;
-            parent.in_err = algo::FromErrno(E2BIG);
-        } else if (parent.in_msgvalid && parent.in_msglen > in_N(parent)) {
-            parent.in_msgvalid = false; // not whole yet
-        }
         if (!parent.in_msgvalid) {
             bool readable = in_Refill(parent);
             if (readable) {
                 in_ScanMsg(parent);
-                if (parent.in_msgvalid && (parent.in_msglen < 0 || parent.in_msglen > in_Max(parent))) {
-                    parent.in_msgvalid = false;
-                    parent.in_eof = true;
-                    parent.in_err = algo::FromErrno(E2BIG);
-                } else if (parent.in_msgvalid && parent.in_msglen > in_N(parent)) {
-                    parent.in_msgvalid = false; // not whole yet
-                }
             }
         }
     }
@@ -2058,10 +2048,13 @@ void x2write::in_SkipBytes(x2write::FFdin& parent, int n) {
 void x2write::in_SkipMsg(x2write::FFdin& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -2076,12 +2069,13 @@ void x2write::in_SkipMsg(x2write::FFdin& parent) {
 bool x2write::in_WriteAll(x2write::FFdin& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -2133,6 +2127,22 @@ void x2write::in_Trim(x2write::FFdin& parent) {
 // Free the block to its pool, which returns a large block to the system itself.
 static void x2write::in_FreeBlock(x2write::FFdin& parent) {
     algo_lib::malloc_FreeMem(parent.in_elems, parent.in_max);
+}
+
+// --- x2write.FFdin.in.BindMsg
+// Report the length a hand scanner read, refused below its minimum
+// Report MSGLEN, the length a hand scanner read for the message at the read cursor.
+// A length below MINLEN ends the buffer with EBADMSG; a length the bytes held cover
+// is the current message; a longer one waits for bytes.
+void x2write::in_BindMsg(x2write::FFdin& parent, i64 msglen, i64 minlen) {
+    bool shortframe = msglen < minlen;
+    bool found = !shortframe && msglen <= in_N(parent);
+    if (shortframe) {
+        parent.in_eof = true;
+        parent.in_err = algo::FromErrno(EBADMSG);
+    }
+    parent.in_msglen = found ? i32(msglen) : 0;
+    parent.in_msgvalid = found;
 }
 
 // --- x2write.FFdin..Init
@@ -2470,7 +2480,11 @@ const char* x2write::value_ToCstr(const x2write::FieldId& parent) {
     switch(value_GetEnum(parent)) {
         case x2write_FieldId_type          : ret = "type";  break;
         case x2write_FieldId_ptr           : ret = "ptr";  break;
+        case x2write_FieldId_metric        : ret = "metric";  break;
         case x2write_FieldId_value         : ret = "value";  break;
+        case x2write_FieldId_unit          : ret = "unit";  break;
+        case x2write_FieldId_label         : ret = "label";  break;
+        case x2write_FieldId_undef         : ret = "undef";  break;
     }
     return ret;
 }
@@ -2507,13 +2521,30 @@ bool x2write::value_SetStrptrMaybe(x2write::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('t','y','p','e'): {
                     value_SetEnum(parent,x2write_FieldId_type); ret = true; break;
                 }
+                case LE_STR4('u','n','i','t'): {
+                    value_SetEnum(parent,x2write_FieldId_unit); ret = true; break;
+                }
             }
             break;
         }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('l','a','b','e','l'): {
+                    value_SetEnum(parent,x2write_FieldId_label); ret = true; break;
+                }
+                case LE_STR5('u','n','d','e','f'): {
+                    value_SetEnum(parent,x2write_FieldId_undef); ret = true; break;
+                }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,x2write_FieldId_value); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 6: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('m','e','t','r','i','c'): {
+                    value_SetEnum(parent,x2write_FieldId_metric); ret = true; break;
                 }
             }
             break;
@@ -2772,6 +2803,81 @@ bool x2write::In_ReadStrptrMaybe(x2write::In &parent, algo::strptr in_str) {
     return retval;
 }
 
+// --- x2write.Metric..ReadFieldMaybe
+bool x2write::Metric_ReadFieldMaybe(x2write::Metric& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2write::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2write_FieldId_metric: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.metric, strval);
+        } break;
+        case x2write_FieldId_value: {
+            retval = u64_ReadStrptrMaybe(parent.value, strval);
+        } break;
+        case x2write_FieldId_type: {
+            retval = x2::MetricType_ReadStrptrMaybe(parent.type, strval);
+        } break;
+        case x2write_FieldId_unit: {
+            retval = x2::Unit_ReadStrptrMaybe(parent.unit, strval);
+        } break;
+        case x2write_FieldId_label: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.label, strval);
+        } break;
+        case x2write_FieldId_undef: {
+            retval = bool_ReadStrptrMaybe(parent.undef, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2write.Metric..ReadStrptrMaybe
+// Read fields of x2write::Metric from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2write::Metric_ReadStrptrMaybe(x2write::Metric &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2write.Metric");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Metric_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2write.Metric..Print
+// print string representation of ROW to string STR
+// cfmt:x2write.Metric.String  printfmt:Tuple
+void x2write::Metric_Print(x2write::Metric& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2write.Metric";
+
+    algo::cstring_Print(row.metric, temp);
+    PrintAttrSpaceReset(str,"metric", temp);
+
+    u64_Print(row.value, temp);
+    PrintAttrSpaceReset(str,"value", temp);
+
+    x2::MetricType_Print(row.type, temp);
+    PrintAttrSpaceReset(str,"type", temp);
+
+    x2::Unit_Print(row.unit, temp);
+    PrintAttrSpaceReset(str,"unit", temp);
+
+    algo::cstring_Print(row.label, temp);
+    PrintAttrSpaceReset(str,"label", temp);
+
+    bool_Print(row.undef, temp);
+    PrintAttrSpaceReset(str,"undef", temp);
+}
+
 // --- x2write...SizeCheck
 inline static void x2write::SizeCheck() {
 }
@@ -3006,9 +3112,9 @@ x2::UGPubMsg * x2write::UGPubMsg_FmtByteAry(algo::ByteAry &buf, ams::ProcId from
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_ams::FDb_Init();
-        lib_json::FDb_Init();
         lib_avro::FDb_Init();
         lib_netio::FDb_Init();
         lib_cred::FDb_Init();
@@ -3037,9 +3143,9 @@ int main(int argc, char **argv) {
         lib_cred::FDb_Uninit();
         lib_netio::FDb_Uninit();
         lib_avro::FDb_Uninit();
-        lib_json::FDb_Uninit();
         lib_ams::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

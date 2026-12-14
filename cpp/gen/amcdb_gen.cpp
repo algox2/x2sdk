@@ -290,6 +290,7 @@ const char* amcdb::value_ToCstr(const amcdb::FieldId& parent) {
         case amcdb_FieldId_lang            : ret = "lang";  break;
         case amcdb_FieldId_linecomment     : ret = "linecomment";  break;
         case amcdb_FieldId_nblank          : ret = "nblank";  break;
+        case amcdb_FieldId_gitfile         : ret = "gitfile";  break;
         case amcdb_FieldId_pbtype          : ret = "pbtype";  break;
         case amcdb_FieldId_wire_type       : ret = "wire_type";  break;
         case amcdb_FieldId_suffix          : ret = "suffix";  break;
@@ -297,6 +298,7 @@ const char* amcdb::value_ToCstr(const amcdb::FieldId& parent) {
         case amcdb_FieldId_decval          : ret = "decval";  break;
         case amcdb_FieldId_nondflt         : ret = "nondflt";  break;
         case amcdb_FieldId_argtype         : ret = "argtype";  break;
+        case amcdb_FieldId_json            : ret = "json";  break;
         case amcdb_FieldId_regxcase        : ret = "regxcase";  break;
         case amcdb_FieldId_regxstyle       : ret = "regxstyle";  break;
         case amcdb_FieldId_pattern         : ret = "pattern";  break;
@@ -327,6 +329,9 @@ const char* amcdb::value_ToCstr(const amcdb::FieldId& parent) {
         case amcdb_FieldId_wur             : ret = "wur";  break;
         case amcdb_FieldId_pure            : ret = "pure";  break;
         case amcdb_FieldId_ismacro         : ret = "ismacro";  break;
+        case amcdb_FieldId_thrifttype      : ret = "thrifttype";  break;
+        case amcdb_FieldId_typecode        : ret = "typecode";  break;
+        case amcdb_FieldId_valexpr         : ret = "valexpr";  break;
         case amcdb_FieldId_value           : ret = "value";  break;
     }
     return ret;
@@ -381,6 +386,9 @@ bool amcdb::value_SetStrptrMaybe(amcdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('f','u','l','l'): {
                     value_SetEnum(parent,amcdb_FieldId_full); ret = true; break;
+                }
+                case LE_STR4('j','s','o','n'): {
+                    value_SetEnum(parent,amcdb_FieldId_json); ret = true; break;
                 }
                 case LE_STR4('l','a','n','g'): {
                     value_SetEnum(parent,amcdb_FieldId_lang); ret = true; break;
@@ -463,6 +471,9 @@ bool amcdb::value_SetStrptrMaybe(amcdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('c','o','m','m','e','n','t'): {
                     value_SetEnum(parent,amcdb_FieldId_comment); ret = true; break;
                 }
+                case LE_STR7('g','i','t','f','i','l','e'): {
+                    value_SetEnum(parent,amcdb_FieldId_gitfile); ret = true; break;
+                }
                 case LE_STR7('i','n','v','a','l','i','d'): {
                     value_SetEnum(parent,amcdb_FieldId_invalid); ret = true; break;
                 }
@@ -480,6 +491,9 @@ bool amcdb::value_SetStrptrMaybe(amcdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('s','u','b','j','e','c','t'): {
                     value_SetEnum(parent,amcdb_FieldId_subject); ret = true; break;
+                }
+                case LE_STR7('v','a','l','e','x','p','r'): {
+                    value_SetEnum(parent,amcdb_FieldId_valexpr); ret = true; break;
                 }
             }
             break;
@@ -513,6 +527,9 @@ bool amcdb::value_SetStrptrMaybe(amcdb::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('s','t','e','p','b','a','n','d'): {
                     value_SetEnum(parent,amcdb_FieldId_stepband); ret = true; break;
                 }
+                case LE_STR8('t','y','p','e','c','o','d','e'): {
+                    value_SetEnum(parent,amcdb_FieldId_typecode); ret = true; break;
+                }
             }
             break;
         }
@@ -528,6 +545,15 @@ bool amcdb::value_SetStrptrMaybe(amcdb::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('w','i','r','e','_','t','y','p'): {
                     if (memcmp(rhs.elems+8,"e",1)==0) { value_SetEnum(parent,amcdb_FieldId_wire_type); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 10: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('t','h','r','i','f','t','t','y'): {
+                    if (memcmp(rhs.elems+8,"pe",2)==0) { value_SetEnum(parent,amcdb_FieldId_thrifttype); ret = true; break; }
                     break;
                 }
             }
@@ -704,6 +730,63 @@ void amcdb::Lang_Print(amcdb::Lang& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"comment", temp);
 }
 
+// --- amcdb.Langsrc..ReadFieldMaybe
+bool amcdb::Langsrc_ReadFieldMaybe(amcdb::Langsrc& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    amcdb::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case amcdb_FieldId_gitfile: {
+            retval = algo::Smallstr200_ReadStrptrMaybe(parent.gitfile, strval);
+        } break;
+        case amcdb_FieldId_lang: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.lang, strval);
+        } break;
+        case amcdb_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- amcdb.Langsrc..ReadStrptrMaybe
+// Read fields of amcdb::Langsrc from an ascii string.
+// The format of the string is an ssim Tuple
+bool amcdb::Langsrc_ReadStrptrMaybe(amcdb::Langsrc &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "amcdb.langsrc") || algo::StripTypeTag(in_str, "amcdb.Langsrc");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Langsrc_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- amcdb.Langsrc..Print
+// print string representation of ROW to string STR
+// cfmt:amcdb.Langsrc.String  printfmt:Tuple
+void amcdb::Langsrc_Print(amcdb::Langsrc& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "amcdb.langsrc";
+
+    algo::Smallstr200_Print(row.gitfile, temp);
+    PrintAttrSpaceReset(str,"gitfile", temp);
+
+    algo::Smallstr50_Print(row.lang, temp);
+    PrintAttrSpaceReset(str,"lang", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
 // --- amcdb.Pbtype..ReadFieldMaybe
 bool amcdb::Pbtype_ReadFieldMaybe(amcdb::Pbtype& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
@@ -730,6 +813,9 @@ bool amcdb::Pbtype_ReadFieldMaybe(amcdb::Pbtype& parent, algo::strptr field, alg
         } break;
         case amcdb_FieldId_argtype: {
             retval = algo::Smallstr50_ReadStrptrMaybe(parent.argtype, strval);
+        } break;
+        case amcdb_FieldId_json: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.json, strval);
         } break;
         case amcdb_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
@@ -786,6 +872,9 @@ void amcdb::Pbtype_Print(amcdb::Pbtype& row, algo::cstring& str) {
 
     algo::Smallstr50_Print(row.argtype, temp);
     PrintAttrSpaceReset(str,"argtype", temp);
+
+    algo::Smallstr50_Print(row.json, temp);
+    PrintAttrSpaceReset(str,"json", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -1579,6 +1668,81 @@ void amcdb::Tfunc_Print(amcdb::Tfunc& row, algo::cstring& str) {
 
     bool_Print(row.ismacro, temp);
     PrintAttrSpaceReset(str,"ismacro", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- amcdb.Thrifttype..ReadFieldMaybe
+bool amcdb::Thrifttype_ReadFieldMaybe(amcdb::Thrifttype& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    amcdb::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case amcdb_FieldId_thrifttype: {
+            retval = algo::Smallstr20_ReadStrptrMaybe(parent.thrifttype, strval);
+        } break;
+        case amcdb_FieldId_typecode: {
+            retval = u8_ReadStrptrMaybe(parent.typecode, strval);
+        } break;
+        case amcdb_FieldId_suffix: {
+            retval = algo::Smallstr20_ReadStrptrMaybe(parent.suffix, strval);
+        } break;
+        case amcdb_FieldId_valexpr: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.valexpr, strval);
+        } break;
+        case amcdb_FieldId_argtype: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.argtype, strval);
+        } break;
+        case amcdb_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- amcdb.Thrifttype..ReadStrptrMaybe
+// Read fields of amcdb::Thrifttype from an ascii string.
+// The format of the string is an ssim Tuple
+bool amcdb::Thrifttype_ReadStrptrMaybe(amcdb::Thrifttype &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "amcdb.thrifttype") || algo::StripTypeTag(in_str, "amcdb.Thrifttype");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Thrifttype_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- amcdb.Thrifttype..Print
+// print string representation of ROW to string STR
+// cfmt:amcdb.Thrifttype.String  printfmt:Tuple
+void amcdb::Thrifttype_Print(amcdb::Thrifttype& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "amcdb.thrifttype";
+
+    algo::Smallstr20_Print(row.thrifttype, temp);
+    PrintAttrSpaceReset(str,"thrifttype", temp);
+
+    u8_Print(row.typecode, temp);
+    PrintAttrSpaceReset(str,"typecode", temp);
+
+    algo::Smallstr20_Print(row.suffix, temp);
+    PrintAttrSpaceReset(str,"suffix", temp);
+
+    algo::Smallstr50_Print(row.valexpr, temp);
+    PrintAttrSpaceReset(str,"valexpr", temp);
+
+    algo::Smallstr50_Print(row.argtype, temp);
+    PrintAttrSpaceReset(str,"argtype", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);

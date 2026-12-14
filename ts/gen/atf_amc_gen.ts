@@ -68,6 +68,9 @@ export function VarlenAllocScale_Decode(view: DataView, offset: number): VarlenA
     parent.length = length;
     length *= 4;
     length += 4;
+    if (length < 4 || length > view.byteLength - offset || !(0 <= length - 4)) {
+        throw new RangeError("VarlenAllocScale_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.elem = new Uint8Array(view.buffer,view.byteOffset+offset+4,length-4);
     return parent;
 }
@@ -123,6 +126,9 @@ export function VarlenAllocU64_Decode(view: DataView, offset: number): VarlenAll
     parent.length = _w_length;
     let _w_a_end = view.getBigUint64(offset+8,true);
     let a_end = Number(_w_a_end);
+    if (length < 16 || length > view.byteLength - offset || !(0 <= a_end && a_end <= length - 16)) {
+        throw new RangeError("VarlenAllocU64_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.a = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16,a_end));
     parent.b = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16+a_end,length-16-a_end));
     return parent;
@@ -169,6 +175,9 @@ export function VarlenAllocU8_Decode(view: DataView, offset: number): VarlenAllo
     let length = 0;
     length = view.getUint8(offset+0);
     parent.length = length;
+    if (length < 1 || length > view.byteLength - offset || !(0 <= length - 1)) {
+        throw new RangeError("VarlenAllocU8_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.elem = new Uint8Array(view.buffer,view.byteOffset+offset+1,length-1);
     return parent;
 }

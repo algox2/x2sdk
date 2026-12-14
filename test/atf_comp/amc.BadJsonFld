@@ -32,11 +32,11 @@ amc <- dmmeta.field  field:algo_lib.InlAryOpaque.v  arg:algo_lib.Opaque  reftype
 amc <- dmmeta.tary  field:algo_lib.InlAryOpaque.v  comment:''
 amc <- dmmeta.cfmt  cfmt:algo_lib.InlAryOpaque.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
 # eof amc
-amc -> amc.badjsonfld  cfmt:algo_lib.InlAryOpaque.Json  field:algo_lib.InlAryOpaque.v  reftype:Tary  comment:"element type has neither a Json cfmt nor a String print"
-amc -> amc.badjsonfld  cfmt:algo_lib.InlOpaque.Json  field:algo_lib.InlOpaque.v  reftype:Val  comment:"field type has neither a Json cfmt nor a String print"
+amc -> amc.badjsonfld  cfmt:algo_lib.InlAryOpaque.Json  field:algo_lib.InlAryOpaque.v  reftype:Tary  comment:"element type has neither a Json print nor a String print"
+amc -> amc.badjsonfld  cfmt:algo_lib.InlOpaque.Json  field:algo_lib.InlOpaque.v  reftype:Val  comment:"field type has neither a Json print nor a String print"
 amc -> amc.badjsonfld  cfmt:algo_lib.Name.Json  field:algo_lib.Name.ch  reftype:Smallstr  comment:"unsupported reftype for JSON print"
 amc -> amc.badjsonfld  cfmt:algo_lib.Rec.Json  field:algo_lib.Rec.name  reftype:Smallstr  comment:"unsupported reftype for JSON print"
-amc -> amc.badjsonfld  cfmt:algo_lib.RecAry.Json  field:algo_lib.RecAry.opaque  reftype:Tary  comment:"element type has neither a Json cfmt nor a String print"
-amc -> amc.badjsonfld  cfmt:algo_lib.RecVal.Json  field:algo_lib.RecVal.opaque  reftype:Val  comment:"field type has neither a Json cfmt nor a String print"
+amc -> amc.badjsonfld  cfmt:algo_lib.RecAry.Json  field:algo_lib.RecAry.opaque  reftype:Tary  comment:"element type has neither a Json print nor a String print"
+amc -> amc.badjsonfld  cfmt:algo_lib.RecVal.Json  field:algo_lib.RecVal.opaque  reftype:Val  comment:"field type has neither a Json print nor a String print"
 amc -> amc.no_output  comment:"no files were modified"
 # exit amc code:6

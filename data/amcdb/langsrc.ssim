@@ -1,0 +1,5 @@
+amcdb.langsrc  gitfile:cpp/amc/lang_go.cpp  lang:go  comment:""
+amcdb.langsrc  gitfile:cpp/amc/lang_java.cpp  lang:java  comment:""
+amcdb.langsrc  gitfile:cpp/amc/lang_py.cpp  lang:py  comment:""
+amcdb.langsrc  gitfile:cpp/amc/lang_rs.cpp  lang:rs  comment:""
+amcdb.langsrc  gitfile:cpp/amc/lang_ts.cpp  lang:ts  comment:""

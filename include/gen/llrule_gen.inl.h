@@ -655,60 +655,6 @@ inline llrule::FLlrecipe& llrule::llrecipe_qFind(u64 t) {
     return _db.llrecipe_lary[bsr][index];
 }
 
-// --- llrule.FDb.sesscall.EmptyQ
-// Return true if index is empty
-inline bool llrule::sesscall_EmptyQ() {
-    return _db.sesscall_n == 0;
-}
-
-// --- llrule.FDb.sesscall.Find
-// Look up row by row id. Return NULL if out of range
-inline llrule::FSesscall* llrule::sesscall_Find(u64 t) {
-    llrule::FSesscall *retval = NULL;
-    if (LIKELY(u64(t) < u64(_db.sesscall_n))) {
-        u64 x = t + 1;
-        u64 bsr   = algo::u64_BitScanReverse(x);
-        u64 base  = u64(1)<<bsr;
-        u64 index = x-base;
-        retval = &_db.sesscall_lary[bsr][index];
-    }
-    return retval;
-}
-
-// --- llrule.FDb.sesscall.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline llrule::FSesscall* llrule::sesscall_Last() {
-    return sesscall_Find(u64(_db.sesscall_n-1));
-}
-
-// --- llrule.FDb.sesscall.N
-// Return number of items in the pool
-inline i64 llrule::sesscall_N() {
-    return _db.sesscall_n;
-}
-
-// --- llrule.FDb.sesscall.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline llrule::FSesscall& llrule::sesscall_qFind(u64 t) {
-    u64 x = t + 1;
-    u64 bsr   = algo::u64_BitScanReverse(x);
-    u64 base  = u64(1)<<bsr;
-    u64 index = x-base;
-    return _db.sesscall_lary[bsr][index];
-}
-
-// --- llrule.FDb.ind_sesscall.EmptyQ
-// Return true if hash is empty
-inline bool llrule::ind_sesscall_EmptyQ() {
-    return _db.ind_sesscall_n == 0;
-}
-
-// --- llrule.FDb.ind_sesscall.N
-// Return number of items in the hash
-inline i32 llrule::ind_sesscall_N() {
-    return _db.ind_sesscall_n;
-}
-
 // --- llrule.FDb.targdep.EmptyQ
 // Return true if index is empty
 inline bool llrule::targdep_EmptyQ() {
@@ -1074,31 +1020,6 @@ inline void llrule::_db_llrecipe_curs_Next(_db_llrecipe_curs &curs) {
 // item access
 inline llrule::FLlrecipe& llrule::_db_llrecipe_curs_Access(_db_llrecipe_curs &curs) {
     return llrecipe_qFind(u64(curs.index));
-}
-
-// --- llrule.FDb.sesscall_curs.Reset
-// cursor points to valid item
-inline void llrule::_db_sesscall_curs_Reset(_db_sesscall_curs &curs, llrule::FDb &parent) {
-    curs.parent = &parent;
-    curs.index = 0;
-}
-
-// --- llrule.FDb.sesscall_curs.ValidQ
-// cursor points to valid item
-inline bool llrule::_db_sesscall_curs_ValidQ(_db_sesscall_curs &curs) {
-    return curs.index < _db.sesscall_n;
-}
-
-// --- llrule.FDb.sesscall_curs.Next
-// proceed to next item
-inline void llrule::_db_sesscall_curs_Next(_db_sesscall_curs &curs) {
-    curs.index++;
-}
-
-// --- llrule.FDb.sesscall_curs.Access
-// item access
-inline llrule::FSesscall& llrule::_db_sesscall_curs_Access(_db_sesscall_curs &curs) {
-    return sesscall_qFind(u64(curs.index));
 }
 
 // --- llrule.FDb.targdep_curs.Reset
@@ -1831,23 +1752,6 @@ inline  llrule::FLlruletarget::~FLlruletarget() {
     llrule::FLlruletarget_Uninit(*this);
 }
 
-// --- llrule.FSesscall..Init
-// Set all fields to initial values.
-inline void llrule::FSesscall_Init(llrule::FSesscall& parent) {
-    parent.ind_sesscall_next = (llrule::FSesscall*)-1; // (llrule.FDb.ind_sesscall) not-in-hash
-    parent.ind_sesscall_hashval = 0; // stored hash value
-}
-
-// --- llrule.FSesscall..Ctor
-inline  llrule::FSesscall::FSesscall() {
-    llrule::FSesscall_Init(*this);
-}
-
-// --- llrule.FSesscall..Dtor
-inline  llrule::FSesscall::~FSesscall() {
-    llrule::FSesscall_Uninit(*this);
-}
-
 // --- llrule.FSessfile..Ctor
 inline  llrule::FSessfile::FSessfile() {
 }
@@ -2085,20 +1989,12 @@ inline  llrule::FieldId::FieldId(llrule_FieldIdEnum arg) {
     this->value = i32(arg);
 }
 
-// --- llrule.Sesscall..Ctor
-inline  llrule::Sesscall::Sesscall() {
-}
-
-// --- llrule.Sessruleset..Init
-// Set all fields to initial values.
-inline void llrule::Sessruleset_Init(llrule::Sessruleset& parent) {
-    parent.pending = bool(false);
-    parent.sent = bool(false);
-}
-
 // --- llrule.Sessruleset..Ctor
 inline  llrule::Sessruleset::Sessruleset() {
-    llrule::Sessruleset_Init(*this);
+}
+
+// --- llrule.Sessskill..Ctor
+inline  llrule::Sessskill::Sessskill() {
 }
 
 // --- llrule.Sesssrc..Ctor
@@ -2154,13 +2050,13 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const llrule::FieldI
     return str;
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const llrule::Sesscall &row) {// cfmt:llrule.Sesscall.String
-    llrule::Sesscall_Print(const_cast<llrule::Sesscall&>(row), str);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const llrule::Sessruleset &row) {// cfmt:llrule.Sessruleset.String
+    llrule::Sessruleset_Print(const_cast<llrule::Sessruleset&>(row), str);
     return str;
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const llrule::Sessruleset &row) {// cfmt:llrule.Sessruleset.String
-    llrule::Sessruleset_Print(const_cast<llrule::Sessruleset&>(row), str);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const llrule::Sessskill &row) {// cfmt:llrule.Sessskill.String
+    llrule::Sessskill_Print(const_cast<llrule::Sessskill&>(row), str);
     return str;
 }
 

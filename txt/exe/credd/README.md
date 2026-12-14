@@ -14,7 +14,7 @@ credd: Hold a session's credentials unlocked in memory and hand them to the tool
 Usage: credd [options]
     OPTION      TYPE    DFLT    COMMENT
     -dir        string  ""      Store directory; empty = ~/.ssh/credd
-    -start                      (action) Start the daemon and its ssh agent, unless a daemon already answers
+    -start                      (action) Start the daemon, unless a daemon already answers
     -nostore                    hold no store on disk; the daemon keeps what -seed gives it
     -seed       string  ""      (action) give the running daemon a credential of this name, read per -src
     -stop                       (action) Stop the daemon: empty and kill its ssh agent, forget the key
@@ -163,11 +163,18 @@ credd -start
 export SSH_AUTH_SOCK=$HOME/.ssh/ssh_auth_sock
 ```
 
-The daemon runs an ssh agent on `~/.ssh/ssh_auth_sock`, beside the store,
-holding every key of the store.  A key you add or remove reaches the agent at
-once.  A program links [lib_cred](/txt/lib/lib_cred/README.md) and fetches a
+Once the daemon holds an ssh key it runs an ssh agent on
+`~/.ssh/ssh_auth_sock`, beside the store, holding every key of the store; a
+daemon that holds only tokens runs no agent.  A key you add or remove reaches
+the agent at once.  The agent lives as long as the daemon: a daemon killed by any signal
+leaves an agent that exits within 10 seconds.  A program links [lib_cred](/txt/lib/lib_cred/README.md) and fetches a
 secret the way `-show` does, and a link's name answers with the secret of the
 credential it stands for.
+
+The daemon answers only `-status` to a process in a sandbox below its own: one
+that holds `no_new_privs` and more seccomp filters than the daemon, as a model's
+tool call under lltui does.  Every other
+request gets `credd.sandboxed`, so no secret reaches a model's context.
 
 #### A host with no person on it
 <a href="#a-host-with-no-person-on-it"></a>
@@ -255,12 +262,12 @@ live in it, and its ssh agent's socket `ssh_auth_sock` sits beside it, so a
 store named here never touches your own agent.  Give the same `-dir` to every
 command that talks to that daemon.
 
-#### -start -- (action) Start the daemon and its ssh agent, unless a daemon already answers
+#### -start -- (action) Start the daemon, unless a daemon already answers
 <a href="#-start"></a>
 
 Start the daemon unless one already answers, in which case credd reports it and
-exits.  It asks the master password, or reads `CREDD_PASSWORD`, forks the daemon
-and loads its ssh agent.  When another credd holds the store, because its daemon
+exits.  It asks the master password, or reads `CREDD_PASSWORD`, and forks the
+daemon, which starts its ssh agent when the store holds an ssh key.  When another credd holds the store, because its daemon
 runs or another `-start` is between its check and its fork, credd prints
 `credd.starting` and exits 0 without asking anything.  With `-nostore` it asks nothing and the daemon starts
 empty.
@@ -278,7 +285,7 @@ Give it on every command aimed at that daemon, with the same `-dir`.
 Give a running `-nostore` daemon a credential of this name, with its secret read
 per `-src` and its kind from `-kind`.  Seeding the same name again replaces the
 secret, and seeding it under a different kind is refused.  A seeded ssh key goes
-into the agent at once.
+into the agent at once, and the first one starts the agent.
 
 #### -stop -- (action) Stop the daemon: empty and kill its ssh agent, forget the key
 <a href="#-stop"></a>
@@ -290,7 +297,7 @@ exited, or after 5 seconds with `credd.stopfail`.
 #### -status -- (action) Report whether a daemon answers and what it holds
 <a href="#-status"></a>
 
-Report whether a daemon answers, where its agent is, how many credentials it
+Report whether a daemon answers, where its agent is (empty while it runs none), how many credentials it
 holds and which build it runs.  credd with no action does the same, and prints
 `credd.oldbuild` when the daemon is from another build.
 

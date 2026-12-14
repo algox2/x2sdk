@@ -20,9 +20,10 @@
 """The x2cli library: the client's protocol logic as a state machine with no
 socket, clock or thread.
 
-The x2cli contract (txt/x2/x2cli.md, revision 8) defines it.  The app's
+The x2cli contract (txt/x2/x2cli.md, revision 10) defines it.  The app's
 requests are calls (start, open, close_open, fetch, fetch_abort, publish,
-publish_ack, sync, close_stream, send, read_pause, leave), and so are the
+publish_ack, sync, close_stream, send, read_pause, leave, and the metric calls
+metric_def, metric_set, metric_set_n, metric_undef, metric_settle_ask), and so are the
 loop's reports (dialed, lost, bad_frame, tick) and each gateway frame the loop
 reads (frame).  A request that the x2cli library refuses returns a Refusal,
 and nothing of it goes out, except the records of a publish ahead of the
@@ -65,11 +66,51 @@ _HDR = struct.Struct('<II')
 
 # The revision of the x2cli contract (txt/x2/x2cli.md) this x2cli library
 # keeps.
-CONTRACT = 9
+CONTRACT = 10
 
 # The first request id value of the x2cli library's own requests.  The app keeps its ids
 # below it.
 LIB_REQ_BASE = 1 << 40
+
+# The first request id value of a metric definition, 2 * 2^40: the definition of the metric
+# with index N goes out under this plus N, in the range [METRIC_ID_BASE, METRIC_ID_END) that
+# the x2cli library's own ids never reach.
+METRIC_ID_BASE = 2 << 40
+METRIC_ID_END = 3 << 40
+# The request id value of the metric settle request, far above any metric's index.
+_METRIC_SETTLE = METRIC_ID_BASE + (1 << 39)
+
+
+def metric_id_q(rid):
+    """True when the request id value RID names a metric definition, live or
+    retired.  A gateway that refuses a definition answers UAGwErrorMsg under such an
+    id, which ends neither the client nor its checkpoint, and which the app tells from
+    its own errors by this."""
+    return rid is not None and METRIC_ID_BASE <= rid < METRIC_ID_END
+
+
+class Metric:
+    """One metric of the app (lib_x2cli's FMetric), as X2cli.metric_def returns it.  Its
+    fields belong to the x2cli library; the app passes the object back to metric_set,
+    metric_set_n and metric_undef.  REQUEST_ID is the value of the request id its
+    definition goes out under, and a refusal of it comes back under."""
+
+    __slots__ = ('name', 'typ', 'unit', 'label', 'index', 'request_id', 'value', 'n',
+                 'def_sent', 'queued', 'gone')
+
+    def __init__(self, name, typ, unit, label, index):
+        self.name = name
+        self.typ = typ
+        self.unit = unit
+        self.label = label
+        self.index = index
+        self.request_id = METRIC_ID_BASE + index
+        self.value = 0
+        self.n = 0
+        self.def_sent = False
+        self.queued = False
+        self.gone = False
+
 
 # A position that a record does not occupy on an axis, and the end of a fetch
 # that reads the live tail.
@@ -459,7 +500,8 @@ def _unwrap_at(buf, at):
     -- the payload of a keyed message, of an event-time message or of a
     headers message -- or None when that message is no wrapper, or carries none
     (lib_x2cli's UnwrapMsg).  The payload is the last member of each wrapper, so
-    it ends where the wrapper does."""
+    it ends where the wrapper does.  The decode reads a view of BUF, so a walk
+    of nested wrappers copies no byte and costs time linear in the record."""
     if len(buf) - at < 8:
         return None
     typ, length = _HDR.unpack_from(buf, at)
@@ -467,7 +509,7 @@ def _unwrap_at(buf, at):
     if codec is None or length > len(buf) - at:
         return None
     try:
-        payload = codec.decode(bytes(buf[at:at + length])).payload
+        payload = codec.decode(memoryview(buf)[:at + length], at).payload
     except (ValueError, struct.error):
         return None
     inner = at + length - len(payload)
@@ -526,6 +568,9 @@ class X2cli:
         self.hb_on = False
         self.silent = 0
         self.last_hb = 0
+        # the silence deadline the connect answer granted, in seconds; 0 until
+        # the answer comes (_silence)
+        self.hbtimeout = 0
         self.connect = None
         # the x2cli library's requests
         self.next_lib = LIB_REQ_BASE
@@ -563,6 +608,18 @@ class X2cli:
         self.appmsg_local = {}
         self.appmsg_type = {}
         self.appmsg_req = {}
+        # the app's metrics, by name in the order it defined them, the ones owed to the
+        # session in the order they became owed, whether the main connection's session
+        # holds the table (_metric_restate), and the settle request's state
+        self.metrics = {}
+        self.metric_top = 0
+        self.metric_send = []
+        self.metric_up = False
+        self.metric_settle_owed = False
+        self.metric_settle_out = False
+        self.metric_settle_done = False
+        # the app asked again while the request was in flight, so another one follows its answer
+        self.metric_settle_again = False
         self._gw = {
             x2_gen.GUConnectMsg.TYPE: self._gu_connect,
             x2_gen.GUAuthMsg.TYPE: self._gu_auth,
@@ -591,6 +648,7 @@ class X2cli:
         """The outputs of the calls since the last take, in the order the x2cli library
         library made them: a gateway frame as bytes, the order DIAL or HANGUP,
         or an event for the app as a generated UA message."""
+        self._metric_flush()
         out = self.out
         self.out = []
         return out
@@ -854,6 +912,7 @@ class X2cli:
         self.came_up = True
         self.silent = 0
         self.hb_on = False
+        self.hbtimeout = 0
         self._send(x2_gen.UGConnectMsg(
             heartbeat=1 if self.cfg.hb else 0,
             hbtimeout=self.cfg.hbtimeout,
@@ -887,6 +946,7 @@ class X2cli:
             return
         self.fsid = fsid
         self.connect = msg
+        self.hbtimeout = msg.hbtimeout
         self.hb_on = bool(self.cfg.hb) and msg.heartbeat == 1
         self.last_hb = self.now
         auth = x2_gen.UGAuthMsg(status=x2_gen.AuthStatus(x2_gen.AuthStatus_success))
@@ -904,11 +964,17 @@ class X2cli:
         return None if self.announced is None else (self.cfg.env, self.announced)
 
     def _gu_auth(self, msg, frame):
-        """GUAuthMsg: a refused login ends the x2cli library, and a successful one
-        logs the connection in (_login).  An answer outside the handshake is a
-        protocol error."""
+        """GUAuthMsg: a successful login logs the connection in (_login).  A
+        login answered unavailable, a valid credential the cluster admits no
+        login for now, is a lost connection, which dials again within the retry
+        budget.  Any other refused login ends the x2cli library.  An answer
+        outside the handshake is a protocol error."""
         if self.phase != _AUTHING:
             raise _ProtocolError('login answer outside the handshake')
+        if msg.status.value == x2_gen.AuthStatus_unavailable:
+            self.out.append(HANGUP)
+            self._lose()
+            return
         if msg.status.value != x2_gen.AuthStatus_success:
             self._end(x2_gen.Reason_Unauthorized)
             return
@@ -949,6 +1015,13 @@ class X2cli:
         # the layouts the app registered are asked for now, again when an ask
         # went with a lost connection
         self._appmsg_login()
+        self._metric_restate()
+
+    def _silence(self):
+        """The gateway silence, in ns, after which the x2cli library hangs the
+        connection up: the deadline the connect answer granted (hbtimeout), or
+        10 s before the answer or when it granted 0."""
+        return self.hbtimeout * _SEC if self.hbtimeout else _SILENCE
 
     def _gu_hb(self, msg, frame):
         """HbMsg from the gateway: input, which frame already counted."""
@@ -977,6 +1050,7 @@ class X2cli:
         self._act('Lose')
         self.phase = _WAITING
         self._tell(x2_gen.UADisconnectedMsg())
+        self.metric_up = False
         for key, op in list(self.opens.items()):
             if op.state == 'out':
                 if op.closing:
@@ -1021,7 +1095,8 @@ class X2cli:
 
     def _on_tick(self, now):
         """Tick: the clock moved to NOW.  With heartbeats granted, a connection
-        silent for 10 s of watched time is hung up and lost, and HbMsg goes out
+        silent for the deadline the gateway granted (_silence, 10 s by default)
+        of watched time is hung up and lost, and HbMsg goes out
         once a second.  A tick more than 2 s after the last one, and every tick
         while the app holds the input, restarts the silence count.  A dial
         that has not answered within conn_timeout fails, and a dial that waits
@@ -1041,7 +1116,7 @@ class X2cli:
                 self.silent = 0
             else:
                 self.silent += self.now - prev
-            if self.hb_on and self.silent >= _SILENCE:
+            if self.hb_on and self.silent >= self._silence():
                 self.out.append(HANGUP)
                 self._lose()
             elif self.hb_on and self.now - self.last_hb >= _HB_EVERY:
@@ -1939,6 +2014,12 @@ class X2cli:
         if key in self.aborted:
             self.aborted[key] = True
             return
+        if rid.proc_id.value == self.proc_id and metric_id_q(rid.value):
+            # a refusal of a metric definition, live or retired: the app hears it under the
+            # definition's id, and it ends neither the client nor a checkpoint
+            self._tell(x2_gen.UAGwErrorMsg(request_id=_rid_copy(rid), stream_id=_sid(sid),
+                                             reason=x2_gen.Reason(reason), text=bytes(msg.text)))
+            return
         if default and self.phase == _READY and self.syncs_out:
             self._sync_refused(msg)
             return
@@ -2003,6 +2084,9 @@ class X2cli:
         if self._appmsg_end(msg):
             # the end of an appmsg ask is the x2cli library's
             pass
+        elif self._metric_end(msg):
+            # the answer to the metric settle request reaches the app as every end does
+            self._tell(x2_gen.UAGwMsg(msg=bytes(frame)))
         elif key in self.aborted:
             # the fetch's own end comes first and the abort's answer second; an
             # end with retcode 1 is the abort ending the live fetch
@@ -2118,6 +2202,138 @@ class X2cli:
             self.appmsg_req[rid.value] = row
             line = 'appmsg %s -create' % lib_x2prot.schema_id_text(row.sid)
             self._send(x2_gen.UGCmdMsg(request_id=rid, payload=line.encode()))
+
+    # ------------------------------------------------------------------
+    # the app's metrics, published through its session (lib_x2cli's metric.cpp)
+
+    def metric_def(self, name, typ, unit, label=b''):
+        """Define the metric NAME, <client>.<name> as bytes, of TYP (an x2_gen.MetricType_
+        value) in UNIT (an x2_gen.Unit_ value), which the app publishes through its
+        session at the gateway, and return its Metric; a NAME defined already returns
+        the metric it names (MetricDef).  The gateway keeps it as
+        client.<principal>.<client>.<name>.  LABEL is the metric's label tuple, printed:
+        its head is the Prometheus family and each attribute a label, and empty leaves
+        the metric off the /metrics page.  The call records the metric and returns; the
+        definition is owed to the session and goes out once the connection is logged in,
+        and again on every login.  A gateway that refuses it answers UAGwErrorMsg under
+        the metric's request_id, which ends neither the client nor its checkpoint."""
+        name = bytes(name)
+        m = self.metrics.get(name)
+        if m is None:
+            m = Metric(name, typ, unit, bytes(label), self.metric_top)
+            self.metric_top += 1
+            self.metrics[name] = m
+            self._metric_queue(m)
+        return m
+
+    def metric_set_n(self, m, value, n):
+        """Set M to VALUE with N updates in all, and owe the new value to the session,
+        when either differs from what M holds (MetricSetN).  A value set again before
+        the loop takes the outputs replaces the one owed."""
+        if not m.gone and (value != m.value or n != m.n):
+            m.value = value
+            m.n = n
+            self._metric_queue(m)
+
+    def metric_set(self, m, value):
+        """Set M to VALUE, counting one update, when VALUE differs from the value M
+        holds, since a reader learns only from a change (MetricSet)."""
+        if not m.gone and value != m.value:
+            self.metric_set_n(m, value, m.n + 1)
+
+    def metric_undef(self, m):
+        """Retire M and forget it (MetricUndef).  When the session holds its definition,
+        the retirement goes out now; otherwise no session holds the metric, and the row
+        alone goes.  A refusal of the definition that is still in flight comes back under
+        M.request_id, which metric_id_q still tells from an error of the app's own."""
+        if not m.gone:
+            if self.metric_up and self.phase == _READY and m.def_sent:
+                self._send(x2_gen.UGUndefMetricMsg(metric_index=m.index))
+            m.gone = True
+            self.metrics.pop(m.name, None)
+            if m.queued:
+                self.metric_send.remove(m)
+                m.queued = False
+
+    def metric_settle_ask(self):
+        """Ask to hear that the gateway has handled every definition, value and
+        retirement the app sent so far.  The request goes out behind them once the session
+        holds the table, and metric_settled turns true when the gateway answers it; the
+        app also hears the answer as UAGwMsg.  A refusal of a definition comes back before
+        the answer, since the gateway handles a connection's messages in order.  An app
+        that ends right after its last set waits for this.  Each ask covers what the app
+        sent before it: an ask after an answer starts a new settle, and an ask while the
+        request is in flight has another request follow its answer (_metric_end)."""
+        inflight = self.metric_settle_out and not self.metric_settle_done
+        self.metric_settle_owed = True
+        self.metric_settle_out = inflight
+        self.metric_settle_done = False
+        self.metric_settle_again = inflight
+
+    def metric_settled(self):
+        """True when the app asked to settle, nothing is owed to the session, and the
+        gateway answered the request."""
+        return self.metric_settle_owed and self.metric_settle_done and not self.metric_send
+
+    def _metric_queue(self, m):
+        """Put M on the send list, at the end, once."""
+        if not m.queued:
+            m.queued = True
+            self.metric_send.append(m)
+
+    def _metric_restate(self):
+        """MetricRestate: owe the whole table to the session that just logged in and
+        holds none of it.  Every definition and value goes out again, in the order the
+        app defined them, so the gateway's metrics resume where the last session left
+        them, and a gateway that refuses the metrics past its bound refuses the same ones
+        on each login.  A settle answer that came on the session that is gone is
+        forgotten, and the request goes out again."""
+        self.metric_send = []
+        for m in self.metrics.values():
+            m.def_sent = False
+            m.queued = True
+            self.metric_send.append(m)
+        self.metric_up = True
+        self.metric_settle_out = False
+        self.metric_settle_done = False
+        self.metric_settle_again = False
+
+    def _metric_flush(self):
+        """Send the session what the app owes it: each metric's definition, when its
+        session does not hold it yet, then the metric's value when it has one, then the
+        settle request the app asked for.  The loop takes the outputs after each call,
+        so the values set in one call go out once."""
+        if self.metric_up and self.phase == _READY:
+            for m in self.metric_send:
+                m.queued = False
+                if not m.def_sent:
+                    self._send(x2_gen.UGDefMetricMsg(
+                        request_id=x2_gen.RequestId(proc_id=ams_gen.ProcId(self.proc_id),
+                                                    value=m.request_id),
+                        metric_index=m.index, metric_type=x2_gen.MetricType(m.typ),
+                        metric_unit=x2_gen.Unit(m.unit), metric_name=m.name, label=m.label))
+                    m.def_sent = True
+                if m.n > 0:
+                    self._send(x2_gen.UGPubMetricMsg(metric_index=m.index, vlast=m.value, n=m.n))
+            self.metric_send = []
+            if self.metric_settle_owed and not self.metric_settle_out:
+                self._send(x2_gen.UGEndRequestMsg(request_id=x2_gen.RequestId(
+                    proc_id=ams_gen.ProcId(self.proc_id), value=_METRIC_SETTLE)))
+                self.metric_settle_out = True
+
+    def _metric_end(self, msg):
+        """The end MSG of a request: the answer to the settle request completes the
+        settle, unless the app asked again while it was in flight: then another request
+        goes out on the next flush, behind what the app sent since.  Return whether MSG
+        answers the settle request."""
+        ret = (msg.request_id.proc_id.value == self.proc_id
+               and msg.request_id.value == _METRIC_SETTLE and self.metric_settle_out)
+        if ret:
+            again = self.metric_settle_again
+            self.metric_settle_done = not again
+            self.metric_settle_out = not again
+            self.metric_settle_again = False
+        return ret
 
     def _appmsg_login(self):
         """Ask again, on the connection that just logged in, for every layout

@@ -1,7 +1,7 @@
 dmmeta.fdelay  fstep:atf_amc.FDb.bh_time_entry_recur  delay:1.000000000  scale:N  comment:""
 dmmeta.fdelay  fstep:lib_x2cli.FDb.cd_conn_hb  delay:1.000000000  scale:Y  comment:""
+dmmeta.fdelay  fstep:lib_x2cli.FDb.zd_schema_asked  delay:1.000000000  scale:N  comment:""
 dmmeta.fdelay  fstep:samp_pcapgen.FDb.pcapgen_write  delay:0.001000000  scale:N  comment:""
 dmmeta.fdelay  fstep:samp_tsdb.FDb.gb_step  delay:0.100000000  scale:N  comment:"A request goes out at most ten times a second"
 dmmeta.fdelay  fstep:samp_vod.FDb.ingest_scan  delay:0.250000000  scale:N  comment:"The ingest reads its playlist four times a second"
 dmmeta.fdelay  fstep:x2bench.FDb.cd_traf_reap  delay:0.020000000  scale:N  comment:""
-dmmeta.fdelay  fstep:x2bench.FDb.lfcount  delay:0.250000000  scale:N  comment:""

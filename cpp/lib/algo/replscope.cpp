@@ -468,7 +468,8 @@ static algo::strptr ScanVar(algo_lib::Replscope &R, algo::strptr text, int &i) {
 
 // -----------------------------------------------------------------------------
 
-// Append TEXT to OUT with $-substitution from SCOPE (non-NULL); EOL appends a newline.
+// Append TEXT to OUT with $-substitution from SCOPE (non-NULL); EOL appends a newline,
+// so a caller building a value rather than a line passes false.
 void algo_lib::Ins(algo_lib::Replscope *scope, algo::cstring &out, strptr text, bool eol DFLTVAL(true)) {
     int i = 0;
     int lim = text.n_elems;

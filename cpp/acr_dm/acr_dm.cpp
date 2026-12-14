@@ -1074,7 +1074,7 @@ void acr_dm::PrintFileMaybe(algo::strptr fname, cstring &out) {
 // rebase is upstream's content: well-formed, without markers, and missing the branch's
 // rows.  Staging it loses the branch's work, and a resolver that reads "no markers" as
 // "already merged" loses it unseen.  So write both sides whole between markers, which
-// no one mistakes for a merged result.
+// no one mistakes for a merged result, and exit 2, which a caller tells from a conflict's 1.
 void acr_dm::Main_MergeFail(algo::strptr message) {
     cstring out;
     prerr("acr_dm.mergefail"<<Keyval("comment",message));
@@ -1088,7 +1088,7 @@ void acr_dm::Main_MergeFail(algo::strptr message) {
         }
         PrintResult(out);
     }
-    algo_lib::_db.exit_code = 1;
+    algo_lib::_db.exit_code = 2;
 }
 
 //------------------------------------------------------------------------------

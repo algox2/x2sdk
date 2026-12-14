@@ -36,12 +36,15 @@ namespace llrule { // update-hdr
     void ParseEvent(lib_json::FParser &parser);
 
     // Load the tables of the checkout of the event at ROOT and select the rulesets the event
-    // loads: the root's, then those of the file an edit names, every link resolved.  A start
-    // selects the root's alone, and a call that edits no file selects nothing (see
-    // NoeditCallQ).  The checkout is the one that holds the edited file, else the one
-    // that holds the event's directory, else _db.home, the checkout that holds the llrule
-    // binary, else the one -in names, so a session that stands outside every checkout gets
-    // the rulesets of the hook's own.  _db.home is the checkout of the binary's real path, else
+    // loads: the root's, then those of the file an edit names, every link resolved.  A call
+    // whose tool_input names a target selects the rulesets linked to that target, by its exact
+    // name, and refuses a name no target has (llrule.nomatch).  A start selects ruleset
+    // claudecode and the root's, and any other call selects nothing (see NoeditCallQ).  The checkout is the one -in names, as a harness names its own; with no
+    // -in, the one that holds the edited file, else the one that holds the event's
+    // directory, else _db.home, the checkout that holds the llrule binary, else the event's
+    // directory, so a session that stands outside every checkout gets the rulesets of the
+    // hook's own.  An edited file selects by its path in its own checkout (see SelectFile),
+    // whichever checkout the tables come from.  _db.home is the checkout of the binary's real path, else
     // of the absolute path it was started by, as settings.json's $CLAUDE_PROJECT_DIR/bin/llrule;
     // a binary that neither places, as one copied out of every checkout, leaves it empty, and
     // then no tool or recipe runs.  The tools and recipes that run come from _db.home alone,
@@ -54,22 +57,21 @@ namespace llrule { // update-hdr
     // and a recipe per ruleset it sends, each for up to _db.timeout seconds, so the calls
     // of a batch could queue past Claude Code's hook timeout, which drops their answer
     // unannounced, where a failure reaches the model by name.  Mark each ruleset the file
-    // holds as loaded, pending or sent, keep the row of a ruleset the loaded checkout lacks in
-    // SESSFILE.other, since an event in another checkout loaded it, add each file whose
-    // header comment it holds to sesssrc, and each refused call it holds to sesscall.
+    // holds as loaded, keep the row of a ruleset the loaded checkout lacks in
+    // SESSFILE.other, since an event in another checkout loaded it, with each skill row
+    // (llrule.Sessskill, which lltui writes), and add each file whose header comment it
+    // holds to sesssrc.
     void OpenSessfile(llrule::FSessfile &sessfile, strptr path);
 
-    // Replace the text of open session file SESSFILE with a row per ruleset loaded, pending
-    // and sent, the rows of the rulesets the loaded checkout lacks, as read, then a row per
-    // file whose header comment reached the model and a row per refused call whose reissue
-    // has not come, with the rulesets it would mark loaded.  The file
-    // is rewritten in place, since a rename would leave a waiting run holding the lock of a
-    // file that is gone.
+    // Replace the text of open session file SESSFILE with a row per ruleset loaded, the rows
+    // of the rulesets the loaded checkout lacks, as read, then a row per file whose header
+    // comment reached the model.  The file is rewritten in place, since a rename would leave
+    // a waiting run holding the lock of a file that is gone.
     void WriteSessfile(llrule::FSessfile &sessfile);
 
     // Answer the Claude Code hook event on stdin: print the hook json, or nothing when the
-    // session has every ruleset the event selects.  A call that edits no file passes at once
-    // and leaves the session file as it was (see NoeditCallQ).  The hook never fails a
+    // session has every ruleset the event selects.  A call that loads no rules (see
+    // NoeditCallQ) passes at once and leaves the session file as it was.  The hook never fails a
     // session: an error reaches the model and the user as a message that names it, and
     // llrule exits 0.
     void RunHook();
@@ -86,13 +88,18 @@ namespace llrule { // update-hdr
     // data/dev/llruleset.ssim, or FALLBACK when no directory above DIR has one.
     tempstr FindTop(strptr dir, strptr fallback);
 
+    // Return the checkout whose rules -in names, relative to the current directory: the
+    // nearest directory at or above -in with data/dev/llruleset.ssim, else the directory that
+    // holds -in; "" when -in is empty, so the caller finds the checkout from its own input.
+    tempstr GetInTop();
+
     // Return whether checkout path REL is a file that a generator writes, one below a
-    // directory named gen (cpp/gen/, include/gen/, ts/gen/).  Nobody edits one by hand, and
+    // directory a dev.gendir row names (lib_git::FindGendir).  Nobody edits one by hand, and
     // amc rewrites one per target at a time, so a generated file selects no target.
     bool GeneratedQ(strptr rel);
 
     // Load the llrule tables of checkout TOP, from TOP/data, then compute the links and the
-    // levels.  Set _db.top to TOP.
+    // levels.  Set _db.top to TOP.  The load is recursive, so lib_git gets dev.gendir.
     void LoadTables(strptr top);
 
     // Select ruleset RS: the ordering step adds the rulesets it depends on.
@@ -109,10 +116,10 @@ namespace llrule { // update-hdr
     // Return PATH relative to checkout TOP, or "" when it lies outside TOP or is TOP.
     tempstr GetRelpath(strptr path, strptr top);
 
-    // Return PATH, relative to directory CWD unless absolute, with every link resolved.  A
-    // path that does not exist yet resolves its directory, so a Write of a new file through
-    // .claude/skills reaches .agents/skills; a path whose directory is missing too keeps its
-    // name.
+    // Return PATH, relative to directory CWD unless absolute, with every link resolved,
+    // whether or not it exists (algo::GetFullPathMissing), so a Write of a new file through
+    // .claude/skills reaches .agents/skills, even under directories it creates; a path
+    // that a link loop leaves unresolved keeps its name.
     tempstr ResolvePath(strptr path, strptr cwd);
 
     // Return PATH, relative to directory CWD unless absolute, with . and .. removed and no
@@ -124,8 +131,10 @@ namespace llrule { // update-hdr
     // SelectPath), by its name with every link resolved, and by its name as written: an edit
     // through .claude/skills loads the rulesets of .agents/skills, and an edit under
     // run/<dataset>/, a link to a dataset outside the checkout, those linked to run/<dataset>/.
-    // Set _db.src to the file's checkout path, links resolved, whose header comment the output
-    // carries (see GetHeaderComment).
+    // The path is relative to the file's own checkout, _db.srctop, the nearest one that
+    // holds it, else _db.top, so a file of one worktree selects by its path the rows of
+    // the checkout whose tables loaded.  Set _db.src to the file's checkout path, links
+    // resolved, whose header comment the output carries (see GetHeaderComment).
     void SelectFile(strptr path, strptr cwd);
 
     // Return the key under which the session file records the header comment of the
@@ -133,12 +142,12 @@ namespace llrule { // update-hdr
     // gives two keys.
     tempstr GetSrcKey();
 
-    // Return the header comment of the selected file _db.src, read by src from the checkout:
+    // Return the header comment of the selected file _db.src, read by src from its checkout:
     // the line "<path>:", then the comment lines, each indented four spaces, a blank line left
     // blank.  A file header holds the rules that govern that one file.  Return "" when no file
     // is selected, its header has no comment, or src_ed fails (a new file, which no dev.gitfile
     // row lists); with SKIPLOADED, also when the session file holds the file.  The src_ed that
-    // runs is the one of checkout _db.home; it reads the tables and the file of _db.top and
+    // runs is the one of checkout _db.home; it reads the tables and the file of _db.srctop and
     // writes nothing, so an edit in a foreign checkout runs none of that checkout's code.  The
     // command line quotes the program's path as it quotes the arguments, since a checkout path
     // may hold a blank.
@@ -153,16 +162,16 @@ namespace llrule { // update-hdr
     // is absolute.
     void SetToolEnv();
 
-    // Run shell command CMD in the checkout of the selection, _db.top, for _db.timeout
+    // Run shell command CMD in checkout TOP, for _db.timeout
     // seconds at most, and return what it prints on stdout, up to 1 MB; its stderr is
     // dropped.  The limit reaches every process CMD starts, so a child that hangs ends, and
     // the hook, which holds the session file's lock, answers in time.  A command that fails
     // or times out returns what it printed, often "", as does a tool missing from the
-    // checkout.  Each program that runs, the bash and the timeout around CMD among them,
-    // resolves through the PATH that SetToolEnv set.  With no _db.home, a binary that places no
-    // checkout of its own, nothing runs and the result is "", since a relative tool path
-    // would name the program of checkout _db.top.
-    tempstr RunInTop(strptr cmd);
+    // checkout.  Each program that runs, the bash around CMD among them, resolves through the
+    // PATH that SetToolEnv set, and GNU timeout runs by its path (algo::GnuTimeoutPath).
+    // With no _db.home, a binary that places no checkout of its own, nothing runs and the
+    // result is "", since a relative tool path would name the program of checkout TOP.
+    tempstr RunInTop(strptr top, strptr cmd);
 
     // Order the selection into c_want: add the rulesets each selected ruleset depends on,
     // then list them by level, each level in selection order, so a ruleset follows every

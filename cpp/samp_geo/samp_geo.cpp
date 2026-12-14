@@ -23,8 +23,8 @@
 // vehicle: the geofence its last position fell in.
 // The output is in x2cdc's format, so a Postgres subscriber applies it with a stock CREATE
 // SUBSCRIPTION.  Each position becomes one source transaction: the vehicle's row, an alert
-// row for each geofence it left or entered, and a srcpos row that ends it.  The schema rows
-// come first.  Every row is keyed by table and primary key (public.vehicle:<id>), so the
+// row for each geofence it left or entered, a delivery row when it completes a trip, and a
+// srcpos row that ends it.  The schema rows come first.  Every row is keyed by table and primary key (public.vehicle:<id>), so the
 // same stream with a keyed index is a key-value store and a RESP GET answers with the row;
 // hence the default output /public/imdb, the stream RESP keeps its keys on.
 // Every output record is a function of the input records in stream order: the transaction's
@@ -34,6 +34,15 @@
 // an uninterrupted run, which the Postgres subscriber depends on since it names its place
 // by position.  The output has one writer: a record another writer appended would take the
 // position of the reader's next row, and the restart gate would drop that row as a duplicate.
+//
+// A trip is one drive of a vehicle to the zone its positions name as "to", and those
+// positions carry its key as "trip" and the time its delivery is due as "due".  The reader
+// writes one public.delivery row per trip, keyed by the trip: the first position of the trip
+// that falls in its zone writes the row, and the vehicle's state names the trip from then on,
+// so a later position of that trip (a vehicle that leaves the zone and returns, a position
+// sent twice) writes none.  A zone the vehicle crosses on its way writes alerts and no
+// delivery.  The rule holds while each vehicle's positions arrive in trip order, which one
+// MQTT publisher per fleet gives.
 
 #include "include/algo.h"
 #include "include/samp_geo.h"
@@ -101,9 +110,9 @@ static void EmitColumn(algo::strptr table, algo::strptr name, u32 typoid, bool k
     EmitRow(x2::SsimVerb(x2_SsimVerb_replace), tempstr() << column);
 }
 
-// Publish the schema of the three tables the stream carries: public.zone (a row per -zone),
-// public.vehicle (a row per vehicle) and public.alert (a row per geofence crossed), and
-// after the zone schema one public.zone row per zone, so a reader takes the zones that the
+// Publish the schema of the four tables the stream carries: public.zone (a row per -zone),
+// public.vehicle (a row per vehicle), public.alert (a row per geofence crossed) and
+// public.delivery (a row per trip completed), and after the zone schema one public.zone row per zone, so a reader takes the zones that the
 // vehicle rows name from the stream itself.  The type oids are Postgres's int4 (23), int8
 // (20), float8 (701) and text (25).
 static void EmitSchema() {
@@ -138,6 +147,14 @@ static void EmitSchema() {
     EmitColumn("public.alert", "zone", 25, false, 2);
     EmitColumn("public.alert", "kind", 25, false, 3);
     EmitColumn("public.alert", "time_ms", 20, false, 4);
+    x2::CdcTable delivery;
+    delivery.table = "public.delivery";
+    EmitRow(x2::SsimVerb(x2_SsimVerb_replace), tempstr() << delivery);
+    EmitColumn("public.delivery", "trip", 25, true, 0);
+    EmitColumn("public.delivery", "vehicle", 23, false, 1);
+    EmitColumn("public.delivery", "zone", 25, false, 2);
+    EmitColumn("public.delivery", "time_ms", 20, false, 3);
+    EmitColumn("public.delivery", "due_ms", 20, false, 4);
 }
 
 // Publish an alert row saying VEHICLE crossed into or out of ZONE as KIND says, at TIME_MS.
@@ -150,6 +167,18 @@ static void EmitAlert(u64 id, u32 vehicle, algo::strptr zone, algo::strptr kind,
          << Keyval("zone", zone)
          << Keyval("kind", kind)
          << Keyval("time_ms", time_ms);
+    EmitRow(x2::SsimVerb(x2_SsimVerb_insert), data);
+}
+
+// Publish the delivery row of TRIP: VEHICLE reached ZONE at TIME_MS, and was due at DUE_MS.
+static void EmitDelivery(algo::strptr trip, u32 vehicle, algo::strptr zone, i64 time_ms, i64 due_ms) {
+    tempstr data;
+    data << "public.delivery"
+         << Keyval("trip", trip)
+         << Keyval("vehicle", vehicle)
+         << Keyval("zone", zone)
+         << Keyval("time_ms", time_ms)
+         << Keyval("due_ms", due_ms);
     EmitRow(x2::SsimVerb(x2_SsimVerb_insert), data);
 }
 
@@ -186,6 +215,13 @@ static void SnapCb(samp_geo::FDb &, lib_x2cli::FCkptstream &) {
 // A vehicle's first row is an insert and every later one a replace.  A subscriber skips a
 // replace of a row it does not hold, so a replace of a vehicle nobody inserted would be lost.
 //
+// A position that names a trip, falls in the zone the trip drives to, names a trip other
+// than the vehicle's last delivered one, and comes after the position that delivered it
+// writes the trip's delivery row.  A trip with no due time is due at the position's own
+// time.  A rerun of samp_fleet with the same -t0_ms sends the same trips again, at times
+// the vehicle passed; their rows exist already, and a second insert of one would stop a
+// subscriber on the duplicate key.
+//
 // A record that is not a position (a time marker, or JSON naming no vehicle) writes
 // nothing, which keeps the output a function of the input.
 static void CkptInputCb(samp_geo::FDb &db, ams::MsgHeader &msg) {
@@ -205,7 +241,7 @@ static void CkptInputCb(samp_geo::FDb &db, ams::MsgHeader &msg) {
     ok = ok && i64_ReadStrptrMaybe(time_ms, lib_json::strptr_Get(root, "t"));
     ok = ok && double_ReadStrptrMaybe(lat, lib_json::strptr_Get(root, "lat"));
     ok = ok && double_ReadStrptrMaybe(lon, lib_json::strptr_Get(root, "lon"));
-    u64 pos = lib_x2cli::_db.c_ckpt->c_cur->resume.value - 1;
+    u64 pos = lib_x2cli::CkptInputSeq();
     if (rec && !ok) {
         prerr("samp_geo.bad_position"
               <<Keyval("pos", pos)
@@ -237,6 +273,17 @@ static void CkptInputCb(samp_geo::FDb &db, ams::MsgHeader &msg) {
             EmitAlert(pos * 2 + 1, id, zone, "enter", time_ms);
         }
         vehicle.zone = zone;
+        algo::strptr trip = lib_json::strptr_Get(root, "trip");
+        i64 due_ms = time_ms;
+        algo::strptr due = lib_json::strptr_Get(root, "due");
+        if (ch_N(due) > 0) {
+            (void)i64_ReadStrptrMaybe(due_ms, due);
+        }
+        if (ch_N(trip) > 0 && ch_N(zone) > 0 && zone == lib_json::strptr_Get(root, "to") && vehicle.trip != trip && time_ms > vehicle.trip_ms) {
+            EmitDelivery(trip, id, zone, time_ms, due_ms);
+            vehicle.trip = trip;
+            vehicle.trip_ms = time_ms;
+        }
         x2::CdcSrcpos srcpos;
         srcpos.srcpos = "samp_geo";
         srcpos.lsn = pos + 1;

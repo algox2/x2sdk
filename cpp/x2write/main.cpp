@@ -62,10 +62,14 @@ void x2write::ReqExit(algo::strptr err) {
 // True once input is exhausted and every stream this client opened is closed for writing.
 // The gateway acks a close only after all pubs from this connection reached the txn, so an
 // empty backlog is the safe point to tear down.  Durability still needs a read-back.
+// With -payload:metric there is no stream: the client is done when the gateway has handled
+// every metric line (lib_x2cli::MetricSettledQ), so a definition it refuses is heard first.
 bool x2write::DoneQ() {
     bool layout = _db.cmdline.payload == command_x2write_payload_layout;
+    bool metric = _db.cmdline.payload == command_x2write_payload_metric;
     return _db.eof && zd_stream_close_EmptyQ() && zd_stream_commit_EmptyQ()
-        && (!layout || (_db.appmsg_asked && lib_x2cli::AppmsgSettledQ()));
+        && (!layout || (_db.appmsg_asked && lib_x2cli::AppmsgSettledQ()))
+        && (!metric || lib_x2cli::MetricSettledQ());
 }
 
 // exit if needed
@@ -188,37 +192,41 @@ bool x2write::DelimitedQ() {
         || _db.cmdline.payload == command_x2write_payload_avsc
         || _db.cmdline.payload == command_x2write_payload_avro
         || _db.cmdline.payload == command_x2write_payload_layout
-        || _db.cmdline.payload == command_x2write_payload_openacr;
+        || _db.cmdline.payload == command_x2write_payload_openacr
+        || _db.cmdline.payload == command_x2write_payload_metric;
 }
 
+// Find the message at the read cursor of FDIN's input and report it through in_BindMsg,
+// which bounds every length: a bin message is the bytes held, up to max_batch_size; a trafmsg
+// message is a frame whose length its ams::MsgHeader names, refused below the header and
+// above the buffer, with x2write.badframe saying why; a delimited message is a line with its
+// newline, a line that fills the buffer ends it with EMSGSIZE, and a last line with no
+// newline ends at end of input.
 void x2write::in_ScanMsg(x2write::FFdin& fdin) {
     i32 avail = in_N(fdin);
-    i32 msglen=0;
-    bool found = false;
     switch (_db.cmdline.payload) {
     case command_x2write_payload_bin: {
-        // limit max message size
-        found = avail>0;
-        msglen = i32(i64_Min(i64(avail), _db.cmdline.max_batch_size));
+        if (avail > 0) {
+            in_BindMsg(fdin, i64_Min(i64(avail), _db.cmdline.max_batch_size), 1);
+        }
     }break;
     case command_x2write_payload_trafmsg: {
         if (avail >= ssizeof(ams::MsgHeader)) {
             ams::MsgHeader *hdr=(ams::MsgHeader*)(fdin.in_elems + fdin.in_start);
-            // the length comes from the input and can hold any 32-bit value; reject one below the
-            // header's size or above the buffer, comparing in u32 so bit 31 does not pass as negative
-            u32 length = hdr->length;
-            if (length < u32(ssizeof(ams::MsgHeader)) || length > u32(in_Max(fdin))) {
+            // the length comes from the input and can hold any 32-bit value
+            i64 length = i64(hdr->length);
+            if (length < ssizeof(ams::MsgHeader) || length > in_Max(fdin)) {
                 prerr("x2write.badframe"
                       <<Keyval("length",length)
                       <<Keyval("min",ssizeof(ams::MsgHeader))
                       <<Keyval("max",in_Max(fdin))
                       <<Keyval("comment","trafmsg length outside the range a frame can occupy"));
-                fdin.in_eof = true;
-                fdin.in_err = algo::FromErrno(EBADMSG);
-            } else if (avail >= i32(length)) {
-                found=true;
-                msglen=i32(length);
             }
+            if (length > in_Max(fdin)) {
+                fdin.in_eof = true;
+                fdin.in_err = algo::FromErrno(E2BIG);
+            }
+            in_BindMsg(fdin, length, ssizeof(ams::MsgHeader));
         }
     }break;
     case command_x2write_payload_text:
@@ -229,9 +237,12 @@ void x2write::in_ScanMsg(x2write::FFdin& fdin) {
     case command_x2write_payload_avsc:
     case command_x2write_payload_avro:
     case command_x2write_payload_layout:
-    case command_x2write_payload_openacr: {
+    case command_x2write_payload_openacr:
+    case command_x2write_payload_metric: {
         char *hdr = (char*)(fdin.in_elems + fdin.in_start);
-        for (msglen = fdin.in_msglen; msglen < avail; msglen += sizeof(char)) {
+        i32 msglen = fdin.in_msglen;
+        bool found = false;
+        for (; msglen < avail; msglen += sizeof(char)) {
             if (hdr[msglen] == '\n') {
                 ++msglen;
                 found = true;
@@ -249,13 +260,38 @@ void x2write::in_ScanMsg(x2write::FFdin& fdin) {
             msglen = avail;
             found = true;
         }
+        if (found) {
+            in_BindMsg(fdin, msglen, 1);
+        } else {
+            fdin.in_msglen = msglen;
+        }
     }break;
     default:{
         vrfy_("unknown payload format");
     }break;
     }
-    fdin.in_msglen = msglen;
-    fdin.in_msgvalid = found;
+}
+
+// Apply MSG, one x2write.Metric line, to the session's client metrics: the
+// first line of a name defines the metric with the line's type, unit and label
+// tuple, each line sets its value, and a line with undef set retires it.  The
+// library sends what the lines change once the session is up
+// (lib_x2cli::MetricDef).  A line that does not read as an x2write.Metric
+// is ignored.
+static void PubMetric(strptr msg) {
+    x2write::Metric line;
+    if (!x2write::Metric_ReadStrptrMaybe(line, msg)) {
+        prerr("x2write.ignore"
+              <<Keyval("msg",algo::LimitLengthEllipsis(msg,120))
+              <<Keyval("comment","not an x2write.Metric"));
+    } else {
+        lib_x2cli::FMetric &metric = lib_x2cli::MetricDef(line.metric, x2_MetricTypeEnum(line.type.value), x2_UnitEnum(line.unit.value), line.label);
+        if (line.undef) {
+            lib_x2cli::MetricUndef(metric);
+        } else {
+            lib_x2cli::MetricSet(metric, line.value);
+        }
+    }
 }
 
 void x2write::PubMsg(strptr msg) {
@@ -375,6 +411,9 @@ void x2write::PubMsg(strptr msg) {
                   <<Keyval("comment",err));
         }
     }break;
+    case command_x2write_payload_metric: {
+        PubMetric(msg);
+    }break;
     case command_x2write_payload_x2msg:
     case command_x2write_payload_seqmsg: {
         // parse the ascii into a binary x2 message: for x2msg the payload of a cursor-sequenced
@@ -432,6 +471,11 @@ void x2write::cd_fdin_eof_Step() {
         }
         fdin_Delete(*fdin);
         _db.eof = true;
+        // every metric line is sent: one settle covers them all, since an ask after its
+        // answer would start another
+        if (_db.cmdline.payload == command_x2write_payload_metric) {
+            lib_x2cli::MetricSettleAsk();
+        }
         // all records are published; close the streams and exit once the gateway confirms the
         // pubs reached the txn
         CloseStreams();
@@ -501,10 +545,13 @@ void x2write::In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg) {
 }
 
 // Open the input, once the streams are open and, with -payload:openacr, once every layout
-// has its type number or a refusal.  The input is opened once.
+// has its type number or a refusal.  -payload:metric opens no stream, so its
+// input opens at the first login (AuthOkCb).  The input is opened once.
 void x2write::StartInput() {
-    bool ready = _db.stream_opened && c_stream_N() > 0 && zd_fdin_EmptyQ() && !_db.eof
+    bool metric = _db.cmdline.payload == command_x2write_payload_metric;
+    bool streams = _db.stream_opened && c_stream_N() > 0
         && (_db.cmdline.payload != command_x2write_payload_openacr || lib_x2cli::AppmsgSettledQ());
+    bool ready = zd_fdin_EmptyQ() && !_db.eof && (metric || streams);
     if (ready) {
         FFdin &fdin = fdin_Alloc();
         fdin_XrefMaybe(fdin);
@@ -515,8 +562,12 @@ void x2write::StartInput() {
 }
 
 void x2write::In_GUEndRequestMsg(x2::GUEndRequestMsg&){
-    _db.stream_opened = true;
-    if (c_stream_N()>0) {
+    bool metric = _db.cmdline.payload == command_x2write_payload_metric;
+    _db.stream_opened = !metric;
+    if (metric) {
+        // no stream was asked for: the end is the gateway's answer to the metric settle
+        ExitMaybe();
+    } else if (c_stream_N()>0) {
         x2write::c_stream_QuickSort();
         ind_beg(x2write::_db_c_stream_curs,stream,x2write::_db){
             cd_stream_Insert(stream);
@@ -532,7 +583,7 @@ void x2write::In_GUEndRequestMsg(x2::GUEndRequestMsg&){
     } else {
         ReqExit(tempstr()<<"x2write: no streams were opened matching "<<strptr_ToSsim(_db.cmdline.stream));
     }
-    if (_db.cmdline.progress > 0) {
+    if (!metric && _db.cmdline.progress > 0) {
         hook_Set0(_db.th_progress, ProgressReport);
         ThScheduleRecur(_db.th_progress, algo::ToSchedTime(x2write::_db.cmdline.progress));
     }
@@ -637,8 +688,13 @@ static void MsgCb(int& /*ctx*/, ams::MsgHeader &msg) {
 // are done" and would publish the whole input again at fresh seqnos.  An eof watch is a
 // request of the session, by stream name, and went with that session, so the login is the
 // moment to ask again.
+// -payload:metric opens no stream: its lines go to the session's client metrics, so the
+// input starts at the first login.
 static void AuthOkCb() {
-    if (!lib_x2cli::OpenHeldQ()) {
+    bool metric = x2write::_db.cmdline.payload == command_x2write_payload_metric;
+    if (metric) {
+        x2write::StartInput();
+    } else if (!metric && !lib_x2cli::OpenHeldQ()) {
         x2write::SendOpenStream();
     }
     ind_beg(x2write::_db_zd_stream_commit_curs, stream, x2write::_db) {

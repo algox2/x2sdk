@@ -32,7 +32,7 @@ import threading
 import time
 import unittest
 
-from gen import x2_gen
+from gen import algo_gen, x2_gen
 
 import x2
 from test.fakegw import Gateway, Run, WAIT, dead_addr, read_id, stream_id, txn
@@ -109,6 +109,27 @@ class TestFetch(Base):
         e = self.run_.wait(x2.Records)
         self.assertEqual([(m.seq, m.data) for m in e.messages(o.sid)],
                          [(0, b'a'), (1, b'b'), (2, b'c')])
+
+    def test_message_event_time(self):
+        """Deliver one record, published at 1000, of a keyed message dated 7 and a
+        bare one, and check that Records gives them event times 7 and 1000."""
+        def frame(msg):
+            buf = bytearray(msg.size())
+            msg.encode_into(buf)
+            return bytes(buf)
+        dated = frame(x2_gen.EventTimeMsg(event_time=algo_gen.UnTime(7), payload=x2.raw(b'a')))
+        keyed = frame(x2_gen.KeyedMsg(key=b'k', payload=dated))
+        o = self.opened(mode='read', sid=read_id(), eof=2)
+        rid = self.call(lambda c: c.rid())
+        self.assertIsNone(self.call(lambda c: c.fetch(rid, o.sid, 0, 2)))
+        self.far.expect(x2_gen.UGFetchMsg)
+        rec = txn(read_id(), 0, [b'b'])
+        rec.payload = keyed + rec.payload
+        rec.nmsg = 2
+        self.far.send(rec)
+        e = self.run_.wait(x2.Records)
+        self.assertEqual([(m.seq, m.event_time, m.seq_time) for m in e.messages(o.sid)],
+                         [(0, 7, 2000), (1, 1000, 2000)])
 
     def test_abort_ends_the_fetch(self):
         """Abort a tail fetch, answer the abort, and check FetchEnd retcode 1."""

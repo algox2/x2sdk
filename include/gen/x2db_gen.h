@@ -55,6 +55,7 @@ extern const char *  x2db_Cmd_cmd_ls;           // ls            fconst:x2db.Cmd
 extern const char *  x2db_Cmd_cmd_metric;       // metric        fconst:x2db.Cmd.cmd/metric
 extern const char *  x2db_Cmd_cmd_msgschema;    // msgschema     fconst:x2db.Cmd.cmd/msgschema
 extern const char *  x2db_Cmd_cmd_node;         // node          fconst:x2db.Cmd.cmd/node
+extern const char *  x2db_Cmd_cmd_oidc;         // oidc          fconst:x2db.Cmd.cmd/oidc
 extern const char *  x2db_Cmd_cmd_part;         // part          fconst:x2db.Cmd.cmd/part
 extern const char *  x2db_Cmd_cmd_passwd;       // passwd        fconst:x2db.Cmd.cmd/passwd
 extern const char *  x2db_Cmd_cmd_path;         // path          fconst:x2db.Cmd.cmd/path
@@ -137,13 +138,26 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_proc
     ,x2db_FieldId_name
     ,x2db_FieldId_session
+    ,x2db_FieldId_incarnation_seq
     ,x2db_FieldId_core
     ,x2db_FieldId_x2node
     ,x2db_FieldId_topo
     ,x2db_FieldId_cpu
+    ,x2db_FieldId_path
+    ,x2db_FieldId_window
+    ,x2db_FieldId_dedupfld
+    ,x2db_FieldId_dedup
+    ,x2db_FieldId_msgfield
+    ,x2db_FieldId_msgtype
+    ,x2db_FieldId_fldtype
+    ,x2db_FieldId_arg
+    ,x2db_FieldId_offset
+    ,x2db_FieldId_width
+    ,x2db_FieldId_aux
     ,x2db_FieldId_unit
     ,x2db_FieldId_minwidth
     ,x2db_FieldId_cumulative
+    ,x2db_FieldId_gate
     ,x2db_FieldId_fldstyle
     ,x2db_FieldId_cond
     ,x2db_FieldId_style
@@ -153,6 +167,7 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_maxframe
     ,x2db_FieldId_wholerec
     ,x2db_FieldId_gap
+    ,x2db_FieldId_batch
     ,x2db_FieldId_grp
     ,x2db_FieldId_grp_id
     ,x2db_FieldId_nodeidx
@@ -169,14 +184,19 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_intf
     ,x2db_FieldId_netproto
     ,x2db_FieldId_dfltport
-    ,x2db_FieldId_offset
     ,x2db_FieldId_gwprotonet
     ,x2db_FieldId_nettype
     ,x2db_FieldId_intkind
     ,x2db_FieldId_mc
     ,x2db_FieldId_dflt
+    ,x2db_FieldId_kafkahasher
+    ,x2db_FieldId_kafkapartitioner
     ,x2db_FieldId_labelkey
+    ,x2db_FieldId_metric_label
+    ,x2db_FieldId_metric_name
     ,x2db_FieldId_metric_type
+    ,x2db_FieldId_boost
+    ,x2db_FieldId_metric_family
     ,x2db_FieldId_id
     ,x2db_FieldId_netstack
     ,x2db_FieldId_preload
@@ -184,11 +204,34 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_signalok
     ,x2db_FieldId_spawnok
     ,x2db_FieldId_zerocopy
+    ,x2db_FieldId_threadcpuvar
     ,x2db_FieldId_netstackvar
     ,x2db_FieldId_value
+    ,x2db_FieldId_oidc
+    ,x2db_FieldId_issuer
+    ,x2db_FieldId_audience
+    ,x2db_FieldId_claim
+    ,x2db_FieldId_jwks_url
+    ,x2db_FieldId_client
+    ,x2db_FieldId_otlpframing
+    ,x2db_FieldId_otlphandshake
+    ,x2db_FieldId_msg
+    ,x2db_FieldId_otlpkafkaenc
+    ,x2db_FieldId_text
+    ,x2db_FieldId_otlpkafkapart
+    ,x2db_FieldId_otlpsignal
+    ,x2db_FieldId_otlpkafkaunit
+    ,x2db_FieldId_scoperun
+    ,x2db_FieldId_otlpscheme
+    ,x2db_FieldId_rpc
+    ,x2db_FieldId_top
+    ,x2db_FieldId_scope
+    ,x2db_FieldId_item
+    ,x2db_FieldId_rejected
+    ,x2db_FieldId_kafkatopic
     ,x2db_FieldId_principal
     ,x2db_FieldId_stream
-    ,x2db_FieldId_path
+    ,x2db_FieldId_otlpsynth
     ,x2db_FieldId_pathtype
     ,x2db_FieldId_parent
     ,x2db_FieldId_owner
@@ -216,6 +259,7 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_certfile
     ,x2db_FieldId_cafile
     ,x2db_FieldId_mtls
+    ,x2db_FieldId_anon
     ,x2db_FieldId_verify
     ,x2db_FieldId_cipher
     ,x2db_FieldId_tlsverify
@@ -283,50 +327,57 @@ enum x2db_FieldIdEnum {    // x2db.FieldId.value
     ,x2db_FieldId_storereservemb
     ,x2db_FieldId_storereservepct
     ,x2db_FieldId_jsusesec
+    ,x2db_FieldId_createtime
+    ,x2db_FieldId_cachepct
+    ,x2db_FieldId_monmb
     ,x2db_FieldId_topoattr
     ,x2db_FieldId_update
     ,x2db_FieldId_min
     ,x2db_FieldId_max
     ,x2db_FieldId_toponetstackvar
     ,x2db_FieldId_root
-    ,x2db_FieldId_anon
     ,x2db_FieldId_homedir
     ,x2db_FieldId_maxstream
     ,x2db_FieldId_maxuserproc
     ,x2db_FieldId_maxshmmb
     ,x2db_FieldId_maxsession
     ,x2db_FieldId_enable
+    ,x2db_FieldId_kvstream
     ,x2db_FieldId_hugemb
     ,x2db_FieldId_shmmb
     ,x2db_FieldId_voter
     ,x2db_FieldId_state
     ,x2db_FieldId_by
     ,x2db_FieldId_poolcpu
+    ,x2db_FieldId_zone
 };
 
-enum { x2db_FieldIdEnum_N = 222 };
+enum { x2db_FieldIdEnum_N = 269 };
 
 
 // --- x2db_Gwproto_dfltport_Enum
 
-enum x2db_Gwproto_dfltport_Enum {           // x2db.Gwproto.dfltport
-     x2db_Gwproto_dfltport_http     = 2080
-    ,x2db_Gwproto_dfltport_https    = 443
-    ,x2db_Gwproto_dfltport_kafka    = 9092
-    ,x2db_Gwproto_dfltport_kafkas   = 9093
-    ,x2db_Gwproto_dfltport_mqtt     = 1883
-    ,x2db_Gwproto_dfltport_mqtts    = 8883
-    ,x2db_Gwproto_dfltport_nats     = 4222
-    ,x2db_Gwproto_dfltport_natss    = 4223
-    ,x2db_Gwproto_dfltport_pg       = 5432
-    ,x2db_Gwproto_dfltport_resp     = 6379
-    ,x2db_Gwproto_dfltport_resps    = 6380
-    ,x2db_Gwproto_dfltport_x2       = 8850
-    ,x2db_Gwproto_dfltport_x2l      = 0     // local socket: the port slot is unused
-    ,x2db_Gwproto_dfltport_x2s      = 8851
+enum x2db_Gwproto_dfltport_Enum {              // x2db.Gwproto.dfltport
+     x2db_Gwproto_dfltport_http       = 2080
+    ,x2db_Gwproto_dfltport_https      = 443
+    ,x2db_Gwproto_dfltport_kafka      = 9092
+    ,x2db_Gwproto_dfltport_kafkas     = 9093
+    ,x2db_Gwproto_dfltport_mqtt       = 1883
+    ,x2db_Gwproto_dfltport_mqtts      = 8883
+    ,x2db_Gwproto_dfltport_nats       = 4222
+    ,x2db_Gwproto_dfltport_natss      = 4223
+    ,x2db_Gwproto_dfltport_otlp       = 4318   // OTLP/HTTP's port; serves gRPC too
+    ,x2db_Gwproto_dfltport_otlpgrpc   = 4317   // OTLP/gRPC's port; serves OTLP/HTTP too
+    ,x2db_Gwproto_dfltport_otlps      = 4319   // OTLP's TLS port; serves OTLP/HTTP and gRPC
+    ,x2db_Gwproto_dfltport_pg         = 5432
+    ,x2db_Gwproto_dfltport_resp       = 6379
+    ,x2db_Gwproto_dfltport_resps      = 6380
+    ,x2db_Gwproto_dfltport_x2         = 8850
+    ,x2db_Gwproto_dfltport_x2l        = 0      // local socket: the port slot is unused
+    ,x2db_Gwproto_dfltport_x2s        = 8851
 };
 
-enum { x2db_Gwproto_dfltport_Enum_N = 14 };
+enum { x2db_Gwproto_dfltport_Enum_N = 17 };
 
 extern const char *  x2db_Intkind_intkind_eth_mcast;      // eth_mcast       fconst:x2db.Intkind.intkind/eth_mcast
 extern const char *  x2db_Intkind_intkind_eth_unicast;    // eth_unicast     fconst:x2db.Intkind.intkind/eth_unicast
@@ -351,6 +402,8 @@ namespace x2db { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 CmdsamplePkey;
     typedef algo::Smallstr40 ConnPkey;
     typedef algo::Smallstr50 CorePkey;
+    typedef algo::cstring DedupPkey;
+    typedef algo::cstring DedupfldPkey;
     typedef algo::Smallstr50 FldstylePkey;
     typedef algo::Smallstr50 FramingPkey;
     typedef algo::Smallstr50 GrpPkey;
@@ -359,11 +412,24 @@ namespace x2db { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 GwprotonetPkey;
     typedef algo::Smallstr50 HttpmethodPkey;
     typedef algo::Smallstr50 IntkindPkey;
+    typedef algo::Smallstr50 KafkahasherPkey;
+    typedef algo::Smallstr50 KafkapartitionerPkey;
     typedef algo::Smallstr50 LabelKeyPkey;
+    typedef algo::Smallstr50 MetricLabelPkey;
+    typedef algo::Smallstr50 MetricNamePkey;
     typedef algo::Smallstr50 MetricTypePkey;
     typedef algo::Smallstr50 NetstackPkey;
     typedef algo::Smallstr50 NetstackvarPkey;
     typedef algo::Smallstr50 NettypePkey;
+    typedef algo::Smallstr50 OidcPkey;
+    typedef algo::Smallstr50 OtlpframingPkey;
+    typedef algo::Smallstr50 OtlphandshakePkey;
+    typedef algo::Smallstr50 OtlpkafkaencPkey;
+    typedef algo::Smallstr50 OtlpkafkapartPkey;
+    typedef algo::Smallstr50 OtlpkafkaunitPkey;
+    typedef algo::Smallstr50 OtlpschemePkey;
+    typedef algo::Smallstr50 OtlpsignalPkey;
+    typedef algo::Smallstr50 OtlpsynthPkey;
     typedef algo::cstring PathPkey;
     typedef algo::Smallstr10 PathtypePkey;
     typedef algo::Smallstr50 PrincipalPkey;
@@ -396,6 +462,8 @@ namespace x2db { struct Cmdsample; }
 namespace x2db { struct Conn; }
 namespace x2db { struct Core; }
 namespace x2db { struct Ctlctype; }
+namespace x2db { struct Dedup; }
+namespace x2db { struct Dedupfld; }
 namespace x2db { struct FieldId; }
 namespace x2db { struct Fldformat; }
 namespace x2db { struct Fldstyle; }
@@ -406,12 +474,25 @@ namespace x2db { struct Gwproto; }
 namespace x2db { struct Gwprotonet; }
 namespace x2db { struct Httpmethod; }
 namespace x2db { struct Intkind; }
+namespace x2db { struct Kafkahasher; }
+namespace x2db { struct Kafkapartitioner; }
 namespace x2db { struct LabelKey; }
+namespace x2db { struct MetricLabel; }
+namespace x2db { struct MetricName; }
 namespace x2db { struct MetricType; }
 namespace x2db { struct Netstack; }
 namespace x2db { struct Netstackvar; }
 namespace x2db { struct Nettype; }
+namespace x2db { struct Oidc; }
+namespace x2db { struct Otlpframing; }
+namespace x2db { struct Otlphandshake; }
+namespace x2db { struct Otlpkafkaenc; }
+namespace x2db { struct Otlpkafkapart; }
+namespace x2db { struct Otlpkafkaunit; }
+namespace x2db { struct Otlpscheme; }
+namespace x2db { struct Otlpsignal; }
 namespace x2db { struct Otlpsink; }
+namespace x2db { struct Otlpsynth; }
 namespace x2db { struct Path; }
 namespace x2db { struct Pathtype; }
 namespace x2db { struct Principal; }
@@ -719,9 +800,10 @@ void                 Cmdsample_Print(x2db::Cmdsample& row, algo::cstring& str) _
 
 // --- x2db.Conn
 struct Conn { // x2db.Conn
-    algo::Smallstr40   conn;      //
-    algo::Smallstr40   session;   //   ""  Session this connection holds; a conn row exists only while a session is held
-    algo::Comment      comment;   //
+    algo::Smallstr40   conn;              //
+    algo::Smallstr40   session;           //   ""  Session this connection holds; a conn row exists only while a session is held
+    algo::Comment      comment;           //
+    u64                incarnation_seq;   //   0  Incarnation of the bridged userproc whose conn this is; 0 for any other client
     // func:x2db.Conn..Ctor
     inline               Conn() __attribute__((nothrow));
 };
@@ -808,6 +890,64 @@ bool                 Ctlctype_ReadStrptrMaybe(x2db::Ctlctype &parent, algo::strp
 // func:x2db.Ctlctype..Print
 void                 Ctlctype_Print(x2db::Ctlctype& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- x2db.Dedup
+struct Dedup { // x2db.Dedup: A directory whose records are deduplicated by a key, and the window the key holds for
+    algo::cstring   path;      // Directory the window covers: every stream below it, nearest row first
+    algo::UnDiff    window;    // How long a stored key refuses a second record with the same key
+    algo::Comment   comment;   //
+    // func:x2db.Dedup..Ctor
+    inline               Dedup() __attribute__((nothrow));
+};
+// func:x2db.Dedup..ReadFieldMaybe
+bool                 Dedup_ReadFieldMaybe(x2db::Dedup& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Dedup from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Dedup..ReadStrptrMaybe
+bool                 Dedup_ReadStrptrMaybe(x2db::Dedup &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Dedup.String  printfmt:Tuple
+// func:x2db.Dedup..Print
+void                 Dedup_Print(x2db::Dedup& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Dedupfld
+struct Dedupfld { // x2db.Dedupfld: A message field a dedup window reads its keys from
+    algo::cstring      dedupfld;   // <dedup path>@<ctype>/<field>, split at the last @
+    u32                msgtype;    //   0  Type of the messages the field is read from
+    algo::Fldtype      fldtype;    // How the field is laid out
+    algo::Smallstr50   arg;        // Scalar ctype of the field, or a varlen's element ctype
+    i32                offset;     //   0  Byte offset in the message
+    i32                width;      //   0  Byte width; for a varlen the offset of the end field it starts at
+    i32                aux;        //   0  rightpad, leftpad: the pad byte; varlen2: the offset of the end field
+    algo::Comment      comment;    //
+    // func:x2db.Dedupfld..Ctor
+    inline               Dedupfld() __attribute__((nothrow));
+};
+// func:x2db.Dedupfld.dedup.Get
+algo::strptr         dedup_Get(x2db::Dedupfld& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Dedupfld.dedup.Get2
+algo::strptr         Dedupfld_dedup_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Dedupfld.msgfield.Get
+algo::strptr         msgfield_Get(x2db::Dedupfld& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Dedupfld.msgfield.Get2
+algo::strptr         Dedupfld_msgfield_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Dedupfld..Concat_dedup_msgfield
+tempstr              Dedupfld_Concat_dedup_msgfield( const algo::strptr& dedup ,const algo::strptr& msgfield );
+// func:x2db.Dedupfld..ReadFieldMaybe
+bool                 Dedupfld_ReadFieldMaybe(x2db::Dedupfld& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Dedupfld from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Dedupfld..ReadStrptrMaybe
+bool                 Dedupfld_ReadStrptrMaybe(x2db::Dedupfld &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2db.Dedupfld..Init
+void                 Dedupfld_Init(x2db::Dedupfld& parent);
+// print string representation of ROW to string STR
+// cfmt:x2db.Dedupfld.String  printfmt:Tuple
+// func:x2db.Dedupfld..Print
+void                 Dedupfld_Print(x2db::Dedupfld& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- x2db.FieldId
 #pragma pack(push,1)
 struct FieldId { // x2db.FieldId: Field read helper
@@ -867,6 +1007,7 @@ struct Fldformat { // x2db.Fldformat: Per-field display formatting for command o
     algo::Smallstr50    unit;         // Scaling family for the value
     u32                 minwidth;     //   0  Least column width in digit-widths; 0 = size to content
     bool                cumulative;   //   false  Y when the figure only climbs, so a chart of it draws what it climbed by
+    algo::Smallstr50    gate;         //   ""  Bool attribute of the same row; N prints - in place of the value
     algo::Comment       comment;      //
     // func:x2db.Fldformat..Ctor
     inline               Fldformat() __attribute__((nothrow));
@@ -914,6 +1055,7 @@ struct Framing { // x2db.Framing: Describes packet framing
     u32                maxframe;         //   1048576  Largest frame this framing accepts; the kafka framer grows its input buffer up to it
     bool               wholerec;         //   false  Y: the outflow writes a record whole, every message it carries; N: one message at a time
     bool               gap;              //   false  The framing tells its client of positions that hold no record for it (x2.GapMsg)
+    bool               batch;            //   false  Y: a record holding a Kafka batch goes out as stored; N: expanded
     algo::Comment      comment;          //
     // func:x2db.Framing..Ctor
     inline               Framing() __attribute__((nothrow));
@@ -1169,6 +1311,42 @@ inline void          Intkind_Init(x2db::Intkind& parent);
 // func:x2db.Intkind..Print
 void                 Intkind_Print(x2db::Intkind& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- x2db.Kafkahasher
+struct Kafkahasher { // x2db.Kafkahasher: A hash a Kafka producer maps a record key to a partition with
+    algo::Smallstr50   kafkahasher;   //
+    algo::Comment      comment;       //
+    // func:x2db.Kafkahasher..Ctor
+    inline               Kafkahasher() __attribute__((nothrow));
+};
+// func:x2db.Kafkahasher..ReadFieldMaybe
+bool                 Kafkahasher_ReadFieldMaybe(x2db::Kafkahasher& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Kafkahasher from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Kafkahasher..ReadStrptrMaybe
+bool                 Kafkahasher_ReadStrptrMaybe(x2db::Kafkahasher &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Kafkahasher.String  printfmt:Tuple
+// func:x2db.Kafkahasher..Print
+void                 Kafkahasher_Print(x2db::Kafkahasher& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Kafkapartitioner
+struct Kafkapartitioner { // x2db.Kafkapartitioner: A rule of a Kafka producer that picks the partition of a record
+    algo::Smallstr50   kafkapartitioner;   //
+    algo::Comment      comment;            //
+    // func:x2db.Kafkapartitioner..Ctor
+    inline               Kafkapartitioner() __attribute__((nothrow));
+};
+// func:x2db.Kafkapartitioner..ReadFieldMaybe
+bool                 Kafkapartitioner_ReadFieldMaybe(x2db::Kafkapartitioner& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Kafkapartitioner from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Kafkapartitioner..ReadStrptrMaybe
+bool                 Kafkapartitioner_ReadStrptrMaybe(x2db::Kafkapartitioner &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Kafkapartitioner.String  printfmt:Tuple
+// func:x2db.Kafkapartitioner..Print
+void                 Kafkapartitioner_Print(x2db::Kafkapartitioner& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- x2db.LabelKey
 struct LabelKey { // x2db.LabelKey: Vocabulary of label keys a metric definition may carry; one row per key
     algo::Smallstr50   labelkey;   // Label key, as it appears in a metric's label tuple and in Prometheus
@@ -1186,6 +1364,61 @@ bool                 LabelKey_ReadStrptrMaybe(x2db::LabelKey &parent, algo::strp
 // cfmt:x2db.LabelKey.String  printfmt:Tuple
 // func:x2db.LabelKey..Print
 void                 LabelKey_Print(x2db::LabelKey& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.MetricLabel
+struct MetricLabel { // x2db.MetricLabel: One label a catalog metric carries: its key, and what the label means for this metric
+    algo::Smallstr50   metric_label;   //
+    algo::Comment      comment;        //
+    // func:x2db.MetricLabel..Ctor
+    inline               MetricLabel() __attribute__((nothrow));
+};
+// func:x2db.MetricLabel.metric_name.Get
+algo::strptr         metric_name_Get(x2db::MetricLabel& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.MetricLabel.metric_name.Get2
+algo::strptr         MetricLabel_metric_name_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.MetricLabel.labelkey.Get
+algo::strptr         labelkey_Get(x2db::MetricLabel& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.MetricLabel.labelkey.Get2
+algo::strptr         MetricLabel_labelkey_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.MetricLabel..Concat_metric_name_labelkey
+tempstr              MetricLabel_Concat_metric_name_labelkey( const algo::strptr& metric_name ,const algo::strptr& labelkey );
+// func:x2db.MetricLabel..ReadFieldMaybe
+bool                 MetricLabel_ReadFieldMaybe(x2db::MetricLabel& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::MetricLabel from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.MetricLabel..ReadStrptrMaybe
+bool                 MetricLabel_ReadStrptrMaybe(x2db::MetricLabel &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.MetricLabel.String  printfmt:Tuple
+// func:x2db.MetricLabel..Print
+void                 MetricLabel_Print(x2db::MetricLabel& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.MetricName
+struct MetricName { // x2db.MetricName
+    algo::Smallstr50   metric_name;     //
+    algo::Smallstr50   metric_type;     //
+    algo::Smallstr50   unit;            //
+    bool               boost;           //   false  Sampling may be boosted for this metric name; N when the read is costly, the value cannot move faster, or nobody has judged it yet (see comment)
+    algo::Smallstr50   metric_family;   // Prometheus family the metric exports under; empty means not exported
+    algo::Comment      comment;         //
+    // func:x2db.MetricName..Ctor
+    inline               MetricName() __attribute__((nothrow));
+};
+// func:x2db.MetricName..ReadFieldMaybe
+bool                 MetricName_ReadFieldMaybe(x2db::MetricName& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::MetricName from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.MetricName..ReadStrptrMaybe
+bool                 MetricName_ReadStrptrMaybe(x2db::MetricName &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2db.MetricName..Init
+inline void          MetricName_Init(x2db::MetricName& parent);
+// print string representation of ROW to string STR
+// cfmt:x2db.MetricName.String  printfmt:Tuple
+// func:x2db.MetricName..Print
+void                 MetricName_Print(x2db::MetricName& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2db.MetricType
 struct MetricType { // x2db.MetricType
@@ -1211,13 +1444,14 @@ void                 MetricType_Print(x2db::MetricType& row, algo::cstring& str)
 
 // --- x2db.Netstack
 struct Netstack { // x2db.Netstack: Network stack a process runs its sockets on
-    algo::Smallstr50   netstack;   //
-    algo::Smallstr50   preload;    //   ""  Library to LD_PRELOAD; a stack with none is either the kernel itself or one a program links against
-    u32                memmb;      //   0  MB of buffer pool the stack adds to a process footprint
-    bool               signalok;   //   false  Stack supports epoll_pwait2, which signaled mode requires
-    bool               spawnok;    //   false  x2sup can launch a process on this stack
-    bool               zerocopy;   //   false  Write a reply to the socket at once when nothing is queued; pays where a write costs no syscall
-    algo::Comment      comment;    //
+    algo::Smallstr50   netstack;       //
+    algo::Smallstr50   preload;        //   ""  Library to LD_PRELOAD; a stack with none is either the kernel itself or one a program links against
+    u32                memmb;          //   0  MB of buffer pool the stack adds to a process footprint
+    bool               signalok;       //   false  Stack supports epoll_pwait2, which signaled mode requires
+    bool               spawnok;        //   false  x2sup can launch a process on this stack
+    bool               zerocopy;       //   false  Write a reply to the socket at once when nothing is queued; pays where a write costs no syscall
+    algo::Smallstr50   threadcpuvar;   // Environment variable that takes the CPU list of the stack's internal thread; empty when the stack has none
+    algo::Comment      comment;        //
     // func:x2db.Netstack..Ctor
     inline               Netstack() __attribute__((nothrow));
 };
@@ -1287,10 +1521,190 @@ bool                 Nettype_ReadStrptrMaybe(x2db::Nettype &parent, algo::strptr
 // func:x2db.Nettype..Print
 void                 Nettype_Print(x2db::Nettype& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- x2db.Oidc
+struct Oidc { // x2db.Oidc: OIDC issuer whose JWTs log users in over OAUTHBEARER
+    algo::Smallstr50   oidc;       // Short name of the issuer, which users bind to (user -oidc)
+    algo::cstring      issuer;     // Issuer URL a JWT's iss equals; its discovery document names jwks_uri
+    algo::cstring      audience;   // Comma-separated values a JWT's aud must hold one of
+    algo::cstring      claim;      //   "sub"  JWT claim whose value names the user the JWT logs in
+    algo::cstring      jwks_url;   // URL of the issuer's signing keys; empty: read jwks_uri from discovery
+    algo::cstring      client;     // OAuth client id the console signs in with; empty: not offered
+    algo::Comment      comment;    //
+    // func:x2db.Oidc..Ctor
+    inline               Oidc() __attribute__((nothrow));
+};
+// func:x2db.Oidc..ReadFieldMaybe
+bool                 Oidc_ReadFieldMaybe(x2db::Oidc& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Oidc from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Oidc..ReadStrptrMaybe
+bool                 Oidc_ReadStrptrMaybe(x2db::Oidc &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2db.Oidc..Init
+inline void          Oidc_Init(x2db::Oidc& parent);
+// print string representation of ROW to string STR
+// cfmt:x2db.Oidc.String  printfmt:Tuple
+// func:x2db.Oidc..Print
+void                 Oidc_Print(x2db::Oidc& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpframing
+struct Otlpframing { // x2db.Otlpframing: A way to carry an OTLP export to a server: an HTTP POST, a Kafka record
+    algo::Smallstr50   otlpframing;   //
+    algo::Comment      comment;       //
+    // func:x2db.Otlpframing..Ctor
+    inline               Otlpframing() __attribute__((nothrow));
+};
+// func:x2db.Otlpframing..ReadFieldMaybe
+bool                 Otlpframing_ReadFieldMaybe(x2db::Otlpframing& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpframing from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpframing..ReadStrptrMaybe
+bool                 Otlpframing_ReadStrptrMaybe(x2db::Otlpframing &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpframing.String  printfmt:Tuple
+// func:x2db.Otlpframing..Print
+void                 Otlpframing_Print(x2db::Otlpframing& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlphandshake
+struct Otlphandshake { // x2db.Otlphandshake: A request a connection of a framing sends before it carries exports
+    algo::Smallstr50   otlphandshake;   // <framing>.<step>: steps run in the order of their keys
+    algo::cstring      msg;             // The request as ssim text of the framing's protocol, such as a kapicli tuple
+    algo::Comment      comment;         //
+    // func:x2db.Otlphandshake..Ctor
+    inline               Otlphandshake() __attribute__((nothrow));
+};
+// func:x2db.Otlphandshake.otlpframing.Get
+algo::strptr         otlpframing_Get(x2db::Otlphandshake& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Otlphandshake.otlpframing.Get2
+algo::strptr         Otlphandshake_otlpframing_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Otlphandshake..ReadFieldMaybe
+bool                 Otlphandshake_ReadFieldMaybe(x2db::Otlphandshake& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlphandshake from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlphandshake..ReadStrptrMaybe
+bool                 Otlphandshake_ReadStrptrMaybe(x2db::Otlphandshake &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlphandshake.String  printfmt:Tuple
+// func:x2db.Otlphandshake..Print
+void                 Otlphandshake_Print(x2db::Otlphandshake& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpkafkaenc
+struct Otlpkafkaenc { // x2db.Otlpkafkaenc: An encoding of the otelcol kafka exporter: the bytes of a record value
+    algo::Smallstr50   otlpkafkaenc;   //
+    bool               text;           //   false  A value is text (JSON); otlptraf -print prints it as is, else as hex
+    algo::Comment      comment;        //
+    // func:x2db.Otlpkafkaenc..Ctor
+    inline               Otlpkafkaenc() __attribute__((nothrow));
+};
+// func:x2db.Otlpkafkaenc..ReadFieldMaybe
+bool                 Otlpkafkaenc_ReadFieldMaybe(x2db::Otlpkafkaenc& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpkafkaenc from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpkafkaenc..ReadStrptrMaybe
+bool                 Otlpkafkaenc_ReadStrptrMaybe(x2db::Otlpkafkaenc &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2db.Otlpkafkaenc..Init
+inline void          Otlpkafkaenc_Init(x2db::Otlpkafkaenc& parent);
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpkafkaenc.String  printfmt:Tuple
+// func:x2db.Otlpkafkaenc..Print
+void                 Otlpkafkaenc_Print(x2db::Otlpkafkaenc& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpkafkapart
+struct Otlpkafkapart { // x2db.Otlpkafkapart: A partition setting of a signal: how it splits an export and keys a record
+    algo::Smallstr50    otlpkafkapart;   // <signal>/<setting>; the setting is otlptraf -partition's value
+    algo::Smallstr50    otlpkafkaunit;   // Part of an export the setting splits it into before encoding
+    algo::Smallstr150   field;           // Trace id field of an item, for unit trace: otlppb.Span.trace_id or otlppb.LogRecord.trace_id
+    bool                scoperun;        //   false  Unit trace: the items of a run in one scope share one copy of the scope and resource; else each item has its own
+    algo::Comment       comment;         //
+    // func:x2db.Otlpkafkapart..Ctor
+    inline               Otlpkafkapart() __attribute__((nothrow));
+};
+// func:x2db.Otlpkafkapart.otlpsignal.Get
+algo::strptr         otlpsignal_Get(x2db::Otlpkafkapart& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2db.Otlpkafkapart.otlpsignal.Get2
+algo::strptr         Otlpkafkapart_otlpsignal_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:x2db.Otlpkafkapart..ReadFieldMaybe
+bool                 Otlpkafkapart_ReadFieldMaybe(x2db::Otlpkafkapart& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpkafkapart from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpkafkapart..ReadStrptrMaybe
+bool                 Otlpkafkapart_ReadStrptrMaybe(x2db::Otlpkafkapart &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2db.Otlpkafkapart..Init
+inline void          Otlpkafkapart_Init(x2db::Otlpkafkapart& parent);
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpkafkapart.String  printfmt:Tuple
+// func:x2db.Otlpkafkapart..Print
+void                 Otlpkafkapart_Print(x2db::Otlpkafkapart& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpkafkaunit
+struct Otlpkafkaunit { // x2db.Otlpkafkaunit: The part of an export that one Kafka record holds: export, trace, span
+    algo::Smallstr50   otlpkafkaunit;   //
+    algo::Comment      comment;         //
+    // func:x2db.Otlpkafkaunit..Ctor
+    inline               Otlpkafkaunit() __attribute__((nothrow));
+};
+// func:x2db.Otlpkafkaunit..ReadFieldMaybe
+bool                 Otlpkafkaunit_ReadFieldMaybe(x2db::Otlpkafkaunit& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpkafkaunit from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpkafkaunit..ReadStrptrMaybe
+bool                 Otlpkafkaunit_ReadStrptrMaybe(x2db::Otlpkafkaunit &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpkafkaunit.String  printfmt:Tuple
+// func:x2db.Otlpkafkaunit..Print
+void                 Otlpkafkaunit_Print(x2db::Otlpkafkaunit& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpscheme
+struct Otlpscheme { // x2db.Otlpscheme: A URL scheme an OTLP sender reads, and the framing it picks
+    algo::Smallstr50   otlpscheme;    //
+    algo::Smallstr50   otlpframing;   // Framing of a URL of this scheme
+    algo::Comment      comment;       //
+    // func:x2db.Otlpscheme..Ctor
+    inline               Otlpscheme() __attribute__((nothrow));
+};
+// func:x2db.Otlpscheme..ReadFieldMaybe
+bool                 Otlpscheme_ReadFieldMaybe(x2db::Otlpscheme& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpscheme from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpscheme..ReadStrptrMaybe
+bool                 Otlpscheme_ReadStrptrMaybe(x2db::Otlpscheme &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpscheme.String  printfmt:Tuple
+// func:x2db.Otlpscheme..Print
+void                 Otlpscheme_Print(x2db::Otlpscheme& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpsignal
+struct Otlpsignal { // x2db.Otlpsignal: An OTLP signal: its OTLP/HTTP path and the keys of its OTLP JSON batch
+    algo::Smallstr50   otlpsignal;   //
+    algo::Smallstr50   rpc;          // Export rpc of the signal; its wire names are the rpc's
+    algo::Smallstr50   top;          // Key of the batch's resource array
+    algo::Smallstr50   scope;        // Key of a resource's scope array
+    algo::Smallstr50   item;         // Key of a scope's item array: spans, log records or metrics
+    algo::Smallstr50   rejected;     // Key of partialSuccess's count of rejected items
+    algo::Smallstr50   kafkatopic;   // Kafka topic of the signal under the otelcol kafka exporter's defaults
+    algo::Comment      comment;      //
+    // func:x2db.Otlpsignal..Ctor
+    inline               Otlpsignal() __attribute__((nothrow));
+};
+// func:x2db.Otlpsignal..ReadFieldMaybe
+bool                 Otlpsignal_ReadFieldMaybe(x2db::Otlpsignal& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpsignal from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpsignal..ReadStrptrMaybe
+bool                 Otlpsignal_ReadStrptrMaybe(x2db::Otlpsignal &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpsignal.String  printfmt:Tuple
+// func:x2db.Otlpsignal..Print
+void                 Otlpsignal_Print(x2db::Otlpsignal& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- x2db.Otlpsink
 struct Otlpsink { // x2db.Otlpsink: The stream that takes one principal's OTLP trace batches
     algo::Smallstr50   principal;   //
-    algo::cstring      stream;      // Stream each batch is appended to
+    algo::cstring      stream;      // Stream each export goes to, or a directory of one stream per signal
     algo::Comment      comment;     //
     // func:x2db.Otlpsink..Ctor
     inline               Otlpsink() __attribute__((nothrow));
@@ -1305,6 +1719,25 @@ bool                 Otlpsink_ReadStrptrMaybe(x2db::Otlpsink &parent, algo::strp
 // cfmt:x2db.Otlpsink.String  printfmt:Tuple
 // func:x2db.Otlpsink..Print
 void                 Otlpsink_Print(x2db::Otlpsink& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2db.Otlpsynth
+struct Otlpsynth { // x2db.Otlpsynth: A message of otlptraf's synthetic exports
+    algo::Smallstr50   otlpsynth;   //
+    algo::cstring      msg;         // The message as an otlppb tuple
+    algo::Comment      comment;     //
+    // func:x2db.Otlpsynth..Ctor
+    inline               Otlpsynth() __attribute__((nothrow));
+};
+// func:x2db.Otlpsynth..ReadFieldMaybe
+bool                 Otlpsynth_ReadFieldMaybe(x2db::Otlpsynth& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2db::Otlpsynth from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2db.Otlpsynth..ReadStrptrMaybe
+bool                 Otlpsynth_ReadStrptrMaybe(x2db::Otlpsynth &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpsynth.String  printfmt:Tuple
+// func:x2db.Otlpsynth..Print
+void                 Otlpsynth_Print(x2db::Otlpsynth& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2db.Path
 struct Path { // x2db.Path: Universal path entry (directory, stream, or link)
@@ -1547,7 +1980,7 @@ void                 Sesstype_Print(x2db::Sesstype& row, algo::cstring& str) __a
 struct Storage { // x2db.Storage: Storage location record using by x2cmt
     algo::Smallstr250   storage;          //
     algo::Smallstr50    storagetype;      //
-    i32                 maxgb;            //   0
+    i32                 maxgb;            //   0  GB the volume holds, from its size in the cluster file; 0 = unknown.  Retention checks read it (lib_x2prot::CheckRetainFit)
     bool                mount_required;   //   false  Require a real mounted volume at this storage path; absent mount point => failed disk (commit refused, MNT alarm), never silently committed to the und
     algo::Comment       comment;          //
     x2::Storagestate    target;           // desired state recorded on /sys/cmd: readonly (drain), offline (release for replacement), online (return); unknown = never set
@@ -1610,6 +2043,7 @@ struct Tlsconf { // x2db.Tlsconf: Configuration settings for a given TLS endpoin
     algo::Smallstr50   certfile;   // Path to cert file
     algo::Smallstr50   cafile;     // Path to ca file
     bool               mtls;       //   false  Enable mTLS (mutual tls)
+    bool               anon;       //   true  Admit anon on a TLS port; N makes a Kafka client log in with SASL first
     algo::Smallstr50   verify;     //   "full"  Client verify mode: full (chain+host) / ca (chain only) / none / cleartext (no TLS, declared); empty cafile trusts the system store
     algo::cstring      cipher;     //   "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305"  Gateway TLS 1.2 suites in server order; each must have forward secrecy
     algo::Comment      comment;    //
@@ -1662,7 +2096,7 @@ struct Topo { // x2db.Topo: Logical description of a single X2 cluster
     i32                gfpernode;         //   1  Txns per node that serve history to other nodes
     i32                npart;             //   8  Total partition count; placed round-robin over nodes
     algo::Smallstr50   netstack;          //   "kernel"  Network stack this topology accelerated procs run on
-    u32                rxcachemb;         //   6144  Cache budget of a node's txns in MB (10^6), split evenly among them; half may hold protected records
+    u32                rxcachemb;         //   6144  Stated cache of a node's txns, MB, split evenly; a node runs cachepct of it
     u32                maxpath;           //   0  Cap on path entries the cluster may hold; sizes each proc's namespace memory term and refuses a create past it (0=unlimited)
     u32                maxuser;           //   0  Cap on users the cluster may hold; the office refuses a create past it (0=unlimited); no memory term is derived from it
     u32                maxopen;           //   0  Cap on open-stream rows the cluster may hold; the gateway refuses an open past it, x2gw.open_cap_reached (0=unlimited); no memory term
@@ -1670,7 +2104,7 @@ struct Topo { // x2db.Topo: Logical description of a single X2 cluster
     bool               perf;              //   false  Take every performance option the host can pay for: spin rather than sleep, huge-page heaps, a prefaulted txn cache
     bool               mc;                //   false
     u64                sockbuf;           //   33554432  UDP socket buffer (SO_RCVBUF/SO_SNDBUF) for node-to-node sockets; tune per env (AWS ENA vs IB)
-    i32                cmtcachemb;        //   1000  Storage cache budget per node (MB), across all open partitions
+    i32                cmtcachemb;        //   1000  Stated storage cache of each committer, MB; a node runs cachepct of it
     u32                retmb;             //   0  Per-partition commit retention: max live bytes in MB (10^6); oldest committed messages dropped above this (0=unlimited)
     u32                retsec;            //   0  Per-partition commit retention: max message age in seconds; older dropped (0=unlimited)
     algo::cstring      isolpart;          // acr-style regex over partition number (e.g. 1|3|1%); matched partitions reserved from auto stream assignment; part-0 never isolated.
@@ -1712,7 +2146,7 @@ struct Topo { // x2db.Topo: Logical description of a single X2 cluster
     x2::Confine        confine;           // Loosest isolation any userproc of the cluster may run under
     u32                volpernode;        //   1  Storage directories x2topo gives each node when the topology names no volume
     u32                nvmepernode;       //   0  Memory nvme volumes x2topo gives each node, which x2dev serves from memory; for tests
-    u32                dedupmb;           //   0  Dedup window budget per node, MB (10^6), split among the txns; 0 = rxcachemb/8
+    u32                dedupmb;           //   0  Stated dedup window per node, MB, split among txns; 0 = rxcachemb/8
     u32                jailfsizemb;       //   0  Largest file a confined userproc writes, in MB (0=unbounded)
     u32                jailnproc;         //   0  Processes per userproc slot uid under a private uid (0=unbounded)
     u64                maxforfeit;        //   1000000  Cap in records on a userproc band's forfeit; a band past it is refused (0=unbounded)
@@ -1722,6 +2156,9 @@ struct Topo { // x2db.Topo: Logical description of a single X2 cluster
     u32                storereservemb;    //   4096  Free MB (10^6) a committer keeps on each store volume, at most storereservepct of it; below it the volume goes under storage hold
     u32                storereservepct;   //   5  Cap on the store reserve, percent of each volume: a committer keeps the smaller of storereservemb and this share free
     u32                jsusesec;          //   60  Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer
+    bool               createtime;        //   true  message.timestamp.type of a new Kafka topic whose request names none: Y CreateTime, N LogAppendTime
+    u32                cachepct;          //   100  Percent of the stated cache budgets the hosts hold; x2topo derives it
+    u32                monmb;             //   0  x2mon memory per node, MB (10^6); 0 = the proctype overheadmb
     // func:x2db.Topo..Ctor
     inline               Topo() __attribute__((nothrow));
 };
@@ -1840,6 +2277,7 @@ struct User { // x2db.User: A principal that authenticates and holds a session; 
     algo::cstring      confine;       //   "confined"  Loosest isolation the principal's userprocs run under: unconfined, confined or byoj:<runtime>:<container>
     bool               enable;        //   true  The user may log in and run userprocs; only x2's root changes it
     u32                maxholdmb;     //   0  Cap on partition MB this principal's cuts hold behind eof; 0 = the topology's
+    algo::cstring      kvstream;      //   ""  The keyed stream that RESP GET, SET and DEL of this principal use; empty means /public/imdb
     // func:x2db.User..Ctor
     inline               User() __attribute__((nothrow));
 };
@@ -1869,6 +2307,7 @@ struct X2node { // x2db.X2node: Single logical x2 node in a given topology
     algo::Smallstr100   reason;    //   ""  Why the node went down
     algo::Comment       comment;   //
     algo::I32RangeAry   poolcpu;   // Host CPUs the node's userprocs share, apart from its cores; empty = unpinned
+    algo::Smallstr50    zone;      // Failure domain of the node's host; empty puts the node in a zone of its own
     // func:x2db.X2node..Ctor
     inline               X2node() __attribute__((nothrow));
 };
@@ -1918,6 +2357,8 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2db::Cmdsample &row
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Conn &row);// cfmt:x2db.Conn.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Core &row);// cfmt:x2db.Core.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Ctlctype &row);// cfmt:x2db.Ctlctype.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Dedup &row);// cfmt:x2db.Dedup.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Dedupfld &row);// cfmt:x2db.Dedupfld.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::FieldId &row);// cfmt:x2db.FieldId.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Fldformat &row);// cfmt:x2db.Fldformat.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Fldstyle &row);// cfmt:x2db.Fldstyle.String
@@ -1928,12 +2369,25 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2db::Gwproto &row);
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Gwprotonet &row);// cfmt:x2db.Gwprotonet.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Httpmethod &row);// cfmt:x2db.Httpmethod.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Intkind &row);// cfmt:x2db.Intkind.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Kafkahasher &row);// cfmt:x2db.Kafkahasher.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Kafkapartitioner &row);// cfmt:x2db.Kafkapartitioner.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::LabelKey &row);// cfmt:x2db.LabelKey.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::MetricLabel &row);// cfmt:x2db.MetricLabel.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::MetricName &row);// cfmt:x2db.MetricName.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::MetricType &row);// cfmt:x2db.MetricType.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Netstack &row);// cfmt:x2db.Netstack.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Netstackvar &row);// cfmt:x2db.Netstackvar.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Nettype &row);// cfmt:x2db.Nettype.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Oidc &row);// cfmt:x2db.Oidc.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpframing &row);// cfmt:x2db.Otlpframing.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlphandshake &row);// cfmt:x2db.Otlphandshake.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpkafkaenc &row);// cfmt:x2db.Otlpkafkaenc.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpkafkapart &row);// cfmt:x2db.Otlpkafkapart.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpkafkaunit &row);// cfmt:x2db.Otlpkafkaunit.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpscheme &row);// cfmt:x2db.Otlpscheme.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpsignal &row);// cfmt:x2db.Otlpsignal.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpsink &row);// cfmt:x2db.Otlpsink.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2db::Otlpsynth &row);// cfmt:x2db.Otlpsynth.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Path &row);// cfmt:x2db.Path.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Pathtype &row);// cfmt:x2db.Pathtype.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2db::Principal &row);// cfmt:x2db.Principal.String

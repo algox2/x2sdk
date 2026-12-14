@@ -1,0 +1,12 @@
+# start jkv cmd:"$bindir/jkv /dev/null -r a:blah b:1"
+# eof jkv
+jkv -> jkv.error  jkv.badval: the value is not json  kv:a:blah  comment:'write a string as key::text, or quote it as key:"text"'
+# exit jkv code:1
+# start jkv-2 cmd:"$bindir/jkv /dev/null -r a:1x"
+# eof jkv-2
+jkv-2 -> jkv.error  jkv.badval: the value is not json  kv:a:1x  comment:'write a string as key::text, or quote it as key:"text"'
+# exit jkv-2 code:1
+# start jkv-3 cmd:"$bindir/jkv -r $tempdir/in.kv"
+# eof jkv-3
+jkv-3 -> jkv.error  jkv.badval: the value is not json  kv:b  comment:'write a string as key::text, or quote it as key:"text"'
+# exit jkv-3 code:1

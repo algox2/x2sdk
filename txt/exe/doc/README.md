@@ -51,6 +51,17 @@ image link to the svg names it, with the caption as the link's text.  An HTML pa
 shows the drawing in the theme's inks with the caption under it, and the terminal
 prints the caption.
 
+A `.mdoc` file, a Markdoc page, is markdown too.  Front matter, the
+`key: value` lines between two `---` lines at the top of a page or a skill file,
+shows as the page's heading, taken from its `title`, and a table of the other keys.
+A block between two `---` lines counts as front matter only when it holds a
+`key: value` line and every other line is blank or an indented or dashed
+continuation; otherwise the top `---` is a horizontal rule and the text after it
+stays.  A directory listing names a page by its front matter title, or else by its
+first heading.
+A Markdoc tag alone on its line, such as `{% callout %}` or `{% /callout %}`, is
+dropped, and the text between two tags shows as markdown.
+
 ### What you can name
 <a href="#what-you-can-name"></a>
 

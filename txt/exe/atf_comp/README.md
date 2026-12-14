@@ -113,8 +113,13 @@ run's impl (`cpp` in the C++ run).  `$topdir` is the
 absolute path of the checkout, for a command that changes into `$tempdir`.  Three name tools by
 their path: `$kafkabin` holds the Kafka scripts, `$nginx` is the nginx that
 ainst installed, and `$gtimeout` is GNU timeout, since a test may narrow PATH.
-The last two differ between Linux and macOS.  Every row of
-`atfdb.testenv` goes into the environment as well.
+The last two differ between Linux and macOS.  `$hostpath` is the PATH atf_comp
+started with.  A test that runs target llt or lltui, itself or through `atfdb.comptestdep`, gets `HOME` set to
+`$topdir/$tempdir/home`, which the runner makes, so its llt cannot reach the user's credd
+and, through it, the paid model API.  Every row of `atfdb.testenv` goes into the environment as well;
+its PATH row puts the JDK that ainst pins ahead of `$hostpath`, so a Java test runs
+that JDK wherever ainst installed it.  atf_x2 exports the same rows, except a
+`vardir` one.
 
 Here is `acr.BadInsert`, which starts `acr -insert` and writes two records
 into it:
@@ -195,6 +200,16 @@ lock under the tempdir, and logs `# stop <proc>` for each one.
 
 A process that the test never waits for is still drained when the function
 returns, and the runner logs its exit code without checking it.
+
+Each process a test starts leads a process group, and every process it forks
+stays in that group unless it starts a session of its own.  A watcher, a
+process the runner forks at its first start into a session of its own, kills
+each group with SIGKILL once the test's timeout, scaled by the build, has
+passed since the group started, and kills every group left the moment the
+runner ends, a SIGKILL of the runner included.  A server a test leaves
+behind therefore never outlives its run.  A daemon that starts its own
+session, such as a cluster node, is out of the watcher's reach; the pidfile
+stop above ends it.
 
 #### Keeping the log stable
 <a href="#keeping-the-log-stable"></a>

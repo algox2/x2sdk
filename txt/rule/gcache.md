@@ -45,3 +45,27 @@ reads the files again after that text was taken, so an edit saved in between
 would file the edited source's object under the old key.  gcache therefore
 preprocesses the source a second time after the compile, and files the object
 only when the text matches the key (`gcache.ClangSource`).
+
+### The precompiled header holds algo.h alone
+<a href="#the-precompiled-header-holds-algo-h-alone"></a>
+
+A forced header, a `dev.tool_opt` row of type `PCH` giving `-include` of a
+header that holds `include/algo.h` and the generated header of a protocol
+namespace, was tried and removed.  abt counts a forced header as an include of
+every source, so an edit of that namespace's schema recompiled every object,
+amc and the other toolchain objects that never include it among them, and a
+cache keyed by the preprocessed text missed on all of them.  The gain was
+small: with g++ 13.3, parsing the protocol headers after algo.h takes 0.17 s
+of a source's compile, and
+a cold build with 48 jobs took as long with either header.  The forced header
+also let a source that lacked an include compile under gcache and fail under
+clang, the bootstrap scripts and `-cache:none`.  A header worth forcing is one
+every source already includes and whose text no schema edit moves; algo.h is
+that header, and its own marker precompiles it with no row.
+
+### Test driver and install
+<a href="#test-driver-and-install"></a>
+
+- `test/gcache/cc` is a driver script that runs no compiler (`gcache.driver`).
+- CI runs `gcache -install` over hundreds of thousands of files, so it touches only the modes
+  that differ (`gcache.install`).

@@ -16,10 +16,10 @@ job, and the two agree on where a header ends only by accident.
 Every job on a source file reads the same structure: a header, then functions,
 sections and the text between them.  So `src_ed` reads each file once into blocks,
 runs of whole lines of one type (`acr dev.srcblocktype`).  Joined, the blocks give the
-file back byte for byte; text that `src_ed` recognizes as nothing else is a
-`plaintext` block.  An action rewrites only the blocks of the types it owns:
-`-hdr` the header blocks, `-proto` the `protosect` blocks, `-createmissing` the end
-of the file.  A query, a check and an action select with the same `-where`: a query
+file back byte for byte (`src_ed.roundtrip`; after a parser change, an empty diff
+from `src_ed -hdr -proto` also shows it); text that `src_ed` recognizes as nothing
+else is a `plaintext` block.  An action owns its block types: `-hdr` the header
+blocks, `-proto` the `protosect` blocks, `-createmissing` the end of the file.  A query, a check and an action select with the same `-where`: a query
 prints the selected blocks, and a check or a whole-file action takes the files that hold
 one.
 
@@ -39,7 +39,7 @@ which are declarations.  Neither carries a brace that nests code.  So a section
 line that carries one is hand-written: a definition, a struct, a namespace, or a
 macro that spells a brace.
 
-`-proto` therefore refuses such a section and leaves the file unwritten.  It
+`-proto` therefore refuses such a section (`src_ed.section`).  It
 treats every other disagreement about where a section begins or ends the same
 way.  A line without a brace that someone typed into the section, such as a
 declaration, is still replaced, and the banner says so.

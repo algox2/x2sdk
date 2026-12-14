@@ -1,0 +1,8 @@
+serdedb.pqencoding  pqencoding:BYTE_STREAM_SPLIT  id:9  scratch:0  comment:"Byte k of every value, then byte k+1"
+serdedb.pqencoding  pqencoding:DELTA_BINARY_PACKED  id:5  scratch:8  comment:"INT32 and INT64 as bit-packed differences"
+serdedb.pqencoding  pqencoding:DELTA_BYTE_ARRAY  id:7  scratch:16  comment:"The shared prefix length and the suffix of each value"
+serdedb.pqencoding  pqencoding:DELTA_LENGTH_BYTE_ARRAY  id:6  scratch:8  comment:"The lengths as DELTA_BINARY_PACKED, then the bytes"
+serdedb.pqencoding  pqencoding:PLAIN  id:0  scratch:0  comment:"Each value in full"
+serdedb.pqencoding  pqencoding:PLAIN_DICTIONARY  id:2  scratch:4  comment:"Deprecated name of RLE_DICTIONARY in a data page"
+serdedb.pqencoding  pqencoding:RLE  id:3  scratch:0  comment:"Booleans as RLE / bit-packed runs of width 1, with a length in front"
+serdedb.pqencoding  pqencoding:RLE_DICTIONARY  id:8  scratch:4  comment:"Indices into the dictionary page, RLE / bit-packed"

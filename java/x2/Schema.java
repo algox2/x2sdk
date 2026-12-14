@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -48,6 +49,14 @@ import java.util.Map;
 // hands it every event, and it returns the events to hand on: the event
 // itself, none while the event waits behind a record that needs a schema, or
 // the events a settled schema releases, in the order they came.
+//
+// A writer picks the schema ids its records name, so the loader holds at most
+// maxSchemaMiss key queries (out or queued) and at most as many schemas
+// settled unknown.  While the queries are full, a schema to ask for gets no
+// entry: the park waits on zdParkRoom, and the settle of any query delivers it
+// again (lib_x2cli's SchemaRoomDrain).  Past maxSchemaMiss unknown entries the
+// oldest is deleted (lib_x2cli's SchemaUnknownKeep) and asked for again when
+// met again.
 public final class Schema {
     // The states of a schema the loader knows of: waits for /sys/schema to
     // open, to be asked for; its key query is out; /sys/schema holds it;
@@ -68,6 +77,9 @@ public final class Schema {
         long reqId = -1; // the key query out
         String layoutId = ""; // the layout a known record names
         long unknownAt; // the clock's reading, in nanoseconds, when the entry settled unknown
+        boolean answered; // the gateway answered the key query (lib_x2cli's FSchema.answered)
+        int pins; // the parked events whose last walk names it (lib_x2cli's FSchema.zd_pin)
+        boolean settling; // settle hands on its parks (lib_x2cli's FSchema.settling)
         lib_x2prot.Msg msg; // the gendb.msg row of a known layout
         List<lib_x2prot.Msgfield> fields = new ArrayList<>();
         final List<Park> waiting = new ArrayList<>();
@@ -83,12 +95,26 @@ public final class Schema {
         }
     }
 
+    // One event held on a park (lib_x2cli's FParked).  PINS lists the entries
+    // its last walk pinned (FParked.zd_pin), oldest first.  ARRIVED is the
+    // clock's reading when the event came (FParked.arrived_at), for staleQ.
+    static final class Held {
+        final Event ev;
+        final long arrived;
+        final List<Entry> pins = new ArrayList<>();
+
+        Held(Event ev, long arrived) {
+            this.ev = ev;
+            this.arrived = arrived;
+        }
+    }
+
     // The events of one request held back (lib_x2cli's FPark): the records of
     // a fetch, or the answer of a query, in the order they came, behind the
     // first that needs a schema still missing.
     static final class Park {
         final long key;
-        final ArrayDeque<Event> events = new ArrayDeque<>();
+        final ArrayDeque<Held> events = new ArrayDeque<>();
         Entry wait;
 
         Park(long key) {
@@ -104,15 +130,56 @@ public final class Schema {
     private final ArrayDeque<Entry> asks = new ArrayDeque<>();
     private final Map<Long, Entry> askBy = new LinkedHashMap<>();
     private final Map<Long, Park> parks = new HashMap<>();
+    // The schemas settled unknown, oldest first (lib_x2cli's
+    // FDb.zd_schema_unknown).
+    private final LinkedHashSet<Entry> zdSchemaUnknown = new LinkedHashSet<>();
+    // The parks whose message names a new schema while maxSchemaMiss key
+    // queries are out or queued, oldest first (lib_x2cli's FDb.zd_park_room).
+    private final ArrayDeque<Park> zdParkRoom = new ArrayDeque<>();
+
+    // Most unknown entries that no parked record pins, plus those the parked
+    // records name, and most key queries outstanding (lib_x2cli's
+    // FDb.max_schema_miss).
+    long maxSchemaMiss = 1024;
+
+    // Set the most unknown entries that no parked record pins and key queries
+    // outstanding (lib_x2cli's max_schema_miss), before the app hands the loader events;
+    // it returns the loader, as the setters of Options return theirs.
+    public Schema maxSchemaMiss(long v) {
+        maxSchemaMiss = v;
+        return this;
+    }
+
+    // The most unknown entries that no parked record pins and key queries
+    // outstanding.
+    public long maxSchemaMiss() {
+        return maxSchemaMiss;
+    }
+
+    // Counts of lib_x2cli's trace: a schema to ask for that found no room, and
+    // an unknown schema deleted past maxSchemaMiss.
+    long nSchemaAskFull;
+    long nSchemaEvict;
     private List<Event> out = new ArrayList<>();
 
-    // The clock that times a type number's second ask, in nanoseconds; a test
+    // The clock that times a schema's second ask, in nanoseconds; a test
     // sets its own.
     java.util.function.LongSupplier clock = System::nanoTime;
 
-    // How long a type number that settled unknown stays unknown before a
-    // record that meets it asks again.
+    // How long a schema that settled unknown with no answer stays unknown before
+    // a record that arrived after it settled asks again (staleQ).
     static final long REASK_NS = 1_000_000_000L;
+
+    // The key queries out or queued, and the unknown entries held: what
+    // maxSchemaMiss bounds (lib_x2cli's zd_schema_ask_N + zd_schema_asked_N, and
+    // zd_schema_unknown_N).
+    int nAsking() {
+        return asks.size() + askBy.size();
+    }
+
+    int nUnknown() {
+        return zdSchemaUnknown.size();
+    }
 
     // The entry of schema ID, made unasked when no record named it before
     // (lib_x2cli's SchemaFind).  APPTYPE, when not 0, makes it the record of
@@ -127,26 +194,126 @@ public final class Schema {
         return e;
     }
 
+    // TRUE when maxSchemaMiss key queries are out or queued, so that a schema
+    // to ask for waits for room on zdParkRoom (lib_x2cli's SchemaFullQ).  A
+    // refused /sys/schema asks nothing, and a maxSchemaMiss of 0 frees no
+    // room, so neither waits.
+    private boolean schemaFullQ() {
+        long n = asks.size() + askBy.size();
+        return !refused && n > 0 && n >= maxSchemaMiss;
+    }
+
+    // Whether entry E, unknown, settled so long ago for a record that arrived
+    // at SINCE that a walk of the record asks for it again: it settled before
+    // SINCE, and a second ago or more (lib_x2cli's StaleQ).  A schema that
+    // settled while the record waited is the answer to the record's own query,
+    // so each schema is asked again at most once for a record, and its walk
+    // ends.
+    private boolean staleQ(Entry e, long since) {
+        return e.state == UNKNOWN && e.unknownAt - since < 0 && clock.getAsLong() - e.unknownAt >= REASK_NS;
+    }
+
+    // Put entry E, unknown, on zdSchemaUnknown unless a parked event pins it,
+    // and delete the oldest unknown entries past maxSchemaMiss (lib_x2cli's
+    // SchemaUnknownList).  An entry the last walk of a parked event named stays
+    // off the list, so a record that names more unknown schemas than
+    // maxSchemaMiss keeps them all until it goes out.  An entry that settles
+    // stays off the list too, since settle reads it after the delivery.  The
+    // caller holds E: it stays, so a maxSchemaMiss of 0 keeps one unknown entry.
+    // An id met again after it was deleted is asked for again.
+    private void schemaUnknownList(Entry e) {
+        zdSchemaUnknown.remove(e);
+        if (e.pins == 0 && !e.settling) {
+            zdSchemaUnknown.add(e);
+        }
+        while (zdSchemaUnknown.size() > maxSchemaMiss && zdSchemaUnknown.iterator().next() != e) {
+            Entry old = zdSchemaUnknown.iterator().next();
+            zdSchemaUnknown.remove(old);
+            entries.remove(old.id);
+            nSchemaEvict++;
+        }
+    }
+
+    // Keep entry E, just settled unknown, and stamp the time (lib_x2cli's
+    // SchemaUnknownKeep).
+    private void schemaUnknownKeep(Entry e) {
+        e.unknownAt = clock.getAsLong();
+        schemaUnknownList(e);
+    }
+
+    // Pin E for HELD, whose walk names it, so it is not forgotten while HELD
+    // waits (lib_x2cli's SchemaPin).  A pinned entry is never on the list of
+    // unknown entries, so the first pin takes E off it.
+    private void schemaPin(Held held, Entry e) {
+        held.pins.add(e);
+        e.pins++;
+        if (e.pins == 1) {
+            zdSchemaUnknown.remove(e);
+        }
+    }
+
+    // Return E, pinned for HELD when both are set (lib_x2cli's SchemaPinMaybe).
+    private Entry schemaPinMaybe(Held held, Entry e) {
+        if (held != null && e != null) {
+            schemaPin(held, e);
+        }
+        return e;
+    }
+
+    // Drop the N oldest pins of HELD, those of a walk before the last.  An
+    // unknown entry no parked event pins any more goes back on the list of
+    // unknown entries (lib_x2cli's ParkedUnpin).
+    private void parkedUnpin(Held held, int n) {
+        List<Entry> old = held.pins.subList(0, n);
+        for (Entry e : old) {
+            e.pins--;
+            if (e.pins == 0 && e.state == UNKNOWN) {
+                schemaUnknownList(e);
+            }
+        }
+        old.clear();
+    }
+
     // Ask /sys/schema for entry E now, or settle it unknown when the gateway
-    // refused /sys/schema (lib_x2cli's SchemaAsk).
+    // refused /sys/schema or maxSchemaMiss queries are already out, which
+    // schemaGet and miss let happen only while maxSchemaMiss is 0
+    // (lib_x2cli's SchemaAsk).
     private void ask(Client c, Entry e) {
-        e.state = refused ? UNKNOWN : ASK;
+        boolean full = asks.size() + askBy.size() >= maxSchemaMiss;
+        zdSchemaUnknown.remove(e);
+        e.state = refused || full ? UNKNOWN : ASK;
+        e.answered = false;
         if (e.state == ASK) {
             asks.add(e);
             askDrain(c);
+        } else {
+            schemaUnknownKeep(e);
         }
     }
 
     // The entry of schema ID, made when no record named it before
-    // (lib_x2cli's SchemaGet).  A new entry is asked for at once (ask).
-    // APPTYPE is as for find.
-    private Entry get(Client c, byte[] id, long apptype) {
-        boolean fresh = !entries.containsKey(lib_x2prot.schemaIdText(id));
-        Entry e = find(id, apptype);
-        if (fresh) {
-            ask(c, e);
+    // (lib_x2cli's SchemaGet).  A new entry is asked for at once (ask).  An
+    // entry that settled unknown with no answer (its query was not sent or
+    // failed) is asked for again when a record that arrived at SINCE names it
+    // (staleQ), unless /sys/schema was refused; one the gateway answered
+    // unknown stays so.  A schema to ask for while maxSchemaMiss queries are
+    // out returns null, sets ROOM[0], and gets no entry.  APPTYPE is as for
+    // find.
+    private Entry get(Client c, byte[] id, long apptype, boolean[] room, long since) {
+        Entry ret = entries.get(lib_x2prot.schemaIdText(id));
+        boolean again = ret != null && !ret.answered && !refused && staleQ(ret, since);
+        boolean ask = ret == null || again;
+        boolean wait = ask && schemaFullQ();
+        nSchemaAskFull += wait ? 1 : 0;
+        room[0] = room[0] || wait;
+        if (wait) {
+            return null;
         }
-        return e;
+        if (ask) {
+            ret = ret == null ? find(id, apptype) : ret;
+            ask(c, ret);
+        }
+        return ret;
     }
 
     // Send the key query of every schema waiting to be asked for, once
@@ -175,10 +342,15 @@ public final class Schema {
         return ret;
     }
 
-    // Settle entry E in STATE, known or unknown, and hand on every park that
-    // waited for it (lib_x2cli's SchemaSettle).
-    private void settle(Client c, Entry e, int state) {
+    // Settle entry E in STATE, known or unknown, hand on every park that
+    // waited for it, and then the parks that wait for the room it frees
+    // (lib_x2cli's SchemaSettle).  ANSWERED says the gateway answered; a failed
+    // or unsent query settles unknown with no answer.  While the parks go on, E
+    // is settling and stays off zdSchemaUnknown, so no eviction in the delivery
+    // deletes it.
+    private void settle(Client c, Entry e, int state, boolean answered) {
         e.state = state;
+        e.answered = answered;
         if (state == UNKNOWN) {
             e.unknownAt = clock.getAsLong();
         }
@@ -187,20 +359,39 @@ public final class Schema {
             e.reqId = -1;
         }
         asks.remove(e);
+        zdSchemaUnknown.remove(e);
         List<Park> waiting = new ArrayList<>(e.waiting);
         e.waiting.clear();
+        e.settling = true;
         for (Park p : waiting) {
             p.wait = null;
             deliver(c, p);
         }
+        e.settling = false;
+        if (state == UNKNOWN) {
+            schemaUnknownKeep(e);
+        }
+        schemaRoomDrain(c);
+    }
+
+    // Deliver the parks that wait for room, oldest first, while fewer than
+    // maxSchemaMiss key queries are out or queued; a park whose message still
+    // finds no room waits again (lib_x2cli's SchemaRoomDrain).
+    private void schemaRoomDrain(Client c) {
+        while (!zdParkRoom.isEmpty() && !schemaFullQ()) {
+            deliver(c, zdParkRoom.poll());
+        }
     }
 
     // Settle schema ID unknown when it is still asked for: a key query that
-    // found nothing, or failed (lib_x2cli's SchemaMissed).
-    private void missed(Client c, String id) {
+    // found nothing (ANSWERED), or failed (lib_x2cli's SchemaMissed).  An id
+    // /sys/schema does not hold now it never will, so an answered id is not
+    // asked for again; a failed query leaves it not answered, and get asks
+    // again for a record that arrives later (staleQ).
+    private void missed(Client c, String id, boolean answered) {
         Entry e = entries.get(id);
         if (e != null && !e.settledQ()) {
-            settle(c, e, UNKNOWN);
+            settle(c, e, UNKNOWN, answered);
         }
     }
 
@@ -259,83 +450,116 @@ public final class Schema {
     // or null (lib_x2cli's SchemaMiss).  An app's message waits for the record
     // of its cluster type number, then for the layout the record names.  Every
     // schema a message names is asked for, so one needed after the first is on
-    // its way too.  A number that settled unknown a second or more ago is asked
-    // again, and the record waits for the answer; a layout id's miss is final.
+    // its way too, while there is room: a schema to ask for with maxSchemaMiss
+    // queries out sets ROOM[0] and gets no entry.  A schema that settled unknown
+    // with no answer, before the record arrived and a second or more before now,
+    // is asked again (staleQ), and the record waits for the answer.
     // An avro body is not decoded here, so it waits for nothing.
-    private Entry miss(Client c, byte[] txn) {
+    //
+    // HELD, when not null, is the parked event the walk is of: it pins every
+    // entry the walk gets, so none is forgotten before the record goes out
+    // (lib_x2cli's SchemaPinMaybe).  SINCE is the clock's reading when the
+    // record arrived.
+    private Entry miss(Client c, byte[] txn, boolean[] room, Held held, long since) {
         byte[] payload = txnPayload(txn);
         Entry ret = null;
         for (byte[] m : payload == null ? List.<byte[]>of() : frames(payload)) {
+            Entry leafmiss = null;
             long apptype = c.appmsgClusterType(m);
             if (apptype != 0) {
-                Entry record = get(c, lib_x2prot.getAppmsgSchemaId(apptype), apptype);
+                Entry record = schemaPinMaybe(held, get(c, lib_x2prot.getAppmsgSchemaId(apptype), apptype, room, since));
                 // A number is known to its app once its record is acked, but a
                 // key query can reach a committer that does not hold the
                 // record yet.  So a number that settled unknown is asked again
-                // by a record that meets it a second or more later.
-                if (record.state == UNKNOWN && clock.getAsLong() - record.unknownAt >= REASK_NS) {
+                // by a later record that meets it (staleQ).
+                boolean again = record != null && staleQ(record, since);
+                boolean full = again && schemaFullQ();
+                room[0] = room[0] || full;
+                if (again && !full) {
                     ask(c, record);
                 }
-                Entry layout = record.state == KNOWN ? get(c, algo_lib.readUuid(record.layoutId), 0) : null;
-                if (ret == null && !record.settledQ()) {
-                    ret = record;
-                } else if (ret == null && layout != null && !layout.settledQ()) {
-                    ret = layout;
+                Entry layout = record != null && record.state == KNOWN ? schemaPinMaybe(held, get(c, algo_lib.readUuid(record.layoutId), 0, room, since)) : null;
+                if (record != null && !record.settledQ()) {
+                    leafmiss = record;
+                } else if (layout != null && !layout.settledQ()) {
+                    leafmiss = layout;
                 }
             }
+            ret = ret == null ? leafmiss : ret;
         }
         return ret;
     }
 
     // The first schema that event EV needs and that has not settled, or null
     // (lib_x2cli's ParkedMiss): a fetched record needs those of its messages,
-    // and a query answer those of every record it carries.
-    private Entry parkedMiss(Client c, Event ev) {
+    // and a query answer those of every record it carries.  ROOM, HELD and
+    // SINCE are as for miss.
+    private Entry parkedMiss(Client c, Event ev, boolean[] room, Held held, long since) {
         Entry ret = null;
         if (ev instanceof Event.Records r) {
-            ret = miss(c, r.txnmsg());
+            ret = miss(c, r.txnmsg(), room, held, since);
         } else if (ev instanceof Event.GwMsg g && queryRec(g.msg()) != null) {
             for (byte[] rec : frames(queryRec(g.msg()).rec)) {
-                Entry m = lib_x2prot.u32(rec, 0) == x2.Txnmsg.TYPE ? miss(c, rec) : null;
+                Entry m = lib_x2prot.u32(rec, 0) == x2.Txnmsg.TYPE ? miss(c, rec, room, held, since) : null;
                 ret = ret == null ? m : ret;
             }
         }
         return ret;
     }
 
-    // Put event EV of request KEY behind the events held for KEY, making a
-    // park that waits for MISS when none holds any (lib_x2cli's SchemaRecord),
-    // and return TRUE when it did.  An event of a request nothing holds back,
-    // and that needs nothing missing, is not parked.
-    private boolean park(long key, Event ev, Entry miss) {
-        Park p = parks.get(key);
-        if (p == null && miss != null) {
-            p = new Park(key);
-            p.wait = miss;
+    // Make park P wait for MISS, delivered when that schema settles, or with
+    // MISS null for room, delivered when a key query settles (lib_x2cli's
+    // ParkHold).
+    private void hold(Park p, Entry miss) {
+        p.wait = miss;
+        if (miss != null) {
             miss.waiting.add(p);
+        } else {
+            zdParkRoom.add(p);
+        }
+    }
+
+    // Put event EV of request KEY behind the events held for KEY, making a
+    // park that waits for MISS, or for room when ROOM is set, when none holds
+    // any (lib_x2cli's SchemaRecord), and return TRUE when it did.  An event
+    // of a request nothing holds back, and that needs nothing missing, is not
+    // parked (lib_x2cli's ParkMsg).  ARRIVED is the clock's reading when EV
+    // came.
+    private boolean park(long key, Event ev, Entry miss, boolean room, long arrived) {
+        Park p = parks.get(key);
+        if (p == null && (miss != null || room)) {
+            p = new Park(key);
+            hold(p, miss);
             parks.put(key, p);
         }
         if (p != null) {
-            p.events.add(ev);
+            p.events.add(new Held(ev, arrived));
         }
         return p != null;
     }
 
     // Hand on the events of park P in order, up to the first that needs a
-    // schema still missing, and make the park wait for that schema
-    // (lib_x2cli's ParkDeliver).  A park that empties is dropped.
+    // schema still missing, or for room, and make the park wait for it
+    // (lib_x2cli's ParkDeliver).  A park that empties is dropped.  The walk of
+    // an event pins the entries it names before it unpins those of the walk
+    // before, so an entry both walks name is never unpinned in between.
     private void deliver(Client c, Park p) {
-        Entry miss = null;
-        while (miss == null && !p.events.isEmpty()) {
-            miss = parkedMiss(c, p.events.peek());
-            if (miss != null) {
-                p.wait = miss;
-                miss.waiting.add(p);
+        boolean wait = false;
+        while (!wait && !p.events.isEmpty()) {
+            boolean[] room = {false};
+            Held held = p.events.peek();
+            int nold = held.pins.size();
+            Entry miss = parkedMiss(c, held.ev, room, held, held.arrived);
+            parkedUnpin(held, nold);
+            if (miss != null || room[0]) {
+                hold(p, miss);
+                wait = true;
             } else {
-                out.add(p.events.poll());
+                parkedUnpin(held, held.pins.size());
+                out.add(p.events.poll().ev);
             }
         }
-        if (p.events.isEmpty()) {
+        if (!wait) {
             parks.remove(p.key);
         }
     }
@@ -360,9 +584,9 @@ public final class Schema {
         Entry record = find(lib_x2prot.getAppmsgSchemaId(apptype), apptype);
         if (read) {
             record.layoutId = lib_x2prot.schemaIdText(layout);
-            settle(c, record, KNOWN);
+            settle(c, record, KNOWN, true);
         } else {
-            settle(c, record, UNKNOWN);
+            settle(c, record, UNKNOWN, true);
         }
     }
 
@@ -382,7 +606,7 @@ public final class Schema {
             if (!badid && msg.kind.value == x2.Schemakind.openacr) {
                 layoutLoad(e, name, text);
             }
-            settle(c, e, badid ? UNKNOWN : KNOWN);
+            settle(c, e, badid ? UNKNOWN : KNOWN, true);
         }
     }
 
@@ -450,7 +674,7 @@ public final class Schema {
             if (schema != null) {
                 learnSchema(c, id, schema);
             } else {
-                missed(c, lib_x2prot.schemaIdText(id));
+                missed(c, lib_x2prot.schemaIdText(id), true);
             }
         }
     }
@@ -498,15 +722,18 @@ public final class Schema {
         } else if (ev instanceof Event.GwMsg g) {
             gwMsg(c, g);
         } else if (ev instanceof Event.Records r) {
-            if (!park(r.rid(), ev, miss(c, r.txnmsg()))) {
+            boolean[] room = {false};
+            long now = clock.getAsLong();
+            Entry miss = miss(c, r.txnmsg(), room, null, now);
+            if (!park(r.rid(), ev, miss, room[0], now)) {
                 out.add(ev);
             }
         } else if (ev instanceof Event.FetchEnd f) {
-            if (!park(f.rid(), ev, null)) {
+            if (!park(f.rid(), ev, null, false, clock.getAsLong())) {
                 out.add(ev);
             }
         } else if (ev instanceof Event.Gap g) {
-            if (!park(g.rid(), ev, null)) {
+            if (!park(g.rid(), ev, null, false, clock.getAsLong())) {
                 out.add(ev);
             }
         } else {
@@ -524,10 +751,10 @@ public final class Schema {
             List<Entry> all = new ArrayList<>(asks);
             all.addAll(askBy.values());
             for (Entry a : all) {
-                missed(c, a.id);
+                missed(c, a.id, false);
             }
         } else if (askBy.containsKey(e.rid())) {
-            missed(c, askBy.get(e.rid()).id);
+            missed(c, askBy.get(e.rid()).id, false);
         } else {
             out.add(e);
         }
@@ -545,13 +772,16 @@ public final class Schema {
         if (answer != null && askBy.containsKey(answer.request_id.value)) {
             learnAnswer(c, answer);
         } else if (answer != null) {
-            if (!park(answer.request_id.value, e, parkedMiss(c, e))) {
+            boolean[] room = {false};
+            long now = clock.getAsLong();
+            Entry miss = parkedMiss(c, e, room, null, now);
+            if (!park(answer.request_id.value, e, miss, room[0], now)) {
                 out.add(e);
             }
         } else if (end != null && askBy.containsKey(end.request_id.value)) {
-            missed(c, askBy.get(end.request_id.value).id);
+            missed(c, askBy.get(end.request_id.value).id, true);
         } else if (end != null) {
-            if (!park(end.request_id.value, e, null)) {
+            if (!park(end.request_id.value, e, null, false, clock.getAsLong())) {
                 out.add(e);
             }
         } else {
@@ -686,58 +916,109 @@ public final class Schema {
         return ret;
     }
 
+    // The length of the frame that starts at byte AT of BUF and fits in LEN
+    // bytes, and is at least MIN long, checked as the generated decode of the
+    // type NAME checks it.
+    private static int frameBound(byte[] buf, int at, int len, int min, String name) {
+        if (len < min || buf.length - at < len) {
+            throw new IllegalArgumentException(name + ": " + len + " bytes, want at least " + min);
+        }
+        long length = lib_x2prot.u32(buf, at + 4);
+        if (length < min || length > len) {
+            throw new IllegalArgumentException(name + ": frame length " + length + " outside [" + min + "," + len + "]");
+        }
+        return (int)length;
+    }
+
+    // The length of the frame at byte AT of BUF that ends by byte END, or 0
+    // when no frame starts there.
+    private static int frameLen(byte[] buf, int at, int end) {
+        long n = at + 8 <= end ? lib_x2prot.u32(buf, at + 4) : 0;
+        return n >= 8 && at + n <= end ? (int)n : 0;
+    }
+
+    // The field PATH of MSG, a message that is no X2 wrapper (the part of
+    // lib_x2cli's FindField that reads a leaf).
+    private lib_x2cli.Fieldval leafField(Client c, byte[] msg, long typ, boolean attr, String path) {
+        lib_x2cli.Fieldval ret = null;
+        if (attr) {
+            ret = fieldAbsent(lib_x2cli.Absent.missing);
+        } else if (typ == x2.RawMsg.TYPE) {
+            byte[] data = x2.RawMsg.decode(msg, 0, msg.length).data;
+            ret = path.isEmpty() ? fieldString(data) : fieldAbsent(lib_x2cli.Absent.missing);
+        } else if (typ == x2.TextMsg.TYPE) {
+            byte[] data = x2.TextMsg.decode(msg, 0, msg.length).data;
+            ret = path.isEmpty() ? fieldString(data) : fieldAbsent(lib_x2cli.Absent.missing);
+        } else if (c.appmsgClusterType(msg) != 0) {
+            // an app's message: its type number names a record on
+            // /sys/schema, and the record names the layout
+            long apptype = c.appmsgClusterType(msg);
+            Entry record = entries.get(lib_x2prot.schemaIdText(lib_x2prot.getAppmsgSchemaId(apptype)));
+            Entry layout = record != null && record.state == KNOWN ? entries.get(record.layoutId) : null;
+            ret = openacrField(msg, apptype, layout, path);
+        } else {
+            // a JSON, Avro or protobuf body is not decoded here, and every
+            // other message is no payload format a field read reads
+            ret = fieldAbsent(lib_x2cli.Absent.unparsed);
+        }
+        return ret;
+    }
+
     // The field at PATH of MSG on client C, looking through every wrapper on
-    // the way (lib_x2cli's FindField).
+    // the way (lib_x2cli's FindField).  The walk keeps one buffer and, for the
+    // layer it reads, an offset and a length, as X2cli.wrappedLen does, so a
+    // record of nested wrappers costs time linear in its size.  Each layer
+    // keeps the bounds the generated decode of its type checks: the frame
+    // length, and the end of the key or the header.
     private lib_x2cli.Fieldval findField(Client c, byte[] msg, String path) {
         boolean attr = path.startsWith("@");
         String attrname = attr ? path.substring(1) : path;
         lib_x2cli.Fieldval ret = null;
+        int at = 0;
+        int len = msg.length;
         while (ret == null) {
-            long typ = msg.length >= 8 ? lib_x2prot.u32(msg, 0) : 0;
-            byte[] payload = null;
+            long typ = len >= 8 ? lib_x2prot.u32(msg, at) : 0;
+            int beg = 0; // the payload of a wrapper: bytes [beg, end) of MSG
+            int end = 0;
             try {
-                if (msg.length < 8) {
+                if (len < 8) {
                     ret = fieldAbsent(lib_x2cli.Absent.missing);
                 } else if (typ == x2.KeyedMsg.TYPE) {
-                    x2.KeyedMsg keyed = x2.KeyedMsg.decode(msg, 0, msg.length);
-                    payload = keyed.payload;
-                    ret = attr && attrname.equals("key") ? fieldString(keyed.key) : null;
+                    int length = frameBound(msg, at, len, 24, "x2.KeyedMsg");
+                    long keyEnd = lib_x2prot.u32(msg, at + 20);
+                    if (keyEnd > length - 24) {
+                        throw new IllegalArgumentException("x2.KeyedMsg: key end " + keyEnd + " outside the tail");
+                    }
+                    beg = at + 24 + (int)keyEnd;
+                    end = at + length;
+                    ret = attr && attrname.equals("key") ? fieldString(Arrays.copyOfRange(msg, at + 24, beg)) : null;
                 } else if (typ == x2.HeadersMsg.TYPE) {
-                    x2.HeadersMsg headers = x2.HeadersMsg.decode(msg, 0, msg.length);
-                    byte[] value = attr ? findHeader(headers.hdr, attrname) : null;
-                    payload = headers.payload;
+                    int length = frameBound(msg, at, len, 12, "x2.HeadersMsg");
+                    long hdrEnd = lib_x2prot.u32(msg, at + 8);
+                    if (hdrEnd > length - 12) {
+                        throw new IllegalArgumentException("x2.HeadersMsg: hdr end " + hdrEnd + " outside the tail");
+                    }
+                    beg = at + 12 + (int)hdrEnd;
+                    end = at + length;
+                    byte[] value = attr ? findHeader(Arrays.copyOfRange(msg, at + 12, beg), attrname) : null;
                     ret = value != null ? fieldString(value) : null;
                 } else if (typ == x2.EventTimeMsg.TYPE) {
-                    payload = x2.EventTimeMsg.decode(msg, 0, msg.length).payload;
-                } else if (attr) {
-                    ret = fieldAbsent(lib_x2cli.Absent.missing);
-                } else if (typ == x2.RawMsg.TYPE) {
-                    byte[] data = x2.RawMsg.decode(msg, 0, msg.length).data;
-                    ret = path.isEmpty() ? fieldString(data) : fieldAbsent(lib_x2cli.Absent.missing);
-                } else if (typ == x2.TextMsg.TYPE) {
-                    byte[] data = x2.TextMsg.decode(msg, 0, msg.length).data;
-                    ret = path.isEmpty() ? fieldString(data) : fieldAbsent(lib_x2cli.Absent.missing);
-                } else if (c.appmsgClusterType(msg) != 0) {
-                    // an app's message: its type number names a record on
-                    // /sys/schema, and the record names the layout
-                    long apptype = c.appmsgClusterType(msg);
-                    Entry record = entries.get(lib_x2prot.schemaIdText(lib_x2prot.getAppmsgSchemaId(apptype)));
-                    Entry layout = record != null && record.state == KNOWN ? entries.get(record.layoutId) : null;
-                    ret = openacrField(msg, apptype, layout, path);
+                    int length = frameBound(msg, at, len, 16, "x2.EventTimeMsg");
+                    beg = at + 16;
+                    end = at + length;
                 } else {
-                    // a JSON, Avro or protobuf body is not decoded here, and
-                    // every other message is no payload format a field read
-                    // reads
-                    ret = fieldAbsent(lib_x2cli.Absent.unparsed);
+                    // the leaf is the one layer that copies its bytes
+                    ret = leafField(c, Arrays.copyOfRange(msg, at, at + len), typ, attr, path);
                 }
             } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
                 ret = fieldAbsent(lib_x2cli.Absent.unparsed);
             }
             if (ret == null) {
                 // a wrapper carries one message
-                int n = headLen(payload, 0);
+                int n = frameLen(msg, beg, end);
                 ret = n == 0 ? fieldAbsent(lib_x2cli.Absent.missing) : null;
-                msg = n == 0 ? msg : Arrays.copyOf(payload, n);
+                at = n == 0 ? at : beg;
+                len = n == 0 ? len : n;
             }
         }
         return ret;

@@ -21,16 +21,32 @@
 #include "include/algo.h"  // hard-coded include
 #include "include/gen/lib_otlp_gen.h"
 #include "include/gen/lib_otlp_gen.inl.h"
+#include "include/gen/algo_gen.h"
+#include "include/gen/algo_gen.inl.h"
+#include "include/gen/dmmeta_gen.h"
+#include "include/gen/dmmeta_gen.inl.h"
+#include "include/gen/pbapidb_gen.h"
+#include "include/gen/pbapidb_gen.inl.h"
+#include "include/gen/x2db_gen.h"
+#include "include/gen/x2db_gen.inl.h"
+#include "include/gen/otlppb_gen.h"
+#include "include/gen/otlppb_gen.inl.h"
+#include "include/gen/ams_gen.h"
+#include "include/gen/ams_gen.inl.h"
+#include "include/gen/x2_gen.h"
+#include "include/gen/x2_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_gzip_gen.h"
 #include "include/gen/lib_gzip_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/lib_http_gen.h"
+#include "include/gen/lib_http_gen.inl.h"
 #include "include/gen/lib_crypto_gen.h"
 #include "include/gen/lib_crypto_gen.inl.h"
 #include "include/gen/lib_x2prot_gen.h"
@@ -40,6 +56,24 @@ namespace lib_otlp { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:lib_otlp.FDb._db.InitReflection
     static void          InitReflection();
+    // func:lib_otlp.FDb.otlpsignal.LoadStatic
+    static void          otlpsignal_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.rpcwire.LoadStatic
+    static void          rpcwire_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.fpbuf.LoadStatic
+    static void          fpbuf_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.fpbufjson.LoadStatic
+    static void          fpbufjson_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.fpbufcase.LoadStatic
+    static void          fpbufcase_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.fpbufsub.LoadStatic
+    static void          fpbufsub_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.rpc.LoadStatic
+    static void          rpc_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.pmaskfld_member.LoadStatic
+    static void          pmaskfld_member_LoadStatic() __attribute__((nothrow));
+    // func:lib_otlp.FDb.fpbufalways.LoadStatic
+    static void          fpbufalways_LoadStatic() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:lib_otlp.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -82,6 +116,8 @@ static void lib_otlp::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_otlp.In'  signature:'da4f98d44fcf007b903265e0b282a4c760900afd'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_otlp.Payload'  signature:'8b2e75554de083f7be033ecf87142f3e327e467d'");
 }
 
 // --- lib_otlp.FDb._db.InsertStrptrMaybe
@@ -175,6 +211,3047 @@ bool lib_otlp::_db_XrefMaybe() {
     return retval;
 }
 
+// --- lib_otlp.FDb.otlpsignal.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FOtlpsignal& lib_otlp::otlpsignal_Alloc() {
+    lib_otlp::FOtlpsignal* row = otlpsignal_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.otlpsignal  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.otlpsignal.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FOtlpsignal* lib_otlp::otlpsignal_AllocMaybe() {
+    lib_otlp::FOtlpsignal *row = (lib_otlp::FOtlpsignal*)otlpsignal_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FOtlpsignal; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.otlpsignal.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FOtlpsignal* lib_otlp::otlpsignal_InsertMaybe(const x2db::Otlpsignal &value) {
+    lib_otlp::FOtlpsignal *row = &otlpsignal_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    otlpsignal_CopyIn(*row,const_cast<x2db::Otlpsignal&>(value));
+    bool ok = otlpsignal_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        otlpsignal_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.otlpsignal.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::otlpsignal_AllocMem() {
+    u64 new_nelems     = _db.otlpsignal_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FOtlpsignal*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.otlpsignal_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FOtlpsignal*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FOtlpsignal) * (u64(1)<<bsr));
+            _db.otlpsignal_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.otlpsignal_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.otlpsignal.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::otlpsignal_RemoveAll() {
+    for (u64 n = _db.otlpsignal_n; n>0; ) {
+        n--;
+        otlpsignal_qFind(u64(n)).~FOtlpsignal(); // destroy last element
+        _db.otlpsignal_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.otlpsignal.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::otlpsignal_RemoveLast() {
+    u64 n = _db.otlpsignal_n;
+    if (n > 0) {
+        n -= 1;
+        otlpsignal_qFind(u64(n)).~FOtlpsignal();
+        _db.otlpsignal_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.otlpsignal.LoadStatic
+static void lib_otlp::otlpsignal_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*tojson)(lib_otlp::Pbconv&);
+        void (*toreq)(lib_otlp::Pbconv&);
+    } data[] = {
+        { "x2db.otlpsignal  otlpsignal:logs  rpc:otlppb.LogsService.Export  top:resourceLogs  scope:scopeLogs  item:logRecords  rejected:rejectedLogRecords  kafkatopic:otlp_logs  comment:ExportLogsServiceRequest", lib_otlp::otlpsignal_logs_tojson, lib_otlp::otlpsignal_logs_toreq }
+        ,{ "x2db.otlpsignal  otlpsignal:metrics  rpc:otlppb.MetricsService.Export  top:resourceMetrics  scope:scopeMetrics  item:metrics  rejected:rejectedDataPoints  kafkatopic:otlp_metrics  comment:ExportMetricsServiceRequest", lib_otlp::otlpsignal_metrics_tojson, lib_otlp::otlpsignal_metrics_toreq }
+        ,{ "x2db.otlpsignal  otlpsignal:traces  rpc:otlppb.TraceService.Export  top:resourceSpans  scope:scopeSpans  item:spans  rejected:rejectedSpans  kafkatopic:otlp_spans  comment:ExportTraceServiceRequest", lib_otlp::otlpsignal_traces_tojson, lib_otlp::otlpsignal_traces_toreq }
+        ,{NULL, NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        x2db::Otlpsignal otlpsignal;
+        (void)x2db::Otlpsignal_ReadStrptrMaybe(otlpsignal, algo::strptr(data[i].s));
+        lib_otlp::FOtlpsignal *elem = otlpsignal_InsertMaybe(otlpsignal);
+        vrfy(elem, tempstr("lib_otlp.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->tojson = data[i].tojson;
+        elem->toreq = data[i].toreq;
+    }
+}
+
+// --- lib_otlp.FDb.otlpsignal.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::otlpsignal_XrefMaybe(lib_otlp::FOtlpsignal &row) {
+    bool retval = true;
+    (void)row;
+    lib_otlp::FRpcwire* p_rpc = lib_otlp::ind_rpcwire_Find(row.rpc);
+    if (UNLIKELY(!p_rpc)) {
+        algo_lib::ResetErrtext() << "lib_otlp.bad_xref  index:lib_otlp.FDb.ind_rpcwire" << Keyval("key", row.rpc);
+        return false;
+    }
+    // otlpsignal: save pointer to rpc
+    if (true) { // user-defined insert condition
+        row.p_rpc = p_rpc;
+    }
+    // insert otlpsignal into index ind_otlpsignal
+    if (true) { // user-defined insert condition
+        bool success = ind_otlpsignal_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_otlpsignal"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert otlpsignal into index c_otlpsignal
+    if (true) { // user-defined insert condition
+        bool success = c_otlpsignal_InsertMaybe(*p_rpc, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FRpcwire.c_otlpsignal"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert otlpsignal into index ind_otlpsignal_kafkatopic
+    if (true) { // user-defined insert condition
+        bool success = ind_otlpsignal_kafkatopic_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_otlpsignal_kafkatopic"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FOtlpsignal* lib_otlp::ind_otlpsignal_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_otlpsignal_buckets_n - 1);
+    lib_otlp::FOtlpsignal *ret = _db.ind_otlpsignal_buckets_elems[index];
+    for (; ret && !((*ret).otlpsignal == key); ret = ret->ind_otlpsignal_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FOtlpsignal& lib_otlp::ind_otlpsignal_FindX(const algo::strptr& key) {
+    lib_otlp::FOtlpsignal* ret = ind_otlpsignal_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_otlpsignal  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FOtlpsignal* lib_otlp::ind_otlpsignal_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FOtlpsignal* ret = ind_otlpsignal_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &otlpsignal_Alloc();
+        (*ret).otlpsignal = key;
+        bool good = otlpsignal_XrefMaybe(*ret);
+        if (!good) {
+            otlpsignal_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_otlpsignal_InsertMaybe(lib_otlp::FOtlpsignal& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_otlpsignal_next == (lib_otlp::FOtlpsignal*)-1)) {// check if in hash already
+        row.ind_otlpsignal_hashval = algo::Smallstr50_Hash(0, row.otlpsignal);
+        ind_otlpsignal_Reserve(1);
+        u32 index = row.ind_otlpsignal_hashval & (_db.ind_otlpsignal_buckets_n - 1);
+        lib_otlp::FOtlpsignal* *prev = &_db.ind_otlpsignal_buckets_elems[index];
+        do {
+            lib_otlp::FOtlpsignal* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).otlpsignal == row.otlpsignal) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_otlpsignal_next;
+        } while (true);
+        if (retval) {
+            row.ind_otlpsignal_next = *prev;
+            _db.ind_otlpsignal_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_otlpsignal_Remove(lib_otlp::FOtlpsignal& row) {
+    if (LIKELY(row.ind_otlpsignal_next != (lib_otlp::FOtlpsignal*)-1)) {// check if in hash already
+        u32 index = row.ind_otlpsignal_hashval & (_db.ind_otlpsignal_buckets_n - 1);
+        lib_otlp::FOtlpsignal* *prev = &_db.ind_otlpsignal_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FOtlpsignal *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_otlpsignal_next; // unlink (singly linked list)
+                _db.ind_otlpsignal_n--;
+                row.ind_otlpsignal_next = (lib_otlp::FOtlpsignal*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_otlpsignal_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_otlpsignal_Reserve(int n) {
+    ind_otlpsignal_AbsReserve(_db.ind_otlpsignal_n + n);
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_otlpsignal_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_otlpsignal_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FOtlpsignal*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FOtlpsignal*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FOtlpsignal* *new_buckets = (lib_otlp::FOtlpsignal**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_otlpsignal");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_otlpsignal_buckets_n; i++) {
+            lib_otlp::FOtlpsignal* elem = _db.ind_otlpsignal_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FOtlpsignal &row        = *elem;
+                lib_otlp::FOtlpsignal* next       = row.ind_otlpsignal_next;
+                u32 index          = row.ind_otlpsignal_hashval & (new_nbuckets-1);
+                row.ind_otlpsignal_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_otlpsignal_buckets_elems, old_size);
+        _db.ind_otlpsignal_buckets_elems = new_buckets;
+        _db.ind_otlpsignal_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.rpcwire.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FRpcwire& lib_otlp::rpcwire_Alloc() {
+    lib_otlp::FRpcwire* row = rpcwire_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.rpcwire  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.rpcwire.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FRpcwire* lib_otlp::rpcwire_AllocMaybe() {
+    lib_otlp::FRpcwire *row = (lib_otlp::FRpcwire*)rpcwire_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FRpcwire; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.rpcwire.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FRpcwire* lib_otlp::rpcwire_InsertMaybe(const pbapidb::Rpcwire &value) {
+    lib_otlp::FRpcwire *row = &rpcwire_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    rpcwire_CopyIn(*row,const_cast<pbapidb::Rpcwire&>(value));
+    bool ok = rpcwire_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        rpcwire_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.rpcwire.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::rpcwire_AllocMem() {
+    u64 new_nelems     = _db.rpcwire_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FRpcwire*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.rpcwire_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FRpcwire*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpcwire) * (u64(1)<<bsr));
+            _db.rpcwire_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.rpcwire_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.rpcwire.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::rpcwire_RemoveAll() {
+    for (u64 n = _db.rpcwire_n; n>0; ) {
+        n--;
+        rpcwire_qFind(u64(n)).~FRpcwire(); // destroy last element
+        _db.rpcwire_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.rpcwire.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::rpcwire_RemoveLast() {
+    u64 n = _db.rpcwire_n;
+    if (n > 0) {
+        n -= 1;
+        rpcwire_qFind(u64(n)).~FRpcwire();
+        _db.rpcwire_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.rpcwire.LoadStatic
+static void lib_otlp::rpcwire_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "pbapidb.rpcwire  rpc:otlppb.LogsService.Export  grpcpath:/opentelemetry.proto.collector.logs.v1.LogsService/Export  httppath:/v1/logs  comment:\"\"" }
+        ,{ "pbapidb.rpcwire  rpc:otlppb.MetricsService.Export  grpcpath:/opentelemetry.proto.collector.metrics.v1.MetricsService/Export  httppath:/v1/metrics  comment:\"\"" }
+        ,{ "pbapidb.rpcwire  rpc:otlppb.TraceService.Export  grpcpath:/opentelemetry.proto.collector.trace.v1.TraceService/Export  httppath:/v1/traces  comment:\"\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        pbapidb::Rpcwire rpcwire;
+        (void)pbapidb::Rpcwire_ReadStrptrMaybe(rpcwire, algo::strptr(data[i].s));
+        lib_otlp::FRpcwire *elem = rpcwire_InsertMaybe(rpcwire);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.rpcwire.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::rpcwire_XrefMaybe(lib_otlp::FRpcwire &row) {
+    bool retval = true;
+    (void)row;
+    // insert rpcwire into index ind_rpcwire
+    if (true) { // user-defined insert condition
+        bool success = ind_rpcwire_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_rpcwire"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert rpcwire into index ind_rpcwire_httppath
+    if (true) { // user-defined insert condition
+        bool success = ind_rpcwire_httppath_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_rpcwire_httppath"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert rpcwire into index ind_rpcwire_grpcpath
+    if (true) { // user-defined insert condition
+        bool success = ind_rpcwire_grpcpath_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_rpcwire_grpcpath"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FRpcwire* lib_otlp::ind_rpcwire_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_rpcwire_buckets_n - 1);
+    lib_otlp::FRpcwire *ret = _db.ind_rpcwire_buckets_elems[index];
+    for (; ret && !((*ret).rpc == key); ret = ret->ind_rpcwire_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FRpcwire& lib_otlp::ind_rpcwire_FindX(const algo::strptr& key) {
+    lib_otlp::FRpcwire* ret = ind_rpcwire_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_rpcwire  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FRpcwire* lib_otlp::ind_rpcwire_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FRpcwire* ret = ind_rpcwire_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &rpcwire_Alloc();
+        (*ret).rpc = key;
+        bool good = rpcwire_XrefMaybe(*ret);
+        if (!good) {
+            rpcwire_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_rpcwire_InsertMaybe(lib_otlp::FRpcwire& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_rpcwire_next == (lib_otlp::FRpcwire*)-1)) {// check if in hash already
+        row.ind_rpcwire_hashval = algo::Smallstr50_Hash(0, row.rpc);
+        ind_rpcwire_Reserve(1);
+        u32 index = row.ind_rpcwire_hashval & (_db.ind_rpcwire_buckets_n - 1);
+        lib_otlp::FRpcwire* *prev = &_db.ind_rpcwire_buckets_elems[index];
+        do {
+            lib_otlp::FRpcwire* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).rpc == row.rpc) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_rpcwire_next;
+        } while (true);
+        if (retval) {
+            row.ind_rpcwire_next = *prev;
+            _db.ind_rpcwire_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_rpcwire_Remove(lib_otlp::FRpcwire& row) {
+    if (LIKELY(row.ind_rpcwire_next != (lib_otlp::FRpcwire*)-1)) {// check if in hash already
+        u32 index = row.ind_rpcwire_hashval & (_db.ind_rpcwire_buckets_n - 1);
+        lib_otlp::FRpcwire* *prev = &_db.ind_rpcwire_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FRpcwire *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_rpcwire_next; // unlink (singly linked list)
+                _db.ind_rpcwire_n--;
+                row.ind_rpcwire_next = (lib_otlp::FRpcwire*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_rpcwire_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_rpcwire_Reserve(int n) {
+    ind_rpcwire_AbsReserve(_db.ind_rpcwire_n + n);
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_rpcwire_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_rpcwire_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FRpcwire*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FRpcwire*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FRpcwire* *new_buckets = (lib_otlp::FRpcwire**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_rpcwire");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_rpcwire_buckets_n; i++) {
+            lib_otlp::FRpcwire* elem = _db.ind_rpcwire_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FRpcwire &row        = *elem;
+                lib_otlp::FRpcwire* next       = row.ind_rpcwire_next;
+                u32 index          = row.ind_rpcwire_hashval & (new_nbuckets-1);
+                row.ind_rpcwire_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_rpcwire_buckets_elems, old_size);
+        _db.ind_rpcwire_buckets_elems = new_buckets;
+        _db.ind_rpcwire_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FRpcwire* lib_otlp::ind_rpcwire_httppath_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_rpcwire_httppath_buckets_n - 1);
+    lib_otlp::FRpcwire *ret = _db.ind_rpcwire_httppath_buckets_elems[index];
+    for (; ret && !((*ret).httppath == key); ret = ret->ind_rpcwire_httppath_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FRpcwire& lib_otlp::ind_rpcwire_httppath_FindX(const algo::strptr& key) {
+    lib_otlp::FRpcwire* ret = ind_rpcwire_httppath_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_rpcwire_httppath  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FRpcwire* lib_otlp::ind_rpcwire_httppath_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FRpcwire* ret = ind_rpcwire_httppath_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &rpcwire_Alloc();
+        (*ret).httppath = key;
+        bool good = rpcwire_XrefMaybe(*ret);
+        if (!good) {
+            rpcwire_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_rpcwire_httppath_InsertMaybe(lib_otlp::FRpcwire& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_rpcwire_httppath_next == (lib_otlp::FRpcwire*)-1)) {// check if in hash already
+        row.ind_rpcwire_httppath_hashval = algo::Smallstr50_Hash(0, row.httppath);
+        ind_rpcwire_httppath_Reserve(1);
+        u32 index = row.ind_rpcwire_httppath_hashval & (_db.ind_rpcwire_httppath_buckets_n - 1);
+        lib_otlp::FRpcwire* *prev = &_db.ind_rpcwire_httppath_buckets_elems[index];
+        do {
+            lib_otlp::FRpcwire* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).httppath == row.httppath) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_rpcwire_httppath_next;
+        } while (true);
+        if (retval) {
+            row.ind_rpcwire_httppath_next = *prev;
+            _db.ind_rpcwire_httppath_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_rpcwire_httppath_Remove(lib_otlp::FRpcwire& row) {
+    if (LIKELY(row.ind_rpcwire_httppath_next != (lib_otlp::FRpcwire*)-1)) {// check if in hash already
+        u32 index = row.ind_rpcwire_httppath_hashval & (_db.ind_rpcwire_httppath_buckets_n - 1);
+        lib_otlp::FRpcwire* *prev = &_db.ind_rpcwire_httppath_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FRpcwire *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_rpcwire_httppath_next; // unlink (singly linked list)
+                _db.ind_rpcwire_httppath_n--;
+                row.ind_rpcwire_httppath_next = (lib_otlp::FRpcwire*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_rpcwire_httppath_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_rpcwire_httppath_Reserve(int n) {
+    ind_rpcwire_httppath_AbsReserve(_db.ind_rpcwire_httppath_n + n);
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_rpcwire_httppath_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_rpcwire_httppath_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FRpcwire*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FRpcwire*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FRpcwire* *new_buckets = (lib_otlp::FRpcwire**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_rpcwire_httppath");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_rpcwire_httppath_buckets_n; i++) {
+            lib_otlp::FRpcwire* elem = _db.ind_rpcwire_httppath_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FRpcwire &row        = *elem;
+                lib_otlp::FRpcwire* next       = row.ind_rpcwire_httppath_next;
+                u32 index          = row.ind_rpcwire_httppath_hashval & (new_nbuckets-1);
+                row.ind_rpcwire_httppath_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_rpcwire_httppath_buckets_elems, old_size);
+        _db.ind_rpcwire_httppath_buckets_elems = new_buckets;
+        _db.ind_rpcwire_httppath_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FRpcwire* lib_otlp::ind_rpcwire_grpcpath_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 100) { // a row stores at most 100 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr100_Hash(0, key) & (_db.ind_rpcwire_grpcpath_buckets_n - 1);
+    lib_otlp::FRpcwire *ret = _db.ind_rpcwire_grpcpath_buckets_elems[index];
+    for (; ret && !((*ret).grpcpath == key); ret = ret->ind_rpcwire_grpcpath_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FRpcwire& lib_otlp::ind_rpcwire_grpcpath_FindX(const algo::strptr& key) {
+    lib_otlp::FRpcwire* ret = ind_rpcwire_grpcpath_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_rpcwire_grpcpath  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FRpcwire* lib_otlp::ind_rpcwire_grpcpath_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FRpcwire* ret = ind_rpcwire_grpcpath_Find(key);
+    if (!ret && algo::ch_N(key) <= 100) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &rpcwire_Alloc();
+        (*ret).grpcpath = key;
+        bool good = rpcwire_XrefMaybe(*ret);
+        if (!good) {
+            rpcwire_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_rpcwire_grpcpath_InsertMaybe(lib_otlp::FRpcwire& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_rpcwire_grpcpath_next == (lib_otlp::FRpcwire*)-1)) {// check if in hash already
+        row.ind_rpcwire_grpcpath_hashval = algo::Smallstr100_Hash(0, row.grpcpath);
+        ind_rpcwire_grpcpath_Reserve(1);
+        u32 index = row.ind_rpcwire_grpcpath_hashval & (_db.ind_rpcwire_grpcpath_buckets_n - 1);
+        lib_otlp::FRpcwire* *prev = &_db.ind_rpcwire_grpcpath_buckets_elems[index];
+        do {
+            lib_otlp::FRpcwire* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).grpcpath == row.grpcpath) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_rpcwire_grpcpath_next;
+        } while (true);
+        if (retval) {
+            row.ind_rpcwire_grpcpath_next = *prev;
+            _db.ind_rpcwire_grpcpath_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_rpcwire_grpcpath_Remove(lib_otlp::FRpcwire& row) {
+    if (LIKELY(row.ind_rpcwire_grpcpath_next != (lib_otlp::FRpcwire*)-1)) {// check if in hash already
+        u32 index = row.ind_rpcwire_grpcpath_hashval & (_db.ind_rpcwire_grpcpath_buckets_n - 1);
+        lib_otlp::FRpcwire* *prev = &_db.ind_rpcwire_grpcpath_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FRpcwire *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_rpcwire_grpcpath_next; // unlink (singly linked list)
+                _db.ind_rpcwire_grpcpath_n--;
+                row.ind_rpcwire_grpcpath_next = (lib_otlp::FRpcwire*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_rpcwire_grpcpath_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_rpcwire_grpcpath_Reserve(int n) {
+    ind_rpcwire_grpcpath_AbsReserve(_db.ind_rpcwire_grpcpath_n + n);
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_rpcwire_grpcpath_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_rpcwire_grpcpath_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FRpcwire*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FRpcwire*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FRpcwire* *new_buckets = (lib_otlp::FRpcwire**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_rpcwire_grpcpath");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_rpcwire_grpcpath_buckets_n; i++) {
+            lib_otlp::FRpcwire* elem = _db.ind_rpcwire_grpcpath_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FRpcwire &row        = *elem;
+                lib_otlp::FRpcwire* next       = row.ind_rpcwire_grpcpath_next;
+                u32 index          = row.ind_rpcwire_grpcpath_hashval & (new_nbuckets-1);
+                row.ind_rpcwire_grpcpath_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_rpcwire_grpcpath_buckets_elems, old_size);
+        _db.ind_rpcwire_grpcpath_buckets_elems = new_buckets;
+        _db.ind_rpcwire_grpcpath_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.splitscope.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FSplitscope& lib_otlp::splitscope_Alloc() {
+    lib_otlp::FSplitscope* row = splitscope_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.splitscope  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.splitscope.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FSplitscope* lib_otlp::splitscope_AllocMaybe() {
+    lib_otlp::FSplitscope *row = (lib_otlp::FSplitscope*)splitscope_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FSplitscope; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.splitscope.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::splitscope_AllocMem() {
+    u64 new_nelems     = _db.splitscope_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FSplitscope*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.splitscope_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FSplitscope*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FSplitscope) * (u64(1)<<bsr));
+            _db.splitscope_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.splitscope_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.splitscope.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::splitscope_RemoveAll() {
+    for (u64 n = _db.splitscope_n; n>0; ) {
+        n--;
+        splitscope_qFind(u64(n)).~FSplitscope(); // destroy last element
+        _db.splitscope_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.splitscope.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::splitscope_RemoveLast() {
+    u64 n = _db.splitscope_n;
+    if (n > 0) {
+        n -= 1;
+        splitscope_qFind(u64(n)).~FSplitscope();
+        _db.splitscope_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.splitscope.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::splitscope_XrefMaybe(lib_otlp::FSplitscope &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- lib_otlp.FDb.splittrace.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FSplittrace& lib_otlp::splittrace_Alloc() {
+    lib_otlp::FSplittrace* row = splittrace_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.splittrace  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.splittrace.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FSplittrace* lib_otlp::splittrace_AllocMaybe() {
+    lib_otlp::FSplittrace *row = (lib_otlp::FSplittrace*)splittrace_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FSplittrace; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.splittrace.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::splittrace_AllocMem() {
+    u64 new_nelems     = _db.splittrace_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FSplittrace*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.splittrace_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FSplittrace*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FSplittrace) * (u64(1)<<bsr));
+            _db.splittrace_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.splittrace_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.splittrace.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::splittrace_RemoveAll() {
+    for (u64 n = _db.splittrace_n; n>0; ) {
+        n--;
+        splittrace_qFind(u64(n)).~FSplittrace(); // destroy last element
+        _db.splittrace_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.splittrace.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::splittrace_RemoveLast() {
+    u64 n = _db.splittrace_n;
+    if (n > 0) {
+        n -= 1;
+        splittrace_qFind(u64(n)).~FSplittrace();
+        _db.splittrace_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.splittrace.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::splittrace_XrefMaybe(lib_otlp::FSplittrace &row) {
+    bool retval = true;
+    (void)row;
+    // insert splittrace into index ind_splittrace
+    if (true) { // user-defined insert condition
+        bool success = ind_splittrace_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_splittrace"; // check for duplicate key
+            return false;
+        }
+    }
+    // insert splittrace into index zd_splittrace
+    if (true) { // user-defined insert condition
+        zd_splittrace_Insert(row);
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.splitspan.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FSplitspan& lib_otlp::splitspan_Alloc() {
+    lib_otlp::FSplitspan* row = splitspan_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.splitspan  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.splitspan.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FSplitspan* lib_otlp::splitspan_AllocMaybe() {
+    lib_otlp::FSplitspan *row = (lib_otlp::FSplitspan*)splitspan_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FSplitspan; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.splitspan.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::splitspan_AllocMem() {
+    u64 new_nelems     = _db.splitspan_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FSplitspan*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.splitspan_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FSplitspan*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FSplitspan) * (u64(1)<<bsr));
+            _db.splitspan_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.splitspan_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.splitspan.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::splitspan_RemoveAll() {
+    for (u64 n = _db.splitspan_n; n>0; ) {
+        n--;
+        splitspan_qFind(u64(n)).~FSplitspan(); // destroy last element
+        _db.splitspan_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.splitspan.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::splitspan_RemoveLast() {
+    u64 n = _db.splitspan_n;
+    if (n > 0) {
+        n -= 1;
+        splitspan_qFind(u64(n)).~FSplitspan();
+        _db.splitspan_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.splitspan.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::splitspan_XrefMaybe(lib_otlp::FSplitspan &row) {
+    bool retval = true;
+    (void)row;
+    lib_otlp::FSplittrace* p_p_splittrace = row.p_splittrace;
+    if (UNLIKELY(!p_p_splittrace)) {
+        algo_lib::ResetErrtext() << "lib_otlp.null_ref  xref:lib_otlp.FSplittrace.zd_splitspan";
+        return false;
+    }
+    // insert splitspan into index zd_splitspan
+    if (true) { // user-defined insert condition
+        zd_splitspan_Insert(*p_p_splittrace, row);
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_splittrace.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FSplittrace* lib_otlp::ind_splittrace_Find(const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (_db.ind_splittrace_buckets_n - 1);
+    lib_otlp::FSplittrace *ret = _db.ind_splittrace_buckets_elems[index];
+    for (; ret && !((*ret).key == key); ret = ret->ind_splittrace_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_splittrace.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FSplittrace& lib_otlp::ind_splittrace_FindX(const algo::strptr& key) {
+    lib_otlp::FSplittrace* ret = ind_splittrace_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_splittrace  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_splittrace.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FSplittrace& lib_otlp::ind_splittrace_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FSplittrace* ret = ind_splittrace_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &splittrace_Alloc();
+        (*ret).key = key;
+        bool good = splittrace_XrefMaybe(*ret);
+        if (!good) {
+            splittrace_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_otlp.create_error  table:ind_splittrace  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_splittrace.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_splittrace_InsertMaybe(lib_otlp::FSplittrace& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_splittrace_next == (lib_otlp::FSplittrace*)-1)) {// check if in hash already
+        row.ind_splittrace_hashval = algo::cstring_Hash(0, row.key);
+        ind_splittrace_Reserve(1);
+        u32 index = row.ind_splittrace_hashval & (_db.ind_splittrace_buckets_n - 1);
+        lib_otlp::FSplittrace* *prev = &_db.ind_splittrace_buckets_elems[index];
+        do {
+            lib_otlp::FSplittrace* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).key == row.key) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_splittrace_next;
+        } while (true);
+        if (retval) {
+            row.ind_splittrace_next = *prev;
+            _db.ind_splittrace_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_splittrace.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_splittrace_Remove(lib_otlp::FSplittrace& row) {
+    if (LIKELY(row.ind_splittrace_next != (lib_otlp::FSplittrace*)-1)) {// check if in hash already
+        u32 index = row.ind_splittrace_hashval & (_db.ind_splittrace_buckets_n - 1);
+        lib_otlp::FSplittrace* *prev = &_db.ind_splittrace_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FSplittrace *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_splittrace_next; // unlink (singly linked list)
+                _db.ind_splittrace_n--;
+                row.ind_splittrace_next = (lib_otlp::FSplittrace*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_splittrace_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_splittrace.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_splittrace_Reserve(int n) {
+    ind_splittrace_AbsReserve(_db.ind_splittrace_n + n);
+}
+
+// --- lib_otlp.FDb.ind_splittrace.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_splittrace_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_splittrace_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FSplittrace*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FSplittrace*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FSplittrace* *new_buckets = (lib_otlp::FSplittrace**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_splittrace");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_splittrace_buckets_n; i++) {
+            lib_otlp::FSplittrace* elem = _db.ind_splittrace_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FSplittrace &row        = *elem;
+                lib_otlp::FSplittrace* next       = row.ind_splittrace_next;
+                u32 index          = row.ind_splittrace_hashval & (new_nbuckets-1);
+                row.ind_splittrace_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_splittrace_buckets_elems, old_size);
+        _db.ind_splittrace_buckets_elems = new_buckets;
+        _db.ind_splittrace_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.fpbuf.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FFpbuf& lib_otlp::fpbuf_Alloc() {
+    lib_otlp::FFpbuf* row = fpbuf_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.fpbuf  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.fpbuf.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FFpbuf* lib_otlp::fpbuf_AllocMaybe() {
+    lib_otlp::FFpbuf *row = (lib_otlp::FFpbuf*)fpbuf_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FFpbuf; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbuf.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FFpbuf* lib_otlp::fpbuf_InsertMaybe(const dmmeta::Fpbuf &value) {
+    lib_otlp::FFpbuf *row = &fpbuf_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fpbuf_CopyIn(*row,const_cast<dmmeta::Fpbuf&>(value));
+    bool ok = fpbuf_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fpbuf_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbuf.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::fpbuf_AllocMem() {
+    u64 new_nelems     = _db.fpbuf_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FFpbuf*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fpbuf_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FFpbuf*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbuf) * (u64(1)<<bsr));
+            _db.fpbuf_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fpbuf_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.fpbuf.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::fpbuf_RemoveAll() {
+    for (u64 n = _db.fpbuf_n; n>0; ) {
+        n--;
+        fpbuf_qFind(u64(n)).~FFpbuf(); // destroy last element
+        _db.fpbuf_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbuf.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::fpbuf_RemoveLast() {
+    u64 n = _db.fpbuf_n;
+    if (n > 0) {
+        n -= 1;
+        fpbuf_qFind(u64(n)).~FFpbuf();
+        _db.fpbuf_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbuf.LoadStatic
+static void lib_otlp::fpbuf_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "dmmeta.fpbuf  field:otlppb.AnyValue.string_value  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.AnyValue.bool_value  field_number:2  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.AnyValue.int_value  field_number:3  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.AnyValue.double_value  field_number:4  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.AnyValue.array_value  field_number:5  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.AnyValue.kvlist_value  field_number:6  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.AnyValue.bytes_value  field_number:7  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.AnyValue.string_value_strindex  field_number:8  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ArrayValue.values  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.KeyValueList.values  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.KeyValue.key  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.KeyValue.value  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.KeyValue.key_strindex  field_number:3  pb_type:int32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.InstrumentationScope.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.InstrumentationScope.version  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.InstrumentationScope.attributes  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.InstrumentationScope.dropped_attributes_count  field_number:4  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.EntityRef.schema_url  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.EntityRef.type  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.EntityRef.id_keys  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.EntityRef.description_keys  field_number:4  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Resource.attributes  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Resource.dropped_attributes_count  field_number:2  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Resource.entity_refs  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.TracesData.resource_spans  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceSpans.resource  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceSpans.scope_spans  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceSpans.schema_url  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeSpans.scope  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeSpans.spans  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeSpans.schema_url  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Event.time_unix_nano  field_number:1  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Event.name  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Event.attributes  field_number:3  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Event.dropped_attributes_count  field_number:4  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Link.trace_id  field_number:1  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Link.span_id  field_number:2  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Link.trace_state  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Link.attributes  field_number:4  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Link.dropped_attributes_count  field_number:5  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span_Link.flags  field_number:6  pb_type:fixed32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.trace_id  field_number:1  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.span_id  field_number:2  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.trace_state  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.parent_span_id  field_number:4  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.flags  field_number:16  pb_type:fixed32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.name  field_number:5  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.kind  field_number:6  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.start_time_unix_nano  field_number:7  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.end_time_unix_nano  field_number:8  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.attributes  field_number:9  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.dropped_attributes_count  field_number:10  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.events  field_number:11  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.dropped_events_count  field_number:12  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.links  field_number:13  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.dropped_links_count  field_number:14  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Span.status  field_number:15  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Status.message  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Status.code  field_number:3  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogsData.resource_logs  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceLogs.resource  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceLogs.scope_logs  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceLogs.schema_url  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeLogs.scope  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeLogs.log_records  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeLogs.schema_url  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.time_unix_nano  field_number:1  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.observed_time_unix_nano  field_number:11  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.severity_number  field_number:2  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.severity_text  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.body  field_number:5  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.attributes  field_number:6  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.dropped_attributes_count  field_number:7  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.flags  field_number:8  pb_type:fixed32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.trace_id  field_number:9  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.span_id  field_number:10  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.LogRecord.event_name  field_number:12  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.MetricsData.resource_metrics  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceMetrics.resource  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceMetrics.scope_metrics  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ResourceMetrics.schema_url  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeMetrics.scope  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeMetrics.metrics  field_number:2  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ScopeMetrics.schema_url  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.name  field_number:1  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.description  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.unit  field_number:3  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.gauge  field_number:5  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.sum  field_number:7  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.histogram  field_number:9  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.exponential_histogram  field_number:10  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.summary  field_number:11  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Metric.metadata  field_number:12  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Gauge.data_points  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Sum.data_points  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Sum.aggregation_temporality  field_number:2  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Sum.is_monotonic  field_number:3  pb_type:bool  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Histogram.data_points  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Histogram.aggregation_temporality  field_number:2  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogram.data_points  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogram.aggregation_temporality  field_number:2  pb_type:enum  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Summary.data_points  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.NumberDataPoint.attributes  field_number:7  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.NumberDataPoint.start_time_unix_nano  field_number:2  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.NumberDataPoint.time_unix_nano  field_number:3  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.NumberDataPoint.as_double  field_number:4  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.NumberDataPoint.as_int  field_number:6  pb_type:sfixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.NumberDataPoint.exemplars  field_number:5  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.NumberDataPoint.flags  field_number:8  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.attributes  field_number:9  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.start_time_unix_nano  field_number:2  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.time_unix_nano  field_number:3  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.count  field_number:4  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.sum  field_number:5  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.bucket_counts  field_number:6  pb_type:fixed64  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.explicit_bounds  field_number:7  pb_type:double  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.exemplars  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.flags  field_number:10  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.min  field_number:11  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.HistogramDataPoint.max  field_number:12  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint_Buckets.offset  field_number:1  pb_type:sint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint_Buckets.bucket_counts  field_number:2  pb_type:uint64  packed:Y  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.attributes  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.start_time_unix_nano  field_number:2  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.time_unix_nano  field_number:3  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.count  field_number:4  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.sum  field_number:5  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.scale  field_number:6  pb_type:sint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.zero_count  field_number:7  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.positive  field_number:8  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.negative  field_number:9  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.flags  field_number:10  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.exemplars  field_number:11  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.min  field_number:12  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.max  field_number:13  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExponentialHistogramDataPoint.zero_threshold  field_number:14  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint_ValueAtQuantile.quantile  field_number:1  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint_ValueAtQuantile.value  field_number:2  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint.attributes  field_number:7  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint.start_time_unix_nano  field_number:2  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint.time_unix_nano  field_number:3  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint.count  field_number:4  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint.sum  field_number:5  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint.quantile_values  field_number:6  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.SummaryDataPoint.flags  field_number:8  pb_type:uint32  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Exemplar.filtered_attributes  field_number:7  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Exemplar.time_unix_nano  field_number:2  pb_type:fixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Exemplar.as_double  field_number:3  pb_type:double  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Exemplar.as_int  field_number:6  pb_type:sfixed64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Exemplar.span_id  field_number:4  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.Exemplar.trace_id  field_number:5  pb_type:bytes  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportTraceServiceRequest.resource_spans  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportTraceServiceResponse.partial_success  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportTracePartialSuccess.rejected_spans  field_number:1  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportTracePartialSuccess.error_message  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportLogsServiceRequest.resource_logs  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportLogsServiceResponse.partial_success  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportLogsPartialSuccess.rejected_log_records  field_number:1  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportLogsPartialSuccess.error_message  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsServiceRequest.resource_metrics  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsServiceResponse.partial_success  field_number:1  pb_type:message  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsPartialSuccess.rejected_data_points  field_number:1  pb_type:int64  packed:N  comment:\"\"" }
+        ,{ "dmmeta.fpbuf  field:otlppb.ExportMetricsPartialSuccess.error_message  field_number:2  pb_type:string  packed:N  comment:\"\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        dmmeta::Fpbuf fpbuf;
+        (void)dmmeta::Fpbuf_ReadStrptrMaybe(fpbuf, algo::strptr(data[i].s));
+        lib_otlp::FFpbuf *elem = fpbuf_InsertMaybe(fpbuf);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.fpbuf.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::fpbuf_XrefMaybe(lib_otlp::FFpbuf &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbufjson.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FFpbufjson& lib_otlp::fpbufjson_Alloc() {
+    lib_otlp::FFpbufjson* row = fpbufjson_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.fpbufjson  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.fpbufjson.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FFpbufjson* lib_otlp::fpbufjson_AllocMaybe() {
+    lib_otlp::FFpbufjson *row = (lib_otlp::FFpbufjson*)fpbufjson_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FFpbufjson; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufjson.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FFpbufjson* lib_otlp::fpbufjson_InsertMaybe(const dmmeta::Fpbufjson &value) {
+    lib_otlp::FFpbufjson *row = &fpbufjson_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fpbufjson_CopyIn(*row,const_cast<dmmeta::Fpbufjson&>(value));
+    bool ok = fpbufjson_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fpbufjson_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufjson.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::fpbufjson_AllocMem() {
+    u64 new_nelems     = _db.fpbufjson_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FFpbufjson*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fpbufjson_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FFpbufjson*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufjson) * (u64(1)<<bsr));
+            _db.fpbufjson_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fpbufjson_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.fpbufjson.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::fpbufjson_RemoveAll() {
+    for (u64 n = _db.fpbufjson_n; n>0; ) {
+        n--;
+        fpbufjson_qFind(u64(n)).~FFpbufjson(); // destroy last element
+        _db.fpbufjson_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufjson.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::fpbufjson_RemoveLast() {
+    u64 n = _db.fpbufjson_n;
+    if (n > 0) {
+        n -= 1;
+        fpbufjson_qFind(u64(n)).~FFpbufjson();
+        _db.fpbufjson_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufjson.LoadStatic
+static void lib_otlp::fpbufjson_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "dmmeta.fpbufjson  field:otlppb.Exemplar.span_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.Exemplar.trace_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.LogRecord.span_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.LogRecord.trace_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.Span.parent_span_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.Span.span_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.Span.trace_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.Span_Link.span_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{ "dmmeta.fpbufjson  field:otlppb.Span_Link.trace_id  json:hex  comment:\"OTLP JSON writes a trace or span id as lowercase hex, not base64\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        dmmeta::Fpbufjson fpbufjson;
+        (void)dmmeta::Fpbufjson_ReadStrptrMaybe(fpbufjson, algo::strptr(data[i].s));
+        lib_otlp::FFpbufjson *elem = fpbufjson_InsertMaybe(fpbufjson);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.fpbufjson.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::fpbufjson_XrefMaybe(lib_otlp::FFpbufjson &row) {
+    bool retval = true;
+    (void)row;
+    // insert fpbufjson into index ind_fpbufjson
+    if (true) { // user-defined insert condition
+        bool success = ind_fpbufjson_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_fpbufjson"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FFpbufjson* lib_otlp::ind_fpbufjson_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 150) { // a row stores at most 150 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr150_Hash(0, key) & (_db.ind_fpbufjson_buckets_n - 1);
+    lib_otlp::FFpbufjson *ret = _db.ind_fpbufjson_buckets_elems[index];
+    for (; ret && !((*ret).field == key); ret = ret->ind_fpbufjson_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FFpbufjson& lib_otlp::ind_fpbufjson_FindX(const algo::strptr& key) {
+    lib_otlp::FFpbufjson* ret = ind_fpbufjson_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_fpbufjson  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FFpbufjson& lib_otlp::ind_fpbufjson_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FFpbufjson* ret = ind_fpbufjson_Find(key);
+    if (!ret && algo::ch_N(key) <= 150) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &fpbufjson_Alloc();
+        (*ret).field = key;
+        bool good = fpbufjson_XrefMaybe(*ret);
+        if (!good) {
+            fpbufjson_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_otlp.create_error  table:ind_fpbufjson  key:'"<<key<<"'  comment:'bad xref or key over 150 chars'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_fpbufjson_InsertMaybe(lib_otlp::FFpbufjson& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_fpbufjson_next == (lib_otlp::FFpbufjson*)-1)) {// check if in hash already
+        row.ind_fpbufjson_hashval = algo::Smallstr150_Hash(0, row.field);
+        ind_fpbufjson_Reserve(1);
+        u32 index = row.ind_fpbufjson_hashval & (_db.ind_fpbufjson_buckets_n - 1);
+        lib_otlp::FFpbufjson* *prev = &_db.ind_fpbufjson_buckets_elems[index];
+        do {
+            lib_otlp::FFpbufjson* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).field == row.field) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_fpbufjson_next;
+        } while (true);
+        if (retval) {
+            row.ind_fpbufjson_next = *prev;
+            _db.ind_fpbufjson_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_fpbufjson_Remove(lib_otlp::FFpbufjson& row) {
+    if (LIKELY(row.ind_fpbufjson_next != (lib_otlp::FFpbufjson*)-1)) {// check if in hash already
+        u32 index = row.ind_fpbufjson_hashval & (_db.ind_fpbufjson_buckets_n - 1);
+        lib_otlp::FFpbufjson* *prev = &_db.ind_fpbufjson_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FFpbufjson *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_fpbufjson_next; // unlink (singly linked list)
+                _db.ind_fpbufjson_n--;
+                row.ind_fpbufjson_next = (lib_otlp::FFpbufjson*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_fpbufjson_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_fpbufjson_Reserve(int n) {
+    ind_fpbufjson_AbsReserve(_db.ind_fpbufjson_n + n);
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_fpbufjson_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_fpbufjson_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FFpbufjson*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FFpbufjson*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FFpbufjson* *new_buckets = (lib_otlp::FFpbufjson**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_fpbufjson");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_fpbufjson_buckets_n; i++) {
+            lib_otlp::FFpbufjson* elem = _db.ind_fpbufjson_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FFpbufjson &row        = *elem;
+                lib_otlp::FFpbufjson* next       = row.ind_fpbufjson_next;
+                u32 index          = row.ind_fpbufjson_hashval & (new_nbuckets-1);
+                row.ind_fpbufjson_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_fpbufjson_buckets_elems, old_size);
+        _db.ind_fpbufjson_buckets_elems = new_buckets;
+        _db.ind_fpbufjson_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.fpbufcase.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FFpbufcase& lib_otlp::fpbufcase_Alloc() {
+    lib_otlp::FFpbufcase* row = fpbufcase_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.fpbufcase  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.fpbufcase.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FFpbufcase* lib_otlp::fpbufcase_AllocMaybe() {
+    lib_otlp::FFpbufcase *row = (lib_otlp::FFpbufcase*)fpbufcase_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FFpbufcase; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufcase.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FFpbufcase* lib_otlp::fpbufcase_InsertMaybe(const dmmeta::Fpbufcase &value) {
+    lib_otlp::FFpbufcase *row = &fpbufcase_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fpbufcase_CopyIn(*row,const_cast<dmmeta::Fpbufcase&>(value));
+    bool ok = fpbufcase_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fpbufcase_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufcase.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::fpbufcase_AllocMem() {
+    u64 new_nelems     = _db.fpbufcase_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FFpbufcase*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fpbufcase_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FFpbufcase*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufcase) * (u64(1)<<bsr));
+            _db.fpbufcase_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fpbufcase_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.fpbufcase.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::fpbufcase_RemoveAll() {
+    for (u64 n = _db.fpbufcase_n; n>0; ) {
+        n--;
+        fpbufcase_qFind(u64(n)).~FFpbufcase(); // destroy last element
+        _db.fpbufcase_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufcase.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::fpbufcase_RemoveLast() {
+    u64 n = _db.fpbufcase_n;
+    if (n > 0) {
+        n -= 1;
+        fpbufcase_qFind(u64(n)).~FFpbufcase();
+        _db.fpbufcase_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufcase.LoadStatic
+static void lib_otlp::fpbufcase_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.string_value/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.bool_value/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.int_value/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.double_value/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.array_value/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.kvlist_value/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.bytes_value/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.AnyValue.string_value_strindex/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Exemplar.as_double/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Exemplar.as_int/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Metric.gauge/data  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Metric.sum/data  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Metric.histogram/data  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Metric.exponential_histogram/data  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.Metric.summary/data  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.NumberDataPoint.as_double/value  comment:\"\"" }
+        ,{ "dmmeta.fpbufcase  fpbufcase:otlppb.NumberDataPoint.as_int/value  comment:\"\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        dmmeta::Fpbufcase fpbufcase;
+        (void)dmmeta::Fpbufcase_ReadStrptrMaybe(fpbufcase, algo::strptr(data[i].s));
+        lib_otlp::FFpbufcase *elem = fpbufcase_InsertMaybe(fpbufcase);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.fpbufcase.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::fpbufcase_XrefMaybe(lib_otlp::FFpbufcase &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbufsub.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FFpbufsub& lib_otlp::fpbufsub_Alloc() {
+    lib_otlp::FFpbufsub* row = fpbufsub_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.fpbufsub  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.fpbufsub.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FFpbufsub* lib_otlp::fpbufsub_AllocMaybe() {
+    lib_otlp::FFpbufsub *row = (lib_otlp::FFpbufsub*)fpbufsub_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FFpbufsub; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufsub.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FFpbufsub* lib_otlp::fpbufsub_InsertMaybe(const pbapidb::Fpbufsub &value) {
+    lib_otlp::FFpbufsub *row = &fpbufsub_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fpbufsub_CopyIn(*row,const_cast<pbapidb::Fpbufsub&>(value));
+    bool ok = fpbufsub_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fpbufsub_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufsub.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::fpbufsub_AllocMem() {
+    u64 new_nelems     = _db.fpbufsub_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FFpbufsub*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fpbufsub_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FFpbufsub*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufsub) * (u64(1)<<bsr));
+            _db.fpbufsub_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fpbufsub_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.fpbufsub.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::fpbufsub_RemoveAll() {
+    for (u64 n = _db.fpbufsub_n; n>0; ) {
+        n--;
+        fpbufsub_qFind(u64(n)).~FFpbufsub(); // destroy last element
+        _db.fpbufsub_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufsub.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::fpbufsub_RemoveLast() {
+    u64 n = _db.fpbufsub_n;
+    if (n > 0) {
+        n -= 1;
+        fpbufsub_qFind(u64(n)).~FFpbufsub();
+        _db.fpbufsub_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufsub.LoadStatic
+static void lib_otlp::fpbufsub_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "pbapidb.fpbufsub  field:otlppb.AnyValue.array_value  msg:otlppb.ArrayValue  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.AnyValue.kvlist_value  msg:otlppb.KeyValueList  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ArrayValue.values  msg:otlppb.AnyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.EntityRef.description_keys  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.EntityRef.id_keys  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Exemplar.filtered_attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExponentialHistogram.data_points  msg:otlppb.ExponentialHistogramDataPoint  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExponentialHistogramDataPoint.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExponentialHistogramDataPoint.exemplars  msg:otlppb.Exemplar  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExponentialHistogramDataPoint.negative  msg:otlppb.ExponentialHistogramDataPoint_Buckets  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExponentialHistogramDataPoint.positive  msg:otlppb.ExponentialHistogramDataPoint_Buckets  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExponentialHistogramDataPoint_Buckets.bucket_counts  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExportLogsServiceRequest.resource_logs  msg:otlppb.ResourceLogs  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExportLogsServiceResponse.partial_success  msg:otlppb.ExportLogsPartialSuccess  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExportMetricsServiceRequest.resource_metrics  msg:otlppb.ResourceMetrics  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExportMetricsServiceResponse.partial_success  msg:otlppb.ExportMetricsPartialSuccess  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExportTraceServiceRequest.resource_spans  msg:otlppb.ResourceSpans  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ExportTraceServiceResponse.partial_success  msg:otlppb.ExportTracePartialSuccess  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Gauge.data_points  msg:otlppb.NumberDataPoint  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Histogram.data_points  msg:otlppb.HistogramDataPoint  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.HistogramDataPoint.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.HistogramDataPoint.bucket_counts  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.HistogramDataPoint.exemplars  msg:otlppb.Exemplar  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.HistogramDataPoint.explicit_bounds  msg:\"\"  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.InstrumentationScope.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.KeyValue.value  msg:otlppb.AnyValue  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.KeyValueList.values  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.LogRecord.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.LogRecord.body  msg:otlppb.AnyValue  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.LogsData.resource_logs  msg:otlppb.ResourceLogs  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Metric.exponential_histogram  msg:otlppb.ExponentialHistogram  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Metric.gauge  msg:otlppb.Gauge  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Metric.histogram  msg:otlppb.Histogram  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Metric.metadata  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Metric.sum  msg:otlppb.Sum  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Metric.summary  msg:otlppb.Summary  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.MetricsData.resource_metrics  msg:otlppb.ResourceMetrics  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.NumberDataPoint.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.NumberDataPoint.exemplars  msg:otlppb.Exemplar  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Resource.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Resource.entity_refs  msg:otlppb.EntityRef  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ResourceLogs.resource  msg:otlppb.Resource  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ResourceLogs.scope_logs  msg:otlppb.ScopeLogs  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ResourceMetrics.resource  msg:otlppb.Resource  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ResourceMetrics.scope_metrics  msg:otlppb.ScopeMetrics  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ResourceSpans.resource  msg:otlppb.Resource  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ResourceSpans.scope_spans  msg:otlppb.ScopeSpans  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ScopeLogs.log_records  msg:otlppb.LogRecord  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ScopeLogs.scope  msg:otlppb.InstrumentationScope  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ScopeMetrics.metrics  msg:otlppb.Metric  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ScopeMetrics.scope  msg:otlppb.InstrumentationScope  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ScopeSpans.scope  msg:otlppb.InstrumentationScope  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.ScopeSpans.spans  msg:otlppb.Span  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Span.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Span.events  msg:otlppb.Span_Event  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Span.links  msg:otlppb.Span_Link  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Span.status  msg:otlppb.Status  rep:N  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Span_Event.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Span_Link.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Sum.data_points  msg:otlppb.NumberDataPoint  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.Summary.data_points  msg:otlppb.SummaryDataPoint  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.SummaryDataPoint.attributes  msg:otlppb.KeyValue  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.SummaryDataPoint.quantile_values  msg:otlppb.SummaryDataPoint_ValueAtQuantile  rep:Y  comment:\"\"" }
+        ,{ "pbapidb.fpbufsub  field:otlppb.TracesData.resource_spans  msg:otlppb.ResourceSpans  rep:Y  comment:\"\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        pbapidb::Fpbufsub fpbufsub;
+        (void)pbapidb::Fpbufsub_ReadStrptrMaybe(fpbufsub, algo::strptr(data[i].s));
+        lib_otlp::FFpbufsub *elem = fpbufsub_InsertMaybe(fpbufsub);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.fpbufsub.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::fpbufsub_XrefMaybe(lib_otlp::FFpbufsub &row) {
+    bool retval = true;
+    (void)row;
+    // insert fpbufsub into index ind_fpbufsub
+    if (true) { // user-defined insert condition
+        bool success = ind_fpbufsub_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_fpbufsub"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FFpbufsub* lib_otlp::ind_fpbufsub_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 150) { // a row stores at most 150 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr150_Hash(0, key) & (_db.ind_fpbufsub_buckets_n - 1);
+    lib_otlp::FFpbufsub *ret = _db.ind_fpbufsub_buckets_elems[index];
+    for (; ret && !((*ret).field == key); ret = ret->ind_fpbufsub_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FFpbufsub& lib_otlp::ind_fpbufsub_FindX(const algo::strptr& key) {
+    lib_otlp::FFpbufsub* ret = ind_fpbufsub_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_fpbufsub  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FFpbufsub& lib_otlp::ind_fpbufsub_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FFpbufsub* ret = ind_fpbufsub_Find(key);
+    if (!ret && algo::ch_N(key) <= 150) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &fpbufsub_Alloc();
+        (*ret).field = key;
+        bool good = fpbufsub_XrefMaybe(*ret);
+        if (!good) {
+            fpbufsub_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_otlp.create_error  table:ind_fpbufsub  key:'"<<key<<"'  comment:'bad xref or key over 150 chars'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_fpbufsub_InsertMaybe(lib_otlp::FFpbufsub& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_fpbufsub_next == (lib_otlp::FFpbufsub*)-1)) {// check if in hash already
+        row.ind_fpbufsub_hashval = algo::Smallstr150_Hash(0, row.field);
+        ind_fpbufsub_Reserve(1);
+        u32 index = row.ind_fpbufsub_hashval & (_db.ind_fpbufsub_buckets_n - 1);
+        lib_otlp::FFpbufsub* *prev = &_db.ind_fpbufsub_buckets_elems[index];
+        do {
+            lib_otlp::FFpbufsub* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).field == row.field) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_fpbufsub_next;
+        } while (true);
+        if (retval) {
+            row.ind_fpbufsub_next = *prev;
+            _db.ind_fpbufsub_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_fpbufsub_Remove(lib_otlp::FFpbufsub& row) {
+    if (LIKELY(row.ind_fpbufsub_next != (lib_otlp::FFpbufsub*)-1)) {// check if in hash already
+        u32 index = row.ind_fpbufsub_hashval & (_db.ind_fpbufsub_buckets_n - 1);
+        lib_otlp::FFpbufsub* *prev = &_db.ind_fpbufsub_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FFpbufsub *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_fpbufsub_next; // unlink (singly linked list)
+                _db.ind_fpbufsub_n--;
+                row.ind_fpbufsub_next = (lib_otlp::FFpbufsub*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_fpbufsub_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_fpbufsub_Reserve(int n) {
+    ind_fpbufsub_AbsReserve(_db.ind_fpbufsub_n + n);
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_fpbufsub_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_fpbufsub_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FFpbufsub*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FFpbufsub*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FFpbufsub* *new_buckets = (lib_otlp::FFpbufsub**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_fpbufsub");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_fpbufsub_buckets_n; i++) {
+            lib_otlp::FFpbufsub* elem = _db.ind_fpbufsub_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FFpbufsub &row        = *elem;
+                lib_otlp::FFpbufsub* next       = row.ind_fpbufsub_next;
+                u32 index          = row.ind_fpbufsub_hashval & (new_nbuckets-1);
+                row.ind_fpbufsub_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_fpbufsub_buckets_elems, old_size);
+        _db.ind_fpbufsub_buckets_elems = new_buckets;
+        _db.ind_fpbufsub_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.rpc.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FRpc& lib_otlp::rpc_Alloc() {
+    lib_otlp::FRpc* row = rpc_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.rpc  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.rpc.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FRpc* lib_otlp::rpc_AllocMaybe() {
+    lib_otlp::FRpc *row = (lib_otlp::FRpc*)rpc_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FRpc; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.rpc.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FRpc* lib_otlp::rpc_InsertMaybe(const pbapidb::Rpc &value) {
+    lib_otlp::FRpc *row = &rpc_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    rpc_CopyIn(*row,const_cast<pbapidb::Rpc&>(value));
+    bool ok = rpc_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        rpc_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.rpc.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::rpc_AllocMem() {
+    u64 new_nelems     = _db.rpc_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FRpc*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.rpc_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FRpc*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpc) * (u64(1)<<bsr));
+            _db.rpc_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.rpc_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.rpc.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::rpc_RemoveAll() {
+    for (u64 n = _db.rpc_n; n>0; ) {
+        n--;
+        rpc_qFind(u64(n)).~FRpc(); // destroy last element
+        _db.rpc_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.rpc.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::rpc_RemoveLast() {
+    u64 n = _db.rpc_n;
+    if (n > 0) {
+        n -= 1;
+        rpc_qFind(u64(n)).~FRpc();
+        _db.rpc_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.rpc.LoadStatic
+static void lib_otlp::rpc_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "pbapidb.rpc  rpc:otlppb.LogsService.Export  request_type:otlppb.ExportLogsServiceRequest  response_type:otlppb.ExportLogsServiceResponse  comment:\"\"" }
+        ,{ "pbapidb.rpc  rpc:otlppb.MetricsService.Export  request_type:otlppb.ExportMetricsServiceRequest  response_type:otlppb.ExportMetricsServiceResponse  comment:\"\"" }
+        ,{ "pbapidb.rpc  rpc:otlppb.TraceService.Export  request_type:otlppb.ExportTraceServiceRequest  response_type:otlppb.ExportTraceServiceResponse  comment:\"\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        pbapidb::Rpc rpc;
+        (void)pbapidb::Rpc_ReadStrptrMaybe(rpc, algo::strptr(data[i].s));
+        lib_otlp::FRpc *elem = rpc_InsertMaybe(rpc);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.rpc.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::rpc_XrefMaybe(lib_otlp::FRpc &row) {
+    bool retval = true;
+    (void)row;
+    // insert rpc into index ind_rpc
+    if (true) { // user-defined insert condition
+        bool success = ind_rpc_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_otlp.duplicate_key  xref:lib_otlp.FDb.ind_rpc"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_rpc.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FRpc* lib_otlp::ind_rpc_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_rpc_buckets_n - 1);
+    lib_otlp::FRpc *ret = _db.ind_rpc_buckets_elems[index];
+    for (; ret && !((*ret).rpc == key); ret = ret->ind_rpc_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_rpc.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FRpc& lib_otlp::ind_rpc_FindX(const algo::strptr& key) {
+    lib_otlp::FRpc* ret = ind_rpc_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_rpc  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_rpc.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FRpc& lib_otlp::ind_rpc_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FRpc* ret = ind_rpc_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &rpc_Alloc();
+        (*ret).rpc = key;
+        bool good = rpc_XrefMaybe(*ret);
+        if (!good) {
+            rpc_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_otlp.create_error  table:ind_rpc  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_rpc.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_rpc_InsertMaybe(lib_otlp::FRpc& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_rpc_next == (lib_otlp::FRpc*)-1)) {// check if in hash already
+        row.ind_rpc_hashval = algo::Smallstr50_Hash(0, row.rpc);
+        ind_rpc_Reserve(1);
+        u32 index = row.ind_rpc_hashval & (_db.ind_rpc_buckets_n - 1);
+        lib_otlp::FRpc* *prev = &_db.ind_rpc_buckets_elems[index];
+        do {
+            lib_otlp::FRpc* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).rpc == row.rpc) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_rpc_next;
+        } while (true);
+        if (retval) {
+            row.ind_rpc_next = *prev;
+            _db.ind_rpc_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_rpc.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_rpc_Remove(lib_otlp::FRpc& row) {
+    if (LIKELY(row.ind_rpc_next != (lib_otlp::FRpc*)-1)) {// check if in hash already
+        u32 index = row.ind_rpc_hashval & (_db.ind_rpc_buckets_n - 1);
+        lib_otlp::FRpc* *prev = &_db.ind_rpc_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FRpc *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_rpc_next; // unlink (singly linked list)
+                _db.ind_rpc_n--;
+                row.ind_rpc_next = (lib_otlp::FRpc*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_rpc_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_rpc.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_rpc_Reserve(int n) {
+    ind_rpc_AbsReserve(_db.ind_rpc_n + n);
+}
+
+// --- lib_otlp.FDb.ind_rpc.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_rpc_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_rpc_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FRpc*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FRpc*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FRpc* *new_buckets = (lib_otlp::FRpc**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_rpc");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_rpc_buckets_n; i++) {
+            lib_otlp::FRpc* elem = _db.ind_rpc_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FRpc &row        = *elem;
+                lib_otlp::FRpc* next       = row.ind_rpc_next;
+                u32 index          = row.ind_rpc_hashval & (new_nbuckets-1);
+                row.ind_rpc_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_rpc_buckets_elems, old_size);
+        _db.ind_rpc_buckets_elems = new_buckets;
+        _db.ind_rpc_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.Find
+// Find row by key. Return NULL if not found.
+lib_otlp::FOtlpsignal* lib_otlp::ind_otlpsignal_kafkatopic_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_otlpsignal_kafkatopic_buckets_n - 1);
+    lib_otlp::FOtlpsignal *ret = _db.ind_otlpsignal_kafkatopic_buckets_elems[index];
+    for (; ret && !((*ret).kafkatopic == key); ret = ret->ind_otlpsignal_kafkatopic_next) {
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_otlp::FOtlpsignal& lib_otlp::ind_otlpsignal_kafkatopic_FindX(const algo::strptr& key) {
+    lib_otlp::FOtlpsignal* ret = ind_otlpsignal_kafkatopic_Find(key);
+    vrfy(ret, tempstr() << "lib_otlp.key_error  table:ind_otlpsignal_kafkatopic  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_otlp::FOtlpsignal* lib_otlp::ind_otlpsignal_kafkatopic_GetOrCreate(const algo::strptr& key) {
+    lib_otlp::FOtlpsignal* ret = ind_otlpsignal_kafkatopic_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &otlpsignal_Alloc();
+        (*ret).kafkatopic = key;
+        bool good = otlpsignal_XrefMaybe(*ret);
+        if (!good) {
+            otlpsignal_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_otlp::ind_otlpsignal_kafkatopic_InsertMaybe(lib_otlp::FOtlpsignal& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_otlpsignal_kafkatopic_next == (lib_otlp::FOtlpsignal*)-1)) {// check if in hash already
+        row.ind_otlpsignal_kafkatopic_hashval = algo::Smallstr50_Hash(0, row.kafkatopic);
+        ind_otlpsignal_kafkatopic_Reserve(1);
+        u32 index = row.ind_otlpsignal_kafkatopic_hashval & (_db.ind_otlpsignal_kafkatopic_buckets_n - 1);
+        lib_otlp::FOtlpsignal* *prev = &_db.ind_otlpsignal_kafkatopic_buckets_elems[index];
+        do {
+            lib_otlp::FOtlpsignal* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).kafkatopic == row.kafkatopic) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_otlpsignal_kafkatopic_next;
+        } while (true);
+        if (retval) {
+            row.ind_otlpsignal_kafkatopic_next = *prev;
+            _db.ind_otlpsignal_kafkatopic_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_otlp::ind_otlpsignal_kafkatopic_Remove(lib_otlp::FOtlpsignal& row) {
+    if (LIKELY(row.ind_otlpsignal_kafkatopic_next != (lib_otlp::FOtlpsignal*)-1)) {// check if in hash already
+        u32 index = row.ind_otlpsignal_kafkatopic_hashval & (_db.ind_otlpsignal_kafkatopic_buckets_n - 1);
+        lib_otlp::FOtlpsignal* *prev = &_db.ind_otlpsignal_kafkatopic_buckets_elems[index]; // addr of pointer to current element
+        while (lib_otlp::FOtlpsignal *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_otlpsignal_kafkatopic_next; // unlink (singly linked list)
+                _db.ind_otlpsignal_kafkatopic_n--;
+                row.ind_otlpsignal_kafkatopic_next = (lib_otlp::FOtlpsignal*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_otlpsignal_kafkatopic_next;
+        }
+    }
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_otlp::ind_otlpsignal_kafkatopic_Reserve(int n) {
+    ind_otlpsignal_kafkatopic_AbsReserve(_db.ind_otlpsignal_kafkatopic_n + n);
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_otlp::ind_otlpsignal_kafkatopic_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_otlpsignal_kafkatopic_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_otlp::FOtlpsignal*);
+        u32 new_size = new_nbuckets * sizeof(lib_otlp::FOtlpsignal*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_otlp::FOtlpsignal* *new_buckets = (lib_otlp::FOtlpsignal**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_otlp.out_of_memory  field:lib_otlp.FDb.ind_otlpsignal_kafkatopic");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_otlpsignal_kafkatopic_buckets_n; i++) {
+            lib_otlp::FOtlpsignal* elem = _db.ind_otlpsignal_kafkatopic_buckets_elems[i];
+            while (elem) {
+                lib_otlp::FOtlpsignal &row        = *elem;
+                lib_otlp::FOtlpsignal* next       = row.ind_otlpsignal_kafkatopic_next;
+                u32 index          = row.ind_otlpsignal_kafkatopic_hashval & (new_nbuckets-1);
+                row.ind_otlpsignal_kafkatopic_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_otlpsignal_kafkatopic_buckets_elems, old_size);
+        _db.ind_otlpsignal_kafkatopic_buckets_elems = new_buckets;
+        _db.ind_otlpsignal_kafkatopic_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FPmaskfldMember& lib_otlp::pmaskfld_member_Alloc() {
+    lib_otlp::FPmaskfldMember* row = pmaskfld_member_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.pmaskfld_member  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FPmaskfldMember* lib_otlp::pmaskfld_member_AllocMaybe() {
+    lib_otlp::FPmaskfldMember *row = (lib_otlp::FPmaskfldMember*)pmaskfld_member_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FPmaskfldMember; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FPmaskfldMember* lib_otlp::pmaskfld_member_InsertMaybe(const dmmeta::PmaskfldMember &value) {
+    lib_otlp::FPmaskfldMember *row = &pmaskfld_member_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    pmaskfld_member_CopyIn(*row,const_cast<dmmeta::PmaskfldMember&>(value));
+    bool ok = pmaskfld_member_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        pmaskfld_member_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::pmaskfld_member_AllocMem() {
+    u64 new_nelems     = _db.pmaskfld_member_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FPmaskfldMember*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.pmaskfld_member_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FPmaskfldMember*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FPmaskfldMember) * (u64(1)<<bsr));
+            _db.pmaskfld_member_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.pmaskfld_member_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::pmaskfld_member_RemoveAll() {
+    for (u64 n = _db.pmaskfld_member_n; n>0; ) {
+        n--;
+        pmaskfld_member_qFind(u64(n)).~FPmaskfldMember(); // destroy last element
+        _db.pmaskfld_member_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::pmaskfld_member_RemoveLast() {
+    u64 n = _db.pmaskfld_member_n;
+    if (n > 0) {
+        n -= 1;
+        pmaskfld_member_qFind(u64(n)).~FPmaskfldMember();
+        _db.pmaskfld_member_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.LoadStatic
+static void lib_otlp::pmaskfld_member_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.FDb.gpmask/atf_amc.FDb.gpval  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.FDb.gpmask/atf_amc.FDb.gpval2  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.PmaskMultiple.nullable/atf_amc.PmaskMultiple.value1  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.PmaskMultiple.nullable/atf_amc.PmaskMultiple.value3  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.PmaskMultiple.nullable/atf_amc.PmaskMultiple.value5  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.ThriftAll.pmask/atf_amc.ThriftAll.opt  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.ThriftUnion.pmask/atf_amc.ThriftUnion.empty  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:atf_amc.ThriftUnion.pmask/atf_amc.ThriftUnion.num  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kafka.Record.pmask/kafka.Record.key  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kafka.Record.pmask/kafka.Record.value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kafka.RecordBatch.pmask/kafka.RecordBatch.wire  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.ApiVersionsResponse.pmask/kapicli.ApiVersionsResponse.finalized_features  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.ApiVersionsResponse.pmask/kapicli.ApiVersionsResponse.finalized_features_epoch  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.ApiVersionsResponse.pmask/kapicli.ApiVersionsResponse.supported_features  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.ApiVersionsResponse.pmask/kapicli.ApiVersionsResponse.zk_migration_ready  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.BatchIndexAndErrorMessage0a.pmask/kapicli.BatchIndexAndErrorMessage0a.batch_index_error_message  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.MetadataRequest.pmask/kapicli.MetadataRequest.topics  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.MetadataRequestTopic3q.pmask/kapicli.MetadataRequestTopic3q.name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.MetadataResponse.pmask/kapicli.MetadataResponse.cluster_id  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.MetadataResponseBroker3a.pmask/kapicli.MetadataResponseBroker3a.rack  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.MetadataResponseTopic3a.pmask/kapicli.MetadataResponseTopic3a.name  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.NodeEndpoint0a.pmask/kapicli.NodeEndpoint0a.rack  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.PartitionProduceData0q.pmask/kapicli.PartitionProduceData0q.records  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.PartitionProduceResponse0a.pmask/kapicli.PartitionProduceResponse0a.current_leader  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.PartitionProduceResponse0a.pmask/kapicli.PartitionProduceResponse0a.error_message  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.ProduceRequest.pmask/kapicli.ProduceRequest.transactional_id  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:kapicli.ProduceResponse.pmask/kapicli.ProduceResponse.node_endpoints  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.array_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.bool_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.bytes_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.double_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.int_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.kvlist_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.string_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.AnyValue.pmask/otlppb.AnyValue.string_value_strindex  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Exemplar.pmask/otlppb.Exemplar.as_double  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Exemplar.pmask/otlppb.Exemplar.as_int  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExponentialHistogramDataPoint.pmask/otlppb.ExponentialHistogramDataPoint.max  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExponentialHistogramDataPoint.pmask/otlppb.ExponentialHistogramDataPoint.min  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExponentialHistogramDataPoint.pmask/otlppb.ExponentialHistogramDataPoint.negative  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExponentialHistogramDataPoint.pmask/otlppb.ExponentialHistogramDataPoint.positive  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExponentialHistogramDataPoint.pmask/otlppb.ExponentialHistogramDataPoint.sum  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExportLogsServiceResponse.pmask/otlppb.ExportLogsServiceResponse.partial_success  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExportMetricsServiceResponse.pmask/otlppb.ExportMetricsServiceResponse.partial_success  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ExportTraceServiceResponse.pmask/otlppb.ExportTraceServiceResponse.partial_success  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.HistogramDataPoint.pmask/otlppb.HistogramDataPoint.max  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.HistogramDataPoint.pmask/otlppb.HistogramDataPoint.min  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.HistogramDataPoint.pmask/otlppb.HistogramDataPoint.sum  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.KeyValue.pmask/otlppb.KeyValue.value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.LogRecord.pmask/otlppb.LogRecord.body  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Metric.pmask/otlppb.Metric.exponential_histogram  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Metric.pmask/otlppb.Metric.gauge  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Metric.pmask/otlppb.Metric.histogram  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Metric.pmask/otlppb.Metric.sum  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Metric.pmask/otlppb.Metric.summary  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.NumberDataPoint.pmask/otlppb.NumberDataPoint.as_double  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.NumberDataPoint.pmask/otlppb.NumberDataPoint.as_int  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ResourceLogs.pmask/otlppb.ResourceLogs.resource  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ResourceMetrics.pmask/otlppb.ResourceMetrics.resource  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ResourceSpans.pmask/otlppb.ResourceSpans.resource  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ScopeLogs.pmask/otlppb.ScopeLogs.scope  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ScopeMetrics.pmask/otlppb.ScopeMetrics.scope  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.ScopeSpans.pmask/otlppb.ScopeSpans.scope  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:otlppb.Span.pmask/otlppb.Span.status  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.AesGcm.pmask/parquet.AesGcm.aad_file_unique  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.AesGcm.pmask/parquet.AesGcm.aad_prefix  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.AesGcm.pmask/parquet.AesGcm.supply_aad_prefix  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.BloomFilterAlgorithm.pmask/parquet.BloomFilterAlgorithm.block  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.BloomFilterCompression.pmask/parquet.BloomFilterCompression.uncompressed  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.BloomFilterHash.pmask/parquet.BloomFilterHash.xxhash  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.column_index_length  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.column_index_offset  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.crypto_metadata  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.encrypted_column_metadata  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.file_path  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.meta_data  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.offset_index_length  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnChunk.pmask/parquet.ColumnChunk.offset_index_offset  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnCryptoMetaData.pmask/parquet.ColumnCryptoMetaData.encryption_with_column_key  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnCryptoMetaData.pmask/parquet.ColumnCryptoMetaData.encryption_with_footer_key  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnIndex.pmask/parquet.ColumnIndex.null_counts  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnMetaData.pmask/parquet.ColumnMetaData.bloom_filter_length  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnMetaData.pmask/parquet.ColumnMetaData.bloom_filter_offset  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnMetaData.pmask/parquet.ColumnMetaData.dictionary_page_offset  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnMetaData.pmask/parquet.ColumnMetaData.size_statistics  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnMetaData.pmask/parquet.ColumnMetaData.statistics  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.ColumnOrder.pmask/parquet.ColumnOrder.type_order  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.DataPageHeader.pmask/parquet.DataPageHeader.statistics  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.DataPageHeaderV2.pmask/parquet.DataPageHeaderV2.is_compressed  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.DataPageHeaderV2.pmask/parquet.DataPageHeaderV2.statistics  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.DictionaryPageHeader.pmask/parquet.DictionaryPageHeader.is_sorted  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.EncryptionAlgorithm.pmask/parquet.EncryptionAlgorithm.aes_gcm_ctr_v1  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.EncryptionAlgorithm.pmask/parquet.EncryptionAlgorithm.aes_gcm_v1  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.EncryptionWithColumnKey.pmask/parquet.EncryptionWithColumnKey.key_metadata  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.FileCryptoMetaData.pmask/parquet.FileCryptoMetaData.key_metadata  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.FileMetaData.pmask/parquet.FileMetaData.column_orders  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.FileMetaData.pmask/parquet.FileMetaData.created_by  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.FileMetaData.pmask/parquet.FileMetaData.encryption_algorithm  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.FileMetaData.pmask/parquet.FileMetaData.footer_signing_key_metadata  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.FileMetaData.pmask/parquet.FileMetaData.key_value_metadata  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.GeographyType.pmask/parquet.GeographyType.algorithm  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.GeographyType.pmask/parquet.GeographyType.crs  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.GeometryType.pmask/parquet.GeometryType.crs  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.bson  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.date  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.decimal  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.enumtype  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.float16  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.geography  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.geometry  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.integer  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.json  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.list  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.map  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.string  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.time  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.timestamp  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.unknown  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.uuid  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.LogicalType.pmask/parquet.LogicalType.variant  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.PageHeader.pmask/parquet.PageHeader.crc  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.PageHeader.pmask/parquet.PageHeader.data_page_header  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.PageHeader.pmask/parquet.PageHeader.data_page_header_v2  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.PageHeader.pmask/parquet.PageHeader.dictionary_page_header  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.RowGroup.pmask/parquet.RowGroup.file_offset  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.RowGroup.pmask/parquet.RowGroup.ordinal  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.RowGroup.pmask/parquet.RowGroup.sorting_columns  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.RowGroup.pmask/parquet.RowGroup.total_compressed_size  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.converted_type  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.field_id  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.logical_type  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.num_children  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.precision  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.repetition_type  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.scale  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.type  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SchemaElement.pmask/parquet.SchemaElement.type_length  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SizeStatistics.pmask/parquet.SizeStatistics.definition_level_histogram  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SizeStatistics.pmask/parquet.SizeStatistics.repetition_level_histogram  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.SizeStatistics.pmask/parquet.SizeStatistics.unencoded_byte_array_data_bytes  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.distinct_count  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.is_max_value_exact  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.is_min_value_exact  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.max  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.max_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.min  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.min_value  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.Statistics.pmask/parquet.Statistics.null_count  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.TimeUnit.pmask/parquet.TimeUnit.micros  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.TimeUnit.pmask/parquet.TimeUnit.millis  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.TimeUnit.pmask/parquet.TimeUnit.nanos  comment:\"\"" }
+        ,{ "dmmeta.pmaskfld_member  pmaskfld_member:parquet.VariantType.pmask/parquet.VariantType.specification_version  comment:\"\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        dmmeta::PmaskfldMember pmaskfld_member;
+        (void)dmmeta::PmaskfldMember_ReadStrptrMaybe(pmaskfld_member, algo::strptr(data[i].s));
+        lib_otlp::FPmaskfldMember *elem = pmaskfld_member_InsertMaybe(pmaskfld_member);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::pmaskfld_member_XrefMaybe(lib_otlp::FPmaskfldMember &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbufalways.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_otlp::FFpbufalways& lib_otlp::fpbufalways_Alloc() {
+    lib_otlp::FFpbufalways* row = fpbufalways_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_otlp.out_of_mem  field:lib_otlp.FDb.fpbufalways  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_otlp.FDb.fpbufalways.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_otlp::FFpbufalways* lib_otlp::fpbufalways_AllocMaybe() {
+    lib_otlp::FFpbufalways *row = (lib_otlp::FFpbufalways*)fpbufalways_AllocMem();
+    if (row) {
+        new (row) lib_otlp::FFpbufalways; // call constructor
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufalways.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_otlp::FFpbufalways* lib_otlp::fpbufalways_InsertMaybe(const dmmeta::Fpbufalways &value) {
+    lib_otlp::FFpbufalways *row = &fpbufalways_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    fpbufalways_CopyIn(*row,const_cast<dmmeta::Fpbufalways&>(value));
+    bool ok = fpbufalways_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        fpbufalways_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.fpbufalways.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_otlp::fpbufalways_AllocMem() {
+    u64 new_nelems     = _db.fpbufalways_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_otlp::FFpbufalways*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.fpbufalways_lary[bsr];
+        if (!lev) {
+            lev=(lib_otlp::FFpbufalways*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufalways) * (u64(1)<<bsr));
+            _db.fpbufalways_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.fpbufalways_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_otlp.FDb.fpbufalways.RemoveAll
+// Remove all elements from Lary
+void lib_otlp::fpbufalways_RemoveAll() {
+    for (u64 n = _db.fpbufalways_n; n>0; ) {
+        n--;
+        fpbufalways_qFind(u64(n)).~FFpbufalways(); // destroy last element
+        _db.fpbufalways_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufalways.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_otlp::fpbufalways_RemoveLast() {
+    u64 n = _db.fpbufalways_n;
+    if (n > 0) {
+        n -= 1;
+        fpbufalways_qFind(u64(n)).~FFpbufalways();
+        _db.fpbufalways_n = i64(n);
+    }
+}
+
+// --- lib_otlp.FDb.fpbufalways.LoadStatic
+static void lib_otlp::fpbufalways_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        {NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        dmmeta::Fpbufalways fpbufalways;
+        (void)dmmeta::Fpbufalways_ReadStrptrMaybe(fpbufalways, algo::strptr(data[i].s));
+        lib_otlp::FFpbufalways *elem = fpbufalways_InsertMaybe(fpbufalways);
+        (void)elem;
+    }
+}
+
+// --- lib_otlp.FDb.fpbufalways.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_otlp::fpbufalways_XrefMaybe(lib_otlp::FFpbufalways &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_otlp::zd_splittrace_Insert(lib_otlp::FSplittrace& row) {
+    if (!zd_splittrace_InLlistQ(row)) {
+        lib_otlp::FSplittrace* old_tail = _db.zd_splittrace_tail;
+        row.zd_splittrace_next = NULL;
+        row.zd_splittrace_prev = old_tail;
+        _db.zd_splittrace_tail = &row;
+        lib_otlp::FSplittrace **new_row_a = &old_tail->zd_splittrace_next;
+        lib_otlp::FSplittrace **new_row_b = &_db.zd_splittrace_head;
+        lib_otlp::FSplittrace **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_splittrace_n++;
+    }
+}
+
+// --- lib_otlp.FDb.zd_splittrace.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_otlp::zd_splittrace_Remove(lib_otlp::FSplittrace& row) {
+    if (zd_splittrace_InLlistQ(row)) {
+        lib_otlp::FSplittrace* old_head       = _db.zd_splittrace_head;
+        (void)old_head; // in case it's not used
+        lib_otlp::FSplittrace* prev = row.zd_splittrace_prev;
+        lib_otlp::FSplittrace* next = row.zd_splittrace_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_otlp::FSplittrace **new_next_a = &prev->zd_splittrace_next;
+        lib_otlp::FSplittrace **new_next_b = &_db.zd_splittrace_head;
+        lib_otlp::FSplittrace **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_otlp::FSplittrace **new_prev_a = &next->zd_splittrace_prev;
+        lib_otlp::FSplittrace **new_prev_b = &_db.zd_splittrace_tail;
+        lib_otlp::FSplittrace **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_splittrace_n--;
+        row.zd_splittrace_next=(lib_otlp::FSplittrace*)-1; // not-in-list
+    }
+}
+
+// --- lib_otlp.FDb.zd_splittrace.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_otlp::zd_splittrace_RemoveAll() {
+    lib_otlp::FSplittrace* row = _db.zd_splittrace_head;
+    _db.zd_splittrace_head = NULL;
+    _db.zd_splittrace_tail = NULL;
+    _db.zd_splittrace_n = 0;
+    while (row) {
+        lib_otlp::FSplittrace* row_next = row->zd_splittrace_next;
+        row->zd_splittrace_next  = (lib_otlp::FSplittrace*)-1;
+        row->zd_splittrace_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_otlp.FDb.zd_splittrace.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_otlp::FSplittrace* lib_otlp::zd_splittrace_RemoveFirst() {
+    lib_otlp::FSplittrace *row = NULL;
+    row = _db.zd_splittrace_head;
+    if (row) {
+        lib_otlp::FSplittrace *next = row->zd_splittrace_next;
+        _db.zd_splittrace_head = next;
+        lib_otlp::FSplittrace **new_end_a = &next->zd_splittrace_prev;
+        lib_otlp::FSplittrace **new_end_b = &_db.zd_splittrace_tail;
+        lib_otlp::FSplittrace **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_splittrace_n--;
+        row->zd_splittrace_next = (lib_otlp::FSplittrace*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_otlp::zd_splittrace_InsertBefore(lib_otlp::FSplittrace& row, lib_otlp::FSplittrace* before) {
+    if (!zd_splittrace_InLlistQ(row) && &row != before) {
+        lib_otlp::FSplittrace* next = before;
+        lib_otlp::FSplittrace* prev = next ? next->zd_splittrace_prev : _db.zd_splittrace_tail;
+        row.zd_splittrace_next = next;
+        row.zd_splittrace_prev = prev;
+        lib_otlp::FSplittrace **prev_link_a = &prev->zd_splittrace_next;
+        lib_otlp::FSplittrace **prev_link_b = &_db.zd_splittrace_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_otlp::FSplittrace **next_link_a = &next->zd_splittrace_prev;
+        lib_otlp::FSplittrace **next_link_b = &_db.zd_splittrace_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_splittrace_n++;
+    }
+}
+
+// --- lib_otlp.FDb.zd_splitempty.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_otlp::zd_splitempty_Insert(lib_otlp::FSplitscope& row) {
+    if (!zd_splitempty_InLlistQ(row)) {
+        lib_otlp::FSplitscope* old_tail = _db.zd_splitempty_tail;
+        row.zd_splitempty_next = NULL;
+        row.zd_splitempty_prev = old_tail;
+        _db.zd_splitempty_tail = &row;
+        lib_otlp::FSplitscope **new_row_a = &old_tail->zd_splitempty_next;
+        lib_otlp::FSplitscope **new_row_b = &_db.zd_splitempty_head;
+        lib_otlp::FSplitscope **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        _db.zd_splitempty_n++;
+    }
+}
+
+// --- lib_otlp.FDb.zd_splitempty.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_otlp::zd_splitempty_Remove(lib_otlp::FSplitscope& row) {
+    if (zd_splitempty_InLlistQ(row)) {
+        lib_otlp::FSplitscope* old_head       = _db.zd_splitempty_head;
+        (void)old_head; // in case it's not used
+        lib_otlp::FSplitscope* prev = row.zd_splitempty_prev;
+        lib_otlp::FSplitscope* next = row.zd_splitempty_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_otlp::FSplitscope **new_next_a = &prev->zd_splitempty_next;
+        lib_otlp::FSplitscope **new_next_b = &_db.zd_splitempty_head;
+        lib_otlp::FSplitscope **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_otlp::FSplitscope **new_prev_a = &next->zd_splitempty_prev;
+        lib_otlp::FSplitscope **new_prev_b = &_db.zd_splitempty_tail;
+        lib_otlp::FSplitscope **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        _db.zd_splitempty_n--;
+        row.zd_splitempty_next=(lib_otlp::FSplitscope*)-1; // not-in-list
+    }
+}
+
+// --- lib_otlp.FDb.zd_splitempty.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_otlp::zd_splitempty_RemoveAll() {
+    lib_otlp::FSplitscope* row = _db.zd_splitempty_head;
+    _db.zd_splitempty_head = NULL;
+    _db.zd_splitempty_tail = NULL;
+    _db.zd_splitempty_n = 0;
+    while (row) {
+        lib_otlp::FSplitscope* row_next = row->zd_splitempty_next;
+        row->zd_splitempty_next  = (lib_otlp::FSplitscope*)-1;
+        row->zd_splitempty_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_otlp.FDb.zd_splitempty.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_otlp::FSplitscope* lib_otlp::zd_splitempty_RemoveFirst() {
+    lib_otlp::FSplitscope *row = NULL;
+    row = _db.zd_splitempty_head;
+    if (row) {
+        lib_otlp::FSplitscope *next = row->zd_splitempty_next;
+        _db.zd_splitempty_head = next;
+        lib_otlp::FSplitscope **new_end_a = &next->zd_splitempty_prev;
+        lib_otlp::FSplitscope **new_end_b = &_db.zd_splitempty_tail;
+        lib_otlp::FSplitscope **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        _db.zd_splitempty_n--;
+        row->zd_splitempty_next = (lib_otlp::FSplitscope*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_otlp::zd_splitempty_InsertBefore(lib_otlp::FSplitscope& row, lib_otlp::FSplitscope* before) {
+    if (!zd_splitempty_InLlistQ(row) && &row != before) {
+        lib_otlp::FSplitscope* next = before;
+        lib_otlp::FSplitscope* prev = next ? next->zd_splitempty_prev : _db.zd_splitempty_tail;
+        row.zd_splitempty_next = next;
+        row.zd_splitempty_prev = prev;
+        lib_otlp::FSplitscope **prev_link_a = &prev->zd_splitempty_next;
+        lib_otlp::FSplitscope **prev_link_b = &_db.zd_splitempty_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_otlp::FSplitscope **next_link_a = &next->zd_splitempty_prev;
+        lib_otlp::FSplitscope **next_link_b = &_db.zd_splitempty_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        _db.zd_splitempty_n++;
+    }
+}
+
 // --- lib_otlp.FDb.trace.RowidFind
 // find trace by row id (used to implement reflection)
 static algo::ImrowPtr lib_otlp::trace_RowidFind(int t) {
@@ -190,8 +3267,631 @@ inline static i32 lib_otlp::trace_N() {
 // --- lib_otlp.FDb..Init
 // Set all fields to initial values.
 void lib_otlp::FDb_Init() {
+    // initialize LAry otlpsignal (lib_otlp.FDb.otlpsignal)
+    _db.otlpsignal_n = 0;
+    memset(_db.otlpsignal_lary, 0, sizeof(_db.otlpsignal_lary)); // zero out all level pointers
+    lib_otlp::FOtlpsignal* otlpsignal_first = (lib_otlp::FOtlpsignal*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FOtlpsignal) * (u64(1)<<4));
+    if (!otlpsignal_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.otlpsignal_lary[i]  = otlpsignal_first;
+        otlpsignal_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_otlp::FOtlpsignal;
+    _db.ind_otlpsignal_n             	= 0; // (lib_otlp.FDb.ind_otlpsignal)
+    _db.ind_otlpsignal_buckets_n     	= 4; // (lib_otlp.FDb.ind_otlpsignal)
+    _db.ind_otlpsignal_buckets_elems 	= (lib_otlp::FOtlpsignal**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FOtlpsignal*)*_db.ind_otlpsignal_buckets_n); // initial buckets (lib_otlp.FDb.ind_otlpsignal)
+    if (!_db.ind_otlpsignal_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_otlpsignal)
+    }
+    memset(_db.ind_otlpsignal_buckets_elems, 0, sizeof(lib_otlp::FOtlpsignal*)*_db.ind_otlpsignal_buckets_n); // (lib_otlp.FDb.ind_otlpsignal)
+    // initialize LAry rpcwire (lib_otlp.FDb.rpcwire)
+    _db.rpcwire_n = 0;
+    memset(_db.rpcwire_lary, 0, sizeof(_db.rpcwire_lary)); // zero out all level pointers
+    lib_otlp::FRpcwire* rpcwire_first = (lib_otlp::FRpcwire*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpcwire) * (u64(1)<<4));
+    if (!rpcwire_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.rpcwire_lary[i]  = rpcwire_first;
+        rpcwire_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_otlp::FRpcwire;
+    _db.ind_rpcwire_n             	= 0; // (lib_otlp.FDb.ind_rpcwire)
+    _db.ind_rpcwire_buckets_n     	= 4; // (lib_otlp.FDb.ind_rpcwire)
+    _db.ind_rpcwire_buckets_elems 	= (lib_otlp::FRpcwire**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpcwire*)*_db.ind_rpcwire_buckets_n); // initial buckets (lib_otlp.FDb.ind_rpcwire)
+    if (!_db.ind_rpcwire_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_rpcwire)
+    }
+    memset(_db.ind_rpcwire_buckets_elems, 0, sizeof(lib_otlp::FRpcwire*)*_db.ind_rpcwire_buckets_n); // (lib_otlp.FDb.ind_rpcwire)
+    // initialize hash table for lib_otlp::FRpcwire;
+    _db.ind_rpcwire_httppath_n             	= 0; // (lib_otlp.FDb.ind_rpcwire_httppath)
+    _db.ind_rpcwire_httppath_buckets_n     	= 4; // (lib_otlp.FDb.ind_rpcwire_httppath)
+    _db.ind_rpcwire_httppath_buckets_elems 	= (lib_otlp::FRpcwire**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpcwire*)*_db.ind_rpcwire_httppath_buckets_n); // initial buckets (lib_otlp.FDb.ind_rpcwire_httppath)
+    if (!_db.ind_rpcwire_httppath_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_rpcwire_httppath)
+    }
+    memset(_db.ind_rpcwire_httppath_buckets_elems, 0, sizeof(lib_otlp::FRpcwire*)*_db.ind_rpcwire_httppath_buckets_n); // (lib_otlp.FDb.ind_rpcwire_httppath)
+    // initialize hash table for lib_otlp::FRpcwire;
+    _db.ind_rpcwire_grpcpath_n             	= 0; // (lib_otlp.FDb.ind_rpcwire_grpcpath)
+    _db.ind_rpcwire_grpcpath_buckets_n     	= 4; // (lib_otlp.FDb.ind_rpcwire_grpcpath)
+    _db.ind_rpcwire_grpcpath_buckets_elems 	= (lib_otlp::FRpcwire**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpcwire*)*_db.ind_rpcwire_grpcpath_buckets_n); // initial buckets (lib_otlp.FDb.ind_rpcwire_grpcpath)
+    if (!_db.ind_rpcwire_grpcpath_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_rpcwire_grpcpath)
+    }
+    memset(_db.ind_rpcwire_grpcpath_buckets_elems, 0, sizeof(lib_otlp::FRpcwire*)*_db.ind_rpcwire_grpcpath_buckets_n); // (lib_otlp.FDb.ind_rpcwire_grpcpath)
+    // initialize LAry splitscope (lib_otlp.FDb.splitscope)
+    _db.splitscope_n = 0;
+    memset(_db.splitscope_lary, 0, sizeof(_db.splitscope_lary)); // zero out all level pointers
+    lib_otlp::FSplitscope* splitscope_first = (lib_otlp::FSplitscope*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FSplitscope) * (u64(1)<<4));
+    if (!splitscope_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.splitscope_lary[i]  = splitscope_first;
+        splitscope_first    += 1ULL<<i;
+    }
+    // initialize LAry splittrace (lib_otlp.FDb.splittrace)
+    _db.splittrace_n = 0;
+    memset(_db.splittrace_lary, 0, sizeof(_db.splittrace_lary)); // zero out all level pointers
+    lib_otlp::FSplittrace* splittrace_first = (lib_otlp::FSplittrace*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FSplittrace) * (u64(1)<<4));
+    if (!splittrace_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.splittrace_lary[i]  = splittrace_first;
+        splittrace_first    += 1ULL<<i;
+    }
+    // initialize LAry splitspan (lib_otlp.FDb.splitspan)
+    _db.splitspan_n = 0;
+    memset(_db.splitspan_lary, 0, sizeof(_db.splitspan_lary)); // zero out all level pointers
+    lib_otlp::FSplitspan* splitspan_first = (lib_otlp::FSplitspan*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FSplitspan) * (u64(1)<<4));
+    if (!splitspan_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.splitspan_lary[i]  = splitspan_first;
+        splitspan_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_otlp::FSplittrace;
+    _db.ind_splittrace_n             	= 0; // (lib_otlp.FDb.ind_splittrace)
+    _db.ind_splittrace_buckets_n     	= 4; // (lib_otlp.FDb.ind_splittrace)
+    _db.ind_splittrace_buckets_elems 	= (lib_otlp::FSplittrace**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FSplittrace*)*_db.ind_splittrace_buckets_n); // initial buckets (lib_otlp.FDb.ind_splittrace)
+    if (!_db.ind_splittrace_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_splittrace)
+    }
+    memset(_db.ind_splittrace_buckets_elems, 0, sizeof(lib_otlp::FSplittrace*)*_db.ind_splittrace_buckets_n); // (lib_otlp.FDb.ind_splittrace)
+    // initialize LAry fpbuf (lib_otlp.FDb.fpbuf)
+    _db.fpbuf_n = 0;
+    memset(_db.fpbuf_lary, 0, sizeof(_db.fpbuf_lary)); // zero out all level pointers
+    lib_otlp::FFpbuf* fpbuf_first = (lib_otlp::FFpbuf*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbuf) * (u64(1)<<4));
+    if (!fpbuf_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fpbuf_lary[i]  = fpbuf_first;
+        fpbuf_first    += 1ULL<<i;
+    }
+    // initialize LAry fpbufjson (lib_otlp.FDb.fpbufjson)
+    _db.fpbufjson_n = 0;
+    memset(_db.fpbufjson_lary, 0, sizeof(_db.fpbufjson_lary)); // zero out all level pointers
+    lib_otlp::FFpbufjson* fpbufjson_first = (lib_otlp::FFpbufjson*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufjson) * (u64(1)<<4));
+    if (!fpbufjson_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fpbufjson_lary[i]  = fpbufjson_first;
+        fpbufjson_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_otlp::FFpbufjson;
+    _db.ind_fpbufjson_n             	= 0; // (lib_otlp.FDb.ind_fpbufjson)
+    _db.ind_fpbufjson_buckets_n     	= 4; // (lib_otlp.FDb.ind_fpbufjson)
+    _db.ind_fpbufjson_buckets_elems 	= (lib_otlp::FFpbufjson**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufjson*)*_db.ind_fpbufjson_buckets_n); // initial buckets (lib_otlp.FDb.ind_fpbufjson)
+    if (!_db.ind_fpbufjson_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_fpbufjson)
+    }
+    memset(_db.ind_fpbufjson_buckets_elems, 0, sizeof(lib_otlp::FFpbufjson*)*_db.ind_fpbufjson_buckets_n); // (lib_otlp.FDb.ind_fpbufjson)
+    // initialize LAry fpbufcase (lib_otlp.FDb.fpbufcase)
+    _db.fpbufcase_n = 0;
+    memset(_db.fpbufcase_lary, 0, sizeof(_db.fpbufcase_lary)); // zero out all level pointers
+    lib_otlp::FFpbufcase* fpbufcase_first = (lib_otlp::FFpbufcase*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufcase) * (u64(1)<<4));
+    if (!fpbufcase_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fpbufcase_lary[i]  = fpbufcase_first;
+        fpbufcase_first    += 1ULL<<i;
+    }
+    // initialize LAry fpbufsub (lib_otlp.FDb.fpbufsub)
+    _db.fpbufsub_n = 0;
+    memset(_db.fpbufsub_lary, 0, sizeof(_db.fpbufsub_lary)); // zero out all level pointers
+    lib_otlp::FFpbufsub* fpbufsub_first = (lib_otlp::FFpbufsub*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufsub) * (u64(1)<<4));
+    if (!fpbufsub_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fpbufsub_lary[i]  = fpbufsub_first;
+        fpbufsub_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_otlp::FFpbufsub;
+    _db.ind_fpbufsub_n             	= 0; // (lib_otlp.FDb.ind_fpbufsub)
+    _db.ind_fpbufsub_buckets_n     	= 4; // (lib_otlp.FDb.ind_fpbufsub)
+    _db.ind_fpbufsub_buckets_elems 	= (lib_otlp::FFpbufsub**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufsub*)*_db.ind_fpbufsub_buckets_n); // initial buckets (lib_otlp.FDb.ind_fpbufsub)
+    if (!_db.ind_fpbufsub_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_fpbufsub)
+    }
+    memset(_db.ind_fpbufsub_buckets_elems, 0, sizeof(lib_otlp::FFpbufsub*)*_db.ind_fpbufsub_buckets_n); // (lib_otlp.FDb.ind_fpbufsub)
+    // initialize LAry rpc (lib_otlp.FDb.rpc)
+    _db.rpc_n = 0;
+    memset(_db.rpc_lary, 0, sizeof(_db.rpc_lary)); // zero out all level pointers
+    lib_otlp::FRpc* rpc_first = (lib_otlp::FRpc*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpc) * (u64(1)<<4));
+    if (!rpc_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.rpc_lary[i]  = rpc_first;
+        rpc_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_otlp::FRpc;
+    _db.ind_rpc_n             	= 0; // (lib_otlp.FDb.ind_rpc)
+    _db.ind_rpc_buckets_n     	= 4; // (lib_otlp.FDb.ind_rpc)
+    _db.ind_rpc_buckets_elems 	= (lib_otlp::FRpc**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FRpc*)*_db.ind_rpc_buckets_n); // initial buckets (lib_otlp.FDb.ind_rpc)
+    if (!_db.ind_rpc_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_rpc)
+    }
+    memset(_db.ind_rpc_buckets_elems, 0, sizeof(lib_otlp::FRpc*)*_db.ind_rpc_buckets_n); // (lib_otlp.FDb.ind_rpc)
+    // initialize hash table for lib_otlp::FOtlpsignal;
+    _db.ind_otlpsignal_kafkatopic_n             	= 0; // (lib_otlp.FDb.ind_otlpsignal_kafkatopic)
+    _db.ind_otlpsignal_kafkatopic_buckets_n     	= 4; // (lib_otlp.FDb.ind_otlpsignal_kafkatopic)
+    _db.ind_otlpsignal_kafkatopic_buckets_elems 	= (lib_otlp::FOtlpsignal**)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FOtlpsignal*)*_db.ind_otlpsignal_kafkatopic_buckets_n); // initial buckets (lib_otlp.FDb.ind_otlpsignal_kafkatopic)
+    if (!_db.ind_otlpsignal_kafkatopic_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_otlp.FDb.ind_otlpsignal_kafkatopic)
+    }
+    memset(_db.ind_otlpsignal_kafkatopic_buckets_elems, 0, sizeof(lib_otlp::FOtlpsignal*)*_db.ind_otlpsignal_kafkatopic_buckets_n); // (lib_otlp.FDb.ind_otlpsignal_kafkatopic)
+    // initialize LAry pmaskfld_member (lib_otlp.FDb.pmaskfld_member)
+    _db.pmaskfld_member_n = 0;
+    memset(_db.pmaskfld_member_lary, 0, sizeof(_db.pmaskfld_member_lary)); // zero out all level pointers
+    lib_otlp::FPmaskfldMember* pmaskfld_member_first = (lib_otlp::FPmaskfldMember*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FPmaskfldMember) * (u64(1)<<4));
+    if (!pmaskfld_member_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.pmaskfld_member_lary[i]  = pmaskfld_member_first;
+        pmaskfld_member_first    += 1ULL<<i;
+    }
+    // initialize LAry fpbufalways (lib_otlp.FDb.fpbufalways)
+    _db.fpbufalways_n = 0;
+    memset(_db.fpbufalways_lary, 0, sizeof(_db.fpbufalways_lary)); // zero out all level pointers
+    lib_otlp::FFpbufalways* fpbufalways_first = (lib_otlp::FFpbufalways*)algo_lib::malloc_AllocMem(sizeof(lib_otlp::FFpbufalways) * (u64(1)<<4));
+    if (!fpbufalways_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.fpbufalways_lary[i]  = fpbufalways_first;
+        fpbufalways_first    += 1ULL<<i;
+    }
+    _db.zd_splittrace_head = NULL; // (lib_otlp.FDb.zd_splittrace)
+    _db.zd_splittrace_n = 0; // (lib_otlp.FDb.zd_splittrace)
+    _db.zd_splittrace_tail = NULL; // (lib_otlp.FDb.zd_splittrace)
+    _db.zd_splitempty_head = NULL; // (lib_otlp.FDb.zd_splitempty)
+    _db.zd_splitempty_n = 0; // (lib_otlp.FDb.zd_splitempty)
+    _db.zd_splitempty_tail = NULL; // (lib_otlp.FDb.zd_splitempty)
+    _db.dedupsec = u32(300);
 
     lib_otlp::InitReflection();
+    rpcwire_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.rpcwire  load lib_otlp.FRpcwire records
+    otlpsignal_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.otlpsignal  load lib_otlp.FOtlpsignal records
+    fpbuf_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.fpbuf  load lib_otlp.FFpbuf records
+    fpbufjson_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.fpbufjson  load lib_otlp.FFpbufjson records
+    fpbufcase_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.fpbufcase  load lib_otlp.FFpbufcase records
+    fpbufsub_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.fpbufsub  load lib_otlp.FFpbufsub records
+    rpc_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.rpc  load lib_otlp.FRpc records
+    pmaskfld_member_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.pmaskfld_member  load lib_otlp.FPmaskfldMember records
+    fpbufalways_LoadStatic(); // gen:ns_gstatic  gstatic:lib_otlp.FDb.fpbufalways  load lib_otlp.FFpbufalways records
+}
+
+// --- lib_otlp.FDb..Uninit
+void lib_otlp::FDb_Uninit() {
+
+    // lib_otlp.FDb.fpbufalways.Uninit (Lary)  //The fields the encoder writes even at their default, compiled in
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.pmaskfld_member.Uninit (Lary)  //The fields whose presence the protobuf carries, compiled in
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.ind_otlpsignal_kafkatopic.Uninit (Thash)  //Signal by the Kafka topic the otelcol kafka exporter writes it to
+    // skip destruction of ind_otlpsignal_kafkatopic in global scope
+
+    // lib_otlp.FDb.ind_rpc.Uninit (Thash)  //Rpc by its name, such as otlppb.TraceService.Export
+    // skip destruction of ind_rpc in global scope
+
+    // lib_otlp.FDb.rpc.Uninit (Lary)  //Rpcs of the pb namespaces with their messages, compiled in
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.ind_fpbufsub.Uninit (Thash)  //Message or repeated field by its name
+    // skip destruction of ind_fpbufsub in global scope
+
+    // lib_otlp.FDb.fpbufsub.Uninit (Lary)  //Pb fields that hold a message or repeat, compiled in
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.fpbufcase.Uninit (Lary)  //The oneof of each pb field that is a member of one, compiled in
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.ind_fpbufjson.Uninit (Thash)  //JSON form of a field by its name
+    // skip destruction of ind_fpbufjson in global scope
+
+    // lib_otlp.FDb.fpbufjson.Uninit (Lary)  //Fields whose JSON form differs from proto3 JSON, compiled in
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.fpbuf.Uninit (Lary)  //Number and protobuf type of each pb field, compiled in
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.ind_splittrace.Uninit (Thash)  //Trace by key
+    // skip destruction of ind_splittrace in global scope
+
+    // lib_otlp.FDb.splitspan.Uninit (Lary)  //Spans of the export being grouped by trace
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.splittrace.Uninit (Lary)  //Traces of the export being grouped by trace
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.splitscope.Uninit (Lary)  //Scopes of the export being grouped by trace
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.ind_rpcwire_grpcpath.Uninit (Thash)  //Rpc of a gRPC call path
+    // skip destruction of ind_rpcwire_grpcpath in global scope
+
+    // lib_otlp.FDb.ind_rpcwire_httppath.Uninit (Thash)  //Rpc of an OTLP/HTTP path
+    // skip destruction of ind_rpcwire_httppath in global scope
+
+    // lib_otlp.FDb.ind_rpcwire.Uninit (Thash)  //
+    // skip destruction of ind_rpcwire in global scope
+
+    // lib_otlp.FDb.rpcwire.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_otlp.FDb.ind_otlpsignal.Uninit (Thash)  //Signal by name
+    // skip destruction of ind_otlpsignal in global scope
+
+    // lib_otlp.FDb.otlpsignal.Uninit (Lary)  //OTLP signals, compiled in
+    // skip destruction in global scope
+}
+
+// --- lib_otlp.FFpbuf.base.CopyOut
+// Copy fields out of row
+void lib_otlp::fpbuf_CopyOut(lib_otlp::FFpbuf &row, dmmeta::Fpbuf &out) {
+    out.field = row.field;
+    out.field_number = row.field_number;
+    out.pb_type = row.pb_type;
+    out.packed = row.packed;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FFpbuf.base.CopyIn
+// Copy fields in to row
+void lib_otlp::fpbuf_CopyIn(lib_otlp::FFpbuf &row, dmmeta::Fpbuf &in) {
+    row.field = in.field;
+    row.field_number = in.field_number;
+    row.pb_type = in.pb_type;
+    row.packed = in.packed;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FFpbufalways.base.CopyOut
+// Copy fields out of row
+void lib_otlp::fpbufalways_CopyOut(lib_otlp::FFpbufalways &row, dmmeta::Fpbufalways &out) {
+    out.field = row.field;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FFpbufalways.base.CopyIn
+// Copy fields in to row
+void lib_otlp::fpbufalways_CopyIn(lib_otlp::FFpbufalways &row, dmmeta::Fpbufalways &in) {
+    row.field = in.field;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FFpbufcase.base.CopyOut
+// Copy fields out of row
+void lib_otlp::fpbufcase_CopyOut(lib_otlp::FFpbufcase &row, dmmeta::Fpbufcase &out) {
+    out.fpbufcase = row.fpbufcase;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FFpbufcase.base.CopyIn
+// Copy fields in to row
+void lib_otlp::fpbufcase_CopyIn(lib_otlp::FFpbufcase &row, dmmeta::Fpbufcase &in) {
+    row.fpbufcase = in.fpbufcase;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FFpbufcase.fpbuf.Get
+algo::strptr lib_otlp::fpbuf_Get(lib_otlp::FFpbufcase& parent) {
+    return algo::Pathcomp(parent.fpbufcase, "/LL");
+}
+
+// --- lib_otlp.FFpbufcase.oneof.Get
+algo::strptr lib_otlp::oneof_Get(lib_otlp::FFpbufcase& parent) {
+    return algo::Pathcomp(parent.fpbufcase, "/LR");
+}
+
+// --- lib_otlp.FFpbufcase.ctype.Get
+algo::strptr lib_otlp::ctype_Get(lib_otlp::FFpbufcase& parent) {
+    return algo::Pathcomp(parent.fpbufcase, "/LL.RL");
+}
+
+// --- lib_otlp.FFpbufjson.base.CopyOut
+// Copy fields out of row
+void lib_otlp::fpbufjson_CopyOut(lib_otlp::FFpbufjson &row, dmmeta::Fpbufjson &out) {
+    out.field = row.field;
+    out.json = row.json;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FFpbufjson.base.CopyIn
+// Copy fields in to row
+void lib_otlp::fpbufjson_CopyIn(lib_otlp::FFpbufjson &row, dmmeta::Fpbufjson &in) {
+    row.field = in.field;
+    row.json = in.json;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FFpbufjson..Uninit
+void lib_otlp::FFpbufjson_Uninit(lib_otlp::FFpbufjson& parent) {
+    ind_fpbufjson_Remove(parent); // remove fpbufjson from index ind_fpbufjson
+}
+
+// --- lib_otlp.FFpbufsub.base.CopyOut
+// Copy fields out of row
+void lib_otlp::fpbufsub_CopyOut(lib_otlp::FFpbufsub &row, pbapidb::Fpbufsub &out) {
+    out.field = row.field;
+    out.msg = row.msg;
+    out.rep = row.rep;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FFpbufsub.base.CopyIn
+// Copy fields in to row
+void lib_otlp::fpbufsub_CopyIn(lib_otlp::FFpbufsub &row, pbapidb::Fpbufsub &in) {
+    row.field = in.field;
+    row.msg = in.msg;
+    row.rep = in.rep;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FFpbufsub..Uninit
+void lib_otlp::FFpbufsub_Uninit(lib_otlp::FFpbufsub& parent) {
+    ind_fpbufsub_Remove(parent); // remove fpbufsub from index ind_fpbufsub
+}
+
+// --- lib_otlp.FOtlpsignal.base.CopyOut
+// Copy fields out of row
+void lib_otlp::otlpsignal_CopyOut(lib_otlp::FOtlpsignal &row, x2db::Otlpsignal &out) {
+    out.otlpsignal = row.otlpsignal;
+    out.rpc = row.rpc;
+    out.top = row.top;
+    out.scope = row.scope;
+    out.item = row.item;
+    out.rejected = row.rejected;
+    out.kafkatopic = row.kafkatopic;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FOtlpsignal.base.CopyIn
+// Copy fields in to row
+void lib_otlp::otlpsignal_CopyIn(lib_otlp::FOtlpsignal &row, x2db::Otlpsignal &in) {
+    row.otlpsignal = in.otlpsignal;
+    row.rpc = in.rpc;
+    row.top = in.top;
+    row.scope = in.scope;
+    row.item = in.item;
+    row.rejected = in.rejected;
+    row.kafkatopic = in.kafkatopic;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FOtlpsignal..Init
+// Set all fields to initial values.
+void lib_otlp::FOtlpsignal_Init(lib_otlp::FOtlpsignal& parent) {
+    parent.p_rpc = NULL;
+    parent.ind_otlpsignal_next = (lib_otlp::FOtlpsignal*)-1; // (lib_otlp.FDb.ind_otlpsignal) not-in-hash
+    parent.ind_otlpsignal_hashval = 0; // stored hash value
+    parent.ind_otlpsignal_kafkatopic_next = (lib_otlp::FOtlpsignal*)-1; // (lib_otlp.FDb.ind_otlpsignal_kafkatopic) not-in-hash
+    parent.ind_otlpsignal_kafkatopic_hashval = 0; // stored hash value
+    parent.tojson = NULL;
+    parent.toreq = NULL;
+}
+
+// --- lib_otlp.FOtlpsignal..Uninit
+void lib_otlp::FOtlpsignal_Uninit(lib_otlp::FOtlpsignal& parent) {
+    ind_otlpsignal_Remove(parent); // remove otlpsignal from index ind_otlpsignal
+    lib_otlp::FRpcwire* p_rpc = lib_otlp::ind_rpcwire_Find(parent.rpc);
+    if (p_rpc)  {
+        c_otlpsignal_Remove(*p_rpc, parent);// remove otlpsignal from index c_otlpsignal
+    }
+    ind_otlpsignal_kafkatopic_Remove(parent); // remove otlpsignal from index ind_otlpsignal_kafkatopic
+}
+
+// --- lib_otlp.FPmaskfldMember.base.CopyOut
+// Copy fields out of row
+void lib_otlp::pmaskfld_member_CopyOut(lib_otlp::FPmaskfldMember &row, dmmeta::PmaskfldMember &out) {
+    out.pmaskfld_member = row.pmaskfld_member;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FPmaskfldMember.base.CopyIn
+// Copy fields in to row
+void lib_otlp::pmaskfld_member_CopyIn(lib_otlp::FPmaskfldMember &row, dmmeta::PmaskfldMember &in) {
+    row.pmaskfld_member = in.pmaskfld_member;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FPmaskfldMember.pmaskfld.Get
+algo::strptr lib_otlp::pmaskfld_Get(lib_otlp::FPmaskfldMember& parent) {
+    return algo::Pathcomp(parent.pmaskfld_member, "/RL");
+}
+
+// --- lib_otlp.FPmaskfldMember.field.Get
+algo::strptr lib_otlp::field_Get(lib_otlp::FPmaskfldMember& parent) {
+    return algo::Pathcomp(parent.pmaskfld_member, "/RR");
+}
+
+// --- lib_otlp.FRpc.base.CopyOut
+// Copy fields out of row
+void lib_otlp::rpc_CopyOut(lib_otlp::FRpc &row, pbapidb::Rpc &out) {
+    out.rpc = row.rpc;
+    out.request_type = row.request_type;
+    out.response_type = row.response_type;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FRpc.base.CopyIn
+// Copy fields in to row
+void lib_otlp::rpc_CopyIn(lib_otlp::FRpc &row, pbapidb::Rpc &in) {
+    row.rpc = in.rpc;
+    row.request_type = in.request_type;
+    row.response_type = in.response_type;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FRpc..Uninit
+void lib_otlp::FRpc_Uninit(lib_otlp::FRpc& parent) {
+    ind_rpc_Remove(parent); // remove rpc from index ind_rpc
+}
+
+// --- lib_otlp.FRpcwire.base.CopyOut
+// Copy fields out of row
+void lib_otlp::rpcwire_CopyOut(lib_otlp::FRpcwire &row, pbapidb::Rpcwire &out) {
+    out.rpc = row.rpc;
+    out.grpcpath = row.grpcpath;
+    out.httppath = row.httppath;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_otlp.FRpcwire.base.CopyIn
+// Copy fields in to row
+void lib_otlp::rpcwire_CopyIn(lib_otlp::FRpcwire &row, pbapidb::Rpcwire &in) {
+    row.rpc = in.rpc;
+    row.grpcpath = in.grpcpath;
+    row.httppath = in.httppath;
+    row.comment = in.comment;
+}
+
+// --- lib_otlp.FRpcwire..Uninit
+void lib_otlp::FRpcwire_Uninit(lib_otlp::FRpcwire& parent) {
+    ind_rpcwire_Remove(parent); // remove rpcwire from index ind_rpcwire
+    ind_rpcwire_httppath_Remove(parent); // remove rpcwire from index ind_rpcwire_httppath
+    ind_rpcwire_grpcpath_Remove(parent); // remove rpcwire from index ind_rpcwire_grpcpath
+}
+
+// --- lib_otlp.FSplitscope..Uninit
+void lib_otlp::FSplitscope_Uninit(lib_otlp::FSplitscope& parent) {
+    zd_splitempty_Remove(parent); // remove splitscope from index zd_splitempty
+}
+
+// --- lib_otlp.FSplitspan..Uninit
+void lib_otlp::FSplitspan_Uninit(lib_otlp::FSplitspan& parent) {
+    lib_otlp::FSplittrace* p_p_splittrace = parent.p_splittrace;
+    if (p_p_splittrace)  {
+        zd_splitspan_Remove(*p_p_splittrace, parent);// remove splitspan from index zd_splitspan
+    }
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.Insert
+// Insert row into linked list. If row is already in linked list, do nothing.
+void lib_otlp::zd_splitspan_Insert(lib_otlp::FSplittrace& parent, lib_otlp::FSplitspan& row) {
+    if (!splittrace_zd_splitspan_InLlistQ(row)) {
+        lib_otlp::FSplitspan* old_tail = parent.zd_splitspan_tail;
+        row.splittrace_zd_splitspan_next = NULL;
+        row.splittrace_zd_splitspan_prev = old_tail;
+        parent.zd_splitspan_tail = &row;
+        lib_otlp::FSplitspan **new_row_a = &old_tail->splittrace_zd_splitspan_next;
+        lib_otlp::FSplitspan **new_row_b = &parent.zd_splitspan_head;
+        lib_otlp::FSplitspan **new_row = old_tail ? new_row_a : new_row_b;
+        *new_row = &row;
+        parent.zd_splitspan_n++;
+    }
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.Remove
+// Remove element from index. If element is not in index, do nothing.
+void lib_otlp::zd_splitspan_Remove(lib_otlp::FSplittrace& parent, lib_otlp::FSplitspan& row) {
+    if (splittrace_zd_splitspan_InLlistQ(row)) {
+        lib_otlp::FSplitspan* old_head       = parent.zd_splitspan_head;
+        (void)old_head; // in case it's not used
+        lib_otlp::FSplitspan* prev = row.splittrace_zd_splitspan_prev;
+        lib_otlp::FSplitspan* next = row.splittrace_zd_splitspan_next;
+        // if element is first, adjust list head; otherwise, adjust previous element's next
+        lib_otlp::FSplitspan **new_next_a = &prev->splittrace_zd_splitspan_next;
+        lib_otlp::FSplitspan **new_next_b = &parent.zd_splitspan_head;
+        lib_otlp::FSplitspan **new_next = prev ? new_next_a : new_next_b;
+        *new_next = next;
+        // if element is last, adjust list tail; otherwise, adjust next element's prev
+        lib_otlp::FSplitspan **new_prev_a = &next->splittrace_zd_splitspan_prev;
+        lib_otlp::FSplitspan **new_prev_b = &parent.zd_splitspan_tail;
+        lib_otlp::FSplitspan **new_prev = next ? new_prev_a : new_prev_b;
+        *new_prev = prev;
+        parent.zd_splitspan_n--;
+        row.splittrace_zd_splitspan_next=(lib_otlp::FSplitspan*)-1; // not-in-list
+    }
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.RemoveAll
+// Empty the index. (The rows are not deleted)
+void lib_otlp::zd_splitspan_RemoveAll(lib_otlp::FSplittrace& parent) {
+    lib_otlp::FSplitspan* row = parent.zd_splitspan_head;
+    parent.zd_splitspan_head = NULL;
+    parent.zd_splitspan_tail = NULL;
+    parent.zd_splitspan_n = 0;
+    while (row) {
+        lib_otlp::FSplitspan* row_next = row->splittrace_zd_splitspan_next;
+        row->splittrace_zd_splitspan_next  = (lib_otlp::FSplitspan*)-1;
+        row->splittrace_zd_splitspan_prev  = NULL;
+        row = row_next;
+    }
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.RemoveFirst
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+lib_otlp::FSplitspan* lib_otlp::zd_splitspan_RemoveFirst(lib_otlp::FSplittrace& parent) {
+    lib_otlp::FSplitspan *row = NULL;
+    row = parent.zd_splitspan_head;
+    if (row) {
+        lib_otlp::FSplitspan *next = row->splittrace_zd_splitspan_next;
+        parent.zd_splitspan_head = next;
+        lib_otlp::FSplitspan **new_end_a = &next->splittrace_zd_splitspan_prev;
+        lib_otlp::FSplitspan **new_end_b = &parent.zd_splitspan_tail;
+        lib_otlp::FSplitspan **new_end = next ? new_end_a : new_end_b;
+        *new_end = NULL;
+        parent.zd_splitspan_n--;
+        row->splittrace_zd_splitspan_next = (lib_otlp::FSplitspan*)-1; // mark as not-in-list
+    }
+    return row;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.InsertBefore
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+void lib_otlp::zd_splitspan_InsertBefore(lib_otlp::FSplittrace& parent, lib_otlp::FSplitspan& row, lib_otlp::FSplitspan* before) {
+    if (!splittrace_zd_splitspan_InLlistQ(row) && &row != before) {
+        lib_otlp::FSplitspan* next = before;
+        lib_otlp::FSplitspan* prev = next ? next->splittrace_zd_splitspan_prev : parent.zd_splitspan_tail;
+        row.splittrace_zd_splitspan_next = next;
+        row.splittrace_zd_splitspan_prev = prev;
+        lib_otlp::FSplitspan **prev_link_a = &prev->splittrace_zd_splitspan_next;
+        lib_otlp::FSplitspan **prev_link_b = &parent.zd_splitspan_head;
+        *(prev ? prev_link_a : prev_link_b) = &row;
+        lib_otlp::FSplitspan **next_link_a = &next->splittrace_zd_splitspan_prev;
+        lib_otlp::FSplitspan **next_link_b = &parent.zd_splitspan_tail;
+        *(next ? next_link_a : next_link_b) = &row;
+        parent.zd_splitspan_n++;
+    }
+}
+
+// --- lib_otlp.FSplittrace..Uninit
+void lib_otlp::FSplittrace_Uninit(lib_otlp::FSplittrace& parent) {
+    ind_splittrace_Remove(parent); // remove splittrace from index ind_splittrace
+    zd_splittrace_Remove(parent); // remove splittrace from index zd_splittrace
 }
 
 // --- lib_otlp.FieldId.value.ToCstr
@@ -200,6 +3900,8 @@ void lib_otlp::FDb_Init() {
 const char* lib_otlp::value_ToCstr(const lib_otlp::FieldId& parent) {
     const char *ret = NULL;
     switch(value_GetEnum(parent)) {
+        case lib_otlp_FieldId_type         : ret = "type";  break;
+        case lib_otlp_FieldId_ptr          : ret = "ptr";  break;
         case lib_otlp_FieldId_value        : ret = "value";  break;
     }
     return ret;
@@ -224,6 +3926,22 @@ void lib_otlp::value_Print(const lib_otlp::FieldId& parent, algo::cstring &lhs) 
 bool lib_otlp::value_SetStrptrMaybe(lib_otlp::FieldId& parent, algo::strptr rhs) {
     bool ret = false;
     switch (elems_N(rhs)) {
+        case 3: {
+            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
+                case LE_STR3('p','t','r'): {
+                    value_SetEnum(parent,lib_otlp_FieldId_ptr); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('t','y','p','e'): {
+                    value_SetEnum(parent,lib_otlp_FieldId_type); ret = true; break;
+                }
+            }
+            break;
+        }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
                 case LE_STR5('v','a','l','u','e'): {
@@ -270,11 +3988,276 @@ void lib_otlp::FieldId_Print(lib_otlp::FieldId row, algo::cstring& str) {
     lib_otlp::value_Print(row, str);
 }
 
+// --- lib_otlp.In.type.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_otlp::type_ToCstr(const lib_otlp::In& parent) {
+    const char *ret = NULL;
+    switch(type_GetEnum(parent)) {
+        case lib_otlp_In_x2_HeadersMsg     : ret = "x2.HeadersMsg";  break;
+        case lib_otlp_In_x2_NatsRecord     : ret = "x2.NatsRecord";  break;
+        case lib_otlp_In_x2_RawMsg         : ret = "x2.RawMsg";  break;
+        case lib_otlp_In_x2_TimeMarkerMsg  : ret = "x2.TimeMarkerMsg";  break;
+    }
+    return ret;
+}
+
+// --- lib_otlp.In.type.Print
+// Convert type to a string. First, attempt conversion to a known string.
+// If no string matches, print type as a numeric value.
+void lib_otlp::type_Print(const lib_otlp::In& parent, algo::cstring &lhs) {
+    const char *strval = type_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.type;
+    }
+}
+
+// --- lib_otlp.In.type.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_otlp::type_SetStrptrMaybe(lib_otlp::In& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 9: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','R','a','w','M','s'): {
+                    if (memcmp(rhs.elems+8,"g",1)==0) { type_SetEnum(parent,lib_otlp_In_x2_RawMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 13: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','H','e','a','d','e'): {
+                    if (memcmp(rhs.elems+8,"rsMsg",5)==0) { type_SetEnum(parent,lib_otlp_In_x2_HeadersMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','N','a','t','s','R'): {
+                    if (memcmp(rhs.elems+8,"ecord",5)==0) { type_SetEnum(parent,lib_otlp_In_x2_NatsRecord); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 16: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','T','i','m','e','M'): {
+                    if (memcmp(rhs.elems+8,"arkerMsg",8)==0) { type_SetEnum(parent,lib_otlp_In_x2_TimeMarkerMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_otlp.In.type.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_otlp::type_SetStrptr(lib_otlp::In& parent, algo::strptr rhs, lib_otlp_InEnum dflt) {
+    if (!type_SetStrptrMaybe(parent,rhs)) type_SetEnum(parent,dflt);
+}
+
+// --- lib_otlp.In.type.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool lib_otlp::type_ReadStrptrMaybe(lib_otlp::In& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = type_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u32_ReadStrptrMaybe(parent.type,rhs);
+    }
+    return retval;
+}
+
+// --- lib_otlp.In.type.DispatchRaw
+int lib_otlp::In_DispatchRaw(lib_otlp::Otlpreq &ctx, lib_otlp::In d, u32 len) {
+    int ret = 0;
+    u8 *msg = d.ptr;
+    switch(d.type) {
+        case 670: if (sizeof(x2::HeadersMsg) <= len && (i64(((x2::HeadersMsg&)*msg).hdr_end) <= i64(len) - ssizeof(x2::HeadersMsg))) {
+            lib_otlp::In_HeadersMsg(ctx, (x2::HeadersMsg&)*msg);
+            ret = (int)sizeof(x2::HeadersMsg);
+        } break;
+        case 665: if (sizeof(x2::NatsRecord) <= len && (i64(((x2::NatsRecord&)*msg).subject_end) <= i64(len) - ssizeof(x2::NatsRecord) && i64(((x2::NatsRecord&)*msg).msgid_end) >= i64(((x2::NatsRecord&)*msg).subject_end) && i64(((x2::NatsRecord&)*msg).msgid_end) <= i64(len) - ssizeof(x2::NatsRecord) && i64(((x2::NatsRecord&)*msg).value_end) >= i64(((x2::NatsRecord&)*msg).msgid_end) && i64(((x2::NatsRecord&)*msg).value_end) <= i64(len) - ssizeof(x2::NatsRecord) && i64(((x2::NatsRecord&)*msg).hdr_end) >= i64(((x2::NatsRecord&)*msg).value_end) && i64(((x2::NatsRecord&)*msg).hdr_end) <= i64(len) - ssizeof(x2::NatsRecord))) {
+            lib_otlp::In_NatsRecord(ctx, (x2::NatsRecord&)*msg);
+            ret = (int)sizeof(x2::NatsRecord);
+        } break;
+        case 610: if (sizeof(x2::RawMsg) <= len) {
+            lib_otlp::In_RawMsg(ctx, (x2::RawMsg&)*msg);
+            ret = (int)sizeof(x2::RawMsg);
+        } break;
+        case 707: if (sizeof(x2::TimeMarkerMsg) <= len) {
+            lib_otlp::In_TimeMarkerMsg(ctx, (x2::TimeMarkerMsg&)*msg);
+            ret = (int)sizeof(x2::TimeMarkerMsg);
+        } break;
+        default:
+        break;
+    }
+    return ret;
+}
+
+// --- lib_otlp.In.type.Dispatch
+int lib_otlp::In_Dispatch(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg) {
+    return In_DispatchRaw(ctx, lib_otlp::In(msg.type, (u8*)&msg), i32(msg.length));
+}
+
+// --- lib_otlp.In.type.DispatchVoid
+// void rettype useful for hooks
+void lib_otlp::In_DispatchVoid(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg) {
+    In_Dispatch(ctx, msg);
+}
+
+// --- lib_otlp.In..ReadStrptrMaybe
+// Read fields of lib_otlp::In from an ascii string.
+// The format of the string is the format of the lib_otlp::In's only field
+bool lib_otlp::In_ReadStrptrMaybe(lib_otlp::In &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = retval && type_ReadStrptrMaybe(parent, in_str);
+    return retval;
+}
+
+// --- lib_otlp.Payload.type.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_otlp::type_ToCstr(const lib_otlp::Payload& parent) {
+    const char *ret = NULL;
+    switch(type_GetEnum(parent)) {
+        case lib_otlp_Payload_x2_JsonMsg   : ret = "x2.JsonMsg";  break;
+        case lib_otlp_Payload_x2_PbufMsg   : ret = "x2.PbufMsg";  break;
+        case lib_otlp_Payload_x2_RawMsg    : ret = "x2.RawMsg";  break;
+    }
+    return ret;
+}
+
+// --- lib_otlp.Payload.type.Print
+// Convert type to a string. First, attempt conversion to a known string.
+// If no string matches, print type as a numeric value.
+void lib_otlp::type_Print(const lib_otlp::Payload& parent, algo::cstring &lhs) {
+    const char *strval = type_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.type;
+    }
+}
+
+// --- lib_otlp.Payload.type.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_otlp::type_SetStrptrMaybe(lib_otlp::Payload& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 9: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','R','a','w','M','s'): {
+                    if (memcmp(rhs.elems+8,"g",1)==0) { type_SetEnum(parent,lib_otlp_Payload_x2_RawMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 10: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('x','2','.','J','s','o','n','M'): {
+                    if (memcmp(rhs.elems+8,"sg",2)==0) { type_SetEnum(parent,lib_otlp_Payload_x2_JsonMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','P','b','u','f','M'): {
+                    if (memcmp(rhs.elems+8,"sg",2)==0) { type_SetEnum(parent,lib_otlp_Payload_x2_PbufMsg); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_otlp.Payload.type.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_otlp::type_SetStrptr(lib_otlp::Payload& parent, algo::strptr rhs, lib_otlp_PayloadEnum dflt) {
+    if (!type_SetStrptrMaybe(parent,rhs)) type_SetEnum(parent,dflt);
+}
+
+// --- lib_otlp.Payload.type.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool lib_otlp::type_ReadStrptrMaybe(lib_otlp::Payload& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = type_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u32_ReadStrptrMaybe(parent.type,rhs);
+    }
+    return retval;
+}
+
+// --- lib_otlp.Payload.type.DispatchRaw
+int lib_otlp::Payload_DispatchRaw(lib_otlp::Otlpreq &ctx, lib_otlp::Payload d, u32 len) {
+    int ret = 0;
+    u8 *msg = d.ptr;
+    switch(d.type) {
+        case 667: if (sizeof(x2::JsonMsg) <= len) {
+            lib_otlp::Payload_JsonMsg(ctx, (x2::JsonMsg&)*msg);
+            ret = (int)sizeof(x2::JsonMsg);
+        } break;
+        case 668: if (sizeof(x2::PbufMsg) <= len) {
+            lib_otlp::Payload_PbufMsg(ctx, (x2::PbufMsg&)*msg);
+            ret = (int)sizeof(x2::PbufMsg);
+        } break;
+        case 610: if (sizeof(x2::RawMsg) <= len) {
+            lib_otlp::Payload_RawMsg(ctx, (x2::RawMsg&)*msg);
+            ret = (int)sizeof(x2::RawMsg);
+        } break;
+        default:
+        break;
+    }
+    return ret;
+}
+
+// --- lib_otlp.Payload.type.Dispatch
+int lib_otlp::Payload_Dispatch(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg) {
+    return Payload_DispatchRaw(ctx, lib_otlp::Payload(msg.type, (u8*)&msg), i32(msg.length));
+}
+
+// --- lib_otlp.Payload.type.DispatchVoid
+// void rettype useful for hooks
+void lib_otlp::Payload_DispatchVoid(lib_otlp::Otlpreq &ctx, ams::MsgHeader& msg) {
+    Payload_Dispatch(ctx, msg);
+}
+
+// --- lib_otlp.Payload..ReadStrptrMaybe
+// Read fields of lib_otlp::Payload from an ascii string.
+// The format of the string is the format of the lib_otlp::Payload's only field
+bool lib_otlp::Payload_ReadStrptrMaybe(lib_otlp::Payload &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = retval && type_ReadStrptrMaybe(parent, in_str);
+    return retval;
+}
+
+// --- lib_otlp.Split..Init
+// Set all fields to initial values.
+void lib_otlp::Split_Init(lib_otlp::Split& parent) {
+    parent.ropen = bool(false);
+    parent.sopen = bool(false);
+    parent.bytrace = bool(false);
+    parent.limit = i64(0);
+    parent.ncollect = i64(0);
+    parent.nreject = i64(0);
+}
+
 // --- lib_otlp...SizeCheck
 inline static void lib_otlp::SizeCheck() {
 }
 
 // --- lib_otlp...StaticCheck
 void lib_otlp::StaticCheck() {
+    algo_assert(sizeof(lib_otlp::otlpsignal_tojson_hook) == 8); // csize:lib_otlp.otlpsignal_tojson_hook
+    algo_assert(sizeof(lib_otlp::otlpsignal_toreq_hook) == 8); // csize:lib_otlp.otlpsignal_toreq_hook
     algo_assert(_offset_of(lib_otlp::FieldId, value) + sizeof(((lib_otlp::FieldId*)0)->value) == sizeof(lib_otlp::FieldId));
 }

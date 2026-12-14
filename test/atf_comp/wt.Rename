@@ -1,0 +1,46 @@
+# unsetenv GIT_DIR
+# unsetenv GIT_WORK_TREE
+# start git cmd:"git init -q -b master $tempdir/co"
+# quiet git on
+# eof git
+# exit git code:0
+# start git-2 cmd:"git -C $tempdir/co -c user.name=t -c user.email=t@t commit -q --allow-empty -m init"
+# quiet git-2 on
+# eof git-2
+# exit git-2 code:0
+# start git-3 cmd:"git -C $tempdir/co worktree add -q wt/b -b b"
+# quiet git-3 on
+# eof git-3
+# exit git-3 code:0
+# start git-4 cmd:"git -C $tempdir/co/wt/b worktree add -q --detach temp/sandbox/s1"
+# quiet git-4 on
+# eof git-4
+# exit git-4 code:0
+# start ln cmd:"ln -s ../../scratch $tempdir/co/wt/b/scratch"
+# quiet ln on
+# eof ln
+# exit ln code:0
+# start wt cmd:"cd $tempdir/co && $topdir/$bindir/wt -in:$topdir/data b -rename:team/c"
+# eof wt
+wt -> wt.rename  name:b  new:team/c  worktree:wt/team/c
+# exit wt code:0
+# check head:team/c
+# check old:absent
+# check nested:Y N
+# check scratch:Y
+# check branchfile:present
+# check oldfile:absent
+# start git-5 cmd:"git -C $tempdir/co branch d"
+# quiet git-5 on
+# eof git-5
+# exit git-5 code:0
+# start wt-2 cmd:"cd $tempdir/co && $topdir/$bindir/wt -in:$topdir/data team/c -rename:d"
+# eof wt-2
+wt-2 -> wt.exists  new:d  comment:"a branch of this name exists; pick another name or delete it (wt <new> -del)"
+# exit wt-2 code:1
+# check kept:team/c
+# start wt-3 cmd:"cd $tempdir/co && $topdir/$bindir/wt -in:$topdir/data b -rename:x"
+# eof wt-3
+wt-3 -> wt.nomatch  name:b  comment:"no branch of this name exists; nothing renamed (wt -list shows them)"
+# exit wt-3 code:1
+# clearenv

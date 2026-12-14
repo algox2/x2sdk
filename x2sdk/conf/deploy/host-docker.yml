@@ -20,7 +20,7 @@
 - name: Log in to the image's registry
   community.docker.docker_login:
     registry_url: "{{ registry }}"
-    username: AWS
+    username: "{{ registry_user }}"
     password: "{{ registry_password }}"
   no_log: true
   when: registry_password != ''

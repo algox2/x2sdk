@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Reset a sandbox under an rsync that reports vanished source files (exit 24), and check that the
+# reset succeeds; then under one that exits 23, and check that the reset fails.
+# Usage: test/sandbox-reset-vanish <sandbox-binary>
+#
+# 1. Commit file f in the scratch checkout and change it, so a reset copies it with rsync.
+# 2. Put a fake rsync first on PATH: it runs the real rsync, then exits with the code in
+#    rsync.code, as rsync does when a build deletes a file while the copy reads build/.
+# 3. With code 24, reset sandbox v; check that it exits 0 and the sandbox holds the changed f.
+# 4. Change f again; with code 23, reset v; check that it exits nonzero.
+set -e
+sandbox="$1"
+case "$sandbox" in
+    /*) ;;
+    *) sandbox="$PWD/$sandbox" ;;
+esac
+exec test/scratch-checkout bash -c '
+set -e
+sandbox="$0"
+echo one > f
+git add f
+git -c user.email=wt@scratch -c user.name=wt commit -qm f
+echo two > f
+mkdir -p fakebin
+real=$(command -v rsync)
+printf "#!/usr/bin/env bash\n\"%s\" \"\$@\"\nexit \$(cat %s)\n" "$real" "$PWD/rsync.code" > fakebin/rsync
+chmod +x fakebin/rsync
+PATH="$PWD/fakebin:$PATH"
+echo 24 > rsync.code
+set +e
+"$sandbox" v -reset -q
+echo "exit 24: reset exit $?"
+echo "f: $(cat temp/sandbox/v/f)"
+echo three > f
+echo 23 > rsync.code
+"$sandbox" v -reset -q 2>/dev/null
+echo "exit 23: reset exit $?"
+' "$sandbox"

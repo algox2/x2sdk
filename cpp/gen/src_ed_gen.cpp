@@ -35,11 +35,14 @@
 #include "include/gen/command_gen.inl.h"
 #include "include/gen/dmmeta_gen.h"
 #include "include/gen/dmmeta_gen.inl.h"
+#include "include/gen/lib_git_gen.h"
+#include "include/gen/lib_git_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
+lib_git::FDb    lib_git::_db;     // dependency found via dev.targdep
 src_ed::FDb     src_ed::_db;      // dependency found via dev.targdep
 
 src_ed::_db_bh_copyright_curs::~_db_bh_copyright_curs() {
@@ -141,6 +144,22 @@ void src_ed::c_func_Cascdel(src_ed::FBlock& parent) {
         parent.c_func = NULL;
         func_Delete(*ptr);
     }
+}
+
+// --- src_ed.FBlock..Init
+// Set all fields to initial values.
+void src_ed::FBlock_Init(src_ed::FBlock& parent) {
+    parent.p_gitfile = NULL;
+    parent.c_func = NULL;
+    parent.beg = i32(0);
+    parent.end = i32(0);
+    parent.line = i32(0);
+    parent.select = bool(false);
+    parent.dirty = bool(false);
+    parent.counted = bool(false);
+    parent.block_next = (src_ed::FBlock*)-1; // (src_ed.FDb.block) not-in-tpool's freelist
+    parent.gitfile_zd_block_next = (src_ed::FBlock*)-1; // (src_ed.FGitfile.zd_block) not-in-list
+    parent.gitfile_zd_block_prev = NULL; // (src_ed.FGitfile.zd_block)
 }
 
 // --- src_ed.FBlock..Uninit
@@ -3862,6 +3881,7 @@ static void src_ed::srccheck_LoadStatic() {
         ,{ "dev.srccheck  srccheck:encoding  origin:%  comment:\"A C++ source holds only valid UTF-8\"" }
         ,{ "dev.srccheck  srccheck:iffy  origin:hand  comment:\"A function signature avoids big by-value types and stray namespaces\"" }
         ,{ "dev.srccheck  srccheck:loosecomment  origin:hand  comment:\"Every comment block describes the code directly below it\"" }
+        ,{ "dev.srccheck  srccheck:missing  origin:hand  comment:\"Some source defines each user function amc declares\"" }
         ,{ "dev.srccheck  srccheck:roundtrip  origin:%  comment:\"The blocks of a file, joined, give the file back byte for byte\"" }
         ,{ "dev.srccheck  srccheck:shebang  origin:%  comment:\"A script's #! line names /usr/bin/env or /bin/sh\"" }
         ,{ "dev.srccheck  srccheck:stray_include  origin:\"(hand|gen)\"  comment:\"Some source includes each tracked .h file outside extern/\"" }
@@ -4701,7 +4721,7 @@ static void src_ed::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'src_ed.Input'  signature:'235e95dca94b8984fb873dd3a3174a234b693710'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'src_ed.Input'  signature:'ecaa9f967d7e7be28763b1efc77d883565446331'");
 }
 
 // --- src_ed.FDb._db.InsertStrptrMaybe
@@ -4829,6 +4849,7 @@ bool src_ed::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && src_ed::LoadTuplesFile(algo::SsimFname(root,"dev.targdep"),recursive);
         retval = retval && src_ed::LoadTuplesFile(algo::SsimFname(root,"dev.scriptfile"),recursive);
         retval = retval && src_ed::LoadTuplesFile(algo::SsimFname(root,"dev.include"),recursive);
+        retval = retval && src_ed::LoadTuplesFile(algo::SsimFname(root,"dev.gendir"),recursive);
         retval = retval && src_ed::LoadTuplesFile(algo::SsimFname(root,"dev.copyright"),recursive);
         retval = retval && src_ed::LoadTuplesFile(algo::SsimFname(root,"dev.badline"),recursive);
     } else {
@@ -4864,6 +4885,7 @@ bool src_ed::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
     ind_beg(algo::FileLine_curs,line,fd) {
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
+            retval = retval && lib_git::InsertStrptrMaybe(line);
         }
         retval = retval && src_ed::InsertStrptrMaybe(line);
         if (!retval) {
@@ -5417,9 +5439,10 @@ void src_ed::FDb_Init() {
         FatalErrorExit("out of memory"); // (src_ed.FDb.ind_oldblock)
     }
     memset(_db.ind_oldblock_buckets_elems, 0, sizeof(src_ed::FOldblock*)*_db.ind_oldblock_buckets_n); // (src_ed.FDb.ind_oldblock)
+    _db.blockread = u64(0);
     _db.cur_line = i32(0);
     _db.printed_user_impl_notice = bool(false);
-    _db.fulltuple = bool(false);
+    _db.readok = bool(false);
 
     src_ed::InitReflection();
     srccheck_LoadStatic(); // gen:ns_gstatic  gstatic:src_ed.FDb.srccheck  load src_ed.FSrccheck records
@@ -5542,7 +5565,10 @@ void src_ed::FDb_Uninit() {
 void src_ed::ext_CopyOut(src_ed::FExt &row, dev::Ext &out) {
     out.ext = row.ext;
     out.cmtstring = row.cmtstring;
+    out.cmtbeg = row.cmtbeg;
+    out.cmtend = row.cmtend;
     out.code = row.code;
+    out.lang = row.lang;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -5551,7 +5577,10 @@ void src_ed::ext_CopyOut(src_ed::FExt &row, dev::Ext &out) {
 void src_ed::ext_CopyIn(src_ed::FExt &row, dev::Ext &in) {
     row.ext = in.ext;
     row.cmtstring = in.cmtstring;
+    row.cmtbeg = in.cmtbeg;
+    row.cmtend = in.cmtend;
     row.code = in.code;
+    row.lang = in.lang;
     row.comment = in.comment;
 }
 
@@ -6251,8 +6280,13 @@ const char* src_ed::value_ToCstr(const src_ed::FieldId& parent) {
         case src_ed_FieldId_target         : ret = "target";  break;
         case src_ed_FieldId_license        : ret = "license";  break;
         case src_ed_FieldId_nline          : ret = "nline";  break;
+        case src_ed_FieldId_ncode          : ret = "ncode";  break;
+        case src_ed_FieldId_ncomment       : ret = "ncomment";  break;
+        case src_ed_FieldId_nblank         : ret = "nblank";  break;
+        case src_ed_FieldId_ngen           : ret = "ngen";  break;
         case src_ed_FieldId_nblock         : ret = "nblock";  break;
         case src_ed_FieldId_nfunc          : ret = "nfunc";  break;
+        case src_ed_FieldId_nfunc_nocmt    : ret = "nfunc_nocmt";  break;
         case src_ed_FieldId_value          : ret = "value";  break;
     }
     return ret;
@@ -6285,8 +6319,19 @@ bool src_ed::value_SetStrptrMaybe(src_ed::FieldId& parent, algo::strptr rhs) {
             }
             break;
         }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('n','g','e','n'): {
+                    value_SetEnum(parent,src_ed_FieldId_ngen); ret = true; break;
+                }
+            }
+            break;
+        }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('n','c','o','d','e'): {
+                    value_SetEnum(parent,src_ed_FieldId_ncode); ret = true; break;
+                }
                 case LE_STR5('n','f','u','n','c'): {
                     value_SetEnum(parent,src_ed_FieldId_nfunc); ret = true; break;
                 }
@@ -6301,6 +6346,9 @@ bool src_ed::value_SetStrptrMaybe(src_ed::FieldId& parent, algo::strptr rhs) {
         }
         case 6: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('n','b','l','a','n','k'): {
+                    value_SetEnum(parent,src_ed_FieldId_nblank); ret = true; break;
+                }
                 case LE_STR6('n','b','l','o','c','k'): {
                     value_SetEnum(parent,src_ed_FieldId_nblock); ret = true; break;
                 }
@@ -6320,6 +6368,23 @@ bool src_ed::value_SetStrptrMaybe(src_ed::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('l','i','c','e','n','s','e'): {
                     value_SetEnum(parent,src_ed_FieldId_license); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 8: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('n','c','o','m','m','e','n','t'): {
+                    value_SetEnum(parent,src_ed_FieldId_ncomment); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 11: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('n','f','u','n','c','_','n','o'): {
+                    if (memcmp(rhs.elems+8,"cmt",3)==0) { value_SetEnum(parent,src_ed_FieldId_nfunc_nocmt); ret = true; break; }
+                    break;
                 }
             }
             break;
@@ -6386,11 +6451,26 @@ bool src_ed::Gitfile_ReadFieldMaybe(src_ed::Gitfile& parent, algo::strptr field,
         case src_ed_FieldId_nline: {
             retval = i32_ReadStrptrMaybe(parent.nline, strval);
         } break;
+        case src_ed_FieldId_ncode: {
+            retval = i32_ReadStrptrMaybe(parent.ncode, strval);
+        } break;
+        case src_ed_FieldId_ncomment: {
+            retval = i32_ReadStrptrMaybe(parent.ncomment, strval);
+        } break;
+        case src_ed_FieldId_nblank: {
+            retval = i32_ReadStrptrMaybe(parent.nblank, strval);
+        } break;
+        case src_ed_FieldId_ngen: {
+            retval = i32_ReadStrptrMaybe(parent.ngen, strval);
+        } break;
         case src_ed_FieldId_nblock: {
             retval = i32_ReadStrptrMaybe(parent.nblock, strval);
         } break;
         case src_ed_FieldId_nfunc: {
             retval = i32_ReadStrptrMaybe(parent.nfunc, strval);
+        } break;
+        case src_ed_FieldId_nfunc_nocmt: {
+            retval = i32_ReadStrptrMaybe(parent.nfunc_nocmt, strval);
         } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
@@ -6415,6 +6495,19 @@ bool src_ed::Gitfile_ReadStrptrMaybe(src_ed::Gitfile &parent, algo::strptr in_st
         retval = retval && Gitfile_ReadFieldMaybe(parent, attr.name, attr.value);
     }ind_end;
     return retval;
+}
+
+// --- src_ed.Gitfile..Init
+// Set all fields to initial values.
+void src_ed::Gitfile_Init(src_ed::Gitfile& parent) {
+    parent.nline = i32(0);
+    parent.ncode = i32(0);
+    parent.ncomment = i32(0);
+    parent.nblank = i32(0);
+    parent.ngen = i32(0);
+    parent.nblock = i32(0);
+    parent.nfunc = i32(0);
+    parent.nfunc_nocmt = i32(0);
 }
 
 // --- src_ed.Gitfile..Print
@@ -6442,11 +6535,26 @@ void src_ed::Gitfile_Print(src_ed::Gitfile& row, algo::cstring& str) {
     i32_Print(row.nline, temp);
     PrintAttrSpaceReset(str,"nline", temp);
 
+    i32_Print(row.ncode, temp);
+    PrintAttrSpaceReset(str,"ncode", temp);
+
+    i32_Print(row.ncomment, temp);
+    PrintAttrSpaceReset(str,"ncomment", temp);
+
+    i32_Print(row.nblank, temp);
+    PrintAttrSpaceReset(str,"nblank", temp);
+
+    i32_Print(row.ngen, temp);
+    PrintAttrSpaceReset(str,"ngen", temp);
+
     i32_Print(row.nblock, temp);
     PrintAttrSpaceReset(str,"nblock", temp);
 
     i32_Print(row.nfunc, temp);
     PrintAttrSpaceReset(str,"nfunc", temp);
+
+    i32_Print(row.nfunc_nocmt, temp);
+    PrintAttrSpaceReset(str,"nfunc_nocmt", temp);
 }
 
 // --- src_ed.TableId.value.ToCstr
@@ -6682,6 +6790,7 @@ void src_ed::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_git::FDb_Init();
         src_ed::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -6698,6 +6807,7 @@ int main(int argc, char **argv) {
     }
     try {
         src_ed::FDb_Uninit();
+        lib_git::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

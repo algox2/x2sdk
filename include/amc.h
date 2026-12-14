@@ -368,11 +368,11 @@ namespace amc { // update-hdr
     // void tfunc_Bitset_ClearBitsAll(); // amcdb.tfunc:Bitset.ClearBitsAll
 
     // Generate the set difference: clear the bits of PARENT that are set in RHS.  Skipped for
-    // a global ctype, which has no second instance.
+    // a global ctype, which has no second instance, and a minimal pmask.
     // void tfunc_Bitset_ClearBits(); // amcdb.tfunc:Bitset.ClearBits
 
     // Generate the set union: or RHS's bits into PARENT.  Skipped for a global ctype, which
-    // has no second instance.
+    // has no second instance, and a minimal pmask.
     // void tfunc_Bitset_OrBits(); // amcdb.tfunc:Bitset.OrBits
 
     // Generate the capacity grower for an expandable array: allocate zeroed elements until at
@@ -474,6 +474,10 @@ namespace amc { // update-hdr
     // -------------------------------------------------------------------
     // cpp/amc/cmdline.cpp
     //
+
+    // Return the name of the value option FIELD of a command line takes, as its help shows it:
+    // the dmmeta.argvtype of its type, enum, flag, pkey, regx, else string.
+    tempstr GetCmdArgType(amc::FField& field);
 
     // Return TRUE if FIELD (in command line context) requires no argument: a bool field or one
     // with "emptyval" provided.
@@ -764,6 +768,15 @@ namespace amc { // update-hdr
     // void tfunc_Dispatch_Filter(); // amcdb.tfunc:Dispatch.Filter
 
     // -------------------------------------------------------------------
+    // cpp/amc/disp/get.cpp -- Dispatch getter: one field across the messages of a dispatch
+    //
+
+    // Tfunc Dispatch.Get: generate one getter per dmmeta.dispget row of a dispatch of messages
+    // framed by one header with a type field.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void tfunc_Dispatch_Get(); // amcdb.tfunc:Dispatch.Get
+
+    // -------------------------------------------------------------------
     // cpp/amc/disp/kafka_decode.cpp
     //
 
@@ -901,10 +914,11 @@ namespace amc { // update-hdr
     //
     //     (user-implemented function, prototype is in amc-generated header)
     // void tclass_Exec(); // amcdb.tclass:Exec
+
+    // The child runs in field proc, an algo_lib.FProc, and algo_lib starts, waits and kills it:
+    // callers call algo_lib::ProcWait and algo_lib::ProcKill on it, and its own Uninit kills a
+    // child still running.  A generated function only fills proc.args from path and cmd.
     // void tfunc_Exec_Init(); // amcdb.tfunc:Exec.Init
-    // void tfunc_Exec_Uninit(); // amcdb.tfunc:Exec.Uninit
-    // void tfunc_Exec_Wait(); // amcdb.tfunc:Exec.Wait
-    // void tfunc_Exec_Kill(); // amcdb.tfunc:Exec.Kill
     // void tfunc_Exec_Start(); // amcdb.tfunc:Exec.Start
     // void tfunc_Exec_Exec(); // amcdb.tfunc:Exec.Exec
     // void tfunc_Exec_ExecX(); // amcdb.tfunc:Exec.ExecX
@@ -970,6 +984,19 @@ namespace amc { // update-hdr
     // Generate $name_BeginRead: attach a file descriptor to the read buffer and arm its
     // edge-triggered epoll readiness hook.
     // void tfunc_Fbuf_BeginRead(); // amcdb.tfunc:Fbuf.BeginRead
+
+    // Generate $name_BindMsg for a read fbuf whose ScanMsg is hand-written (ffunc ScanMsg with
+    // extrn:Y).  A hand scanner takes the length of the message at the read cursor from the peer:
+    // a frame header or a parser.  BindMsg is the one place a hand scanner reports a message,
+    // and badline hand_msgvalid refuses a hand write of the msgvalid flag, so every length a
+    // peer names is bounded here before GetMsg returns it or SkipMsg advances by it.
+    // A length below MINLEN ends the buffer with EBADMSG: a frame shorter than its header would
+    // skip less than itself, and 0 would read the same frame forever.  A length the bytes held
+    // cover is the message; a longer one waits, since the scanner may grow the buffer toward it
+    // (a gateway grows it with the bytes that arrive), and Refill ends a full buffer that holds no
+    // message with E2BIG.
+    // A scanner that holds a message of no bytes as its own state passes MINLEN 0.
+    // void tfunc_Fbuf_BindMsg(); // amcdb.tfunc:Fbuf.BindMsg
     // void tfunc_Fbuf_GetMsg(); // amcdb.tfunc:Fbuf.GetMsg
     // void tfunc_Fbuf_Init(); // amcdb.tfunc:Fbuf.Init
     // void tfunc_Fbuf_Max(); // amcdb.tfunc:Fbuf.Max
@@ -1318,7 +1345,9 @@ namespace amc { // update-hdr
     // void tfunc_Field_Cascdel(); // amcdb.tfunc:Field.Cascdel
 
     // Provide a read function for the field if it already has a Set function or the underlying
-    // type supports read.
+    // type supports read.  The field reader reads text, so it calls the type's String read
+    // (<Type>_ReadStrptrMaybe); a type with only a Json or Tuple read gives a reader that
+    // reads nothing, and a JSON read of the field goes through <Type>_ReadJsonMaybe.
     // void tfunc_Field2_ReadStrptrMaybe(); // amcdb.tfunc:Field2.ReadStrptrMaybe
     // void tfunc_Field_Concat(); // amcdb.tfunc:Field.Concat
 
@@ -1379,6 +1408,10 @@ namespace amc { // update-hdr
 
     // Return non-null pointer to ctype's init function.
     amc::FFunc *init_GetOrCreate(amc::FCtype &ctype);
+
+    // True if FUNC is private to its namespace's .cpp text and gets a prototype at the top of
+    // it (gen_ns_print_proto).
+    bool PrivProtoQ(amc::FFunc &func);
 
     // Emit the function prototype into OUT.  If CTYPE_CONTEXT is specified, the declaration is
     // for use inside the struct, so different C++ syntax rules apply.
@@ -1442,9 +1475,13 @@ namespace amc { // update-hdr
     // void gen_countxref(); // amcdb.gen:countxref
 
     // Check the dependency order of gstatic tables: a table may refer only to tables loaded before
-    // it (earlier rowid) and never to a finput table, because finput data is not loaded when the
-    // static initializers run.  Check that each dmmeta.gfunc names a Hook field of a gstatic table,
-    // and that each hook of a gstatic table has its gfunc.
+    // it and never to a finput table, because finput data is not loaded when the static
+    // initializers run.  Within one namespace the tables load in the order of their gstatic
+    // rows (rowid, an index over all gstatic rows).  The generated init loads each library
+    // before a namespace that depends on it through dev.targdep, so a table may refer to
+    // another namespace's table only when its own namespace depends on that one.  Check that
+    // each dmmeta.gfunc names a Hook field of a gstatic table, and that each hook of a gstatic
+    // table has its gfunc.
     // void gen_check_static(); // amcdb.gen:check_static
     // void gen_check_prefix(); // amcdb.gen:check_prefix
     // void gen_basepool(); // amcdb.gen:basepool
@@ -1580,7 +1617,12 @@ namespace amc { // update-hdr
     // void gen_ns_include(); // amcdb.gen:ns_include
     // void gen_ns_funcindex(); // amcdb.gen:ns_funcindex
 
+    // Write into OUT the prototypes of NS's private functions, the ones PrivProtoQ selects,
+    // in one namespace block.  Every .cpp file of NS carries the block.
+    void PrintPrivProto(amc::FNs &ns, cstring &out);
+
     // Print the static function prototype declarations to the cpp file.
+    //     (user-implemented function, prototype is in amc-generated header)
     // void gen_ns_print_proto(); // amcdb.gen:ns_print_proto
     // void gen_ns_print_struct(); // amcdb.gen:ns_print_struct
     // void gen_ns_curstext(); // amcdb.gen:ns_curstext
@@ -1710,6 +1752,13 @@ namespace amc { // update-hdr
     // caller holding only a typed line cannot ask.  A hand-written map would fall behind the schema
     // silently; one emitted from the ctype list that the functions come from cannot.
     // void tfunc_Ns_CmdNArgs(); // amcdb.tfunc:Ns.CmdNArgs
+
+    // Emit a by-name walk over the options of the namespace's commands: the IDX-th option of the
+    // command named CMD, in field order, with the name of the value it takes and its comment.  A
+    // program that reads a typed line (lltui's verbs) lists, completes and explains a command's
+    // options from it, so its help and its parser come from the same ctype.  A positional
+    // (anonfld), a Base field and an alias are no options.
+    // void tfunc_Ns_CmdOpt(); // amcdb.tfunc:Ns.CmdOpt
     // void tfunc_Global_ReadArgv(); // amcdb.tfunc:Global.ReadArgv
 
     // -------------------------------------------------------------------
@@ -1756,6 +1805,12 @@ namespace amc { // update-hdr
     // -------------------------------------------------------------------
     // cpp/amc/include.cpp -- Manage includes for generated files
     //
+
+    // Write into OUT the include block that opens every .cpp file of NS: the hard-coded
+    // include, then the headers of the namespaces the .cpp uses, then the endinclude pragma
+    // (abt stops scanning for headers there).  A namespace split into several .cpp files
+    // (dmmeta.nscpp.ncpp) opens each of them with the same block.
+    void PrintCppInclude(amc::FNs &ns, cstring &out);
 
     // Emit #pragma once for all headers and inline headers, #includes for all cpp files, and include
     // scan guards for all headers.
@@ -2247,7 +2302,14 @@ namespace amc { // update-hdr
     bool CheapCopyQ(amc::FField &field);
     bool HasFcast(amc::FCtype& ctype);
 
-    // Determine if ctype should have a private constructor
+    // Determine if ctype should have a private constructor.  A type may reach itself through a
+    // Tary, which holds its elements by pointer (OTLP AnyValue through ArrayValue): the inner
+    // visit then answers false and the outer one decides.  A walk that returns to a type with
+    // no Tary on its path is a cycle of by-value fields, an error.  FDb.copypriv_tary counts
+    // the path's Tary fields, so a walk that enters a by-value cycle through a Tary does not
+    // report it.  A walk stops at the first field that makes its type copy-private, so it may
+    // end before the field that closes a cycle; gen_compute_size reports every by-value cycle
+    // (amc.size_cycle), so this check is the early one, never the only one.
     bool CopyPrivQ(amc::FCtype &ctype);
 
     // Return the c++ type of FCtype's rowid: u64, or the type of the field marked rowid.
@@ -2415,6 +2477,38 @@ namespace amc { // update-hdr
     // generated $name_Set.  Codecs that manage side effects themselves (the kafka
     // decoder, whose presence bits depend on the wire's null flag) route on this alone.
     bool NoDirectMemberQ(amc::FField &field);
+
+    // True if CTYPE has the shape a wire enum codec (pb_type enum, thrifttype enum) compiles
+    // against: an fconst-carrying i32 'value' field.  The codec substitutes $fldval.value into
+    // the i32 varint calls of lib_pb or lib_thrift, whose only overload binds i32&, so another
+    // integer type generates code that does not compile.
+    bool WireEnumQ(amc::FCtype &ctype);
+
+    // True if a wire decoder's store into FIELD names a function amc generates.  A
+    // singular field whose value lives behind an accessor is stored through its Set,
+    // and only three shapes have one: an fbigend, a bitfld, and a cppfunc with set:Y.  A
+    // substr, a falias and a cppfunc with set:N have a Get and no Set.  A repeated field
+    // is always storable, because the decoder appends through Alloc.  Pinned by comptest
+    // amc.BadPbufStore.
+    bool WireStorableQ(amc::FField &field);
+
+    // True if a store through FIELD's generated Set already marks the field present in
+    // every pmask it belongs to.  Only the Val Set updates the pmask, and only for a
+    // field with a member of its own: a Bitfld's Set writes a slice of its source word
+    // and a fldfunc's Set goes through an accessor, neither of which touches a presence
+    // bit.
+    bool SetMarksPresentQ(amc::FField &field);
+
+    // True if a wire decoder's store into singular field FIELD must go through the
+    // generated Set and not into a member of the parent.  Two shapes need it.  A field
+    // with no member of its own (NoDirectMemberQ) offers only its accessor pair.  A
+    // field with fcond rows has a Set that moves the parent record between the lists its
+    // value selects, and a store into the member would leave that membership behind.
+    // A pmask membership also generates a Set, but the decoder marks presence itself
+    // through SetPresent (SetPresentForMember writes both, sibling-variant clear
+    // included), so such a field decodes into its member and is marked present after.
+    // Comptests amc.PbufStore and pbapi.DecodeOneof pin both halves.
+    bool StoreViaSetQ(amc::FField &field);
 
     // True if a store to FIELD must go through $name_Set: it has no direct member
     // (NoDirectMemberQ), or a Set exists for side effects (fcond membership, pmask
@@ -2676,12 +2770,13 @@ namespace amc { // update-hdr
     // itself.  Duplicate numbers in one ctype emit two identical case labels.
     // The field's shape must fit pb_type, because the codec substitutes the field access
     // into lib_pb calls: a wrong arg, a non-cpbuf arg under message, an arg without the
-    // enum shape (PbufEnumQ) under enum, or a reftype other than Val, Tary or Bitfld
+    // enum shape (WireEnumQ) under enum, or a reftype other than Val, Tary or Bitfld
     // generates code that does not compile, as does a singular field that only a Set amc
     // never generates could store.
     // An fpbuf row on a ctype with no cpbuf row generates nothing, so reject it.
     // cpbuf.syntax must name a dmmeta.pbsyntax row (implicit presence or not); acr -check
-    // rejects it too, but amc also reads a schema from -in_dir.
+    // rejects it too, but amc also reads a schema from -in_dir.  A dmmeta.fpbufalways row must
+    // name a singular field outside any oneof.
     //     (user-implemented function, prototype is in amc-generated header)
     // void gen_check_pbuf(); // amcdb.gen:check_pbuf
 
@@ -2698,12 +2793,48 @@ namespace amc { // update-hdr
     // void gen_check_pbufcase(); // amcdb.gen:check_pbufcase
 
     // Generate the protobuf codec of a cpbuf ctype: the encoder (write each fpbuf field
-    // to a byte array) when DIR is 0, the decoder (a tag-driven switch reading a memptr)
-    // when DIR is 1.
+    // to a byte array, in field order, or in reverse field order for a dmmeta.cpbufrev message,
+    // as the Collector's pdata writes) when DIR is 0, the decoder (a tag-driven switch reading a
+    // memptr) when DIR is 1.
     void PbufCodec(int dir);
+
+    // Generate $Name_PbufJson of a cpbuf ctype: append the record as a proto3 JSON object
+    // to OUT, each field under its JSON name (JsonName) in the form its pb_type or its
+    // dmmeta.fpbufjson row gives.  A singular field prints when the encoder would write it
+    // (GuardExpr), a repeated one as an array when it has an element.  Return false once
+    // OUT passes MAX bytes; OUT then holds a partial object.
     //     (user-implemented function, prototype is in amc-generated header)
+    // void tfunc_Ctype_PbufJson(); // amcdb.tfunc:Ctype.PbufJson
+
+    // Generate $Name_PbufTree of a cpbuf ctype: read the protobuf bytes BUF straight into OBJ, a
+    // lib_json object, as the nodes a parse of the record's PbufJson text makes, with no record
+    // and no text in between.  A field becomes its node in wire order; a singular field the wire
+    // repeats takes its last value, as protobuf reads it, a message merging into its object and a
+    // list growing, a scalar rewritten in its node in O(1), its default included; a call on an
+    // object that already holds nodes finds them by name.  A singular field at its proto3 default,
+    // with no presence bit, makes no node when the wire sends it once,
+    // as PbufJson prints none.  Strings and bytes are read as views of BUF.  Return false for
+    // bytes that do not decode, past lib_pb's decode depth, or past the nodes lib_pb::TreeBegin
+    // allowed (lib_pb::TreeRoomQ, checked after each field); OBJ then holds a partial object.
+    // void tfunc_Ctype_PbufTree(); // amcdb.tfunc:Ctype.PbufTree
+
+    // Generate $Name_JsonDecode of a cpbuf ctype: read the record from OBJ, a lib_json
+    // object of proto3 JSON, by the JSON names and forms PbufJson prints, and store each
+    // value as PbufDecode does (EmitStore).  A key no field names is skipped, as is a key
+    // holding null; a value of the wrong JSON type, or an enum by name (pbapi keeps no proto
+    // enum names), fails the read.  The depth and allocation bounds are PbufDecode's.
+    // void tfunc_Ctype_JsonDecode(); // amcdb.tfunc:Ctype.JsonDecode
     // void tfunc_Ctype_PbufEncode(); // amcdb.tfunc:Ctype.PbufEncode
     // void tfunc_Ctype_PbufDecode(); // amcdb.tfunc:Ctype.PbufDecode
+
+    // Emit the by-name encoder of a protobuf namespace: read a tuple of any of its messages,
+    // selected by the tuple's head, and encode it.  A tool that takes messages as text (pbapi
+    // -encode) then needs no list of the namespace's messages.
+    // void tfunc_Ns_PbufEncodeTuple(); // amcdb.tfunc:Ns.PbufEncodeTuple
+
+    // Emit the by-name decoder of a protobuf namespace: decode bytes as the message a name
+    // selects and print it as a tuple, the inverse of PbufEncodeTuple.
+    // void tfunc_Ns_PbufDecodeTuple(); // amcdb.tfunc:Ns.PbufDecodeTuple
 
     // -------------------------------------------------------------------
     // cpp/amc/pmask.cpp -- Presence masks
@@ -2743,8 +2874,14 @@ namespace amc { // update-hdr
     //     (user-implemented function, prototype is in amc-generated header)
     // void tfunc_Pmask_SetPresent(); // amcdb.tfunc:Pmask.SetPresent
 
-    // Create multiple functions, one for each pmask of which this field is a member
+    // Create multiple functions, one for each pmask of which this field is a member, except
+    // a minimal pmask (dmmeta.Pmaskfld.minimal), whose message code never asks a bit number
     // void tfunc_Pmask_GetBit(); // amcdb.tfunc:Pmask.GetBit
+
+    // Create <pmask>_FindBit on a pmask field: the bit of the member a field name names, so
+    // a row of data that names a member (serdedb.pqlogical.member) reaches its bit through
+    // the generic bit accessors, with no hand-written function per member.
+    // void tfunc_Pmask_FindBit(); // amcdb.tfunc:Pmask.FindBit
 
     // Return the FPmaskfld that filters printing for CTYPE, or NULL.
     amc::FPmaskfld *GetPrintFilter(amc::FCtype &ctype);
@@ -2829,6 +2966,35 @@ namespace amc { // update-hdr
     // -------------------------------------------------------------------
     // cpp/amc/print.cpp -- Print ctype to string
     //
+
+    // Return the single data field of CTYPE whose JSON node stands in for an object
+    // wrapper, when CFMT asks for it with printfmt:Raw: the ctype then prints as that
+    // field's value, so x.y reads y directly and not as {"y":...}.  Any other printfmt
+    // prints an object, so a ctype that gains or loses a field keeps its JSON shape.
+    // NULL when the printfmt is not Raw, when CTYPE has zero or several data fields, when
+    // its one field produces no node of its own (the presence mask, a Base anchor, a
+    // Global anchor), or when the field carries a bit on the ctype's print filter, because
+    // it prints only when the bit is set while the inlined node is the return value and
+    // must exist on every path.  Membership decides, not the filter's presence: a filter
+    // giving the field no bit leaves it printing unconditionally and inlined.
+    // The reader ($Name_ReadJsonMaybe) takes the same field, so read and print agree.
+    amc::FField *GetJsonInlfld(amc::FCtype &ctype, amc::FCfmt &cfmt);
+
+    // Refuse a Json cfmt CFMT with printfmt:Raw whose ctype CTYPE has no field to inline
+    // (INLFLD, from amc::GetJsonInlfld, is NULL): Raw asks for the one field's value in
+    // place of an object, so a ctype with no such field has no Raw form.  The print
+    // generator calls it, or the read generator when the cfmt does not print.
+    void CheckJsonRaw(amc::FCtype &ctype, amc::FCfmt &cfmt, amc::FField *inlfld);
+
+    // True when FIELD is one of the fields a JSON print and a JSON read walk: a data
+    // field (c_datafld) of its ctype other than the presence mask.  A fldfunc computes
+    // its value, and a bitfield's bits travel in its source word.
+    bool JsonWalkQ(amc::FField &field);
+
+    // True when CTYPE has a Json cfmt with print:Y, so amc generates <Ctype>_FmtJson and a
+    // JSON print of a field of this type calls it.  A Json cfmt with print:N gives no
+    // FmtJson; a field of such a type prints its String form.
+    bool JsonPrintQ(amc::FCtype &ctype);
 
     // Append to PRINT's body the code printing the fixed fields of message CTYPE as an
     // ssim tuple: the type tag, then each field that is not Varlen or Opt.  The code
@@ -3076,12 +3242,16 @@ namespace amc { // update-hdr
     bool QueryModeQ();
 
     // -------------------------------------------------------------------
-    // cpp/amc/read.cpp -- Read ctype from string
+    // cpp/amc/read.cpp -- Read ctype from string, tuple or JSON
     //
 
     // Dispatach on field name, and read appropriate field
     //     (user-implemented function, prototype is in amc-generated header)
     // void tfunc_Ctype_ReadFieldMaybe(); // amcdb.tfunc:Ctype.ReadFieldMaybe
+
+    // True when CTYPE has a Json cfmt with read:Y, so amc generates $Name_ReadJsonMaybe for it
+    // (or the user writes it, for printfmt:Extern).
+    bool JsonReadQ(amc::FCtype &ctype);
     void GenRead(amc::FCtype &ctype, amc::FCfmt &cfmt);
 
     // -------------------------------------------------------------------
@@ -3453,6 +3623,31 @@ namespace amc { // update-hdr
     // void tfunc_Thash_Init(); // amcdb.tfunc:Thash.Init
     // void tfunc_Thash_Uninit(); // amcdb.tfunc:Thash.Uninit
     // void tfunc_Thash_curs(); // amcdb.tfunc:Thash.curs
+
+    // -------------------------------------------------------------------
+    // cpp/amc/thrift.cpp -- Thrift compact protocol codec
+    //
+
+    // Check the Thrift rows before any codec is generated.  An fthrift field needs a cthrift
+    // row on its ctype, since no codec is generated without one.  Its id is a Thrift i16 that
+    // the compact protocol reads as 1..32767.  Its shape must fit its Thrift type
+    // (CheckThriftField).  The thrifttype itself is a strict reference that amc resolves as it
+    // reads the row.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void gen_check_thrift(); // amcdb.gen:check_thrift
+
+    // Generate $Name_ThriftEncode of a cthrift ctype: append PARENT to BUF as a Thrift struct
+    // in the compact protocol, each fthrift field in ctype order (EmitEncodeField), then a stop
+    // byte.
+    // void tfunc_Ctype_ThriftEncode(); // amcdb.tfunc:Ctype.ThriftEncode
+
+    // Generate $Name_ThriftDecode of a cthrift ctype: read PARENT from BUF, a Thrift struct in
+    // the compact protocol, up to and including its stop byte, and advance BUF past it.  Each
+    // field merges into PARENT (EmitDecodeField): a singular field takes the value read, a
+    // list appends.  An unknown field id is skipped.  Return false for bytes that end before
+    // the stop byte, a malformed header or value, or a decode past the nesting or allocation
+    // bound of algo_lib::WireDecodeBegin.
+    // void tfunc_Ctype_ThriftDecode(); // amcdb.tfunc:Ctype.ThriftDecode
 
     // -------------------------------------------------------------------
     // cpp/amc/tpool.cpp -- Tpool refetype (fixed-length freelist)

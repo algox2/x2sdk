@@ -65,8 +65,8 @@ program puts each element in a map table, with `EncodeMapkeyU64` of a number
 as its map key.  To reduce, the program calls `Get`, combines the old value
 with the new input, and calls `Put`.
 
-| call                                      | does |
-| ----------------------------------------- | ---- |
+| call                                      | description |
+| ----------------------------------------- | ----------- |
 | `CkptOpen(dir, cache_mb)`                 | open the store empty and put it into checkpoints |
 | `Open(dir, cache_mb)`                     | open the store and keep its data, with no checkpoint |
 | `Close()`                                 | close the store, or delete it when `dispose` is set |

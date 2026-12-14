@@ -44,6 +44,8 @@ x2mon-0-0  d      /private
 x2mon-0-0  drwct  /public           root
 x2mon-0-0  drwct  /topic            root
 x2mon-0-0  dct    /tty
+x2mon-0-0  drw    /txn              root   Kafka transactional ids: write on /txn/<id> lets a login use the id
+x2mon-0-0  d      /var
 ```
 
 The `from` column names the process that answered.  Every entry is a directory

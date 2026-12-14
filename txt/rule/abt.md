@@ -5,6 +5,16 @@ build directory that `-cfg` selects.  Its rules are `dev.llrule` rows (`llrule
 abt`) and the comments of `cpp/abt/`.  The user documentation is
 [/txt/exe/abt/README.md](/txt/exe/abt/README.md).
 
+### A pass owns its directory
+<a href="#a-pass-owns-its-directory"></a>
+Because of `abt.passdir`, a link reads only the archives of its own pass.
+
+### Self-build and field width
+<a href="#self-build-and-field-width"></a>
+`abt.stalelog` keeps a tutorial's output the same whether abt rebuilt itself or
+was current.  `ai` builds abt with the host's abt, hence `abt.width`: a value in
+a loaded table fits the previous abt's field width.
+
 ### A library pkg-config locates links from its own installation
 <a href="#a-library-pkg-config-locates-links-from-its-own-installation"></a>
 Say a Mac has Homebrew's openssl@3 and openssl@4, and `dev.tool_opt` gives every

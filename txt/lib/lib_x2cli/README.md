@@ -27,7 +27,8 @@ bounds one outage rather than the life of the process.  When several
 gateway addresses are installed, a failed attempt moves its gateway to
 the back of the rotation, so one dead gateway costs one backoff interval
 rather than the whole budget.  With heartbeats requested (`hb`), a
-gateway that stays silent for 10 seconds on a TCP connection counts as
+gateway that stays silent on a TCP connection for the deadline it granted at
+connect (`GUConnectMsg.hbtimeout`, 10 seconds by default) counts as
 a disconnect and draws on the same budget.  A connection over the shm
 bridge never judges silence: it ends when the gateway closes it, or
 when the gateway's supervisor ends the client after the gateway dies.  An interactive client (`interactive`) retries
@@ -101,7 +102,10 @@ client keeps its own objects, its argument reading and its way to wait.
   `h_auth_ok`, `h_outflow` and `h_disconnect`.  With no request open, a program
   that sets those hooks sees no change.
 - A checkpoint reader's sequence calls `h_ckpt_input`, `h_ckpt_state`,
-  `h_ckpt_snap` and `h_ckpt_reset`, which carry the message.  Each client sets the
+  `h_ckpt_snap` and `h_ckpt_reset`, which carry the message.  During
+  `h_ckpt_input`, `FCkpt.c_cur` names the message's input stream,
+  `CkptInputSeq` and `CkptPartSeq` give its stream and partition positions, and
+  `FCkpt.seq_time` and `FCkpt.event_time` its times.  Each client sets the
   four hooks itself and calls its program's callback from them, inside the pass.
   It sets `in_ckptcall` for the length of the callback, so a read or writer that
   the callback drops is released after the step.  A callback that failed calls

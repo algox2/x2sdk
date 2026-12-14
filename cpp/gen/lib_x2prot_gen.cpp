@@ -27,6 +27,8 @@
 #include "include/gen/x2_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -387,7 +389,7 @@ static void lib_x2prot::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_x2prot.Client'  signature:'fa1ec12e1e4b253d2f0e0bf504a8ec8ad2bc2b2c'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_x2prot.Client'  signature:'0457c7adc898251478ee9883328aefa03b71b379'");
 }
 
 // --- lib_x2prot.FDb._db.InsertStrptrMaybe

@@ -271,7 +271,8 @@ void jkv::SetPath(lib_json::FNode *node, algo::strptr key, lib_json::FParser &va
 // '<'; so the two characters after the key tell the forms apart, ":<<" opening the
 // heredoc that ApplyKvText reads.  A key that starts with '.' or '-' extends the previous
 // key, and an empty key names the next array element.  Refuse a quoted field name that
-// no double quote closes.
+// no double quote closes, and a value that is not json (jkv.badval), which includes the
+// empty value of a KV with no colon: a dropped key-value would read as success.
 void jkv::ApplyKv(lib_json::FNode &node, algo::strptr kv) {
     vrfy(FindSepIndex(kv, ":", false) >= 0 || !QuoteOpenQ(kv), tempstr() << "jkv.badkey: no double quote closes the quoted field name" << Keyval("kv", kv));
     tempstr key(GetKvKey(kv));
@@ -302,14 +303,13 @@ void jkv::ApplyKv(lib_json::FNode &node, algo::strptr kv) {
         JsonParse(parser,val);
     }
     JsonParse(parser,"");
-    bool good = parser.root_node != NULL;
+    bool good = lib_json::JsonParseOkQ(parser) && parser.root_node != NULL;
+    vrfy(good, tempstr() << "jkv.badval: the value is not json" << Keyval("kv", kv)
+         << Keyval("comment", "write a string as key::text, or quote it as key:\"text\""));
     verblog("apply "
             <<Keyval("key",key)
-            <<Keyval("val",val)
-            <<Keyval("comment",(good ? "" : "bad val")));
-    if (good) {
-        SetPath(&node,key,parser);
-    }
+            <<Keyval("val",val));
+    SetPath(&node,key,parser);
     _db.last_kv=key;
 }
 
@@ -317,8 +317,9 @@ void jkv::ApplyKv(lib_json::FNode &node, algo::strptr kv) {
 
 // Apply to NODE every key-value of TEXT, one per line, as ApplyKv does.  A
 // line KEY:<<DELIM opens a heredoc: the lines after it up to a line equal to
-// DELIM, joined with newlines, are the string KEY takes.  A heredoc that TEXT
-// ends inside of is refused.
+// DELIM, joined with newlines, are the string KEY takes.  An empty line outside
+// a heredoc holds no key-value and is skipped.  A heredoc that TEXT ends inside
+// of is refused.
 void jkv::ApplyKvText(lib_json::FNode &node, algo::strptr text) {
     tempstr key;
     tempstr delim;
@@ -343,7 +344,7 @@ void jkv::ApplyKvText(lib_json::FNode &node, algo::strptr text) {
             delim = ch_RestFrom(val, 2);
             body = "";
             nline = 0;
-        } else {
+        } else if (line != "") {
             ApplyKv(node, line);
         }
     }ind_end;

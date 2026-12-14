@@ -102,11 +102,11 @@ static bool CallCallback(napi_env env, napi_ref ref, napi_value fn, napi_value a
 
 // Call the callback REF of the running run inside a handle scope, with MSG as a
 // record object when MSG is given: the message at position SEQ of the stream
-// lib_x2cli is dispatching (FCkpt.c_cur), sequenced at SEQ_TIME.  The record's
-// Buffer is the one copy of the message.  A callback that failed, or none, fails
-// the sequence (lib_x2cli::CkptFail), so no checkpoint counts a record no callback
-// read; the sequence begins only once ckptRun armed it (CkptArm).
-static void CallHook(napi_ref ref, ams::MsgHeader *msg, u64 seq, algo::UnTime seq_time) {
+// lib_x2cli is dispatching (FCkpt.c_cur), at partition position PART_SEQ (0 for
+// none), sequenced at SEQ_TIME and produced at EVENT_TIME.  The record's Buffer is the one copy of the message.  A callback that
+// failed, or none, fails the sequence (lib_x2cli::CkptFail), so no checkpoint counts
+// a record no callback read; the sequence begins only once ckptRun armed it (CkptArm).
+static void CallHook(napi_ref ref, ams::MsgHeader *msg, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time) {
     napi_env env = napix2::_db.env;
     napi_handle_scope hscope = NULL;
     napi_value fn = NULL;
@@ -117,7 +117,9 @@ static void CallHook(napi_ref ref, ams::MsgHeader *msg, u64 seq, algo::UnTime se
         lib_x2cli::Entry entry;
         entry.stream_id = cur ? cur->stream_id : x2::StreamId();
         entry.seq = seq;
+        entry.part_seq = part_seq;
         entry.seq_time = seq_time;
+        entry.event_time = event_time;
         entry.msglen = msg->length;
         entry.nmsg = 1;
         arg = napix2::RecordValue(env, entry, *msg, cur ? &cur->name : NULL);
@@ -131,14 +133,13 @@ static void CallHook(napi_ref ref, ams::MsgHeader *msg, u64 seq, algo::UnTime se
     }
 }
 
-// h_ckpt_input hook: hand the input record MSG to onInput.  The library advanced
-// the stream's position past the record before the call, so the record sits one
-// below it.
+// h_ckpt_input hook: hand the input record MSG to onInput, at its position
+// lib_x2cli::CkptInputSeq.
 static void InputHook(napix2::FDb &, ams::MsgHeader &msg) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    u64 seq = ckpt.c_cur && ckpt.c_cur->resume.value > 0 ? ckpt.c_cur->resume.value - 1 : 0;
+    u64 seq = lib_x2cli::CkptInputSeq();
     if (lib_x2cli::CkptLiveQ()) {
-        CallHook(napix2::_db.c_cb_input, &msg, seq, ckpt.seq_time);
+        CallHook(napix2::_db.c_cb_input, &msg, seq, lib_x2cli::CkptPartSeq(), ckpt.seq_time, ckpt.event_time);
     }
 }
 
@@ -146,7 +147,7 @@ static void InputHook(napix2::FDb &, ams::MsgHeader &msg) {
 // onState, which restores the state from it.
 static void StateHook(napix2::FDb &, ams::MsgHeader &msg) {
     if (lib_x2cli::CkptLiveQ()) {
-        CallHook(napix2::_db.c_cb_state, &msg, 0, algo::UnTime());
+        CallHook(napix2::_db.c_cb_state, &msg, 0, 0, algo::UnTime(), algo::UnTime());
     }
 }
 
@@ -154,14 +155,14 @@ static void StateHook(napix2::FDb &, ams::MsgHeader &msg) {
 // A callback that failed fails the session, and the library leaves the snapshot
 // without a cut naming it.
 static void SnapHook(napix2::FDb &, lib_x2cli::FCkptstream &) {
-    CallHook(napix2::_db.c_cb_snap, NULL, 0, algo::UnTime());
+    CallHook(napix2::_db.c_cb_snap, NULL, 0, 0, algo::UnTime(), algo::UnTime());
 }
 
 // h_ckpt_reset hook: ask onReset to empty the state, at the start of a resume that
 // the reader runs in place after it lost its connection.  ckptRun sets the hook
 // only for a run that gave onReset.
 static void ResetHook(napix2::FDb &, lib_x2cli::FCkpt &) {
-    CallHook(napix2::_db.c_cb_reset, NULL, 0, algo::UnTime());
+    CallHook(napix2::_db.c_cb_reset, NULL, 0, 0, algo::UnTime(), algo::UnTime());
 }
 
 // Make this process a checkpoint reader: CUT is the cut entry every resume asks for

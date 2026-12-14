@@ -39,7 +39,7 @@ static tempstr CreddVal(strptr expr) {
 // -----------------------------------------------------------------------------
 // Run one shell command of the scenario's own setup, silently.
 static void CreddQuiet(strptr cmd) {
-    SysCmd(CreddVal(tempstr()<<"( "<<cmd<<" ) >/dev/null 2>&1"),FailokQ(true),DryrunQ(false),EchoQ(false));
+    atf_comp::SysCmd(CreddVal(tempstr()<<"( "<<cmd<<" ) >/dev/null 2>&1"),FailokQ(true),DryrunQ(false),EchoQ(false));
 }
 
 // -----------------------------------------------------------------------------
@@ -151,7 +151,7 @@ void atf_comp::WaitCredd() {
     bool up = false;
     tempstr last;
     for (int i = 0; i < 200 && !up; i++) {
-        last = SysEval(CreddVal("$bindir/credd -status 2>&1"),FailokQ(true));
+        last = atf_comp::SysEval(CreddVal("$bindir/credd -status 2>&1"),FailokQ(true));
         up = FindStr(last, "lib_cred.Status") != -1;
         if (!up) {
             usleep(20000);
@@ -166,8 +166,8 @@ void atf_comp::WaitCredd() {
                      "print $s \"lib_cred.StatusReq  client:probe\\n\";\n"
                      "my $r = <$s>;\n"
                      "print defined $r ? \"reply: $r\" : \"noreply: $!\\n\";\n", CreddVal("$tempdir/probe.pl"));
-        probe = SysEval(CreddVal("perl $tempdir/probe.pl $STORE/credd.sock 2>&1; ls -la $STORE 2>&1;"
-                                 " ps -axo pid,stat,time,command 2>&1 | grep '[c]redd -'; lsof -a -c credd 2>&1 | head -40"),FailokQ(true));
+        probe = atf_comp::SysEval(CreddVal("perl $tempdir/probe.pl $STORE/credd.sock 2>&1; ls -la $STORE 2>&1;"
+                                           " ps -axo pid,stat,time,command 2>&1 | grep '[c]redd -'; lsof -a -c credd 2>&1 | head -40"),FailokQ(true));
     }
     vrfy(up, tempstr() << "atf_comp: credd never answered on its socket" << Keyval("status", Trimmed(last))
          << Keyval("probe", Trimmed(probe)));
@@ -281,8 +281,9 @@ void atf_comp::comptest_credd_Race() {
 
 // Run the daemon that a service host runs, with -nostore, and check that it serves
 // what -seed sends over its socket and writes no table that holds a secret:
-// 1. Start credd -nostore -daemon with no password anywhere, and check its status.
-// 2. Seed key ci, and check that it reaches the agent.
+// 1. Start credd -nostore -daemon with no password anywhere, and check its status and
+//    that it runs no agent.
+// 2. Seed key ci, and check that the agent socket appears and the key reaches the agent.
 // 3. Seed ci again from another key, and check that the agent holds the new key
 //    alone.
 // 4. Seed a file that holds no key, and check that the seed exits 1 and that the
@@ -294,6 +295,8 @@ void atf_comp::comptest_credd_Race() {
 //    -show answers with both lines.
 // 8. Check that the store holds no cred.ssim with content (no secret on disk).
 // 9. Stop the daemon, and check that it exits 0 and that both its sockets are gone.
+// 10. Start the daemon again, seed ci so it starts an agent, and kill it with SIGKILL,
+//    which gives it no chance to stop its agent.  Check that the agent exits on its own.
 // A -nostore daemon reads and writes no store and serves only credentials that
 // arrive over its socket.  A refusal is a reply, so the exit code is what a caller
 // reads, and every refused seed exits 1, or a job would believe it had an identity.
@@ -307,7 +310,9 @@ void atf_comp::comptest_credd_Nostore() {
     atf_comp::FProc &daemon = atf_comp::ProcStart("$bindir/credd -nostore -daemon");
     atf_comp::WaitCredd();
     CreddRun("","-nostore -status",0);
+    atf_comp::Check("agent", algo::FileObjectExistsQ(CreddVal("$AGENT")) ? "socket" : "none");
     CreddRun("","-nostore -seed:ci -kind:sshkey -src:@$tempdir/seed",0);
+    atf_comp::Check("agent", algo::FileObjectExistsQ(CreddVal("$AGENT")) ? "socket" : "none");
     CreddSh("SSH_AUTH_SOCK=$AGENT ssh-add -L | cut -d' ' -f1,3- | sort",0);
     // a second seed of the same name replaces the secret, so a step that retries costs
     // nothing; the agent then holds the new key alone
@@ -334,6 +339,16 @@ void atf_comp::comptest_credd_Nostore() {
     CreddRun("","-nostore -stop",0);
     atf_comp::ProcWait(daemon,0);
     CreddSh("test -e $AGENT || echo agent socket gone; test -e $STORE/credd.sock || echo daemon socket gone",0);
+    // the agent polls its command every 10 seconds, and the command ends with the daemon;
+    // ssh-add -l exits 2 once no agent answers on the socket, which a dead agent may leave
+    atf_comp::FProc &killed = atf_comp::ProcStart("$bindir/credd -nostore -daemon");
+    atf_comp::WaitCredd();
+    CreddRun("","-nostore -seed:ci -kind:sshkey -src:@$tempdir/seed",0);
+    atf_comp::Check("agent", algo::FileObjectExistsQ(CreddVal("$AGENT")) ? "socket" : "none");
+    atf_comp::ProcKill(killed, SIGKILL);
+    atf_comp::ProcWait(killed, -1);
+    CreddSh("for i in $$(seq 40); do SSH_AUTH_SOCK=$AGENT ssh-add -l >/dev/null 2>&1; test $$? = 2 && break; sleep 0.5; done;"
+            " SSH_AUTH_SOCK=$AGENT ssh-add -l >/dev/null 2>&1; test $$? = 2 && echo agent gone || echo agent outlived its daemon",0);
 }
 
 // Walk a home with the guided path -add:%, add single files with -add:<file>, and check

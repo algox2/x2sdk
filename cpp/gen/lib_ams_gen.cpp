@@ -33,6 +33,8 @@
 #include "include/gen/amsdb_gen.inl.h"
 #include "include/gen/ietf_gen.h"
 #include "include/gen/ietf_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -195,11 +197,14 @@ void lib_ams::trace_Init(lib_ams::trace& parent) {
     parent.n_board_unlocked = u64(0);
     parent.n_board_unpopulated = u64(0);
     parent.n_boost_unknown = u64(0);
+    parent.n_channel_skip = u64(0);
     parent.n_copyin = u64(0);
     parent.n_fdin_drop_notgt = u64(0);
     parent.n_fdin_posted = u64(0);
     parent.n_fdin_pushback = u64(0);
     parent.n_outmsg_oversize_drop = u64(0);
+    parent.n_reader_join = u64(0);
+    parent.n_reader_leave = u64(0);
     parent.n_unread = u64(0);
     parent.n_untrusted_refuse = u64(0);
     parent.n_wake_nofifo = u64(0);
@@ -275,6 +280,9 @@ void lib_ams::trace_Print(lib_ams::trace& row, algo::cstring& str) {
     u64_Print(row.n_boost_unknown, temp);
     PrintAttrSpaceReset(str,"n_boost_unknown", temp);
 
+    u64_Print(row.n_channel_skip, temp);
+    PrintAttrSpaceReset(str,"n_channel_skip", temp);
+
     u64_Print(row.n_copyin, temp);
     PrintAttrSpaceReset(str,"n_copyin", temp);
 
@@ -289,6 +297,12 @@ void lib_ams::trace_Print(lib_ams::trace& row, algo::cstring& str) {
 
     u64_Print(row.n_outmsg_oversize_drop, temp);
     PrintAttrSpaceReset(str,"n_outmsg_oversize_drop", temp);
+
+    u64_Print(row.n_reader_join, temp);
+    PrintAttrSpaceReset(str,"n_reader_join", temp);
+
+    u64_Print(row.n_reader_leave, temp);
+    PrintAttrSpaceReset(str,"n_reader_leave", temp);
 
     u64_Print(row.n_unread, temp);
     PrintAttrSpaceReset(str,"n_unread", temp);
@@ -1854,25 +1868,25 @@ static void lib_ams::proctype_LoadStatic() {
     static struct _t {
         const char *s;
     } data[] = {
-        { "amsdb.proctype  proctype:\"\"  id:0  ns:\"\"  overheadmb:0  hugemb:0  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:ams_sendtest  id:5  ns:ams_sendtest  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:atf_spdk  id:26  ns:atf_spdk  overheadmb:0  hugemb:0  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:ext  id:22  ns:\"\"  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"External client connection\"" }
-        ,{ "amsdb.proctype  proctype:samp_meng  id:23  ns:samp_meng  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:user  id:21  ns:\"\"  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"User process launched via userproc\"" }
-        ,{ "amsdb.proctype  proctype:x2bench  id:24  ns:x2bench  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2cli  id:15  ns:x2cli  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2cmt  id:6  ns:x2cmt  overheadmb:512  hugemb:4295  hbtimeout:60  stoprank:90  dmamb:0  regionmb:64  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2dev  id:27  ns:x2dev  overheadmb:256  hugemb:0  hbtimeout:60  stoprank:95  dmamb:256  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2fs  id:16  ns:x2fs  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2gw  id:8  ns:x2gw  overheadmb:256  hugemb:4295  hbtimeout:30  stoprank:10  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2lat  id:25  ns:x2lat  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2mon  id:9  ns:x2mon  overheadmb:4096  hugemb:4295  hbtimeout:30  stoprank:70  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2read  id:20  ns:x2read  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2sup  id:10  ns:x2sup  overheadmb:0  hugemb:0  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2traf  id:17  ns:x2traf  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2txn  id:14  ns:x2txn  overheadmb:512  hugemb:4295  hbtimeout:30  stoprank:50  dmamb:0  regionmb:0  comment:\"\"" }
-        ,{ "amsdb.proctype  proctype:x2write  id:12  ns:x2write  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  comment:\"\"" }
+        { "amsdb.proctype  proctype:\"\"  id:0  ns:\"\"  overheadmb:0  hugemb:0  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:ams_sendtest  id:5  ns:ams_sendtest  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:atf_spdk  id:26  ns:atf_spdk  overheadmb:0  hugemb:0  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:ext  id:22  ns:\"\"  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"External client connection\"" }
+        ,{ "amsdb.proctype  proctype:samp_meng  id:23  ns:samp_meng  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:user  id:21  ns:\"\"  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"User process launched via userproc\"" }
+        ,{ "amsdb.proctype  proctype:x2bench  id:24  ns:x2bench  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2cli  id:15  ns:x2cli  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2cmt  id:6  ns:x2cmt  overheadmb:512  hugemb:4295  hbtimeout:60  stoprank:90  dmamb:0  regionmb:64  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2dev  id:27  ns:x2dev  overheadmb:256  hugemb:0  hbtimeout:60  stoprank:95  dmamb:256  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2fs  id:16  ns:x2fs  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2gw  id:8  ns:x2gw  overheadmb:256  hugemb:4295  hbtimeout:30  stoprank:10  dmamb:0  regionmb:0  maxrestart:3  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2lat  id:25  ns:x2lat  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2mon  id:9  ns:x2mon  overheadmb:406  hugemb:4295  hbtimeout:30  stoprank:70  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2read  id:20  ns:x2read  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2sup  id:10  ns:x2sup  overheadmb:0  hugemb:0  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2traf  id:17  ns:x2traf  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2txn  id:14  ns:x2txn  overheadmb:512  hugemb:4295  hbtimeout:30  stoprank:50  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
+        ,{ "amsdb.proctype  proctype:x2write  id:12  ns:x2write  overheadmb:0  hugemb:4295  hbtimeout:30  stoprank:0  dmamb:0  regionmb:0  maxrestart:0  comment:\"\"" }
         ,{NULL}
     };
     (void)data;
@@ -2766,7 +2780,7 @@ static void lib_ams::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_ams.Msg'  signature:'66e3807e8b4c99a161b3b9ed2a05173b8cf07fc4'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_ams.Msg'  signature:'7076975404d84ab77f50e62fd6a53c66ec1a5b39'");
 }
 
 // --- lib_ams.FDb._db.InsertStrptrMaybe
@@ -4087,10 +4101,13 @@ void lib_ams::in_SkipMsg(lib_ams::FFdin& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
         skip += ssizeof(char); // delimiter
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -4105,12 +4122,13 @@ void lib_ams::in_SkipMsg(lib_ams::FFdin& parent) {
 bool lib_ams::in_WriteAll(lib_ams::FFdin& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -4922,6 +4940,7 @@ void lib_ams::proctype_CopyOut(lib_ams::FProctype &row, amsdb::Proctype &out) {
     out.stoprank = row.stoprank;
     out.dmamb = row.dmamb;
     out.regionmb = row.regionmb;
+    out.maxrestart = row.maxrestart;
     out.comment = algo::Comment(row.comment);
 }
 
@@ -4937,6 +4956,7 @@ void lib_ams::proctype_CopyIn(lib_ams::FProctype &row, amsdb::Proctype &in) {
     row.stoprank = in.stoprank;
     row.dmamb = in.dmamb;
     row.regionmb = in.regionmb;
+    row.maxrestart = in.maxrestart;
     row.comment = in.comment;
 }
 
@@ -4950,6 +4970,7 @@ void lib_ams::FProctype_Init(lib_ams::FProctype& parent) {
     parent.stoprank = i32(0);
     parent.dmamb = u32(0);
     parent.regionmb = u32(0);
+    parent.maxrestart = u32(0);
     parent.ind_proctype_next = (lib_ams::FProctype*)-1; // (lib_ams.FDb.ind_proctype) not-in-hash
     parent.ind_proctype_hashval = 0; // stored hash value
 }

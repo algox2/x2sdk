@@ -56,8 +56,8 @@ static lib_x2cli::FRead *GetLiveRead(napi_env env, napi_value self, algo::strptr
 }
 
 // Return message MSG, which ENTRY describes, as a JavaScript record: seq and
-// partSeq, its positions on the stream and its partition; seqTime and eventTime,
-// the sequencer's and the producer's clocks in nanoseconds; stream, STREAM, the
+// partSeq, its positions on the stream and its partition; seqTime, the sequencer's
+// clock, and eventTime, the message's event time, in nanoseconds; stream, STREAM, the
 // name of the stream it came from, or null for a metric (STREAM NULL); type, the
 // message's type number; and data, a Buffer holding the body a program reads
 // (lib_x2cli::GetMsgData), the one copy of the message.  The numbers that may pass
@@ -323,6 +323,25 @@ napi_value napix2::JsRead(napi_env env, napi_callback_info info) {
             err << x;
         }
         ret = read ? napix2::ReaderMake(env, *read) : napix2::ThrowError(env, tempstr() << "napix2.reader: " << err);
+    }
+    return ret;
+}
+
+// keyEncode(key): the text a key address's bracket holds for KEY, as lib_x2prot::KeyEncode
+// writes it, so a key that holds `%`, `]` or a control byte reads as itself and never as
+// a prefix or a malformed address.  A caller builds `stream[${keyEncode(k)}]`.
+napi_value napix2::JsKeyEncode(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value argv[1] = {NULL};
+    napi_value ret = NULL;
+    algo::cstring key;
+    napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+    if (argc >= 1 && napix2::GetStr(env, argv[0], key)) {
+        algo::cstring out;
+        lib_x2prot::KeyEncode(key, out);
+        napi_create_string_utf8(env, out.ch_elems, size_t(out.ch_n), &ret);
+    } else {
+        napix2::ThrowError(env, "napix2.arg: keyEncode takes a key string");
     }
     return ret;
 }

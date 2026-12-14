@@ -1,0 +1,7 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:linecount.ssim -origin:% -select:gitfile"
+# eof src_ed
+src_ed -> src_ed.Gitfile  gitfile:gen/z.cpp  ext:cpp  origin:gen  target:xx  nline:3  ngen:3  nblock:1
+src_ed -> src_ed.Gitfile  gitfile:src/x.cpp  ext:cpp  origin:hand  target:xx  nline:14  ncode:8  ncomment:4  nblank:2  nblock:3  nfunc:2  nfunc_nocmt:1
+src_ed -> src_ed.Gitfile  gitfile:src/x.h  ext:h  origin:hand  target:xx  nline:7  ncode:2  ncomment:1  nblank:1  ngen:3  nblock:3
+src_ed -> src_ed.Gitfile  gitfile:src/y.py  ext:py  origin:hand  target:xx  nline:5  ncode:2  ncomment:2  nblank:1  nblock:2
+# exit src_ed code:0

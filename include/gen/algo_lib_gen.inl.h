@@ -1296,6 +1296,78 @@ inline i32 algo_lib::ind_imtable_N() {
     return _db.ind_imtable_n;
 }
 
+// --- algo_lib.FDb.watchgroup.EmptyQ
+// Return true if index is empty
+inline bool algo_lib::watchgroup_EmptyQ() {
+    return _db.watchgroup_n == 0;
+}
+
+// --- algo_lib.FDb.watchgroup.Find
+// Look up row by row id. Return NULL if out of range
+inline algo_lib::Watchgroup* algo_lib::watchgroup_Find(u64 t) {
+    u64 idx = t;
+    u64 lim = _db.watchgroup_n;
+    if (idx >= lim) return NULL;
+    return _db.watchgroup_elems + idx;
+}
+
+// --- algo_lib.FDb.watchgroup.Getary
+// Return array pointer by value
+inline algo::aryptr<algo_lib::Watchgroup> algo_lib::watchgroup_Getary() {
+    return algo::aryptr<algo_lib::Watchgroup>(_db.watchgroup_elems, _db.watchgroup_n);
+}
+
+// --- algo_lib.FDb.watchgroup.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline algo_lib::Watchgroup* algo_lib::watchgroup_Last() {
+    return watchgroup_Find(u64(_db.watchgroup_n-1));
+}
+
+// --- algo_lib.FDb.watchgroup.Max
+// Return max. number of items in the array
+inline i64 algo_lib::watchgroup_Max() {
+    return _db.watchgroup_max;
+}
+
+// --- algo_lib.FDb.watchgroup.N
+// Return number of items in the array
+inline i64 algo_lib::watchgroup_N() {
+    return _db.watchgroup_n;
+}
+
+// --- algo_lib.FDb.watchgroup.RemoveAll
+inline void algo_lib::watchgroup_RemoveAll() {
+    _db.watchgroup_n = 0;
+}
+
+// --- algo_lib.FDb.watchgroup.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void algo_lib::watchgroup_Reserve(i64 n) {
+    u64 new_n = _db.watchgroup_n + n;
+    if (UNLIKELY(new_n > _db.watchgroup_max)) {
+        watchgroup_AbsReserve(new_n);
+    }
+}
+
+// --- algo_lib.FDb.watchgroup.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline algo_lib::Watchgroup& algo_lib::watchgroup_qFind(u64 t) {
+    return _db.watchgroup_elems[t];
+}
+
+// --- algo_lib.FDb.watchgroup.qLast
+// Return reference to last element of array. No bounds checking
+inline algo_lib::Watchgroup& algo_lib::watchgroup_qLast() {
+    return watchgroup_qFind(u64(_db.watchgroup_n-1));
+}
+
+// --- algo_lib.FDb.watchgroup.rowid_Get
+// Return row id of specified element
+inline u64 algo_lib::watchgroup_rowid_Get(algo_lib::Watchgroup &elem) {
+    u64 id = &elem - _db.watchgroup_elems;
+    return u64(id);
+}
+
 // --- algo_lib.FDb.dispsigcheck.EmptyQ
 // Return true if index is empty
 inline bool algo_lib::dispsigcheck_EmptyQ() {
@@ -2066,6 +2138,31 @@ inline void algo_lib::_db_imtable_curs_Next(_db_imtable_curs &curs) {
 // item access
 inline algo_lib::FImtable& algo_lib::_db_imtable_curs_Access(_db_imtable_curs &curs) {
     return imtable_qFind(u64(curs.index));
+}
+
+// --- algo_lib.FDb.watchgroup_curs.Next
+// proceed to next item
+inline void algo_lib::_db_watchgroup_curs_Next(_db_watchgroup_curs &curs) {
+    curs.index++;
+}
+
+// --- algo_lib.FDb.watchgroup_curs.Reset
+inline void algo_lib::_db_watchgroup_curs_Reset(_db_watchgroup_curs &curs, algo_lib::FDb &parent) {
+    curs.elems = parent.watchgroup_elems;
+    curs.n_elems = parent.watchgroup_n;
+    curs.index = 0;
+}
+
+// --- algo_lib.FDb.watchgroup_curs.ValidQ
+// cursor points to valid item
+inline bool algo_lib::_db_watchgroup_curs_ValidQ(_db_watchgroup_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- algo_lib.FDb.watchgroup_curs.Access
+// item access
+inline algo_lib::Watchgroup& algo_lib::_db_watchgroup_curs_Access(_db_watchgroup_curs &curs) {
+    return curs.elems[curs.index];
 }
 
 // --- algo_lib.FDb.dispsigcheck_curs.Reset
@@ -3407,6 +3504,17 @@ inline  algo_lib::Tabulate::Tabulate() {
 // --- algo_lib.Tabulate..Dtor
 inline  algo_lib::Tabulate::~Tabulate() {
     algo_lib::Tabulate_Uninit(*this);
+}
+
+// --- algo_lib.Watchgroup..Init
+// Set all fields to initial values.
+inline void algo_lib::Watchgroup_Init(algo_lib::Watchgroup& parent) {
+    parent.pgid = i32(0);
+}
+
+// --- algo_lib.Watchgroup..Ctor
+inline  algo_lib::Watchgroup::Watchgroup() {
+    algo_lib::Watchgroup_Init(*this);
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const algo_lib::Bitset &row) {// cfmt:algo_lib.Bitset.String

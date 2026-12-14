@@ -28,7 +28,7 @@ void atf_fuzz::fuzzstrat_skip_inputs() {
         command::acr_in_proc acr_in;
         acr_in.cmd.ns.expr = _db.cmdline.target;
         acr_in.cmd.data=true;
-        acr_in.fstdout << ">"<<_db.cmdline.inputfile;
+        acr_in.proc.fstdout << ">"<<_db.cmdline.inputfile;
         vrfy(acr_in_Exec(acr_in)==0, "acr_in failed");
         prlog("atf_fuzz: prepared input file using acr_in, "<<_db.cmdline.inputfile);
     }
@@ -61,15 +61,15 @@ void atf_fuzz::fuzzstrat_skip_inputs() {
                     <<" | acr -insert -write >/dev/null"
                     <<" && "<<_db.cmdline.target<<" "<<_db.cmdline.args;
             // in verbose mode, see subcommand output
-            sh.fstdout=">temp/atf_fuzz.childout";
-            sh.fstderr=">&1";
+            sh.proc.fstdout=">temp/atf_fuzz.childout";
+            sh.proc.fstderr=">&1";
             (void)command::bash_Exec(sh);
             if (algo_lib::_db.cmdline.verbose) {
                 tempstr str;
                 InsertIndent(str,algo::FileToString("temp/atf_fuzz.childout"),4);
                 verblog(str);
             }
-            if (WIFSIGNALED(sh.status) && (WTERMSIG(sh.status) == SIGSEGV)) {
+            if (WIFSIGNALED(sh.proc.status) && (WTERMSIG(sh.proc.status) == SIGSEGV)) {
                 ncrash++;
                 prlog("CRASH "<<sh.cmd.c);
                 StringToFile(sh.cmd.c,_db.cmdline.reprofile,algo_FileFlags_append);

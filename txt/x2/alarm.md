@@ -54,6 +54,7 @@ commit_gap          major     0         20        N         N
 commit_stall        major     20        20        N         N
 conn_bound_reached  minor     0         30        N         N
 core_short          major     0         20        N         N
+count_mismatch      major     30        30        N         N
 cursor_timeout      minor     10        30        N         N
 dedup_cut           minor     0         30        N         N
 dedup_short         major     0         20        N         N
@@ -83,6 +84,7 @@ refill_nofloor      minor     0         60        N         N
 refill_starve       minor     20        60        N         N
 ret_forfeit         major     20        20        N         N
 ret_hold            major     30        30        N         N
+s3_refused          major     0         60        N         Y
 sens_down           major     10        10        N         N
 sens_stall          major     20        0         N         N
 snf_flow_refused    major     5         5         N         N

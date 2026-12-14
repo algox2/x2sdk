@@ -1,6 +1,6 @@
 dev.term  term:FDb  readmefile:txt/rule/openacr.md  definition:"the singleton that holds every pool and every global index of a namespace."
 dev.term  term:base  readmefile:txt/rule/openacr.md  definition:"a field whose reftype is `Base`.  The ctype it names contributes all of its fields to this one."
-dev.term  term:continuation  readmefile:txt/rule/openacr.md  definition:"what resumes a computation where it stopped, carrying what it needs to go on.  In llp, the command a request names, which the session runs with the answer on its stdin, so the tool keeps no state between runs"
+dev.term  term:continuation  readmefile:txt/rule/openacr.md  definition:"what resumes a computation where it stopped, carrying what it needs to go on"
 dev.term  term:curs  readmefile:txt/rule/openacr.md  definition:"the generated way to walk a pool, list, heap or index, `<field>_curs`, as in `ind_beg(<curs>, var, root) ... ind_end`"
 dev.term  term:"in-memory database"  readmefile:txt/rule/openacr.md  definition:"the pools, indexes and cross-references `amc` generates for one namespace, rooted at its `FDb`."
 dev.term  term:pkey  readmefile:txt/rule/openacr.md  definition:"the first field of a ctype, the value that identifies one row."

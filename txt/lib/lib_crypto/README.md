@@ -7,16 +7,19 @@ libcrypto call of its own.  A hash is named as OpenSSL names it:
 nothing.  Each function reports failure in its return value and prints
 nothing, so the caller reports it in its own terms.
 
-| function                   | does |
-| -------------------------- | ---- |
-| `RandomBytes`              | n bytes from the system random source |
-| `Digest`, `DigestFile`     | the digest of a string, or of a file read in 64 KiB pieces |
-| `Hmac`, `Pbkdf2`           | HMAC, and PBKDF2-HMAC with as many bytes as the digest |
-| `Scrypt`                   | scrypt at the cost, block size and parallelism given |
-| `AesGcmSeal`, `AesGcmOpen` | AES-256-GCM as nonce, ciphertext and tag |
-| `SameQ`                    | a compare whose time does not show where two strings differ |
-| `RsaRaw`                   | textbook RSA with no padding scheme, as a device's login page computes it |
-| `SignRs256`                | the RS256 signature of a JWT under a PEM private key |
+| function                         | description |
+| -------------------------------- | ----------- |
+| `RandomBytes`                    | n bytes from the system random source |
+| `Digest`, `DigestFile`           | the digest of a string, or of a file read in 64 KiB pieces |
+| `Hmac`, `Pbkdf2`                 | HMAC, and PBKDF2-HMAC with as many bytes as the digest |
+| `Scrypt`                         | scrypt at the cost, block size and parallelism given |
+| `AesGcmSeal`, `AesGcmOpen`       | AES-256-GCM as nonce, ciphertext and tag |
+| `AesGcmEncrypt`, `AesGcmDecrypt` | AES-GCM of a 16, 24 or 32-byte key, a given nonce and AAD |
+| `AesCtr`                         | AES-CTR from a given counter block, both directions |
+| `AesKeyQ`                        | whether a key has an AES length |
+| `SameQ`                          | a compare whose time does not show where two strings differ |
+| `RsaRaw`                         | textbook RSA with no padding scheme, as a device's login page computes it |
+| `SignRs256`                      | the RS256 signature of a JWT under a PEM private key |
 
 - TLS (libssl) stays with the servers and clients that open TLS connections.
   The streaming SHA-1 of `include/sha.h`, which the toolchain uses,

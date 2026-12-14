@@ -24,6 +24,8 @@ import { SeverityJson } from "./fm_gen"
 import { UnTimeJson } from "./algo_gen"
 import { SchemaIdJson } from "./x2_gen"
 import { Comment } from "./algo_gen"
+import { UnDiffJson } from "./algo_gen"
+import { FldtypeJson } from "./algo_gen"
 import { TermStyle } from "./algo_gen"
 import { GrpIdJson } from "./ams_gen"
 import { ConfineJson } from "./x2_gen"
@@ -55,6 +57,7 @@ export enum Cmd_cmd_Enum {
    metric = "metric",
    msgschema = "msgschema",
    node = "node",
+   oidc = "oidc",
    part = "part",
    passwd = "passwd",
    path = "path",
@@ -87,6 +90,9 @@ export enum Gwproto_dfltport_Enum {
    mqtts = 8883,
    nats = 4222,
    natss = 4223,
+   otlp = 4318,
+   otlpgrpc = 4317,
+   otlps = 4319,
    pg = 5432,
    resp = 6379,
    resps = 6380,
@@ -211,6 +217,7 @@ export interface Conn {
     name: string;
     session: string; // Session this connection holds; a conn row exists only while a session is held
     comment: Comment;
+    incarnation_seq: bigint; // Incarnation of the bridged userproc whose conn this is; 0 for any other client
 }
 
 export interface Core {
@@ -227,11 +234,31 @@ export interface Ctlctype {
     comment: Comment;
 }
 
+export interface Dedup {
+    path: string; // Directory the window covers: every stream below it, nearest row first
+    window: UnDiffJson; // How long a stored key refuses a second record with the same key
+    comment: Comment;
+}
+
+export interface Dedupfld {
+    dedupfld: string; // <dedup path>@<ctype>/<field>, split at the last @
+    dedup: string; // The window whose key the field is
+    msgfield: string; // The field, as <ctype>/<field>
+    msgtype: number; // Type of the messages the field is read from
+    fldtype: FldtypeJson; // How the field is laid out
+    arg: string; // Scalar ctype of the field, or a varlen's element ctype
+    offset: number; // Byte offset in the message
+    width: number; // Byte width; for a varlen the offset of the end field it starts at
+    aux: number; // rightpad, leftpad: the pad byte; varlen2: the offset of the end field
+    comment: Comment;
+}
+
 export interface Fldformat {
     field: string;
     unit: string; // Scaling family for the value
     minwidth: number; // Least column width in digit-widths; 0 = size to content
     cumulative: boolean; // Y when the figure only climbs, so a chart of it draws what it climbed by
+    gate: string; // Bool attribute of the same row; N prints - in place of the value
     comment: Comment;
 }
 
@@ -250,6 +277,7 @@ export interface Framing {
     maxframe: number; // Largest frame this framing accepts; the kafka framer grows its input buffer up to it
     wholerec: boolean; // Y: the outflow writes a record whole, every message it carries; N: one message at a time
     gap: boolean; // The framing tells its client of positions that hold no record for it (x2.GapMsg)
+    batch: boolean; // Y: a record holding a Kafka batch goes out as stored; N: expanded
     comment: Comment;
 }
 
@@ -307,8 +335,34 @@ export interface Intkind {
     comment: Comment;
 }
 
+export interface Kafkahasher {
+    kafkahasher: string;
+    comment: Comment;
+}
+
+export interface Kafkapartitioner {
+    kafkapartitioner: string;
+    comment: Comment;
+}
+
 export interface LabelKey {
     labelkey: string; // Label key, as it appears in a metric's label tuple and in Prometheus
+    comment: Comment;
+}
+
+export interface MetricLabel {
+    metric_label: string;
+    metric_name: string;
+    labelkey: string;
+    comment: Comment;
+}
+
+export interface MetricName {
+    metric_name: string;
+    metric_type: string;
+    unit: string;
+    boost: boolean; // Sampling may be boosted for this metric name; N when the read is costly, the value cannot move faster, or nobody has judged it yet (see comment)
+    metric_family: string; // Prometheus family the metric exports under; empty means not exported
     comment: Comment;
 }
 
@@ -325,6 +379,7 @@ export interface Netstack {
     signalok: boolean; // Stack supports epoll_pwait2, which signaled mode requires
     spawnok: boolean; // x2sup can launch a process on this stack
     zerocopy: boolean; // Write a reply to the socket at once when nothing is queued; pays where a write costs no syscall
+    threadcpuvar: string; // Environment variable that takes the CPU list of the stack's internal thread; empty when the stack has none
     comment: Comment;
 }
 
@@ -341,9 +396,74 @@ export interface Nettype {
     comment: Comment;
 }
 
+export interface Oidc {
+    oidc: string; // Short name of the issuer, which users bind to (user -oidc)
+    issuer: string; // Issuer URL a JWT's iss equals; its discovery document names jwks_uri
+    audience: string; // Comma-separated values a JWT's aud must hold one of
+    claim: string; // JWT claim whose value names the user the JWT logs in
+    jwks_url: string; // URL of the issuer's signing keys; empty: read jwks_uri from discovery
+    client: string; // OAuth client id the console signs in with; empty: not offered
+    comment: Comment;
+}
+
+export interface Otlpframing {
+    otlpframing: string;
+    comment: Comment;
+}
+
+export interface Otlphandshake {
+    otlphandshake: string; // <framing>.<step>: steps run in the order of their keys
+    otlpframing: string;
+    msg: string; // The request as ssim text of the framing's protocol, such as a kapicli tuple
+    comment: Comment;
+}
+
+export interface Otlpkafkaenc {
+    otlpkafkaenc: string;
+    text: boolean; // A value is text (JSON); otlptraf -print prints it as is, else as hex
+    comment: Comment;
+}
+
+export interface Otlpkafkapart {
+    otlpkafkapart: string; // <signal>/<setting>; the setting is otlptraf -partition's value
+    otlpsignal: string;
+    otlpkafkaunit: string; // Part of an export the setting splits it into before encoding
+    field: string; // Trace id field of an item, for unit trace: otlppb.Span.trace_id or otlppb.LogRecord.trace_id
+    scoperun: boolean; // Unit trace: the items of a run in one scope share one copy of the scope and resource; else each item has its own
+    comment: Comment;
+}
+
+export interface Otlpkafkaunit {
+    otlpkafkaunit: string;
+    comment: Comment;
+}
+
+export interface Otlpscheme {
+    otlpscheme: string;
+    otlpframing: string; // Framing of a URL of this scheme
+    comment: Comment;
+}
+
+export interface Otlpsignal {
+    otlpsignal: string;
+    rpc: string; // Export rpc of the signal; its wire names are the rpc's
+    top: string; // Key of the batch's resource array
+    scope: string; // Key of a resource's scope array
+    item: string; // Key of a scope's item array: spans, log records or metrics
+    rejected: string; // Key of partialSuccess's count of rejected items
+    kafkatopic: string; // Kafka topic of the signal under the otelcol kafka exporter's defaults
+    comment: Comment;
+}
+
 export interface Otlpsink {
     principal: string;
-    stream: string; // Stream each batch is appended to
+    stream: string; // Stream each export goes to, or a directory of one stream per signal
+    comment: Comment;
+}
+
+export interface Otlpsynth {
+    otlpsynth: string;
+    msg: string; // The message as an otlppb tuple
     comment: Comment;
 }
 
@@ -422,7 +542,7 @@ export interface Storage {
     topo: string;
     name: string;
     storagetype: string;
-    maxgb: number;
+    maxgb: number; // GB the volume holds, from its size in the cluster file; 0 = unknown.  Retention checks read it (lib_x2prot::CheckRetainFit)
     mount_required: boolean; // Require a real mounted volume at this storage path; absent mount point => failed disk (commit refused, MNT alarm), never silently committed to the und
     comment: Comment;
     target: string; // desired state recorded on /sys/cmd: readonly (drain), offline (release for replacement), online (return); unknown = never set
@@ -439,6 +559,7 @@ export interface Tlsconf {
     certfile: string; // Path to cert file
     cafile: string; // Path to ca file
     mtls: boolean; // Enable mTLS (mutual tls)
+    anon: boolean; // Admit anon on a TLS port; N makes a Kafka client log in with SASL first
     verify: string; // Client verify mode: full (chain+host) / ca (chain only) / none / cleartext (no TLS, declared); empty cafile trusts the system store
     cipher: string; // Gateway TLS 1.2 suites in server order; each must have forward secrecy
     comment: Comment;
@@ -462,7 +583,7 @@ export interface Topo {
     gfpernode: number; // Txns per node that serve history to other nodes
     npart: number; // Total partition count; placed round-robin over nodes
     netstack: string; // Network stack this topology accelerated procs run on
-    rxcachemb: number; // Cache budget of a node's txns in MB (10^6), split evenly among them; half may hold protected records
+    rxcachemb: number; // Stated cache of a node's txns, MB, split evenly; a node runs cachepct of it
     maxpath: number; // Cap on path entries the cluster may hold; sizes each proc's namespace memory term and refuses a create past it (0=unlimited)
     maxuser: number; // Cap on users the cluster may hold; the office refuses a create past it (0=unlimited); no memory term is derived from it
     maxopen: number; // Cap on open-stream rows the cluster may hold; the gateway refuses an open past it, x2gw.open_cap_reached (0=unlimited); no memory term
@@ -470,7 +591,7 @@ export interface Topo {
     perf: boolean; // Take every performance option the host can pay for: spin rather than sleep, huge-page heaps, a prefaulted txn cache
     mc: boolean;
     sockbuf: bigint; // UDP socket buffer (SO_RCVBUF/SO_SNDBUF) for node-to-node sockets; tune per env (AWS ENA vs IB)
-    cmtcachemb: number; // Storage cache budget per node (MB), across all open partitions
+    cmtcachemb: number; // Stated storage cache of each committer, MB; a node runs cachepct of it
     retmb: number; // Per-partition commit retention: max live bytes in MB (10^6); oldest committed messages dropped above this (0=unlimited)
     retsec: number; // Per-partition commit retention: max message age in seconds; older dropped (0=unlimited)
     isolpart: string; // acr-style regex over partition number (e.g. 1|3|1%); matched partitions reserved from auto stream assignment; part-0 never isolated.
@@ -512,7 +633,7 @@ export interface Topo {
     confine: ConfineJson; // Loosest isolation any userproc of the cluster may run under
     volpernode: number; // Storage directories x2topo gives each node when the topology names no volume
     nvmepernode: number; // Memory nvme volumes x2topo gives each node, which x2dev serves from memory; for tests
-    dedupmb: number; // Dedup window budget per node, MB (10^6), split among the txns; 0 = rxcachemb/8
+    dedupmb: number; // Stated dedup window per node, MB, split among txns; 0 = rxcachemb/8
     jailfsizemb: number; // Largest file a confined userproc writes, in MB (0=unbounded)
     jailnproc: number; // Processes per userproc slot uid under a private uid (0=unbounded)
     maxforfeit: bigint; // Cap in records on a userproc band's forfeit; a band past it is refused (0=unbounded)
@@ -522,6 +643,9 @@ export interface Topo {
     storereservemb: number; // Free MB (10^6) a committer keeps on each store volume, at most storereservepct of it; below it the volume goes under storage hold
     storereservepct: number; // Cap on the store reserve, percent of each volume: a committer keeps the smaller of storereservemb and this share free
     jsusesec: number; // Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer
+    createtime: boolean; // message.timestamp.type of a new Kafka topic whose request names none: Y CreateTime, N LogAppendTime
+    cachepct: number; // Percent of the stated cache budgets the hosts hold; x2topo derives it
+    monmb: number; // x2mon memory per node, MB (10^6); 0 = the proctype overheadmb
 }
 
 export interface Topoattr {
@@ -559,6 +683,7 @@ export interface User {
     confine: string; // Loosest isolation the principal's userprocs run under: unconfined, confined or byoj:<runtime>:<container>
     enable: boolean; // The user may log in and run userprocs; only x2's root changes it
     maxholdmb: number; // Cap on partition MB this principal's cuts hold behind eof; 0 = the topology's
+    kvstream: string; // The keyed stream that RESP GET, SET and DEL of this principal use; empty means /public/imdb
 }
 
 export interface X2node {
@@ -575,6 +700,7 @@ export interface X2node {
     reason: string; // Why the node went down
     comment: Comment;
     poolcpu: I32RangeAry; // Host CPUs the node's userprocs share, apart from its cores; empty = unpinned
+    zone: string; // Failure domain of the node's host; empty puts the node in a zone of its own
 }
 
 export interface SsimFieldDesc {
@@ -719,6 +845,7 @@ export const X2dbSsimfile = {
       { field: "name", type: "string", dflt: "", substr: { srcfield: "conn", expr: "/LR" } },
       { field: "session", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
+      { field: "incarnation_seq", type: "number", dflt: "0", substr: null },
     ],
   },
   // x2db.Core: A logical core on a logical x2 node in a given topology
@@ -743,6 +870,33 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
+  // x2db.Dedup: A directory whose records are deduplicated by a key, and the window the key holds for
+  "x2db.dedup": {
+    ssimfile: "x2db.dedup",
+    pkey: "path",
+    fields: [
+      { field: "path", type: "string", dflt: "", substr: null },
+      { field: "window", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Dedupfld: A message field a dedup window reads its keys from
+  "x2db.dedupfld": {
+    ssimfile: "x2db.dedupfld",
+    pkey: "dedupfld",
+    fields: [
+      { field: "dedupfld", type: "string", dflt: "", substr: null },
+      { field: "dedup", type: "string", dflt: "", substr: { srcfield: "dedupfld", expr: "@RL" } },
+      { field: "msgfield", type: "string", dflt: "", substr: { srcfield: "dedupfld", expr: "@RR" } },
+      { field: "msgtype", type: "number", dflt: "0", substr: null },
+      { field: "fldtype", type: "string", dflt: "", substr: null },
+      { field: "arg", type: "string", dflt: "", substr: null },
+      { field: "offset", type: "number", dflt: "0", substr: null },
+      { field: "width", type: "number", dflt: "0", substr: null },
+      { field: "aux", type: "number", dflt: "0", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
   // x2db.Fldformat: Per-field display formatting for command output
   "x2db.fldformat": {
     ssimfile: "x2db.fldformat",
@@ -752,6 +906,7 @@ export const X2dbSsimfile = {
       { field: "unit", type: "string", dflt: "", substr: null },
       { field: "minwidth", type: "number", dflt: "0", substr: null },
       { field: "cumulative", type: "boolean", dflt: "false", substr: null },
+      { field: "gate", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -778,6 +933,7 @@ export const X2dbSsimfile = {
       { field: "maxframe", type: "number", dflt: "1048576", substr: null },
       { field: "wholerec", type: "boolean", dflt: "false", substr: null },
       { field: "gap", type: "boolean", dflt: "false", substr: null },
+      { field: "batch", type: "boolean", dflt: "false", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -859,12 +1015,54 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
+  // x2db.Kafkahasher: A hash a Kafka producer maps a record key to a partition with
+  "x2db.kafkahasher": {
+    ssimfile: "x2db.kafkahasher",
+    pkey: "kafkahasher",
+    fields: [
+      { field: "kafkahasher", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Kafkapartitioner: A rule of a Kafka producer that picks the partition of a record
+  "x2db.kafkapartitioner": {
+    ssimfile: "x2db.kafkapartitioner",
+    pkey: "kafkapartitioner",
+    fields: [
+      { field: "kafkapartitioner", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
   // x2db.LabelKey: Vocabulary of label keys a metric definition may carry; one row per key
   "x2db.labelkey": {
     ssimfile: "x2db.labelkey",
     pkey: "labelkey",
     fields: [
       { field: "labelkey", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.MetricLabel: One label a catalog metric carries: its key, and what the label means for this metric
+  "x2db.metric_label": {
+    ssimfile: "x2db.metric_label",
+    pkey: "metric_label",
+    fields: [
+      { field: "metric_label", type: "string", dflt: "", substr: null },
+      { field: "metric_name", type: "string", dflt: "", substr: { srcfield: "metric_label", expr: "/RL" } },
+      { field: "labelkey", type: "string", dflt: "", substr: { srcfield: "metric_label", expr: "/RR" } },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.MetricName: 
+  "x2db.metric_name": {
+    ssimfile: "x2db.metric_name",
+    pkey: "metric_name",
+    fields: [
+      { field: "metric_name", type: "string", dflt: "", substr: null },
+      { field: "metric_type", type: "string", dflt: "", substr: null },
+      { field: "unit", type: "string", dflt: "", substr: null },
+      { field: "boost", type: "boolean", dflt: "false", substr: null },
+      { field: "metric_family", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -889,6 +1087,7 @@ export const X2dbSsimfile = {
       { field: "signalok", type: "boolean", dflt: "false", substr: null },
       { field: "spawnok", type: "boolean", dflt: "false", substr: null },
       { field: "zerocopy", type: "boolean", dflt: "false", substr: null },
+      { field: "threadcpuvar", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -913,6 +1112,97 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
+  // x2db.Oidc: OIDC issuer whose JWTs log users in over OAUTHBEARER
+  "x2db.oidc": {
+    ssimfile: "x2db.oidc",
+    pkey: "oidc",
+    fields: [
+      { field: "oidc", type: "string", dflt: "", substr: null },
+      { field: "issuer", type: "string", dflt: "", substr: null },
+      { field: "audience", type: "string", dflt: "", substr: null },
+      { field: "claim", type: "string", dflt: "sub", substr: null },
+      { field: "jwks_url", type: "string", dflt: "", substr: null },
+      { field: "client", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpframing: A way to carry an OTLP export to a server: an HTTP POST, a Kafka record
+  "x2db.otlpframing": {
+    ssimfile: "x2db.otlpframing",
+    pkey: "otlpframing",
+    fields: [
+      { field: "otlpframing", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlphandshake: A request a connection of a framing sends before it carries exports
+  "x2db.otlphandshake": {
+    ssimfile: "x2db.otlphandshake",
+    pkey: "otlphandshake",
+    fields: [
+      { field: "otlphandshake", type: "string", dflt: "", substr: null },
+      { field: "otlpframing", type: "string", dflt: "", substr: { srcfield: "otlphandshake", expr: ".RL" } },
+      { field: "msg", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpkafkaenc: An encoding of the otelcol kafka exporter: the bytes of a record value
+  "x2db.otlpkafkaenc": {
+    ssimfile: "x2db.otlpkafkaenc",
+    pkey: "otlpkafkaenc",
+    fields: [
+      { field: "otlpkafkaenc", type: "string", dflt: "", substr: null },
+      { field: "text", type: "boolean", dflt: "false", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpkafkapart: A partition setting of a signal: how it splits an export and keys a record
+  "x2db.otlpkafkapart": {
+    ssimfile: "x2db.otlpkafkapart",
+    pkey: "otlpkafkapart",
+    fields: [
+      { field: "otlpkafkapart", type: "string", dflt: "", substr: null },
+      { field: "otlpsignal", type: "string", dflt: "", substr: { srcfield: "otlpkafkapart", expr: "/RL" } },
+      { field: "otlpkafkaunit", type: "string", dflt: "", substr: null },
+      { field: "field", type: "string", dflt: "", substr: null },
+      { field: "scoperun", type: "boolean", dflt: "false", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpkafkaunit: The part of an export that one Kafka record holds: export, trace, span
+  "x2db.otlpkafkaunit": {
+    ssimfile: "x2db.otlpkafkaunit",
+    pkey: "otlpkafkaunit",
+    fields: [
+      { field: "otlpkafkaunit", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpscheme: A URL scheme an OTLP sender reads, and the framing it picks
+  "x2db.otlpscheme": {
+    ssimfile: "x2db.otlpscheme",
+    pkey: "otlpscheme",
+    fields: [
+      { field: "otlpscheme", type: "string", dflt: "", substr: null },
+      { field: "otlpframing", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpsignal: An OTLP signal: its OTLP/HTTP path and the keys of its OTLP JSON batch
+  "x2db.otlpsignal": {
+    ssimfile: "x2db.otlpsignal",
+    pkey: "otlpsignal",
+    fields: [
+      { field: "otlpsignal", type: "string", dflt: "", substr: null },
+      { field: "rpc", type: "string", dflt: "", substr: null },
+      { field: "top", type: "string", dflt: "", substr: null },
+      { field: "scope", type: "string", dflt: "", substr: null },
+      { field: "item", type: "string", dflt: "", substr: null },
+      { field: "rejected", type: "string", dflt: "", substr: null },
+      { field: "kafkatopic", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
   // x2db.Otlpsink: The stream that takes one principal's OTLP trace batches
   "x2db.otlpsink": {
     ssimfile: "x2db.otlpsink",
@@ -920,6 +1210,16 @@ export const X2dbSsimfile = {
     fields: [
       { field: "principal", type: "string", dflt: "", substr: null },
       { field: "stream", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // x2db.Otlpsynth: A message of otlptraf's synthetic exports
+  "x2db.otlpsynth": {
+    ssimfile: "x2db.otlpsynth",
+    pkey: "otlpsynth",
+    fields: [
+      { field: "otlpsynth", type: "string", dflt: "", substr: null },
+      { field: "msg", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -1059,6 +1359,7 @@ export const X2dbSsimfile = {
       { field: "certfile", type: "string", dflt: "", substr: null },
       { field: "cafile", type: "string", dflt: "", substr: null },
       { field: "mtls", type: "boolean", dflt: "false", substr: null },
+      { field: "anon", type: "boolean", dflt: "true", substr: null },
       { field: "verify", type: "string", dflt: "full", substr: null },
       { field: "cipher", type: "string", dflt: "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
@@ -1150,6 +1451,9 @@ export const X2dbSsimfile = {
       { field: "storereservemb", type: "number", dflt: "4096", substr: null },
       { field: "storereservepct", type: "number", dflt: "5", substr: null },
       { field: "jsusesec", type: "number", dflt: "60", substr: null },
+      { field: "createtime", type: "boolean", dflt: "true", substr: null },
+      { field: "cachepct", type: "number", dflt: "100", substr: null },
+      { field: "monmb", type: "number", dflt: "0", substr: null },
     ],
   },
   // x2db.Topoattr: One row per x2db.Topo field: when a change to it takes effect, and what it does
@@ -1203,6 +1507,7 @@ export const X2dbSsimfile = {
       { field: "confine", type: "string", dflt: "confined", substr: null },
       { field: "enable", type: "boolean", dflt: "true", substr: null },
       { field: "maxholdmb", type: "number", dflt: "0", substr: null },
+      { field: "kvstream", type: "string", dflt: "", substr: null },
     ],
   },
   // x2db.X2node: Single logical x2 node in a given topology
@@ -1223,6 +1528,7 @@ export const X2dbSsimfile = {
       { field: "reason", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
       { field: "poolcpu", type: "string", dflt: "", substr: null },
+      { field: "zone", type: "string", dflt: "", substr: null },
     ],
   },
 } as const;

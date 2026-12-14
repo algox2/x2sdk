@@ -31,6 +31,8 @@ Usage: user [[-name:]<regx>] [options]
     -enable       string  ""    (with -create or -update) Y or N: allow logins and userprocs; root only
     -maxholdmb    int     -1    Cap on partition MB the user's cuts hold behind eof; 0 = the topology's
     -del                        (action) Delete the named user, its credentials, roles and rules; root
+    -kvstream     string  ""    (with -create or -update) Keyed stream of RESP GET, SET and DEL
+    -oidc         string  ""    (with -create or -update) Bind the user to this issuer, or - to unbind
 ```
 
 ### Description
@@ -45,7 +47,11 @@ once.  A limit of 0 means unlimited.
 authenticated as.  `-create` makes a principal, mints its first token and prints
 the token as an `x2rest.Token` row beside the user row, so one command yields an
 account that can log in; the secret appears in that answer alone, and `token
--create` mints another.  `-update` changes an existing principal.
+-create` mints another.  `-oidc:<issuer>`, beside `-create` or `-update`, binds
+the user to an OIDC issuer, whose JWTs then log it in (see [oidc](oidc.md)); it
+takes `w` on `/sys/cap/user`, never binds root or anon, and `-create -oidc` mints
+no token; `-update -oidc:-` removes the binding.  A bound user sets itself no password or SCRAM key, and mints itself no
+token: an administrator does.  `-update` changes an existing principal.
 `-addrole` and `-delrole` move a user in and out of a role, which is how
 permissions are granted in practice: rules are written for roles, and membership is
 what a user is given.
@@ -75,7 +81,7 @@ Otherwise the user's ACL rules and roles go, and an `x2db.userdel` row records t
 delete.  While that row stands, every gateway refuses the user's logins and ends its
 sessions, and the cluster refuses to give the name new state: an ACL rule, an owned entry,
 a role, a password or a token.  A repeated `-del` waits for the same delete.  The gateway beside the office then removes the user's tokens, passwords,
-SCRAM keys, OAuth codes, MCP pages and row bounds, then the user, its principal and the
+SCRAM keys, OIDC issuer binding, OAuth codes, MCP pages and row bounds, then the user, its principal and the
 `x2db.userdel` row.  The command answers once the principal is gone, so the name is free
 for `-create` at once, and a user made again under it holds none of the old credentials.
 With no gateway beside the office, the command ends with an error after half the command
@@ -90,11 +96,21 @@ value is `<mech>,<iterations>,<salt>,<stored_key>,<server_key>`, with the salt a
 both keys in base64.  Give one `-scram` per mechanism.  `-scram:<mech>,-` removes
 the user's credential of that mechanism.
 
+`-kvstream:<path>` names the keyed stream that the gateway's RESP GET, SET and
+DEL of the user read and write.  The value is an absolute path; an empty value
+means `/public/imdb`.  The user sets it on its own row, as `-homedir`, and w on
+`/sys/cap/user` sets it on any row.  The setting grants nothing: each RESP
+command checks the verb on the stream.
+
+```
+user alice -update -kvstream:/home/alice/kv
+```
+
 ### Sample output
 <a href="#sample-output"></a>
 ```
 user
-principal  id     root  anon  homedir        maxstream  nstream  maxuserproc  nuserproc  maxshmmb  shmmb  maxopen  nopen  from       maxsession  nsession  confine     enable  maxholdmb  holdmb
+principal  id     root  anon  homedir        maxstream  nstream  maxuserproc  nuserproc  maxshmmb  shmmb  maxopen  nopen  from       maxsession  nsession  confine     enable  maxholdmb  holdmb  kvstream
 alice      4      N     N     /home/alice    0          0        0            0          0         0      0        0      x2txn-0-0  0           0         confined    Y       0          0
 anon       1,000  N     Y     /public        10,000     0        0            0          0         0      0        0      x2txn-0-0  4,096       0         confined    Y       0          0
 bench      11     N     N     /public        0          0        0            0          0         0      0        0      x2txn-0-0  1,024       0         unconfined  N       0          0
@@ -134,6 +150,8 @@ Every endpoint below takes these parameters, as URL query parameters:
 | enable      | `string` | ""      | (with -create or -update) Y or N: allow logins and userprocs; root only |
 | maxholdmb   | `i32`    | -1      | Cap on partition MB the user's cuts hold behind eof; 0 = the topology's |
 | del         | `bool`   |         | (action) Delete the named user, its credentials, roles and rules; root |
+| kvstream    | `string` | ""      | (with -create or -update) Keyed stream of RESP GET, SET and DEL |
+| oidc        | `string` | ""      | (with -create or -update) Bind the user to this issuer, or - to unbind |
 
 #### GET /api/v1/user
 <a href="#get-api-v1-user"></a>
@@ -168,3 +186,4 @@ curl -s -X GET http://<gateway>:<httpport>/api/v1/user
 | enable      | `bool`   |         | The user may log in and run userprocs |
 | maxholdmb   | `u32`    |         | Cap on partition MB the user's cuts hold behind eof; 0 = the topology's |
 | holdmb      | `u32`    |         | Partition MB the user's cuts hold behind eof now |
+| kvstream    | `string` | ""      | Keyed stream of RESP GET, SET and DEL; empty = /public/imdb |

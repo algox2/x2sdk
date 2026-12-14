@@ -54,6 +54,7 @@ const char *x2db_Cmd_cmd_ls           = "ls";
 const char *x2db_Cmd_cmd_metric       = "metric";
 const char *x2db_Cmd_cmd_msgschema    = "msgschema";
 const char *x2db_Cmd_cmd_node         = "node";
+const char *x2db_Cmd_cmd_oidc         = "oidc";
 const char *x2db_Cmd_cmd_part         = "part";
 const char *x2db_Cmd_cmd_passwd       = "passwd";
 const char *x2db_Cmd_cmd_path         = "path";
@@ -1007,6 +1008,9 @@ bool x2db::Conn_ReadFieldMaybe(x2db::Conn& parent, algo::strptr field, algo::str
         case x2db_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
+        case x2db_FieldId_incarnation_seq: {
+            retval = u64_ReadStrptrMaybe(parent.incarnation_seq, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -1047,6 +1051,9 @@ void x2db::Conn_Print(x2db::Conn& row, algo::cstring& str) {
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
+
+    u64_Print(row.incarnation_seq, temp);
+    PrintAttrSpaceReset(str,"incarnation_seq", temp);
 }
 
 // --- x2db.Core.x2node.Get
@@ -1207,6 +1214,190 @@ void x2db::Ctlctype_Print(x2db::Ctlctype& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"comment", temp);
 }
 
+// --- x2db.Dedup..ReadFieldMaybe
+bool x2db::Dedup_ReadFieldMaybe(x2db::Dedup& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_path: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.path, strval);
+        } break;
+        case x2db_FieldId_window: {
+            retval = algo::UnDiff_ReadStrptrMaybe(parent.window, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Dedup..ReadStrptrMaybe
+// Read fields of x2db::Dedup from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Dedup_ReadStrptrMaybe(x2db::Dedup &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.dedup") || algo::StripTypeTag(in_str, "x2db.Dedup");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Dedup_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Dedup..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Dedup.String  printfmt:Tuple
+void x2db::Dedup_Print(x2db::Dedup& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.dedup";
+
+    algo::cstring_Print(row.path, temp);
+    PrintAttrSpaceReset(str,"path", temp);
+
+    algo::UnDiff_Print(row.window, temp);
+    PrintAttrSpaceReset(str,"window", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Dedupfld.dedup.Get
+algo::strptr x2db::dedup_Get(x2db::Dedupfld& parent) {
+    return algo::Pathcomp(parent.dedupfld, "@RL");
+}
+
+// --- x2db.Dedupfld.dedup.Get2
+algo::strptr x2db::Dedupfld_dedup_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, "@RL");
+}
+
+// --- x2db.Dedupfld.msgfield.Get
+algo::strptr x2db::msgfield_Get(x2db::Dedupfld& parent) {
+    return algo::Pathcomp(parent.dedupfld, "@RR");
+}
+
+// --- x2db.Dedupfld.msgfield.Get2
+algo::strptr x2db::Dedupfld_msgfield_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, "@RR");
+}
+
+// --- x2db.Dedupfld..Concat_dedup_msgfield
+tempstr x2db::Dedupfld_Concat_dedup_msgfield( const algo::strptr& dedup ,const algo::strptr& msgfield ) {
+    return tempstr() << dedup <<'@'<< msgfield ;
+}
+
+// --- x2db.Dedupfld..ReadFieldMaybe
+bool x2db::Dedupfld_ReadFieldMaybe(x2db::Dedupfld& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_dedupfld: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.dedupfld, strval);
+        } break;
+        case x2db_FieldId_dedup: {
+            retval = false;
+        } break;
+        case x2db_FieldId_msgfield: {
+            retval = false;
+        } break;
+        case x2db_FieldId_msgtype: {
+            retval = u32_ReadStrptrMaybe(parent.msgtype, strval);
+        } break;
+        case x2db_FieldId_fldtype: {
+            retval = algo::Fldtype_ReadStrptrMaybe(parent.fldtype, strval);
+        } break;
+        case x2db_FieldId_arg: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.arg, strval);
+        } break;
+        case x2db_FieldId_offset: {
+            retval = i32_ReadStrptrMaybe(parent.offset, strval);
+        } break;
+        case x2db_FieldId_width: {
+            retval = i32_ReadStrptrMaybe(parent.width, strval);
+        } break;
+        case x2db_FieldId_aux: {
+            retval = i32_ReadStrptrMaybe(parent.aux, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Dedupfld..ReadStrptrMaybe
+// Read fields of x2db::Dedupfld from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Dedupfld_ReadStrptrMaybe(x2db::Dedupfld &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.dedupfld") || algo::StripTypeTag(in_str, "x2db.Dedupfld");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Dedupfld_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Dedupfld..Init
+// Set all fields to initial values.
+void x2db::Dedupfld_Init(x2db::Dedupfld& parent) {
+    parent.msgtype = u32(0);
+    parent.offset = i32(0);
+    parent.width = i32(0);
+    parent.aux = i32(0);
+}
+
+// --- x2db.Dedupfld..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Dedupfld.String  printfmt:Tuple
+void x2db::Dedupfld_Print(x2db::Dedupfld& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.dedupfld";
+
+    algo::cstring_Print(row.dedupfld, temp);
+    PrintAttrSpaceReset(str,"dedupfld", temp);
+
+    u32_Print(row.msgtype, temp);
+    PrintAttrSpaceReset(str,"msgtype", temp);
+
+    algo::Fldtype_Print(row.fldtype, temp);
+    PrintAttrSpaceReset(str,"fldtype", temp);
+
+    algo::Smallstr50_Print(row.arg, temp);
+    PrintAttrSpaceReset(str,"arg", temp);
+
+    i32_Print(row.offset, temp);
+    PrintAttrSpaceReset(str,"offset", temp);
+
+    i32_Print(row.width, temp);
+    PrintAttrSpaceReset(str,"width", temp);
+
+    i32_Print(row.aux, temp);
+    PrintAttrSpaceReset(str,"aux", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
 // --- x2db.FieldId.value.ToCstr
 // Convert numeric value of field to one of predefined string constants.
 // If string is found, return a static C string. Otherwise, return NULL.
@@ -1270,13 +1461,26 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_proc             : ret = "proc";  break;
         case x2db_FieldId_name             : ret = "name";  break;
         case x2db_FieldId_session          : ret = "session";  break;
+        case x2db_FieldId_incarnation_seq  : ret = "incarnation_seq";  break;
         case x2db_FieldId_core             : ret = "core";  break;
         case x2db_FieldId_x2node           : ret = "x2node";  break;
         case x2db_FieldId_topo             : ret = "topo";  break;
         case x2db_FieldId_cpu              : ret = "cpu";  break;
+        case x2db_FieldId_path             : ret = "path";  break;
+        case x2db_FieldId_window           : ret = "window";  break;
+        case x2db_FieldId_dedupfld         : ret = "dedupfld";  break;
+        case x2db_FieldId_dedup            : ret = "dedup";  break;
+        case x2db_FieldId_msgfield         : ret = "msgfield";  break;
+        case x2db_FieldId_msgtype          : ret = "msgtype";  break;
+        case x2db_FieldId_fldtype          : ret = "fldtype";  break;
+        case x2db_FieldId_arg              : ret = "arg";  break;
+        case x2db_FieldId_offset           : ret = "offset";  break;
+        case x2db_FieldId_width            : ret = "width";  break;
+        case x2db_FieldId_aux              : ret = "aux";  break;
         case x2db_FieldId_unit             : ret = "unit";  break;
         case x2db_FieldId_minwidth         : ret = "minwidth";  break;
         case x2db_FieldId_cumulative       : ret = "cumulative";  break;
+        case x2db_FieldId_gate             : ret = "gate";  break;
         case x2db_FieldId_fldstyle         : ret = "fldstyle";  break;
         case x2db_FieldId_cond             : ret = "cond";  break;
         case x2db_FieldId_style            : ret = "style";  break;
@@ -1286,6 +1490,7 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_maxframe         : ret = "maxframe";  break;
         case x2db_FieldId_wholerec         : ret = "wholerec";  break;
         case x2db_FieldId_gap              : ret = "gap";  break;
+        case x2db_FieldId_batch            : ret = "batch";  break;
         case x2db_FieldId_grp              : ret = "grp";  break;
         case x2db_FieldId_grp_id           : ret = "grp_id";  break;
         case x2db_FieldId_nodeidx          : ret = "nodeidx";  break;
@@ -1302,14 +1507,19 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_intf             : ret = "intf";  break;
         case x2db_FieldId_netproto         : ret = "netproto";  break;
         case x2db_FieldId_dfltport         : ret = "dfltport";  break;
-        case x2db_FieldId_offset           : ret = "offset";  break;
         case x2db_FieldId_gwprotonet       : ret = "gwprotonet";  break;
         case x2db_FieldId_nettype          : ret = "nettype";  break;
         case x2db_FieldId_intkind          : ret = "intkind";  break;
         case x2db_FieldId_mc               : ret = "mc";  break;
         case x2db_FieldId_dflt             : ret = "dflt";  break;
+        case x2db_FieldId_kafkahasher      : ret = "kafkahasher";  break;
+        case x2db_FieldId_kafkapartitioner : ret = "kafkapartitioner";  break;
         case x2db_FieldId_labelkey         : ret = "labelkey";  break;
+        case x2db_FieldId_metric_label     : ret = "metric_label";  break;
+        case x2db_FieldId_metric_name      : ret = "metric_name";  break;
         case x2db_FieldId_metric_type      : ret = "metric_type";  break;
+        case x2db_FieldId_boost            : ret = "boost";  break;
+        case x2db_FieldId_metric_family    : ret = "metric_family";  break;
         case x2db_FieldId_id               : ret = "id";  break;
         case x2db_FieldId_netstack         : ret = "netstack";  break;
         case x2db_FieldId_preload          : ret = "preload";  break;
@@ -1317,11 +1527,34 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_signalok         : ret = "signalok";  break;
         case x2db_FieldId_spawnok          : ret = "spawnok";  break;
         case x2db_FieldId_zerocopy         : ret = "zerocopy";  break;
+        case x2db_FieldId_threadcpuvar     : ret = "threadcpuvar";  break;
         case x2db_FieldId_netstackvar      : ret = "netstackvar";  break;
         case x2db_FieldId_value            : ret = "value";  break;
+        case x2db_FieldId_oidc             : ret = "oidc";  break;
+        case x2db_FieldId_issuer           : ret = "issuer";  break;
+        case x2db_FieldId_audience         : ret = "audience";  break;
+        case x2db_FieldId_claim            : ret = "claim";  break;
+        case x2db_FieldId_jwks_url         : ret = "jwks_url";  break;
+        case x2db_FieldId_client           : ret = "client";  break;
+        case x2db_FieldId_otlpframing      : ret = "otlpframing";  break;
+        case x2db_FieldId_otlphandshake    : ret = "otlphandshake";  break;
+        case x2db_FieldId_msg              : ret = "msg";  break;
+        case x2db_FieldId_otlpkafkaenc     : ret = "otlpkafkaenc";  break;
+        case x2db_FieldId_text             : ret = "text";  break;
+        case x2db_FieldId_otlpkafkapart    : ret = "otlpkafkapart";  break;
+        case x2db_FieldId_otlpsignal       : ret = "otlpsignal";  break;
+        case x2db_FieldId_otlpkafkaunit    : ret = "otlpkafkaunit";  break;
+        case x2db_FieldId_scoperun         : ret = "scoperun";  break;
+        case x2db_FieldId_otlpscheme       : ret = "otlpscheme";  break;
+        case x2db_FieldId_rpc              : ret = "rpc";  break;
+        case x2db_FieldId_top              : ret = "top";  break;
+        case x2db_FieldId_scope            : ret = "scope";  break;
+        case x2db_FieldId_item             : ret = "item";  break;
+        case x2db_FieldId_rejected         : ret = "rejected";  break;
+        case x2db_FieldId_kafkatopic       : ret = "kafkatopic";  break;
         case x2db_FieldId_principal        : ret = "principal";  break;
         case x2db_FieldId_stream           : ret = "stream";  break;
-        case x2db_FieldId_path             : ret = "path";  break;
+        case x2db_FieldId_otlpsynth        : ret = "otlpsynth";  break;
         case x2db_FieldId_pathtype         : ret = "pathtype";  break;
         case x2db_FieldId_parent           : ret = "parent";  break;
         case x2db_FieldId_owner            : ret = "owner";  break;
@@ -1349,6 +1582,7 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_certfile         : ret = "certfile";  break;
         case x2db_FieldId_cafile           : ret = "cafile";  break;
         case x2db_FieldId_mtls             : ret = "mtls";  break;
+        case x2db_FieldId_anon             : ret = "anon";  break;
         case x2db_FieldId_verify           : ret = "verify";  break;
         case x2db_FieldId_cipher           : ret = "cipher";  break;
         case x2db_FieldId_tlsverify        : ret = "tlsverify";  break;
@@ -1416,25 +1650,29 @@ const char* x2db::value_ToCstr(const x2db::FieldId& parent) {
         case x2db_FieldId_storereservemb   : ret = "storereservemb";  break;
         case x2db_FieldId_storereservepct  : ret = "storereservepct";  break;
         case x2db_FieldId_jsusesec         : ret = "jsusesec";  break;
+        case x2db_FieldId_createtime       : ret = "createtime";  break;
+        case x2db_FieldId_cachepct         : ret = "cachepct";  break;
+        case x2db_FieldId_monmb            : ret = "monmb";  break;
         case x2db_FieldId_topoattr         : ret = "topoattr";  break;
         case x2db_FieldId_update           : ret = "update";  break;
         case x2db_FieldId_min              : ret = "min";  break;
         case x2db_FieldId_max              : ret = "max";  break;
         case x2db_FieldId_toponetstackvar  : ret = "toponetstackvar";  break;
         case x2db_FieldId_root             : ret = "root";  break;
-        case x2db_FieldId_anon             : ret = "anon";  break;
         case x2db_FieldId_homedir          : ret = "homedir";  break;
         case x2db_FieldId_maxstream        : ret = "maxstream";  break;
         case x2db_FieldId_maxuserproc      : ret = "maxuserproc";  break;
         case x2db_FieldId_maxshmmb         : ret = "maxshmmb";  break;
         case x2db_FieldId_maxsession       : ret = "maxsession";  break;
         case x2db_FieldId_enable           : ret = "enable";  break;
+        case x2db_FieldId_kvstream         : ret = "kvstream";  break;
         case x2db_FieldId_hugemb           : ret = "hugemb";  break;
         case x2db_FieldId_shmmb            : ret = "shmmb";  break;
         case x2db_FieldId_voter            : ret = "voter";  break;
         case x2db_FieldId_state            : ret = "state";  break;
         case x2db_FieldId_by               : ret = "by";  break;
         case x2db_FieldId_poolcpu          : ret = "poolcpu";  break;
+        case x2db_FieldId_zone             : ret = "zone";  break;
     }
     return ret;
 }
@@ -1486,6 +1724,12 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR3('a','l','m'): {
                     value_SetEnum(parent,x2db_FieldId_alm); ret = true; break;
                 }
+                case LE_STR3('a','r','g'): {
+                    value_SetEnum(parent,x2db_FieldId_arg); ret = true; break;
+                }
+                case LE_STR3('a','u','x'): {
+                    value_SetEnum(parent,x2db_FieldId_aux); ret = true; break;
+                }
                 case LE_STR3('c','a','p'): {
                     value_SetEnum(parent,x2db_FieldId_cap); ret = true; break;
                 }
@@ -1516,8 +1760,17 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR3('m','o','n'): {
                     value_SetEnum(parent,x2db_FieldId_mon); ret = true; break;
                 }
+                case LE_STR3('m','s','g'): {
+                    value_SetEnum(parent,x2db_FieldId_msg); ret = true; break;
+                }
+                case LE_STR3('r','p','c'): {
+                    value_SetEnum(parent,x2db_FieldId_rpc); ret = true; break;
+                }
                 case LE_STR3('s','d','k'): {
                     value_SetEnum(parent,x2db_FieldId_sdk); ret = true; break;
+                }
+                case LE_STR3('t','o','p'): {
+                    value_SetEnum(parent,x2db_FieldId_top); ret = true; break;
                 }
             }
             break;
@@ -1548,11 +1801,17 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('f','r','o','m'): {
                     value_SetEnum(parent,x2db_FieldId_from); ret = true; break;
                 }
+                case LE_STR4('g','a','t','e'): {
+                    value_SetEnum(parent,x2db_FieldId_gate); ret = true; break;
+                }
                 case LE_STR4('g','w','n','o'): {
                     value_SetEnum(parent,x2db_FieldId_gwno); ret = true; break;
                 }
                 case LE_STR4('i','n','t','f'): {
                     value_SetEnum(parent,x2db_FieldId_intf); ret = true; break;
+                }
+                case LE_STR4('i','t','e','m'): {
+                    value_SetEnum(parent,x2db_FieldId_item); ret = true; break;
                 }
                 case LE_STR4('m','t','l','s'): {
                     value_SetEnum(parent,x2db_FieldId_mtls); ret = true; break;
@@ -1565,6 +1824,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR4('n','s','u','p'): {
                     value_SetEnum(parent,x2db_FieldId_nsup); ret = true; break;
+                }
+                case LE_STR4('o','i','d','c'): {
+                    value_SetEnum(parent,x2db_FieldId_oidc); ret = true; break;
                 }
                 case LE_STR4('p','a','t','h'): {
                     value_SetEnum(parent,x2db_FieldId_path); ret = true; break;
@@ -1581,6 +1843,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('r','o','o','t'): {
                     value_SetEnum(parent,x2db_FieldId_root); ret = true; break;
                 }
+                case LE_STR4('t','e','x','t'): {
+                    value_SetEnum(parent,x2db_FieldId_text); ret = true; break;
+                }
                 case LE_STR4('t','o','p','o'): {
                     value_SetEnum(parent,x2db_FieldId_topo); ret = true; break;
                 }
@@ -1593,6 +1858,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('u','s','e','r'): {
                     value_SetEnum(parent,x2db_FieldId_user); ret = true; break;
                 }
+                case LE_STR4('z','o','n','e'): {
+                    value_SetEnum(parent,x2db_FieldId_zone); ret = true; break;
+                }
             }
             break;
         }
@@ -1601,11 +1869,23 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR5('a','l','a','r','m'): {
                     value_SetEnum(parent,x2db_FieldId_alarm); ret = true; break;
                 }
+                case LE_STR5('b','a','t','c','h'): {
+                    value_SetEnum(parent,x2db_FieldId_batch); ret = true; break;
+                }
+                case LE_STR5('b','o','o','s','t'): {
+                    value_SetEnum(parent,x2db_FieldId_boost); ret = true; break;
+                }
+                case LE_STR5('c','l','a','i','m'): {
+                    value_SetEnum(parent,x2db_FieldId_claim); ret = true; break;
+                }
                 case LE_STR5('c','m','d','a','t'): {
                     value_SetEnum(parent,x2db_FieldId_cmdat); ret = true; break;
                 }
                 case LE_STR5('c','t','y','p','e'): {
                     value_SetEnum(parent,x2db_FieldId_ctype); ret = true; break;
+                }
+                case LE_STR5('d','e','d','u','p'): {
+                    value_SetEnum(parent,x2db_FieldId_dedup); ret = true; break;
                 }
                 case LE_STR5('f','i','e','l','d'): {
                     value_SetEnum(parent,x2db_FieldId_field); ret = true; break;
@@ -1615,6 +1895,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR5('m','e','m','m','b'): {
                     value_SetEnum(parent,x2db_FieldId_memmb); ret = true; break;
+                }
+                case LE_STR5('m','o','n','m','b'): {
+                    value_SetEnum(parent,x2db_FieldId_monmb); ret = true; break;
                 }
                 case LE_STR5('n','p','a','r','t'): {
                     value_SetEnum(parent,x2db_FieldId_npart); ret = true; break;
@@ -1627,6 +1910,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR5('r','u','n','i','d'): {
                     value_SetEnum(parent,x2db_FieldId_runid); ret = true; break;
+                }
+                case LE_STR5('s','c','o','p','e'): {
+                    value_SetEnum(parent,x2db_FieldId_scope); ret = true; break;
                 }
                 case LE_STR5('s','h','m','m','b'): {
                     value_SetEnum(parent,x2db_FieldId_shmmb); ret = true; break;
@@ -1642,6 +1928,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR5('v','o','t','e','r'): {
                     value_SetEnum(parent,x2db_FieldId_voter); ret = true; break;
+                }
+                case LE_STR5('w','i','d','t','h'): {
+                    value_SetEnum(parent,x2db_FieldId_width); ret = true; break;
                 }
             }
             break;
@@ -1659,6 +1948,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('c','i','p','h','e','r'): {
                     value_SetEnum(parent,x2db_FieldId_cipher); ret = true; break;
+                }
+                case LE_STR6('c','l','i','e','n','t'): {
+                    value_SetEnum(parent,x2db_FieldId_client); ret = true; break;
                 }
                 case LE_STR6('e','n','a','b','l','e'): {
                     value_SetEnum(parent,x2db_FieldId_enable); ret = true; break;
@@ -1680,6 +1972,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('h','u','g','e','m','b'): {
                     value_SetEnum(parent,x2db_FieldId_hugemb); ret = true; break;
+                }
+                case LE_STR6('i','s','s','u','e','r'): {
+                    value_SetEnum(parent,x2db_FieldId_issuer); ret = true; break;
                 }
                 case LE_STR6('m','c','p','o','r','t'): {
                     value_SetEnum(parent,x2db_FieldId_mcport); ret = true; break;
@@ -1738,6 +2033,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('v','e','r','i','f','y'): {
                     value_SetEnum(parent,x2db_FieldId_verify); ret = true; break;
                 }
+                case LE_STR6('w','i','n','d','o','w'): {
+                    value_SetEnum(parent,x2db_FieldId_window); ret = true; break;
+                }
                 case LE_STR6('x','2','n','o','d','e'): {
                     value_SetEnum(parent,x2db_FieldId_x2node); ret = true; break;
                 }
@@ -1773,6 +2071,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('e','x','t','p','o','r','t'): {
                     value_SetEnum(parent,x2db_FieldId_extport); ret = true; break;
                 }
+                case LE_STR7('f','l','d','t','y','p','e'): {
+                    value_SetEnum(parent,x2db_FieldId_fldtype); ret = true; break;
+                }
                 case LE_STR7('f','r','a','m','i','n','g'): {
                     value_SetEnum(parent,x2db_FieldId_framing); ret = true; break;
                 }
@@ -1805,6 +2106,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('m','a','x','u','s','e','r'): {
                     value_SetEnum(parent,x2db_FieldId_maxuser); ret = true; break;
+                }
+                case LE_STR7('m','s','g','t','y','p','e'): {
+                    value_SetEnum(parent,x2db_FieldId_msgtype); ret = true; break;
                 }
                 case LE_STR7('n','e','t','t','y','p','e'): {
                     value_SetEnum(parent,x2db_FieldId_nettype); ret = true; break;
@@ -1862,8 +2166,14 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
         }
         case 8: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('a','u','d','i','e','n','c','e'): {
+                    value_SetEnum(parent,x2db_FieldId_audience); ret = true; break;
+                }
                 case LE_STR8('b','a','r','e','p','r','o','c'): {
                     value_SetEnum(parent,x2db_FieldId_bareproc); ret = true; break;
+                }
+                case LE_STR8('c','a','c','h','e','p','c','t'): {
+                    value_SetEnum(parent,x2db_FieldId_cachepct); ret = true; break;
                 }
                 case LE_STR8('c','e','r','t','f','i','l','e'): {
                     value_SetEnum(parent,x2db_FieldId_certfile); ret = true; break;
@@ -1883,6 +2193,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('c','o','m','p','t','e','s','t'): {
                     value_SetEnum(parent,x2db_FieldId_comptest); ret = true; break;
                 }
+                case LE_STR8('d','e','d','u','p','f','l','d'): {
+                    value_SetEnum(parent,x2db_FieldId_dedupfld); ret = true; break;
+                }
                 case LE_STR8('d','f','l','t','p','o','r','t'): {
                     value_SetEnum(parent,x2db_FieldId_dfltport); ret = true; break;
                 }
@@ -1895,6 +2208,12 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('j','s','u','s','e','s','e','c'): {
                     value_SetEnum(parent,x2db_FieldId_jsusesec); ret = true; break;
                 }
+                case LE_STR8('j','w','k','s','_','u','r','l'): {
+                    value_SetEnum(parent,x2db_FieldId_jwks_url); ret = true; break;
+                }
+                case LE_STR8('k','v','s','t','r','e','a','m'): {
+                    value_SetEnum(parent,x2db_FieldId_kvstream); ret = true; break;
+                }
                 case LE_STR8('l','a','b','e','l','k','e','y'): {
                     value_SetEnum(parent,x2db_FieldId_labelkey); ret = true; break;
                 }
@@ -1906,6 +2225,9 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('m','i','n','w','i','d','t','h'): {
                     value_SetEnum(parent,x2db_FieldId_minwidth); ret = true; break;
+                }
+                case LE_STR8('m','s','g','f','i','e','l','d'): {
+                    value_SetEnum(parent,x2db_FieldId_msgfield); ret = true; break;
                 }
                 case LE_STR8('n','e','t','p','r','o','t','o'): {
                     value_SetEnum(parent,x2db_FieldId_netproto); ret = true; break;
@@ -1928,8 +2250,14 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('r','a','i','s','e','s','e','c'): {
                     value_SetEnum(parent,x2db_FieldId_raisesec); ret = true; break;
                 }
+                case LE_STR8('r','e','j','e','c','t','e','d'): {
+                    value_SetEnum(parent,x2db_FieldId_rejected); ret = true; break;
+                }
                 case LE_STR8('r','e','s','p','o','n','s','e'): {
                     value_SetEnum(parent,x2db_FieldId_response); ret = true; break;
+                }
+                case LE_STR8('s','c','o','p','e','r','u','n'): {
+                    value_SetEnum(parent,x2db_FieldId_scoperun); ret = true; break;
                 }
                 case LE_STR8('s','e','l','e','c','t','o','r'): {
                     value_SetEnum(parent,x2db_FieldId_selector); ret = true; break;
@@ -2020,6 +2348,10 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"x",1)==0) { value_SetEnum(parent,x2db_FieldId_objprefix); ret = true; break; }
                     break;
                 }
+                case LE_STR8('o','t','l','p','s','y','n','t'): {
+                    if (memcmp(rhs.elems+8,"h",1)==0) { value_SetEnum(parent,x2db_FieldId_otlpsynth); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('p','r','i','n','c','i','p','a'): {
                     if (memcmp(rhs.elems+8,"l",1)==0) { value_SetEnum(parent,x2db_FieldId_principal); ret = true; break; }
                     break;
@@ -2069,6 +2401,10 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"de",2)==0) { value_SetEnum(parent,x2db_FieldId_cmtpernode); ret = true; break; }
                     break;
                 }
+                case LE_STR8('c','r','e','a','t','e','t','i'): {
+                    if (memcmp(rhs.elems+8,"me",2)==0) { value_SetEnum(parent,x2db_FieldId_createtime); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('c','u','m','u','l','a','t','i'): {
                     if (memcmp(rhs.elems+8,"ve",2)==0) { value_SetEnum(parent,x2db_FieldId_cumulative); ret = true; break; }
                     break;
@@ -2093,6 +2429,10 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"ld",2)==0) { value_SetEnum(parent,x2db_FieldId_jsmaxchild); ret = true; break; }
                     break;
                 }
+                case LE_STR8('k','a','f','k','a','t','o','p'): {
+                    if (memcmp(rhs.elems+8,"ic",2)==0) { value_SetEnum(parent,x2db_FieldId_kafkatopic); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('m','a','x','f','o','r','f','e'): {
                     if (memcmp(rhs.elems+8,"it",2)==0) { value_SetEnum(parent,x2db_FieldId_maxforfeit); ret = true; break; }
                     break;
@@ -2115,6 +2455,14 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('n','_','o','c','c','u','r','r'): {
                     if (memcmp(rhs.elems+8,"ed",2)==0) { value_SetEnum(parent,x2db_FieldId_n_occurred); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('o','t','l','p','s','c','h','e'): {
+                    if (memcmp(rhs.elems+8,"me",2)==0) { value_SetEnum(parent,x2db_FieldId_otlpscheme); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('o','t','l','p','s','i','g','n'): {
+                    if (memcmp(rhs.elems+8,"al",2)==0) { value_SetEnum(parent,x2db_FieldId_otlpsignal); ret = true; break; }
                     break;
                 }
                 case LE_STR8('t','x','n','p','e','r','n','o'): {
@@ -2158,12 +2506,20 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"emb",3)==0) { value_SetEnum(parent,x2db_FieldId_jailfsizemb); ret = true; break; }
                     break;
                 }
+                case LE_STR8('k','a','f','k','a','h','a','s'): {
+                    if (memcmp(rhs.elems+8,"her",3)==0) { value_SetEnum(parent,x2db_FieldId_kafkahasher); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('m','a','x','d','e','c','o','d'): {
                     if (memcmp(rhs.elems+8,"emb",3)==0) { value_SetEnum(parent,x2db_FieldId_maxdecodemb); ret = true; break; }
                     break;
                 }
                 case LE_STR8('m','a','x','u','s','e','r','p'): {
                     if (memcmp(rhs.elems+8,"roc",3)==0) { value_SetEnum(parent,x2db_FieldId_maxuserproc); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('m','e','t','r','i','c','_','n'): {
+                    if (memcmp(rhs.elems+8,"ame",3)==0) { value_SetEnum(parent,x2db_FieldId_metric_name); ret = true; break; }
                     break;
                 }
                 case LE_STR8('m','e','t','r','i','c','_','t'): {
@@ -2180,6 +2536,10 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('n','v','m','e','p','e','r','n'): {
                     if (memcmp(rhs.elems+8,"ode",3)==0) { value_SetEnum(parent,x2db_FieldId_nvmepernode); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('o','t','l','p','f','r','a','m'): {
+                    if (memcmp(rhs.elems+8,"ing",3)==0) { value_SetEnum(parent,x2db_FieldId_otlpframing); ret = true; break; }
                     break;
                 }
                 case LE_STR8('s','t','o','r','a','g','e','t'): {
@@ -2207,6 +2567,18 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"eout",4)==0) { value_SetEnum(parent,x2db_FieldId_maxhbtimeout); ret = true; break; }
                     break;
                 }
+                case LE_STR8('m','e','t','r','i','c','_','l'): {
+                    if (memcmp(rhs.elems+8,"abel",4)==0) { value_SetEnum(parent,x2db_FieldId_metric_label); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('o','t','l','p','k','a','f','k'): {
+                    if (memcmp(rhs.elems+8,"aenc",4)==0) { value_SetEnum(parent,x2db_FieldId_otlpkafkaenc); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('t','h','r','e','a','d','c','p'): {
+                    if (memcmp(rhs.elems+8,"uvar",4)==0) { value_SetEnum(parent,x2db_FieldId_threadcpuvar); ret = true; break; }
+                    break;
+                }
             }
             break;
         }
@@ -2216,8 +2588,21 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"hotms",5)==0) { value_SetEnum(parent,x2db_FieldId_cmtsnapshotms); ret = true; break; }
                     break;
                 }
+                case LE_STR8('m','e','t','r','i','c','_','f'): {
+                    if (memcmp(rhs.elems+8,"amily",5)==0) { value_SetEnum(parent,x2db_FieldId_metric_family); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('n','o','t','i','f','y','_','s'): {
                     if (memcmp(rhs.elems+8,"tream",5)==0) { value_SetEnum(parent,x2db_FieldId_notify_stream); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('o','t','l','p','h','a','n','d'): {
+                    if (memcmp(rhs.elems+8,"shake",5)==0) { value_SetEnum(parent,x2db_FieldId_otlphandshake); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('o','t','l','p','k','a','f','k'): {
+                    if (memcmp(rhs.elems+8,"apart",5)==0) { value_SetEnum(parent,x2db_FieldId_otlpkafkapart); ret = true; break; }
+                    if (memcmp(rhs.elems+8,"aunit",5)==0) { value_SetEnum(parent,x2db_FieldId_otlpkafkaunit); ret = true; break; }
                     break;
                 }
             }
@@ -2246,6 +2631,10 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
         }
         case 15: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('i','n','c','a','r','n','a','t'): {
+                    if (memcmp(rhs.elems+8,"ion_seq",7)==0) { value_SetEnum(parent,x2db_FieldId_incarnation_seq); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('o','b','j','t','y','p','e','_'): {
                     if (memcmp(rhs.elems+8,"summary",7)==0) { value_SetEnum(parent,x2db_FieldId_objtype_summary); ret = true; break; }
                     break;
@@ -2256,6 +2645,15 @@ bool x2db::value_SetStrptrMaybe(x2db::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('t','o','p','o','n','e','t','s'): {
                     if (memcmp(rhs.elems+8,"tackvar",7)==0) { value_SetEnum(parent,x2db_FieldId_toponetstackvar); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 16: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('k','a','f','k','a','p','a','r'): {
+                    if (memcmp(rhs.elems+8,"titioner",8)==0) { value_SetEnum(parent,x2db_FieldId_kafkapartitioner); ret = true; break; }
                     break;
                 }
             }
@@ -2317,6 +2715,9 @@ bool x2db::Fldformat_ReadFieldMaybe(x2db::Fldformat& parent, algo::strptr field,
         case x2db_FieldId_cumulative: {
             retval = bool_ReadStrptrMaybe(parent.cumulative, strval);
         } break;
+        case x2db_FieldId_gate: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.gate, strval);
+        } break;
         case x2db_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -2363,6 +2764,9 @@ void x2db::Fldformat_Print(x2db::Fldformat& row, algo::cstring& str) {
 
     bool_Print(row.cumulative, temp);
     PrintAttrSpaceReset(str,"cumulative", temp);
+
+    algo::Smallstr50_Print(row.gate, temp);
+    PrintAttrSpaceReset(str,"gate", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -2461,6 +2865,9 @@ bool x2db::Framing_ReadFieldMaybe(x2db::Framing& parent, algo::strptr field, alg
         case x2db_FieldId_gap: {
             retval = bool_ReadStrptrMaybe(parent.gap, strval);
         } break;
+        case x2db_FieldId_batch: {
+            retval = bool_ReadStrptrMaybe(parent.batch, strval);
+        } break;
         case x2db_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -2513,6 +2920,9 @@ void x2db::Framing_Print(x2db::Framing& row, algo::cstring& str) {
 
     bool_Print(row.gap, temp);
     PrintAttrSpaceReset(str,"gap", temp);
+
+    bool_Print(row.batch, temp);
+    PrintAttrSpaceReset(str,"batch", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -2871,6 +3281,9 @@ const char* x2db::dfltport_ToCstr(const x2db::Gwproto& parent) {
         case x2db_Gwproto_dfltport_mqtts   : ret = "mqtts";  break;
         case x2db_Gwproto_dfltport_nats    : ret = "nats";  break;
         case x2db_Gwproto_dfltport_natss   : ret = "natss";  break;
+        case x2db_Gwproto_dfltport_otlp    : ret = "otlp";  break;
+        case x2db_Gwproto_dfltport_otlpgrpc: ret = "otlpgrpc";  break;
+        case x2db_Gwproto_dfltport_otlps   : ret = "otlps";  break;
         case x2db_Gwproto_dfltport_pg      : ret = "pg";  break;
         case x2db_Gwproto_dfltport_resp    : ret = "resp";  break;
         case x2db_Gwproto_dfltport_resps   : ret = "resps";  break;
@@ -2933,6 +3346,9 @@ bool x2db::dfltport_SetStrptrMaybe(x2db::Gwproto& parent, algo::strptr rhs) {
                 case LE_STR4('n','a','t','s'): {
                     dfltport_SetEnum(parent,x2db_Gwproto_dfltport_nats); ret = true; break;
                 }
+                case LE_STR4('o','t','l','p'): {
+                    dfltport_SetEnum(parent,x2db_Gwproto_dfltport_otlp); ret = true; break;
+                }
                 case LE_STR4('r','e','s','p'): {
                     dfltport_SetEnum(parent,x2db_Gwproto_dfltport_resp); ret = true; break;
                 }
@@ -2953,6 +3369,9 @@ bool x2db::dfltport_SetStrptrMaybe(x2db::Gwproto& parent, algo::strptr rhs) {
                 case LE_STR5('n','a','t','s','s'): {
                     dfltport_SetEnum(parent,x2db_Gwproto_dfltport_natss); ret = true; break;
                 }
+                case LE_STR5('o','t','l','p','s'): {
+                    dfltport_SetEnum(parent,x2db_Gwproto_dfltport_otlps); ret = true; break;
+                }
                 case LE_STR5('r','e','s','p','s'): {
                     dfltport_SetEnum(parent,x2db_Gwproto_dfltport_resps); ret = true; break;
                 }
@@ -2963,6 +3382,14 @@ bool x2db::dfltport_SetStrptrMaybe(x2db::Gwproto& parent, algo::strptr rhs) {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
                 case LE_STR6('k','a','f','k','a','s'): {
                     dfltport_SetEnum(parent,x2db_Gwproto_dfltport_kafkas); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 8: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('o','t','l','p','g','r','p','c'): {
+                    dfltport_SetEnum(parent,x2db_Gwproto_dfltport_otlpgrpc); ret = true; break;
                 }
             }
             break;
@@ -3260,6 +3687,108 @@ void x2db::Intkind_Print(x2db::Intkind& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"comment", temp);
 }
 
+// --- x2db.Kafkahasher..ReadFieldMaybe
+bool x2db::Kafkahasher_ReadFieldMaybe(x2db::Kafkahasher& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_kafkahasher: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.kafkahasher, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Kafkahasher..ReadStrptrMaybe
+// Read fields of x2db::Kafkahasher from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Kafkahasher_ReadStrptrMaybe(x2db::Kafkahasher &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.kafkahasher") || algo::StripTypeTag(in_str, "x2db.Kafkahasher");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Kafkahasher_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Kafkahasher..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Kafkahasher.String  printfmt:Tuple
+void x2db::Kafkahasher_Print(x2db::Kafkahasher& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.kafkahasher";
+
+    algo::Smallstr50_Print(row.kafkahasher, temp);
+    PrintAttrSpaceReset(str,"kafkahasher", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Kafkapartitioner..ReadFieldMaybe
+bool x2db::Kafkapartitioner_ReadFieldMaybe(x2db::Kafkapartitioner& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_kafkapartitioner: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.kafkapartitioner, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Kafkapartitioner..ReadStrptrMaybe
+// Read fields of x2db::Kafkapartitioner from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Kafkapartitioner_ReadStrptrMaybe(x2db::Kafkapartitioner &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.kafkapartitioner") || algo::StripTypeTag(in_str, "x2db.Kafkapartitioner");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Kafkapartitioner_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Kafkapartitioner..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Kafkapartitioner.String  printfmt:Tuple
+void x2db::Kafkapartitioner_Print(x2db::Kafkapartitioner& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.kafkapartitioner";
+
+    algo::Smallstr50_Print(row.kafkapartitioner, temp);
+    PrintAttrSpaceReset(str,"kafkapartitioner", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
 // --- x2db.LabelKey..ReadFieldMaybe
 bool x2db::LabelKey_ReadFieldMaybe(x2db::LabelKey& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
@@ -3306,6 +3835,163 @@ void x2db::LabelKey_Print(x2db::LabelKey& row, algo::cstring& str) {
 
     algo::Smallstr50_Print(row.labelkey, temp);
     PrintAttrSpaceReset(str,"labelkey", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.MetricLabel.metric_name.Get
+algo::strptr x2db::metric_name_Get(x2db::MetricLabel& parent) {
+    return algo::Pathcomp(parent.metric_label, "/RL");
+}
+
+// --- x2db.MetricLabel.metric_name.Get2
+algo::strptr x2db::MetricLabel_metric_name_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, "/RL");
+}
+
+// --- x2db.MetricLabel.labelkey.Get
+algo::strptr x2db::labelkey_Get(x2db::MetricLabel& parent) {
+    return algo::Pathcomp(parent.metric_label, "/RR");
+}
+
+// --- x2db.MetricLabel.labelkey.Get2
+algo::strptr x2db::MetricLabel_labelkey_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, "/RR");
+}
+
+// --- x2db.MetricLabel..Concat_metric_name_labelkey
+tempstr x2db::MetricLabel_Concat_metric_name_labelkey( const algo::strptr& metric_name ,const algo::strptr& labelkey ) {
+    return tempstr() << metric_name <<'/'<< labelkey ;
+}
+
+// --- x2db.MetricLabel..ReadFieldMaybe
+bool x2db::MetricLabel_ReadFieldMaybe(x2db::MetricLabel& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_metric_label: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.metric_label, strval);
+        } break;
+        case x2db_FieldId_metric_name: {
+            retval = false;
+        } break;
+        case x2db_FieldId_labelkey: {
+            retval = false;
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.MetricLabel..ReadStrptrMaybe
+// Read fields of x2db::MetricLabel from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::MetricLabel_ReadStrptrMaybe(x2db::MetricLabel &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.metric_label") || algo::StripTypeTag(in_str, "x2db.MetricLabel");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && MetricLabel_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.MetricLabel..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.MetricLabel.String  printfmt:Tuple
+void x2db::MetricLabel_Print(x2db::MetricLabel& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.metric_label";
+
+    algo::Smallstr50_Print(row.metric_label, temp);
+    PrintAttrSpaceReset(str,"metric_label", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.MetricName..ReadFieldMaybe
+bool x2db::MetricName_ReadFieldMaybe(x2db::MetricName& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_metric_name: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.metric_name, strval);
+        } break;
+        case x2db_FieldId_metric_type: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.metric_type, strval);
+        } break;
+        case x2db_FieldId_unit: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.unit, strval);
+        } break;
+        case x2db_FieldId_boost: {
+            retval = bool_ReadStrptrMaybe(parent.boost, strval);
+        } break;
+        case x2db_FieldId_metric_family: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.metric_family, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.MetricName..ReadStrptrMaybe
+// Read fields of x2db::MetricName from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::MetricName_ReadStrptrMaybe(x2db::MetricName &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.metric_name") || algo::StripTypeTag(in_str, "x2db.MetricName");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && MetricName_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.MetricName..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.MetricName.String  printfmt:Tuple
+void x2db::MetricName_Print(x2db::MetricName& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.metric_name";
+
+    algo::Smallstr50_Print(row.metric_name, temp);
+    PrintAttrSpaceReset(str,"metric_name", temp);
+
+    algo::Smallstr50_Print(row.metric_type, temp);
+    PrintAttrSpaceReset(str,"metric_type", temp);
+
+    algo::Smallstr50_Print(row.unit, temp);
+    PrintAttrSpaceReset(str,"unit", temp);
+
+    bool_Print(row.boost, temp);
+    PrintAttrSpaceReset(str,"boost", temp);
+
+    algo::Smallstr50_Print(row.metric_family, temp);
+    PrintAttrSpaceReset(str,"metric_family", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -3392,6 +4078,9 @@ bool x2db::Netstack_ReadFieldMaybe(x2db::Netstack& parent, algo::strptr field, a
         case x2db_FieldId_zerocopy: {
             retval = bool_ReadStrptrMaybe(parent.zerocopy, strval);
         } break;
+        case x2db_FieldId_threadcpuvar: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.threadcpuvar, strval);
+        } break;
         case x2db_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -3444,6 +4133,9 @@ void x2db::Netstack_Print(x2db::Netstack& row, algo::cstring& str) {
 
     bool_Print(row.zerocopy, temp);
     PrintAttrSpaceReset(str,"zerocopy", temp);
+
+    algo::Smallstr50_Print(row.threadcpuvar, temp);
+    PrintAttrSpaceReset(str,"threadcpuvar", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -3588,6 +4280,542 @@ void x2db::Nettype_Print(x2db::Nettype& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"comment", temp);
 }
 
+// --- x2db.Oidc..ReadFieldMaybe
+bool x2db::Oidc_ReadFieldMaybe(x2db::Oidc& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_oidc: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.oidc, strval);
+        } break;
+        case x2db_FieldId_issuer: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.issuer, strval);
+        } break;
+        case x2db_FieldId_audience: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.audience, strval);
+        } break;
+        case x2db_FieldId_claim: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.claim, strval);
+        } break;
+        case x2db_FieldId_jwks_url: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.jwks_url, strval);
+        } break;
+        case x2db_FieldId_client: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.client, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Oidc..ReadStrptrMaybe
+// Read fields of x2db::Oidc from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Oidc_ReadStrptrMaybe(x2db::Oidc &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.oidc") || algo::StripTypeTag(in_str, "x2db.Oidc");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Oidc_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Oidc..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Oidc.String  printfmt:Tuple
+void x2db::Oidc_Print(x2db::Oidc& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.oidc";
+
+    algo::Smallstr50_Print(row.oidc, temp);
+    PrintAttrSpaceReset(str,"oidc", temp);
+
+    algo::cstring_Print(row.issuer, temp);
+    PrintAttrSpaceReset(str,"issuer", temp);
+
+    algo::cstring_Print(row.audience, temp);
+    PrintAttrSpaceReset(str,"audience", temp);
+
+    algo::cstring_Print(row.claim, temp);
+    PrintAttrSpaceReset(str,"claim", temp);
+
+    algo::cstring_Print(row.jwks_url, temp);
+    PrintAttrSpaceReset(str,"jwks_url", temp);
+
+    algo::cstring_Print(row.client, temp);
+    PrintAttrSpaceReset(str,"client", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlpframing..ReadFieldMaybe
+bool x2db::Otlpframing_ReadFieldMaybe(x2db::Otlpframing& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlpframing: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpframing, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlpframing..ReadStrptrMaybe
+// Read fields of x2db::Otlpframing from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlpframing_ReadStrptrMaybe(x2db::Otlpframing &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlpframing") || algo::StripTypeTag(in_str, "x2db.Otlpframing");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlpframing_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlpframing..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpframing.String  printfmt:Tuple
+void x2db::Otlpframing_Print(x2db::Otlpframing& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlpframing";
+
+    algo::Smallstr50_Print(row.otlpframing, temp);
+    PrintAttrSpaceReset(str,"otlpframing", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlphandshake.otlpframing.Get
+algo::strptr x2db::otlpframing_Get(x2db::Otlphandshake& parent) {
+    return algo::Pathcomp(parent.otlphandshake, ".RL");
+}
+
+// --- x2db.Otlphandshake.otlpframing.Get2
+algo::strptr x2db::Otlphandshake_otlpframing_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, ".RL");
+}
+
+// --- x2db.Otlphandshake..ReadFieldMaybe
+bool x2db::Otlphandshake_ReadFieldMaybe(x2db::Otlphandshake& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlphandshake: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlphandshake, strval);
+        } break;
+        case x2db_FieldId_otlpframing: {
+            retval = false;
+        } break;
+        case x2db_FieldId_msg: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.msg, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlphandshake..ReadStrptrMaybe
+// Read fields of x2db::Otlphandshake from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlphandshake_ReadStrptrMaybe(x2db::Otlphandshake &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlphandshake") || algo::StripTypeTag(in_str, "x2db.Otlphandshake");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlphandshake_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlphandshake..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlphandshake.String  printfmt:Tuple
+void x2db::Otlphandshake_Print(x2db::Otlphandshake& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlphandshake";
+
+    algo::Smallstr50_Print(row.otlphandshake, temp);
+    PrintAttrSpaceReset(str,"otlphandshake", temp);
+
+    algo::cstring_Print(row.msg, temp);
+    PrintAttrSpaceReset(str,"msg", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlpkafkaenc..ReadFieldMaybe
+bool x2db::Otlpkafkaenc_ReadFieldMaybe(x2db::Otlpkafkaenc& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlpkafkaenc: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpkafkaenc, strval);
+        } break;
+        case x2db_FieldId_text: {
+            retval = bool_ReadStrptrMaybe(parent.text, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlpkafkaenc..ReadStrptrMaybe
+// Read fields of x2db::Otlpkafkaenc from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlpkafkaenc_ReadStrptrMaybe(x2db::Otlpkafkaenc &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlpkafkaenc") || algo::StripTypeTag(in_str, "x2db.Otlpkafkaenc");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlpkafkaenc_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlpkafkaenc..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpkafkaenc.String  printfmt:Tuple
+void x2db::Otlpkafkaenc_Print(x2db::Otlpkafkaenc& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlpkafkaenc";
+
+    algo::Smallstr50_Print(row.otlpkafkaenc, temp);
+    PrintAttrSpaceReset(str,"otlpkafkaenc", temp);
+
+    bool_Print(row.text, temp);
+    PrintAttrSpaceReset(str,"text", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlpkafkapart.otlpsignal.Get
+algo::strptr x2db::otlpsignal_Get(x2db::Otlpkafkapart& parent) {
+    return algo::Pathcomp(parent.otlpkafkapart, "/RL");
+}
+
+// --- x2db.Otlpkafkapart.otlpsignal.Get2
+algo::strptr x2db::Otlpkafkapart_otlpsignal_Get(algo::strptr arg) {
+    return algo::Pathcomp(arg, "/RL");
+}
+
+// --- x2db.Otlpkafkapart..ReadFieldMaybe
+bool x2db::Otlpkafkapart_ReadFieldMaybe(x2db::Otlpkafkapart& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlpkafkapart: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpkafkapart, strval);
+        } break;
+        case x2db_FieldId_otlpsignal: {
+            retval = false;
+        } break;
+        case x2db_FieldId_otlpkafkaunit: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpkafkaunit, strval);
+        } break;
+        case x2db_FieldId_field: {
+            retval = algo::Smallstr150_ReadStrptrMaybe(parent.field, strval);
+        } break;
+        case x2db_FieldId_scoperun: {
+            retval = bool_ReadStrptrMaybe(parent.scoperun, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlpkafkapart..ReadStrptrMaybe
+// Read fields of x2db::Otlpkafkapart from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlpkafkapart_ReadStrptrMaybe(x2db::Otlpkafkapart &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlpkafkapart") || algo::StripTypeTag(in_str, "x2db.Otlpkafkapart");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlpkafkapart_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlpkafkapart..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpkafkapart.String  printfmt:Tuple
+void x2db::Otlpkafkapart_Print(x2db::Otlpkafkapart& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlpkafkapart";
+
+    algo::Smallstr50_Print(row.otlpkafkapart, temp);
+    PrintAttrSpaceReset(str,"otlpkafkapart", temp);
+
+    algo::Smallstr50_Print(row.otlpkafkaunit, temp);
+    PrintAttrSpaceReset(str,"otlpkafkaunit", temp);
+
+    algo::Smallstr150_Print(row.field, temp);
+    PrintAttrSpaceReset(str,"field", temp);
+
+    bool_Print(row.scoperun, temp);
+    PrintAttrSpaceReset(str,"scoperun", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlpkafkaunit..ReadFieldMaybe
+bool x2db::Otlpkafkaunit_ReadFieldMaybe(x2db::Otlpkafkaunit& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlpkafkaunit: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpkafkaunit, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlpkafkaunit..ReadStrptrMaybe
+// Read fields of x2db::Otlpkafkaunit from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlpkafkaunit_ReadStrptrMaybe(x2db::Otlpkafkaunit &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlpkafkaunit") || algo::StripTypeTag(in_str, "x2db.Otlpkafkaunit");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlpkafkaunit_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlpkafkaunit..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpkafkaunit.String  printfmt:Tuple
+void x2db::Otlpkafkaunit_Print(x2db::Otlpkafkaunit& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlpkafkaunit";
+
+    algo::Smallstr50_Print(row.otlpkafkaunit, temp);
+    PrintAttrSpaceReset(str,"otlpkafkaunit", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlpscheme..ReadFieldMaybe
+bool x2db::Otlpscheme_ReadFieldMaybe(x2db::Otlpscheme& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlpscheme: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpscheme, strval);
+        } break;
+        case x2db_FieldId_otlpframing: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpframing, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlpscheme..ReadStrptrMaybe
+// Read fields of x2db::Otlpscheme from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlpscheme_ReadStrptrMaybe(x2db::Otlpscheme &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlpscheme") || algo::StripTypeTag(in_str, "x2db.Otlpscheme");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlpscheme_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlpscheme..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpscheme.String  printfmt:Tuple
+void x2db::Otlpscheme_Print(x2db::Otlpscheme& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlpscheme";
+
+    algo::Smallstr50_Print(row.otlpscheme, temp);
+    PrintAttrSpaceReset(str,"otlpscheme", temp);
+
+    algo::Smallstr50_Print(row.otlpframing, temp);
+    PrintAttrSpaceReset(str,"otlpframing", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlpsignal..ReadFieldMaybe
+bool x2db::Otlpsignal_ReadFieldMaybe(x2db::Otlpsignal& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlpsignal: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpsignal, strval);
+        } break;
+        case x2db_FieldId_rpc: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.rpc, strval);
+        } break;
+        case x2db_FieldId_top: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.top, strval);
+        } break;
+        case x2db_FieldId_scope: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.scope, strval);
+        } break;
+        case x2db_FieldId_item: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.item, strval);
+        } break;
+        case x2db_FieldId_rejected: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.rejected, strval);
+        } break;
+        case x2db_FieldId_kafkatopic: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.kafkatopic, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlpsignal..ReadStrptrMaybe
+// Read fields of x2db::Otlpsignal from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlpsignal_ReadStrptrMaybe(x2db::Otlpsignal &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlpsignal") || algo::StripTypeTag(in_str, "x2db.Otlpsignal");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlpsignal_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlpsignal..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpsignal.String  printfmt:Tuple
+void x2db::Otlpsignal_Print(x2db::Otlpsignal& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlpsignal";
+
+    algo::Smallstr50_Print(row.otlpsignal, temp);
+    PrintAttrSpaceReset(str,"otlpsignal", temp);
+
+    algo::Smallstr50_Print(row.rpc, temp);
+    PrintAttrSpaceReset(str,"rpc", temp);
+
+    algo::Smallstr50_Print(row.top, temp);
+    PrintAttrSpaceReset(str,"top", temp);
+
+    algo::Smallstr50_Print(row.scope, temp);
+    PrintAttrSpaceReset(str,"scope", temp);
+
+    algo::Smallstr50_Print(row.item, temp);
+    PrintAttrSpaceReset(str,"item", temp);
+
+    algo::Smallstr50_Print(row.rejected, temp);
+    PrintAttrSpaceReset(str,"rejected", temp);
+
+    algo::Smallstr50_Print(row.kafkatopic, temp);
+    PrintAttrSpaceReset(str,"kafkatopic", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
 // --- x2db.Otlpsink..ReadFieldMaybe
 bool x2db::Otlpsink_ReadFieldMaybe(x2db::Otlpsink& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
@@ -3640,6 +4868,63 @@ void x2db::Otlpsink_Print(x2db::Otlpsink& row, algo::cstring& str) {
 
     algo::cstring_Print(row.stream, temp);
     PrintAttrSpaceReset(str,"stream", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2db.Otlpsynth..ReadFieldMaybe
+bool x2db::Otlpsynth_ReadFieldMaybe(x2db::Otlpsynth& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2db::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2db_FieldId_otlpsynth: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.otlpsynth, strval);
+        } break;
+        case x2db_FieldId_msg: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.msg, strval);
+        } break;
+        case x2db_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2db.Otlpsynth..ReadStrptrMaybe
+// Read fields of x2db::Otlpsynth from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2db::Otlpsynth_ReadStrptrMaybe(x2db::Otlpsynth &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2db.otlpsynth") || algo::StripTypeTag(in_str, "x2db.Otlpsynth");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Otlpsynth_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2db.Otlpsynth..Print
+// print string representation of ROW to string STR
+// cfmt:x2db.Otlpsynth.String  printfmt:Tuple
+void x2db::Otlpsynth_Print(x2db::Otlpsynth& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2db.otlpsynth";
+
+    algo::Smallstr50_Print(row.otlpsynth, temp);
+    PrintAttrSpaceReset(str,"otlpsynth", temp);
+
+    algo::cstring_Print(row.msg, temp);
+    PrintAttrSpaceReset(str,"msg", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -4546,6 +5831,9 @@ bool x2db::Tlsconf_ReadFieldMaybe(x2db::Tlsconf& parent, algo::strptr field, alg
         case x2db_FieldId_mtls: {
             retval = bool_ReadStrptrMaybe(parent.mtls, strval);
         } break;
+        case x2db_FieldId_anon: {
+            retval = bool_ReadStrptrMaybe(parent.anon, strval);
+        } break;
         case x2db_FieldId_verify: {
             retval = algo::Smallstr50_ReadStrptrMaybe(parent.verify, strval);
         } break;
@@ -4601,6 +5889,9 @@ void x2db::Tlsconf_Print(x2db::Tlsconf& row, algo::cstring& str) {
 
     bool_Print(row.mtls, temp);
     PrintAttrSpaceReset(str,"mtls", temp);
+
+    bool_Print(row.anon, temp);
+    PrintAttrSpaceReset(str,"anon", temp);
 
     algo::Smallstr50_Print(row.verify, temp);
     PrintAttrSpaceReset(str,"verify", temp);
@@ -4900,6 +6191,15 @@ bool x2db::Topo_ReadFieldMaybe(x2db::Topo& parent, algo::strptr field, algo::str
         case x2db_FieldId_jsusesec: {
             retval = u32_ReadStrptrMaybe(parent.jsusesec, strval);
         } break;
+        case x2db_FieldId_createtime: {
+            retval = bool_ReadStrptrMaybe(parent.createtime, strval);
+        } break;
+        case x2db_FieldId_cachepct: {
+            retval = u32_ReadStrptrMaybe(parent.cachepct, strval);
+        } break;
+        case x2db_FieldId_monmb: {
+            retval = u32_ReadStrptrMaybe(parent.monmb, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -4993,6 +6293,9 @@ void x2db::Topo_Init(x2db::Topo& parent) {
     parent.storereservemb = u32(4096);
     parent.storereservepct = u32(5);
     parent.jsusesec = u32(60);
+    parent.createtime = bool(true);
+    parent.cachepct = u32(100);
+    parent.monmb = u32(0);
 }
 
 // --- x2db.Topo..Print
@@ -5217,6 +6520,15 @@ void x2db::Topo_Print(x2db::Topo& row, algo::cstring& str) {
 
     u32_Print(row.jsusesec, temp);
     PrintAttrSpaceReset(str,"jsusesec", temp);
+
+    bool_Print(row.createtime, temp);
+    PrintAttrSpaceReset(str,"createtime", temp);
+
+    u32_Print(row.cachepct, temp);
+    PrintAttrSpaceReset(str,"cachepct", temp);
+
+    u32_Print(row.monmb, temp);
+    PrintAttrSpaceReset(str,"monmb", temp);
 }
 
 // --- x2db.Topoattr..ReadFieldMaybe
@@ -5477,6 +6789,9 @@ bool x2db::User_ReadFieldMaybe(x2db::User& parent, algo::strptr field, algo::str
         case x2db_FieldId_maxholdmb: {
             retval = u32_ReadStrptrMaybe(parent.maxholdmb, strval);
         } break;
+        case x2db_FieldId_kvstream: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.kvstream, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -5516,6 +6831,7 @@ void x2db::User_Init(x2db::User& parent) {
     parent.confine = algo::strptr("confined");
     parent.enable = bool(true);
     parent.maxholdmb = u32(0);
+    parent.kvstream = algo::strptr("");
 }
 
 // --- x2db.User..Print
@@ -5560,6 +6876,9 @@ void x2db::User_Print(x2db::User& row, algo::cstring& str) {
 
     u32_Print(row.maxholdmb, temp);
     PrintAttrSpaceReset(str,"maxholdmb", temp);
+
+    algo::cstring_Print(row.kvstream, temp);
+    PrintAttrSpaceReset(str,"kvstream", temp);
 }
 
 // --- x2db.X2node.topo.Get
@@ -5648,6 +6967,9 @@ bool x2db::X2node_ReadFieldMaybe(x2db::X2node& parent, algo::strptr field, algo:
         case x2db_FieldId_poolcpu: {
             retval = algo::I32RangeAry_ReadStrptrMaybe(parent.poolcpu, strval);
         } break;
+        case x2db_FieldId_zone: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.zone, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -5720,6 +7042,9 @@ void x2db::X2node_Print(x2db::X2node& row, algo::cstring& str) {
 
     algo::I32RangeAry_Print(row.poolcpu, temp);
     PrintAttrSpaceReset(str,"poolcpu", temp);
+
+    algo::Smallstr50_Print(row.zone, temp);
+    PrintAttrSpaceReset(str,"zone", temp);
 }
 
 // --- x2db...SizeCheck

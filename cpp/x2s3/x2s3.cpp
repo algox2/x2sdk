@@ -19,16 +19,23 @@
 //
 // x2s3 opens every -stream entry and turns each matched stream's records into
 // S3 objects, checkpointing its position in a per-stream manifest.  -format
-// picks what a record becomes: a line of jsonl, or the x2.Txnmsg itself, which
-// makes an object replayable.  The gateway connection lives in lib_x2cli, the
+// picks what a record becomes: a line of jsonl, the x2.Txnmsg itself, which
+// makes an object replayable, or a row of a Parquet file.  A Parquet object holds
+// the Avro bodies of one payload schema (x2.AvroMsg), so a record naming another
+// schema closes the object, and the schema loader of lib_x2cli parks a record until
+// its schema has arrived.  The gateway connection lives in lib_x2cli, the
 // archive's layout and requests in lib_x2s3.
-// An object is a multipart upload with nothing on disk behind it, so a slow
-// bucket costs memory.  On reaching its budget x2s3 stops reading its gateway
-// connection until the objects it holds have landed.
+// A batch (FBatch) is the run of a stream's records one object holds; its object
+// is an upload of lib_x2s3, with nothing on disk behind it, so a slow bucket
+// costs memory.  On reaching its budget x2s3 stops reading its gateway
+// connection until the objects it holds have landed.  Only the oldest batch of a
+// stream talks to S3, and the manifest moves past it once its object has landed.
 
 #include "include/algo.h"
 #include "include/lib_gzip.h"
+#include "include/lib_avro.h"
 #include "include/lib_json.h"
+#include "include/lib_parquet.h"
 #include "include/lib_x2cli.h"
 #include "include/lib_x2s3.h"
 #include "include/x2s3.h"
@@ -44,13 +51,6 @@ static i64 NbyteFromMb(i64 mb) {
     return mb * 1000000;
 }
 
-// Seconds to wait after the attempt indexed NFAIL failed.  The delay grows with
-// each failure up to a cap, and is spread at random so that callers backing off
-// together do not return at the same moment.
-static double RetryDelay(i64 nfail) {
-    double cap = double_Min(x2s3::_db.cmdline.retry_cap_sec, double(i64(1) << i32_Min(i32(nfail), 10)));
-    return 0.5*cap + algo::double_WeakRandom(0.5*cap);
-}
 
 // Next outbound request id, monotonic within this process.
 x2::RequestId x2s3::NextRequestId() {
@@ -97,12 +97,18 @@ static tempstr FormatExt() {
     return ret;
 }
 
+// Return whether -format makes each object a Parquet file.
+static bool ParquetQ() {
+    return command::format_GetEnum(x2s3::_db.cmdline) == command_x2s3_format_parquet;
+}
+
 // S3 key extension for an object: the schema extension, plus ".gz" when
 // -compress is on.  The manifest's format names the record schema alone, so
-// toggling -compress never trips a format-mismatch skip.
+// toggling -compress never trips a format-mismatch skip.  A Parquet file
+// compresses its pages inside, so its name says parquet alone.
 static tempstr BatchKeyExt() {
     tempstr ret(FormatExt());
-    if (x2s3::_db.cmdline.compress) {
+    if (x2s3::_db.cmdline.compress && !ParquetQ()) {
         ret << ".gz";
     }
     return ret;
@@ -115,9 +121,14 @@ static void S3Config() {
     lib_x2s3::_db.s3_endpoint = x2s3::_db.cmdline.s3_endpoint;
     lib_x2s3::_db.s3_prefix = x2s3::_db.cmdline.s3_prefix;
     lib_x2s3::_db.s3_tls = x2s3::_db.cmdline.s3_tls;
+    lib_x2s3::_db.s3_connect = x2s3::_db.cmdline.s3_connect;
+    lib_x2s3::_db.credfile = x2s3::_db.cmdline.credfile;
     lib_x2s3::_db.retry_max = x2s3::_db.cmdline.retry_max;
     lib_x2s3::_db.retry_cap_sec = x2s3::_db.cmdline.retry_cap_sec;
-    lib_x2s3::Init();
+    lib_x2s3::_db.part_nbyte = NbyteFromMb(x2s3::_db.cmdline.part_mb);
+    lib_x2s3::_db.group_nbyte = NbyteFromMb(x2s3::_db.cmdline.group_mb);
+    vrfy(lib_x2s3::Init(), tempstr() << "x2s3.credfile" << Keyval("credfile", x2s3::_db.cmdline.credfile)
+         << Keyval("comment", "name a file under the home directory that sets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY"));
 }
 
 // Read a stream's resume position out of BODY, the manifest object's JSON, and
@@ -139,146 +150,38 @@ static bool ManifestParse(algo::strptr body, i64 &out_next_seq, i64 &out_last_pa
     return ret;
 }
 
-// Value of RESP's header line named NAME, without the name or the colon, or
-// empty when the response carried no such header.
-static tempstr RespHeader(lib_curl::FResponse &resp, algo::strptr name) {
-    tempstr ret;
-    ind_beg(lib_curl::FResponse_headers_curs, header, resp) {
-        if (algo::StartsWithQ(header, tempstr() << name << ":", false)) {
-            ret = algo::Trimmed(algo::ch_RestFrom(header, ch_N(name) + 1));
-        }
-    }ind_end;
-    return ret;
-}
-
-// True when CALL came back as an S3 success.  The body is checked too, because a
-// complete-multipart request can answer 200 and report failure in the body.
-static bool CallOkQ(lib_curl::FCall &call) {
-    return call.err == "" && call.resp.code >= 200 && call.resp.code < 300 && lib_x2s3::XmlValue(call.resp.body, "Code") == "";
-}
-
-// True when S3's error CODE says this upload can no longer be assembled.  Keyed
-// on the code, which other failures do not share.
-static bool UploadLostQ(bool ok, algo::strptr code) {
-    return !ok && (code == "NoSuchUpload" || code == "InvalidPart");
-}
-
-// The part UPLOAD is filling: its last part, unless the object has none or
-// that part is already sealed.
-static x2s3::FPart &FillPart(x2s3::FUpload &upload) {
-    x2s3::FPart *ret = zd_part_Last(upload);
-    if (!ret || ret->sealed) {
-        ret = &x2s3::part_Alloc();
-        ret->partnum = zd_part_N(upload) + 1;
-        ret->p_upload = &upload;
-        ret->c_call = &lib_curl::call_Alloc();
-        x2s3::part_XrefMaybe(*ret);
+// Let go of BATCH and of its uploads.  An upload with a request outstanding is
+// freed by its answer, which then goes nowhere (lib_x2s3::UploadAbort).
+static void DropBatch(x2s3::FBatch &batch) {
+    bool inflight = (batch.c_upload && lib_x2s3::UploadInflightQ(*batch.c_upload))
+        || (batch.c_manifest && lib_x2s3::UploadInflightQ(*batch.c_manifest));
+    if (inflight) {
+        x2s3::_db.trace.n_object_abandon++;
     }
-    return *ret;
-}
-
-// The bytes PART holds.  They live in the request that will carry them, so a
-// part is never copied to be sent.
-static algo::cstring &PartBody(x2s3::FPart &part) {
-    return part.c_call->req.body;
-}
-
-// UPLOAD's oldest part that is ready to go and has not landed, or NULL.  Landed
-// is this process's own record of the answer, so a part whose bytes are released
-// is never selected again.
-static x2s3::FPart *UnsentPart(x2s3::FUpload &upload) {
-    x2s3::FPart *ret = NULL;
-    ind_beg(x2s3::upload_zd_part_curs, part, upload) if (!ret && part.sealed && !part.landed) {
-        ret = &part;
-    }ind_end;
-    return ret;
-}
-
-// Release PART's request, and with it the bytes it carried.
-static void DropPartBody(x2s3::FPart &part) {
-    if (part.c_call) {
-        lib_curl::call_Delete(*part.c_call);
-        part.c_call = NULL;
+    if (batch.c_upload) {
+        lib_x2s3::UploadAbort(*batch.c_upload);
+        batch.c_upload = NULL;
     }
-}
-
-// Forget UPLOAD and everything it holds.  Its parts' bytes and its compressor
-// are released here because amc does not delete them with the record.
-static void DropUpload(x2s3::FUpload &upload) {
-    ind_beg(x2s3::upload_zd_part_curs, part, upload) {
-        DropPartBody(part);
-    }ind_end;
-    if (upload.c_call) {
-        lib_curl::call_Delete(*upload.c_call);
-        upload.c_call = NULL;
+    if (batch.c_manifest) {
+        lib_x2s3::UploadAbort(*batch.c_manifest);
+        batch.c_manifest = NULL;
     }
-    lib_gzip::GzipAbort(upload.gzip);
-    x2s3::upload_Delete(upload);
+    x2s3::batch_Delete(batch);
 }
 
-// Stop filling UPLOAD: close the compressor out into the part it was writing
-// and make that part sendable.  An empty last part is dropped.
-static void SealUpload(x2s3::FUpload &upload) {
-    upload.sealed = true;
-    if (upload.gzip.zs) {
-        x2s3::FPart &part = FillPart(upload);
-        i64 before = ch_N(PartBody(part));
-        lib_gzip::GzipEnd(upload.gzip, PartBody(part));
-        upload.nbyte += ch_N(PartBody(part)) - before;
-    }
-    x2s3::FPart *part = zd_part_Last(upload);
-    if (part && !part->sealed) {
-        if (ch_N(PartBody(*part)) > 0) {
-            part->sealed = true;
-        } else {
-            DropPartBody(*part);
-            x2s3::part_Delete(*part);
-        }
-    }
-}
-
-// Back UPLOAD off after a failed request and say why.  An object is never
-// given up on: an outage costs memory, and dropping it would cost the records.
-static void UploadFail(x2s3::FUpload &upload, algo::strptr step, lib_curl::FCall &call) {
-    upload.nattempt += 1;
-    double delay = RetryDelay(upload.nattempt);
-    upload.next_time = algo_lib::_db.clock + algo::ToSchedTime(delay);
-    prerr("x2s3.s3_failed"
-          <<Keyval("stream",upload.p_fetch->name)
-          <<Keyval("step",step)
-          <<Keyval("key",upload.key)
-          <<Keyval("code",call.resp.code)
-          <<Keyval("err",call.err)
-          <<Keyval("body",call.resp.body)
-          <<Keyval("nattempt",upload.nattempt)
-          <<Keyval("retry_sec",delay)
-          );
-}
-
-// True while UPLOAD has a request outstanding at S3.  Only that answer may
-// decide what happens to the object next.
-static bool UploadInflightQ(x2s3::FUpload &upload) {
-    return upload.upstate == x2s3::UploadState(x2s3_UploadState_value_inflight);
-}
-
-// Put FETCH back at BEG_SEQ and let go of everything it has built, since all of
-// it lies past that position and will be read again.  An object with a request
-// outstanding is only unlinked, and its answer frees it.  This is the only step
+// Put FETCH back at BEG_SEQ and let go of every batch it has built, since all of
+// it lies past that position and will be read again.  This is the only step
 // that moves a stream's position backwards, because moving it without letting go
 // would append the re-read records to an object that already holds them.
 static void FetchRewind(x2s3::FFetch &fetch, i64 beg_seq) {
-    x2s3::FUpload *upload = zd_upload_RemoveFirst(fetch);
-    while (upload) {
-        if (UploadInflightQ(*upload)) {
-            upload->abandon = true;
-            x2s3::_db.trace.n_object_abandon++;
-        } else {
-            DropUpload(*upload);
-        }
-        upload = zd_upload_RemoveFirst(fetch);
+    x2s3::FBatch *batch = zd_batch_RemoveFirst(fetch);
+    while (batch) {
+        DropBatch(*batch);
+        batch = zd_batch_RemoveFirst(fetch);
     }
     fetch.expect_seq = beg_seq;
 }
+
 
 // Park FETCH in STATE until DELAY has passed.  Re-parking in the state it
 // already holds is not a transition, so the deadline is moved in place.
@@ -314,7 +217,93 @@ static bool SendFetch(x2s3::FFetch &fetch) {
 // asks again.
 static void FetchIssue(x2s3::FFetch &fetch) {
     if (!SendFetch(fetch)) {
-        FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_backoff), RetryDelay(1));
+        FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_backoff), lib_x2s3::RetryDelay(1));
+    }
+}
+
+// Get FETCH reading once its position is settled and its sweep is over.  Asking
+// needs an open the gateway acked on this connection; without one the ask comes
+// back refused, so the stream waits for the open.
+static void FetchResume(x2s3::FFetch &fetch) {
+    if (fetch.open_acked) {
+        FetchIssue(fetch);
+    } else {
+        FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_opened), 30.0);
+    }
+}
+
+// Hand the uploads of the start listing that are FETCH's own keys (KeyInQ) to
+// lib_x2s3, which aborts each with its own retries, then get FETCH reading.  This
+// process began no upload of the stream before the listing ended, so each one listed
+// has no owner.  A stream takes its uploads once per process.
+static void SweepTake(x2s3::FFetch &fetch) {
+    tempstr prefix(lib_x2s3::StreamKeyPrefix(fetch.name));
+    ind_beg(lib_x2s3::_db_pending_curs, pending, lib_x2s3::_db) if (!fetch.swept && lib_x2s3::KeyInQ(prefix, pending.key, true)) {
+        x2s3::_db.trace.n_sweep_abort++;
+        prlog("x2s3.sweep_abort"
+              <<Keyval("stream",fetch.name)
+              <<Keyval("key",pending.key)
+              <<Keyval("initiated",pending.initiated));
+        lib_x2s3::UploadForget(pending.key, pending.upload_id);
+    }ind_end;
+    fetch.swept = true;
+    FetchResume(fetch);
+}
+
+// One page of the listing of the bucket's unfinished uploads under -s3_prefix, onto
+// lib_x2s3's pending list; the next page follows.  After the last, or after a failed
+// page, each stream waiting in state sweep takes its own (SweepTake).  A failed listing
+// leaves the uploads it did not read for the next start or for x2s3read -abort.
+static void OnSweepList(x2s3::FDb &db, lib_curl::FCall &call) {
+    bool ok = lib_x2s3::CallOkQ(call);
+    tempstr key_marker(db.sweep_key_marker);
+    tempstr id_marker(db.sweep_id_marker);
+    if (ok) {
+        ok = lib_x2s3::ReadUploadPage(call.resp.body, lib_x2s3::_db.s3_prefix, false, key_marker, id_marker);
+    } else {
+        key_marker = "";
+        prerr("x2s3.sweep_failed"
+              <<Keyval("code",call.resp.code)
+              <<Keyval("err",call.err)
+              <<Keyval("comment","the uploads a past run left stay at S3; x2s3read -abort removes them"));
+    }
+    lib_curl::call_Delete(call);
+    db.sweep_key_marker = key_marker;
+    db.sweep_id_marker = id_marker;
+    db.sweep_done = key_marker == "";
+    if (!db.sweep_done) {
+        x2s3::SweepPage();
+    } else {
+        ind_beg(x2s3::_db_zd_fetch_curs, fetch, x2s3::_db) if (fetch.state == x2s3::FetchState(x2s3_FetchState_value_sweep)) {
+            SweepTake(fetch);
+        }ind_end;
+    }
+}
+
+// Ask S3 for the next page of the bucket's unfinished multipart uploads.  The query
+// names no prefix (lib_x2s3::UploadListQuery), and one listing per process serves every
+// stream, so a start costs the bucket's upload pages once.
+void x2s3::SweepPage() {
+    lib_curl::FCall &call = lib_curl::call_Alloc();
+    lib_x2s3::Setup(call.req, "GET", "", lib_x2s3::UploadListQuery(x2s3::_db.sweep_key_marker, x2s3::_db.sweep_id_marker));
+    lib_curl::done_Set2(call, x2s3::_db, OnSweepList);
+    x2s3::_db.sweep_started = true;
+    lib_curl::CurlBegin(call);
+}
+
+// Abort the uploads a past run left of FETCH, whose position is settled, before it
+// reads: take them off the start listing once it has ended, else wait for it in state
+// sweep, starting it when no stream has.  A directory archive holds no upload.
+static void SweepJoin(x2s3::FFetch &fetch) {
+    if (fetch.swept || ch_N(lib_x2s3::_db.dir) > 0) {
+        FetchResume(fetch);
+    } else if (x2s3::_db.sweep_done) {
+        SweepTake(fetch);
+    } else {
+        x2s3::state_Set(fetch, x2s3::FetchState(x2s3_FetchState_value_sweep));
+        if (!x2s3::_db.sweep_started) {
+            x2s3::SweepPage();
+        }
     }
 }
 
@@ -324,7 +313,7 @@ static void FetchIssue(x2s3::FFetch &fetch) {
 // because it would lay objects over what the archive holds.  A transient failure
 // is retried a bounded number of times, after which the stream is skipped.
 static void OnManifestRead(x2s3::FFetch &fetch, lib_curl::FCall &call) {
-    bool ok = CallOkQ(call);
+    bool ok = lib_x2s3::CallOkQ(call);
     u16 code = call.resp.code;
     tempstr err(call.err);
     bool absent = !ok && code == 404;
@@ -363,15 +352,9 @@ static void OnManifestRead(x2s3::FFetch &fetch, lib_curl::FCall &call) {
                   <<Keyval("comment","the archive holds records the cluster no longer has; positions will be refilled with different records")
                   );
         }
-        // asking needs the position and an open the gateway acked on this
-        // connection; without the second the ask comes back refused
-        if (fetch.open_acked) {
-            FetchIssue(fetch);
-        } else {
-            FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_opened), 30.0);
-        }
+        SweepJoin(fetch);
     } else if (retry) {
-        double delay = RetryDelay(fetch.nattempt);
+        double delay = lib_x2s3::RetryDelay(fetch.nattempt);
         fetch.nattempt += 1;
         x2s3::_db.trace.n_manifest_retry++;
         prlog("x2s3.retry"
@@ -402,56 +385,49 @@ static void OnManifestRead(x2s3::FFetch &fetch, lib_curl::FCall &call) {
     }
 }
 
+// True when every key FETCH exports under fits S3's 1024-byte key limit.  The
+// manifest key and the batch key are the longest keys of a stream.
+static bool KeysFitQ(x2s3::FFetch &fetch) {
+    i32 nbyte = i32_Max(ch_N(lib_x2s3::ManifestKey(fetch.name)), ch_N(lib_x2s3::BatchKey(fetch.name, 0, BatchKeyExt())));
+    return nbyte <= 1024;
+}
+
 // Ask S3 for FETCH's manifest.  Returns at once; the stream waits for the answer
-// and no other stream waits on it.
+// and no other stream waits on it.  A stream whose keys exceed S3's limit is
+// skipped before any request, since S3 refuses each of its objects.
 static void StartManifestRead(x2s3::FFetch &fetch) {
-    lib_curl::FCall &call = lib_curl::call_Alloc();
-    lib_x2s3::Setup(call.req, "GET", lib_x2s3::ManifestKey(fetch.name), "");
-    lib_curl::done_Set2(call, fetch, OnManifestRead);
-    x2s3::state_Set(fetch, x2s3::FetchState(x2s3_FetchState_value_manifest));
-    lib_curl::CurlBegin(call);
+    if (!KeysFitQ(fetch)) {
+        prerr("x2s3.key_too_long"
+              <<Keyval("stream",fetch.name)
+              <<Keyval("comment","this stream's S3 keys exceed 1024 bytes; this stream will not be exported")
+              );
+        FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_skipped), 600.0);
+    } else {
+        lib_curl::FCall &call = lib_curl::call_Alloc();
+        lib_x2s3::Setup(call.req, "GET", lib_x2s3::ManifestKey(fetch.name), "");
+        lib_curl::done_Set2(call, fetch, OnManifestRead);
+        x2s3::state_Set(fetch, x2s3::FetchState(x2s3_FetchState_value_manifest));
+        lib_curl::CurlBegin(call);
+    }
 }
 
 // How long FETCH waits before re-reading itself.  The first re-read since the
 // last landed object waits not at all, and each further one waits longer.
 static double RecoveryDelay(x2s3::FFetch &fetch) {
-    return fetch.nrecovery <= 1 ? 0.0 : RetryDelay(fetch.nrecovery - 1);
+    return fetch.nrecovery <= 1 ? 0.0 : lib_x2s3::RetryDelay(fetch.nrecovery - 1);
 }
 
-
-// The bytes UPLOAD is holding in memory: the body of each of its requests that
-// still exists.
-static i64 UploadHeldNbyte(x2s3::FUpload &upload) {
-    i64 ret = upload.c_call ? ch_N(upload.c_call->req.body) : 0;
-    ind_beg(x2s3::upload_zd_part_curs, part, upload) {
-        if (part.c_call) {
-            ret += ch_N(part.c_call->req.body);
-        }
-    }ind_end;
-    return ret;
-}
-
-// The bytes every object is holding between them, the memory this process
-// keeps.  It covers every live object, since one its stream has let go of still
-// holds what it read.
-static i64 TotalQueuedNbyte() {
-    i64 ret = 0;
-    ind_beg(x2s3::_db_zd_upload_all_curs, upload, x2s3::_db) {
-        ret += UploadHeldNbyte(upload);
-    }ind_end;
-    return ret;
-}
-
-// Hold the intake once the objects waiting for S3 fill the memory budget, and
+// Hold the intake once the uploads waiting for S3 fill the memory budget, and
 // release it well below that so one landing does not put it straight back over.
-// Judged on the tick and wherever bytes are released, never per record, because
-// the sum walks every object and part.  The budget is crossed by up to one tick of
-// intake before the hold engages.
+// Judged on the tick and whenever a landed part frees its bytes
+// (lib_x2s3.FDb.h_release), never per record, because the sum walks every upload
+// and part.  The budget is crossed by up to one tick of intake before the hold
+// engages.
 // The session is kept, because giving it up would turn this process's shortage of
 // memory into work for the cluster.  An unread socket asks for nothing.
 static void MemGate() {
     i64 quota = NbyteFromMb(x2s3::_db.cmdline.queue_mb_total);
-    i64 queued = TotalQueuedNbyte();
+    i64 queued = lib_x2s3::HeldNbyte();
     bool was_held = lib_x2cli::ReadHeldQ();
     bool hold = was_held;
     if (quota <= 0) {
@@ -471,304 +447,100 @@ static void MemGate() {
     }
 }
 
-// True once UPLOAD's outcome is settled: it takes no further request and is
-// never classified again.
-static bool UploadDoneQ(x2s3::FUpload &upload) {
-    return upload.upstate >= x2s3::UploadState(x2s3_UploadState_value_land);
-}
-
-// True when UPLOAD is the oldest object its stream still holds.  Only the oldest
+// True when BATCH is the oldest batch its stream still holds.  Only the oldest
 // talks to S3, so the stream's position moves only forward.
-static bool UploadOldestQ(x2s3::FUpload &upload) {
-    return fetch_zd_upload_InLlistQ(upload) && !fetch_zd_upload_Prev(upload);
+static bool BatchOldestQ(x2s3::FBatch &batch) {
+    return fetch_zd_batch_InLlistQ(batch) && !fetch_zd_batch_Prev(batch);
 }
 
-// Restamp UPLOAD's state from its own facts.  This is the one place a
-// classification is written, and the state decides whether the object is due.
-static void UploadEval(x2s3::FUpload &upload) {
-    if (!UploadInflightQ(upload) && !UploadDoneQ(upload)) {
-        bool oldest = UploadOldestQ(upload);
-        bool work = UnsentPart(upload) || upload.landed || upload.sealed;
-        x2s3::UploadState state(x2s3_UploadState_value_idle);
-        if (oldest && algo_lib::_db.clock < upload.next_time) {
-            state = x2s3::UploadState(x2s3_UploadState_value_backoff);
-        } else if (oldest && work) {
-            state = x2s3::UploadState(x2s3_UploadState_value_ready);
-        }
-        x2s3::upstate_Set(upload, state);
-    }
-}
-
-// UPLOAD's request has been answered, so it is no longer in flight and may be
-// classified again.  An answer establishes leaving flight and nothing more.
-static void UploadDone(x2s3::FUpload &upload) {
-    x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_idle));
-    UploadEval(upload);
-}
-
-// Let UPLOAD go and let the object behind it act, since that one becomes the
-// oldest.  The successor is read first, because freeing UPLOAD unlinks it.
-static void DropUploadGone(x2s3::FUpload &upload) {
-    x2s3::FUpload *next = fetch_zd_upload_InLlistQ(upload) ? fetch_zd_upload_Next(upload) : NULL;
-    DropUpload(upload);
-    if (next) {
-        UploadEval(*next);
-    }
-}
-
-// Take FETCH back to the start of UPLOAD's chunk and have it read again.  UPLOAD
-// is the oldest object its stream holds, so everything the stream has built lies
-// at or past that point and goes with it.
-static void RereadFetch(x2s3::FFetch &fetch, x2s3::FUpload &upload) {
-    i64 start_seq = upload.start_seq;
+// Take FETCH back to the start of BATCH's chunk and have it read again, after a
+// delay that grows with each recovery in a row.  BATCH is the oldest its stream
+// holds, so everything the stream has built lies at or past that point and goes
+// with it.  UPLOAD, an upload of BATCH that settled other than landed, says why:
+// lost, or refused by S3, which x2s3 counts and retries, since a fixed bucket
+// policy or a created bucket ends the refusal with no restart.
+static void RereadFetch(x2s3::FFetch &fetch, x2s3::FBatch &batch, lib_x2s3::FUpload &upload) {
+    i64 start_seq = batch.start_seq;
+    bool refused = upload.upstate == lib_x2s3::UploadState(lib_x2s3_UploadState_value_refused);
     fetch.nrecovery += 1;
     x2s3::_db.trace.n_stream_recover++;
+    x2s3::_db.trace.n_upload_refused += refused;
     prlog("x2s3.stream_recovery"
           <<Keyval("stream",fetch.name)
           <<Keyval("key",upload.key)
           <<Keyval("start_seq",start_seq)
           <<Keyval("nrecovery",fetch.nrecovery)
-          <<Keyval("comment","this object cannot be assembled; reading its chunk again")
+          <<Keyval("comment",refused
+                   ? "S3 refused this object (lib_x2s3.upload_refused says why); reading its chunk again"
+                   : "this object cannot be assembled; reading its chunk again")
           );
     FetchRewind(fetch, start_seq);
     FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_backoff), RecoveryDelay(fetch));
 }
 
-// Apply each finished object's outcome to its stream: advance past one that
-// landed, free one nobody waits on, or read a lost one's chunk again.
-void x2s3::zd_upload_done_Step() {
-    x2s3::FUpload *upload = zd_upload_done_First();
-    while (upload) {
-        x2s3::FFetch &fetch = *upload->p_fetch;
-        x2s3::UploadState upstate = upload->upstate;
-        if (upstate == x2s3::UploadState(x2s3_UploadState_value_land)) {
-            fetch.next_seq = upload->last_seq + 1;
-            fetch.last_part_seq = upload->last_part_seq;
-            // a landed object clears whatever the stream was re-reading against
-            fetch.nrecovery = 0;
-            _db.cut_dirty = true;
-            DropUploadGone(*upload);
-        } else if (upstate == x2s3::UploadState(x2s3_UploadState_value_drop)) {
-            DropUploadGone(*upload);
-        } else {
-            RereadFetch(fetch, *upload);
+// The manifest PUT past BATCH has settled.  A landed manifest moves its stream
+// past BATCH and lets BATCH go, so the batch after it becomes the oldest and
+// acts.  The manifest is one small PUT, which S3 never loses; a refused one has
+// BATCH's chunk read again (RereadFetch), and the object goes up again to the
+// same key.
+static void OnManifestDone(x2s3::FBatch &batch, lib_x2s3::FUpload &manifest) {
+    x2s3::FFetch &fetch = *batch.p_fetch;
+    batch.c_manifest = NULL;
+    if (manifest.landed) {
+        fetch.next_seq = batch.last_seq + 1;
+        fetch.last_part_seq = batch.last_part_seq;
+        // a landed object clears whatever the stream was re-reading against
+        fetch.nrecovery = 0;
+        x2s3::_db.cut_dirty = true;
+        x2s3::FBatch *next = fetch_zd_batch_Next(batch);
+        DropBatch(batch);
+        if (next) {
+            x2s3::BatchEval(*next);
         }
-        upload = zd_upload_done_First();
+    } else {
+        RereadFetch(fetch, batch, manifest);
     }
 }
 
-// The create-multipart answer: S3's id for the object being assembled.
-static void OnInit(x2s3::FUpload &upload, lib_curl::FCall &call) {
-    bool ok = CallOkQ(call);
-    if (ok) {
-        upload.upload_id = lib_x2s3::XmlValue(call.resp.body, "UploadId");
-        upload.nattempt = 0;
-        verblog("x2s3.object_init"
-                <<Keyval("stream",upload.p_fetch->name)
-                <<Keyval("key",upload.key)
-                );
-    } else {
-        UploadFail(upload, "init", call);
-    }
-    lib_curl::call_Delete(call);
-    upload.c_call = NULL;
-    if (upload.abandon) {
-        x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_drop));
-    } else {
-        UploadDone(upload);
+// Move the stream's resume position past BATCH with one PUT of the whole
+// manifest, so the position is never seen half written.  It goes only once
+// BATCH's object is at its key, so a crash before leaves the manifest at its
+// prior value and a restart re-exports the same records to the same key.
+static void StartManifest(x2s3::FBatch &batch) {
+    lib_x2s3::FUpload &manifest = lib_x2s3::UploadOpen(lib_x2s3::ManifestKey(batch.p_fetch->name));
+    lib_x2s3::done_Set2(manifest, batch, OnManifestDone);
+    lib_x2s3::UploadWrite(manifest, lib_x2s3::ManifestBody(batch.last_seq + 1, batch.last_seq, batch.last_part_seq, FormatExt()));
+    batch.c_manifest = &manifest;
+    lib_x2s3::UploadClose(manifest);
+}
+
+// Let BATCH's object go to S3 once BATCH is the oldest of its stream, and start
+// the manifest PUT past BATCH once its object is at its key, or BATCH sealed
+// with none.  A batch whose upload is held goes on taking records.
+void x2s3::BatchEval(x2s3::FBatch &batch) {
+    bool oldest = BatchOldestQ(batch);
+    if (batch.c_upload) {
+        lib_x2s3::UploadHold(*batch.c_upload, !oldest);
+    } else if (oldest && batch.sealed && !batch.c_manifest) {
+        StartManifest(batch);
     }
 }
 
-// What follows any S3 answer for UPLOAD, whatever request it answered: back off
-// on a failure, give up on the object if nobody waits on it, declare it lost if
-// S3 cannot assemble it, otherwise classify it again.  STEP names the request in
-// the log.
-static void UploadAnswered(x2s3::FUpload &upload, bool ok, algo::strptr code, algo::strptr step, lib_curl::FCall &call) {
-    bool lost = UploadLostQ(ok, code);
-    if (!ok && !lost) {
-        UploadFail(upload, step, call);
-    }
-    if (upload.abandon) {
-        x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_drop));
-    } else if (lost) {
-        prerr("x2s3.object_lost"
-              <<Keyval("stream",upload.p_fetch->name)
+// The upload of BATCH's object has settled.  A landed object lets the manifest
+// catch up with it; a lost or refused one has its chunk read again.
+static void OnObjectDone(x2s3::FBatch &batch, lib_x2s3::FUpload &upload) {
+    batch.c_upload = NULL;
+    if (upload.landed) {
+        prlog("x2s3.upload"
+              <<Keyval("stream",batch.p_fetch->name)
               <<Keyval("key",upload.key)
-              <<Keyval("step",step)
-              <<Keyval("code",code)
+              <<Keyval("nrecord",batch.last_seq - batch.start_seq + 1)
+              <<Keyval("nbyte",upload.nbyte)
               );
-        x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_reread));
+        x2s3::BatchEval(batch);
     } else {
-        UploadDone(upload);
+        RereadFetch(*batch.p_fetch, batch, upload);
     }
-}
-
-// UPLOAD is now visible at its key, its parts assembled, and only the manifest
-// still has to catch up with it.
-static void UploadLanded(x2s3::FUpload &upload) {
-    upload.landed = true;
-    prlog("x2s3.upload"
-          <<Keyval("stream",upload.p_fetch->name)
-          <<Keyval("key",upload.key)
-          <<Keyval("nrecord",upload.last_seq - upload.start_seq + 1)
-          <<Keyval("nbyte",upload.nbyte)
-          );
-}
-
-// The part answer: the etag that names this part in the completed object.  Its
-// bytes are released here, being the largest thing this process holds.
-static void OnPart(x2s3::FPart &part, lib_curl::FCall &call) {
-    x2s3::FUpload &upload = *part.p_upload;
-    bool ok = CallOkQ(call);
-    tempstr code(lib_x2s3::XmlValue(call.resp.body, "Code"));
-    if (ok) {
-        part.etag = RespHeader(call.resp, "ETag");
-        part.landed = true;
-        upload.nattempt = 0;
-        verblog("x2s3.part"
-                <<Keyval("stream",upload.p_fetch->name)
-                <<Keyval("key",upload.key)
-                <<Keyval("partnum",part.partnum)
-                );
-    }
-    // the answer does not free the object, so PART is still here to release
-    UploadAnswered(upload, ok, code, "part", call);
-    if (ok) {
-        DropPartBody(part);
-        MemGate();
-    }
-}
-
-// The complete-multipart answer: the object is now visible at its key, and
-// only the manifest still has to catch up with it.
-static void OnComplete(x2s3::FUpload &upload, lib_curl::FCall &call) {
-    bool ok = CallOkQ(call);
-    tempstr code(lib_x2s3::XmlValue(call.resp.body, "Code"));
-    bool lost = UploadLostQ(ok, code);
-    if (ok) {
-        UploadLanded(upload);
-        upload.nattempt = 0;
-    } else if (!lost) {
-        UploadFail(upload, "complete", call);
-    }
-    lib_curl::call_Delete(call);
-    upload.c_call = NULL;
-    if (upload.abandon) {
-        x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_drop));
-    } else if (lost) {
-        prerr("x2s3.object_lost"
-              <<Keyval("stream",upload.p_fetch->name)
-              <<Keyval("key",upload.key)
-              <<Keyval("step","complete")
-              <<Keyval("code",code)
-              );
-        x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_reread));
-    } else {
-        UploadDone(upload);
-    }
-}
-
-// The manifest answer, and the end of the object.  The manifest is written only
-// once the object is visible, so a crash before this leaves it at its prior
-// value and a restart re-exports the same records to the same key.
-static void OnManifest(x2s3::FUpload &upload, lib_curl::FCall &call) {
-    bool ok = CallOkQ(call);
-    // an abandoned object's stream is already going back to an older position,
-    // so moving that position forward here would claim records it has not read
-    bool abandon = upload.abandon;
-    if (!ok && !abandon) {
-        UploadFail(upload, "manifest", call);
-    }
-    lib_curl::call_Delete(call);
-    upload.c_call = NULL;
-    if (abandon) {
-        x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_drop));
-    } else if (ok) {
-        x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_land));
-    } else {
-        UploadDone(upload);
-    }
-}
-
-// Ask S3 for an upload id to assemble UPLOAD's object under.
-static void StartInit(x2s3::FUpload &upload) {
-    lib_curl::FCall &call = lib_curl::call_Alloc();
-    upload.c_call = &call;
-    lib_x2s3::Setup(call.req, "POST", upload.key, "?uploads");
-    lib_curl::done_Set2(call, upload, OnInit);
-    x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_inflight));
-    lib_curl::CurlBegin(call);
-}
-
-// Send PART of UPLOAD.  Its request is the record it has been filling all
-// along, so this only has to say where the bytes go.
-static void StartPart(x2s3::FUpload &upload, x2s3::FPart &part) {
-    lib_curl::FCall &call = *part.c_call;
-    tempstr query;
-    query << "?partNumber=" << part.partnum << "&uploadId=" << upload.upload_id;
-    lib_x2s3::Setup(call.req, "PUT", upload.key, query);
-    lib_curl::done_Set2(call, part, OnPart);
-    x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_inflight));
-    lib_curl::CurlBegin(call);
-}
-
-// Tell S3 to assemble UPLOAD's parts into the object.  The list is built from
-// the part records, so a part that never landed is never left out silently.
-static void StartComplete(x2s3::FUpload &upload) {
-    lib_curl::FCall &call = lib_curl::call_Alloc();
-    upload.c_call = &call;
-    tempstr body;
-    body << "<CompleteMultipartUpload>";
-    ind_beg(x2s3::upload_zd_part_curs, part, upload) {
-        body << "<Part><PartNumber>" << part.partnum << "</PartNumber><ETag>" << part.etag << "</ETag></Part>";
-    }ind_end;
-    body << "</CompleteMultipartUpload>";
-    call.req.body = body;
-    tempstr query;
-    query << "?uploadId=" << upload.upload_id;
-    lib_x2s3::Setup(call.req, "POST", upload.key, query);
-    lib_curl::done_Set2(call, upload, OnComplete);
-    x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_inflight));
-    lib_curl::CurlBegin(call);
-}
-
-// Move the stream's resume position past UPLOAD's object.  The whole manifest
-// is replaced, so the position is never seen half written.
-static void StartManifest(x2s3::FUpload &upload) {
-    lib_curl::FCall &call = lib_curl::call_Alloc();
-    upload.c_call = &call;
-    call.req.body = lib_x2s3::ManifestBody(upload.last_seq + 1, upload.last_seq, upload.last_part_seq, FormatExt());
-    lib_x2s3::Setup(call.req, "PUT", lib_x2s3::ManifestKey(upload.p_fetch->name), "");
-    lib_curl::done_Set2(call, upload, OnManifest);
-    x2s3::upstate_Set(upload, x2s3::UploadState(x2s3_UploadState_value_inflight));
-    lib_curl::CurlBegin(call);
-}
-
-// Give each object that may act its next request.  The request is read off the
-// object, so a retry needs no state to resume from.  Every branch either sends
-// something or gives up the object, so none comes back due twice in one pass.
-void x2s3::zd_upload_ready_Step() {
-    int todo = zd_upload_ready_N();
-    while (todo-- > 0) {
-        x2s3::FUpload &upload = *zd_upload_ready_First();
-        x2s3::FPart *part = UnsentPart(upload);
-        if (upload.sealed && zd_part_N(upload) == 0) {
-            DropUploadGone(upload);
-        } else if (upload.landed) {
-            StartManifest(upload);
-        } else if (part && upload.upload_id == "") {
-            StartInit(upload);
-        } else if (part) {
-            StartPart(upload, *part);
-        } else if (upload.sealed) {
-            StartComplete(upload);
-        }
-    }
-}
-
-// A backed-off object's delay has passed, so let it be classified again.
-void x2s3::bh_upload_retry_Step() {
-    UploadEval(*bh_upload_retry_First());
 }
 
 // A waiting stream's deadline has passed, so it takes its next step, read off
@@ -805,38 +577,72 @@ void x2s3::bh_fetch_retry_Step() {
     }
 }
 
-// The object FETCH is filling, opening one at START_SEQ when the stream has
-// none or its newest is already sealed.
-static x2s3::FUpload &FillUpload(x2s3::FFetch &fetch, i64 start_seq) {
-    x2s3::FUpload *ret = zd_upload_Last(fetch);
+// The batch FETCH is filling, opening one at START_SEQ when the stream has none
+// or its newest is already sealed.  A new batch's object goes to S3 only once the
+// batch is the oldest of its stream (BatchEval).
+static x2s3::FBatch &FillBatch(x2s3::FFetch &fetch, i64 start_seq) {
+    x2s3::FBatch *ret = zd_batch_Last(fetch);
     if (!ret || ret->sealed) {
-        ret = &x2s3::upload_Alloc();
+        ret = &x2s3::batch_Alloc();
         ret->p_fetch = &fetch;
         ret->start_seq = start_seq;
         ret->last_seq = start_seq;
-        ret->key = lib_x2s3::BatchKey(fetch.name, start_seq, BatchKeyExt());
         ret->first_append = algo::CurrUnTime();
-        if (x2s3::_db.cmdline.compress) {
-            lib_gzip::GzipBegin(ret->gzip, x2s3::_db.cmdline.compress_level);
+        ret->c_upload = &lib_x2s3::UploadOpen(lib_x2s3::BatchKey(fetch.name, start_seq, BatchKeyExt()));
+        lib_x2s3::done_Set2(*ret->c_upload, *ret, OnObjectDone);
+        if (x2s3::_db.cmdline.compress && !ParquetQ()) {
+            lib_x2s3::UploadGzip(*ret->c_upload, x2s3::_db.cmdline.compress_level);
         }
-        x2s3::upload_XrefMaybe(*ret);
+        x2s3::batch_XrefMaybe(*ret);
+        x2s3::BatchEval(*ret);
         verblog("x2s3.object_open"
                 <<Keyval("stream",fetch.name)
-                <<Keyval("key",ret->key)
+                <<Keyval("key",ret->c_upload->key)
                 );
     }
     return *ret;
 }
 
-// Append MSG to OUT as one jsonl line: SEQ, the record's two timestamps, the
-// message type, and PAYLOAD base64-encoded with its framing intact, so a
-// consumer that knows the client protocol reads the client type out of it.
+// Stop filling BATCH and close its upload.  A Parquet object's footer key-value
+// pairs hold the Avro schema (parquet.avro.schema, which lib_parquet::FileOpen
+// adds) and name the stream, the first and last position, the schema id, and the
+// count of payloads in that span left out (x2.n_skip, SkipRow), so the file
+// itself shows a span with holes.  An object that holds nothing, as when every
+// payload gave no row, is not written, and the manifest still moves past it.
+static void SealBatch(x2s3::FBatch &batch) {
+    lib_x2s3::FUpload &upload = *batch.c_upload;
+    batch.sealed = true;
+    if (upload.c_pqfile) {
+        tempstr first_seq;
+        tempstr last_seq;
+        tempstr schema;
+        tempstr nskip;
+        first_seq << batch.start_seq;
+        last_seq << batch.last_seq;
+        schema << batch.schema;
+        nskip << batch.nskip;
+        lib_parquet::AddKv(*upload.c_pqfile, "x2.stream", batch.p_fetch->name);
+        lib_parquet::AddKv(*upload.c_pqfile, "x2.first_seq", first_seq);
+        lib_parquet::AddKv(*upload.c_pqfile, "x2.last_seq", last_seq);
+        lib_parquet::AddKv(*upload.c_pqfile, "x2.schema", schema);
+        lib_parquet::AddKv(*upload.c_pqfile, "x2.n_skip", nskip);
+    }
+    if (!lib_x2s3::UploadClose(upload)) {
+        batch.c_upload = NULL;
+    }
+    x2s3::BatchEval(batch);
+}
+
+// Append MSG to OUT as one jsonl line: SEQ, the message's event time
+// (x2::GetEventTime), the record's sequencing time, the message type, and PAYLOAD
+// base64-encoded with its framing intact, so a consumer that knows the client
+// protocol reads the client type out of it.
 static void FmtJsonl(x2::Txnmsg &msg, ams::MsgHeader &payload, i64 seq, algo::cstring &out) {
     algo::cstring type_str;
     type_Print(x2::Castbase(msg), type_str);
     algo::strptr body((char*)&payload, payload.length);
     out << "{\"schema_version\":1,\"seq\":" << seq
-        << ",\"event_time\":" << msg.event_time.value
+        << ",\"event_time\":" << x2::GetEventTime(payload, msg.event_time).value
         << ",\"seq_time\":" << msg.seq_time.value
         << ",\"type\":";
     lib_json::JsonSerializeString(type_str, out);
@@ -845,16 +651,179 @@ static void FmtJsonl(x2::Txnmsg &msg, ams::MsgHeader &payload, i64 seq, algo::cs
     out << "\"}\n";
 }
 
-// Add MSG to UPLOAD in the configured -format, sealing the filling part once it
-// is big enough to send.  SEQ is the record's position on the axis the caller's
-// fetch names.  txnmsg needs no framing, because a record's length spans the whole
-// record.  The switch has no default, so a format added to the schema fails to
-// compile here until it says what a record becomes.
-// The object's size is measured as stored, compressed if -compress is on, because
-// that is what -batch_mb bounds.  A part is sealed only once no earlier part waits
-// to go up, so a slow bucket grows the part being filled and does not multiply
-// parts.
-static void WriteRecord(x2s3::FUpload &upload, x2::Txnmsg &msg, i64 seq) {
+// Return the Avro message PAYLOAD carries under its wrappers (a key, an event
+// time, headers), or NULL when it carries none: the message the schema loader asks
+// about (lib_x2cli::OutermostMsg).
+static x2::AvroMsg *PayloadAvro(ams::MsgHeader &payload) {
+    return x2::AvroMsg_Castdown(lib_x2cli::OutermostMsg(payload));
+}
+
+// Count the payloads from the one CURS points at that one Parquet object takes
+// together: up to the first Avro body naming another schema than the first body of the
+// run.  SCHEMA gets that first body's schema, and stays empty for a run with no Avro
+// body.  O(the run): the walk starts at CURS and stops at the run's end.
+static i64 SchemaRunN(x2::Txnmsg_payload_curs curs, x2::SchemaId &schema) {
+    i64 ret = 0;
+    bool named = false;
+    bool open = true;
+    for (; open && x2::Txnmsg_payload_curs_ValidQ(curs); x2::Txnmsg_payload_curs_Next(curs)) {
+        x2::AvroMsg *avro = PayloadAvro(x2::Txnmsg_payload_curs_Access(curs));
+        if (avro && !named) {
+            schema = avro->schema;
+            named = true;
+        }
+        open = !(avro && avro->schema != schema);
+        ret += open ? 1 : 0;
+    }
+    return ret;
+}
+
+// Return the judgment of payload schema SCHEMA: whether it is an Avro schema with a
+// Parquet form, so its rows open a file; NULL while /sys/schema holds no Avro schema
+// under the id.  The mapping runs once per schema, since a stream of small records of a
+// schema with no form would otherwise build and free its nodes per record.  O(1)
+// amortized; the table grows with the schemas the loader holds.
+static x2s3::FParqform *ParqformJudge(x2::SchemaId schema) {
+    lib_x2cli::FSchema *loaded = lib_x2cli::ind_schema_Find(schema);
+    x2s3::FParqform *ret = x2s3::ind_parqform_Find(schema);
+    if (!ret && loaded && loaded->c_avro) {
+        cstring err;
+        lib_parquet::FFile *file = lib_parquet::FileOpen(*loaded->c_avro, x2s3::_db.pqopt, err);
+        ret = &x2s3::parqform_Alloc();
+        ret->schema = schema;
+        ret->form = file != NULL;
+        ret->reason = err;
+        x2s3::parqform_XrefMaybe(*ret);
+        if (file) {
+            lib_parquet::file_Delete(*file);
+        }
+    }
+    return ret;
+}
+
+// Seal FETCH's filling batch when its Parquet file holds rows of another schema
+// than SCHEMA, so an object holds one schema.  An empty SCHEMA names a run with
+// no Avro body, which goes into any object, and so does a run of a schema with no
+// Parquet form, whose payloads AddRows leaves out.  A batch keeps its upload
+// until it is sealed.
+static void SealSchemaChange(x2s3::FFetch &fetch, x2::SchemaId schema) {
+    x2s3::FBatch *batch = zd_batch_Last(fetch);
+    bool filling = batch && !batch->sealed;
+    bool other = schema != x2::SchemaId() && filling && batch->c_upload->c_pqfile && batch->schema != schema;
+    x2s3::FParqform *judged = other ? ParqformJudge(schema) : NULL;
+    if (judged && judged->form) {
+        SealBatch(*batch);
+    }
+}
+
+// Return the schema of the first Avro payload of MSG that no gateway answer settled (a
+// refused /sys/schema, a failed or expired key query), or NULL.  Such a schema may exist,
+// so its payload is held back (FetchStall), never left out.
+static lib_x2cli::FSchema *UnsettledSchema(x2::Txnmsg &msg) {
+    lib_x2cli::FSchema *ret = NULL;
+    ind_beg(x2::Txnmsg_payload_curs, payload, msg) {
+        x2::AvroMsg *avro = PayloadAvro(payload);
+        lib_x2cli::FSchema *schema = avro ? lib_x2cli::ind_schema_Find(avro->schema) : NULL;
+        bool unsettled = schema && schema->state == lib_x2cli_Schemastate_unknown && !schema->answered;
+        ret = ret || !unsettled ? ret : schema;
+    }ind_end;
+    return ret;
+}
+
+// Hold FETCH back at SEQ, the record whose payload names SCHEMA, which no gateway answer
+// settled (a key query that failed or expired): the record is not taken, the stream waits a
+// delay that grows with each stall and reads again from SEQ (bh_fetch_retry_Step), and the
+// loader asks for the schema again when the record arrives (lib_x2cli SchemaGet).  The other
+// streams go on.  The later records of the stream are dropped while it waits, since only a
+// fetch in progress takes records.  A refused /sys/schema settles no schema again, so x2s3
+// ends with a named error, and a run with the access it needs exports the stream.
+static void FetchStall(x2s3::FFetch &fetch, i64 seq, x2::SchemaId schema) {
+    vrfy(!lib_x2cli::_db.schema_refused, tempstr() << "x2s3.schema_refused"
+         << Keyval("stream", fetch.name)
+         << Keyval("seq", seq)
+         << Keyval("schema", schema)
+         << Keyval("comment", "the gateway refused /sys/schema, so no payload schema settles; grant x2s3 read on /sys/schema"));
+    fetch.nstall += 1;
+    x2s3::_db.trace.n_stream_stall++;
+    double delay = lib_x2s3::RetryDelay(fetch.nstall);
+    prerr("x2s3.schema_unsettled"
+          <<Keyval("stream",fetch.name)
+          <<Keyval("seq",seq)
+          <<Keyval("schema",schema)
+          <<Keyval("nstall",fetch.nstall)
+          <<Keyval("delay_sec",delay)
+          <<Keyval("comment","no gateway answer settled the payload's schema; the stream reads it again after the delay")
+          );
+    FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_backoff), delay);
+}
+
+// Leave the payload at SEQ out of BATCH's Parquet object, count it in the object's
+// footer (x2.n_skip), and say why: REASON.
+static void SkipRow(x2s3::FBatch &batch, i64 seq, algo::strptr reason) {
+    x2s3::_db.trace.n_row_skip++;
+    batch.nskip += 1;
+    prerr("x2s3.parquet_skip"
+          <<Keyval("stream",batch.p_fetch->name)
+          <<Keyval("seq",seq)
+          <<Keyval("comment",reason)
+          );
+}
+
+// Add each payload of MSG, at positions from SEQ, to BATCH's Parquet object as one
+// row (lib_x2s3::UploadAddRowMaybe), which goes onto the object as part of a row
+// group once the held rows reach a part.  The file opens at the first row with the
+// schema that row names.  A
+// payload that gives no row is left out and named (SkipRow): no Avro body, a
+// schema that is no Avro schema or has no Parquet form, or a body that does not
+// decode.  In_Txnmsg cuts a record at a schema change and seals the batch when the
+// new schema has a Parquet form (SealSchemaChange), so a body naming another schema
+// than the file's has none, and is left out the same way.  A record whose schema no
+// gateway answer settled reaches no object: In_Txnmsg holds its stream back
+// (FetchStall).
+static void AddRows(x2s3::FBatch &batch, x2::Txnmsg &msg, i64 seq) {
+    lib_x2s3::FUpload &upload = *batch.c_upload;
+    i64 idx = 0;
+    ind_beg(x2::Txnmsg_payload_curs, payload, msg) {
+        x2::AvroMsg *avro = PayloadAvro(payload);
+        lib_x2cli::FSchema *schema = avro ? lib_x2cli::ind_schema_Find(avro->schema) : NULL;
+        lib_avro::FSchema *decoder = schema ? schema->c_avro : NULL;
+        x2s3::FParqform *judged = decoder ? ParqformJudge(avro->schema) : NULL;
+        cstring err;
+        lib_parquet::FFile *file = NULL;
+        if (!avro) {
+            err = "the payload carries no Avro body (x2.AvroMsg)";
+        } else if (!decoder) {
+            err = tempstr() << "schema " << avro->schema << " is no Avro schema on /sys/schema";
+        } else if (!upload.c_pqfile && !judged->form) {
+            err = tempstr() << "schema " << avro->schema << " has no Parquet form: " << judged->reason;
+        } else if (!upload.c_pqfile) {
+            file = lib_parquet::FileOpen(*decoder, x2s3::_db.pqopt, err);
+            batch.schema = avro->schema;
+        }
+        if (file) {
+            lib_x2s3::UploadParquet(upload, *file);
+        }
+        bool added = false;
+        if (upload.c_pqfile && ch_N(err) == 0 && avro->schema != batch.schema) {
+            err = tempstr() << "schema " << avro->schema << " has no Parquet form";
+        } else if (upload.c_pqfile && ch_N(err) == 0) {
+            added = lib_x2s3::UploadAddRowMaybe(upload, data_Getary(*avro), err);
+        }
+        if (!added) {
+            SkipRow(batch, seq + idx, err);
+        }
+        idx++;
+    }ind_end;
+}
+
+// Add MSG to BATCH's object in the configured -format.  SEQ is the record's
+// position on the axis the caller's fetch names.  txnmsg needs no framing, because
+// a record's length spans the whole record.  The switch has no default, so a
+// format added to the schema fails to compile here until it says what a record
+// becomes.  The upload measures the object as stored, compressed if -compress is
+// on, because that is what -batch_mb bounds, and sends a part once it fills
+// -part_mb.
+static void WriteRecord(x2s3::FBatch &batch, x2::Txnmsg &msg, i64 seq) {
     tempstr buf;
     algo::strptr record;
     i64 span = i64(lib_x2prot::TxnmsgSpan(msg));
@@ -872,46 +841,40 @@ static void WriteRecord(x2s3::FUpload &upload, x2::Txnmsg &msg, i64 seq) {
     case command_x2s3_format_txnmsg:
         record = algo::strptr((char*)&msg, msg.length);
         break;
+    case command_x2s3_format_parquet:
+        AddRows(batch, msg, seq);
+        break;
     }
-    x2s3::FPart &part = FillPart(upload);
-    i64 before = ch_N(PartBody(part));
-    if (x2s3::_db.cmdline.compress) {
-        lib_gzip::GzipWrite(upload.gzip, record, PartBody(part));
-    } else {
-        PartBody(part) << record;
+    if (!ParquetQ()) {
+        lib_x2s3::UploadWrite(*batch.c_upload, record);
     }
-    upload.nbyte += ch_N(PartBody(part)) - before;
-    upload.last_seq = seq + span - 1;
-    upload.last_part_seq = i64(msg.part_seq.value) + span - 1;
-    upload.last_append = algo::CurrUnTime();
-    if (ch_N(PartBody(part)) >= NbyteFromMb(x2s3::_db.cmdline.part_mb) && !UnsentPart(upload)) {
-        part.sealed = true;
-    }
+    batch.last_seq = seq + span - 1;
+    batch.last_part_seq = i64(msg.part_seq.value) + span - 1;
+    batch.last_append = algo::CurrUnTime();
 }
 
-// True once UPLOAD has crossed the record-count or byte-size trigger; the two
+// True once BATCH has crossed the record-count or byte-size trigger; the two
 // time triggers are BatchStaleQ's.
-static bool BatchFullQ(x2s3::FUpload &upload) {
-    i64 nrecord = upload.last_seq - upload.start_seq + 1;
-    return nrecord >= x2s3::_db.cmdline.batch_n || upload.nbyte >= NbyteFromMb(x2s3::_db.cmdline.batch_mb);
+static bool BatchFullQ(x2s3::FBatch &batch) {
+    i64 nrecord = batch.last_seq - batch.start_seq + 1;
+    return nrecord >= x2s3::_db.cmdline.batch_n || batch.c_upload->nbyte >= NbyteFromMb(x2s3::_db.cmdline.batch_mb);
 }
 
-// True once UPLOAD has aged past -batch_sec since its first record, or sat
+// True once BATCH has aged past -batch_sec since its first record, or sat
 // untouched for -idle_sec since its last.  -idle_sec:0 leaves that clock off.
-static bool BatchStaleQ(x2s3::FUpload &upload, algo::UnTime now) {
-    bool aged = algo::ToSecs(now - upload.first_append) >= x2s3::_db.cmdline.batch_sec;
-    bool idle = x2s3::_db.cmdline.idle_sec > 0 && algo::ToSecs(now - upload.last_append) >= x2s3::_db.cmdline.idle_sec;
+static bool BatchStaleQ(x2s3::FBatch &batch, algo::UnTime now) {
+    bool aged = algo::ToSecs(now - batch.first_append) >= x2s3::_db.cmdline.batch_sec;
+    bool idle = x2s3::_db.cmdline.idle_sec > 0 && algo::ToSecs(now - batch.last_append) >= x2s3::_db.cmdline.idle_sec;
     return aged || idle;
 }
 
-// Seal every object that has gone stale.
+// Seal every batch that has gone stale.
 static void RotateTimerStep() {
     algo::UnTime now = algo::CurrUnTime();
     ind_beg(x2s3::_db_zd_fetch_curs, fetch, x2s3::_db) {
-        x2s3::FUpload *upload = zd_upload_Last(fetch);
-        if (upload && !upload->sealed && BatchStaleQ(*upload, now)) {
-            SealUpload(*upload);
-            UploadEval(*upload);
+        x2s3::FBatch *batch = zd_batch_Last(fetch);
+        if (batch && !batch->sealed && BatchStaleQ(*batch, now)) {
+            SealBatch(*batch);
         }
     }ind_end;
 }
@@ -966,9 +929,16 @@ void x2s3::In_GUErrorMsg(x2::GUErrorMsg &msg) {
                   <<Keyval("nattempt",fetch.nattempt)
                   <<Keyval("comment","the gateway refused this stream's fetch; re-opening")
                   );
-            FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_opened), RetryDelay(fetch.nattempt));
+            FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_opened), lib_x2s3::RetryDelay(fetch.nattempt));
         }
     }ind_end;
+}
+
+// True while FETCH waits on S3 before its first read: the manifest read, then
+// the sweep.  The call is with S3, not the gateway, and outlives a session.
+static bool S3WaitQ(x2s3::FFetch &fetch) {
+    return fetch.state == x2s3::FetchState(x2s3_FetchState_value_manifest)
+        || fetch.state == x2s3::FetchState(x2s3_FetchState_value_sweep);
 }
 
 // Open the configured streams once the connection is authenticated, so that each
@@ -977,8 +947,7 @@ static void AuthOkCb() {
     ind_beg(x2s3::_db_zd_fetch_curs, fetch, x2s3::_db) {
         fetch.open_acked = false;
         fetch.nattempt = 0;
-        // a manifest read is with S3, not the gateway, and outlives the session
-        if (fetch.state != x2s3::FetchState(x2s3_FetchState_value_manifest)) {
+        if (!S3WaitQ(fetch)) {
             FetchWait(fetch, x2s3::FetchState(x2s3_FetchState_value_opened), 30.0);
         }
     }ind_end;
@@ -991,7 +960,7 @@ static void AuthOkCb() {
 // so overlapping patterns never double-fetch.
 void x2s3::In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg) {
     x2s3::FFetch &fetch = ind_fetch_GetOrCreate(msg.stream_id);
-    bool reading = fetch.state == x2s3::FetchState(x2s3_FetchState_value_manifest);
+    bool reading = S3WaitQ(fetch);
     if (fetch.state == x2s3::FetchState(x2s3_FetchState_value_opened) || reading) {
         bool fresh = ch_N(fetch.name) == 0;
         fetch.name = name_Getary(msg);
@@ -1034,7 +1003,10 @@ void x2s3::In_Txnmsg(x2::Txnmsg &msg) {
             _db.trace.n_record_stale++;
         } else if (gap) {
             _db.trace.n_record_gap++;
+        } else if (lib_x2cli::FSchema *unsettled = ParquetQ() ? UnsettledSchema(msg) : NULL) {
+            FetchStall(*fetch, seq, unsettled->schema_id);
         } else {
+            fetch->nstall = 0;
             i64 span = i64(lib_x2prot::TxnmsgSpan(msg));
             fetch->expect_seq = seq + span;
             if (x2::payload_N(msg) > 0) {
@@ -1047,17 +1019,30 @@ void x2s3::In_Txnmsg(x2::Txnmsg &msg) {
                 // bound, so cut it there: the next object opens at the first message left over.
                 i64 idx = 0;
                 algo::ByteAry buf;
+                // one cursor walks the payload once over every piece, at message IDX
+                x2::Txnmsg_payload_curs curs;
+                x2::Txnmsg_payload_curs_Reset(curs, msg);
+                // A Parquet object holds one schema, so a record is cut at a schema change too.
                 while (idx < span) {
-                    x2s3::FUpload &upload = FillUpload(*fetch, seq + idx);
-                    i64 held = upload.nbyte > 0 ? upload.last_seq - upload.start_seq + 1 : 0;
-                    i64 take = i64_Min(span - idx, i64_Max(x2s3::_db.cmdline.batch_n - held, 1));
-                    x2::Txnmsg *part = take == span ? &msg : lib_x2prot::TxnmsgSlice(msg, u32(idx), u32(idx + take), buf);
-                    WriteRecord(upload, *part, seq + idx);
-                    if (BatchFullQ(upload)) {
-                        SealUpload(upload);
+                    x2::SchemaId schema;
+                    // a run takes at least one position and none past the record's span, whatever
+                    // payload count the record holds
+                    i64 run = ParquetQ() ? i64_Max(1, i64_Min(SchemaRunN(curs, schema), span - idx)) : span - idx;
+                    SealSchemaChange(*fetch, schema);
+                    x2s3::FBatch &batch = FillBatch(*fetch, seq + idx);
+                    // a batch holds the positions of each record written to it, whether or not
+                    // its payloads gave rows
+                    i64 held = batch.last_append != algo::UnTime() ? batch.last_seq - batch.start_seq + 1 : 0;
+                    i64 take = i64_Min(run, i64_Max(x2s3::_db.cmdline.batch_n - held, 1));
+                    x2::Txnmsg *part = take == span ? &msg : lib_x2prot::TxnmsgSliceAt(msg, curs, u32(idx), u32(idx + take), buf);
+                    WriteRecord(batch, *part, seq + idx);
+                    if (BatchFullQ(batch)) {
+                        SealBatch(batch);
                     }
-                    UploadEval(upload);
                     idx += take;
+                    while (x2::Txnmsg_payload_curs_ValidQ(curs) && curs.index < idx) {
+                        x2::Txnmsg_payload_curs_Next(curs);
+                    }
                 }
             }
         }
@@ -1072,6 +1057,32 @@ void x2s3::Sig(int signum) {
           <<Keyval("signal",signum)
           );
     algo_lib::ReqExitMainLoop();
+}
+
+// Fill FDb.pqopt, the Parquet writer's choices, from the command line: the codec
+// -pqcodec names at -compress_level, or none with -compress:N; data pages of -pqpage_kb;
+// bloom filters on the -pqbloom columns.  A codec with no row of serdedb.pqcodec, and a
+// page size outside 1 KiB to 1 GiB, refuse; lib_parquet::FileOpen refuses a bloom column
+// the schema lacks.
+static void SetWriteopt() {
+    lib_parquet::Writeopt &opt = x2s3::_db.pqopt;
+    bool codec_ok = parquet::value_SetStrptrMaybe(opt.codec, x2s3::_db.cmdline.pqcodec);
+    codec_ok = codec_ok && lib_parquet::ind_pqcodec_id_Find(opt.codec.value) != NULL;
+    vrfy(codec_ok, tempstr()<<"x2s3.bad_pqcodec"
+         <<Keyval("pqcodec",x2s3::_db.cmdline.pqcodec)
+         <<Keyval("comment","name a row of serdedb.pqcodec (acr serdedb.pqcodec)")
+         );
+    if (!x2s3::_db.cmdline.compress) {
+        opt.codec.value = parquet_CompressionCodec_value_UNCOMPRESSED;
+    }
+    opt.level = x2s3::_db.cmdline.compress_level;
+    // a page header holds its size in 32 bits, and one row may pass the page size
+    vrfy(x2s3::_db.cmdline.pqpage_kb >= 1 && x2s3::_db.cmdline.pqpage_kb <= 1024 * 1024, tempstr()<<"x2s3.bad_pqpage_kb"
+         <<Keyval("pqpage_kb",x2s3::_db.cmdline.pqpage_kb)
+         <<Keyval("comment","use -pqpage_kb from 1 to 1048576")
+         );
+    opt.pagesize = x2s3::_db.cmdline.pqpage_kb * 1024;
+    opt.bloom = x2s3::_db.cmdline.pqbloom;
 }
 
 void x2s3::Main() {
@@ -1096,6 +1107,11 @@ void x2s3::Main() {
          <<Keyval("min_part_nbyte",min_part_nbyte)
          <<Keyval("comment","S3 refuses a non-final part under 5 MiB; use -part_mb:6 or more")
          );
+    vrfy(_db.cmdline.group_mb >= 1, tempstr()<<"x2s3.group_too_small"
+         <<Keyval("group_mb",_db.cmdline.group_mb)
+         <<Keyval("comment","a Parquet row group takes at least 1 MB; use -group_mb:1 or more")
+         );
+    SetWriteopt();
     lib_x2cli::Init();
     bool shm = ch_N(_db.cmdline.proc) > 0;
     if (!shm) {
@@ -1111,6 +1127,16 @@ void x2s3::Main() {
     lib_x2cli::h_msg_Set2(h_msg_ctx, MsgCb);
     lib_x2cli::h_auth_ok_Set0(AuthOkCb);
     lib_x2cli::BeginConnect(_db.cmdline.proc);
+    if (shm) {
+        // the trace counters reach x2mon, so n_upload_refused raises alarm s3_refused;
+        // a process outside the cluster has no proc id to publish under
+        lib_ams::MetricStdEnable(&_db.trace, tempstr() << _db.trace);
+    }
+    if (ParquetQ()) {
+        // a row needs its payload's schema, so a record waits for it in the loader's park
+        lib_x2cli::_db.schema_wait_sec = _db.cmdline.schema_wait_sec;
+        lib_x2cli::SchemaInit(x2::Schemaload(x2_Schemaload_lazy));
+    }
     hook_Set0(_db.th_rotate, RotateTimerStep);
     ThScheduleRecur(_db.th_rotate, algo::ToSchedTime(1.0));
     // Picks up streams created since the last ask that a -stream regex matches.
@@ -1119,6 +1145,7 @@ void x2s3::Main() {
     // Backstop for the budget, which is otherwise judged wherever it changes.
     hook_Set0(_db.th_mem, MemGate);
     ThScheduleRecur(_db.th_mem, algo::ToSchedTime(1.0));
+    lib_x2s3::h_release_Set0(MemGate);
     // Empty -cut means this process holds no cut/hold reference at all.
     if (ch_N(_db.cmdline.cut) > 0) {
         vrfy(_db.cmdline.seal_sec > 0.0, tempstr()<<"x2s3.seal_sec_too_small"

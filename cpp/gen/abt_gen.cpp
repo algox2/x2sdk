@@ -56,6 +56,7 @@ namespace abt { // gen:ns_gsymbol
     const char* dev_opt_type_HPP("HPP");
     const char* dev_opt_type_IGNOREME("IGNOREME");
     const char* dev_opt_type_LINK("LINK");
+    const char* dev_opt_type_PCH("PCH");
     const char* dev_opt_type_RC("RC");
     const char* dev_opt_type_SOCC("SOCC");
     const char* dev_opt_type_SOLINK("SOLINK");
@@ -1483,7 +1484,7 @@ static void abt::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt.Input'  signature:'c0e75f6d40728efa1dddeeac08454befa9e9afb8'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'abt.Input'  signature:'682df88c11c97eadcef1b1a827ae06abe9476a78'");
 }
 
 // --- abt.FDb._db.InsertStrptrMaybe
@@ -1621,6 +1622,7 @@ bool abt::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.syscmd"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.syscmddep"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.include"),recursive);
+        retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.gendir"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.arch"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.compiler"),recursive);
         retval = retval && abt::LoadTuplesFile(algo::SsimFname(root,"dev.cfg"),recursive);
@@ -1658,6 +1660,7 @@ bool abt::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
     ind_beg(algo::FileLine_curs,line,fd) {
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
+            retval = retval && lib_git::InsertStrptrMaybe(line);
         }
         retval = retval && abt::InsertStrptrMaybe(line);
         if (!retval) {
@@ -3197,7 +3200,70 @@ static int abt::bh_syscmd_Upheap(abt::FSyscmd& row, int idx) {
 // --- abt.FDb.bh_syscmd.ElemLt
 inline static bool abt::bh_syscmd_ElemLt(abt::FSyscmd &a, abt::FSyscmd &b) {
     (void)_db;
-    return execkey_Get(a) < execkey_Get(b);
+    return schedkey_Lt(a, b);
+}
+
+// --- abt.FDb.c_rankwalk.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void abt::c_rankwalk_Insert(abt::FSyscmd& row) {
+    c_rankwalk_Reserve(1);
+    u64 n  = _db.c_rankwalk_n++;
+    _db.c_rankwalk_elems[n] = &row;
+}
+
+// --- abt.FDb.c_rankwalk.ScanInsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Linear search is used to locate the element.
+// Return value: whether element was inserted into array.
+bool abt::c_rankwalk_ScanInsertMaybe(abt::FSyscmd& row) {
+    bool retval = true;
+    u64 n  = _db.c_rankwalk_n;
+    for (u64 i = 0; i < n; i++) {
+        if (_db.c_rankwalk_elems[i] == &row) {
+            retval = false;
+            break;
+        }
+    }
+    if (retval) {
+        c_rankwalk_Insert(row); // row known absent; the append is Insert's
+    }
+    return retval;
+}
+
+// --- abt.FDb.c_rankwalk.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void abt::c_rankwalk_Remove(abt::FSyscmd& row) {
+    i64 n = _db.c_rankwalk_n;
+    i64 j=0;
+    for (i64 i=0; i<n; i++) {
+        if (_db.c_rankwalk_elems[i] == &row) {
+        } else {
+            if (j != i) {
+                _db.c_rankwalk_elems[j] = _db.c_rankwalk_elems[i];
+            }
+            j++;
+        }
+    }
+    _db.c_rankwalk_n = j;
+}
+
+// --- abt.FDb.c_rankwalk.Reserve
+// Reserve space in index for N more elements;
+void abt::c_rankwalk_Reserve(u64 n) {
+    u64 old_max = _db.c_rankwalk_max;
+    if (UNLIKELY(_db.c_rankwalk_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, _db.c_rankwalk_n + n), 4);
+        u64 old_size = old_max * sizeof(abt::FSyscmd*);
+        u64 new_size = new_max * sizeof(abt::FSyscmd*);
+        void *new_mem = abt::lpool_ReallocMem(_db.c_rankwalk_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("abt.out_of_memory  field:abt.FDb.c_rankwalk");
+        }
+        _db.c_rankwalk_elems = (abt::FSyscmd**)new_mem;
+        _db.c_rankwalk_max = new_max;
+    }
 }
 
 // --- abt.FDb.zs_srcfile_read.Insert
@@ -5446,6 +5512,9 @@ void abt::FDb_Init() {
     _db.bh_syscmd_max   	= 0; // (abt.FDb.bh_syscmd)
     _db.bh_syscmd_n     	= 0; // (abt.FDb.bh_syscmd)
     _db.bh_syscmd_elems 	= NULL; // (abt.FDb.bh_syscmd)
+    _db.c_rankwalk_elems = NULL; // (abt.FDb.c_rankwalk)
+    _db.c_rankwalk_n = 0; // (abt.FDb.c_rankwalk)
+    _db.c_rankwalk_max = 0; // (abt.FDb.c_rankwalk)
     _db.zs_srcfile_read_head = NULL; // (abt.FDb.zs_srcfile_read)
     _db.zs_srcfile_read_tail = NULL; // (abt.FDb.zs_srcfile_read)
     // initialize LAry targsyslib (abt.FDb.targsyslib)
@@ -5639,6 +5708,9 @@ void abt::FDb_Uninit() {
 
     // abt.FDb.targsyslib.Uninit (Lary)  //
     // skip destruction in global scope
+
+    // abt.FDb.c_rankwalk.Uninit (Ptrary)  //Commands whose rank is final, waiting to pass it to their prerequisites
+    abt::lpool_FreeMem(_db.c_rankwalk_elems, sizeof(abt::FSyscmd*)*_db.c_rankwalk_max); // (abt.FDb.c_rankwalk)
 
     // abt.FDb.bh_syscmd.Uninit (Bheap)  //
     // skip destruction in global scope
@@ -6064,6 +6136,7 @@ void abt::FSyscmd_Init(abt::FSyscmd& parent) {
     parent.c_next_n = 0; // (abt.FSyscmd.c_next)
     parent.c_next_max = 0; // (abt.FSyscmd.c_next)
     parent.line_n = u64(0);
+    parent.rank = u64(0);
     parent.rowid = i32(0);
     parent.redirect = bool(true);
     parent.ind_syscmd_next = (abt::FSyscmd*)-1; // (abt.FDb.ind_syscmd) not-in-hash

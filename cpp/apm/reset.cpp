@@ -51,14 +51,16 @@ void apm::Main_Reset() {
             vrfy(gitref!="", tempstr()<<"failed to resolve "<<_db.cmdline.ref<<" in "<<out.origin);
             out.baseref=gitref;
             tempstr head(RevParseMaybe("HEAD"));
-            int ndrift = CountSyncDrift(package,out.pkgupstream,out.origin,gitref,head);
+            int ndrift = CountSyncDrift(package,out.pkgupstream,out.origin,gitref,head,algo_lib::_db.cmdline.verbose > 0);
             out.localref = ndrift == 0 ? algo::strptr(head) : algo::strptr();
             if (ndrift > 0) {
                 prlog("apm.unpaired"
                       <<Keyval("pkgupstream",out.pkgupstream)
                       <<Keyval("baseref",gitref)
                       <<Keyval("ndrift",ndrift)
-                      <<Keyval("comment","HEAD's projection is not the origin at baseref, so localref is left empty"));
+                      <<Keyval("comment","HEAD's projection differs from the origin at baseref in ndrift files, as it"
+                               " does when the origin is a whole tree; localref stays empty, and -update"
+                               " merges from baseref all the same; -v names each file"));
             }
         }
         acrscript << out << eol;

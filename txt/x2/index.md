@@ -124,10 +124,10 @@ sensor-17:offline fw=2.2
 $ x2read '/public/device[sensor-04]'
 x2read.error key:sensor-04  comment:"Record not found"
 $ x2read '/public/device[]'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"gateway-2:online fw=5.3"
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:offline fw=2.2"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/device  data:"gateway-2:online fw=5.3"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/device  data:"sensor-17:offline fw=2.2"
 $ x2read '/public/device[s]..[t]'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:offline fw=2.2"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/device  data:"sensor-17:offline fw=2.2"
 ```
 
 A read of one key prints its record as written.  Any other key read is a row
@@ -161,19 +161,19 @@ position, 0 being its oldest.  A delete is a value too:
 
 ```
 $ x2read '/public/devlog[sensor-17]@'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:online fw=2.1"
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:online fw=2.2"
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:offline fw=2.2"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-17:online fw=2.1"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-17:online fw=2.2"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-17:offline fw=2.2"
 $ x2read '/public/devlog[sensor-17]@-2..'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:online fw=2.2"
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:offline fw=2.2"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-17:online fw=2.2"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-17:offline fw=2.2"
 $ x2read '/public/devlog[sensor-17]@0'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:online fw=2.1"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-17:online fw=2.1"
 $ x2read '/public/devlog[sensor-17]@eof-1'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-17:offline fw=2.2"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-17:offline fw=2.2"
 $ x2read '/public/devlog[sensor-04]@'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"sensor-04:online fw=2.0"
-report.x2read_record  seq:<n>  stream_id:<id>  data:'x2.KeyedMsg  expires:1969-12-31T19:00:00  flags:"x2.KeyedFlags  del:Y  ..."  msglen:33  key:sensor-04'
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:"sensor-04:online fw=2.0"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/devlog  data:'x2.KeyedMsg  expires:1969-12-31T19:00:00  flags:"x2.KeyedFlags  del:Y  ..."  msglen:33  key:sensor-04'
 ```
 
 `@N..M` reads values N up to but not including M, and `@eof-1` is the same
@@ -203,13 +203,13 @@ sfo-db01: up
 nyc-db02: degraded
 EOF
 $ x2read '/public/host[]'
-report.x2read_record  seq:<n>  stream_id:<id>  data:nyc-db02:degraded
-report.x2read_record  seq:<n>  stream_id:<id>  data:sfo-db01:up
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/host  data:nyc-db02:degraded
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/host  data:sfo-db01:up
 $ x2read '/public/host[nyc-web01]'
 nyc-db02:degraded
 $ x2read '/public/host[nyc]@'
-report.x2read_record  seq:<n>  stream_id:<id>  data:nyc-web01:up
-report.x2read_record  seq:<n>  stream_id:<id>  data:nyc-db02:degraded
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/host  data:nyc-web01:up
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/host  data:nyc-db02:degraded
 ```
 
 A reader's key is cut the same way, so `[nyc-web01]` reads key `nyc`, whose
@@ -234,12 +234,12 @@ ams.SampMengNewUserReqMsg  user:7
 ams.SampMengNewUserReqMsg  user:5
 EOF
 $ x2read '/public/users:byuser[]'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"ams.SampMengNewUserReqMsg  user:5"
-report.x2read_record  seq:<n>  stream_id:<id>  data:"ams.SampMengNewUserReqMsg  user:7"
-report.x2read_record  seq:<n>  stream_id:<id>  data:"ams.SampMengNewUserReqMsg  user:300"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/users  data:"ams.SampMengNewUserReqMsg  user:5"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/users  data:"ams.SampMengNewUserReqMsg  user:7"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/users  data:"ams.SampMengNewUserReqMsg  user:300"
 $ x2read '/public/users:byuser[6]..[400]'
-report.x2read_record  seq:<n>  stream_id:<id>  data:"ams.SampMengNewUserReqMsg  user:7"
-report.x2read_record  seq:<n>  stream_id:<id>  data:"ams.SampMengNewUserReqMsg  user:300"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/users  data:"ams.SampMengNewUserReqMsg  user:7"
+report.x2read_record  seq:<n>  stream_id:<id>  path:/public/users  data:"ams.SampMengNewUserReqMsg  user:300"
 $ x2read '/public/users:byuser[5]' -hdr | grep -o 'stream_seq:[0-9]*'
 stream_seq:3
 ```
@@ -382,12 +382,12 @@ of `:30s` closes with an open bar that covers the flush.
 ### Costs
 <a href="#costs"></a>
 
-| index             | entries                                   | under retention                                    | read |
-| ----------------- | ----------------------------------------- | -------------------------------------------------- | ---- |
-| position          | one per record per axis                   | free: a position goes with its record              | `path@seq`, `path@a..b` |
-| one value per key | one per live key, and one per deleted key | a live key's current record outlives its retention | `path[key]`, `path[a]..[b]`, `path:name[id]` |
-| `-history`        | one per indexed record                    | entries go with their records                      | the above, plus `path[key]@range` and `path:name[id]@range` |
-| resolution        | one block per metric per block span       | the resolution keeps blocks for its own age        | `path:name[key]@range` |
+| index             | entries                                   | under retention                                                              | read |
+| ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------- | ---- |
+| position          | one per record per axis                   | free: a position goes with its record                                        | `path@seq`, `path@a..b` |
+| one value per key | one per live key, and one per deleted key | a live key's current record outlives its retention, unless its expiry passed | `path[key]`, `path[a]..[b]`, `path:name[id]` |
+| `-history`        | one per indexed record                    | entries go with their records                                                | the above, plus `path[key]@range` and `path:name[id]@range` |
+| resolution        | one block per metric per block span       | the resolution keeps blocks for its own age                                  | `path:name[key]@range` |
 
 An index of one value per key costs what its live keys cost, whatever the write
 rate.  A `-history` index costs more for every key, which pays where a key's
@@ -428,6 +428,15 @@ times the records.  Here the eight writers handed over 2M records in 0.7 seconds
 - A key's history covers the stream's retention window.  The newest value
   outlives it, since the cluster keeps each live key's current record readable
   after retention drops it.
+- A key whose `x2.KeyedMsg` sets `expires` reads as absent once that time passes,
+  as a deleted key does: a key read says `Record not found`, and a read of a key
+  range leaves it out; a history read still lists its values.  The cleaner drops
+  such a key, with its history, in place of keeping it: when retention retires its
+  current record, or, for a key that expires later than that, such as
+  `SET k v EX 86400` on a stream kept an hour, within a cleaner walk of its
+  expiry.  Redis `SET` with `EX`, `PX`, `EXAT` or `PXAT` sets it, and
+  x2gw's OTLP route sets each trace's to the time its partition's `retsec` frees
+  it.
   A deleted key keeps its history until retention drops its delete, and a key
   written again after that starts a new history.
 - x2read refuses a history window whose end depends on how many values the key
@@ -444,8 +453,8 @@ times the records.  Here the eight writers handed over 2M records in 0.7 seconds
 - A resolution rebuilds its open bars from the data below it, so the
   resolution below must retain at least one block span of this one: fifteen
   minutes of one-second bars under a 30s resolution of 30 bars to a block.
-- At 10K metrics a 30s resolution's bars catch up about four minutes after the
-  cluster starts.  A resolution keeps blocks somewhat longer than its
-  `-max_age`.
+- After a crash a resolution's bars catch up minutes after the cluster starts;
+  a clean stop writes them first.  A resolution keeps blocks somewhat longer
+  than its `-max_age`.
 - Declare a stream's resolutions finest first.  A resolution declared between
   two existing ones takes the coarser one's input from then on.

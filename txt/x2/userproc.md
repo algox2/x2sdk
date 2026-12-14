@@ -146,16 +146,24 @@ platform sets everything else they need:
 | `hotwarm` | reads at the promise | reads at the promise | one twin holds the state stream and the outputs; the other waits, and takes over from the snapshot when the first dies |
 
 Hot-hot needs a deterministic program, since the dedup keeps whichever copy of
-a position lands first.  Hot-warm allows any program.  `-lb:home` starts each
-child on the node that appends its input, and twin B on another node, so one
-node lost never takes both.
+a position lands first.  Hot-warm allows any program.  Twin B attaches on a
+node other than twin A's whenever another node can host it, and moves to one
+when a node comes up later, while twin A runs, and back to an up node when its
+new node falls before twin B starts there; so one node lost never takes both
+twins while two nodes are up.  `-update -parent` refuses to put a twin on
+its partner's node while another node can host it.  `-lb:home` starts twin A
+on the node that appends its input.
 
 A verb given on the template, `-stop`, `-start` or `-kill`, reaches every
 child, and `-del` forgets the template and its children.  `-update` on the
 template rewrites the template and every child as if given on each.  A child
 whose command changed restarts on the new one and resumes from its state
-stream; twin A restarts first, and twin B once twin A runs again, so one twin
-serves throughout.  A template verb
+stream; twin A restarts first, and twin B once twin A serves again, so one twin
+serves throughout.  Twin A serves once its new child has logged in and opened
+its state stream for write: a hot-hot twin does so after its resume, a hot-warm
+twin as it stands by for the lease.  The cluster reads both from rows
+the gateway posts for every client.  Twin B restarts anyway 60 seconds after its
+turn came, which bounds the wait for a twin A that never serves again.  A template verb
 reaches all of the children or none: a caller who may not command one child,
 say one rebound to another login with `-update`, is refused the whole verb.
 A child takes verbs of its own as well.
@@ -220,7 +228,7 @@ x2read '/acme/svc-events@0..'                            # watch the fleet
 
 Each record is an `x2.ProcStateMsg` stating what the proc's `x2db.procstate`
 row on `/sys/cmd` states: the state, the
-pid, what took the proc down (`exit`, `signal`, `hbtimeout`, `conn`), the
+pid, what took the proc down (`exit`, `signal`, `oom`, `hbtimeout`, `conn`), the
 reason, and the userproc's name.  Setting the channel takes write on the
 stream, and reading it takes read on the stream alone, so a fleet is watchable
 without read on `/sys/cmd`.  The fleet is the set of procs bound to the stream,
@@ -289,14 +297,17 @@ Caveats:
 <a href="#descendants"></a>
 Every process the child starts dies with it.  The child runs in a pid namespace of
 its own, so a descendant that calls setsid, or whose parent exits, still goes when
-the child exits, when the definition is deleted, or when the supervisor dies.
+the child exits, when the definition is deleted, or when the supervisor dies.  A
+stop's SIGTERM goes to the child alone, which asks the command once, as its mode
+says: a hangup for `pty`, the end of its input and one SIGTERM for `text` and `bin`, and
+one SIGTERM for `native-api`.
+A descendant that a shell runs without exec gets no SIGTERM; it dies with the child.
 
 `-detach` starts the child outside such a namespace, so its descendants outlive
 it.  A command that starts a daemon and exits needs it, as the start of a node
-beside a running one does (`x2topo -addnode -cohost`).  A stop's SIGTERM, a
-del's SIGKILL and `proc -kill` reach the child's process group, and only the
-node's own stop sends its SIGTERM to the child alone.  A descendant that left the
-group, as a daemon does, outlives all of them, and so does every descendant when
+beside a running one does (`x2topo -addnode -cohost`).  A SIGTERM reaches the
+child alone, and a del's SIGKILL and `proc -kill` reach its process group.  A
+descendant that left the group, as a daemon does, outlives all of them, and so does every descendant when
 the supervisor dies.  `-detach` is set at
 create and is not editable.
 
@@ -407,6 +418,31 @@ A `lib_ams` child defines a metric with `lib_ams::MetricDef` and sets it with
 `<userproc name>.<metric>`, so `metric meng.%` finds a userproc named `meng`,
 and the name stays the same across restarts.
 
+The supervisor makes the child's metrics ring before the fork, as
+`<prefix>-<id>.prmon-0.ams`, with the node's monitor as its reader; a node with
+no monitor gets no ring, and the child runs without publishing (`MetricDb::open`
+returns none).  The child
+writes a definition (`x2.DefMetricMsg`) the first time it publishes a metric,
+a sample (`x2.PubMetricMsg`) each time the value moves, and a retirement
+(`x2.UndefMetricMsg`) when the metric goes away.  A metric whose definition
+carries a label tuple, the Prometheus family and its labels, is on the
+gateway's `/metrics` page too, with `x2node` added by the monitor.
+
+A Rust child does the same with `lib_ams::MetricDb` (`rs/lib_ams`):
+`MetricDb::open` takes the parsed `-proc:` spec and opens the ring the spec
+names, `def` defines `<nick>.<name>` with its type, unit and label tuple
+(`label_tuple`), `set`, `set_n`, `touch` and `inc` move it, `undef` retires
+it, and `publish` writes what is due.  Nothing waits: a message the ring has
+no room for stays queued for the next `publish`, so the child calls it on a
+cadence of its own, once a second say.
+
+A process that is not a userproc has no metrics ring, and publishes through its
+gateway session instead ([client metrics](/txt/protocol/x2/README.md#client-metrics)).
+A C++ client does it with `lib_x2cli::MetricDef` and `MetricSet`.  The
+gateway keeps such a metric under the head `client.` and the session's principal, as
+`client.<principal>.<client>.<metric>`, so no userproc's name can equal one; the name
+`client` is not a userproc's.
+
 ### Where the data lives
 <a href="#where-the-data-lives"></a>
 
@@ -416,7 +452,7 @@ and the name stays the same across restarts.
 | a child's state           | `/userproc/<template>-<position>/state`, and its `x2db.cutmember` row |
 | the incarnation           | `x2db.proc` row, keyed `user-<node>-<slot>`, stable per name |
 | the bridge to the gateway | `x2db.bridge` row, and `/dev/shm/<prefix>-user-<n>-<s>.userpr-<s>.ams` (child writes) and `.pruser-<s>.ams` (child reads) |
-| metrics                   | the monitor, under `<name>.<metric>` |
+| metrics                   | the monitor, under `<name>.<metric>`, published on `/dev/shm/<prefix>-user-<n>-<s>.prmon-0.ams` |
 | lifecycle                 | `/sys/cmd`, and the session's notification stream when one is set |
 
 ### The -proc: argument

@@ -22,6 +22,7 @@
 #include "include/gen/dmmeta_gen.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/command_gen.h"
+#include "include/gen/algo_lib_gen.h"
 #include "include/gen/dev_gen.h"
 //#pragma endinclude
 // gen:ns_enums
@@ -643,20 +644,7 @@ struct FDb { // acr_ed.FDb: In-memory database for acr_ed
     i32                             ind_gstatic_n;                                   // number of elements in the hash table
     algo::cstring                   abt_path;                                        //   "bin/abt"  path for executable
     command::abt                    abt_cmd;                                         // command line for child process
-    algo::cstring                   abt_fstdin;                                      // redirect for stdin
-    algo::cstring                   abt_fstdout;                                     // redirect for stdout
-    algo::cstring                   abt_fstderr;                                     // redirect for stderr
-    algo::Fildes                    abt_to_stdin;                                    // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes                    abt_from_stdout;                                 // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes                    abt_from_stderr;                                 // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                           abt_pid;                                         //   0  pid of running child process
-    i32                             abt_timeout;                                     //   0  optional timeout for child process
-    u32                             abt_memlimitmb;                                  //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry               abt_coreaffinity;                                // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                             abt_status;                                      //   0  last exit status of child process
-    bool                            abt_pgroup;                                      //   false  run child in its own process group; _Kill targets the group
-    bool                            abt_reaper;                                      //   false  run child under an init that kills every descendant with it
-    i32                             abt_cmdpid;                                      //   0  host pid of the command: the init's child with reaper, else the child
+    algo_lib::FProc                 abt_proc;                                        // child process: redirects, pid, status; algo_lib runs it
     alignas(acr_ed::FEdaction) u8   edaction_data[sizeof(acr_ed::FEdaction) * 18];   // place for data
     i32                             edaction_n;                                      // number of elems current in existence
     enum { edaction_max = 18 };
@@ -1810,14 +1798,9 @@ void                 ind_gstatic_AbsReserve(int n) __attribute__((nothrow));
 
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:acr_ed.FDb.abt.Start
 int                  abt_Start() __attribute__((nothrow));
-// Kill subprocess and wait
-// func:acr_ed.FDb.abt.Kill
-void                 abt_Kill();
-// Wait for subprocess to return
-// func:acr_ed.FDb.abt.Wait
-void                 abt_Wait() __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:acr_ed.FDb.abt.Exec
@@ -1827,9 +1810,10 @@ int                  abt_Exec() __attribute__((nothrow));
 // func:acr_ed.FDb.abt.ExecX
 void                 abt_ExecX();
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:acr_ed.FDb.abt.Execv
 int                  abt_Execv() __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:acr_ed.FDb.abt.ToCmdline
 algo::tempstr        abt_ToCmdline() __attribute__((nothrow));
 // Form array from the command line

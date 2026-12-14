@@ -39,6 +39,22 @@ bool lib_x2cli::CkptLiveQ() {
     return lib_x2cli::_db.c_ckpt && !lib_x2cli::_db.c_ckpt->failed;
 }
 
+// Return the stream position of the input message h_ckpt_input is handed, on its stream
+// FCkpt.c_cur: CkptRecord advances c_cur's resume past the message before the call.
+// Valid only inside the input hook: c_cur outlives the call, so elsewhere the value is stale.
+u64 lib_x2cli::CkptInputSeq() {
+    lib_x2cli::FCkpt *ckpt = lib_x2cli::_db.c_ckpt;
+    lib_x2cli::FCkptstream *cur = ckpt ? ckpt->c_cur : NULL;
+    return cur && cur->resume.value > 0 ? cur->resume.value - 1 : 0;
+}
+
+// Return the partition position of the input message being dispatched
+// (FCkpt.part_seq) as an Entry holds it, 0 when the message has none.
+u64 lib_x2cli::CkptPartSeq() {
+    lib_x2cli::FCkpt *ckpt = lib_x2cli::_db.c_ckpt;
+    return ckpt && x2::SeqPresentQ(ckpt->part_seq) ? ckpt->part_seq.value : 0;
+}
+
 // Return true when the library has finished the stop that CkptStop or a SIGTERM
 // asked for.  A stop takes no checkpoint: it waits for an open snapshot run to
 // close and a held cut to go out, and gives the client's records their time to

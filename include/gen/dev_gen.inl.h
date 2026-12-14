@@ -196,6 +196,7 @@ inline  dev::Envvar::Envvar() {
 // Set all fields to initial values.
 inline void dev::Ext_Init(dev::Ext& parent) {
     parent.code = bool(false);
+    parent.lang = algo::strptr("");
 }
 
 // --- dev.Ext..Ctor
@@ -260,6 +261,10 @@ inline  dev::FieldId::FieldId(i32 in_value)
 // --- dev.FieldId..EnumCtor
 inline  dev::FieldId::FieldId(dev_FieldIdEnum arg) {
     this->value = i32(arg);
+}
+
+// --- dev.Gendir..Ctor
+inline  dev::Gendir::Gendir() {
 }
 
 // --- dev.Gitfile..Ctor
@@ -502,8 +507,15 @@ inline  dev::Pkgkeyword::Pkgkeyword() {
     dev::Pkgkeyword_Init(*this);
 }
 
+// --- dev.Pkgupstream..Init
+// Set all fields to initial values.
+inline void dev::Pkgupstream_Init(dev::Pkgupstream& parent) {
+    parent.install = bool(false);
+}
+
 // --- dev.Pkgupstream..Ctor
 inline  dev::Pkgupstream::Pkgupstream() {
+    dev::Pkgupstream_Init(*this);
 }
 
 // --- dev.Prototransport..Ctor
@@ -872,6 +884,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dev::Extpkgver
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dev::FieldId &row) {// cfmt:dev.FieldId.String
     dev::FieldId_Print(const_cast<dev::FieldId&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dev::Gendir &row) {// cfmt:dev.Gendir.String
+    dev::Gendir_Print(const_cast<dev::Gendir&>(row), str);
     return str;
 }
 

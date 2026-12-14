@@ -10,15 +10,15 @@
 # component of the current path, so a scratch checkout under temp/ of a
 # branch worktree would be refused.
 #
-# -hook:create for team/x makes wt/team/x, with a .branch link and a scratch
-# link that climb out of team/ too, so the worktree reads the branch file the
-# checkout's .branch/team/x.md holds; a second create of the same name leaves
-# it as it is and answers the same path.  A worktree holding a .branch
-# directory of its own, with the checkout's .branch/team/x.md a link into it,
-# gives back each file on a create: one whose text differs from the
-# checkout's file of the same name is refused, and nothing moves; once both
-# hold the same text, the files land in the checkout's .branch and the
-# worktree's .branch is a link again.  A create of team, whose directory is the
+# -hook:create for team/x makes wt/team/x, with a .llt link to the checkout's
+# llt repo and a scratch link that climbs out of team/ too, so the worktree
+# reads the branch file the checkout's .llt/branch/team/x.md holds; a second
+# create of the same name leaves it as it is and answers the same path.  A
+# worktree holding a .branch directory, of the layout before .llt/branch, with
+# the checkout's .llt/branch/team/x.md a link into it, gives back each file on
+# a create: one whose text differs from the file of the same name in
+# .llt/branch is refused, and nothing moves; once both hold the same text, the
+# files land in .llt/branch and the worktree's .branch is gone.  A create of team, whose directory is the
 # parent of team/x and no worktree, fails, and so does a create of plain, a
 # directory that is no checkout, since wt refuses a directory at which git
 # registers no worktree.  -hook:remove on wt/a_b refuses, since the name is
@@ -36,7 +36,7 @@
 # SHA.  A worktree det whose HEAD is detached, as in the
 # middle of a rebase, is still a branch worktree: a create answers its path,
 # and `wt det -del` removes it with the branch det, after it gives back the
-# file its own .branch directory holds.  A worktree anon detached at
+# file its .branch directory holds.  A worktree anon detached at
 # master is no branch worktree, since no branch anon exists, so a create of anon
 # refuses it with wt.notworktree and `% -list` leaves it out.  A hook value other than create,
 # remove or sessionstart, empty stdin, and JSON that names no worktree are
@@ -57,8 +57,15 @@
 # titled session; a compact in wt/x, which has no branch file, and one in the
 # checkout answer nothing.
 #
-# The checkout ignores .branch and scratch, as the repo does, so the links
-# wt plants in a worktree are no uncommitted work.
+# The .branch links of the earlier layout go in two steps: a create of old
+# moves the checkout's .branch directory into .llt/branch and leaves a link
+# .branch -> .llt/branch, through which wt/old's .branch link still reads
+# old's branch file; the link goes on the first create after wt/old is
+# removed.  A checkout's .branch that links anywhere else stays, and a create
+# prints wt.branchdir.
+#
+# The checkout ignores .llt, .branch and scratch, as the repo does, so the
+# links wt plants in a worktree are no uncommitted work.
 #
 # The checkout's path is replaced by CO in the output, since it is a
 # temporary directory.  The refusal names the sleep with its pid as sleeper,
@@ -76,12 +83,12 @@ cd co
 git init -q
 git symbolic-ref HEAD refs/heads/master
 echo base > file
-printf '.branch\nscratch\n' > .gitignore
+printf '.llt\n.branch\nscratch\n' > .gitignore
 git add file .gitignore
 git commit -qm base
 git remote add origin ../origin.git
 git push -q origin master
-mkdir .branch scratch
+mkdir -p .llt/branch scratch
 co=$(pwd -P)
 # run the hook MODE with JSON on stdin; the checkout's path reads CO
 hook() {
@@ -98,29 +105,27 @@ hookin() {
   (cd $1 && "$wt" -in:"$data" -hook:remove <<< "$json" > $dir/out 2>&1 || echo "exit:$?" >> $dir/out)
   sed -E -e "s#$co#CO#g" -e "s/was:[0-9a-f]+/was:SHA/" $dir/out
 }
-mkdir -p .branch/team
-echo 'the branch file of team/x' > .branch/team/x.md
+mkdir -p .llt/branch/team
+echo 'the branch file of team/x' > .llt/branch/team/x.md
 hook create '{"name":"team/x"}'
-readlink wt/team/x/.branch
-[ -f .branch/team/x.md ] && [ ! -L .branch/team/x.md ] && echo '.branch/team/x.md is a file'
-cat wt/team/x/.branch/team/x.md
+readlink wt/team/x/.llt | sed "s#$co#CO#"
+cat wt/team/x/.llt/branch/team/x.md
 readlink wt/team/x/scratch
 git -C wt/team/x branch --show-current
 hook create '{"name":"team/x"}'
-rm wt/team/x/.branch
 mkdir -p wt/team/x/.branch/team
-mv .branch/team/x.md wt/team/x/.branch/team/x.md
-ln -s "$co/wt/team/x/.branch/team/x.md" .branch/team/x.md
+mv .llt/branch/team/x.md wt/team/x/.branch/team/x.md
+ln -s "$co/wt/team/x/.branch/team/x.md" .llt/branch/team/x.md
 sed -i 's/$/, edited in the worktree/' wt/team/x/.branch/team/x.md
 echo 'the review file of team/x' > wt/team/x/.branch/team/x.review.md
-echo 'the review file of team/x, edited in the checkout' > .branch/team/x.review.md
+echo 'the review file of team/x, edited in the checkout' > .llt/branch/team/x.review.md
 hook create '{"name":"team/x"}'
 [ -d wt/team/x/.branch ] && [ ! -L wt/team/x/.branch ] && echo 'a refused create keeps the worktree'"'"'s .branch'
-cp wt/team/x/.branch/team/x.review.md .branch/team/x.review.md
+cp wt/team/x/.branch/team/x.review.md .llt/branch/team/x.review.md
 hook create '{"name":"team/x"}'
-readlink wt/team/x/.branch
-[ -f .branch/team/x.md ] && [ ! -L .branch/team/x.md ] && echo '.branch/team/x.md is a file again'
-cat .branch/team/x.md .branch/team/x.review.md
+[ ! -e wt/team/x/.branch ] && echo 'the worktree'"'"'s .branch is gone'
+[ -f .llt/branch/team/x.md ] && [ ! -L .llt/branch/team/x.md ] && echo '.llt/branch/team/x.md is a file again'
+cat .llt/branch/team/x.md .llt/branch/team/x.review.md
 hook create '{"name":"team"}'
 hook create '{"name":"axb"}'
 hook create '{"name":"x"}'
@@ -162,17 +167,16 @@ done
 hook remove "{\"worktree_path\":\"$co/wt/team/x\"}" | sed -E "s/pid:$sleeper  ppid:$$  age:[0-9:-]+/pid:sleeper  ppid:test  age:-/"
 { kill $sleeper && wait $sleeper; } 2>/dev/null || true
 hookin wt/team/x
-cat .branch/team/x.md
-readlink wt/x/.branch
+cat .llt/branch/team/x.md
+readlink wt/x/.llt | sed "s#$co#CO#"
 hook create '{"name":"det"}'
 git -C wt/det checkout -q --detach
 hook create '{"name":"det"}'
 hook sessionstart "{\"source\":\"startup\",\"cwd\":\"$co/wt/det\"}"
-rm wt/det/.branch
 mkdir wt/det/.branch
 echo 'the branch file of det' > wt/det/.branch/det.md
 { "$wt" -in:"$data" det -del || echo "exit:$?"; } | sed -E "s/was:[0-9a-f]+/was:SHA/"
-cat .branch/det.md
+cat .llt/branch/det.md
 git worktree add -q --detach wt/anon master
 hook create '{"name":"anon"}'
 hook sessionstart "{\"source\":\"startup\",\"cwd\":\"$co/wt/anon\"}"
@@ -194,6 +198,20 @@ git branch --list feat
 hook create '{"name":"loc--master"}'
 git -C wt/loc log -1 --format=%s
 hook create '{"name":"bad--"}'
+hook create '{"name":"old"}'
+mkdir .branch
+echo 'the branch file of old, from the checkout' > .branch/old.md
+ln -s ../../.branch wt/old/.branch
+hook create '{"name":"old"}'
+readlink .branch
+cat wt/old/.branch/old.md
+hook remove "{\"worktree_path\":\"$co/wt/old\"}"
+hook create '{"name":"axb"}'
+[ ! -e .branch ] && [ ! -L .branch ] && echo 'the checkout'"'"'s .branch is gone'
+ln -s scratch .branch
+hook create '{"name":"axb"}'
+readlink .branch
+rm .branch
 "$wt" -in:"$data" % -list -verdict -f:ssim | sed -E 's/  size:[^ ]+//'
 ls wt wt/axb wt/plain wt/x
 git branch --format='%(refname:short)'

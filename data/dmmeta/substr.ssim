@@ -17,6 +17,8 @@ dmmeta.substr  field:atfdb.Benchflow.benchtest  expr::LL  srcfield:atfdb.Benchfl
 dmmeta.substr  field:atfdb.Benchflow.idx  expr::LR  srcfield:atfdb.Benchflow.benchflow
 dmmeta.substr  field:atfdb.Benchrun.benchcap  expr:@LL  srcfield:atfdb.Benchrun.benchrun
 dmmeta.substr  field:atfdb.Benchrun.run  expr:@LR  srcfield:atfdb.Benchrun.benchrun
+dmmeta.substr  field:atfdb.Citestdep.citest  expr:/RL  srcfield:atfdb.Citestdep.citestdep
+dmmeta.substr  field:atfdb.Citestdep.target  expr:/RR  srcfield:atfdb.Citestdep.citestdep
 dmmeta.substr  field:atfdb.Comptest.target  expr:.LL  srcfield:atfdb.Comptest.comptest
 dmmeta.substr  field:atfdb.Comptest.testname  expr:.LR  srcfield:atfdb.Comptest.comptest
 dmmeta.substr  field:atfdb.Comptestdep.comptest  expr:/RL  srcfield:atfdb.Comptestdep.comptestdep
@@ -120,6 +122,8 @@ dmmeta.substr  field:dmmeta.Dispatch.name  expr:.RR  srcfield:dmmeta.Dispatch.di
 dmmeta.substr  field:dmmeta.Dispatch.ns  expr:.RL  srcfield:dmmeta.Dispatch.dispatch
 dmmeta.substr  field:dmmeta.DispatchMsg.ctype  expr:/RR  srcfield:dmmeta.DispatchMsg.dispatch_msg
 dmmeta.substr  field:dmmeta.DispatchMsg.dispatch  expr:/RL  srcfield:dmmeta.DispatchMsg.dispatch_msg
+dmmeta.substr  field:dmmeta.Dispget.dispatch  expr:/RL  srcfield:dmmeta.Dispget.dispget
+dmmeta.substr  field:dmmeta.Dispget.name  expr:/RR  srcfield:dmmeta.Dispget.dispget
 dmmeta.substr  field:dmmeta.Displang.dispatch  expr:/RL  srcfield:dmmeta.Displang.displang
 dmmeta.substr  field:dmmeta.Displang.lang  expr:/RR  srcfield:dmmeta.Displang.displang
 dmmeta.substr  field:dmmeta.Fbuf.fbufdir  expr:.RR_LL  srcfield:dmmeta.Fbuf.field
@@ -199,17 +203,15 @@ dmmeta.substr  field:gendb.Tracefld.name  expr:.RR  srcfield:gendb.Tracefld.trac
 dmmeta.substr  field:gendb.Tracefld.tracerec  expr:.RL  srcfield:gendb.Tracefld.tracefld
 dmmeta.substr  field:gendb.Tracerec.name  expr:.LR  srcfield:gendb.Tracerec.tracerec
 dmmeta.substr  field:gendb.Tracerec.ns  expr:.LL  srcfield:gendb.Tracerec.tracerec
+dmmeta.substr  field:glidb.Reviewangle.reviewlayer  expr:.RL  srcfield:glidb.Reviewangle.reviewangle
 dmmeta.substr  field:httpdb.Status.code  expr:" LL"  srcfield:httpdb.Status.status
 dmmeta.substr  field:httpdb.Status.reason  expr:" LR"  srcfield:httpdb.Status.status
-dmmeta.substr  field:lltdb.Mult.usagefld  expr:/LL  srcfield:lltdb.Mult.mult
-dmmeta.substr  field:lltdb.Mult.value  expr:/LR  srcfield:lltdb.Mult.mult
-dmmeta.substr  field:lltdb.Price.minprompt  expr:/LR/LR  srcfield:lltdb.Price.price
-dmmeta.substr  field:lltdb.Price.model  expr:/LL  srcfield:lltdb.Price.price
-dmmeta.substr  field:lltdb.Price.speed  expr:/LR/LL  srcfield:lltdb.Price.price
 dmmeta.substr  field:sampdb.Targdep.parent  expr:.LR  srcfield:sampdb.Targdep.targdep
 dmmeta.substr  field:sampdb.Targdep.target  expr:.LL  srcfield:sampdb.Targdep.targdep
 dmmeta.substr  field:sampdb.Targsrc.src  expr:/LR  srcfield:sampdb.Targsrc.targsrc
 dmmeta.substr  field:sampdb.Targsrc.target  expr:/LL  srcfield:sampdb.Targsrc.targsrc
+dmmeta.substr  field:serdedb.Pqavtype.avkind  expr:/LL  srcfield:serdedb.Pqavtype.pqavtype
+dmmeta.substr  field:serdedb.Pqavtype.avrological  expr:/LR  srcfield:serdedb.Pqavtype.pqavtype
 dmmeta.substr  field:ssim2mysql.FColumn.name  expr:.RR  srcfield:ssim2mysql.FColumn.column
 dmmeta.substr  field:ssim2mysql.FColumn.ssimfile  expr:.RL  srcfield:ssim2mysql.FColumn.column
 dmmeta.substr  field:x2db.Alarm.code  expr:@LL  srcfield:x2db.Alarm.alarm
@@ -228,6 +230,8 @@ dmmeta.substr  field:x2db.Conn.proc  expr:/LL  srcfield:x2db.Conn.conn
 dmmeta.substr  field:x2db.Core.name  expr:.RR  srcfield:x2db.Core.core
 dmmeta.substr  field:x2db.Core.topo  expr:.LL  srcfield:x2db.Core.core
 dmmeta.substr  field:x2db.Core.x2node  expr:.RL  srcfield:x2db.Core.core
+dmmeta.substr  field:x2db.Dedupfld.dedup  expr:@RL  srcfield:x2db.Dedupfld.dedupfld
+dmmeta.substr  field:x2db.Dedupfld.msgfield  expr:@RR  srcfield:x2db.Dedupfld.dedupfld
 dmmeta.substr  field:x2db.Grp.grp_id  expr:.LR  srcfield:x2db.Grp.grp
 dmmeta.substr  field:x2db.Grp.grpidx  expr:.RR-RR  srcfield:x2db.Grp.grp
 dmmeta.substr  field:x2db.Grp.grptype  expr:.RR-RL  srcfield:x2db.Grp.grp
@@ -243,8 +247,12 @@ dmmeta.substr  field:x2db.Gwport.suffix  expr:/RR-LR  srcfield:x2db.Gwport.gwpor
 dmmeta.substr  field:x2db.Gwport.topo  expr:.LL  srcfield:x2db.Gwport.gwport
 dmmeta.substr  field:x2db.Gwprotonet.gwproto  expr:/RL  srcfield:x2db.Gwprotonet.gwprotonet
 dmmeta.substr  field:x2db.Gwprotonet.nettype  expr:/RR  srcfield:x2db.Gwprotonet.gwprotonet
+dmmeta.substr  field:x2db.MetricLabel.labelkey  expr:/RR  srcfield:x2db.MetricLabel.metric_label
+dmmeta.substr  field:x2db.MetricLabel.metric_name  expr:/RL  srcfield:x2db.MetricLabel.metric_label
 dmmeta.substr  field:x2db.Netstackvar.name  expr:/LR  srcfield:x2db.Netstackvar.netstackvar
 dmmeta.substr  field:x2db.Netstackvar.netstack  expr:/LL  srcfield:x2db.Netstackvar.netstackvar
+dmmeta.substr  field:x2db.Otlphandshake.otlpframing  expr:.RL  srcfield:x2db.Otlphandshake.otlphandshake
+dmmeta.substr  field:x2db.Otlpkafkapart.otlpsignal  expr:/RL  srcfield:x2db.Otlpkafkapart.otlpkafkapart
 dmmeta.substr  field:x2db.Path.name  expr:/RR  srcfield:x2db.Path.path
 dmmeta.substr  field:x2db.Path.parent  expr:/RL  srcfield:x2db.Path.path
 dmmeta.substr  field:x2db.Proc.bareproc  expr:.LR  srcfield:x2db.Proc.proc

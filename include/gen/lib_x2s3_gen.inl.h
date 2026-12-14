@@ -20,10 +20,25 @@
 
 #pragma once
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/lib_curl_gen.inl.h"
+#include "include/gen/lib_gzip_gen.inl.h"
+#include "include/gen/lib_parquet_gen.inl.h"
 //#pragma endinclude
+
+// --- lib_x2s3.trace..Init
+// Set all fields to initial values.
+inline void lib_x2s3::trace_Init(lib_x2s3::trace& parent) {
+    parent.step_bh_upload_retry = u64(0);
+    parent.step_bh_upload_retry_cycles = u64(0);
+    parent.step_zd_upload_ready = u64(0);
+    parent.step_zd_upload_ready_cycles = u64(0);
+    parent.step_zd_upload_done = u64(0);
+    parent.step_zd_upload_done_cycles = u64(0);
+}
 
 // --- lib_x2s3.trace..Ctor
 inline  lib_x2s3::trace::trace() {
+    lib_x2s3::trace_Init(*this);
 }
 
 // --- lib_x2s3.FDb.object.EmptyQ
@@ -98,6 +113,299 @@ inline i32 lib_x2s3::bh_object_N() {
     return _db.bh_object_n;
 }
 
+// --- lib_x2s3.FDb.bh_upload_retry.EmptyQ
+// Return true if index is empty
+inline bool lib_x2s3::bh_upload_retry_EmptyQ() {
+    return _db.bh_upload_retry_n == 0;
+}
+
+// --- lib_x2s3.FDb.bh_upload_retry.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2s3::FUpload* lib_x2s3::bh_upload_retry_First() {
+    lib_x2s3::FUpload *row = NULL;
+    if (_db.bh_upload_retry_n > 0) {
+        row = _db.bh_upload_retry_elems[0];
+    }
+    return row;
+}
+
+// --- lib_x2s3.FDb.bh_upload_retry.InBheapQ
+// Return true if row is in index, false otherwise
+inline bool lib_x2s3::bh_upload_retry_InBheapQ(lib_x2s3::FUpload& row) {
+    bool result = false;
+    result = row.bh_upload_retry_idx != -1;
+    return result;
+}
+
+// --- lib_x2s3.FDb.bh_upload_retry.N
+// Return number of items in the heap
+inline i32 lib_x2s3::bh_upload_retry_N() {
+    return _db.bh_upload_retry_n;
+}
+
+// --- lib_x2s3.FDb.h_release.Call
+// Invoke function by pointer
+inline void lib_x2s3::h_release_Call() {
+    if (_db.h_release) {
+        _db.h_release((void*)_db.h_release_ctx);
+    }
+}
+
+// --- lib_x2s3.FDb.h_release.Set0
+// Assign 0-argument hook with no context pointer
+inline void lib_x2s3::h_release_Set0(void (*fcn)() ) {
+    _db.h_release_ctx = 0;
+    _db.h_release = (lib_x2s3::_db_h_release_hook)fcn;
+}
+
+// --- lib_x2s3.FDb.h_release.Set1
+// Assign 1-argument hook with context pointer
+template<class T> inline void lib_x2s3::h_release_Set1(T& ctx, void (*fcn)(T&) ) {
+    _db.h_release_ctx = (u64)&ctx;
+    _db.h_release = (lib_x2s3::_db_h_release_hook)fcn;
+}
+
+// --- lib_x2s3.FDb.h_release.Set2
+// Assign 2-argument hook with context pointer
+template<class T> inline void lib_x2s3::h_release_Set2(T& ctx, void (*fcn)(T&) ) {
+    _db.h_release_ctx = (u64)&ctx;
+    _db.h_release = (lib_x2s3::_db_h_release_hook)fcn;
+}
+
+// --- lib_x2s3.FDb.pending.EmptyQ
+// Return true if index is empty
+inline bool lib_x2s3::pending_EmptyQ() {
+    return _db.pending_n == 0;
+}
+
+// --- lib_x2s3.FDb.pending.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_x2s3::FPending* lib_x2s3::pending_Find(u64 t) {
+    lib_x2s3::FPending *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.pending_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.pending_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_x2s3.FDb.pending.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_x2s3::FPending* lib_x2s3::pending_Last() {
+    return pending_Find(u64(_db.pending_n-1));
+}
+
+// --- lib_x2s3.FDb.pending.N
+// Return number of items in the pool
+inline i64 lib_x2s3::pending_N() {
+    return _db.pending_n;
+}
+
+// --- lib_x2s3.FDb.pending.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_x2s3::FPending& lib_x2s3::pending_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.pending_lary[bsr][index];
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.EmptyQ
+// Return true if index is empty
+inline bool lib_x2s3::zd_upload_done_EmptyQ() {
+    return _db.zd_upload_done_head == NULL;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_done_First() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_done_head;
+    return row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2s3::zd_upload_done_InLlistQ(lib_x2s3::FUpload& row) {
+    bool result = false;
+    result = !(row.zd_upload_done_next == (lib_x2s3::FUpload*)-1);
+    return result;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_done_Last() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_done_tail;
+    return row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.N
+// Return number of items in the linked list
+inline i32 lib_x2s3::zd_upload_done_N() {
+    return _db.zd_upload_done_n;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.Next
+// Return pointer to next element in the list
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_done_Next(lib_x2s3::FUpload &row) {
+    return row.zd_upload_done_next;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.Prev
+// Return pointer to previous element in the list
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_done_Prev(lib_x2s3::FUpload &row) {
+    return row.zd_upload_done_prev;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2s3::FUpload& lib_x2s3::zd_upload_done_qLast() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_done_tail;
+    return *row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done.Call
+inline void lib_x2s3::zd_upload_done_Call() {
+    if (!lib_x2s3::zd_upload_done_EmptyQ()) { // fstep:lib_x2s3.FDb.zd_upload_done
+        lib_x2s3::zd_upload_done_Step(); // steptype:Inline: call function on every step
+        u64 cur_cycles = algo::get_cycles();
+        ++lib_x2s3::_db.trace.step_zd_upload_done;
+        lib_x2s3::_db.trace.step_zd_upload_done_cycles += cur_cycles - algo_lib::_db.clock.value;
+        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        algo_lib::_db.next_loop = algo_lib::_db.clock;
+    }
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.EmptyQ
+// Return true if index is empty
+inline bool lib_x2s3::zd_upload_all_EmptyQ() {
+    return _db.zd_upload_all_head == NULL;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_all_First() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_all_head;
+    return row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2s3::zd_upload_all_InLlistQ(lib_x2s3::FUpload& row) {
+    bool result = false;
+    result = !(row.zd_upload_all_next == (lib_x2s3::FUpload*)-1);
+    return result;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_all_Last() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_all_tail;
+    return row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.N
+// Return number of items in the linked list
+inline i32 lib_x2s3::zd_upload_all_N() {
+    return _db.zd_upload_all_n;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.Next
+// Return pointer to next element in the list
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_all_Next(lib_x2s3::FUpload &row) {
+    return row.zd_upload_all_next;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.Prev
+// Return pointer to previous element in the list
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_all_Prev(lib_x2s3::FUpload &row) {
+    return row.zd_upload_all_prev;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2s3::FUpload& lib_x2s3::zd_upload_all_qLast() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_all_tail;
+    return *row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.EmptyQ
+// Return true if index is empty
+inline bool lib_x2s3::zd_upload_ready_EmptyQ() {
+    return _db.zd_upload_ready_head == NULL;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_ready_First() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_ready_head;
+    return row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2s3::zd_upload_ready_InLlistQ(lib_x2s3::FUpload& row) {
+    bool result = false;
+    result = !(row.zd_upload_ready_next == (lib_x2s3::FUpload*)-1);
+    return result;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_ready_Last() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_ready_tail;
+    return row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.N
+// Return number of items in the linked list
+inline i32 lib_x2s3::zd_upload_ready_N() {
+    return _db.zd_upload_ready_n;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.Next
+// Return pointer to next element in the list
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_ready_Next(lib_x2s3::FUpload &row) {
+    return row.zd_upload_ready_next;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.Prev
+// Return pointer to previous element in the list
+inline lib_x2s3::FUpload* lib_x2s3::zd_upload_ready_Prev(lib_x2s3::FUpload &row) {
+    return row.zd_upload_ready_prev;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2s3::FUpload& lib_x2s3::zd_upload_ready_qLast() {
+    lib_x2s3::FUpload *row = NULL;
+    row = _db.zd_upload_ready_tail;
+    return *row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready.Call
+inline void lib_x2s3::zd_upload_ready_Call() {
+    if (!lib_x2s3::zd_upload_ready_EmptyQ()) { // fstep:lib_x2s3.FDb.zd_upload_ready
+        lib_x2s3::zd_upload_ready_Step(); // steptype:Inline: call function on every step
+        u64 cur_cycles = algo::get_cycles();
+        ++lib_x2s3::_db.trace.step_zd_upload_ready;
+        lib_x2s3::_db.trace.step_zd_upload_ready_cycles += cur_cycles - algo_lib::_db.clock.value;
+        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        algo_lib::_db.next_loop = algo_lib::_db.clock;
+    }
+}
+
 // --- lib_x2s3.FDb.object_curs.Reset
 // cursor points to valid item
 inline void lib_x2s3::_db_object_curs_Reset(_db_object_curs &curs, lib_x2s3::FDb &parent) {
@@ -135,10 +443,123 @@ inline bool lib_x2s3::_db_bh_object_curs_ValidQ(_db_bh_object_curs &curs) {
     return curs.temp_n > 0;
 }
 
+// --- lib_x2s3.FDb.bh_upload_retry_curs.Access
+// Access current element. If not more elements, return NULL
+inline lib_x2s3::FUpload& lib_x2s3::_db_bh_upload_retry_curs_Access(_db_bh_upload_retry_curs &curs) {
+    return *curs.temp_elems[0];
+}
+
+// --- lib_x2s3.FDb.bh_upload_retry_curs.ValidQ
+// Return true if Access() will return non-NULL.
+inline bool lib_x2s3::_db_bh_upload_retry_curs_ValidQ(_db_bh_upload_retry_curs &curs) {
+    return curs.temp_n > 0;
+}
+
+// --- lib_x2s3.FDb.pending_curs.Reset
+// cursor points to valid item
+inline void lib_x2s3::_db_pending_curs_Reset(_db_pending_curs &curs, lib_x2s3::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_x2s3.FDb.pending_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2s3::_db_pending_curs_ValidQ(_db_pending_curs &curs) {
+    return curs.index < _db.pending_n;
+}
+
+// --- lib_x2s3.FDb.pending_curs.Next
+// proceed to next item
+inline void lib_x2s3::_db_pending_curs_Next(_db_pending_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_x2s3.FDb.pending_curs.Access
+// item access
+inline lib_x2s3::FPending& lib_x2s3::_db_pending_curs_Access(_db_pending_curs &curs) {
+    return pending_qFind(u64(curs.index));
+}
+
+// --- lib_x2s3.FDb.zd_upload_done_curs.Reset
+// cursor points to valid item
+inline void lib_x2s3::_db_zd_upload_done_curs_Reset(_db_zd_upload_done_curs &curs, lib_x2s3::FDb &parent) {
+    curs.row = parent.zd_upload_done_head;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2s3::_db_zd_upload_done_curs_ValidQ(_db_zd_upload_done_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done_curs.Next
+// proceed to next item
+inline void lib_x2s3::_db_zd_upload_done_curs_Next(_db_zd_upload_done_curs &curs) {
+    lib_x2s3::FUpload *next = (*curs.row).zd_upload_done_next;
+    curs.row = next;
+}
+
+// --- lib_x2s3.FDb.zd_upload_done_curs.Access
+// item access
+inline lib_x2s3::FUpload& lib_x2s3::_db_zd_upload_done_curs_Access(_db_zd_upload_done_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all_curs.Reset
+// cursor points to valid item
+inline void lib_x2s3::_db_zd_upload_all_curs_Reset(_db_zd_upload_all_curs &curs, lib_x2s3::FDb &parent) {
+    curs.row = parent.zd_upload_all_head;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2s3::_db_zd_upload_all_curs_ValidQ(_db_zd_upload_all_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all_curs.Next
+// proceed to next item
+inline void lib_x2s3::_db_zd_upload_all_curs_Next(_db_zd_upload_all_curs &curs) {
+    lib_x2s3::FUpload *next = (*curs.row).zd_upload_all_next;
+    curs.row = next;
+}
+
+// --- lib_x2s3.FDb.zd_upload_all_curs.Access
+// item access
+inline lib_x2s3::FUpload& lib_x2s3::_db_zd_upload_all_curs_Access(_db_zd_upload_all_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready_curs.Reset
+// cursor points to valid item
+inline void lib_x2s3::_db_zd_upload_ready_curs_Reset(_db_zd_upload_ready_curs &curs, lib_x2s3::FDb &parent) {
+    curs.row = parent.zd_upload_ready_head;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2s3::_db_zd_upload_ready_curs_ValidQ(_db_zd_upload_ready_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready_curs.Next
+// proceed to next item
+inline void lib_x2s3::_db_zd_upload_ready_curs_Next(_db_zd_upload_ready_curs &curs) {
+    lib_x2s3::FUpload *next = (*curs.row).zd_upload_ready_next;
+    curs.row = next;
+}
+
+// --- lib_x2s3.FDb.zd_upload_ready_curs.Access
+// item access
+inline lib_x2s3::FUpload& lib_x2s3::_db_zd_upload_ready_curs_Access(_db_zd_upload_ready_curs &curs) {
+    return *curs.row;
+}
+
 // --- lib_x2s3.FObject..Init
 // Set all fields to initial values.
 inline void lib_x2s3::FObject_Init(lib_x2s3::FObject& parent) {
     parent.start_seq = i64(0);
+    parent.nbyte = i64(0);
     parent.bh_object_idx = -1; // (lib_x2s3.FDb.bh_object) not-in-heap
 }
 
@@ -150,6 +571,292 @@ inline  lib_x2s3::FObject::FObject() {
 // --- lib_x2s3.FObject..Dtor
 inline  lib_x2s3::FObject::~FObject() {
     lib_x2s3::FObject_Uninit(*this);
+}
+
+// --- lib_x2s3.FPart..Init
+// Set all fields to initial values.
+inline void lib_x2s3::FPart_Init(lib_x2s3::FPart& parent) {
+    parent.partnum = i32(0);
+    parent.p_upload = NULL;
+    parent.c_call = NULL;
+    parent.sealed = bool(false);
+    parent.landed = bool(false);
+    parent.part_next = (lib_x2s3::FPart*)-1; // (lib_x2s3.FDb.part) not-in-tpool's freelist
+    parent.upload_zd_part_next = (lib_x2s3::FPart*)-1; // (lib_x2s3.FUpload.zd_part) not-in-list
+    parent.upload_zd_part_prev = NULL; // (lib_x2s3.FUpload.zd_part)
+}
+
+// --- lib_x2s3.FPart..Ctor
+inline  lib_x2s3::FPart::FPart() {
+    lib_x2s3::FPart_Init(*this);
+}
+
+// --- lib_x2s3.FPart..Dtor
+inline  lib_x2s3::FPart::~FPart() {
+    lib_x2s3::FPart_Uninit(*this);
+}
+
+// --- lib_x2s3.FPending..Ctor
+inline  lib_x2s3::FPending::FPending() {
+}
+
+// --- lib_x2s3.UploadState.value.GetEnum
+// Get value of field as enum type
+inline lib_x2s3_UploadState_value_Enum lib_x2s3::value_GetEnum(const lib_x2s3::UploadState& parent) {
+    return lib_x2s3_UploadState_value_Enum(parent.value);
+}
+
+// --- lib_x2s3.UploadState.value.SetEnum
+// Set value of field from enum type.
+inline void lib_x2s3::value_SetEnum(lib_x2s3::UploadState& parent, lib_x2s3_UploadState_value_Enum rhs) {
+    parent.value = u8(rhs);
+}
+
+// --- lib_x2s3.UploadState..EqOp
+inline bool lib_x2s3::UploadState::operator ==(const lib_x2s3::UploadState &rhs) const {
+    return lib_x2s3::UploadState_Eq(const_cast<lib_x2s3::UploadState&>(*this),const_cast<lib_x2s3::UploadState&>(rhs));
+}
+
+// --- lib_x2s3.UploadState..NeOp
+inline bool lib_x2s3::UploadState::operator !=(const lib_x2s3::UploadState &rhs) const {
+    return !lib_x2s3::UploadState_Eq(const_cast<lib_x2s3::UploadState&>(*this),const_cast<lib_x2s3::UploadState&>(rhs));
+}
+
+// --- lib_x2s3.UploadState..LtOp
+inline bool lib_x2s3::UploadState::operator <(const lib_x2s3::UploadState &rhs) const {
+    return lib_x2s3::UploadState_Lt(const_cast<lib_x2s3::UploadState&>(*this),const_cast<lib_x2s3::UploadState&>(rhs));
+}
+
+// --- lib_x2s3.UploadState..GtOp
+inline bool lib_x2s3::UploadState::operator >(const lib_x2s3::UploadState &rhs) const {
+    return lib_x2s3::UploadState_Lt(const_cast<lib_x2s3::UploadState&>(rhs),const_cast<lib_x2s3::UploadState&>(*this));
+}
+
+// --- lib_x2s3.UploadState..LeOp
+inline bool lib_x2s3::UploadState::operator <=(const lib_x2s3::UploadState &rhs) const {
+    return !lib_x2s3::UploadState_Lt(const_cast<lib_x2s3::UploadState&>(rhs),const_cast<lib_x2s3::UploadState&>(*this));
+}
+
+// --- lib_x2s3.UploadState..GeOp
+inline bool lib_x2s3::UploadState::operator >=(const lib_x2s3::UploadState &rhs) const {
+    return !lib_x2s3::UploadState_Lt(const_cast<lib_x2s3::UploadState&>(*this),const_cast<lib_x2s3::UploadState&>(rhs));
+}
+
+// --- lib_x2s3.UploadState..Lt
+inline bool lib_x2s3::UploadState_Lt(lib_x2s3::UploadState lhs, lib_x2s3::UploadState rhs) {
+    return u8_Lt(lhs.value, rhs.value);
+}
+
+// --- lib_x2s3.UploadState..Cmp
+inline i32 lib_x2s3::UploadState_Cmp(lib_x2s3::UploadState lhs, lib_x2s3::UploadState rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2s3.UploadState..Init
+// Set all fields to initial values.
+inline void lib_x2s3::UploadState_Init(lib_x2s3::UploadState& parent) {
+    parent.value = u8(0);
+}
+
+// --- lib_x2s3.UploadState..UpdateMax
+// Attempt to make LHS bigger. Return true if it was changed
+inline bool lib_x2s3::UploadState_UpdateMax(lib_x2s3::UploadState &lhs, lib_x2s3::UploadState rhs) {
+    bool retval = lhs < rhs;
+    if (retval) {
+        lhs = rhs;
+    }
+    return retval;
+}
+
+// --- lib_x2s3.UploadState..Min
+// Return the lesser of two values
+inline lib_x2s3::UploadState lib_x2s3::UploadState_Min(lib_x2s3::UploadState lhs, lib_x2s3::UploadState rhs) {
+    return lhs < rhs ? lhs : rhs;
+}
+
+// --- lib_x2s3.UploadState..UpdateMin
+// Attempt to make LHS smaller. Return true if it was changed
+inline bool lib_x2s3::UploadState_UpdateMin(lib_x2s3::UploadState &lhs, lib_x2s3::UploadState rhs) {
+    bool retval = rhs < lhs;
+    if (retval) {
+        lhs = rhs;
+    }
+    return retval;
+}
+
+// --- lib_x2s3.UploadState..Max
+// Return the greater of two values
+inline lib_x2s3::UploadState lib_x2s3::UploadState_Max(lib_x2s3::UploadState lhs, lib_x2s3::UploadState rhs) {
+    return rhs < lhs ? lhs : rhs;
+}
+
+// --- lib_x2s3.UploadState..Eq
+inline bool lib_x2s3::UploadState_Eq(lib_x2s3::UploadState lhs, lib_x2s3::UploadState rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_x2s3.UploadState..Update
+// Set value. Return true if new value is different from old value.
+inline bool lib_x2s3::UploadState_Update(lib_x2s3::UploadState &lhs, lib_x2s3::UploadState rhs) {
+    bool ret = !UploadState_Eq(lhs, rhs); // compare values
+    if (ret) {
+        lhs = rhs; // update
+    }
+    return ret;
+}
+
+// --- lib_x2s3.UploadState..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool lib_x2s3::UploadState::operator ==(lib_x2s3_UploadState_value_Enum rhs) const {
+    return lib_x2s3_UploadState_value_Enum(value) == rhs;
+}
+
+// --- lib_x2s3.UploadState..Ctor
+inline  lib_x2s3::UploadState::UploadState() {
+    lib_x2s3::UploadState_Init(*this);
+}
+
+// --- lib_x2s3.UploadState..EnumCtor
+inline  lib_x2s3::UploadState::UploadState(lib_x2s3_UploadState_value_Enum arg) {
+    this->value = u8(arg);
+}
+
+// --- lib_x2s3.FUpload.done.Call
+// Invoke function by pointer
+inline void lib_x2s3::done_Call(lib_x2s3::FUpload& parent, lib_x2s3::FUpload& arg) {
+    if (parent.done) {
+        parent.done((void*)parent.done_ctx, arg);
+    }
+}
+
+// --- lib_x2s3.FUpload.done.Set0
+// Assign 0-argument hook with no context pointer
+inline void lib_x2s3::done_Set0(lib_x2s3::FUpload& parent, void (*fcn)() ) {
+    parent.done_ctx = 0;
+    parent.done = (lib_x2s3::upload_done_hook)fcn;
+}
+
+// --- lib_x2s3.FUpload.done.Set1
+// Assign 1-argument hook with context pointer
+template<class T> inline void lib_x2s3::done_Set1(lib_x2s3::FUpload& parent, T& ctx, void (*fcn)(T&) ) {
+    parent.done_ctx = (u64)&ctx;
+    parent.done = (lib_x2s3::upload_done_hook)fcn;
+}
+
+// --- lib_x2s3.FUpload.done.Set2
+// Assign 2-argument hook with context pointer
+template<class T> inline void lib_x2s3::done_Set2(lib_x2s3::FUpload& parent, T& ctx, void (*fcn)(T&, lib_x2s3::FUpload& arg) ) {
+    parent.done_ctx = (u64)&ctx;
+    parent.done = (lib_x2s3::upload_done_hook)fcn;
+}
+
+// --- lib_x2s3.FUpload.zd_part.EmptyQ
+// Return true if index is empty
+inline bool lib_x2s3::zd_part_EmptyQ(lib_x2s3::FUpload& parent) {
+    return parent.zd_part_head == NULL;
+}
+
+// --- lib_x2s3.FUpload.zd_part.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2s3::FPart* lib_x2s3::zd_part_First(lib_x2s3::FUpload& parent) {
+    lib_x2s3::FPart *row = NULL;
+    row = parent.zd_part_head;
+    return row;
+}
+
+// --- lib_x2s3.FUpload.zd_part.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2s3::upload_zd_part_InLlistQ(lib_x2s3::FPart& row) {
+    bool result = false;
+    result = !(row.upload_zd_part_next == (lib_x2s3::FPart*)-1);
+    return result;
+}
+
+// --- lib_x2s3.FUpload.zd_part.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2s3::FPart* lib_x2s3::zd_part_Last(lib_x2s3::FUpload& parent) {
+    lib_x2s3::FPart *row = NULL;
+    row = parent.zd_part_tail;
+    return row;
+}
+
+// --- lib_x2s3.FUpload.zd_part.N
+// Return number of items in the linked list
+inline i32 lib_x2s3::zd_part_N(const lib_x2s3::FUpload& parent) {
+    return parent.zd_part_n;
+}
+
+// --- lib_x2s3.FUpload.zd_part.Next
+// Return pointer to next element in the list
+inline lib_x2s3::FPart* lib_x2s3::upload_zd_part_Next(lib_x2s3::FPart &row) {
+    return row.upload_zd_part_next;
+}
+
+// --- lib_x2s3.FUpload.zd_part.Prev
+// Return pointer to previous element in the list
+inline lib_x2s3::FPart* lib_x2s3::upload_zd_part_Prev(lib_x2s3::FPart &row) {
+    return row.upload_zd_part_prev;
+}
+
+// --- lib_x2s3.FUpload.zd_part.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2s3::FPart& lib_x2s3::zd_part_qLast(lib_x2s3::FUpload& parent) {
+    lib_x2s3::FPart *row = NULL;
+    row = parent.zd_part_tail;
+    return *row;
+}
+
+// --- lib_x2s3.FUpload.next_time.Lt
+// Compare two fields. Comparison is anti-symmetric: if a>b, then !(b>a).
+inline bool lib_x2s3::next_time_Lt(lib_x2s3::FUpload& parent, lib_x2s3::FUpload &rhs) {
+    return algo::SchedTime_Lt(parent.next_time,rhs.next_time);
+}
+
+// --- lib_x2s3.FUpload.next_time.Cmp
+// Compare two fields.
+inline i32 lib_x2s3::next_time_Cmp(lib_x2s3::FUpload& parent, lib_x2s3::FUpload &rhs) {
+    i32 retval = 0;
+    retval = algo::SchedTime_Cmp(parent.next_time, rhs.next_time);
+    return retval;
+}
+
+// --- lib_x2s3.FUpload.zd_part_curs.Reset
+// cursor points to valid item
+inline void lib_x2s3::upload_zd_part_curs_Reset(upload_zd_part_curs &curs, lib_x2s3::FUpload &parent) {
+    curs.row = parent.zd_part_head;
+}
+
+// --- lib_x2s3.FUpload.zd_part_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2s3::upload_zd_part_curs_ValidQ(upload_zd_part_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2s3.FUpload.zd_part_curs.Next
+// proceed to next item
+inline void lib_x2s3::upload_zd_part_curs_Next(upload_zd_part_curs &curs) {
+    lib_x2s3::FPart *next = (*curs.row).upload_zd_part_next;
+    curs.row = next;
+}
+
+// --- lib_x2s3.FUpload.zd_part_curs.Access
+// item access
+inline lib_x2s3::FPart& lib_x2s3::upload_zd_part_curs_Access(upload_zd_part_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2s3.FUpload..Ctor
+inline  lib_x2s3::FUpload::FUpload() {
+    lib_x2s3::FUpload_Init(*this);
+}
+
+// --- lib_x2s3.FUpload..Dtor
+inline  lib_x2s3::FUpload::~FUpload() {
+    lib_x2s3::FUpload_Uninit(*this);
 }
 
 // --- lib_x2s3.FieldId.value.GetEnum

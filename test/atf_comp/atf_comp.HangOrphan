@@ -1,0 +1,6 @@
+# hang.sh: sleep 1000 &
+# hang.sh: echo $$! >sleep.pid
+# hang.sh: wait
+# start bash cmd:"cd $tempdir && bash hang.sh"
+# eof bash
+# exit bash code:0

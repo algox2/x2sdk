@@ -10,7 +10,7 @@
 FROM docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
 ARG SOURCE_DATE_EPOCH
 # the SDK is Apache, and the server binaries in it carry LICENSE-server.md
-LABEL org.opencontainers.image.licenses="Apache-2.0 AND PolyForm-Noncommercial-1.0.0"
+LABEL org.opencontainers.image.licenses="Apache-2.0 AND LicenseRef-AlgoX2-Evaluation-1.0"
 RUN --mount=type=bind,source=x2sdk-full.tar.gz,target=/tmp/x2sdk-full.tar.gz \
     mkdir /x2sdk && tar -C /x2sdk -xzf /tmp/x2sdk-full.tar.gz
 WORKDIR /x2sdk

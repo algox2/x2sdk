@@ -49,13 +49,15 @@ enum ainst_TableIdEnum {                    // ainst.TableId.value
     ,ainst_TableId_dev_package        = 4   // dev.package -> ainst.FPackage
     ,ainst_TableId_dev_Pkgextpkg      = 5   // dev.Pkgextpkg -> ainst.FPkgextpkg
     ,ainst_TableId_dev_pkgextpkg      = 5   // dev.pkgextpkg -> ainst.FPkgextpkg
-    ,ainst_TableId_dev_Syslib         = 6   // dev.Syslib -> ainst.FSyslib
-    ,ainst_TableId_dev_syslib         = 6   // dev.syslib -> ainst.FSyslib
-    ,ainst_TableId_dev_Targsyslib     = 7   // dev.Targsyslib -> ainst.FTargsyslib
-    ,ainst_TableId_dev_targsyslib     = 7   // dev.targsyslib -> ainst.FTargsyslib
+    ,ainst_TableId_dev_Pkgupstream    = 6   // dev.Pkgupstream -> ainst.FPkgupstream
+    ,ainst_TableId_dev_pkgupstream    = 6   // dev.pkgupstream -> ainst.FPkgupstream
+    ,ainst_TableId_dev_Syslib         = 7   // dev.Syslib -> ainst.FSyslib
+    ,ainst_TableId_dev_syslib         = 7   // dev.syslib -> ainst.FSyslib
+    ,ainst_TableId_dev_Targsyslib     = 8   // dev.Targsyslib -> ainst.FTargsyslib
+    ,ainst_TableId_dev_targsyslib     = 8   // dev.targsyslib -> ainst.FTargsyslib
 };
 
-enum { ainst_TableIdEnum_N = 16 };
+enum { ainst_TableIdEnum_N = 18 };
 
 namespace ainst { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -70,6 +72,7 @@ namespace dev { struct Extpkgsrc; }
 namespace dev { struct Extpkgver; }
 namespace dev { struct Package; }
 namespace dev { struct Pkgextpkg; }
+namespace dev { struct Pkgupstream; }
 namespace dev { struct Syslib; }
 namespace dev { struct Targsyslib; }
 namespace dev { struct Upstreamtype; }
@@ -83,6 +86,7 @@ namespace ainst { struct _db_syslib_curs; }
 namespace ainst { struct _db_targsyslib_curs; }
 namespace ainst { struct _db_extpkgprobe_curs; }
 namespace ainst { struct _db_package_curs; }
+namespace ainst { struct _db_pkgupstream_curs; }
 namespace ainst { struct _db_zd_sel_extpkg_curs; }
 namespace ainst { struct extpkg_zd_extpkgsrc_curs; }
 namespace ainst { struct extpkg_zd_extpkgnoarch_curs; }
@@ -95,6 +99,7 @@ namespace ainst { struct FExtpkgsrc; }
 namespace ainst { struct FExtpkgver; }
 namespace ainst { struct FPackage; }
 namespace ainst { struct FPkgextpkg; }
+namespace ainst { struct FPkgupstream; }
 namespace ainst { struct FSyslib; }
 namespace ainst { struct FTargsyslib; }
 namespace ainst { struct FUpstreamtype; }
@@ -155,6 +160,8 @@ struct FDb { // ainst.FDb
     i64                      extpkgprobe_n;                    // number of elements in array
     ainst::FPackage*         package_lary[36];                 // level array
     i64                      package_n;                        // number of elements in array
+    ainst::FPkgupstream*     pkgupstream_lary[36];             // level array
+    i64                      pkgupstream_n;                    // number of elements in array
     ainst::FExtpkg*          zd_sel_extpkg_head;               // zero-terminated doubly linked list
     ainst::FExtpkg*          zd_sel_extpkg_tail;               // pointer to last element
     i32                      zd_sel_extpkg_n;                  // zero-terminated doubly linked list
@@ -717,6 +724,46 @@ inline ainst::FPackage& package_qFind(u64 t) __attribute__((nothrow, pure));
 // func:ainst.FDb.package.XrefMaybe
 bool                 package_XrefMaybe(ainst::FPackage &row);
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:ainst.FDb.pkgupstream.Alloc
+ainst::FPkgupstream& pkgupstream_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:ainst.FDb.pkgupstream.AllocMaybe
+ainst::FPkgupstream* pkgupstream_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:ainst.FDb.pkgupstream.InsertMaybe
+ainst::FPkgupstream* pkgupstream_InsertMaybe(const dev::Pkgupstream &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:ainst.FDb.pkgupstream.AllocMem
+void*                pkgupstream_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:ainst.FDb.pkgupstream.EmptyQ
+inline bool          pkgupstream_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:ainst.FDb.pkgupstream.Find
+inline ainst::FPkgupstream* pkgupstream_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:ainst.FDb.pkgupstream.Last
+inline ainst::FPkgupstream* pkgupstream_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:ainst.FDb.pkgupstream.N
+inline i64           pkgupstream_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:ainst.FDb.pkgupstream.RemoveAll
+void                 pkgupstream_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:ainst.FDb.pkgupstream.RemoveLast
+void                 pkgupstream_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:ainst.FDb.pkgupstream.qFind
+inline ainst::FPkgupstream& pkgupstream_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:ainst.FDb.pkgupstream.XrefMaybe
+bool                 pkgupstream_XrefMaybe(ainst::FPkgupstream &row);
+
 // Return true if index is empty
 // func:ainst.FDb.zd_sel_extpkg.EmptyQ
 inline bool          zd_sel_extpkg_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
@@ -877,6 +924,18 @@ inline void          _db_package_curs_Next(_db_package_curs &curs) __attribute__
 // item access
 // func:ainst.FDb.package_curs.Access
 inline ainst::FPackage& _db_package_curs_Access(_db_package_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:ainst.FDb.pkgupstream_curs.Reset
+inline void          _db_pkgupstream_curs_Reset(_db_pkgupstream_curs &curs, ainst::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:ainst.FDb.pkgupstream_curs.ValidQ
+inline bool          _db_pkgupstream_curs_ValidQ(_db_pkgupstream_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:ainst.FDb.pkgupstream_curs.Next
+inline void          _db_pkgupstream_curs_Next(_db_pkgupstream_curs &curs) __attribute__((nothrow));
+// item access
+// func:ainst.FDb.pkgupstream_curs.Access
+inline ainst::FPkgupstream& _db_pkgupstream_curs_Access(_db_pkgupstream_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:ainst.FDb.zd_sel_extpkg_curs.Reset
 inline void          _db_zd_sel_extpkg_curs_Reset(_db_zd_sel_extpkg_curs &curs, ainst::FDb &parent) __attribute__((nothrow));
@@ -1303,6 +1362,42 @@ algo::strptr         extpkg_Get(ainst::FPkgextpkg& parent) __attribute__((__warn
 // func:ainst.FPkgextpkg..Init
 inline void          FPkgextpkg_Init(ainst::FPkgextpkg& parent);
 
+// --- ainst.FPkgupstream
+// create: ainst.FDb.pkgupstream (Lary)
+// global access: pkgupstream (Lary, by rowid)
+struct FPkgupstream { // ainst.FPkgupstream
+    algo::Smallstr100   pkgupstream;   // Package and the destination it syncs with
+    algo::Smallstr200   origin;        // Source URL of the package
+    algo::Smallstr50    cred;          // credd credential holding the push token; empty for none
+    algo::Smallstr50    baseref;       // Commit of the origin that this tree last merged or published
+    algo::Smallstr50    localref;      // Commit of this tree whose projection is the origin at baseref
+    bool                install;       //   false  This tree installs the package from the origin and generates none of its files
+    algo::cstring       comment;       //
+private:
+    // func:ainst.FPkgupstream..Ctor
+    inline               FPkgupstream() __attribute__((nothrow));
+    friend ainst::FPkgupstream& pkgupstream_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend ainst::FPkgupstream* pkgupstream_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 pkgupstream_RemoveAll() __attribute__((nothrow));
+    friend void                 pkgupstream_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:ainst.FPkgupstream.base.CopyOut
+void                 pkgupstream_CopyOut(ainst::FPkgupstream &row, dev::Pkgupstream &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:ainst.FPkgupstream.base.CopyIn
+void                 pkgupstream_CopyIn(ainst::FPkgupstream &row, dev::Pkgupstream &in) __attribute__((nothrow));
+
+// func:ainst.FPkgupstream.package.Get
+algo::strptr         package_Get(ainst::FPkgupstream& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:ainst.FPkgupstream.dest.Get
+algo::strptr         dest_Get(ainst::FPkgupstream& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:ainst.FPkgupstream..Init
+inline void          FPkgupstream_Init(ainst::FPkgupstream& parent);
+
 // --- ainst.FSyslib
 // create: ainst.FDb.syslib (Lary)
 // global access: syslib (Lary, by rowid)
@@ -1670,6 +1765,14 @@ struct _db_package_curs {// cursor
 };
 
 
+struct _db_pkgupstream_curs {// cursor
+    typedef ainst::FPkgupstream ChildType;
+    ainst::FDb *parent;
+    i64 index;
+    _db_pkgupstream_curs(){ parent=NULL; index=0; }
+};
+
+
 struct _db_zd_sel_extpkg_curs {// fcurs:ainst.FDb.zd_sel_extpkg/curs
     typedef ainst::FExtpkg ChildType;
     ainst::FExtpkg* row;
@@ -1727,6 +1830,10 @@ void                 extpkg_chrome(ainst::FExtpkg&);
 // func:ainst...extpkg_clickhouse
 // this function is 'extrn' and implemented by user
 void                 extpkg_clickhouse(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_confluent
+// this function is 'extrn' and implemented by user
+void                 extpkg_confluent(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_cosign
 // this function is 'extrn' and implemented by user
@@ -1856,6 +1963,10 @@ void                 extpkg_ofed_kernel(ainst::FExtpkg&);
 // this function is 'extrn' and implemented by user
 void                 extpkg_osv_scanner(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_otelcol_contrib
+// this function is 'extrn' and implemented by user
+void                 extpkg_otelcol_contrib(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_pnpm
 // this function is 'extrn' and implemented by user
 void                 extpkg_pnpm(ainst::FExtpkg&);
@@ -1907,6 +2018,10 @@ void                 extpkg_ssm_plugin(ainst::FExtpkg&);
 // func:ainst...extpkg_tla
 // this function is 'extrn' and implemented by user
 void                 extpkg_tla(ainst::FExtpkg&);
+// User-implemented function from gstatic:ainst.FDb.extpkg
+// func:ainst...extpkg_toxiproxy
+// this function is 'extrn' and implemented by user
+void                 extpkg_toxiproxy(ainst::FExtpkg&);
 // User-implemented function from gstatic:ainst.FDb.extpkg
 // func:ainst...extpkg_tsc_freq_khz
 // this function is 'extrn' and implemented by user

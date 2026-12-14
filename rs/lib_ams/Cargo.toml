@@ -25,3 +25,4 @@ edition.workspace = true
 
 [dependencies]
 x2gen = { path = "../gen" }
+algo_lib = { path = "../algo_lib" }

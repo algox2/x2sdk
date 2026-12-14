@@ -307,7 +307,7 @@ func pathRefusal(path string) string {
 		}
 		ret = "another account owns it (" + owner + "); name the instance with X2INITDIR"
 	case foreignAclProbe(path) == 1:
-		ret = "an NFSv4 or extended ACL, which this judge reads no entry of, may let another account write it; name the instance with X2INITDIR"
+		ret = "an ACL lets another account write it, or is an NFSv4 or rich ACL, whose entries this judge does not read; name the instance with X2INITDIR"
 	case foreignAclProbe(path) == -1 || (st.Mode&0o020 != 0 && aclProbe(path) == -1):
 		// an ACL the probe could not read may hold an entry granting write
 		ret = "its ACL could not be read, and it may let another account write it; name the instance with X2INITDIR"

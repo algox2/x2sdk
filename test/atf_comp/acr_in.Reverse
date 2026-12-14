@@ -1,11 +1,21 @@
-# start acr_in cmd:"$bindir/acr_in -r dev.targsrc"
+# start acr_in cmd:"$bindir/acr_in abt -data -standalone -sigcheck:N"
+# quiet acr_in on
 # eof acr_in
-acr_in -> acr_in.nsssimfile  ns:abt  ssimfile:dev.targsrc
-acr_in -> acr_in.nsssimfile  ns:abt_md  ssimfile:dev.targsrc
-acr_in -> acr_in.nsssimfile  ns:acr_ed  ssimfile:dev.targsrc
-acr_in -> acr_in.nsssimfile  ns:atf_ci  ssimfile:dev.targsrc
-acr_in -> acr_in.nsssimfile  ns:atf_cov  ssimfile:dev.targsrc
-acr_in -> acr_in.nsssimfile  ns:doc  ssimfile:dev.targsrc
-acr_in -> acr_in.nsssimfile  ns:llrule  ssimfile:dev.targsrc
-acr_in -> acr_in.nsssimfile  ns:src_ed  ssimfile:dev.targsrc
 # exit acr_in code:0
+# start acr cmd:"$bindir/acr -in:$tempdir/d -insert -write -print:N -report:N"
+# quiet acr on
+# eof acr
+# exit acr code:0
+# start acr_in-2 cmd:"$bindir/acr_in atf_cov -data -standalone -sigcheck:N"
+# quiet acr_in-2 on
+# eof acr_in-2
+# exit acr_in-2 code:0
+# start acr-2 cmd:"$bindir/acr -in:$tempdir/d -insert -write -print:N -report:N"
+# quiet acr-2 on
+# eof acr-2
+# exit acr-2 code:0
+# start acr_in-3 cmd:"$bindir/acr_in -r dev.targsrc -data_dir:$tempdir/d -schema:$tempdir/d"
+# eof acr_in-3
+acr_in-3 -> acr_in.nsssimfile  ns:abt  ssimfile:dev.targsrc
+acr_in-3 -> acr_in.nsssimfile  ns:atf_cov  ssimfile:dev.targsrc
+# exit acr_in-3 code:0

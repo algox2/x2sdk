@@ -23,6 +23,8 @@
 //
 
 #include "include/algo.h"
+#include <cmath>
+#include <charconv>
 
 static void JsonParseError(lib_json::FParser &parser, strptr info) {
     if (lib_json::JsonParseOkQ(parser)) {
@@ -32,20 +34,19 @@ static void JsonParseError(lib_json::FParser &parser, strptr info) {
     }
 }
 
-// Check that a node of TYPE named VALUE may be created under PARENT.
-// A field goes under an object that has no field of that name yet; a value goes
-// under an array, under an empty field, or at the root.
+// Check that a node of TYPE may be created under PARENT.
+// A field goes under an object; a value goes under an array, under an empty field,
+// or at the root.  ind_objfld refuses the value of a second field of one name.
 // The tree is at most 512 node levels deep (256 levels of JSON, since every
 // object member is a field node above its value), so a reader of untrusted JSON
 // holds a bounded tree whatever the input nests.
-inline bool NodeParentingRulesOkQ(lib_json::FNode *parent, lib_json_FNode_type_Enum type, strptr value) {
+inline bool NodeParentingRulesOkQ(lib_json::FNode *parent, lib_json_FNode_type_Enum type) {
     bool ok = false;
     bool isfield = type == lib_json_FNode_type_field;
     ok     |= parent == NULL && type != lib_json_FNode_type_field;
     ok     |= (parent && parent->type == lib_json_FNode_type_array  && !isfield);
     ok     |= (parent && parent->type == lib_json_FNode_type_field  && !isfield && !c_child_N(*parent));
-    ok     |= (parent && parent->type == lib_json_FNode_type_object && isfield
-               && !ind_objfld_Find(lib_json::FldKey(parent,value)));
+    ok     |= (parent && parent->type == lib_json_FNode_type_object && isfield);
     ok     &= !parent || parent->depth < 511;
     return ok;
 }
@@ -70,11 +71,11 @@ static lib_json::FNode *qNewNode(lib_json::FNode *parent, lib_json_FNode_type_En
 // Create new node
 // enforce hierarchy rules
 lib_json::FNode &lib_json::NewNode(lib_json::FNode *parent, lib_json_FNode_type_Enum type, strptr field) {
-    bool ok = NodeParentingRulesOkQ(parent,type,field);
+    bool ok = NodeParentingRulesOkQ(parent,type);
     vrfy(ok, tempstr()<<"lib_json.bad_node_nesting"
          <<Keyval("type", ((u32)type))
          <<Keyval("parent",(parent?type_ToCstr(*parent):"NULL"))
-         <<Keyval("comment","Bad combination of field types, duplicate field name under object, or nesting over 512 nodes"));
+         <<Keyval("comment","Bad combination of field types, or nesting over 512 nodes"));
     lib_json::FNode *node = qNewNode(parent,type,field);
     vrfy(node, algo_lib::_db.errtext);
     return *node;
@@ -142,12 +143,10 @@ lib_json::FNode &lib_json::NewBoolNode(lib_json::FNode *parent, strptr field DFL
 // add new node as child of current node (or as root node)
 // NULL on error
 static lib_json::FNode *JsonNodeAdd(lib_json::FParser &parser, lib_json_FNode_type_Enum type, strptr value=strptr()) {
-    if (!NodeParentingRulesOkQ(parser.node,type,value)) {
+    lib_json::FNode *node = NodeParentingRulesOkQ(parser.node,type) ? qNewNode(parser.node,type,value) : NULL;
+    if (!node) {
         JsonParseError(parser,"misplaced value, duplicate field or nesting too deep");
-        return NULL;
-    }
-    lib_json::FNode *node = qNewNode(parser.node,type,value);
-    if (!parser.root_node) {
+    } else if (!parser.root_node) {
         parser.root_node = node;
         parser.node      = node;
     }
@@ -312,12 +311,12 @@ static void JsonParseNumber(lib_json::FParser &parser) {
     }
 }
 
-// encode as utf-8
+// Append codepoint C to OUT as UTF-8.  A codepoint above 10ffff appends nothing.
 // todo check and not encode:
 // d800-dfff  : UTF-16 surrogate pairs, which UTF-8/UTF-32 may not encode.
 // fdd0-fdef  : Non-characters.
 // xfffe-xffff: Unassigned (x from 0 to 10 hex): fffe-ffff, 1fffe-1ffff, etc.
-static void Utf8Encode(u32 c, cstring &out) {
+void lib_json::Utf8Encode(u32 c, cstring &out) {
     if (c<0x80) {
         out << char(c);
     } else if (c<0x0800) {
@@ -328,6 +327,18 @@ static void Utf8Encode(u32 c, cstring &out) {
         out << char((c>>18&0x07)|0xf0) << char((c>>12&0x3f)|0x80) << char((c>>6&0x3f)|0x80) << char((c>>0&0x3f)|0x80);
     }
     // 10ffff is the highest defined codepoint
+}
+
+// Read the codepoint at POS in S into C, move POS past it, and return whether S holds a
+// valid UTF-8 sequence there (algo::Utf8SeqLen).  An ASCII byte is its own codepoint.
+bool lib_json::Utf8Decode(strptr s, int &pos, u32 &c) {
+    int n = pos < s.n_elems && u8(s[pos]) < 0x80 ? 1 : algo::Utf8SeqLen(s, pos);
+    c = n > 0 ? u32(u8(s[pos]) & (n == 1 ? 0x7f : 0x7f >> n)) : 0;
+    for (int j = 1; j < n; j++) {
+        c = (c << 6) | u32(u8(s[pos + j]) & 0x3f);
+    }
+    pos += n;
+    return n > 0;
 }
 
 // expect low surrogate backslash
@@ -372,7 +383,7 @@ static void JsonParseStringUnicode(lib_json::FParser &parser) {
         // decode utf-16
         if (parser.uesc_value<0xd800) {
             // BMP chars
-            Utf8Encode(parser.uesc_value,parser.value);
+            lib_json::Utf8Encode(parser.uesc_value,parser.value);
             parser.uesc_value = 0;
             parser.state = lib_json_FParser_state_str;
         } else if (parser.uesc_value<0xdc00) {
@@ -385,7 +396,7 @@ static void JsonParseStringUnicode(lib_json::FParser &parser) {
             JsonParseError(parser,info);
         } else if (parser.uesc_value<0x10000) {
             // rest BMP chars
-            Utf8Encode(parser.uesc_value,parser.value);
+            lib_json::Utf8Encode(parser.uesc_value,parser.value);
             parser.uesc_value = 0;
             parser.state = lib_json_FParser_state_str;
         } else if ((parser.uesc_value&0xfc00) == 0xdc00) {
@@ -393,7 +404,7 @@ static void JsonParseStringUnicode(lib_json::FParser &parser) {
             u32 value = parser.uesc_value>>6&0x03fffc00;
             value    += parser.uesc_value&0xffff;
             value    -= 0x35FDC00;
-            Utf8Encode(value,parser.value);
+            lib_json::Utf8Encode(value,parser.value);
             parser.uesc_value = 0;
             parser.state = lib_json_FParser_state_str;
         } else {
@@ -573,17 +584,44 @@ void lib_json::root_node_Cleanup(lib_json::FParser& parent) {
     }
 }
 
+// Delete the tree PARSER holds and give PARSER the state of a new parser, so one parser
+// reads one text after another (JsonParse) or takes a tree built without text.
+void lib_json::JsonParseReset(lib_json::FParser &parser) {
+    lib_json::FParser_Uninit(parser);
+    lib_json::FParser_Init(parser);
+    parser.buf = algo::strptr();
+    ch_RemoveAll(parser.value);
+    ch_RemoveAll(parser.err_info);
+}
+
 // Write STR to OUT as a JSON string, quotes included.  Solidus need not be
 // escaped when printing, only when parsing.  JSON text is Unicode, so a byte of
 // STR that begins no valid UTF-8 sequence is written as U+FFFD, which keeps OUT
-// parseable; a valid sequence is copied as is.
+// parseable; a valid sequence is copied as is.  A run of bytes that go out as
+// themselves (0x20 to 0x7f but quote and backslash) is copied in one append, since
+// most strings are such a run and a call per byte cost the most of a span's write.
 void lib_json::JsonSerializeString(algo::strptr str, algo::cstring &out) {
     out << '"';
+    lib_json::JsonSerializeStringBody(str, out);
+    out << '"';
+}
+
+// Write STR to OUT as the inside of a JSON string, escaped as JsonSerializeString escapes it,
+// with no quotes, so a caller writes one JSON string from several parts.
+void lib_json::JsonSerializeStringBody(algo::strptr str, algo::cstring &out) {
     int i = 0;
     while (i < elems_N(str)) {
-        int seq_len = algo::Utf8SeqLen(str, i);
-        char c = str[i];
-        if (seq_len > 0) {
+        int run = i;
+        while (run < elems_N(str) && u8(str[run]) >= 0x20 && u8(str[run]) < 0x80 && str[run] != '"' && str[run] != '\\') {
+            run++;
+        }
+        out << algo::strptr(str.elems + i, run - i);
+        i = run;
+        int seq_len = i < elems_N(str) ? algo::Utf8SeqLen(str, i) : 0;
+        char c = i < elems_N(str) ? str[i] : 0;
+        if (i == elems_N(str)) {
+            // the run reached the end of STR
+        } else if (seq_len > 0) {
             out << algo::strptr(str.elems + i, seq_len);
         } else if (u8(c) >= 0x80) {
             out << "\\uFFFD";
@@ -606,9 +644,212 @@ void lib_json::JsonSerializeString(algo::strptr str, algo::cstring &out) {
                 break;
             }
         }
-        i += seq_len > 0 ? seq_len : 1;
+        i += i == elems_N(str) ? 0 : seq_len > 0 ? seq_len : 1;
     }
+}
+
+// -----------------------------------------------------------------------------
+
+// The JSON forms of a scalar: each row of dmmeta.jsonform is one way to print a scalar as
+// JSON, and JsonForm<Form> prints a typed value in form <form>.  Code amc generates calls
+// it for a protobuf field; the row's hook (jsonform_<form>_print) calls it for a value
+// whose form is read at run time (lib_avro's FAvscalar.p_jsonform, resolved as the codec
+// table loads, and lib_parquet through it).  A form no
+// generated code prints (null, uint, decimal, binary) has its hook alone.
+//
+// Append VALUE to OUT as true or false.
+void lib_json::JsonFormBool(algo::cstring &out, bool value) {
+    out << (value ? "true" : "false");
+}
+
+// Append VALUE to OUT as a JSON number: a signed integer in decimal.
+void lib_json::JsonFormInt(algo::cstring &out, i64 value) {
+    out << value;
+}
+
+// Append VALUE to OUT as a decimal string, as proto3 writes a 64-bit integer, since a JSON
+// number holds 53 bits exactly.
+void lib_json::JsonFormQuoted(algo::cstring &out, i64 value) {
+    out << '"' << value << '"';
+}
+
+// Append the unsigned VALUE to OUT as a decimal string.
+void lib_json::JsonFormQuoted(algo::cstring &out, u64 value) {
+    out << '"' << value << '"';
+}
+
+// Append VALUE to OUT as a JSON number in the fewest digits that read back as the double,
+// in plain or scientific notation, whichever is shorter (1.5, 2, 1e+100).  JSON has no NaN
+// or infinity, so they print as the strings "NaN", "Infinity" and "-Infinity", as proto3
+// JSON writes them.
+void lib_json::JsonFormReal(algo::cstring &out, double value) {
+    char buf[64];
+    if (value != value) {
+        out << "\"NaN\"";
+    } else if (std::isinf(value)) {
+        out << (value > 0 ? "\"Infinity\"" : "\"-Infinity\"");
+    } else {
+        std::to_chars_result res = std::to_chars(buf, buf + sizeof(buf), value);
+        out << algo::strptr(buf, int(res.ptr - buf));
+    }
+}
+
+// Append VALUE to OUT as JsonFormReal of a double does, in the fewest digits that read back
+// as the float.
+void lib_json::JsonFormReal(algo::cstring &out, float value) {
+    char buf[64];
+    if (std::isfinite(value)) {
+        std::to_chars_result res = std::to_chars(buf, buf + sizeof(buf), value);
+        out << algo::strptr(buf, int(res.ptr - buf));
+    } else {
+        lib_json::JsonFormReal(out, double(value));
+    }
+}
+
+// Append the UTF-8 text VALUE to OUT as a JSON string (JsonSerializeString).
+void lib_json::JsonFormString(algo::cstring &out, algo::strptr value) {
+    lib_json::JsonSerializeString(value, out);
+}
+
+// Append BYTES to OUT as a JSON string of their base64.
+void lib_json::JsonFormBase64(algo::cstring &out, algo::memptr bytes) {
     out << '"';
+    algo::strptr_PrintBase64(algo::memptr_ToStrptr(bytes), out);
+    out << '"';
+}
+
+// Append BYTES to OUT as a JSON string of their lowercase hex, as OTLP JSON writes a trace
+// or span id.
+void lib_json::JsonFormHex(algo::cstring &out, algo::memptr bytes) {
+    out << '"';
+    algo::memptr_PrintHex(bytes, out);
+    out << '"';
+}
+
+// A group prints by its members, and a codec read in parts by its walk events, so its value
+// prints nothing.
+void lib_json::jsonform_none_print(lib_json::Jsonval &val) {
+    (void)val;
+}
+
+// Print null.
+void lib_json::jsonform_null_print(lib_json::Jsonval &val) {
+    *val.text << "null";
+}
+
+// Print VAL.i as a boolean (JsonFormBool).
+void lib_json::jsonform_bool__print(lib_json::Jsonval &val) {
+    lib_json::JsonFormBool(*val.text, val.i != 0);
+}
+
+// Print VAL.i as a signed integer (JsonFormInt).
+void lib_json::jsonform_int__print(lib_json::Jsonval &val) {
+    lib_json::JsonFormInt(*val.text, val.i);
+}
+
+// Print the 64 bits of VAL.i as an unsigned integer in decimal.
+void lib_json::jsonform_uint_print(lib_json::Jsonval &val) {
+    *val.text << u64(val.i);
+}
+
+// Print VAL.i as a decimal string (JsonFormQuoted).
+void lib_json::jsonform_quoted_print(lib_json::Jsonval &val) {
+    lib_json::JsonFormQuoted(*val.text, val.i);
+}
+
+// Print VAL.d as a float when VAL.f32, else as a double (JsonFormReal).
+void lib_json::jsonform_real_print(lib_json::Jsonval &val) {
+    if (val.f32) {
+        lib_json::JsonFormReal(*val.text, float(val.d));
+    } else {
+        lib_json::JsonFormReal(*val.text, val.d);
+    }
+}
+
+// Print the unscaled integer VAL.dec as a JSON number with VAL.scale places, every place
+// printed (12.50).
+void lib_json::jsonform_decimal_print(lib_json::Jsonval &val) {
+    algo::PrintScaled(i128(val.dec), val.scale, *val.text);
+}
+
+// Print VAL.bytes as a JSON string of one character per byte, U+0000 to U+00FF, as Avro's
+// JSON encoding writes bytes and fixed values: each byte reads back from its character.
+void lib_json::jsonform_binary_print(lib_json::Jsonval &val) {
+    algo::cstring text;
+    for (int i = 0; i < elems_N(val.bytes); i++) {
+        lib_json::Utf8Encode(u8(val.bytes[i]), text);
+    }
+    lib_json::JsonSerializeString(text, *val.text);
+}
+
+// Print VAL.bytes as a JSON string of UTF-8 text (JsonFormString).
+void lib_json::jsonform_string_print(lib_json::Jsonval &val) {
+    lib_json::JsonFormString(*val.text, val.bytes);
+}
+
+// Print VAL.bytes in base64 (JsonFormBase64).
+void lib_json::jsonform_base64_print(lib_json::Jsonval &val) {
+    lib_json::JsonFormBase64(*val.text, algo::strptr_ToMemptr(val.bytes));
+}
+
+// Print VAL.bytes in lowercase hex (JsonFormHex).
+void lib_json::jsonform_hex_print(lib_json::Jsonval &val) {
+    lib_json::JsonFormHex(*val.text, algo::strptr_ToMemptr(val.bytes));
+}
+
+// -----------------------------------------------------------------------------
+
+// Write the comma W owes before a member or an item, if it owes one.
+static void JsonSep(lib_json::JsonWriter &w) {
+    if (w.sep) {
+        *w.p_out << ",";
+    }
+    w.sep = false;
+}
+
+// Make W write onto the end of OUT, owing no comma.
+void lib_json::JsonStart(lib_json::JsonWriter &w, algo::cstring &out) {
+    w.p_out = &out;
+    w.sep = false;
+}
+
+// Open an object when OBJ is set, else an array, as the next value of W.
+void lib_json::JsonBegin(lib_json::JsonWriter &w, bool obj) {
+    JsonSep(w);
+    *w.p_out << (obj ? "{" : "[");
+}
+
+// Close the object, when OBJ is set, or the array that W has open.
+void lib_json::JsonEnd(lib_json::JsonWriter &w, bool obj) {
+    *w.p_out << (obj ? "}" : "]");
+    w.sep = true;
+}
+
+// Write the member name NAME as a string; the member's value is next.
+void lib_json::JsonKey(lib_json::JsonWriter &w, algo::strptr name) {
+    JsonSep(w);
+    lib_json::JsonSerializeString(name, *w.p_out);
+    *w.p_out << ":";
+}
+
+// Write a member name from VALUE, the JSON text of a value: a string as it is, and any
+// other value as a string of its text, since a JSON member name is a string.
+void lib_json::JsonKeyValue(lib_json::JsonWriter &w, algo::strptr value) {
+    JsonSep(w);
+    if (value.n_elems > 0 && value.elems[0] == '"') {
+        *w.p_out << value;
+    } else {
+        lib_json::JsonSerializeString(value, *w.p_out);
+    }
+    *w.p_out << ":";
+}
+
+// Start the next value of W, an item or a member's value: write the comma it owes, and
+// return the text the caller appends the value to.
+algo::cstring &lib_json::JsonValue(lib_json::JsonWriter &w) {
+    JsonSep(w);
+    w.sep = true;
+    return *w.p_out;
 }
 
 // Serialize the JSON tree to text.
@@ -753,14 +994,40 @@ tempstr lib_json::GetMapDrift(lib_json::FNode *want, lib_json::FNode *read) {
 // PARENT    node to start from
 // PATH      dot-separated list of field keys, e.g. abc.def.ghi
 lib_json::FNode* lib_json::node_Find(lib_json::FNode* parent, strptr path) {
-    algo::StringIter it(path);
-    while (!it.EofQ()) {
-        if (!parent || parent->type!=lib_json_FNode_type_object) {
-            return NULL;
+    // a path of one key takes one lookup and no split: in an object of a few fields a walk,
+    // which costs less than the hash, else the hash; both find the field of that key, so the
+    // result does not depend on the object's size.  A dotted path walks key by key.
+    bool object = parent && parent->type == lib_json_FNode_type_object;
+    bool onekey = elems_N(path) > 0 && algo::FindChar(path, '.') < 0;
+    lib_json::FNode *ret = NULL;
+    if (onekey && object && c_child_N(*parent) <= 8) {
+        ind_beg(lib_json::node_c_child_curs, fld, *parent) if (!ret && fld.value == path && c_child_N(fld) > 0) {
+            ret = c_child_Find(fld, 0);
+        }ind_end;
+    } else if (onekey) {
+        ret = object ? ind_objfld_Find(lib_json::FldKey(parent, path)) : NULL;
+    } else {
+        ret = parent;
+        algo::StringIter it(path);
+        while (ret && !it.EofQ()) {
+            ret = ret->type == lib_json_FNode_type_object ? ind_objfld_Find(lib_json::FldKey(ret, GetTokenChar(it, '.'))) : NULL;
         }
-        parent = ind_objfld_Find(lib_json::FldKey(parent,GetTokenChar(it,'.')));
     }
-    return parent;
+    return ret;
+}
+
+// Return the last element of ARRAY whose field "key" holds the text KEY: the entry of KEY in a
+// list of {"key":...,"value":...} objects, as OTLP attributes and cloud labels and metadata
+// are written; the last one wins when the list repeats a key.  NULL when ARRAY is NULL, is
+// no array, or holds no such element.  O(elements).
+lib_json::FNode* lib_json::KeyEntryFind(lib_json::FNode* array, strptr key) {
+    lib_json::FNode *ret = NULL;
+    if (array && array->type == lib_json_FNode_type_array) {
+        ind_beg(lib_json::node_c_child_curs, entry, *array) if (lib_json::strptr_Get(&entry, "key") == key) {
+            ret = &entry;
+        }ind_end;
+    }
+    return ret;
 }
 
 // Get node value as string; empty on error or null value; true/false become 0/1
@@ -777,6 +1044,26 @@ strptr lib_json::strptr_Get(lib_json::FNode* parent, strptr path) {
         case lib_json_FNode_type_number:   ret = node->value   ; break;
         default: break;
         }
+    }
+    return ret;
+}
+
+// Set TEXT to the text of the scalar NODE and return true: the value of a string or
+// a number, "true" or "false".  For any other node (null, array, object, field) return
+// false and append the node type to the error text.  The generated JSON readers
+// ($Name_ReadJsonMaybe) read a scalar field through its String read of this text.
+bool lib_json::ScalarTextMaybe(lib_json::FNode &node, algo::strptr &text) {
+    bool ret = true;
+    switch (node.type) {
+    case lib_json_FNode_type_true  : text = "true"    ; break;
+    case lib_json_FNode_type_false : text = "false"   ; break;
+    case lib_json_FNode_type_string:
+    case lib_json_FNode_type_number: text = node.value; break;
+    default:
+        ret = false;
+        algo_lib::AppendErrtext("comment", "JSON scalar expected");
+        algo_lib::AppendErrtext("jsontype", lib_json::type_ToCstr(node));
+        break;
     }
     return ret;
 }
@@ -852,6 +1139,67 @@ i32 lib_json::i32_Get(lib_json::FNode* parent, strptr path, int dflt DFLTVAL(0))
             break;
         default: break;
         }
+    }
+    return ret;
+}
+
+// Get node value as u64.  DFLT is returned if the path is not found or the value is
+// malformatted.  true/false become 0/1; a string of digits reads as its number, as the
+// protobuf JSON mapping writes a 64-bit integer.
+// PARENT    node to start from
+// PATH      dot-separated list of field keys
+u64 lib_json::u64_Get(lib_json::FNode* parent, strptr path, u64 dflt DFLTVAL(0)) {
+    lib_json::FNode* node = lib_json::node_Find(parent,path);
+    u64 ret = dflt;
+    u64 val = 0;
+    if (node && (node->type == lib_json_FNode_type_true || node->type == lib_json_FNode_type_false)) {
+        ret = node->type == lib_json_FNode_type_true ? 1 : 0;
+    } else if (node && (node->type == lib_json_FNode_type_string || node->type == lib_json_FNode_type_number)
+               && u64_ReadStrptrMaybe(val, node->value)) {
+        ret = val;
+    }
+    return ret;
+}
+
+// Get node value as i64.  DFLT is returned if the path is not found or the value is
+// malformatted.  true/false become 0/1; a string of digits reads as its number, as the
+// protobuf JSON mapping writes a 64-bit integer.
+// PARENT    node to start from
+// PATH      dot-separated list of field keys
+i64 lib_json::i64_Get(lib_json::FNode* parent, strptr path, i64 dflt DFLTVAL(0)) {
+    lib_json::FNode* node = lib_json::node_Find(parent,path);
+    i64 ret = dflt;
+    i64 val = 0;
+    if (node && (node->type == lib_json_FNode_type_true || node->type == lib_json_FNode_type_false)) {
+        ret = node->type == lib_json_FNode_type_true ? 1 : 0;
+    } else if (node && (node->type == lib_json_FNode_type_string || node->type == lib_json_FNode_type_number)
+               && i64_ReadStrptrMaybe(val, node->value)) {
+        ret = val;
+    }
+    return ret;
+}
+
+// Get node value as double.  DFLT is returned if the path is not found or the value is
+// malformatted.  true/false become 0/1; a number, or a string holding one, reads as it is;
+// the strings NaN, Infinity and -Infinity, as the protobuf JSON mapping writes a non-finite
+// double, read as those values.
+// PARENT    node to start from
+// PATH      dot-separated list of field keys
+double lib_json::double_Get(lib_json::FNode* parent, strptr path, double dflt DFLTVAL(0)) {
+    lib_json::FNode* node = lib_json::node_Find(parent,path);
+    double ret = dflt;
+    bool text = node && (node->type == lib_json_FNode_type_string || node->type == lib_json_FNode_type_number);
+    double val = 0;
+    if (node && (node->type == lib_json_FNode_type_true || node->type == lib_json_FNode_type_false)) {
+        ret = node->type == lib_json_FNode_type_true ? 1 : 0;
+    } else if (text && node->value == "NaN") {
+        ret = NAN;
+    } else if (text && node->value == "Infinity") {
+        ret = INFINITY;
+    } else if (text && node->value == "-Infinity") {
+        ret = -INFINITY;
+    } else if (text && algo::ParseWholeDoubleMaybe(node->value, val)) {
+        ret = val;
     }
     return ret;
 }
@@ -985,4 +1333,225 @@ lib_json::FldKey lib_json::fldkey_Get(lib_json::FNode &node) {
         ret.field = node.p_parent->value;
     }
     return ret;
+}
+
+// Start SCAN on TEXT, the whole JSON text, at its first byte, with no fault.  A scan reads the
+// text in one pass with no tree, for a reader that walks the text itself (lib_pb::JsonToPbuf):
+// the caller steps with ScanTake, ScanSepMaybe, ScanKey, ScanScalar and ScanSkip, which read
+// strings, escapes, numbers and words as JsonParse reads them.  The first fault clears
+// SCAN.ok, and every step after it does nothing.
+void lib_json::ScanStart(lib_json::FScan &scan, strptr text) {
+    if (!scan.tok) {
+        scan.tok = &lib_json::node_Alloc();
+    }
+    scan.text = text;
+    scan.at = 0;
+    scan.ok = true;
+}
+
+// Delete the token node ScanStart allocated for SCAN, as SCAN ends.
+void lib_json::tok_Cleanup(lib_json::FScan &scan) {
+    if (scan.tok) {
+        lib_json::node_Delete(*scan.tok);
+        scan.tok = NULL;
+    }
+}
+
+// Skip the whitespace at SCAN.at (RFC 8259: space, tab, newline, carriage return).
+void lib_json::ScanWs(lib_json::FScan &scan) {
+    bool ws = true;
+    while (ws && scan.at < elems_N(scan.text)) {
+        char c = scan.text[scan.at];
+        ws = c == ' ' || c == '\t' || c == '\n' || c == '\r';
+        scan.at += ws;
+    }
+}
+
+// Skip whitespace, and return the character at SCAN.at, 0 at the end.
+char lib_json::ScanPeek(lib_json::FScan &scan) {
+    lib_json::ScanWs(scan);
+    return scan.at < elems_N(scan.text) ? scan.text[scan.at] : 0;
+}
+
+// Take the character C after whitespace, or record a fault.
+void lib_json::ScanTake(lib_json::FScan &scan, char c) {
+    scan.ok = scan.ok && lib_json::ScanPeek(scan) == c;
+    scan.at += scan.ok;
+}
+
+// Take the separator after a member or an element, ',' or CLOSE, and return whether another
+// member or element follows: false at CLOSE or at a fault.
+bool lib_json::ScanSepMaybe(lib_json::FScan &scan, char close) {
+    char c = lib_json::ScanPeek(scan);
+    scan.ok = scan.ok && (c == ',' || c == close);
+    scan.at++;
+    return scan.ok && c == ',';
+}
+
+// Read the 4 hex digits of a \u escape at SCAN.at into C; return false for a non-digit.
+static bool ScanU4Maybe(lib_json::FScan &scan, u32 &c) {
+    bool ok = scan.at + 4 <= elems_N(scan.text);
+    c = 0;
+    for (int i = 0; ok && i < 4; i++) {
+        u8 dig = 0;
+        ok = algo::ParseHex1(scan.text[scan.at + i], dig) == 1;
+        c = c << 4 | dig;
+    }
+    scan.at += 4;
+    return ok;
+}
+
+// Read the \u escape at SCAN.at, after its "\u", into OUT as JsonParse reads it: a UTF-16
+// surrogate pair is one code point, and a lone surrogate is a fault.
+static void ScanUescape(lib_json::FScan &scan, cstring &out) {
+    u32 c = 0;
+    u32 lo = 0;
+    bool ok = ScanU4Maybe(scan, c);
+    if (ok && c >= 0xd800 && c < 0xdc00) {
+        ok = scan.at + 2 <= elems_N(scan.text) && scan.text[scan.at] == '\\' && scan.text[scan.at + 1] == 'u';
+        scan.at += 2;
+        ok = ok && ScanU4Maybe(scan, lo);
+        ok = ok && lo >= 0xdc00 && lo < 0xe000;
+        c = 0x10000 + ((c - 0xd800) << 10) + (lo - 0xdc00);
+    } else if (c >= 0xdc00 && c < 0xe000) {
+        ok = false;
+    }
+    if (ok) {
+        lib_json::Utf8Encode(c, out);
+    }
+    scan.ok = scan.ok && ok;
+}
+
+// Read the escape at SCAN.at, after its backslash, into OUT.
+static void ScanEscape(lib_json::FScan &scan, cstring &out) {
+    char e = scan.at < elems_N(scan.text) ? scan.text[scan.at] : 0;
+    scan.at++;
+    switch (e) {
+    case '"':
+    case '\\':
+    case '/':
+        out << e;
+        break;
+    case 'b':
+        out << '\b';
+        break;
+    case 'f':
+        out << '\f';
+        break;
+    case 'n':
+        out << '\n';
+        break;
+    case 'r':
+        out << '\r';
+        break;
+    case 't':
+        out << '\t';
+        break;
+    case 'u':
+        ScanUescape(scan, out);
+        break;
+    default:
+        scan.ok = false;
+        break;
+    }
+}
+
+// Read the JSON string at SCAN.at into OUT, its escapes undone; a run with no escape copies
+// in one append.
+void lib_json::ScanString(lib_json::FScan &scan, cstring &out) {
+    ch_RemoveAll(out);
+    lib_json::ScanTake(scan, '"');
+    bool done = !scan.ok;
+    while (!done) {
+        i32 beg = scan.at;
+        while (scan.at < elems_N(scan.text) && scan.text[scan.at] != '"' && scan.text[scan.at] != '\\') {
+            scan.at++;
+        }
+        ch_Addary(out, algo::strptr(scan.text.elems + beg, scan.at - beg));
+        char c = scan.at < elems_N(scan.text) ? scan.text[scan.at] : 0;
+        scan.at++;
+        if (c == '\\') {
+            ScanEscape(scan, out);
+        } else {
+            scan.ok = scan.ok && c == '"';
+        }
+        done = !scan.ok || c == '"';
+    }
+}
+
+// Read the JSON string at SCAN.at, a key, and return it: a view into the text when it holds
+// no escape, else its text undone into SCAN.keybuf.
+strptr lib_json::ScanKey(lib_json::FScan &scan) {
+    lib_json::ScanTake(scan, '"');
+    i32 beg = scan.at;
+    while (scan.at < elems_N(scan.text) && scan.text[scan.at] != '"' && scan.text[scan.at] != '\\') {
+        scan.at++;
+    }
+    bool plain = scan.ok && scan.at < elems_N(scan.text) && scan.text[scan.at] == '"';
+    strptr ret(scan.text.elems + beg, scan.at - beg);
+    if (plain) {
+        scan.at++;
+    } else {
+        scan.at = beg - 1;
+        lib_json::ScanString(scan, scan.keybuf);
+        ret = scan.keybuf;
+    }
+    return ret;
+}
+
+// Read the JSON scalar at SCAN.at into SCAN.tok: a string, a number (its text), true, false
+// or null, typed as JsonParse types its node.  An object, an array or another word is a fault.
+void lib_json::ScanScalar(lib_json::FScan &scan) {
+    lib_json::FNode &tok = *scan.tok;
+    char c = lib_json::ScanPeek(scan);
+    i32 beg = scan.at;
+    if (c == '"') {
+        tok.type = lib_json_FNode_type_string;
+        lib_json::ScanString(scan, tok.value);
+    } else if (c == '-' || algo_lib::DigitCharQ(c)) {
+        while (scan.at < elems_N(scan.text) && lib_json::JsonNumCharQ(scan.text[scan.at])) {
+            scan.at++;
+        }
+        tok.type = lib_json_FNode_type_number;
+        tok.value = algo::strptr(scan.text.elems + beg, scan.at - beg);
+    } else {
+        while (scan.at < elems_N(scan.text) && algo_lib::AlphaCharQ(scan.text[scan.at])) {
+            scan.at++;
+        }
+        algo::strptr word(scan.text.elems + beg, scan.at - beg);
+        tok.type = word == "true" ? lib_json_FNode_type_true
+            : word == "false" ? lib_json_FNode_type_false
+            : lib_json_FNode_type_null;
+        scan.ok = scan.ok && (word == "true" || word == "false" || word == "null");
+    }
+}
+
+// Skip the JSON value at SCAN.at, checking its syntax, at DEPTH levels of objects and arrays
+// below where the caller's walk stands.
+// cpp.recursion: the depth stops at SCAN.skipdepth_max levels, past which the value is a fault.
+void lib_json::ScanSkip(lib_json::FScan &scan, int depth) {
+    char c = lib_json::ScanPeek(scan);
+    scan.ok = scan.ok && depth <= scan.skipdepth_max;
+    if (scan.ok && (c == '{' || c == '[')) {
+        char close = c == '{' ? '}' : ']';
+        scan.at++;
+        bool done = lib_json::ScanPeek(scan) == close;
+        scan.at += done;
+        while (!done) {
+            if (c == '{') {
+                lib_json::ScanString(scan, scan.tok->value);
+                lib_json::ScanTake(scan, ':');
+            }
+            lib_json::ScanSkip(scan, depth + 1);
+            done = !lib_json::ScanSepMaybe(scan, close);
+        }
+    } else if (scan.ok) {
+        lib_json::ScanScalar(scan);
+    }
+}
+
+// Skip trailing whitespace, and return whether SCAN read its whole text with no fault.
+bool lib_json::ScanDoneMaybe(lib_json::FScan &scan) {
+    lib_json::ScanWs(scan);
+    return scan.ok && scan.at == elems_N(scan.text);
 }

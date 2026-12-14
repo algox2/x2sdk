@@ -33,6 +33,19 @@ static bool TrivialCmpQ(amc::FField &field) {
     return retval;
 }
 
+// Bind the values a comparison of FIELD reads, $a_val and $b_val, to locals
+// of BODY when they are temporaries: the getter of a computed field
+// (FldfuncQ) returns by value, and a non-builtin type's _Cmp and _Lt take
+// references, which bind no temporary.
+static void BindFieldvals(algo_lib::Replscope &R, amc::FField &field, cstring &body) {
+    if (amc::FldfuncQ(field) && !field.p_arg->c_bltin) {
+        Ins(&R, body, "$Fldtype val_a = $a_val;");
+        Ins(&R, body, "$Fldtype val_b = $b_val;");
+        Set(R, "$a_val", "val_a");
+        Set(R, "$b_val", "val_b");
+    }
+}
+
 // Field comparison functions
 void amc::tclass_Cmp() {
     algo_lib::Replscope &R          = amc::_db.genctx.R;
@@ -119,6 +132,7 @@ void amc::tfunc_Cmp_Cmp() {
         }
         if (TrivialCmpQ(field)) {
             cmp.inl = true;
+            BindFieldvals(R, field, cmp.body);
             Ins(&R, cmp.body, "retval = $Fldtype_Cmp($a_val, $b_val);");
         } else if (field.reftype == dmmeta_Reftype_reftype_Smallstr || (field.p_arg->c_cstr && field.arg != "char")) {// string comparison for target type
             if (fcmp.versionsort) {
@@ -168,6 +182,7 @@ void amc::tfunc_Cmp_Lt() {
         if (TrivialCmpQ(field)) {
             Set(R, "$a_val", FieldvalExpr(field.p_ctype, field, "$parname"));
             Set(R, "$b_val", FieldvalExpr(field.p_ctype, field, "rhs"));
+            BindFieldvals(R, field, lt.body);
             if (field.p_arg->c_ccmp->order) {
                 Ins(&R, lt.body, "return $Cpptype_Lt($a_val,$b_val);");
             } else {// order:N generates Cmp but no Lt

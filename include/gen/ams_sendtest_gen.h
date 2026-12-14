@@ -21,10 +21,10 @@
 #pragma once
 #include "include/gen/algo_gen.h"
 #include "include/gen/command_gen.h"
+#include "include/gen/algo_lib_gen.h"
 #include "include/gen/lib_ams_gen.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/report_gen.h"
-#include "include/gen/algo_lib_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
@@ -56,31 +56,16 @@ namespace ams_sendtest { // gen:ns_print_struct
 // create: ams_sendtest.FDb.child (Lary)
 // global access: child (Lary, by rowid)
 struct FChild { // ams_sendtest.FChild
-    algo::cstring           child_path;           //   "bin/ams_sendtest"  path for executable
-    command::ams_sendtest   child_cmd;            // command line for child process
-    algo::cstring           child_fstdin;         // redirect for stdin
-    algo::cstring           child_fstdout;        // redirect for stdout
-    algo::cstring           child_fstderr;        // redirect for stderr
-    algo::Fildes            child_to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes            child_from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes            child_from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                   child_pid;            //   0  pid of running child process
-    i32                     child_timeout;        //   0  optional timeout for child process
-    u32                     child_memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry       child_coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                     child_status;         //   0  last exit status of child process
-    bool                    child_pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                    child_reaper;         //   false  run child under an init that kills every descendant with it
-    i32                     child_cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
-    lib_ams::FShm*          p_shm;                // This child's own lane, in unicast mode. optional pointer
-    lib_ams::FChannel*      c_channel;            // The child's channel on its lane (channel mode). optional pointer
-    lib_ams::FChannel*      c_base;               // The base channel of the child's lane, in channel mode. optional pointer
-    ams::ProcId             proc_id;              //
+    algo::cstring           child_path;   //   "bin/ams_sendtest"  path for executable
+    command::ams_sendtest   child_cmd;    // command line for child process
+    algo_lib::FProc         child_proc;   // child process: redirects, pid, status; algo_lib runs it
+    lib_ams::FShm*          p_shm;        // This child's own lane, in unicast mode. optional pointer
+    lib_ams::FChannel*      c_channel;    // The child's channel on its lane (channel mode). optional pointer
+    lib_ams::FChannel*      c_base;       // The base channel of the child's lane, in channel mode. optional pointer
+    ams::ProcId             proc_id;      //
 private:
     // func:ams_sendtest.FChild..Ctor
     inline               FChild() __attribute__((nothrow));
-    // func:ams_sendtest.FChild..Dtor
-    inline               ~FChild() __attribute__((nothrow));
     friend ams_sendtest::FChild& child_Alloc() __attribute__((__warn_unused_result__, nothrow));
     friend ams_sendtest::FChild* child_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
     friend void                 child_RemoveAll() __attribute__((nothrow));
@@ -88,14 +73,9 @@ private:
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:ams_sendtest.FChild.child.Start
 int                  child_Start(ams_sendtest::FChild& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:ams_sendtest.FChild.child.Kill
-void                 child_Kill(ams_sendtest::FChild& parent);
-// Wait for subprocess to return
-// func:ams_sendtest.FChild.child.Wait
-void                 child_Wait(ams_sendtest::FChild& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:ams_sendtest.FChild.child.Exec
@@ -105,9 +85,10 @@ int                  child_Exec(ams_sendtest::FChild& parent) __attribute__((not
 // func:ams_sendtest.FChild.child.ExecX
 void                 child_ExecX(ams_sendtest::FChild& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:ams_sendtest.FChild.child.Execv
 int                  child_Execv(ams_sendtest::FChild& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:ams_sendtest.FChild.child.ToCmdline
 algo::tempstr        child_ToCmdline(ams_sendtest::FChild& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -117,8 +98,6 @@ void                 child_ToArgv(ams_sendtest::FChild& parent, algo::StringAry&
 // Set all fields to initial values.
 // func:ams_sendtest.FChild..Init
 void                 FChild_Init(ams_sendtest::FChild& parent);
-// func:ams_sendtest.FChild..Uninit
-void                 FChild_Uninit(ams_sendtest::FChild& parent) __attribute__((nothrow));
 
 // --- ams_sendtest.FTest
 struct FTest { // ams_sendtest.FTest

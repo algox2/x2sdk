@@ -94,20 +94,20 @@ static report::ams_sendtest RunAmsSendtest(command::ams_sendtest_proc &ams_sendt
     ams_sendtest.cmd.nchild = 3;
     ams_sendtest.cmd.nmsg = 2000;
     ams_sendtest.cmd.timeout = 60;
-    ams_sendtest.timeout = 120;
+    ams_sendtest.proc.timeout = 120;
     if (ams_sendtest.cmd.board) {
         ams_sendtest.cmd.msgsize_min = 8192;
         ams_sendtest.cmd.msgsize_max = 16384;
     }
     tempstr cmdline = ams_sendtest_ToCmdline(ams_sendtest);
     prlog("atf_ci.sendtest"<<Keyval("cmd",cmdline));
-    ams_sendtest.fstdout = "|";
+    ams_sendtest.proc.fstdout = "|";
     report::ams_sendtest writer;
     int n_writer = 0;
     int n_reader = 0;
     int n_fail = 0;
     ams_sendtest_Start(ams_sendtest);
-    ind_beg(algo::FileLine_curs,line,ams_sendtest.from_stdout) {
+    ind_beg(algo::FileLine_curs,line,ams_sendtest.proc.from_stdout) {
         prlog(line);
         report::ams_sendtest row;
         if (report::ams_sendtest_ReadStrptrMaybe(row,line)) {
@@ -121,9 +121,9 @@ static report::ams_sendtest RunAmsSendtest(command::ams_sendtest_proc &ams_sendt
             }
         }
     }ind_end;
-    ams_sendtest_Wait(ams_sendtest);
-    vrfy(ams_sendtest.status == 0, tempstr()<<"atf_ci.sendtest_exit"<<Keyval("cmd",cmdline)
-         <<Keyval("comment",algo::DescribeWaitStatus(ams_sendtest.status)));
+    algo_lib::ProcWait(ams_sendtest.proc);
+    vrfy(ams_sendtest.proc.status == 0, tempstr()<<"atf_ci.sendtest_exit"<<Keyval("cmd",cmdline)
+         <<Keyval("comment",algo::DescribeWaitStatus(ams_sendtest.proc.status)));
     vrfy(n_fail == 0, tempstr()<<"atf_ci.sendtest_verdict"<<Keyval("cmd",cmdline)
          <<Keyval("n_fail",n_fail)<<Keyval("comment","a process reported success:N"));
     vrfy(n_writer == 1, tempstr()<<"atf_ci.sendtest_writer"<<Keyval("cmd",cmdline)
@@ -434,9 +434,9 @@ void atf_ci::citest_check_citest() {
     // build map: function name (e.g. "citest_xyz") → source file
     // src_ed output: "cpp/atf_ci/comp.cpp:27: void atf_ci::citest_atf_amc() {"
     algo::strptr prefix = "atf_ci::citest_";
-    src.fstdout = "|";
+    src.proc.fstdout = "|";
     src_ed_Start(src);
-    ind_beg(algo::FileLine_curs, line, src.from_stdout) {
+    ind_beg(algo::FileLine_curs, line, src.proc.from_stdout) {
         strptr trimmed = Trimmed(line);
         strptr file = Pathcomp(trimmed, ":LL");
         strptr func = Pathcomp(trimmed, "(RL RR");// "cpp/atf_ci/comp.cpp:27: void atf_ci::citest_atf_amc"

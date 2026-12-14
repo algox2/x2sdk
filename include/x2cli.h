@@ -97,16 +97,17 @@ namespace x2cli { // update-hdr
     // the UGOpenStreamMsg.  A key address opens the library's read of it, which the FFetch
     // holds under the read's open_req; the library refuses what it would not read
     // (lib_x2cli::KeyAddrRefusal), and the refusal prints as bad_addr with its reason.  BG
-    // marks a background read.  Return true when the prompt waits for the read: a foreground
-    // read that was sent, or a background range read until its open ends.  A background key
-    // read returns the prompt at once, since its one end comes only when the read is done,
-    // which a follow never is.
-    bool ReadBegin(algo::strptr spec, bool quiet, bool bg);
+    // marks a background read.  INC, the -inc regx, compiles once here, and each fetch of the
+    // read takes the compiled regx; an INC that does not compile prints as bad_inc and sets
+    // exit code 1.  Return true when the prompt waits for the read: a foreground read that was
+    // sent, or a background range read until its open ends.  A background key read returns the
+    // prompt at once, since its one end comes only when the read is done, which a follow never is.
+    bool ReadBegin(algo::strptr spec, bool quiet, bool bg, algo::strptr inc);
 
     // Turn one matched stream of a read's open-ack into a queued fetch with its own
     // request_id, not yet sent.  OPENMARK supplies the symbolic range, resolved against
-    // CURRENT_EOF and OPEN_BEG, plus the quiet/bg flags.  SINGLE says the ack answered
-    // one message because the read named an address, which settles both ends.
+    // CURRENT_EOF and OPEN_BEG, plus the quiet/bg flags and the -inc regx.  SINGLE says the
+    // ack answered one message because the read named an address, which settles both ends.
     void FetchCreate(x2cli::FFetch &openmark, x2::StreamId stream_id, algo::strptr name, i64 current_eof, i64 open_beg, bool single);
 
     // Start the unstarted fetches at the head of the foreground queue.  A foreground
@@ -206,12 +207,20 @@ namespace x2cli { // update-hdr
     // Seqmsg is dropped.
     // void In_Txnmsg(x2::Txnmsg &msg); // dmmeta.dispatch_msg:x2cli.In/x2.Txnmsg
 
-    // print message
+    // Print each line of log record MSG.
     // void In_LogMsg(ams::LogMsg &msg); // dmmeta.dispatch_msg:x2cli.In/ams.LogMsg
+
+    // Append to OUT each line of log record MSG as x2cli prints it, behind the sender's proc id
+    // under -showsrc, ending each in a newline; with INC, only the lines that contain a match of INC.
+    void LogMsgFmt(ams::LogMsg &msg, algo_lib::Regx *inc, algo::cstring &out);
+
+    // Print each line of TEXT, as LogMsgFmt appends them, as a log line.
+    void PrintLines(algo::strptr text);
 
     // Accumulate stdout command output for rendering at end-of-request.  Stderr prints
     // at once to the client's stderr, so a batch caller that discards the table still
     // sees the error.
+    //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUCmdOutputMsg(x2::GUCmdOutputMsg &msg); // dmmeta.dispatch_msg:x2cli.In/x2.GUCmdOutputMsg
 
     // The prompt is idle when nothing is queued (zd_cmdq), in flight (InflightQ) or

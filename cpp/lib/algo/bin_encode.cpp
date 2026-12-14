@@ -19,6 +19,24 @@
 //
 
 #include "include/algo.h"
+#include <cmath>
+
+// VALUE as N bytes, a big-endian two's complement integer, the sign extended above the
+// low sixteen bytes; SignedByteWidth gives the fewest bytes that hold it.
+void algo::EncodeBEIntN(algo::ByteAry &buf, i128 value, i64 n) {
+    for (i64 i = n - 1; i >= 0; i--) {
+        ary_Alloc(buf) = u8(i >= 16 ? (value < 0 ? 0xff : 0) : u128(value) >> (8 * i));
+    }
+}
+
+// Return the fewest bytes, 1 to 16, that hold VALUE as a two's complement integer.
+i64 algo::SignedByteWidth(i128 value) {
+    i64 n = 1;
+    while (n < 16 && (value >> (8 * n - 1)) != 0 && (value >> (8 * n - 1)) != -1) {
+        n++;
+    }
+    return n;
+}
 
 // -----------------------------------------------------------------------------
 
@@ -93,6 +111,35 @@ void algo::EncodeLEF32(algo::ByteAry &buf, float value) {
 #else
 #error "Unconformant float representation format"
 #endif
+}
+
+// Append to BUF the IEEE 754 half (float16) nearest to VALUE, little-endian, a tie to
+// the even half: sign, 5 bits of exponent, 10 of fraction.  A value at or past 65520,
+// where the halves end, becomes an infinity; NaN becomes a quiet NaN.
+void algo::EncodeLEF16(algo::ByteAry &buf, double value) {
+    u16 sign = std::signbit(value) ? 0x8000 : 0;
+    double mag = std::fabs(value);
+    u16 bits = 0;
+    if (std::isnan(value)) {
+        bits = 0x7e00;
+    } else if (mag >= 65520.0) {
+        bits = 0x7c00;
+    } else if (mag < std::ldexp(1.0, -14)) {
+        // a subnormal counts units of 2^-24; one that rounds up to 0x400 is the least normal
+        bits = u16(std::nearbyint(std::ldexp(mag, 24)));
+    } else {
+        int exp = 0;
+        double frac = std::nearbyint(std::ldexp(std::frexp(mag, &exp), 11));
+        exp += 14;
+        if (frac == 2048) {
+            frac = 1024;
+            exp++;
+        }
+        bits = u16((exp << 10) | (int(frac) - 1024));
+    }
+    bits |= sign;
+    ary_Alloc(buf) = u8(bits & 0xff);
+    ary_Alloc(buf) = u8(bits >> 8);
 }
 
 void algo::EncodeLEF64(algo::ByteAry &buf, double value) {

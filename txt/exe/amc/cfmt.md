@@ -127,18 +127,17 @@ cfmt and the printfmt.
 dmmeta.cfmt  cfmt:net.MsgList.Json  printfmt:Auto  read:N  print:Y  sep:""
 ```
 
-A Json cfmt generates one function,
+With `print:Y`, a Json cfmt generates
 `lib_json::FNode *<Ctype>_FmtJson(<Ctype> &row, lib_json::FNode *parent)`.
 It builds the row's JSON representation under the `parent`
-node and returns the node it added.  The Json strfmt has no
-reader at all: amc generates a reader for the String strfmt and
-for the Tuple strfmt and for no other, so `read:Y` on a Json
-cfmt turns no generator on and reports nothing.
+node and returns the node it added.  With `read:Y`, it generates
+the inverse, `bool <Ctype>_ReadJsonMaybe(<Ctype> &row, lib_json::FNode &node)`,
+which the [JSON reader](#json-reader) section describes.
 
 The print walk visits the ctype's data fields, and what a field
 contributes is decided by its reftype.  A `Val` field becomes a
 member of the row's object — a nested object when the field's
-own type carries a Json cfmt of its own, and otherwise a string
+own type carries a Json cfmt with `print:Y`, and otherwise a string
 node holding that type's String print.  A `Tary` or `Inlary`
 field becomes an array, whose elements are written the same two
 ways.  A `Base` field adds no node of its own, because its
@@ -148,10 +147,15 @@ singleton instance rather than a value.  A field computed from
 other fields — `Cppfunc`, `Substr`, `Falias` — stores nothing
 of its own and is skipped.  A `Bitfld` field is skipped for the
 same reason: its bits live in the word of the field it is
-packed into, and that word is what the walk prints.  A ctype
-whose one data field produces a node prints as that node alone
-rather than as an object wrapped around it, so a single-field
-wrapper reaches the consumer as the value it wraps.
+packed into, and that word is what the walk prints.
+
+A Json cfmt with `printfmt:Auto` prints an object, whatever the
+number of fields.  A Json cfmt with `printfmt:Raw` prints the
+ctype's one data field as the node itself, so a single-field
+wrapper reaches the consumer as the value it wraps.  amc refuses
+`printfmt:Raw` on a ctype with no such field (`amc.badcfmt`).
+The choice is explicit, so a ctype that gains or loses a field
+keeps its JSON shape.
 
 Every other reftype is a reported rejection.  `Thash`,
 `Smallstr`, `Ptr`, `Ptrary` and the rest draw `amc.badjsonfld`,
@@ -159,9 +163,9 @@ which names the cfmt, the field and the field's reftype, and
 the run exits nonzero.  A field the walk cannot represent
 therefore stops the build instead of quietly disappearing from
 the output.  The two reftypes that do produce nodes draw the
-same diagnostic when the type they hold has neither a Json cfmt
-nor a String print, since neither way of writing the member is
-then available.
+same diagnostic when the type they hold has neither a Json print
+(a Json cfmt with `print:Y`) nor a String print, since neither
+way of writing the member is then available.
 
 A value written through its String print lands in a JSON string
 node whatever its type, so a numeric field reaches the consumer
@@ -193,12 +197,55 @@ Which fields render, by reftype:
   word.
 - Any other reftype — `Thash`, `Smallstr`, `Ptrary`, `Opt`, …
   — is rejected with `amc.badjsonfld`.  A field whose type
-  carries neither a Json nor a String printer is rejected the
+  carries neither a Json print nor a String print is rejected the
   same way, rather than calling a function amc never emits.
 
 `i64` and `u64` render as JSON numbers.  The TypeScript side
 types them as `bigint`, because JS numbers lose precision
 beyond 2^53; see the [JS feature page](/txt/exe/amc/js.md).
+
+#### JSON reader
+<a href="#json-reader"></a>
+
+`<Ctype>_ReadJsonMaybe` reads the fields of `row` from `node`
+and walks the same fields as `_FmtJson`, so a row that prints
+reads back to the same text.  Under `printfmt:Raw`, it reads
+`node` as the one field's value.  Under `printfmt:Auto`, it
+reads `node` as an object: each field reads the member with its
+name.
+
+- `Val` → a field whose type has a Json cfmt with `read:Y` reads
+  the member through that type's `_ReadJsonMaybe`.  Any other
+  field reads the member's text through the field's String read,
+  the read of `<Ctype>_ReadFieldMaybe`, which also sets the
+  field's presence bit.  The text of a string or number is its
+  value, and a JSON true or false reads as `true` or `false`.
+- `Tary` / `Inlary` → the member is a JSON array, and its
+  elements replace the field's elements, each read as a `Val`
+  reads.  An `Inlary` refuses more elements than it holds.  A
+  fixed `Inlary` (min equal to max) refuses fewer elements too,
+  and a variable one with a min fills up to its min with fresh
+  elements, as the String read does.
+- An absent member, or a member that holds null, leaves the
+  field as it was.  The reader ignores a member that the ctype
+  does not declare.
+- A member of the wrong JSON type, or a value that its read
+  refuses, ends the read: the function returns false and appends
+  the reason and the field name to the error text
+  (`algo_lib::DetachBadTags`).  The fields read before it keep
+  their new values, so a caller discards the row.
+- A field type with neither a Json read nor a String read, and
+  every reftype outside the walk, draws `amc.badjsonfld`.  So
+  does, in a cfmt with `print:Y`, a field type that prints a
+  JSON object and has no Json read, since the read refuses what
+  the print writes.
+
+The atf_amc tests `JsonRead%` read each field kind.
+
+```c++
+nats::ConnectOptions opt;
+ok = nats::ConnectOptions_ReadJsonMaybe(opt, *parser.root_node);
+```
 
 ### Argv and ArgvGnu
 <a href="#argv-and-argvgnu"></a>

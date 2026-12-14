@@ -119,36 +119,6 @@ export interface I32RangeAry {
     ary: i32_Range[];
 }
 
-export class I64Dec4 {
-    value: bigint;
-    static size(): number {
-        return 8;
-    }
-    constructor(value?: bigint) {
-        this.value = value !== undefined ? value : BigInt("0");
-    }
-}
-
-export function I64Dec4_Encode(view: DataView, offset: number, parent: I64Dec4) {
-    let length = 8;
-    view.setBigInt64(offset+0,parent.value,true);
-    return length;
-}
-
-export function I64Dec4_Decode(view: DataView, offset: number): I64Dec4 {
-    let parent = new I64Dec4;
-    parent.value = view.getBigInt64(offset+0,true);
-    return parent;
-}
-
-export function I64Dec4_Print(parent: I64Dec4): string {
-    return `${parent.value}`;
-}
-
-export interface I64Dec4Json {
-    value: bigint;
-}
-
 export class SchedTime {
     value: bigint;
     static size(): number {

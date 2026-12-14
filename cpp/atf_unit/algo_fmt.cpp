@@ -541,6 +541,26 @@ void atf_unit::unittest_algo_ParseNumFmt() {
         vrfyeq_(algo::ParseSize("2K"), u64(2000));
         vrfyeq_(algo::ParseSize("1m"), u64(1000000));      // lowercase alias
         vrfyeq_(algo::ParseSize("inf"), u64(1) << 62);
+        vrfyeq_(algo::ParseSize("0.5", 7), u64(0));
+        vrfyeq_(algo::ParseSize("-1", 7), u64(7));
+        vrfyeq_(algo::ParseSizeD("0.5"), 0.5);
+        vrfyeq_(algo::ParseSizeD("1.5K"), 1500.0);
+        vrfyeq_(algo::ParseSizeD("x", 3), 3.0);
+        vrfyeq_(algo::ParseSizeD("-1", 3), 3.0);
+    }
+    {
+        u64 one[] = {7};
+        u64 two[] = {10, 20};
+        u64 hundred[100];
+        frep_(i, 100) {
+            hundred[i] = i + 1;
+        }
+        vrfyeq_(algo::Percentile(algo::aryptr<u64>(one, 0), 50, 100), u64(0));
+        vrfyeq_(algo::Percentile(algo::aryptr<u64>(one, 1), 99, 100), u64(7));
+        vrfyeq_(algo::Percentile(algo::aryptr<u64>(two, 2), 50, 100), u64(10));
+        vrfyeq_(algo::Percentile(algo::aryptr<u64>(two, 2), 1, 1), u64(20));
+        vrfyeq_(algo::Percentile(algo::aryptr<u64>(hundred, 100), 99, 100), u64(99));
+        vrfyeq_(algo::Percentile(algo::aryptr<u64>(hundred, 100), 999, 1000), u64(100));
     }
 }
 

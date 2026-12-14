@@ -572,6 +572,10 @@ static void TsGenFixedField(algo_lib::Replscope &R, cstring &out, amc::FCtype &c
         }
     } else if (field.reftype == dmmeta_Reftype_reftype_Opt) {
         if (!encode) {
+            // a length word below the slot or past VIEW would slice bytes outside the frame
+            Ins(&R,out,"    if (length < $slotoffset || length > view.byteLength - offset) {");
+            Ins(&R,out,"        throw new RangeError(\"$ctype_Decode: length \" + length + \" lies outside the frame\");");
+            Ins(&R,out,"    }");
             Ins(&R,out,"    parent.$name = new Uint8Array(view.buffer,view.byteOffset+$offset,length-$slotoffset);");
         }
     } else if (field.reftype == dmmeta_Reftype_reftype_Inlary) {
@@ -816,6 +820,22 @@ void amc::TsGenDecode() {
         Ins(&R,tsctype->funcs,"export function $ctype_Decode(view: DataView, offset: number): $ctype {");
         Ins(&R,tsctype->funcs,"    let parent = new $ctype;");
         int offset = TsGenFixedWalk(R,tsctype->funcs,ctype,false);
+        // a length word below the fixed part or past VIEW, or tail ends out of order,
+        // would slice bytes outside the frame: refuse the frame, as the other languages do
+        if (amc::LengthField(ctype) && !zd_varlenfld_EmptyQ(ctype)) {
+            tempstr inorder;
+            tempstr prev("0");
+            ind_beg(ctype_zd_varlenfld_curs,field,ctype) if (ctype_zd_varlenfld_Next(field)) {
+                inorder << prev << " <= " << name_Get(field) << "_end && ";
+                prev = tempstr() << name_Get(field) << "_end";
+            }ind_end;
+            inorder << prev << " <= length - " << offset;
+            Set(R,"$fixed",tempstr() << offset);
+            Set(R,"$inorder",inorder);
+            Ins(&R,tsctype->funcs,"    if (length < $fixed || length > view.byteLength - offset || !($inorder)) {");
+            Ins(&R,tsctype->funcs,"        throw new RangeError(\"$ctype_Decode: length \" + length + \" or a tail end lies outside the frame\");");
+            Ins(&R,tsctype->funcs,"    }");
+        }
         // read fields
         ind_beg(ctype_zd_varlenfld_curs,field,ctype) {
             Set(R,"$name",name_Get(field));

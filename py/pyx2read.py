@@ -20,7 +20,7 @@
 #
 
 """Read a range of a stream with pyx2 and print one record per line: the data of
-an x2.RawMsg, or the raw bytes of any other payload.  Run as a native-api
+an x2.RawMsg, or the raw bytes of any other payload, or with -time its event time.  Run as a native-api
 userproc, it reads over the shm pair named by the -proc argument that x2sup
 appends.  pyx2.so comes from PYTHONPATH, or else from the tree's lib/."""
 
@@ -45,6 +45,8 @@ def main():
                         help="follow the stream's tail instead of reading a range of it")
     parser.add_argument('-nrec', '--nrec', type=int, default=0,
                         help='stop after this many records; 0 leaves a follow unbounded')
+    parser.add_argument('-time', '--time', action='store_true',
+                        help="print each record's event time, in nanoseconds since the epoch, in place of its data")
     parser.add_argument('-proc', '--proc', default='', help=argparse.SUPPRESS)
     # x2sup appends -proc:<spec>, which argparse reads as -proc=<spec>
     args = parser.parse_args(['-proc=' + a[len('-proc:'):] if a.startswith('-proc:') else a
@@ -56,7 +58,7 @@ def main():
         c = pyx2.Connector(gw=args.gw, token=args.token, proc=args.proc)
         seen = 0
         for rec in c.read('%s@%d..%s' % (args.stream, args.beg, end)):
-            out.write(rec.data)
+            out.write(b'%d' % rec.event_time if args.time else rec.data)
             out.write(b'\n')
             seen += 1
             if args.nrec and seen >= args.nrec:

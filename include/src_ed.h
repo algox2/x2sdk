@@ -51,6 +51,13 @@ namespace src_ed { // update-hdr
     // locations to temp/src_ed.txt and run errlist on it.
     void Main_EditFunc();
 
+    // True when amc declares CPPSYM, a user function, and no source of its target defines it.
+    // Only a target a selected file belongs to, and that ParseTarget read, can say a function is
+    // missing; outside the selection a scoped run would report every unread definition.  A
+    // function whose cpp name another function shares is never missing, since prototypes are not
+    // parsed and which one a definition defines is undecidable.
+    bool MissingQ(src_ed::FCppsym &cppsym);
+
     // Stub every user function amc declares and no source of a selected target (one with a
     // selected block) defines, in the
     // source of its target whose functions share the most leading name words; ties go to the
@@ -154,14 +161,15 @@ namespace src_ed { // update-hdr
     // Return the text of BLOCK.
     strptr GetBlockText(src_ed::FBlock &block);
 
-    // Fill TUPLE with BLOCK as -where and -field read it.  The body and text fields copy the
-    // file, so they are filled only when -where or -field reads one.
+    // Fill TUPLE with BLOCK as -where and -field read it (FillBlockTuple).
     void GetBlockTuple(src_ed::FBlock &block, algo::Tuple &tuple);
 
-    // Fill TUPLE with GITFILE as src_ed prints it.
+    // Fill TUPLE with GITFILE as src_ed prints it: its counts cover the blocks that meet every
+    // block condition, which this marks counted.
     void GetGitfileTuple(src_ed::FGitfile &gitfile, algo::Tuple &tuple);
 
-    // True when TUPLE meets every -where condition; a field TUPLE lacks reads as empty.
+    // True when TUPLE meets every -where condition but the block conditions, which pick the
+    // blocks a file's counts cover; a field TUPLE lacks reads as empty.
     bool WhereQ(algo::Tuple &tuple);
 
     // Return the location of BLOCK as <file>:<line>: <first line>, the line of a function being
@@ -169,9 +177,10 @@ namespace src_ed { // update-hdr
     tempstr GetBlockLoc(src_ed::FBlock &block);
 
     // Read GITFILE and mark its blocks that meet -where, and the target the file is a source
-    // of.  With -select:gitfile, a block is selected when the tuple of its file meets -where.
-    // SetText calls this on the blocks it makes, so an action sees the selection of the text
-    // an earlier action wrote.
+    // of.  With -select:gitfile, a block is selected when it is counted (it meets the block
+    // conditions) and the tuple of its file, kept in gitfile.tuple for Main_Print, meets the
+    // rest of -where.  SetText calls this on the blocks it makes,
+    // so an action sees the selection and the tuple of the text an earlier action wrote.
     void SelectGitfileBlocks(src_ed::FGitfile &gitfile);
 
     // Mark the blocks of every selected file that meet -where (SelectGitfileBlocks).
@@ -187,9 +196,10 @@ namespace src_ed { // update-hdr
 
     // Read each -where condition into _db.where, and each -field value, a comma-separated list
     // of sql regx, into _db.printfield: for each regx in turn, the fields it matches in tuple
-    // order, each field once.  A condition naming no field, or a regx matching none, is refused,
-    // since it would match only empty.  -where and -field reach the fields the key holds, which
-    // the default output leaves out.  Note in _db.fulltuple that a field copying code is read.
+    // order, each field once.  With -select:gitfile, a condition on a field only the block
+    // tuple holds is a block condition (FWhere.block).  A condition naming no field, or a regx
+    // matching none, is refused, since it would match only empty.  -where and -field reach the fields the key holds, which
+    // the default output leaves out.  Note in _db.blockread the block fields read.
     void ReadWhere();
 
     // -------------------------------------------------------------------
@@ -209,7 +219,8 @@ namespace src_ed { // update-hdr
 
     // True when LINE has the shape of the first line of a function: it starts in column 0,
     // holds a paren, and is no namespace, enum, struct, preprocessor line, comment, closing
-    // brace or declaration.  TRIMMEDLINE is LINE trimmed, without its // comment.
+    // brace or declaration.  TRIMMEDLINE is LINE trimmed, without its // comment.  The pattern
+    // match runs last, since most lines fail a cheaper test first.
     bool FuncshapeQ(strptr line, strptr trimmedline);
 
     // True when LINE starts a function: it has the shape (FuncshapeQ) and ends in {.  A first
@@ -231,8 +242,8 @@ namespace src_ed { // update-hdr
     void CalcGenaffix();
     src_ed::FGenaffix *FindAffix(strptr cppname);
 
-    // Return the origin of GITFILE: extern under extern/, gen under a gen/ directory or
-    // bin/bootstrap/, which tools write, and hand for every other file.
+    // Return the origin of GITFILE: extern under extern/, gen under a directory a dev.gendir
+    // row names, which a tool writes, and hand for every other file.
     strptr GetOrigin(src_ed::FGitfile &gitfile);
 
     // Return the license of GITFILE: the license of its target's namespace, or of its

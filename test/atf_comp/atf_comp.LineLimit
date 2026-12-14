@@ -1,0 +1,11 @@
+# start printf cmd:"printf '%0100000d\\n' 0"
+# quiet printf on
+# eof printf
+# exit printf code:0
+# check line_100k:100001
+# start printf-2 cmd:"printf '%05000000d\\n' 0"
+# quiet printf-2 on
+# eof printf-2
+# kill printf-2 signal:SIGKILL
+# check line_5m:atf_comp.line_too_long  proc:printf-2  max_line:4194304  comment:"read output with longer lines through atf_comp::SysEval, which goes through a file"
+# exit printf-2 code:-1

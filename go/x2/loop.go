@@ -92,6 +92,9 @@ const Tail = ^uint64(0)
 // Publish, Seq, the first record that did not go out.
 type Refusal = x2cli.Refusal
 
+// Metric is one metric the app publishes through its session (MetricDef).
+type Metric = x2cli.Metric
+
 // errDialTimeout is the failure of a dial that the x2cli library hung up for
 // its deadline, ConnTimeout.
 var errDialTimeout = fmt.Errorf("x2: the dial did not answer within ConnTimeout: %w", context.DeadlineExceeded)
@@ -820,6 +823,50 @@ func (c *Client) AppmsgRegister(text []byte) *Refusal {
 // it is neither.
 func (c *Client) AppmsgClusterType(msg []byte) uint32 {
 	return c.l.cli.AppmsgClusterType(msg)
+}
+
+// MetricDef defines the metric NAME, <client>.<name>, of TYPE (an x2gen.MetricType_
+// constant) in UNIT (x2gen.Unit_), which the app publishes through its session at the
+// gateway, and returns it; a name defined already returns its metric.  The gateway
+// keeps it as client.<principal>.<client>.<name>, and the client restates the table on
+// every login.  LABEL is the label tuple, empty to keep the metric off /metrics.  A
+// refusal comes back as GwError under the metric's RequestId (MetricIdQ) and ends
+// nothing.
+func (c *Client) MetricDef(name string, typ, unit uint8, label string) *Metric {
+	return c.l.cli.MetricDef(name, typ, unit, label)
+}
+
+// MetricSet sets M to VALUE, counting one update, when it differs from M's value.
+// Values set before the loop next writes go out once.
+func (c *Client) MetricSet(m *Metric, value uint64) {
+	c.l.cli.MetricSet(m, value)
+}
+
+// MetricSetN sets M to VALUE with N updates in all.
+func (c *Client) MetricSetN(m *Metric, value, n uint64) {
+	c.l.cli.MetricSetN(m, value, n)
+}
+
+// MetricUndef retires M.
+func (c *Client) MetricUndef(m *Metric) {
+	c.l.cli.MetricUndef(m)
+}
+
+// MetricSettleAsk asks to hear that the gateway handled every metric message sent so
+// far, refusals included; MetricSettled turns true once it did.  A process that ends
+// after its last metric waits for it.
+func (c *Client) MetricSettleAsk() {
+	c.l.cli.MetricSettleAsk()
+}
+
+// MetricSettled says whether the settle the app asked for is done.
+func (c *Client) MetricSettled() bool {
+	return c.l.cli.MetricSettled()
+}
+
+// MetricIdQ says whether ID is the request id of a metric definition, live or retired.
+func MetricIdQ(id x2gen.RequestId) bool {
+	return x2cli.MetricIdQ(id)
 }
 
 // ReadPause holds the gateway's input while PAUSED, and releases it after: the

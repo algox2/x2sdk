@@ -25,13 +25,13 @@
 #include "include/atf_comp.h"
 
 // Run the shell command CMD, $-substituted, in the test's tempdir, out of the test
-// log and under what is left of the test's timeout (BoundCmd), with stderr folded
+// log and under what is left of the test's timeout (atf_comp::SysEval), with stderr folded
 // into stdout, and return what it printed.  STATUS returns its exit code, or -1
 // when it did not exit.
 static tempstr ApmRun(strptr cmd, int &status) {
     int raw = 0;
-    tempstr ret = algo::SysEval(atf_comp::BoundCmd(tempstr() << "cd " << strptr_ToBash(atf_comp::Subst("$tempdir")) << " && " << atf_comp::Subst(cmd) << " 2>&1")
-                                , algo::FailokQ(true), 1 << 24, false, &raw);
+    tempstr ret = atf_comp::SysEval(tempstr() << "cd " << strptr_ToBash(atf_comp::Subst("$tempdir")) << " && " << atf_comp::Subst(cmd) << " 2>&1"
+                                    , algo::FailokQ(true), 1 << 24, false, &raw);
     status = WIFEXITED(raw) ? WEXITSTATUS(raw) : -1;
     return ret;
 }
@@ -113,7 +113,7 @@ void atf_comp::comptest_apm_UpdateFate() {
     algo::StringToFile(apmstub, atf_comp::TempPath("bin/apm"));
     tempstr acr_dm;
     acr_dm << "#!/bin/bash\n";
-    acr_dm << "if [ \"$apm_fate\" = merge ]; then exit 1; fi\n";
+    acr_dm << "if [ \"$apm_fate\" = merge ]; then set -- \"$1\" \"$2\" nosuchfile; fi\n";
     acr_dm << "exec " << root << "/bin/acr_dm \"$@\"\n";
     algo::StringToFile(acr_dm, atf_comp::TempPath("bin/acr_dm"));
     ApmRunX("chmod +x bin/acr bin/sandbox bin/apm bin/acr_dm");
@@ -294,26 +294,13 @@ static void ApmPkgfileShow(strptr origin) {
     }ind_end;
 }
 
-// Push a package that maps a file of this tree to another path of its projection, and
-// check what the origin holds and what apm -check reports:
-// 1. Stand up a tree in the test's tempdir.  Link every table of the checkout except
-//    the package tables and file list, which come from test/apm/pkgfile.ssim and three
-//    files the test writes.  Put an acr in bin/ that reads the tempdir's schema.
-// 2. Push package pkg into a fresh origin, and log the exit code, every tracked file
-//    and the origin's package rows.  Check that the mapped file lands at AGENTS.md,
-//    that both of pkg's files go out at their own paths, that txt/README.md stays
-//    base's, and that the origin marks pkg current and base not.
-// 3. Write the origin's README.md as the regenerate stage would, commit, drop the
-//    mapping and push again.  Check that the push deletes AGENTS.md and keeps README.md.
-// 4. Give the definitions three faults: a mapping whose source is not in the tree, a
-//    mapping onto a path the package carries from its own keys, and two carried
-//    packages mapping different files to one path.  Check that apm -check exits 1 and
-//    reports each.
-// Package base carries its front page txt/README.md.  Package pkg builds on base,
-// carries txt/pkg/, makes txt/pkg/README.md its front page, and maps txt/pkg/AGENTS.md
-// to AGENTS.md.  A push of pkg carries base too, and the origin's abt_md copies pkg's
-// front page to README.md.
-void atf_comp::comptest_apm_Pkgfile() {
+// Stand up a tree for package pkg in the test's tempdir.  Link every table of the
+// checkout except the package tables and file list, which come from
+// test/apm/pkgfile.ssim and three files the tree holds, and put an acr in bin/ that reads
+// the tempdir's schema.  Package base carries its front page txt/README.md; package pkg
+// builds on base, carries txt/pkg/, makes txt/pkg/README.md its front page, and maps
+// txt/pkg/AGENTS.md to AGENTS.md.
+static void ApmPkgTree() {
     tempstr root(atf_comp::Subst("$topdir"));
     ApmRunX("mkdir -p data/dev bin temp txt/pkg");
     ind_beg(algo::Dir_curs, dir, tempstr() << root << "/data/*") {
@@ -355,6 +342,27 @@ void atf_comp::comptest_apm_Pkgfile() {
     algo::StringToFile(acr, atf_comp::TempPath("bin/acr"));
     ApmRunX("chmod +x bin/acr");
     ApmRunX(atf_comp::Subst("ln -sfn $topdir/$bindir/acr_dm bin/acr_dm && ln -sfn $topdir/$bindir/apm bin/apm && ln -sfn $topdir/bin/update-gitfile bin/update-gitfile"));
+}
+
+// -----------------------------------------------------------------------------
+
+// Push a package that maps a file of this tree to another path of its projection, and
+// check what the origin holds and what apm -check reports:
+// 1. Stand up the tree of package pkg (ApmPkgTree).
+// 2. Push package pkg into a fresh origin, and log the exit code, every tracked file
+//    and the origin's package rows.  Check that the mapped file lands at AGENTS.md,
+//    that both of pkg's files go out at their own paths, that txt/README.md stays
+//    base's, and that the origin marks pkg current and base not.
+// 3. Write the origin's README.md as the regenerate stage would, commit, drop the
+//    mapping and push again.  Check that the push deletes AGENTS.md and keeps README.md.
+// 4. Give the definitions three faults: a mapping whose source is not in the tree, a
+//    mapping onto a path the package carries from its own keys, and two carried
+//    packages mapping different files to one path.  Check that apm -check exits 1 and
+//    reports each.
+// A push of pkg carries base too, and the origin's abt_md copies pkg's front page to
+// README.md.
+void atf_comp::comptest_apm_Pkgfile() {
+    ApmPkgTree();
     ApmRunX("git init -q origin");
     int status = 0;
     (void)ApmRun("bin/apm pkg -push -origin:origin", status);
@@ -393,4 +401,82 @@ void atf_comp::comptest_apm_Pkgfile() {
             atf_comp::Log(line);
         }
     }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
+// Log what apm -build left in temp/apm-build/pkg after the run named RUN, which built
+// from commit SOURCE: its exit STATUS, the first line of txt/pkg/README.md, whether the
+// build commit's subject names SOURCE, whether the gitinfo row names COMMIT, and each run
+// of the stub bin/abt with its directory and arguments.
+static void ApmBuildShow(strptr run, int status, strptr source, strptr commit) {
+    int rc = 0;
+    tempstr subject(algo::Trimmed(ApmRun("git -C temp/apm-build/pkg log -1 --format=%s", rc)));
+    tempstr readme(algo::FileToString(atf_comp::TempPath("temp/apm-build/pkg/txt/pkg/README.md"), algo::FileFlags()));
+    dev::Gitinfo gitinfo;
+    tempstr row(algo::Trimmed(algo::FileToString(atf_comp::TempPath("temp/apm-build/pkg/data/dev/gitinfo.ssim"), algo::FileFlags())));
+    bool rowq = dev::Gitinfo_ReadStrptrMaybe(gitinfo, row);
+    atf_comp::Log(tempstr() << "apm.buildref" << Keyval("run", run) << Keyval("exit", status)
+                  << "  readme:" << algo::strptr_ToSsim(Pathcomp(readme, "\nLL")));
+    atf_comp::Check(tempstr() << run << ".subject", subject == tempstr() << "Build pkg from " << source ? strptr("source") : strptr(subject));
+    atf_comp::Check(tempstr() << run << ".gitinfo", rowq && gitinfo.gitref == commit ? strptr("commit") : strptr(row));
+    tempstr tools(algo::FileToString(atf_comp::TempPath("temp/abt.log"), algo::FileFlags()));
+    ind_beg(algo::Line_curs, line, tools) if (ch_N(line) > 0) {
+        atf_comp::Log(line);
+    }ind_end;
+    (void)algo::DeleteFile(atf_comp::TempPath("temp/abt.log"));
+}
+
+// Build package pkg from a commit other than HEAD with apm -build -ref, and from the tree
+// as it stands without -ref, and check that each build holds its own source:
+// 1. Stand up the tree of package pkg (ApmPkgTree), give pkg the stubs bin/amc,
+//    bin/update-hdr, bin/abt_md and bin/ai that the regenerate and build stages run in
+//    the build repository, and a stub bin/abt that logs its directory and arguments to
+//    temp/abt.log, and make the tree a git repository.
+// 2. Commit txt/pkg/README.md as "one", then as "two", then write "three" and leave it
+//    uncommitted.
+// 3. Run apm pkg -build -ref:HEAD~1.  Check that it exits 0, that the build repository
+//    holds "one", that its commit says "Build pkg from <HEAD~1>", that its gitinfo
+//    row names HEAD~1, and that the tools stage ran the tree's abt in temp/apm-src.
+// 4. Run apm pkg -build.  Check that the build repository holds "three", that its commit
+//    names HEAD marked -dirty, that its gitinfo row names HEAD, and that the tools stage
+//    ran the tree's abt in the tree.
+void atf_comp::comptest_apm_BuildRef() {
+    ApmPkgTree();
+    algo::StringToFile("#!/bin/sh\nexit 0\n", atf_comp::TempPath("bin/stub"));
+    algo::StringToFile("#!/bin/sh\necho 'report.abt  n_target:0  n_err:0'\n", atf_comp::TempPath("bin/ai"));
+    tempstr abt;
+    abt << "#!/bin/sh\ntop=$(cd \"$(dirname \"$0\")/..\" && pwd -P)\nhere=$(pwd -P)\n";
+    abt << "echo \"apm.buildref_tools  dir:.${here#$top}  args:'$*'\" >> \"$top/temp/abt.log\"\n";
+    algo::StringToFile(abt, atf_comp::TempPath("bin/abt"));
+    ApmRunX("chmod +x bin/stub bin/ai bin/abt");
+    ApmRunX("ln -s stub bin/amc");
+    ApmRunX("ln -s stub bin/update-hdr");
+    ApmRunX("ln -s stub bin/abt_md");
+    tempstr gitfile(algo::FileToString(atf_comp::TempPath("data/dev/gitfile.ssim"), algo::FileFlags()));
+    strptr bin_list = "abt abt_md acr acr_dm ai amc apm stub update-gitfile update-hdr";
+    ind_beg(algo::Word_curs, bin, bin_list) {
+        gitfile << "dev.gitfile  gitfile:bin/" << bin << "\n";
+    }ind_end;
+    algo::StringToFile(gitfile, atf_comp::TempPath("data/dev/gitfile.ssim"));
+    tempstr pkgkey(algo::FileToString(atf_comp::TempPath("data/dev/pkgkey.ssim"), algo::FileFlags()));
+    pkgkey << "dev.pkgkey  pkgkey:pkg/dev.gitfile:bin/%  up:N  down:N  ref:N  exclude:N  stub:N  comment:''\n";
+    algo::StringToFile(pkgkey, atf_comp::TempPath("data/dev/pkgkey.ssim"));
+    algo::StringToFile("temp/\n", atf_comp::TempPath(".gitignore"));
+    strptr commit_cmd = "git -c user.name=apm -c user.email=apm@localhost commit -q -m";
+    ApmRunX("git init -q .");
+    algo::StringToFile("## Front page one\n", atf_comp::TempPath("txt/pkg/README.md"));
+    ApmRunX("git add -A");
+    ApmRunX(tempstr() << commit_cmd << " one");
+    algo::StringToFile("## Front page two\n", atf_comp::TempPath("txt/pkg/README.md"));
+    ApmRunX("git add -A");
+    ApmRunX(tempstr() << commit_cmd << " two");
+    algo::StringToFile("## Front page three\n", atf_comp::TempPath("txt/pkg/README.md"));
+    int status = 0;
+    tempstr prev(algo::Trimmed(ApmRun("git rev-parse HEAD~1", status)));
+    tempstr head(algo::Trimmed(ApmRun("git rev-parse HEAD", status)));
+    (void)ApmRun("bin/apm pkg -build -ref:HEAD~1", status);
+    ApmBuildShow("ref", status, prev, prev);
+    (void)ApmRun("bin/apm pkg -build", status);
+    ApmBuildShow("tree", status, tempstr() << head << "-dirty", head);
 }

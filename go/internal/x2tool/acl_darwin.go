@@ -48,29 +48,43 @@ func aclProbe(path string) int {
 	return 0
 }
 
-// filesecEntryCount returns the entry count of the kauth_filesec SEC that
-// the kernel copied out, SIZE bytes of it: its ACL's acl_entrycount, which
-// follows the magic and the owner and group GUIDs (36 bytes), or 0 when the
-// filesec carries no ACL (KAUTH_FILESEC_NOACL) or is too short to hold one.
-func filesecEntryCount(sec []byte, size int) uint32 {
-	n := uint32(0)
-	if size >= 40 && size <= len(sec) {
-		n = binary.NativeEndian.Uint32(sec[36:40])
+// filesecForeignWrite reports whether the kauth_filesec SEC that the kernel
+// copied out, cut to its size, carries an entry that allows writing: a
+// KAUTH_ACE_PERMIT entry granting a right of aclWriteRights.  The magic picks
+// the byte order (native, else big-endian); the ACL's entry count follows the
+// magic and the owner and group GUIDs (offset 36), reads KAUTH_FILESEC_NOACL
+// when there is none, and the 24-byte entries (applicant GUID, flags, rights)
+// start at offset 44, read only as far as SEC holds them.
+func filesecForeignWrite(sec []byte) bool {
+	var order binary.ByteOrder = binary.BigEndian
+	if len(sec) >= 4 && binary.NativeEndian.Uint32(sec) == 0x012cc16d {
+		order = binary.NativeEndian
 	}
-	if n == 0xffffffff {
-		n = 0
+	n := 0
+	if len(sec) >= 40 && order.Uint32(sec[36:]) != 0xffffffff {
+		n = int(order.Uint32(sec[36:]))
 	}
-	return n
+	ret := false
+	for off := 44; n > 0 && off+24 <= len(sec) && !ret; off, n = off+24, n-1 {
+		ret = order.Uint32(sec[off+16:])&0xf == 1 && order.Uint32(sec[off+20:])&aclWriteRights != 0
+	}
+	return ret
 }
 
+// aclWriteRights are the kauth rights that let an account write a path: to
+// write or append (add a file or a subdirectory), delete it or a child, change the
+// ACL or take ownership.
+const aclWriteRights = 1<<2 | 1<<4 | 1<<5 | 1<<6 | 1<<12 | 1<<13
+
 // foreignAclProbe returns 1 when PATH, followed through a link as stat
-// follows it, carries a macOS extended ACL (chmod +a) with an entry, which
-// may grant write whatever the mode says (lib_x2cli ForeignAclProbe, which
-// reads it with acl_get_file); 0 when it carries none; -1 when the read failed
-// otherwise (aclAbsentErr).  Go reaches no libc call without cgo, so the
-// probe asks the kernel call that acl_get_file makes, stat_extended, for the
-// path's file security: the kernel copies it out with its size, and reports
-// a size of 0 when the file has no ACL.
+// follows it, carries a macOS extended ACL (chmod +a) entry that allows
+// writing it (filesecForeignWrite); 0 when it carries none, since a deny
+// entry only narrows what the mode grants; -1 when the read failed otherwise
+// (aclAbsentErr).  An entry for the owner is refused too, as in lib_x2cli
+// ForeignAclProbe.  Go reaches no libc call without cgo, so
+// the probe asks the kernel call that acl_get_file makes, stat_extended, for
+// the path's file security: the kernel copies it out with its size, and
+// reports a size of 0 when the file has no ACL.
 func foreignAclProbe(path string) int {
 	p, err := syscall.BytePtrFromString(path)
 	ret := -1
@@ -83,11 +97,11 @@ func foreignAclProbe(path string) int {
 		switch {
 		case errno != 0 && aclAbsentErr(errno):
 			ret = 0
-		case errno != 0:
+		case errno != 0 || size > uint64(len(sec)):
 			ret = -1
-		case filesecEntryCount(sec, int(size)) > 0:
+		case filesecForeignWrite(sec[:size]):
 			ret = 1
-		case size <= uint64(len(sec)):
+		default:
 			ret = 0
 		}
 	}

@@ -20,6 +20,7 @@
 
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
+#include "include/lib_json.h"
 
 namespace lib_pb { // update-hdr
     // Dear human:
@@ -27,6 +28,48 @@ namespace lib_pb { // update-hdr
     //     source files. Editing this text is futile.
     //     To refresh the contents of this section, run 'update-hdr'.
     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
+
+    // -------------------------------------------------------------------
+    // cpp/lib_pb/json.cpp -- Proto3 JSON read into protobuf in one pass, with no tree
+    //
+
+    // Make the key of FIELD, a protobuf field such as otlppb.Span.name, in its message: its JSON
+    // key the camelCase name, its field NUMBER, its kind the protobuf type PB_TYPE, and PACKED for
+    // a repeated scalar written as one field.  A field with a key keeps it, so two callers may
+    // state one message.  A PB_TYPE with no kind is a named error, since the read would drop it.
+    void PbkeyAdd(strptr field, u32 number, strptr pb_type, bool packed);
+
+    // Mark FIELD as a bytes field whose JSON form is hex (dmmeta.fpbufjson hex).
+    void PbkeyHex(strptr field);
+
+    // Give FIELD the message MSG it holds, empty for a scalar, and REP when it repeats (a JSON
+    // array); the message is made when no field of it was stated yet.
+    void PbkeySub(strptr field, strptr msg, bool rep);
+
+    // Make FIELD a member of the oneof ONEOF, with the bit of that oneof among the oneofs of its
+    // message: the bit an earlier member of ONEOF has, else the next free bit of the message.
+    void PbkeyOneof(strptr field, strptr oneof);
+
+    // Mark FIELD as one the encoder writes at its zero: a member of a presence mask
+    // (dmmeta.pmaskfld_member) or a field of dmmeta.fpbufalways.
+    void PbkeyPresent(strptr field);
+
+    // Check the stated messages: a message field whose message has no field is a named error,
+    // since the read would drop the field.
+    void PbkeyCheck();
+
+    // Read the JSON object at FDb.jsonscan, a message MSG at DEPTH levels of messages (the request
+    // at 0), into its protobuf on FDb.jsonpb: each key of a field (MSG.ind_pbkey) writes that
+    // field; a key of no field skips its value; a second key of one field, or of one oneof, is a
+    // fault, as proto3 JSON refuses it.  The depth counts messages, as JsonDecode does.
+    // cpp.recursion: the depth stops at FDb.jsondepth_max messages, past which the object is a fault.
+    void ReadJsonMessage(lib_pb::FPbmsg &msg, int depth);
+
+    // Replace PB with the protobuf of the message MSGNAME, which a caller stated with PbkeyAdd,
+    // that the proto3 JSON text JSON holds, in one pass with no tree.  Return false for an unknown
+    // message, text longer than MAX bytes, text that is no JSON object, or a value its field's
+    // reader refuses, as the generated JsonDecode refuses it; PB is then empty.
+    bool JsonToPbuf(strptr json, strptr msgname, i64 max, algo::ByteAry &pb);
 
     // -------------------------------------------------------------------
     // cpp/lib_pb/lib_pb.cpp
@@ -52,9 +95,100 @@ namespace lib_pb { // update-hdr
     // wire_type 5: 32-bit fixed
     bool SkipField(algo::memptr &buf, u8 wire_type);
 
+    // Begin a tree that a generated PbufTree builds: from now on TreeRoomQ allows at most
+    // MAXNODE lib_json nodes, counted by lib_json's own count of node allocations.
+    void TreeBegin(i64 maxnode);
+
+    // True while the tree TreeBegin began has made at most tree_max nodes.  A protobuf field
+    // of 2 bytes makes 2 nodes, so a tree is bounded by its nodes, not by its input.
+    bool TreeRoomQ();
+
+    // Append VALUE as a JSON boolean (form bool), which a node holds as its type alone.  Each
+    // TreeText<Form> appends to OUT, the value of a lib_json node, the text a parse of the value's
+    // JSON in form <form> (dmmeta.jsonform) makes, and returns the node's type, so the generated
+    // PbufTree writes a new node and rewrites a node the wire repeats alike.
+    lib_json_FNode_type_Enum TreeTextBool(algo::cstring &out, bool value);
+
+    // Append VALUE as a JSON number (form int).
+    lib_json_FNode_type_Enum TreeTextInt(algo::cstring &out, i64 value);
+
+    // Append VALUE as a decimal string (form quoted).
+    lib_json_FNode_type_Enum TreeTextQuoted(algo::cstring &out, i64 value);
+
+    // Append the unsigned VALUE as a decimal string (form quoted).
+    lib_json_FNode_type_Enum TreeTextQuoted(algo::cstring &out, u64 value);
+
+    // Append VALUE as a number, or as the string "NaN", "Infinity" or "-Infinity" (form real).
+    lib_json_FNode_type_Enum TreeTextReal(algo::cstring &out, double value);
+
+    // Append the float VALUE as TreeTextReal of a double does, in the digits of the float.
+    lib_json_FNode_type_Enum TreeTextReal(algo::cstring &out, float value);
+
+    // Append the string VALUE as a parse of its JSON text holds it (form string): each byte that
+    // begins no valid UTF-8 sequence becomes U+FFFD, as lib_json::JsonSerializeString writes it.
+    lib_json_FNode_type_Enum TreeTextString(algo::cstring &out, algo::strptr value);
+
+    // Append the bytes VALUE as a base64 string (form base64).
+    lib_json_FNode_type_Enum TreeTextBase64(algo::cstring &out, algo::memptr value);
+
+    // Append the bytes VALUE as a lowercase hex string (form hex).
+    lib_json_FNode_type_Enum TreeTextHex(algo::cstring &out, algo::memptr value);
+
+    // Return the value of KEY in OBJ, or NULL when OBJ lacks KEY or holds null there,
+    // which proto3 JSON reads as the field's default.
+    lib_json::FNode *JsonField(lib_json::FNode &obj, algo::strptr key);
+
+    // Read VALUE from NODE, a JSON true or false (form bool); return false for another type.
+    bool JsonReadBool(lib_json::FNode &node, bool &value);
+
+    // Read VALUE from NODE, a JSON number or its decimal string (form quoted); a value past 64
+    // bits is refused, since strtoll reports it where algo's parsers saturate.
+    bool JsonReadQuoted(lib_json::FNode &node, i64 &value);
+
+    // Read the unsigned VALUE that NODE holds as a JSON number or its decimal string, refusing a
+    // sign and a value past 64 bits.
+    bool JsonReadQuoted(lib_json::FNode &node, u64 &value);
+
+    // Read VALUE from NODE, a JSON number or its decimal string within 32 bits (form int);
+    // an enum reads as its number only.
+    bool JsonReadInt(lib_json::FNode &node, i32 &value);
+
+    // Read the unsigned 32-bit VALUE from NODE (form int).
+    bool JsonReadInt(lib_json::FNode &node, u32 &value);
+
+    // Read VALUE from NODE, a JSON number, its string, or "NaN", "Infinity" or "-Infinity"
+    // (form real).  strtod rounds correctly, and a number past the double range is refused.
+    bool JsonReadReal(lib_json::FNode &node, double &value);
+
+    // Read the float VALUE from NODE as JsonReadReal reads a double, refusing a finite number
+    // past the float range (form real).
+    bool JsonReadReal(lib_json::FNode &node, float &value);
+
+    // Read VALUE from NODE, a JSON string (form string); return false for another type.
+    bool JsonReadString(lib_json::FNode &node, algo::cstring &value);
+
+    // Read the bytes VALUE from NODE, a JSON string in the standard or the URL-safe base64
+    // alphabet, padded or not, as proto3 JSON reads it (form base64).
+    bool JsonReadBase64(lib_json::FNode &node, algo::ByteAry &value);
+
+    // Read the bytes VALUE from NODE, a hex JSON string of either case (form hex).
+    bool JsonReadHex(lib_json::FNode &node, algo::ByteAry &value);
+
+    // Begin a length-delimited submessage, written in place after its tag: reserve one byte
+    // of BUF for its length, and return the offset where its body starts (EndSubmsg).
+    i64 BeginSubmsg(algo::ByteAry &buf);
+
+    // End the submessage whose body began at START (BeginSubmsg): write its length into the
+    // byte before it, and when the length needs more than one varint byte, move the body up
+    // to make room.  The bytes match a body encoded apart and written with EncodeBytes; a
+    // body under 128 bytes, most of them, moves no byte.
+    void EndSubmsg(algo::ByteAry &buf, i64 start);
+
     // -------------------------------------------------------------------
     // include/lib_pb.inl.h
     //
+
+    // Encode protobuf tag: (field_number << 3) | wire_type
     inline void EncodeTag(algo::ByteAry &buf, u32 field_number, u8 wire_type);
 
     // Decode protobuf tag into field_number and wire_type.

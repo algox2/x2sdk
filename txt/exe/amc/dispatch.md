@@ -285,6 +285,23 @@ case: skip messages the consumer doesn't care about (e.g.,
 test-environment-only message types).  The filter itself is
 user-implemented; amc only generates the call site.
 
+### Dispget — one field across the messages
+<a href="#dispget-one-field-across-the-messages"></a>
+
+`dmmeta.dispget  dispget:<disp>/<name>  arg:<ctype>  skipmsg:<regx>` makes amc
+emit `<arg> *<Dispname>_<name>_Get(Hdr &msg)`, which returns the address of field
+`<name>` of type `<arg>` in any member message, or NULL for a member that has
+none.  A member's own field wins; else the one path through `Val` fields of
+nested ctypes that ends in that field (`inner.key`).  Two such paths
+stop amc with `amc.dispget_ambiguous`.  `skipmsg`, an SQL regex of member
+ctypes, leaves out a member whose field of that name is about something else.
+Each case reaches the member through its `Castdown`, which checks the length.
+The atf_amc test dispatch reads field `key` so:
+
+```
+dmmeta.dispget  dispget:atf_amc.Getdisp/key  arg:u32  skipmsg:atf_amc.GetSkipMsg
+```
+
 ### Message cursors
 <a href="#message-cursors"></a>
 

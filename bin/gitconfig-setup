@@ -27,7 +27,10 @@
 # that lacks bin/acr_dm-merge (one that predates it, or a rebase replaying the
 # commit that adds it) gets the line's own fallback, the driver before the
 # wrapper: acr_dm when PATH finds it, else a text merge with markers and a
-# conflict.  So a clone that takes the line early merges as before.
+# conflict.  So a clone that takes the line early merges as before.  An
+# inventory dataset checkout, which has no bin/, takes a line naming this
+# clone's script by its absolute path from lib_git::InstallMergeDriver, which
+# every tool calls before it merges there.
 #
 # Every worktree shares one config file, and git config takes its lock on each
 # write, so a key is written only when its value differs: a babysit loop in

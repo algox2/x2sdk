@@ -21,6 +21,8 @@
 #include "include/algo.h"  // hard-coded include
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/dmmeta_gen.h"
+#include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
@@ -30,6 +32,8 @@ namespace lib_json { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:lib_json.FDb._db.InitReflection
     static void          InitReflection();
+    // func:lib_json.FDb.jsonform.LoadStatic
+    static void          jsonform_LoadStatic() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:lib_json.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -371,6 +375,257 @@ bool lib_json::_db_XrefMaybe() {
     return retval;
 }
 
+// --- lib_json.FDb.ind_jsonform.Find
+// Find row by key. Return NULL if not found.
+lib_json::FJsonform* lib_json::ind_jsonform_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_jsonform_buckets_n - 1);
+    lib_json::FJsonform *ret = _db.ind_jsonform_buckets_elems[index];
+    for (; ret && !((*ret).jsonform == key); ret = ret->ind_jsonform_next) {
+    }
+    return ret;
+}
+
+// --- lib_json.FDb.ind_jsonform.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_json::FJsonform& lib_json::ind_jsonform_GetOrCreate(const algo::strptr& key) {
+    lib_json::FJsonform* ret = ind_jsonform_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &jsonform_Alloc();
+        (*ret).jsonform = key;
+        bool good = jsonform_XrefMaybe(*ret);
+        if (!good) {
+            jsonform_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_json.create_error  table:ind_jsonform  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- lib_json.FDb.ind_jsonform.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_json::ind_jsonform_InsertMaybe(lib_json::FJsonform& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_jsonform_next == (lib_json::FJsonform*)-1)) {// check if in hash already
+        row.ind_jsonform_hashval = algo::Smallstr50_Hash(0, row.jsonform);
+        ind_jsonform_Reserve(1);
+        u32 index = row.ind_jsonform_hashval & (_db.ind_jsonform_buckets_n - 1);
+        lib_json::FJsonform* *prev = &_db.ind_jsonform_buckets_elems[index];
+        do {
+            lib_json::FJsonform* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).jsonform == row.jsonform) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_jsonform_next;
+        } while (true);
+        if (retval) {
+            row.ind_jsonform_next = *prev;
+            _db.ind_jsonform_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_json.FDb.ind_jsonform.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_json::ind_jsonform_Remove(lib_json::FJsonform& row) {
+    if (LIKELY(row.ind_jsonform_next != (lib_json::FJsonform*)-1)) {// check if in hash already
+        u32 index = row.ind_jsonform_hashval & (_db.ind_jsonform_buckets_n - 1);
+        lib_json::FJsonform* *prev = &_db.ind_jsonform_buckets_elems[index]; // addr of pointer to current element
+        while (lib_json::FJsonform *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_jsonform_next; // unlink (singly linked list)
+                _db.ind_jsonform_n--;
+                row.ind_jsonform_next = (lib_json::FJsonform*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_jsonform_next;
+        }
+    }
+}
+
+// --- lib_json.FDb.ind_jsonform.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_json::ind_jsonform_Reserve(int n) {
+    ind_jsonform_AbsReserve(_db.ind_jsonform_n + n);
+}
+
+// --- lib_json.FDb.ind_jsonform.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_json::ind_jsonform_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_jsonform_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_json::FJsonform*);
+        u32 new_size = new_nbuckets * sizeof(lib_json::FJsonform*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_json::FJsonform* *new_buckets = (lib_json::FJsonform**)lib_json::lpool_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_json.out_of_memory  field:lib_json.FDb.ind_jsonform");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_jsonform_buckets_n; i++) {
+            lib_json::FJsonform* elem = _db.ind_jsonform_buckets_elems[i];
+            while (elem) {
+                lib_json::FJsonform &row        = *elem;
+                lib_json::FJsonform* next       = row.ind_jsonform_next;
+                u32 index          = row.ind_jsonform_hashval & (new_nbuckets-1);
+                row.ind_jsonform_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        lib_json::lpool_FreeMem(_db.ind_jsonform_buckets_elems, old_size);
+        _db.ind_jsonform_buckets_elems = new_buckets;
+        _db.ind_jsonform_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_json.FDb.jsonform.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_json::FJsonform& lib_json::jsonform_Alloc() {
+    lib_json::FJsonform* row = jsonform_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_json.out_of_mem  field:lib_json.FDb.jsonform  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_json.FDb.jsonform.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_json::FJsonform* lib_json::jsonform_AllocMaybe() {
+    lib_json::FJsonform *row = (lib_json::FJsonform*)jsonform_AllocMem();
+    if (row) {
+        new (row) lib_json::FJsonform; // call constructor
+    }
+    return row;
+}
+
+// --- lib_json.FDb.jsonform.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_json::FJsonform* lib_json::jsonform_InsertMaybe(const dmmeta::Jsonform &value) {
+    lib_json::FJsonform *row = &jsonform_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    jsonform_CopyIn(*row,const_cast<dmmeta::Jsonform&>(value));
+    bool ok = jsonform_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        jsonform_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_json.FDb.jsonform.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_json::jsonform_AllocMem() {
+    u64 new_nelems     = _db.jsonform_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_json::FJsonform*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.jsonform_lary[bsr];
+        if (!lev) {
+            lev=(lib_json::FJsonform*)lib_json::lpool_AllocMem(sizeof(lib_json::FJsonform) * (u64(1)<<bsr));
+            _db.jsonform_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.jsonform_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_json.FDb.jsonform.RemoveAll
+// Remove all elements from Lary
+void lib_json::jsonform_RemoveAll() {
+    for (u64 n = _db.jsonform_n; n>0; ) {
+        n--;
+        jsonform_qFind(u64(n)).~FJsonform(); // destroy last element
+        _db.jsonform_n = i64(n);
+    }
+}
+
+// --- lib_json.FDb.jsonform.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_json::jsonform_RemoveLast() {
+    u64 n = _db.jsonform_n;
+    if (n > 0) {
+        n -= 1;
+        jsonform_qFind(u64(n)).~FJsonform();
+        _db.jsonform_n = i64(n);
+    }
+}
+
+// --- lib_json.FDb.jsonform.LoadStatic
+static void lib_json::jsonform_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*print)(lib_json::Jsonval&);
+    } data[] = {
+        { "dmmeta.jsonform  jsonform:base64  comment:\"A JSON string of the bytes in base64, as proto3 writes a bytes field\"", lib_json::jsonform_base64_print }
+        ,{ "dmmeta.jsonform  jsonform:binary  comment:\"A string of one character per byte, as Avro's JSON encoding writes bytes\"", lib_json::jsonform_binary_print }
+        ,{ "dmmeta.jsonform  jsonform:bool  comment:\"The JSON literal true or false, from a value that is zero or not\"", lib_json::jsonform_bool__print }
+        ,{ "dmmeta.jsonform  jsonform:decimal  comment:\"The unscaled integer with the scale, every place printed (12.50)\"", lib_json::jsonform_decimal_print }
+        ,{ "dmmeta.jsonform  jsonform:hex  comment:\"A JSON string of the bytes in lowercase hex, as OTLP writes a span id\"", lib_json::jsonform_hex_print }
+        ,{ "dmmeta.jsonform  jsonform:int  comment:\"A signed 64-bit integer, printed as a JSON number in decimal\"", lib_json::jsonform_int__print }
+        ,{ "dmmeta.jsonform  jsonform:none  comment:\"A group, printed by its members, or a codec read in parts\"", lib_json::jsonform_none_print }
+        ,{ "dmmeta.jsonform  jsonform:null  comment:\"The JSON literal null, the one value of a null type\"", lib_json::jsonform_null_print }
+        ,{ "dmmeta.jsonform  jsonform:quoted  comment:\"An integer in decimal inside a JSON string, as proto3 writes an int64\"", lib_json::jsonform_quoted_print }
+        ,{ "dmmeta.jsonform  jsonform:real  comment:\"Shortest number that reads back as the float; NaN, infinity as strings\"", lib_json::jsonform_real_print }
+        ,{ "dmmeta.jsonform  jsonform:string  comment:\"A JSON string of the UTF-8 text, with each control character escaped\"", lib_json::jsonform_string_print }
+        ,{ "dmmeta.jsonform  jsonform:uint  comment:\"An integer in decimal, from the 64 bits of an unsigned value\"", lib_json::jsonform_uint_print }
+        ,{NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        dmmeta::Jsonform jsonform;
+        (void)dmmeta::Jsonform_ReadStrptrMaybe(jsonform, algo::strptr(data[i].s));
+        lib_json::FJsonform *elem = jsonform_InsertMaybe(jsonform);
+        vrfy(elem, tempstr("lib_json.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->print = data[i].print;
+    }
+}
+
+// --- lib_json.FDb.jsonform.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_json::jsonform_XrefMaybe(lib_json::FJsonform &row) {
+    bool retval = true;
+    (void)row;
+    // insert jsonform into index ind_jsonform
+    if (true) { // user-defined insert condition
+        bool success = ind_jsonform_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_json.duplicate_key  xref:lib_json.FDb.ind_jsonform"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
 // --- lib_json.FDb.node.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -605,6 +860,25 @@ inline static i32 lib_json::trace_N() {
 void lib_json::FDb_Init() {
     memset(_db.lpool_free, 0, sizeof(_db.lpool_free));
     memset(_db.lpool_blk, 0, sizeof(_db.lpool_blk));
+    // initialize hash table for lib_json::FJsonform;
+    _db.ind_jsonform_n             	= 0; // (lib_json.FDb.ind_jsonform)
+    _db.ind_jsonform_buckets_n     	= 4; // (lib_json.FDb.ind_jsonform)
+    _db.ind_jsonform_buckets_elems 	= (lib_json::FJsonform**)lib_json::lpool_AllocMem(sizeof(lib_json::FJsonform*)*_db.ind_jsonform_buckets_n); // initial buckets (lib_json.FDb.ind_jsonform)
+    if (!_db.ind_jsonform_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_json.FDb.ind_jsonform)
+    }
+    memset(_db.ind_jsonform_buckets_elems, 0, sizeof(lib_json::FJsonform*)*_db.ind_jsonform_buckets_n); // (lib_json.FDb.ind_jsonform)
+    // initialize LAry jsonform (lib_json.FDb.jsonform)
+    _db.jsonform_n = 0;
+    memset(_db.jsonform_lary, 0, sizeof(_db.jsonform_lary)); // zero out all level pointers
+    lib_json::FJsonform* jsonform_first = (lib_json::FJsonform*)lib_json::lpool_AllocMem(sizeof(lib_json::FJsonform) * (u64(1)<<4));
+    if (!jsonform_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.jsonform_lary[i]  = jsonform_first;
+        jsonform_first    += 1ULL<<i;
+    }
     // node: initialize Tpool
     _db.node_free      = NULL;
     _db.node_blocksize = algo::BumpToPow2(64 * sizeof(lib_json::FNode)); // allocate 64-127 elements at a time
@@ -618,6 +892,7 @@ void lib_json::FDb_Init() {
     memset(_db.ind_objfld_buckets_elems, 0, sizeof(lib_json::FNode*)*_db.ind_objfld_buckets_n); // (lib_json.FDb.ind_objfld)
 
     lib_json::InitReflection();
+    jsonform_LoadStatic(); // gen:ns_gstatic  gstatic:lib_json.FDb.jsonform  load lib_json.FJsonform records
 }
 
 // --- lib_json.FDb..Uninit
@@ -625,6 +900,31 @@ void lib_json::FDb_Uninit() {
 
     // lib_json.FDb.ind_objfld.Uninit (Thash)  //
     // skip destruction of ind_objfld in global scope
+
+    // lib_json.FDb.jsonform.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_json.FDb.ind_jsonform.Uninit (Thash)  //
+    // skip destruction of ind_jsonform in global scope
+}
+
+// --- lib_json.FJsonform.base.CopyOut
+// Copy fields out of row
+void lib_json::jsonform_CopyOut(lib_json::FJsonform &row, dmmeta::Jsonform &out) {
+    out.jsonform = row.jsonform;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_json.FJsonform.base.CopyIn
+// Copy fields in to row
+void lib_json::jsonform_CopyIn(lib_json::FJsonform &row, dmmeta::Jsonform &in) {
+    row.jsonform = in.jsonform;
+    row.comment = in.comment;
+}
+
+// --- lib_json.FJsonform..Uninit
+void lib_json::FJsonform_Uninit(lib_json::FJsonform& parent) {
+    ind_jsonform_Remove(parent); // remove jsonform from index ind_jsonform
 }
 
 // --- lib_json.FldKey..Print
@@ -1121,6 +1421,7 @@ inline static void lib_json::SizeCheck() {
 
 // --- lib_json...StaticCheck
 void lib_json::StaticCheck() {
+    algo_assert(sizeof(lib_json::jsonform_print_hook) == 8); // csize:lib_json.jsonform_print_hook
     algo_assert(_offset_of(lib_json::trace, del__db_node) + sizeof(((lib_json::trace*)0)->del__db_node) == sizeof(lib_json::trace));
     algo_assert(_offset_of(lib_json::FieldId, value) + sizeof(((lib_json::FieldId*)0)->value) == sizeof(lib_json::FieldId));
 }

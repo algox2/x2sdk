@@ -21,7 +21,6 @@
 export {};
 import { UnDiffJson } from "./algo_gen"
 import { UnTimeJson } from "./algo_gen"
-import { I64Dec4Json } from "./algo_gen"
 import { Comment } from "./algo_gen"
 import { ReasonJson } from "./x2_gen"
 import { Attach } from "./x2_gen"
@@ -134,94 +133,30 @@ export interface lathist {
     max_usec: number; // maximum latency, usec
 }
 
-export interface llt {
-    stat: string; // Worktree and qualifier, comma-separated
-    n_request: number; // Requests counted into this row
-    input: bigint; // Fresh input tokens
-    output: bigint; // Output tokens
-    cache_read: bigint; // Tokens read from cache
-    cache_write: bigint; // Tokens written to cache, every duration together
-    usd_input: I64Dec4Json; // Dollars spent on fresh input
-    usd_output: I64Dec4Json; // Dollars spent on output
-    usd_cache_read: I64Dec4Json; // Dollars spent reading the cache
-    usd_cache_write: I64Dec4Json; // Dollars spent writing the cache
-    usd_tool: I64Dec4Json; // Dollars spent on server tools
-    usd: I64Dec4Json; // Dollars this row cost, every category together
+export interface llt_seqmsgid {
+    stream_id: bigint; // Id of the stream (lltdb.stream), part.stream; the null id: no record
+    seq: bigint; // Sequence number of the record within its stream
 }
 
-export interface llt_eval {
-    time: UnTimeJson; // When the turn ended
-    dir: string; // Top of the worktree, or the directory, that ran the turn; empty = proxy
-    ref: string; // Refs the turn moved to the new segment, comma-separated
-    segment: string; // Id of the new segment; pass it to -head to continue
-    parent: string; // Parent of the new segment; empty = a new chain
-    expr: string; // Expression as typed; empty when the turn continues the one before
-    model: string; // Model that answered
-    stop_reason: string; // Why the reply ended
-    input_tokens: bigint; // Input tokens read fresh
-    cache_read: bigint; // Input tokens read from cache
-    cache_write: bigint; // Input tokens written to cache
-    output_tokens: bigint; // Output tokens, thinking included
-    usd: number; // What the call cost, priced from lltdb
-}
-
-export interface llt_import {
-    ncall: bigint; // Calls written as a segment
-    nskip: bigint; // Calls of another path or status, or with a reply that does not parse
-    nfail: bigint; // Calls whose segment, index entry or ref was not written
-    nfork: bigint; // Written calls whose parent is not the segment their session ref held
-}
-
-export interface llt_log {
-    segment: string; // Id of the segment
-    parent: string; // Parent, the next row of its chain; empty = a root or a text
-    from: string; // Segment a pick copied; empty when the segment is no copy
-    model: string; // Model that answered
-    usd: string; // Dollars the eval log records for the segment; empty = no row
-    text: string; // Text typed after > , then -> and the reply or its tool calls
-}
-
-export interface llt_model {
-    model: string; // Model id as the transcript spells it
-    n_request: number; // Requests charged to this model
-    input: bigint; // Fresh input tokens
-    output: bigint; // Output tokens
-    cache_read: bigint; // Tokens read from cache
-    cache_write: bigint; // Tokens written to cache, every duration together
-    usd: I64Dec4Json; // Dollars charged to this model
-    priced: boolean; // The price list has a row for this model; when N the dollars read zero
-}
-
-export interface llt_ref {
-    ref: string; // Ref name
-    segment: string; // Id of the segment the ref holds
-    session: string; // Name of the session the ref names: its title, else its directory
-    time: UnTimeJson; // Time llt stored the segment the ref holds
-    user: string; // First line of the text a person typed last on the chain, cut to 60 characters
-    reply: string; // First line of the segment's reply text, cut to 60 characters
-}
-
-export interface llt_run {
-    n_step: number; // Requests the run answered
-    rc: number; // Exit code of the last run of a command, or 1 when a step failed
-    ref: string; // Ref of the chain the run's aievals continued; empty when none ran
-    usd: number; // What the run's model calls cost, priced from lltdb
-}
-
-export interface llt_segment {
-    segment: string; // Id of the segment
-    type: string; // Segment type: root, turn or text
-    parent: string; // Parent; empty = none
-    from: string; // Segment a pick copied; empty when the segment is no copy
-    model: string; // Model that answered; empty for a root
-}
-
-export interface llt_task {
-    task: string; // Task id
-    status: string; // pending, in_progress or completed
-    owner: string; // Agent that claimed the task; empty = none
-    blocked_by: string; // Ids of the tasks that block it, comma-separated
-    subject: string; // Title of the task
+export interface otlptraf {
+    url: string; // Endpoint the exports went to
+    dur_sec: number; // Seconds from th_send's first tick to the last answer
+    n_start: bigint; // Exports started
+    n_ok: bigint; // Exports the endpoint took whole (200, no rejected items)
+    n_fail: bigint; // Exports refused, partly rejected, or lost in transport
+    n_reject: bigint; // Items the endpoint's partialSuccess rejected
+    n_defer: bigint; // Exports that came due while -inflight were in flight; never sent
+    n_span: bigint; // Spans of the exports the endpoint took
+    n_log: bigint; // Log records of the exports the endpoint took
+    n_metric: bigint; // Metrics of the exports the endpoint took
+    n_unit: bigint; // Units of -batch the endpoint took (traces, logs, metrics); replay: its items
+    n_record: bigint; // Kafka records of the passed exports
+    n_byte: bigint; // Body bytes, as sent (after gzip), of the exports the endpoint took
+    ok_sec: number; // Exports the endpoint took, a second
+    span_sec: number; // Spans the endpoint took, a second
+    lat_p50_ms: number; // Median ms from start to answer of an answered export
+    lat_p99_ms: number; // 99th percentile ms from start to answer of an answered export
+    lat_max_ms: number; // Largest ms from start to answer of an answered export
 }
 
 export interface src_ed {
@@ -357,12 +292,14 @@ export interface x2read_member {
 export interface x2read_record {
     seq: bigint; // Position of the record on the stream the read names
     stream_id: bigint; // The stream the record is on
+    path: string; // Path the read opened the record's stream by; empty through a partition
     data: string; // The record as x2read prints it without -hdr
 }
 
 export interface x2read_ssim {
     seq: bigint; // Position of the row's record on the stream the read names
     stream_id: bigint; // The stream the record is on
+    path: string; // Path the read opened the row's stream by; empty through a partition
     verb: SsimVerbJson; // insert, update or del
     data: string; // The row as an ssim tuple
 }
@@ -619,193 +556,58 @@ export interface ReportLathistRow {
   readonly max_usec: number;
 }
 
-// report.llt: Cost of llm work in one worktree, by main or subagent
-export const ReportLlt = {
-  stat: "string",
-  n_request: "number",
-  input: "number",
-  output: "number",
-  cache_read: "number",
-  cache_write: "number",
-  usd_input: "string",
-  usd_output: "string",
-  usd_cache_read: "string",
-  usd_cache_write: "string",
-  usd_tool: "string",
-  usd: "string",
+// report.llt_seqmsgid: Address of a record of the llt store: a stream id and a seq, printed <stream_id>@<seq> as x2.SeqmsgId; empty for none
+export const ReportLltSeqmsgid = {
+  stream_id: "number",
+  seq: "number",
 } as const;
 
-export interface ReportLltRow {
-  readonly stat: string;
-  readonly n_request: number;
-  readonly input: number;
-  readonly output: number;
-  readonly cache_read: number;
-  readonly cache_write: number;
-  readonly usd_input: string;
-  readonly usd_output: string;
-  readonly usd_cache_read: string;
-  readonly usd_cache_write: string;
-  readonly usd_tool: string;
-  readonly usd: string;
+export interface ReportLltSeqmsgidRow {
+  readonly stream_id: number;
+  readonly seq: number;
 }
 
-// report.llt_eval: The segment an -eval turn made, and what the turn cost
-export const ReportLltEval = {
-  time: "string",
-  dir: "string",
-  ref: "string",
-  segment: "string",
-  parent: "string",
-  expr: "string",
-  model: "string",
-  stop_reason: "string",
-  input_tokens: "number",
-  cache_read: "number",
-  cache_write: "number",
-  output_tokens: "number",
-  usd: "number",
+// report.otlptraf: Summary of an otlptraf run, printed as it ends
+export const ReportOtlptraf = {
+  url: "string",
+  dur_sec: "number",
+  n_start: "number",
+  n_ok: "number",
+  n_fail: "number",
+  n_reject: "number",
+  n_defer: "number",
+  n_span: "number",
+  n_log: "number",
+  n_metric: "number",
+  n_unit: "number",
+  n_record: "number",
+  n_byte: "number",
+  ok_sec: "number",
+  span_sec: "number",
+  lat_p50_ms: "number",
+  lat_p99_ms: "number",
+  lat_max_ms: "number",
 } as const;
 
-export interface ReportLltEvalRow {
-  readonly time: string;
-  readonly dir: string;
-  readonly ref: string;
-  readonly segment: string;
-  readonly parent: string;
-  readonly expr: string;
-  readonly model: string;
-  readonly stop_reason: string;
-  readonly input_tokens: number;
-  readonly cache_read: number;
-  readonly cache_write: number;
-  readonly output_tokens: number;
-  readonly usd: number;
-}
-
-// report.llt_import: Calls written as segments by -import or -proxy, and the calls passed over
-export const ReportLltImport = {
-  ncall: "number",
-  nskip: "number",
-  nfail: "number",
-  nfork: "number",
-} as const;
-
-export interface ReportLltImportRow {
-  readonly ncall: number;
-  readonly nskip: number;
-  readonly nfail: number;
-  readonly nfork: number;
-}
-
-// report.llt_log: One segment the -log walk reached, newest first
-export const ReportLltLog = {
-  segment: "string",
-  parent: "string",
-  from: "string",
-  model: "string",
-  usd: "string",
-  text: "string",
-} as const;
-
-export interface ReportLltLogRow {
-  readonly segment: string;
-  readonly parent: string;
-  readonly from: string;
-  readonly model: string;
-  readonly usd: string;
-  readonly text: string;
-}
-
-// report.llt_model: Cost of llm work charged to one model
-export const ReportLltModel = {
-  model: "string",
-  n_request: "number",
-  input: "number",
-  output: "number",
-  cache_read: "number",
-  cache_write: "number",
-  usd: "string",
-  priced: "boolean",
-} as const;
-
-export interface ReportLltModelRow {
-  readonly model: string;
-  readonly n_request: number;
-  readonly input: number;
-  readonly output: number;
-  readonly cache_read: number;
-  readonly cache_write: number;
-  readonly usd: string;
-  readonly priced: boolean;
-}
-
-// report.llt_ref: A ref of the repo, as -list and -dump print it
-export const ReportLltRef = {
-  ref: "string",
-  segment: "string",
-  session: "string",
-  time: "string",
-  user: "string",
-  reply: "string",
-} as const;
-
-export interface ReportLltRefRow {
-  readonly ref: string;
-  readonly segment: string;
-  readonly session: string;
-  readonly time: string;
-  readonly user: string;
-  readonly reply: string;
-}
-
-// report.llt_run: End of a -run: the requests answered and the exit code
-export const ReportLltRun = {
-  n_step: "number",
-  rc: "number",
-  ref: "string",
-  usd: "number",
-} as const;
-
-export interface ReportLltRunRow {
-  readonly n_step: number;
-  readonly rc: number;
-  readonly ref: string;
-  readonly usd: number;
-}
-
-// report.llt_segment: A segment of the repo, as -dump prints it
-export const ReportLltSegment = {
-  segment: "string",
-  type: "string",
-  parent: "string",
-  from: "string",
-  model: "string",
-} as const;
-
-export interface ReportLltSegmentRow {
-  readonly segment: string;
-  readonly type: string;
-  readonly parent: string;
-  readonly from: string;
-  readonly model: string;
-}
-
-// report.llt_task: A task as the chain of -tasks left it
-export const ReportLltTask = {
-  task: "string",
-  status: "string",
-  owner: "string",
-  blocked_by: "string",
-  subject: "string",
-} as const;
-
-export interface ReportLltTaskRow {
-  readonly task: string;
-  readonly status: string;
-  readonly owner: string;
-  readonly blocked_by: string;
-  readonly subject: string;
+export interface ReportOtlptrafRow {
+  readonly url: string;
+  readonly dur_sec: number;
+  readonly n_start: number;
+  readonly n_ok: number;
+  readonly n_fail: number;
+  readonly n_reject: number;
+  readonly n_defer: number;
+  readonly n_span: number;
+  readonly n_log: number;
+  readonly n_metric: number;
+  readonly n_unit: number;
+  readonly n_record: number;
+  readonly n_byte: number;
+  readonly ok_sec: number;
+  readonly span_sec: number;
+  readonly lat_p50_ms: number;
+  readonly lat_p99_ms: number;
+  readonly lat_max_ms: number;
 }
 
 // report.src_ed: 
@@ -1080,12 +882,14 @@ export interface ReportX2readMemberRow {
 export const ReportX2readRecord = {
   seq: "number",
   stream_id: "number",
+  path: "string",
   data: "string",
 } as const;
 
 export interface ReportX2readRecordRow {
   readonly seq: number;
   readonly stream_id: number;
+  readonly path: string;
   readonly data: string;
 }
 
@@ -1093,6 +897,7 @@ export interface ReportX2readRecordRow {
 export const ReportX2readSsim = {
   seq: "number",
   stream_id: "number",
+  path: "string",
   verb: "string",
   data: "string",
 } as const;
@@ -1100,6 +905,7 @@ export const ReportX2readSsim = {
 export interface ReportX2readSsimRow {
   readonly seq: number;
   readonly stream_id: number;
+  readonly path: string;
   readonly verb: string;
   readonly data: string;
 }

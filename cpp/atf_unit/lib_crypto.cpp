@@ -117,6 +117,69 @@ void atf_unit::unittest_lib_crypto_AesGcm() {
 
 // -----------------------------------------------------------------------------
 
+// Return the bytes of HEX, two lowercase hex digits each.
+static tempstr FromHex(strptr hex) {
+    tempstr ret;
+    for (int i = 0; i + 1 < elems_N(hex); i += 2) {
+        u8 hi = 0;
+        u8 lo = 0;
+        vrfy_(algo::ParseHex1(u8(hex.elems[i]), hi) && algo::ParseHex1(u8(hex.elems[i + 1]), lo));
+        ret << char(hi * 16 + lo);
+    }
+    return ret;
+}
+
+// Encrypt the published vectors of AES-GCM with AAD and of AES-CTR, and decrypt them
+// back.
+// 1. Check that AesGcmEncrypt of test case 4 of the GCM specification (AES-128, a
+//    60-byte plaintext, 20 bytes of AAD) gives its ciphertext and tag, appended to what
+//    OUT held.
+// 2. Check that AesGcmDecrypt opens them to the plaintext, and that another AAD, or a
+//    changed tag, opens to false with OUT as it was.
+// 3. Check that AesCtr of the first block of the CTR-AES128 vector of NIST SP 800-38A
+//    gives its ciphertext, and of the ciphertext the plaintext.
+// 4. Check that a key of 20 bytes, a nonce of 11 and a counter block of 15 answer false,
+//    and that AesKeyQ is true for 16, 24 and 32 bytes only.
+void atf_unit::unittest_lib_crypto_AesVector() {
+    tempstr key(FromHex("feffe9928665731c6d6a8f9467308308"));
+    tempstr nonce(FromHex("cafebabefacedbaddecaf888"));
+    tempstr aad(FromHex("feedfacedeadbeeffeedfacedeadbeefabaddad2"));
+    tempstr plain(FromHex("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72"
+                          "1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39"));
+    algo::cstring sealed("x");
+    vrfy_(lib_crypto::AesGcmEncrypt(key, nonce, aad, plain, sealed));
+    TESTCMP(ToHex(sealed), strptr("78" "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e"
+                                  "21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091"
+                                  "5bc94fbc3221a5db94fae95ae7121a47"));
+    algo::cstring opened;
+    vrfy_(lib_crypto::AesGcmDecrypt(key, nonce, aad, algo::ch_RestFrom(sealed, 1), opened));
+    TESTCMP(ToHex(opened), ToHex(plain));
+    algo::cstring kept("y");
+    vrfy_(!lib_crypto::AesGcmDecrypt(key, nonce, "other", algo::ch_RestFrom(sealed, 1), kept));
+    TESTCMP(kept, strptr("y"));
+    algo::cstring changed(sealed);
+    changed.ch_elems[ch_N(changed) - 1] ^= 1;
+    vrfy_(!lib_crypto::AesGcmDecrypt(key, nonce, aad, algo::ch_RestFrom(changed, 1), kept));
+    TESTCMP(kept, strptr("y"));
+    tempstr ctrkey(FromHex("2b7e151628aed2a6abf7158809cf4f3c"));
+    tempstr iv(FromHex("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"));
+    algo::cstring ct;
+    vrfy_(lib_crypto::AesCtr(ctrkey, iv, FromHex("6bc1bee22e409f96e93d7e117393172a"), ct));
+    TESTCMP(ToHex(ct), strptr("874d6191b620e3261bef6864990db6ce"));
+    algo::cstring back;
+    vrfy_(lib_crypto::AesCtr(ctrkey, iv, ct, back));
+    TESTCMP(ToHex(back), strptr("6bc1bee22e409f96e93d7e117393172a"));
+    algo::cstring none;
+    vrfy_(!lib_crypto::AesGcmEncrypt("01234567890123456789", nonce, aad, plain, none));
+    vrfy_(!lib_crypto::AesGcmEncrypt(key, "01234567890", aad, plain, none));
+    vrfy_(!lib_crypto::AesCtr(ctrkey, "012345678901234", plain, none));
+    TESTCMP(ch_N(none), 0);
+    TESTCMP(tempstr() << lib_crypto::AesKeyQ(key) << lib_crypto::AesKeyQ("012345678901234567890123")
+            << lib_crypto::AesKeyQ("01234567890123456789012345678901") << lib_crypto::AesKeyQ("01234567890123456789"), strptr("YYYN"));
+}
+
+// -----------------------------------------------------------------------------
+
 // Compare strings with SameQ.
 // 1. Check that equal strings, and two empty strings, are the same.
 // 2. Check that strings of one length that differ in the first or the last byte differ.

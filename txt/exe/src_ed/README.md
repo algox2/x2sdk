@@ -53,8 +53,8 @@ src_ed reads `dev.gitfile`, `dev.targsrc`, `dev.target`, `dev.scriptfile`, `dmme
 
 The positional argument is an sql regx over the path of a `dev.gitfile` row, and
 `-origin` keeps the files of the origins it names: `hand` (the default), `gen` for a file
-under a `gen/` directory or `bin/bootstrap/`, which tools write, and `extern` for a file
-under `extern/`.  src_ed reads each selected file into blocks.  Joined, the blocks give the
+under a directory that a row of ssimfile:dev.gendir names, which a tool writes (`cpp/gen`,
+`bin/bootstrap`), and `extern` for a file under `extern/`.  src_ed reads each selected file into blocks.  Joined, the blocks give the
 file back byte for byte, which `-check:roundtrip` checks.
 
 ```ssim
@@ -66,7 +66,7 @@ license       License: line and license text of the file header
 loosecomment  Comment lines a blank line separates from the code below: they describe no code
 plaintext     Lines that src_ed reads as none of the other kinds, kept as they are
 protosect     An update-hdr namespace section, which src_ed -proto fills with prototypes
-shebang       The #! line of a script, and a Python coding line after it
+shebang       The #! line of a script, and a Python coding line or a #!/bin/sh launcher's exec line after it
 srccomment    Other lines of the file header: what the file does
 tag           Target:, Exceptions:, Source: and Header: lines of the file header
 
@@ -84,8 +84,8 @@ In a `.cpp` or `.inl.h` source of a target, a function runs from the comment lin
 above its first line to the `}` in column 0 that ends it.  Its first line starts in column 0,
 holds a paren, and ends in `{`.  A blank line ends a function's comment: a run of comment
 lines with a blank line, a divider or the end of the file after it describes no code and is
-a loosecomment block, which `-check:loosecomment` reports.  In a source of a target outside
-`gen/`, an update-hdr section runs from its `namespace ... { // update-hdr` line to its
+a loosecomment block, which `-check:loosecomment` reports.  In a source of a target whose
+origin is not `gen`, an update-hdr section runs from its `namespace ... { // update-hdr` line to its
 closing brace.  Every other line is plaintext.
 
 #### Selecting blocks
@@ -94,8 +94,11 @@ closing brace.  Every other line is plaintext.
 `-where:<field>:<value>` keeps the blocks whose tuple field matches the sql regx value.
 Repeat the flag for more conditions; a block is selected when it meets all of them, as
 with `acr -where`.  A field the tuple lacks, such as `name` on a plaintext block, reads
-as empty.  A field the tuple does not define is refused.  With `-select:gitfile`, the
-conditions read the file tuple, and every block of a file that meets them is selected.
+as empty.  A field the tuple does not define is refused.  With `-select:gitfile`, a
+condition on a field of the file tuple reads that tuple, and a condition on a field only the
+block tuple holds, such as `srcblocktype` or `name`, picks the blocks the file's counts cover
+(see [Counting lines](#counting-lines)).  The selected blocks are the counted blocks of each
+file that meets the rest.
 A condition on a field known before a file is read (`gitfile`, `target`, and with
 `-select:gitfile` also `ext`, `origin`, `license`) keeps src_ed from reading a file that
 fails it, so `-where:target:acr` reads only acr's sources.  A file read with no text holds
@@ -124,7 +127,24 @@ it names, as it is.  `-e` writes the locations to `temp/src_ed.txt` and runs `er
 it, which opens them in the editor.
 
 With `-select:gitfile`, src_ed prints a `src_ed.Gitfile` tuple per file: its extension,
-origin, target, license, and its numbers of lines, blocks and functions.
+origin, target, license, and its numbers of lines, blocks and functions.  Each line of the
+file counts once, as the first of these that holds: `ngen`, a line of a file whose origin is
+gen or of an update-hdr section; `nblank`, a line of whitespace; `ncomment`, a line whose
+every other byte lies in a comment; else `ncode`.  The four sum to `nline`.  The line
+comment opens with the file's comment string, and a block comment runs from `cmtbeg` to
+`cmtend` of the extension's `dev.ext` row, across lines.  `nfunc_nocmt` counts the
+functions with no comment above their first line.
+
+#### Counting lines
+<a href="#counting-lines"></a>
+
+The counts of a `src_ed.Gitfile` cover the blocks of the file that meet every condition on a
+block field, and with no such condition every block.  `-select:gitfile
+-where:srcblocktype:func` counts the lines of functions with their comments and leaves out
+file headers, loose comments and update-hdr sections; `nblock` and `nfunc` count the kept
+blocks.  A file that holds no kept block prints no tuple.  A block comment opened in a left-out
+block still classifies the lines after it.  Each block condition builds the block tuple
+(`dev.srcblock`) of every block of a read file, which costs a few microseconds per block.
 
 #### Actions
 <a href="#actions"></a>
@@ -145,7 +165,7 @@ in this order:
 `-hdr` writes the header of each file with a license, its target's or its
 `dev.scriptfile` row's, in this order:
 
-- the `#!` line of a script, and a Python coding line;
+- the `#!` line of a script, and a Python coding line or a `#!/bin/sh` launcher's exec line;
 - one `Copyright (C) <years> <company>` line per company in `dev.copyright` that the old
   header names, the most recent years first;
 - a `License:` line and the license text;
@@ -186,6 +206,9 @@ on one line, and a file whose braces do not balance.
 amc for the prototype and appends an empty stub to the hand-written source whose
 functions share the most leading words of its name.  It reads every hand-written source
 of the target, whatever `-origin` says.  Add `-e` to open the stubs in the editor.
+`-check:missing` reports the same functions as `src_ed.missing` rows and writes nothing,
+so the normalize citest finds a declared function that no source defines before a
+program that calls it fails to link.
 
 #### Checks
 <a href="#checks"></a>
@@ -205,6 +228,7 @@ badperms             %           A source file is executable exactly when it ope
 encoding             %           A C++ source holds only valid UTF-8
 iffy                 hand        A function signature avoids big by-value types and stray namespaces
 loosecomment         hand        Every comment block describes the code directly below it
+missing              hand        Some source defines each user function amc declares
 roundtrip            %           The blocks of a file, joined, give the file back byte for byte
 shebang              %           A script's #! line names /usr/bin/env or /bin/sh
 stray_include        (hand|gen)  Some source includes each tracked .h file outside extern/
@@ -244,6 +268,7 @@ The editor bindings in `conf/emacs.el` use it to step through a target's files.
 ```bash
 src_ed cpp/acr/main.cpp                                 # the blocks of one file
 src_ed cpp/acr/% -select:gitfile                        # each file of acr with its counts
+src_ed cpp/acr/% -select:gitfile -where:srcblocktype:func   # each file of acr, counting its functions only
 src_ed -where:name:acr.% -loc                           # every hand-written function of acr, with file:line
 src_ed -where:name:acr.% -text -field:head              # the functions of acr, each with its comment
 src_ed -where:name:acr.Main -text                       # one function with its comment and body
@@ -252,7 +277,7 @@ src_ed -where:name:acr.Main -field:%                    # every field of one fun
 src_ed -where:name:acr.% -where:body:%prerr% -loc       # acr functions whose body calls prerr
 src_ed -where:name:acr.% -where:proto:%FCtype% -loc     # acr functions that take or return an FCtype
 src_ed -where:acrkey:dmmeta.main:acr -loc               # the function amc declared as the main of acr
-src_ed -origin:gen -where:name:acr.%ind_ctype% -loc     # the API amc generated for acr's ind_ctype index
+src_ed %/acr_gen% -origin:gen -where:name:acr.%ind_ctype% -loc   # the API amc generated for acr's ind_ctype index
 src_ed cpp/acr/main.cpp -where:srcblocktype:srccomment -text -field:comment   # the description in a header
 src_ed -hdr -proto                                      # show what update-hdr would change
 src_ed -hdr -proto -write                               # rewrite every header and update-hdr section
@@ -287,6 +312,13 @@ dev.srcblock  srcblock:cpp/acr/main.cpp:288  protoline:288  srcblocktype:func  n
 - `-hdr` on a file with a license and no comment syntax (`.json`, `.md`, an unlisted
   extension with no `#!` line) fails the run with `src_ed.no_cmtstring` and leaves the file
   alone.
+- The line counts read comments by their opening bytes, outside double-quoted strings on
+  one line.  A Python docstring and every other string spanning lines (a JavaScript
+  template, a C++ raw string, a shell heredoc) counts as code, or as comment when its lines
+  look like one; a comment opener inside a single-quoted literal opens a comment; a nested
+  Rust block comment ends at its first `*/`.  A file with no comment syntax (`.md`,
+  `.json`, `.ssim`, an image) counts every nonblank line as code: select code files by
+  `dev.ext.code`.
 - A file from `-in` loads in its row order, so a test dataset lists `dev.gitfile` and
   `dev.target` rows before the rows that name them.
 
@@ -382,7 +414,8 @@ not print.
 <a href="#-select"></a>
 
 Print a `dev.srcblock` tuple per block (`block`, the default), or a `src_ed.Gitfile` tuple per
-file (`gitfile`), whose fields `-where` then reads.
+file (`gitfile`), whose fields `-where` then reads; a `-where` on a block field picks the
+blocks the file's counts cover.
 
 #### -field -- (output) Fields to print: sql regx, comma-separated; repeat for more
 <a href="#-field"></a>

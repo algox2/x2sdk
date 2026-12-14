@@ -48,6 +48,9 @@ Metadata for orders (from broker 1: 127.0.0.1:16005/1):
     partition 2, leader 1, replicas: 1, isrs: 1
 ```
 
+A client reads and writes a linked topic under the rules of the link's target,
+so fence a team's topics where their streams live
+([Securing a cluster](/txt/x2sdk/guides/security.md#a-team-s-directory)).
 The partition count is read once, when the link is made.  A producer can also
 ask for a topic to be created on first use, and that topic gets one partition,
 so make a topic yourself when its partition count matters.
@@ -87,8 +90,13 @@ groups, `auto.offset.reset`, record headers, the idempotent producer and every
 - Transactions are not supported.  A producer with `transactional.id` set fails
   at `initTransactions` with "Transactional Id authorization failed".  A producer
   with `enable.idempotence` alone works.
-- Compressed batches are accepted in gzip, snappy, lz4 and zstd, and the gateway
-  stores the records uncompressed.
+- Compressed batches are accepted in gzip, snappy, lz4 and zstd.  The stream
+  stores a batch that with its records' keys fits `maxpayload` as the producer
+  sent it, a Kafka consumer fetches it so, and every other reader gets the
+  records decompressed.  It stores a larger batch one record per Kafka record,
+  decompressed.  librdkafka's `batch.size` is 1000000 bytes by default, so a
+  cluster that keeps its producers' compression sets `maxpayload` above it, as
+  the samples whose name ends in p do.
 - SASL works with PLAIN, SCRAM-SHA-256 and SCRAM-SHA-512.
 - `acks=1` is answered once the cluster has put the batch in order on one node.
   `acks=all` waits until a second node holds it, so losing one node loses
@@ -104,6 +112,8 @@ The topics start empty on X2.  Records already in Kafka stay there, and a
 consumer group's offsets do not carry over: a group that is new to X2 starts at
 `auto.offset.reset`.  Plan the switch the way you would plan a move to a new
 Kafka cluster.
+
+Coming soon: Kafka Connect.
 
 ### What the app gains
 <a href="#what-the-app-gains"></a>

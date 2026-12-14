@@ -38,7 +38,15 @@ dmmeta.gconst  field:dmmeta.Strfmt.strfmt  namefld:dmmeta.Strfmt.strfmt  idfld:"
 dmmeta.gconst  field:dmmeta.Strtype.strtype  namefld:dmmeta.Strtype.strtype  idfld:""  wantenum:N
 dmmeta.gconst  field:http.HeaderType.value  namefld:httpdb.Header.header  idfld:""  wantenum:Y
 dmmeta.gconst  field:http.Method.value  namefld:httpdb.Method.method  idfld:httpdb.Method.id  wantenum:Y
-dmmeta.gconst  field:llp.invoke.tool  namefld:lltdb.Tool.tool  idfld:""  wantenum:N
+dmmeta.gconst  field:kafka.Compression.value  namefld:kapidb.Compression.compression  idfld:kapidb.Compression.code  wantenum:Y
+dmmeta.gconst  field:kafka.Error.value  namefld:kapidb.Error.error  idfld:kapidb.Error.code  wantenum:Y
+dmmeta.gconst  field:lib_avro.Kind.value  namefld:serdedb.Avkind.avkind  idfld:serdedb.Avkind.id  wantenum:Y
+dmmeta.gconst  field:lib_avro.Walk.event  namefld:serdedb.Walkevent.walkevent  idfld:serdedb.Walkevent.id  wantenum:N
+dmmeta.gconst  field:lib_parquet.Node.role  namefld:serdedb.Pqrole.pqrole  idfld:serdedb.Pqrole.id  wantenum:N
+dmmeta.gconst  field:lltdb.Uiverb.uiverb  namefld:lltdb.Uiverb.uiverb  idfld:""  wantenum:N
+dmmeta.gconst  field:serdedb.Avscalar.avscalar  namefld:serdedb.Avscalar.avscalar  idfld:""  wantenum:N
+dmmeta.gconst  field:serdedb.Pqlogical.pqlogical  namefld:serdedb.Pqlogical.pqlogical  idfld:""  wantenum:N
+dmmeta.gconst  field:serdedb.Timeunit.timeunit  namefld:serdedb.Timeunit.timeunit  idfld:""  wantenum:N
 dmmeta.gconst  field:ws.StatusCode.value  namefld:wsdb.Status.reason  idfld:wsdb.Status.code  wantenum:N
 dmmeta.gconst  field:x2.MetricType.value  namefld:x2db.MetricType.metric_type  idfld:x2db.MetricType.id  wantenum:Y
 dmmeta.gconst  field:x2.Reason.value  namefld:x2db.Reason.phrase  idfld:x2db.Reason.code  wantenum:N

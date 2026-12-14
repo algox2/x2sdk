@@ -61,6 +61,8 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_npass
     ,atfdb_FieldId_pub_thresh
     ,atfdb_FieldId_sub_thresh
+    ,atfdb_FieldId_client_endpoint
+    ,atfdb_FieldId_client_opts
     ,atfdb_FieldId_env
     ,atfdb_FieldId_topo_opts
     ,atfdb_FieldId_benchflow
@@ -113,8 +115,9 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_failfast
     ,atfdb_FieldId_gcov
     ,atfdb_FieldId_genpath
-    ,atfdb_FieldId_comptest
+    ,atfdb_FieldId_citestdep
     ,atfdb_FieldId_target
+    ,atfdb_FieldId_comptest
     ,atfdb_FieldId_testname
     ,atfdb_FieldId_memcheck
     ,atfdb_FieldId_coverage
@@ -161,7 +164,7 @@ enum atfdb_FieldIdEnum {    // atfdb.FieldId.value
     ,atfdb_FieldId_x2test
 };
 
-enum { atfdb_FieldIdEnum_N = 120 };
+enum { atfdb_FieldIdEnum_N = 123 };
 
 extern const char *  atfdb_Msgdir_msgdir_exp;   // exp    fconst:atfdb.Msgdir.msgdir/exp
 extern const char *  atfdb_Msgdir_msgdir_in;    // in     fconst:atfdb.Msgdir.msgdir/in
@@ -179,6 +182,7 @@ namespace atfdb { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 BenchtestPkey;
     typedef algo::Smallstr50 CijobPkey;
     typedef algo::Smallstr50 CitestPkey;
+    typedef algo::Smallstr100 CitestdepPkey;
     typedef algo::Smallstr50 ComptestPkey;
     typedef algo::Smallstr100 ComptestdepPkey;
     typedef algo::Smallstr50 FuzzstratPkey;
@@ -212,6 +216,7 @@ namespace atfdb { struct Age; }
 namespace atfdb { struct Amctest; }
 namespace atfdb { struct Benchbasis; }
 namespace atfdb { struct Benchcap; }
+namespace atfdb { struct Benchcapopt; }
 namespace atfdb { struct Benchenv; }
 namespace atfdb { struct Benchflow; }
 namespace atfdb { struct Benchgate; }
@@ -224,6 +229,7 @@ namespace atfdb { struct Benchtest; }
 namespace atfdb { struct Benchtopo; }
 namespace atfdb { struct Cijob; }
 namespace atfdb { struct Citest; }
+namespace atfdb { struct Citestdep; }
 namespace atfdb { struct Comptest; }
 namespace atfdb { struct Comptestdep; }
 namespace atfdb { struct FieldId; }
@@ -365,6 +371,26 @@ void                 Benchcap_Init(atfdb::Benchcap& parent);
 // func:atfdb.Benchcap..Print
 void                 Benchcap_Print(atfdb::Benchcap& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- atfdb.Benchcapopt
+struct Benchcapopt { // atfdb.Benchcapopt: The options a baseline was captured with; only a baseline with some has a row
+    algo::Smallstr50   benchcap;          //
+    algo::cstring      client_endpoint;   // URL the clients sent to past X2
+    algo::cstring      client_opts;       // Options appended unchecked to each client's command line
+    algo::Comment      comment;           //
+    // func:atfdb.Benchcapopt..Ctor
+    inline               Benchcapopt() __attribute__((nothrow));
+};
+// func:atfdb.Benchcapopt..ReadFieldMaybe
+bool                 Benchcapopt_ReadFieldMaybe(atfdb::Benchcapopt& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atfdb::Benchcapopt from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atfdb.Benchcapopt..ReadStrptrMaybe
+bool                 Benchcapopt_ReadStrptrMaybe(atfdb::Benchcapopt &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:atfdb.Benchcapopt.String  printfmt:Tuple
+// func:atfdb.Benchcapopt..Print
+void                 Benchcapopt_Print(atfdb::Benchcapopt& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- atfdb.Benchenv
 struct Benchenv { // atfdb.Benchenv: x2bench environment variant: base env + topo_opts
     algo::Smallstr50   benchenv;    //
@@ -463,7 +489,7 @@ struct Benchhost { // atfdb.Benchhost: A host x2bench spawns socket workers on, 
     algo::cstring       dir;         // Directory a worker runs in; empty is the login directory
     algo::cstring       imgtag;      // Image a worker runs in under podman; empty runs it on the host
     algo::cstring       runopt;      // Podman options of the node's imgdb.rspec row, as x2rel renders them
-    algo::Smallstr50    netns;       // Network namespace the worker container joins; empty is the host's
+    algo::Smallstr50    netns;       // Network namespace the worker container joins; host: the host's network; a row with an image needs one
     algo::cstring       vfpci;       // PCI addresses, comma-separated, of the functions whose uverbs it gets
     algo::Smallstr50    slice;       // Systemd slice the container runs under (--cgroup-parent)
     algo::cstring       cpuset;      // CPUs the container runs on (--cpuset-cpus), from the node's poolcpu
@@ -619,12 +645,15 @@ void                 Benchside_Print(atfdb::Benchside& row, algo::cstring& str) 
 
 // --- atfdb.Benchtest
 struct Benchtest { // atfdb.Benchtest: x2bench benchmark test, the table x2bench -test selects from
-    algo::Smallstr50   benchtest;   //
-    algo::cstring      nmsg;        //   "1M"  Total messages sent
-    algo::cstring      msgsize;     //   "1K"  Message size
-    u32                nbatch;      //   10  Number of batches
-    algo::Smallstr50   gate;        //   "throughput"  What capture and cmp of this test measure
-    algo::Comment      comment;     //   ""
+    algo::Smallstr50   benchtest;         //
+    algo::cstring      nmsg;              //   "1M"  Total messages sent
+    algo::cstring      msgsize;           //   "1K"  Message size
+    u32                nbatch;            //   10  Number of batches
+    algo::Smallstr50   gate;              //   "throughput"  What capture and cmp of this test measure
+    algo::Smallstr50   netproto;          //   "x2"  Protocol the test's data plane speaks (x2|nats|otlp); x2bench loads it as -netproto
+    algo::cstring      client_endpoint;   //   ""  URL a facade test's clients send to past X2; empty = the dealt gateway
+    algo::cstring      client_opts;       //   ""  Options appended, unchecked, to the command line of each client a facade test spawns; x2bench loads it as -client_opts
+    algo::Comment      comment;           //   ""
     // func:atfdb.Benchtest..Ctor
     inline               Benchtest() __attribute__((nothrow));
 };
@@ -709,6 +738,36 @@ inline void          Citest_Init(atfdb::Citest& parent);
 // cfmt:atfdb.Citest.String  printfmt:Tuple
 // func:atfdb.Citest..Print
 void                 Citest_Print(atfdb::Citest& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atfdb.Citestdep
+struct Citestdep { // atfdb.Citestdep: A target that a citest runs, built before it runs
+    algo::Smallstr100   citestdep;   // Primary key - citest/target
+    algo::Comment       comment;     //
+    // func:atfdb.Citestdep..Ctor
+    inline               Citestdep() __attribute__((nothrow));
+};
+// func:atfdb.Citestdep.citest.Get
+algo::strptr         citest_Get(atfdb::Citestdep& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:atfdb.Citestdep.citest.Get2
+algo::strptr         Citestdep_citest_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:atfdb.Citestdep.target.Get
+algo::strptr         target_Get(atfdb::Citestdep& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:atfdb.Citestdep.target.Get2
+algo::strptr         Citestdep_target_Get(algo::strptr arg) __attribute__((nothrow));
+
+// func:atfdb.Citestdep..Concat_citest_target
+tempstr              Citestdep_Concat_citest_target( const algo::strptr& citest ,const algo::strptr& target );
+// func:atfdb.Citestdep..ReadFieldMaybe
+bool                 Citestdep_ReadFieldMaybe(atfdb::Citestdep& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atfdb::Citestdep from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atfdb.Citestdep..ReadStrptrMaybe
+bool                 Citestdep_ReadStrptrMaybe(atfdb::Citestdep &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:atfdb.Citestdep.String  printfmt:Tuple
+// func:atfdb.Citestdep..Print
+void                 Citestdep_Print(atfdb::Citestdep& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- atfdb.Comptest
 struct Comptest { // atfdb.Comptest: A component test
@@ -1385,7 +1444,7 @@ void                 Var_Print(atfdb::Var& row, algo::cstring& str) __attribute_
 // --- atfdb.X2test
 struct X2test { // atfdb.X2test
     algo::Smallstr50   x2test;     //
-    algo::Smallstr50   cijob;      // The cijob that runs this test outside the coverage build; none = by hand, -cijob:none
+    algo::Smallstr50   cijob;      // The cijob that runs this test outside the coverage build, set by glci -balance from measured CI time; none = by hand, -cijob:none
     algo::Smallstr50   coverage;   //   "none"  The cijob that runs this test under the coverage build (-bindir); none = by hand, -cijob:none
     algo::Smallstr50   memcheck;   //   "none"  The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     i32                timeout;    //   300  Seconds one run of the test may take, 3x its measured CI time; atf_x2 fails a run past it
@@ -1414,6 +1473,7 @@ namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Age &row);// cfmt:atfdb.Age.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchbasis &row);// cfmt:atfdb.Benchbasis.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchcap &row);// cfmt:atfdb.Benchcap.String
+inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchcapopt &row);// cfmt:atfdb.Benchcapopt.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchenv &row);// cfmt:atfdb.Benchenv.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchflow &row);// cfmt:atfdb.Benchflow.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchgate &row);// cfmt:atfdb.Benchgate.String
@@ -1426,6 +1486,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchtest &ro
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Benchtopo &row);// cfmt:atfdb.Benchtopo.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Cijob &row);// cfmt:atfdb.Cijob.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Citest &row);// cfmt:atfdb.Citest.String
+inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Citestdep &row);// cfmt:atfdb.Citestdep.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Comptest &row);// cfmt:atfdb.Comptest.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::Comptestdep &row);// cfmt:atfdb.Comptestdep.String
 inline algo::cstring &operator <<(algo::cstring &str, const atfdb::FieldId &row);// cfmt:atfdb.FieldId.String

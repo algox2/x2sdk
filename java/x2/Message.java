@@ -20,6 +20,7 @@
 package x2;
 
 import gen.x2;
+import port.lib_x2prot;
 import x2.x2cli.X2cli;
 
 // One message of a record that a Records event carries, with what the
@@ -39,8 +40,8 @@ public final class Message {
     public final long partSeq;
     public final long streamSeq;
     public final long laneSeq;
-    // When the sequencer sequenced the record, and the time the producer
-    // stamped on it, in nanoseconds since the Unix epoch.
+    // When the sequencer sequenced the record, and the message's event time
+    // (eventTime), in nanoseconds since the Unix epoch.
     public final long seqTime;
     public final long eventTime;
     // The record's ids, overlaid on its axes (x2.StreamId): partition, stream
@@ -58,11 +59,30 @@ public final class Message {
         this.streamSeq = add(txn.stream_seq.value, i);
         this.laneSeq = add(txn.lane_seq.value, i);
         this.seqTime = txn.seq_time.value;
-        this.eventTime = txn.event_time.value;
+        this.eventTime = eventTime(payload, txn.event_time.value);
         this.streamId = txn.stream_id.value;
         this.src = txn.src;
         this.epoch = txn.epoch;
         this.payload = payload;
+    }
+
+    // The event time of the stored message MSG: the one its x2.EventTimeMsg
+    // carries, under its key when it is keyed, else DFLT (x2::GetEventTime).
+    static long eventTime(byte[] msg, long dflt) {
+        int len = msg.length;
+        int at = 0;
+        long ret = dflt;
+        if (len >= 24 && lib_x2prot.u32(msg, 0) == x2.KeyedMsg.TYPE) {
+            long length = Math.min(lib_x2prot.u32(msg, 4), len);
+            long keyEnd = lib_x2prot.u32(msg, 20);
+            at = keyEnd <= length - 24 ? 24 + (int)keyEnd : len;
+        }
+        boolean dated = at + 16 <= len && lib_x2prot.u32(msg, at) == x2.EventTimeMsg.TYPE
+            && lib_x2prot.u32(msg, at + 4) >= 16 && at + lib_x2prot.u32(msg, at + 4) <= len;
+        if (dated) {
+            ret = lib_x2prot.u32(msg, at + 8) | lib_x2prot.u32(msg, at + 12) << 32;
+        }
+        return ret;
     }
 
     // SEQ advanced by I, leaving an absent position absent.

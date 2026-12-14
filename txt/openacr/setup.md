@@ -58,16 +58,14 @@ atf_comp runs by its path, and `gstdbuf`, which line-buffers a text-mode
 `ams_bridge` command.
 
 Processes that talk through shared memory keep their segments on a RAM disk at
-`/Volumes/shm`, since macOS has no tmpfs.  The test runners mount it
-themselves.  To start such processes by hand on a freshly booted Mac, mount it
-first:
-
-    disk=$(hdiutil attach -nomount ram://16777216 | awk '{print $1}')
-    diskutil erasevolume HFS+ shm $disk
-    chmod 1777 /Volumes/shm
-
-The disk holds 8 GiB and stays until the next reboot.  A process that finds no
-disk there refuses with `lib_ams.no_shmdir`.
+`/Volumes/shm`, since macOS has no tmpfs.  The cluster supervisor and the test
+runners mount it when it is missing, hidden from Finder: the supervisor mounts 1 GiB,
+the test runners 8 GiB, and the first of them after a boot sets the size.  The disk
+takes memory as segments are first written and gives it back only when it is ejected,
+so the memory once used stays taken until the next reboot or
+`diskutil eject /Volumes/shm`.  To give a comptest run 8 GiB after the supervisor
+mounted 1 GiB, eject the disk first.  A process that finds no disk there refuses with
+`lib_ams.no_shmdir`.
 
 The comptests are written for the GNU tools and call them by their plain names,
 such as `timeout`, `wc` and `sed`.  Install them and put their plain names
@@ -117,6 +115,12 @@ See also [ai](/txt/script/ai.md) and [abt](/txt/exe/abt/README.md)
 On Apple Silicon, Clang's undefined-inline diagnostic remains enabled. An inline
 function declared without a definition is a source error and should be fixed
 rather than hidden with `-Wno-undefined-inline`.
+
+### Model harness
+<a href="#model-harness"></a>
+lltui runs model work on a branch from the terminal and keeps the branch files
+in `.llt/branch/`.  After a checkout first holds lltui, follow
+the Installing section of the lltui README once.
 
 ### Editor configuration files
 <a href="#editor-configuration-files"></a>

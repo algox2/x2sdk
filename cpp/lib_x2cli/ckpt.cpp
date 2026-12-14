@@ -38,7 +38,8 @@
 // write   -- taking the append opens that let this incarnation write
 // sync    -- (shadow) learning the end of each input and of the output
 // fold    -- delivering input, checkpointing when the app or an x2.SnapReqMsg asks
-// Opens go out one at a time; c_pending names the record an answer belongs to.  A cut
+// Opens go out one at a time; c_pending and pending_req name the record an answer
+// belongs to.  A cut
 // entry with no checkpoint skips snap: Reason:No_checkpoint is the one refusal read as
 // "start empty".
 
@@ -75,7 +76,8 @@ static void CkptSendOpen(algo::strptr spec, x2::Openmode mode, char replica, x2:
 static void CkptSendStreamOpen(lib_x2cli::FCkptstream &stream, x2::Openmode mode, char replica) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     ckpt.c_pending = &stream;
-    CkptSendOpen(stream.name, mode, replica, CkptRequestId());
+    ckpt.pending_req = CkptRequestId();
+    CkptSendOpen(stream.name, mode, replica, ckpt.pending_req);
 }
 
 // Return the acklevel this reader fetches at: the one it asked for, or the
@@ -259,6 +261,27 @@ static void ShadowEmit(ams::MsgHeader &payload) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     ShadowWriteLine(ckpt.shadow_new, payload);
     lib_x2cli::_db.trace.n_shadow_new++;
+}
+
+// True while this client folds a checkpoint sequence and some connection's out-buffer
+// holds its high water (FDb.zd_conn_full).
+bool lib_x2cli::CkptOutFullQ() {
+    lib_x2cli::FCkpt *ckpt = lib_x2cli::_db.c_ckpt;
+    return ckpt && ckpt->phase == lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_fold)
+        && !lib_x2cli::zd_conn_full_EmptyQ();
+}
+
+// Hold the client's input (FCkpt.out_held, ReadHoldApply) while CkptOutFullQ holds, and
+// end the hold once the out-buffers drain, so a reader whose records publish more than its
+// gateway takes waits instead of growing the out-buffer.  n_ckpt_hold counts the holds.
+static void CkptOutHoldSync() {
+    lib_x2cli::FCkpt *ckpt = lib_x2cli::_db.c_ckpt;
+    bool full = lib_x2cli::CkptOutFullQ();
+    if (ckpt && full != ckpt->out_held) {
+        ckpt->out_held = full;
+        lib_x2cli::_db.trace.n_ckpt_hold += full ? 1 : 0;
+        lib_x2cli::ReadHoldApply();
+    }
 }
 
 // Ask for the next range of the input IN, unless a range is in flight, the app
@@ -871,9 +894,10 @@ lib_x2cli::FCkptstream &lib_x2cli::CkptAddInput(algo::strptr name) {
 // the gateway drops the records the replay writes below the output's end.  An output
 // the cut does not name starts at 0.  The snapshot's x2.SnapBegMsg names no stream, so
 // the first output is known by its place in the declaration order: a client that
-// reorders or renames its outputs must start from a fresh cut entry.  The library takes
-// every open response that arrives before reading begins as part of the sequence, so an
-// app cannot open an output of its own.
+// reorders or renames its outputs must start from a fresh cut entry.  The sequence takes
+// an open response only under the request id of its own open (CkptOwnOpenQ), so the
+// answer to an open the app sends on the same session reaches the app alone.  A refusal of
+// such an open still reaches CkptError, which matches no request id and ends the client.
 lib_x2cli::FCkptstream &lib_x2cli::CkptAddOutput(algo::strptr name) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
     lib_x2cli::FCkptstream &ret = lib_x2cli::stream_Alloc(ckpt);
@@ -1200,6 +1224,15 @@ static lib_x2cli::Ckptcomp *CkptFindSnapout(x2::StreamId stream_id) {
     return ret;
 }
 
+// True when MSG answers an open the checkpoint sent: the open of an input, an output or
+// the state stream (pending_req), or the reference open of the resume (resume_req).  An
+// open the app sends on the same session, such as a writer's, answers under the app's own
+// id, and the checkpoint takes no stream id from it.
+bool lib_x2cli::CkptOwnOpenQ(x2::GUOpenStreamResponseMsg &msg) {
+    lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
+    return msg.request_id == ckpt.pending_req || msg.request_id == ckpt.resume_req;
+}
+
 // An open response.  In the resume phase it is a cut component, written down as it
 // arrives.  In the resolve and write phases it answers the one open in flight (named
 // by c_pending) and records the id it resolved to.  An output's append open seeds
@@ -1434,6 +1467,7 @@ static void CkptSnapInCheck(x2::SnapInMsg &snapin) {
 // hook, so a client with several inputs tells them apart.
 // ckpt_seq_time is the record's sequencing time.  A fold that stamps output from it
 // reproduces across a restart and a twin, where the wall clock would not.
+// FCkpt.event_time is the message's own event time (x2::GetEventTime), stored in it.
 // FCkpt.part_seq is the message's partition position, a row number for all inputs on
 // one partition.
 // An x2.SnapReqMsg in the input asks for a checkpoint at its own position.  The
@@ -1517,6 +1551,7 @@ void lib_x2cli::CkptRecord(x2::Txnmsg &msg) {
             } else {
                 ckpt.c_cur = from;
                 ckpt.seq_time = msg.seq_time;
+                ckpt.event_time = x2::GetEventTime(payload, msg.event_time);
                 ckpt.part_seq = x2::SeqPresentQ(msg.part_seq) ? algo::SeqType(msg.part_seq.value + idx) : x2::SeqNone();
                 lib_x2cli::h_ckpt_input_Call(payload);
             }
@@ -1527,6 +1562,7 @@ void lib_x2cli::CkptRecord(x2::Txnmsg &msg) {
     if (in_fold && ShadowQ() && first) {
         ShadowFinishMaybe();
     }
+    CkptOutHoldSync();
 }
 
 // True when this checkpoint sequence can resume in place after a lost connection: the
@@ -1554,9 +1590,10 @@ void lib_x2cli::CkptLost() {
     }
 }
 
-// InlineRecur step, 100 checks a second, paced and enabled by CkptInit.  It runs the
-// next pass of the open snapshot run (CkptSnapPass) and acts on a stop signal, at a
-// point where acting is safe: the handler only sets a flag.  Only a client that holds
+// InlineRecur step, 100 checks a second, paced and enabled by CkptInit.  Each pass starts
+// or ends the out-buffer hold (CkptOutHoldSync), runs the next pass of the open snapshot
+// run (CkptSnapPass) and acts on a stop signal, at a point where acting is safe: the
+// handler only sets a flag.  Only a client that holds
 // its state stream keeps a run open past its take (CkptSnapMore).
 // A stop takes no checkpoint (CkptOnTerminate).  Its deadline says the leaving has
 // begun, so a second signal cannot restart the sequence.  The exit comes half a
@@ -1575,6 +1612,7 @@ void lib_x2cli::CkptLost() {
 void lib_x2cli::ckpt_sig_check_Step() {
     lib_x2cli::FCkpt *ckpt = lib_x2cli::_db.c_ckpt;
     bool fold = ckpt && ckpt->phase == lib_x2cli::Ckptphase(lib_x2cli_Ckptphase_fold);
+    CkptOutHoldSync();
     bool leaving = ckpt && ckpt->stop_time != algo::UnTime();
     if (CkptSendableQ() && SealTakenQ(ckpt->run)) {
         CkptSnapPass();

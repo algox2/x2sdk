@@ -78,6 +78,16 @@ static bool GetCmdArgs(napi_env env, napi_callback_info info, size_t nstr, algo:
     return ok;
 }
 
+// createKeyedStream(path, timeout): create the keyed stream PATH, which holds a keyed
+// index from its first record.  A stream that exists is no error for a token that may
+// create, and keeps the index it has.
+napi_value napix2::JsCreateKeyedStream(napi_env env, napi_callback_info info) {
+    algo::cstring str[1];
+    algo::SchedTime deadline;
+    bool ok = GetCmdArgs(env, info, 1, str, deadline, "createKeyedStream takes a path and a timeout in seconds");
+    return ok ? CmdRun(env, lib_x2cli::CmdLineCreateKeyedStream(str[0]), deadline) : NULL;
+}
+
 // createStream(path, timeout): create the stream PATH.  A stream that exists is
 // no error for a token that may create.
 napi_value napix2::JsCreateStream(napi_env env, napi_callback_info info) {

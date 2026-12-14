@@ -14,7 +14,7 @@
 #
 # The checkout lives in a temporary directory outside the repo's tree, since
 # wt refuses to make a branch worktree from inside a worktree.  It ignores
-# .branch, scratch and build, as the repo does, and holds a copy of data/,
+# .llt, scratch and build, as the repo does, and holds a copy of data/,
 # which wt reads.
 set -eo pipefail
 repo="$PWD"
@@ -22,17 +22,18 @@ wt="$repo/$1"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=wt GIT_AUTHOR_EMAIL=wt@scratch GIT_COMMITTER_NAME=wt GIT_COMMITTER_EMAIL=wt@scratch
 dir=$(mktemp -d "${TMPDIR:-/tmp}/wt_wirebuild.XXXXXX")
-trap 'rm -rf "$dir"' EXIT
+trap 'rm -rf "$dir" "$dir.ln"' EXIT
 mkdir -p "$dir/co"
-cd "$dir/co"
+ln -s "$dir" "$dir.ln"  # a path through a symlink, as macOS's TMPDIR is
+cd "$dir.ln/co"
 git init -q
 git symbolic-ref HEAD refs/heads/master
 cp -r "$repo/data" .
 echo base > file
-printf '.branch\nscratch\nbuild\nwt\n.llt\n' > .gitignore
+printf 'scratch\nbuild\nwt\n.llt\n' > .gitignore
 git add file .gitignore data
 git commit -qm base
-mkdir -p .branch scratch build/Linux-x
+mkdir -p scratch build/Linux-x
 for tool in abt gcache llt wt acr_dm amc; do
   printf '#!/bin/sh\n' > build/Linux-x/$tool
   chmod +x build/Linux-x/$tool

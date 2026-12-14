@@ -20,6 +20,18 @@ from it.
 ### A Kubernetes pod
 <a href="#a-kubernetes-pod"></a>
 
+A static pod reads no pull secret, so the kubelet pulls its image with the
+login in `/var/lib/kubelet/config.json`.  Write it once from your GitHub user
+and the token of [Access](/txt/x2sdk/README.md#access); `read -s` takes the
+token without echoing it, and the token passes through no command line:
+
+```bash
+read -rsp 'token: ' token; echo
+printf '{"auths": {"ghcr.io": {"auth": "%s"}}}\n' "$(printf '%s:%s' <your GitHub user> "$token" | base64 -w0)" |
+  sudo install -m 600 /dev/stdin /var/lib/kubelet/config.json
+unset token
+```
+
 On a host whose kubelet runs static pods, write the image's manifest into the
 kubelet's manifest directory, and open a shell in the container that the
 kubelet starts.  The `tsc=` line reads the CPU's TSC rate the way `x2sdk-start`
@@ -48,6 +60,8 @@ EOF
 sudo crictl exec -it $(sudo crictl ps -q --name x2) bash
 ```
 
+Coming soon: deploying X2 to a Kubernetes cluster with a Helm chart.
+
 ### Userprocs in Docker
 <a href="#userprocs-in-docker"></a>
 
@@ -75,7 +89,7 @@ by turning off every rule of the profile.
 ### Starting a local X2
 <a href="#starting-a-local-x2"></a>
 
-You can also run X2 on a Linux host without Docker.  Each GitHub release carries three tarballs per platform: `x2sdk`, this tree with its tools built, `x2-server`, the server's binaries and data, and `x2-ui`, the web UI.  Unpack the first two into one directory, the server's over the SDK's, and the directory is the tree the image holds, less the UI.  On a clean Ubuntu, `x2sup` starts only once `sudo bin/x2sdk-prereq` has installed the libraries it links:
+You can also run X2 on a Linux host without Docker.  Each GitHub release carries three tarballs per platform: `x2sdk`, this tree with its tools built, `x2-server`, the server's binaries and data, and `x2-ui`, the web UI.  Unpack the first two into one directory, the server's over the SDK's, and the directory is the tree the image holds, less the UI.  On a clean Ubuntu, `x2sup` starts only once `sudo bin/x2sdk-prereq` has installed the libraries it links.  `gh release download` takes the `gh` login of [Access](/txt/x2sdk/README.md#access):
 
 ```bash
 gh release download <version> -R algox2/x2sdk -p 'x2sdk-*Linux-x86_64.tar.gz' -p 'x2-server-*Linux-x86_64.tar.gz'
@@ -87,7 +101,7 @@ x2sup -temp -daemon
 x2cli
 ```
 
-On an ARM host, write `Linux-aarch64` for `Linux-x86_64`.  To add the `x2-ui` tarball and serve the UI on a host, see [Serving the UI](/txt/x2sdk/guides/ui.md#on-a-linux-host).
+On an ARM host, write `Linux-aarch64` for `Linux-x86_64`.  To measure a workload of your own on this instance, see [Measuring your own workload](/txt/x2sdk/guides/performance.md#measuring-your-own-workload).  To add the `x2-ui` tarball and serve the UI on a host, see [Serving the UI](/txt/x2sdk/guides/ui.md#on-a-linux-host).
 
 The sample walk-throughs run their commands against an instance like this one. `samp_fleet -start` and `samp_exch -start` bring up their own; for the other samples, start one and point the tools at it with `X2INITDIR`:
 

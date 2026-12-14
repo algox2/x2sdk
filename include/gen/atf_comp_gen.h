@@ -426,6 +426,7 @@ struct FDb { // atf_comp.FDb
     i32                         ind_target_buckets_n;             // number of elements in bucket array
     i32                         ind_target_n;                     // number of elements in the hash table
     algo::cstring               skip_reason;                      // Reason the test in progress gave to skip itself, or empty
+    algo::cstring               hostpath;                         // PATH the harness started with, which a test's PATH extends
     atf_comp::FComptest*        zd_select_head;                   // zero-terminated doubly linked list
     atf_comp::FComptest*        zd_select_tail;                   // pointer to last element
     i32                         zd_select_n;                      // zero-terminated doubly linked list
@@ -3364,6 +3365,10 @@ void                 comptest_amc_BadSizeOverflow();
 // this function is 'extrn' and implemented by user
 void                 comptest_amc_BadSmallstrToobig();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_amc_BadThrift
+// this function is 'extrn' and implemented by user
+void                 comptest_amc_BadThrift();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_amc_BadTsWire
 // this function is 'extrn' and implemented by user
 void                 comptest_amc_BadTsWire();
@@ -3640,6 +3645,10 @@ void                 comptest_amc_TableWriteAcrFail();
 // this function is 'extrn' and implemented by user
 void                 comptest_amc_TsTary();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_apm_BuildRef
+// this function is 'extrn' and implemented by user
+void                 comptest_apm_BuildRef();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_apm_DryRun
 // this function is 'extrn' and implemented by user
 void                 comptest_apm_DryRun();
@@ -3744,9 +3753,29 @@ void                 comptest_atf_cmdline_Version();
 // this function is 'extrn' and implemented by user
 void                 comptest_atf_comp_EditSelect();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_atf_comp_EndAtBudget
+// this function is 'extrn' and implemented by user
+void                 comptest_atf_comp_EndAtBudget();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_atf_comp_FailEvidence
 // this function is 'extrn' and implemented by user
 void                 comptest_atf_comp_FailEvidence();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_atf_comp_HangOrphan
+// this function is 'extrn' and implemented by user
+void                 comptest_atf_comp_HangOrphan();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_atf_comp_HoldPipe
+// this function is 'extrn' and implemented by user
+void                 comptest_atf_comp_HoldPipe();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_atf_comp_KillReap
+// this function is 'extrn' and implemented by user
+void                 comptest_atf_comp_KillReap();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_atf_comp_LineLimit
+// this function is 'extrn' and implemented by user
+void                 comptest_atf_comp_LineLimit();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_atf_comp_MaxerrUnrun
 // this function is 'extrn' and implemented by user
@@ -3808,6 +3837,10 @@ void                 comptest_gcache_CacheDirFail();
 // this function is 'extrn' and implemented by user
 void                 comptest_gcache_ClangSource();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_gcache_CleanKeepsDirs
+// this function is 'extrn' and implemented by user
+void                 comptest_gcache_CleanKeepsDirs();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_gcache_CoverageBlobMiss
 // this function is 'extrn' and implemented by user
 void                 comptest_gcache_CoverageBlobMiss();
@@ -3852,9 +3885,17 @@ void                 comptest_gcache_InstallMode();
 // this function is 'extrn' and implemented by user
 void                 comptest_gcache_Pch();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_jkv_AnyDir
+// this function is 'extrn' and implemented by user
+void                 comptest_jkv_AnyDir();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_jkv_ArrayFill
 // this function is 'extrn' and implemented by user
 void                 comptest_jkv_ArrayFill();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_jkv_BadValue
+// this function is 'extrn' and implemented by user
+void                 comptest_jkv_BadValue();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_jkv_FieldName
 // this function is 'extrn' and implemented by user
@@ -3875,90 +3916,6 @@ void                 comptest_jkv_Smoke();
 // func:atf_comp...comptest_jkv_WriteFail
 // this function is 'extrn' and implemented by user
 void                 comptest_jkv_WriteFail();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Analyze
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Analyze();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Attach
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Attach();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Config
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Config();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Dump
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Dump();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Eval
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Eval();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Expr
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Expr();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Fork
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Fork();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Graph
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Graph();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Index
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Index();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Install
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Install();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_InstallRepo
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_InstallRepo();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_List
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_List();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Log
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Log();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Nil
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Nil();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Price
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Price();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Proxy
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Proxy();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Run
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Run();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Session
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Session();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Sidecall
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Sidecall();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Snapshot
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Snapshot();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_llt_Tasks
-// this function is 'extrn' and implemented by user
-void                 comptest_llt_Tasks();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_mdbg_OutOfOrderArgs
 // this function is 'extrn' and implemented by user
@@ -4064,6 +4021,22 @@ void                 comptest_sandbox_List();
 // this function is 'extrn' and implemented by user
 void                 comptest_sandbox_Reset();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_ResetStale
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_ResetStale();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_ResetVanish
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_ResetVanish();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_Reuse
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_Reuse();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_sandbox_RunLink
+// this function is 'extrn' and implemented by user
+void                 comptest_sandbox_RunLink();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_sandbox_StdinMulti
 // this function is 'extrn' and implemented by user
 void                 comptest_sandbox_StdinMulti();
@@ -4139,6 +4112,14 @@ void                 comptest_src_ed_HdrNoCmtstring();
 // func:atf_comp...comptest_src_ed_HdrProto
 // this function is 'extrn' and implemented by user
 void                 comptest_src_ed_HdrProto();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_src_ed_LineCount
+// this function is 'extrn' and implemented by user
+void                 comptest_src_ed_LineCount();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_src_ed_LineCountBlock
+// this function is 'extrn' and implemented by user
+void                 comptest_src_ed_LineCountBlock();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_src_ed_Precomment
 // this function is 'extrn' and implemented by user
@@ -4276,14 +4257,6 @@ void                 comptest_sv2ssim_UniqueFieldName();
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_Del();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Enter
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Enter();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
-// func:atf_comp...comptest_wt_Helper
-// this function is 'extrn' and implemented by user
-void                 comptest_wt_Helper();
-// User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_wt_Hook
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_Hook();
@@ -4295,6 +4268,10 @@ void                 comptest_wt_Merged();
 // func:atf_comp...comptest_wt_Reclaim
 // this function is 'extrn' and implemented by user
 void                 comptest_wt_Reclaim();
+// User-implemented function from gstatic:atf_comp.FDb.comptest
+// func:atf_comp...comptest_wt_Rename
+// this function is 'extrn' and implemented by user
+void                 comptest_wt_Rename();
 // User-implemented function from gstatic:atf_comp.FDb.comptest
 // func:atf_comp...comptest_wt_WireBuild
 // this function is 'extrn' and implemented by user

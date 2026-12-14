@@ -16,12 +16,24 @@ would have to land in one step.
 
 `acr` parses a row against the current ctype and skips an attribute that names
 no field.  So a tuple written under one version of a ctype loads under the
-next, and a schema moves ahead of the files that hold its data.  A `-write`
-drops the attribute silently and exits 0.
+next, and a schema moves ahead of the files that hold its data.  `acr.unknownattr` keeps this behavior.
 
 The imperfection is that a dead attribute stays invisible.  `acr -check % -x`
 and `amc` pass, and `acr ns:abt` prints the row without the attribute, while the
 file still carries the value.  `bin/normalize` reports it as a `normalize_acr`
-diff, one full pipeline later.  So a schema change that removes a field also
-rewrites the files of its ctype (`acr '<ssimfile>:%' -write -print:N`), and
-`acr_ed -del -field ... -write` does that step itself.
+diff, one full pipeline later.  `acr.delfield` gives the rewrite step.
+
+### Query and edit details
+<a href="#query-and-edit-details"></a>
+
+Facts the rows leave out:
+
+- `acr.pattern`: `acr ns:acr%` also selects acr_ed, acr_in and acr_my.
+- `acr.dot`: `-check` over `'(dev.target|dev.targdep)'` passes with records:0.
+- `acr.cascade`: comptest `acr.CascDel2` covers it.
+- `acr.printorder`: a self-reference is ignored; rows follow `dmmeta.ssimsort`
+  (comptest `acr.SelfRefOrder`).
+- `acr.renamessimfile`: by hand the order is the key field, the ssimfile with
+  `-g -x`, the ctype, amc.
+- `acr.insert`: `bin/normalize` reports a hand-placed row as `normalize_acr`.
+- `acr.check`: `acr_ed -write` runs amc itself only for an action with needamc:Y.

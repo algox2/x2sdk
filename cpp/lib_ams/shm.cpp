@@ -96,13 +96,10 @@ algo::tempstr lib_ams::ShmPath(algo::strptr filename) {
 }
 
 // Return the bytes the segment of GRP_ID already occupies on the tmpfs, or zero
-// when it does not exist yet.  A caller sizing a topology against GetShmAvail
-// subtracts it, because free space already excludes the segments created, while a
-// walk of the topology's rows counts them again, and a node whose segments exist
-// before the comparison would be refused at a little over half its real capacity.
-// It counts the space consumed (st_blocks) rather than the size declared, because
-// a fresh tmpfs segment stands at its full length while holding almost no blocks,
-// and the untouched remainder is still a claim on free space.
+// when it does not exist yet; lib_x2's open reads a nonzero answer as a board the
+// supervisor placed.  It counts the space consumed (st_blocks) rather than the size
+// declared, because a fresh tmpfs segment stands at its full length while holding
+// almost no blocks.
 i64 lib_ams::ShmExistingSize(ams::GrpId grp_id) {
     i64 ret = 0;
 #ifndef WIN32
@@ -208,12 +205,14 @@ static bool RingCommit(lib_ams::FShm &shm) {
 // Committing fills the tmpfs and
 // leaves each mapping process a minor fault on every 4K page; a txn filling a 6 GB
 // board took about 600K faults inside the pass that reads the fabric.  This call
-// moves them to startup.  A board with no file behind it needs nothing here.  A
+// moves them to startup.  A private board (BoardCreatePrivate) has no file but the
+// same first-touch cost: a txn filling its 4.2 GB private board took ~590K
+// faults/s over its first three benchmark runs, so it is populated too.  A
 // kernel that refuses the advice leaves the board to fault on first touch, counted
 // in n_board_unpopulated and logged at verbose level.
-static void BoardPopulate(lib_ams::FShm &shm, ams::ShmFlags flags) {
+void lib_ams::BoardPopulate(lib_ams::FShm &shm, ams::ShmFlags flags) {
     int rc = 0;
-    if (ValidQ(shm.shm_file.fd)) {
+    if (ValidQ(shm.shm_file.fd) || shm.privateq) {
         rc = madvise(shm.shm_region.elems, size_t(shm.shm_region.n_elems), write_Get(flags) ? MADV_POPULATE_WRITE : MADV_POPULATE_READ);
     }
     if (rc != 0) {
@@ -378,6 +377,12 @@ u32 lib_ams::ShmSize(u32 body, u32 maxmsg) {
     return ret;
 }
 
+// Return the bytes the segment of a group of GRPTYPE takes for a body of BODY bytes and
+// messages of up to MAXMSG: a board's chunks (BoardSize), or a ring (ShmSize).
+i64 lib_ams::SegmentSize(ams::Grptype grptype, u64 body, u32 maxmsg) {
+    return grptype == ams_Grptype_board ? i64(lib_ams::BoardSize(body, maxmsg)) : i64(lib_ams::ShmSize(u32(body), maxmsg));
+}
+
 // -----------------------------------------------------------------------------
 
 // Return whether HDR, the header of a segment another process created, describes a
@@ -535,7 +540,7 @@ static bool ShmMap(lib_ams::FShm &shm, ams::ShmFlags flags) {
             prerr("lib_ams.no_shmdir"
                   <<Keyval("dir",algo_lib::ShmDir())
                   <<Keyval("grp",shm.grp_id)
-                  <<Keyval("comment","the segment directory does not exist; on macOS mount the RAM disk (txt/rule/lib_ams.md)"));
+                  <<Keyval("comment","the segment directory does not exist; on macOS the cluster supervisor and the test runners mount it (txt/rule/lib_ams.md)"));
         } else if (err != 0 && write_Get(flags)) {
             prerr("lib_ams.create_error"
                   <<Keyval("grp",shm.grp_id)
@@ -1116,6 +1121,47 @@ ams::Shmember *lib_ams::FindReadShmember(lib_ams::FShm &shm, ams::ProcId proc_id
             break;
         }
     }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Take PROC_ID, a reader that died, off ring SHM: its slot stops holding the
+// writer back (SlowestReaderOffset) and the wake step skips it.  The slot stays in
+// the table, since live readers hold pointers into the table, and keeps its place
+// for the next incarnation (ReaderJoin).  A ring with no slot for PROC_ID is left
+// alone.  The reaper calls this; the writer sees the change at its next budget test.
+void lib_ams::ReaderLeave(lib_ams::FShm &shm, ams::ProcId proc_id) {
+    ams::Shmember *shmember = shm.c_shmhdr ? FindReadShmember(shm, proc_id) : NULL;
+    if (shmember && r_Get(shmember->grpmember_id.flags)) {
+        r_Set(shmember->grpmember_id.flags, false);
+        shmember->pid = 0;
+        shmember->sleeping = 0;
+        lib_ams::_db.trace.n_reader_leave++;
+    }
+}
+
+// Register PROC_ID as reader of ring SHM for a new incarnation: a slot a dead
+// incarnation left (ReaderLeave) rejoins at the ring's write offset with no
+// heartbeat yet, so the reader starts at the live position and the watchdog waits
+// for its first heartbeat, and the channels it reads count the skipped bytes as read
+// (ChannelSkip); a proc with no slot gets one (AddReadShmember).
+// Return the slot, or NULL when the table is full.
+ams::Shmember *lib_ams::ReaderJoin(lib_ams::FShm &shm, ams::ProcId proc_id) {
+    ams::Shmember *ret = FindReadShmember(shm, proc_id);
+    if (ret && !r_Get(ret->grpmember_id.flags)) {
+        ret->offset = shm.c_shmhdr->woff;
+        ret->last_hb = algo::SchedTime();
+        // the bytes the dead incarnation never read are skipped, so they count as read
+        lib_ams::ChannelSkip(shm, proc_id);
+        // the writer counts the slot again only once it reads the new offset
+        mfence();
+        r_Set(ret->grpmember_id.flags, true);
+        lib_ams::_db.trace.n_reader_join++;
+        UpdateBudget(shm);
+    } else if (!ret) {
+        ret = AddReadShmember(shm, proc_id);
+    }
     return ret;
 }
 

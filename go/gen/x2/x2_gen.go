@@ -83,6 +83,7 @@ const (
 	AuthStatus_bad_data        uint8 = 2
 	AuthStatus_bad_credentials uint8 = 3
 	AuthStatus_cont            uint8 = 4
+	AuthStatus_unavailable     uint8 = 5
 )
 
 // AuthStatus_Print returns the name of the x2.AuthStatus.value constant VALUE, as the C++
@@ -99,6 +100,8 @@ func AuthStatus_Print(value uint8) string {
 		return "bad_credentials"
 	case AuthStatus_cont:
 		return "cont"
+	case AuthStatus_unavailable:
+		return "unavailable"
 	}
 	return fmt.Sprint(value)
 }
@@ -117,6 +120,8 @@ func AuthStatus_Value(name string) (uint8, bool) {
 		return AuthStatus_bad_credentials, true
 	case "cont":
 		return AuthStatus_cont, true
+	case "unavailable":
+		return AuthStatus_unavailable, true
 	}
 	return 0, false
 }
@@ -1478,6 +1483,8 @@ const (
 	Reason_Storage_held          uint16 = 28
 	Reason_Bound_reached         uint16 = 29
 	Reason_Unauthorized          uint16 = 3
+	Reason_Ask_again             uint16 = 30
+	Reason_Query_table_full      uint16 = 31
 	Reason_Message_too_large     uint16 = 4
 	Reason_Bad_signature         uint16 = 5
 	Reason_Bad_filesystem        uint16 = 6
@@ -1538,6 +1545,10 @@ func Reason_Print(value uint16) string {
 		return "Bound reached"
 	case Reason_Unauthorized:
 		return "Unauthorized"
+	case Reason_Ask_again:
+		return "Ask again"
+	case Reason_Query_table_full:
+		return "Query table full"
 	case Reason_Message_too_large:
 		return "Message too large"
 	case Reason_Bad_signature:
@@ -1606,6 +1617,10 @@ func Reason_Value(name string) (uint16, bool) {
 		return Reason_Bound_reached, true
 	case "Unauthorized":
 		return Reason_Unauthorized, true
+	case "Ask again":
+		return Reason_Ask_again, true
+	case "Query table full":
+		return Reason_Query_table_full, true
 	case "Message too large":
 		return Reason_Message_too_large, true
 	case "Bad signature":
@@ -2850,6 +2865,8 @@ type MemberHb struct {
 	PassTime   algo.UnTime // Appender: every record from next_seq and from pass_part on is stamped above this
 	PassPart   uint64      // Partition next_seq at the instant pass_time was stamped
 	PassCreate uint64      // Appender: highest create_seq of the log's child streams at the stamp
+	Applied    uint64      // Reader: its applied position, set by its own process; 0 for a writing role
+	Pin        uint64      // Commit member of /sys/cmd: /sys/cmd position the newest snapshot its store pins ends at
 }
 
 // Init sets every member of PARENT to its schema default.
@@ -2862,7 +2879,7 @@ func (parent *MemberHb) Init() {
 
 // Size returns the bytes PARENT occupies on the wire.
 func (parent *MemberHb) Size() int {
-	return 77
+	return 93
 }
 
 // Encode writes the wire form of PARENT at the head of BUF and returns the
@@ -2882,6 +2899,8 @@ func (parent *MemberHb) Encode(buf []byte) int {
 	parent.PassTime.Encode(buf[53:])
 	binary.LittleEndian.PutUint64(buf[61:], uint64(parent.PassPart))
 	binary.LittleEndian.PutUint64(buf[69:], uint64(parent.PassCreate))
+	binary.LittleEndian.PutUint64(buf[77:], uint64(parent.Applied))
+	binary.LittleEndian.PutUint64(buf[85:], uint64(parent.Pin))
 	return length
 }
 
@@ -2889,8 +2908,8 @@ func (parent *MemberHb) Encode(buf []byte) int {
 // error when BUF is too short or the frame is inconsistent.  A byte slice
 // member aliases BUF.
 func (parent *MemberHb) Decode(buf []byte) error {
-	if len(buf) < 77 {
-		return fmt.Errorf("x2.MemberHb: %d bytes, want at least 77", len(buf))
+	if len(buf) < 93 {
+		return fmt.Errorf("x2.MemberHb: %d bytes, want at least 93", len(buf))
 	}
 	parent.MemberId.Decode(buf[0:])
 	parent.Flags.Decode(buf[13:])
@@ -2904,6 +2923,8 @@ func (parent *MemberHb) Decode(buf []byte) error {
 	parent.PassTime.Decode(buf[53:])
 	parent.PassPart = uint64(binary.LittleEndian.Uint64(buf[61:]))
 	parent.PassCreate = uint64(binary.LittleEndian.Uint64(buf[69:]))
+	parent.Applied = uint64(binary.LittleEndian.Uint64(buf[77:]))
+	parent.Pin = uint64(binary.LittleEndian.Uint64(buf[85:]))
 	return nil
 }
 
@@ -2912,7 +2933,7 @@ const GUMemberMsg_Type uint32 = 753
 
 // GUMemberMsg_Openacr is the canonical text of the openacr layout of x2.GUMemberMsg,
 // whose hash is the layout's id on /sys/schema.
-const GUMemberMsg_Openacr = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:99  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:97  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:98  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n"
+const GUMemberMsg_Openacr = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:115  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:113  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:114  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.applied  fldtype:fixed  arg:u64  offset:97  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pin  fldtype:fixed  arg:u64  offset:105  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n"
 
 // GUMemberMsg is x2.GUMemberMsg: One member of a subscribed stream, as its heartbeat landed or as its row went
 type GUMemberMsg struct {
@@ -2931,7 +2952,7 @@ func (parent *GUMemberMsg) Init() {
 
 // Size returns the bytes PARENT occupies on the wire.
 func (parent *GUMemberMsg) Size() int {
-	return 99
+	return 115
 }
 
 // Encode writes the wire form of PARENT at the head of BUF and returns the
@@ -2946,13 +2967,13 @@ func (parent *GUMemberMsg) Encode(buf []byte) int {
 	binary.LittleEndian.PutUint32(buf[4:], uint32(length))
 	parent.RequestId.Encode(buf[8:])
 	parent.Hb.Encode(buf[20:])
-	buf[97] = 0
+	buf[113] = 0
 	if parent.Elected {
-		buf[97] = 1
+		buf[113] = 1
 	}
-	buf[98] = 0
+	buf[114] = 0
 	if parent.Gone {
-		buf[98] = 1
+		buf[114] = 1
 	}
 	return length
 }
@@ -2961,20 +2982,20 @@ func (parent *GUMemberMsg) Encode(buf []byte) int {
 // error when BUF is too short or the frame is inconsistent.  A byte slice
 // member aliases BUF.
 func (parent *GUMemberMsg) Decode(buf []byte) error {
-	if len(buf) < 99 {
-		return fmt.Errorf("x2.GUMemberMsg: %d bytes, want at least 99", len(buf))
+	if len(buf) < 115 {
+		return fmt.Errorf("x2.GUMemberMsg: %d bytes, want at least 115", len(buf))
 	}
 	if typ := uint32(binary.LittleEndian.Uint32(buf[0:])); typ != 753 {
 		return fmt.Errorf("x2.GUMemberMsg: message type %d, want 753", typ)
 	}
 	length := int(uint32(binary.LittleEndian.Uint32(buf[4:])))
-	if length < 99 || length > len(buf) {
-		return fmt.Errorf("x2.GUMemberMsg: frame length %d outside [99,%d]", length, len(buf))
+	if length < 115 || length > len(buf) {
+		return fmt.Errorf("x2.GUMemberMsg: frame length %d outside [115,%d]", length, len(buf))
 	}
 	parent.RequestId.Decode(buf[8:])
 	parent.Hb.Decode(buf[20:])
-	parent.Elected = buf[97] != 0
-	parent.Gone = buf[98] != 0
+	parent.Elected = buf[113] != 0
+	parent.Gone = buf[114] != 0
 	_ = length
 	return nil
 }
@@ -4275,6 +4296,146 @@ func (parent *JsonMsg) Decode(buf []byte) error {
 		return fmt.Errorf("x2.JsonMsg: frame length %d outside [8,%d]", length, len(buf))
 	}
 	parent.Data = buf[8:length]
+	return nil
+}
+
+// KafkaBatchMsg_Type is the message type of x2.KafkaBatchMsg.
+const KafkaBatchMsg_Type uint32 = 3306
+
+// KafkaBatchMsg_Openacr is the canonical text of the openacr layout of x2.KafkaBatchMsg,
+// whose hash is the layout's id on /sys/schema.
+const KafkaBatchMsg_Openacr = "gendb.msg  ctype:x2.KafkaBatchMsg  payloadhdr:ams.MsgHeader  type:3306  len:23  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/batch  fldtype:varlen  arg:u8  offset:23  width:19  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/createtime  fldtype:fixed  arg:bool  offset:10  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/keytab  fldtype:varlen2  arg:u8  offset:23  width:0  aux:19\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/maxts  fldtype:fixed  arg:i64  offset:11  width:8  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/nrec  fldtype:fixed  arg:u16  offset:8  width:2  aux:0\n"
+
+// KafkaBatchMsg is x2.KafkaBatchMsg: A Kafka produce batch kept as sent, spanning a position per Kafka record
+type KafkaBatchMsg struct {
+	Nrec       uint16 // Kafka records in the batch: the positions the record spans
+	Createtime bool   // Y: each record's own timestamp is its event time (CreateTime)
+	Maxts      int64  // The batch's max_timestamp in ms, which the committer's time lookup reads
+	Keytab     []byte // Per record a varint, 0 keyless, else key length*2+tombstone+1, then the key
+	Batch      []byte // The v2 record batch as produced, but for max_timestamp, which a CreateTime topic sets to its latest record time
+}
+
+// Init sets every member of PARENT to its schema default.
+func (parent *KafkaBatchMsg) Init() {
+	*parent = KafkaBatchMsg{}
+}
+
+// Size returns the bytes PARENT occupies on the wire.
+func (parent *KafkaBatchMsg) Size() int {
+	return 23 + len(parent.Keytab) + len(parent.Batch)
+}
+
+// Encode writes the wire form of PARENT at the head of BUF and returns the
+// byte count, which is Size().  BUF must hold Size() bytes.
+func (parent *KafkaBatchMsg) Encode(buf []byte) int {
+	length := parent.Size()
+	_ = buf[length-1]
+	pos := 23
+	pos += copy(buf[pos:], parent.Keytab)
+	keytab_end := pos - 23
+	pos += copy(buf[pos:], parent.Batch)
+	binary.LittleEndian.PutUint32(buf[0:], uint32(3306))
+	if length > 2147483647 {
+		panic(fmt.Sprintf("x2.KafkaBatchMsg: frame length %d is not representable in the length field", length))
+	}
+	binary.LittleEndian.PutUint32(buf[4:], uint32(length))
+	binary.LittleEndian.PutUint16(buf[8:], uint16(parent.Nrec))
+	buf[10] = 0
+	if parent.Createtime {
+		buf[10] = 1
+	}
+	binary.LittleEndian.PutUint64(buf[11:], uint64(parent.Maxts))
+	binary.LittleEndian.PutUint32(buf[19:], uint32(keytab_end))
+	return length
+}
+
+// Decode reads PARENT from the wire form at the head of BUF, and returns an
+// error when BUF is too short or the frame is inconsistent.  A byte slice
+// member aliases BUF.
+func (parent *KafkaBatchMsg) Decode(buf []byte) error {
+	if len(buf) < 23 {
+		return fmt.Errorf("x2.KafkaBatchMsg: %d bytes, want at least 23", len(buf))
+	}
+	if typ := uint32(binary.LittleEndian.Uint32(buf[0:])); typ != 3306 {
+		return fmt.Errorf("x2.KafkaBatchMsg: message type %d, want 3306", typ)
+	}
+	length := int(uint32(binary.LittleEndian.Uint32(buf[4:])))
+	if length < 23 || length > len(buf) {
+		return fmt.Errorf("x2.KafkaBatchMsg: frame length %d outside [23,%d]", length, len(buf))
+	}
+	parent.Nrec = uint16(binary.LittleEndian.Uint16(buf[8:]))
+	parent.Createtime = buf[10] != 0
+	parent.Maxts = int64(binary.LittleEndian.Uint64(buf[11:]))
+	keytab_end := int(uint32(binary.LittleEndian.Uint32(buf[19:])))
+	if keytab_end < 0 || keytab_end > length-23 {
+		return fmt.Errorf("x2.KafkaBatchMsg: keytab end %d outside the tail", keytab_end)
+	}
+	parent.Keytab = buf[23 : 23+keytab_end]
+	parent.Batch = buf[23+keytab_end : length]
+	return nil
+}
+
+// KafkaMarkerMsg_Type is the message type of x2.KafkaMarkerMsg.
+const KafkaMarkerMsg_Type uint32 = 3307
+
+// KafkaMarkerMsg_Openacr is the canonical text of the openacr layout of x2.KafkaMarkerMsg,
+// whose hash is the layout's id on /sys/schema.
+const KafkaMarkerMsg_Openacr = "gendb.msg  ctype:x2.KafkaMarkerMsg  payloadhdr:ams.MsgHeader  type:3307  len:19  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/commit  fldtype:fixed  arg:bool  offset:18  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/epoch  fldtype:fixed  arg:i16  offset:16  width:2  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/producer_id  fldtype:fixed  arg:i64  offset:8  width:8  aux:0\n"
+
+// KafkaMarkerMsg is x2.KafkaMarkerMsg: Outcome of a Kafka transaction on one partition, written by its coordinator; only a gateway's Kafka path writes one
+type KafkaMarkerMsg struct {
+	ProducerId int64 // Producer id of the transaction
+	Epoch      int16 // Producer epoch the coordinator ended it at; it ends the producer's open transaction at this epoch or below
+	Commit     bool  // Y: the transaction's records stand; N: aborted, read_committed readers skip them
+}
+
+// Init sets every member of PARENT to its schema default.
+func (parent *KafkaMarkerMsg) Init() {
+	*parent = KafkaMarkerMsg{}
+}
+
+// Size returns the bytes PARENT occupies on the wire.
+func (parent *KafkaMarkerMsg) Size() int {
+	return 19
+}
+
+// Encode writes the wire form of PARENT at the head of BUF and returns the
+// byte count, which is Size().  BUF must hold Size() bytes.
+func (parent *KafkaMarkerMsg) Encode(buf []byte) int {
+	length := parent.Size()
+	_ = buf[length-1]
+	binary.LittleEndian.PutUint32(buf[0:], uint32(3307))
+	if length > 2147483647 {
+		panic(fmt.Sprintf("x2.KafkaMarkerMsg: frame length %d is not representable in the length field", length))
+	}
+	binary.LittleEndian.PutUint32(buf[4:], uint32(length))
+	binary.LittleEndian.PutUint64(buf[8:], uint64(parent.ProducerId))
+	binary.LittleEndian.PutUint16(buf[16:], uint16(parent.Epoch))
+	buf[18] = 0
+	if parent.Commit {
+		buf[18] = 1
+	}
+	return length
+}
+
+// Decode reads PARENT from the wire form at the head of BUF, and returns an
+// error when BUF is too short or the frame is inconsistent.  A byte slice
+// member aliases BUF.
+func (parent *KafkaMarkerMsg) Decode(buf []byte) error {
+	if len(buf) < 19 {
+		return fmt.Errorf("x2.KafkaMarkerMsg: %d bytes, want at least 19", len(buf))
+	}
+	if typ := uint32(binary.LittleEndian.Uint32(buf[0:])); typ != 3307 {
+		return fmt.Errorf("x2.KafkaMarkerMsg: message type %d, want 3307", typ)
+	}
+	length := int(uint32(binary.LittleEndian.Uint32(buf[4:])))
+	if length < 19 || length > len(buf) {
+		return fmt.Errorf("x2.KafkaMarkerMsg: frame length %d outside [19,%d]", length, len(buf))
+	}
+	parent.ProducerId = int64(binary.LittleEndian.Uint64(buf[8:]))
+	parent.Epoch = int16(binary.LittleEndian.Uint16(buf[16:]))
+	parent.Commit = buf[18] != 0
+	_ = length
 	return nil
 }
 
@@ -7721,8 +7882,8 @@ type Txnmsg struct {
 	Epoch     uint32       // Sequencing epoch, full key; zero until sequenced
 	EventTime algo.UnTime  // Publish time: the publisher's clock at sending, or the gateway's at arrival
 	SeqTime   algo.UnTime  // Sequencer clock at sequencing
-	Nmsg      uint16       // Positions the record spans on each axis: its messages, or a withheld run's messages its reader may not read
-	Payload   []byte       // The messages, back to back: nmsg of them
+	Nmsg      uint16       // Positions the record spans on each axis: one per message, nrec per x2.KafkaBatchMsg (MsgCount), or a withheld run's unread positions
+	Payload   []byte       // The messages, back to back, spanning nmsg positions
 }
 
 // Init sets every member of PARENT to its schema default.
@@ -9497,6 +9658,85 @@ func (parent *UGCutMsg) Decode(buf []byte) error {
 	return nil
 }
 
+// UGDefMetricMsg_Type is the message type of x2.UGDefMetricMsg.
+const UGDefMetricMsg_Type uint32 = 3140
+
+// UGDefMetricMsg_Openacr is the canonical text of the openacr layout of x2.UGDefMetricMsg,
+// whose hash is the layout's id on /sys/schema.
+const UGDefMetricMsg_Openacr = "gendb.msg  ctype:x2.UGDefMetricMsg  payloadhdr:ams.MsgHeader  type:3140  len:30  comment:\"\"\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/label  fldtype:varlen  arg:char  offset:30  width:26  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_name  fldtype:varlen2  arg:char  offset:30  width:0  aux:26\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_type  fldtype:fixed  arg:u8  offset:24  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_unit  fldtype:fixed  arg:u8  offset:25  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n"
+
+// UGDefMetricMsg is x2.UGDefMetricMsg: Define a metric the session publishes, under its principal
+type UGDefMetricMsg struct {
+	RequestId   RequestId // Names the definition; a refusal comes back under it
+	MetricIndex uint32    // The session's id for the metric, which its pubs and its undef carry
+	MetricType  MetricType
+	MetricUnit  Unit
+	MetricName  []byte // <client>.<name>; the gateway keeps it under the session's principal
+	Label       []byte // Label tuple: head is the Prometheus family, each attr a label; empty means not exported
+}
+
+// Init sets every member of PARENT to its schema default.
+func (parent *UGDefMetricMsg) Init() {
+	*parent = UGDefMetricMsg{}
+	parent.RequestId.Init()
+	parent.MetricType.Init()
+	parent.MetricUnit.Init()
+}
+
+// Size returns the bytes PARENT occupies on the wire.
+func (parent *UGDefMetricMsg) Size() int {
+	return 30 + len(parent.MetricName) + len(parent.Label)
+}
+
+// Encode writes the wire form of PARENT at the head of BUF and returns the
+// byte count, which is Size().  BUF must hold Size() bytes.
+func (parent *UGDefMetricMsg) Encode(buf []byte) int {
+	length := parent.Size()
+	_ = buf[length-1]
+	pos := 30
+	pos += copy(buf[pos:], parent.MetricName)
+	metric_name_end := pos - 30
+	pos += copy(buf[pos:], parent.Label)
+	binary.LittleEndian.PutUint32(buf[0:], uint32(3140))
+	if length > 2147483647 {
+		panic(fmt.Sprintf("x2.UGDefMetricMsg: frame length %d is not representable in the length field", length))
+	}
+	binary.LittleEndian.PutUint32(buf[4:], uint32(length))
+	parent.RequestId.Encode(buf[8:])
+	binary.LittleEndian.PutUint32(buf[20:], uint32(parent.MetricIndex))
+	parent.MetricType.Encode(buf[24:])
+	parent.MetricUnit.Encode(buf[25:])
+	binary.LittleEndian.PutUint32(buf[26:], uint32(metric_name_end))
+	return length
+}
+
+// Decode reads PARENT from the wire form at the head of BUF, and returns an
+// error when BUF is too short or the frame is inconsistent.  A byte slice
+// member aliases BUF.
+func (parent *UGDefMetricMsg) Decode(buf []byte) error {
+	if len(buf) < 30 {
+		return fmt.Errorf("x2.UGDefMetricMsg: %d bytes, want at least 30", len(buf))
+	}
+	if typ := uint32(binary.LittleEndian.Uint32(buf[0:])); typ != 3140 {
+		return fmt.Errorf("x2.UGDefMetricMsg: message type %d, want 3140", typ)
+	}
+	length := int(uint32(binary.LittleEndian.Uint32(buf[4:])))
+	if length < 30 || length > len(buf) {
+		return fmt.Errorf("x2.UGDefMetricMsg: frame length %d outside [30,%d]", length, len(buf))
+	}
+	parent.RequestId.Decode(buf[8:])
+	parent.MetricIndex = uint32(binary.LittleEndian.Uint32(buf[20:]))
+	parent.MetricType.Decode(buf[24:])
+	parent.MetricUnit.Decode(buf[25:])
+	metric_name_end := int(uint32(binary.LittleEndian.Uint32(buf[26:])))
+	if metric_name_end < 0 || metric_name_end > length-30 {
+		return fmt.Errorf("x2.UGDefMetricMsg: metric_name end %d outside the tail", metric_name_end)
+	}
+	parent.MetricName = buf[30 : 30+metric_name_end]
+	parent.Label = buf[30+metric_name_end : length]
+	return nil
+}
+
 // UGEndRequestMsg_Type is the message type of x2.UGEndRequestMsg.
 const UGEndRequestMsg_Type uint32 = 723
 
@@ -9894,6 +10134,67 @@ func (parent *UGOpenStreamMsg) Decode(buf []byte) error {
 	parent.Mode.Decode(buf[20:])
 	parent.Replica = uint8(buf[21])
 	parent.Name = buf[22:length]
+	return nil
+}
+
+// UGPubMetricMsg_Type is the message type of x2.UGPubMetricMsg.
+const UGPubMetricMsg_Type uint32 = 3141
+
+// UGPubMetricMsg_Openacr is the canonical text of the openacr layout of x2.UGPubMetricMsg,
+// whose hash is the layout's id on /sys/schema.
+const UGPubMetricMsg_Openacr = "gendb.msg  ctype:x2.UGPubMetricMsg  payloadhdr:ams.MsgHeader  type:3141  len:28  comment:\"\"\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/n  fldtype:fixed  arg:u64  offset:20  width:8  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/vlast  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n"
+
+// UGPubMetricMsg is x2.UGPubMetricMsg: Set the value of a metric the session defined
+type UGPubMetricMsg struct {
+	MetricIndex uint32 // The metric, as its definition named it
+	Vlast       uint64 // The metric's value
+	N           uint64 // The client's running count of updates to the value
+}
+
+// Init sets every member of PARENT to its schema default.
+func (parent *UGPubMetricMsg) Init() {
+	*parent = UGPubMetricMsg{}
+}
+
+// Size returns the bytes PARENT occupies on the wire.
+func (parent *UGPubMetricMsg) Size() int {
+	return 28
+}
+
+// Encode writes the wire form of PARENT at the head of BUF and returns the
+// byte count, which is Size().  BUF must hold Size() bytes.
+func (parent *UGPubMetricMsg) Encode(buf []byte) int {
+	length := parent.Size()
+	_ = buf[length-1]
+	binary.LittleEndian.PutUint32(buf[0:], uint32(3141))
+	if length > 2147483647 {
+		panic(fmt.Sprintf("x2.UGPubMetricMsg: frame length %d is not representable in the length field", length))
+	}
+	binary.LittleEndian.PutUint32(buf[4:], uint32(length))
+	binary.LittleEndian.PutUint32(buf[8:], uint32(parent.MetricIndex))
+	binary.LittleEndian.PutUint64(buf[12:], uint64(parent.Vlast))
+	binary.LittleEndian.PutUint64(buf[20:], uint64(parent.N))
+	return length
+}
+
+// Decode reads PARENT from the wire form at the head of BUF, and returns an
+// error when BUF is too short or the frame is inconsistent.  A byte slice
+// member aliases BUF.
+func (parent *UGPubMetricMsg) Decode(buf []byte) error {
+	if len(buf) < 28 {
+		return fmt.Errorf("x2.UGPubMetricMsg: %d bytes, want at least 28", len(buf))
+	}
+	if typ := uint32(binary.LittleEndian.Uint32(buf[0:])); typ != 3141 {
+		return fmt.Errorf("x2.UGPubMetricMsg: message type %d, want 3141", typ)
+	}
+	length := int(uint32(binary.LittleEndian.Uint32(buf[4:])))
+	if length < 28 || length > len(buf) {
+		return fmt.Errorf("x2.UGPubMetricMsg: frame length %d outside [28,%d]", length, len(buf))
+	}
+	parent.MetricIndex = uint32(binary.LittleEndian.Uint32(buf[8:]))
+	parent.Vlast = uint64(binary.LittleEndian.Uint64(buf[12:]))
+	parent.N = uint64(binary.LittleEndian.Uint64(buf[20:]))
+	_ = length
 	return nil
 }
 
@@ -10709,6 +11010,61 @@ func (parent *UGSyncMsg) Decode(buf []byte) error {
 	return nil
 }
 
+// UGUndefMetricMsg_Type is the message type of x2.UGUndefMetricMsg.
+const UGUndefMetricMsg_Type uint32 = 3139
+
+// UGUndefMetricMsg_Openacr is the canonical text of the openacr layout of x2.UGUndefMetricMsg,
+// whose hash is the layout's id on /sys/schema.
+const UGUndefMetricMsg_Openacr = "gendb.msg  ctype:x2.UGUndefMetricMsg  payloadhdr:ams.MsgHeader  type:3139  len:12  comment:\"\"\ngendb.msgfield  msgfield:x2.UGUndefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\n"
+
+// UGUndefMetricMsg is x2.UGUndefMetricMsg: Retire a metric the session defined
+type UGUndefMetricMsg struct {
+	MetricIndex uint32 // The metric, as its definition named it
+}
+
+// Init sets every member of PARENT to its schema default.
+func (parent *UGUndefMetricMsg) Init() {
+	*parent = UGUndefMetricMsg{}
+}
+
+// Size returns the bytes PARENT occupies on the wire.
+func (parent *UGUndefMetricMsg) Size() int {
+	return 12
+}
+
+// Encode writes the wire form of PARENT at the head of BUF and returns the
+// byte count, which is Size().  BUF must hold Size() bytes.
+func (parent *UGUndefMetricMsg) Encode(buf []byte) int {
+	length := parent.Size()
+	_ = buf[length-1]
+	binary.LittleEndian.PutUint32(buf[0:], uint32(3139))
+	if length > 2147483647 {
+		panic(fmt.Sprintf("x2.UGUndefMetricMsg: frame length %d is not representable in the length field", length))
+	}
+	binary.LittleEndian.PutUint32(buf[4:], uint32(length))
+	binary.LittleEndian.PutUint32(buf[8:], uint32(parent.MetricIndex))
+	return length
+}
+
+// Decode reads PARENT from the wire form at the head of BUF, and returns an
+// error when BUF is too short or the frame is inconsistent.  A byte slice
+// member aliases BUF.
+func (parent *UGUndefMetricMsg) Decode(buf []byte) error {
+	if len(buf) < 12 {
+		return fmt.Errorf("x2.UGUndefMetricMsg: %d bytes, want at least 12", len(buf))
+	}
+	if typ := uint32(binary.LittleEndian.Uint32(buf[0:])); typ != 3139 {
+		return fmt.Errorf("x2.UGUndefMetricMsg: message type %d, want 3139", typ)
+	}
+	length := int(uint32(binary.LittleEndian.Uint32(buf[4:])))
+	if length < 12 || length > len(buf) {
+		return fmt.Errorf("x2.UGUndefMetricMsg: frame length %d outside [12,%d]", length, len(buf))
+	}
+	parent.MetricIndex = uint32(binary.LittleEndian.Uint32(buf[8:]))
+	_ = length
+	return nil
+}
+
 const (
 	Watchverb_add   uint8 = 0
 	Watchverb_del   uint8 = 1
@@ -10978,4 +11334,4 @@ func (parent *UpdateMetricMsg) Decode(buf []byte) error {
 
 // Version of namespace x2, from dmmeta.nsversion
 const Nsversion_major uint16 = 1
-const Nsversion_minor uint16 = 2
+const Nsversion_minor uint16 = 3

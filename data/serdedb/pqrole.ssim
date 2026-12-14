@@ -1,0 +1,8 @@
+serdedb.pqrole  pqrole:leaf  id:0  conv:""  plogical:none  comment:"A column"
+serdedb.pqrole  pqrole:list  id:2  conv:LIST  plogical:LIST  comment:"A LIST group"
+serdedb.pqrole  pqrole:listelem  id:7  conv:""  plogical:none  comment:"The repeated child of a legacy LIST that is the item itself: a leaf, or a group of the item fields"
+serdedb.pqrole  pqrole:listrep  id:3  conv:""  plogical:none  comment:"The repeated group of a LIST"
+serdedb.pqrole  pqrole:map  id:4  conv:MAP  plogical:MAP  comment:"A MAP group"
+serdedb.pqrole  pqrole:mapkv  id:5  conv:""  plogical:none  comment:"The key_value group of a MAP"
+serdedb.pqrole  pqrole:record  id:1  conv:""  plogical:none  comment:"A group of fields"
+serdedb.pqrole  pqrole:replist  id:6  conv:""  plogical:none  comment:"A repeated field outside a LIST or MAP group: a list of itself"

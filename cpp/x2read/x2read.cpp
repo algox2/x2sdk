@@ -25,6 +25,7 @@
 // message.
 
 #include "include/algo.h"
+#include "include/lib_otlp.h"
 #include "include/x2read.h"
 #include "include/gen/x2db_gen.h"
 #include "include/gen/x2db_gen.inl.h"
@@ -806,6 +807,14 @@ static x2::SsimMsg *RowOfRecord(x2::Txnmsg &record) {
     return msg ? x2::SsimMsg_Castdown(lib_x2prot::UnwrapResponse(*msg)) : NULL;
 }
 
+// Return the path the read opened STREAM_ID by, which names the sender of a record when a key
+// read of a directory reads its streams one by one; empty for a stream the read reaches through
+// its partition (-parent), which no fetch of its own opened.
+static algo::strptr StreamPath(x2::StreamId stream_id) {
+    x2read::FFetch *own = x2read::ind_fetch_Find(stream_id);
+    return own ? algo::strptr(own->name) : algo::strptr();
+}
+
 // Print a report.x2read_ssim line for each ssim row that RECORD carries, each at
 // the position its message has on the stream FETCH reads.
 //
@@ -820,6 +829,7 @@ static void PrintRows(x2read::FFetch &fetch, x2::Txnmsg &record) {
     report::x2read_ssim out;
     out.seq = lib_x2prot::StreamSeq(record, fetch.stream_id).value;
     out.stream_id = x2::StreamOf(record.stream_id);
+    out.path = StreamPath(out.stream_id);
     ind_beg(x2::Txnmsg_payload_curs, payload, record) {
         x2::SsimMsg *row = x2::SsimMsg_Castdown(lib_x2prot::UnwrapResponse(payload));
         if (row) {
@@ -844,10 +854,40 @@ static void PrintRecord(x2read::FFetch &fetch, x2::Txnmsg &record) {
     report::x2read_record out;
     out.seq = lib_x2prot::StreamSeq(record, fetch.stream_id).value;
     out.stream_id = x2::StreamOf(record.stream_id);
+    out.path = StreamPath(out.stream_id);
     tempstr text;
     x2read::FormatMsgFmt(Castbase(record), text);
     out.data = algo::TrimmedRight(text);
     PrintOut(tempstr() << out);
+}
+
+// Print each message of RECORD, which FETCH reads, as one line of the OTLP JSON export it holds
+// (lib_otlp::GetRequest, lib_otlp::ReqToJson): a record of x2gw's OTLP route, keyed by its trace
+// id or not, or a record a Collector's kafka exporter wrote to a topic /topic/<name> or one of
+// its part-N streams, whose name gives the signal (lib_otlp::TopicSignal); a stream read by
+// another name has no topic.  A time marker holds no batch and prints nothing.  A message of
+// another kind prints x2read.not_otlp with its stream and position to standard error, so
+// standard output holds only OTLP JSON, and the run goes on and exits 1.
+static void PrintOtlp(x2read::FFetch &fetch, x2::Txnmsg &record) {
+    lib_otlp::Otlpreq req;
+    tempstr topic(lib_x2prot::TopicName(fetch.name));
+    if (ch_N(topic) == 0) {
+        topic = lib_x2prot::TopicName(algo::Pathcomp(fetch.name, "/RL"));
+    }
+    req.topic = lib_otlp::TopicSignal(topic);
+    u64 seq = lib_x2prot::StreamSeq(record, fetch.stream_id).value;
+    ind_beg(x2::Txnmsg_payload_curs, payload, record) {
+        tempstr text;
+        bool ok = lib_otlp::GetRequest(payload, req) && lib_otlp::ReqToJson(req, text);
+        if (ok) {
+            PrintOut(text);
+        } else if (!req.marker) {
+            prerr("x2read.not_otlp" << Keyval("path", StreamPath(x2::StreamOf(record.stream_id))) << Keyval("seq", seq)
+                  << Keyval("comment", "the message is no OTLP record of the route or of an OTLP topic"));
+            algo_lib::_db.exit_code = 1;
+        }
+        seq++;
+    }ind_end;
 }
 
 // Print data from Fetch Response
@@ -881,6 +921,8 @@ void x2read::In_Txnmsg(x2::Txnmsg &msg) {
         bool row = asrow && RowOfRecord(msg) != NULL;
         if (_db.cmdline.format == command_x2read_format_none) {
             // don't do anything
+        } else if (_db.cmdline.format == command_x2read_format_otlp) {
+            PrintOtlp(*fetch, msg);
         } else if (row) {
             PrintRows(*fetch, msg);
         } else if (ch_N(_db.cmdline.field) > 0) {
@@ -1193,8 +1235,9 @@ void x2read::Main() {
          << Keyval("comment", "-format:bin and -format:trafmsg write each record's bytes raw: pipe them to x2dump or redirect them to a file"));
     vrfy(_db.cmdline.watch.value != x2_Watchtype_ssim, tempstr() << "x2read.bad_watch"
          << Keyval("comment", "the rows of /sys/cmd are read as keys: /sys/cmd[<prefix>%] reads them, and /sys/cmd[<prefix>%]@.. follows them"));
-    // SQL-style regx, matched anywhere in the printed text (full:false).
-    algo_lib::Regx_ReadSql(_db.regx_inc, _db.cmdline.inc, false);
+    vrfy(lib_x2cli::IncRegxReadMaybe(_db.regx_inc, _db.cmdline.inc), tempstr() << "x2read.bad_inc"
+         << Keyval("inc", _db.cmdline.inc)
+         << Keyval("comment", lib_x2cli::IncRegxRemedy()));
     lib_x2cli::Init();
     lib_x2prot::LockFsid(lib_x2cli::_db.cmdline.fsid,_db.cmdline.fsid);
     bool shm = ch_N(_db.cmdline.proc) > 0;

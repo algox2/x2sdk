@@ -26,6 +26,9 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#ifdef __linux__
+#include <sys/prctl.h>
+#endif
 
 // Set test variable and add to Replscope
 void atf_comp::SetVar(strptr name, strptr value) {
@@ -621,7 +624,7 @@ static bool ShellQ(strptr name) {
 // signals the caller's own process group.
 tempstr atf_comp::PsChildren(i32 pid) {
     tempstr ret;
-    tempstr out = pid > 0 ? algo::SysEval("ps -A -o pid= -o ppid=", algo::FailokQ(true)) : tempstr();
+    tempstr out = pid > 0 ? atf_comp::SysEval("ps -A -o pid= -o ppid=", algo::FailokQ(true)) : tempstr();
     ind_beg(algo::Line_curs, line, out) {
         i32 child = 0;
         i32 parent = 0;
@@ -646,22 +649,14 @@ tempstr atf_comp::PsChildren(i32 pid) {
 // that runs program NAME.
 i32 atf_comp::ProcProgramPid(atf_comp::FProc &proc, strptr name) {
     i32 pid = proc.subproc.pid;
-    return atf_comp::PsName(pid) == name ? pid : atf_comp::PsFind(pid, name);
-}
-
-// Return the name of the program process PID runs, or an empty string when PID
-// is gone.  Linux's ps prints the name and macOS's the path, so the file name is
-// taken either way.
-tempstr atf_comp::PsName(i32 pid) {
-    tempstr out = algo::SysEval(tempstr() << "ps -o comm= -p " << pid, algo::FailokQ(true));
-    return tempstr(Pathcomp(Trimmed(out), "/RR"));
+    return algo_lib::GetProcName(pid) == name ? pid : atf_comp::PsFind(pid, name);
 }
 
 // Return the state letter of process PID as ps prints it -- R running, S
 // sleeping, T stopped, Z exited and unreaped -- or an empty string when PID is
 // gone.
 tempstr atf_comp::PsState(i32 pid) {
-    tempstr out = algo::SysEval(tempstr() << "ps -o stat= -p " << pid, algo::FailokQ(true));
+    tempstr out = atf_comp::SysEval(tempstr() << "ps -o stat= -p " << pid, algo::FailokQ(true));
     return tempstr(ch_FirstN(Trimmed(out), 1));
 }
 
@@ -672,7 +667,7 @@ bool atf_comp::PidGoneQ(i32 pid) {
 }
 
 // Return the pid of the first descendant of process PID, nearest first, that
-// runs program NAME (PsName), or 0 when none does.
+// runs program NAME (algo_lib::GetProcName), or 0 when none does.
 i32 atf_comp::PsFind(i32 pid, strptr name) {
     i32 ret = 0;
     tempstr queue(PsChildren(pid));
@@ -681,7 +676,7 @@ i32 atf_comp::PsFind(i32 pid, strptr name) {
         ind_beg(algo::Word_curs, word, queue) {
             i32 child = 0;
             i32_ReadStrptrMaybe(child, word);
-            if (ret == 0 && child > 0 && PsName(child) == name) {
+            if (ret == 0 && child > 0 && algo_lib::GetProcName(child) == name) {
                 ret = child;
             }
             tempstr grand(PsChildren(child));
@@ -759,13 +754,14 @@ atf_comp::FProc &atf_comp::ProcStart(strptr cmd, strptr keep DFLTVAL("")) {
     proc.subproc.fstdout = "|"; // read end exposed as from_stdout
     proc.subproc.fstderr = ">&1"; // fold stderr into the stdout pipe
     proc.subproc.pgroup = true;
-    // Bound the child by the comptest's budget at the same TimeoutScale as the harness, so
-    // nothing it spawns outlives the test.  The alarm is set between fork and exec, so
-    // it bounds a simple command but leaves the children of a pipeline unbounded.
-    if (atf_comp::_db.c_cur_comptest) {
-        proc.subproc.timeout = i32(atf_comp::_db.c_cur_comptest->timeout * TimeoutScale());
-    }
     algo_lib::ProcStart(proc.subproc);
+    // The watcher kills the whole group at the comptest's budget, at the same TimeoutScale
+    // as the harness, or at once when atf_comp dies first; a group no watcher takes dies now,
+    // which fails its comptest (algo_lib::WatchGroupMaybe).
+    double budget = atf_comp::_db.c_cur_comptest ? atf_comp::_db.c_cur_comptest->timeout * TimeoutScale() : 0;
+    if (proc.subproc.pid > 0) {
+        (void)algo_lib::WatchGroupMaybe(proc.subproc.pid, budget);
+    }
     // Take ownership of the parent-side pipe ends.  The harness and the fbuf reader
     // close them, so detach from subproc to avoid a double close.
     proc.stdin_fd = proc.subproc.to_stdin;
@@ -801,7 +797,7 @@ tempstr atf_comp::ScriptEval(strptr name, strptr script, int expected_exit DFLTV
     atf_comp::ProcQuiet(proc, true);
     atf_comp::ProcWriteEof(proc);
     tempstr ret(atf_comp::ProcRead(proc, ""));
-    atf_comp::ProcWait(proc, expected_exit);
+    atf_comp::ProcWait(proc, expected_exit, ret);
     return ret;
 }
 
@@ -990,11 +986,31 @@ void atf_comp::ProcDrop(atf_comp::FProc &proc, strptr drop) {
     proc.drop = drop;
 }
 
+// Grow the read buffer of PROC, which a part of one line fills, to twice its size up to
+// 4 MiB, and clear the end of file the full buffer set, so the read goes on.  A line
+// longer than the bound kills PROC and fails the test with atf_comp.line_too_long.
+static void GrowLineBuf(atf_comp::FProc &proc) {
+    i32 max_line = 4 << 20;
+    if (in_Max(proc) >= max_line) {
+        atf_comp::ProcKill(proc, SIGKILL);
+        vrfy(false, tempstr() << "atf_comp.line_too_long"
+             << Keyval("proc", proc.proc)
+             << Keyval("max_line", max_line)
+             << Keyval("comment", "read output with longer lines through atf_comp::SysEval, which goes through a file"));
+    } else {
+        proc.in_eof = false;
+        proc.in_err = algo::Errcode();
+        in_Realloc(proc, i32_Min(in_Max(proc) * 2, max_line));
+    }
+}
+
 // Read the output of PROC until the text UNTIL appears in it, and return everything
 // read.  Each line is logged as `<proc> -> <line>`.  An empty UNTIL reads to end of
-// file.  End of file before UNTIL fails the test with atf_comp.eof_before.  A test
+// file.  End of file before UNTIL fails the test with atf_comp.eof_before, and a line
+// longer than 4 MiB with atf_comp.line_too_long (GrowLineBuf).  A test
 // timeout during the read aborts the test; with KILL_ON_TIMEOUT it ends PROC instead,
-// SIGTERM then SIGKILL after five seconds, and the read goes on to end of file.
+// SIGTERM then SIGKILL after five seconds, and the read goes on to end of file, or
+// until a pass with no complete line comes more than seven seconds after the SIGTERM.
 // No other process is read meanwhile, so the log's order across processes is the
 // order of the driver's reads, and a line the driver never waits for lands
 // wherever the next read of PROC falls.
@@ -1006,9 +1022,13 @@ tempstr atf_comp::ProcRead(atf_comp::FProc &proc, strptr until, bool kill_on_tim
     algo::SchedTime term_time;
     while (!matched && !proc.in_eof) {
         algo::aryptr<char> msg = in_GetMsg(proc);
+        // a line that fills the buffer sets eof with E2BIG; it is no end of output
+        bool fullq = !msg.elems && proc.in_err == algo::FromErrno(E2BIG);
         // a last line with no newline before end of file reads as a line too
         bool tailq = !msg.elems && proc.in_eof && in_N(proc) > 0;
-        if (msg.elems || tailq) {
+        if (fullq) {
+            GrowLineBuf(proc);
+        } else if (msg.elems || tailq) {
             strptr line = tailq ? strptr((char*)(proc.in_elems + proc.in_start), in_N(proc)) : strptr(msg.elems, msg.n_elems);
             if (proc.tcp && ch_N(line) > 0 && line.elems[line.n_elems - 1] == '\r') {
                 line.n_elems--;
@@ -1055,10 +1075,16 @@ tempstr atf_comp::ProcRead(atf_comp::FProc &proc, strptr until, bool kill_on_tim
                 } else if (!kill_sent && algo::ElapsedSecs(term_time, algo::CurrSchedTime()) > 5.0) {
                     ProcKill(proc, SIGKILL);
                     kill_sent = true;
+                } else if (kill_sent && algo::ElapsedSecs(term_time, algo::CurrSchedTime()) > 7.0) {
+                    // A descendant in a session of its own escapes the group kill and can hold
+                    // the pipe open for as long as it lives, so the read ends here.
+                    proc.in_eof = true;
                 }
             }
         }
     }
+    // a buffer that grew for a long line returns to its reserve once drained
+    in_Trim(proc);
     vrfy(matched || ch_N(until) == 0 || kill_on_timeout, tempstr() << "atf_comp.eof_before"
          << Keyval("proc", proc.proc)
          << Keyval("until", until));
@@ -1204,7 +1230,7 @@ static void ProcWaitImpl(atf_comp::FProc &proc) {
                     prlog("# memcheck log has no ERROR SUMMARY (see " << entry.pathname << "; -keeptemp keeps it after a pass)");
                 } else if (nerror > 0) {
                     atf_comp::Log(tempstr() << "# memcheck errors: " << nerror << " (see " << entry.pathname << ")");
-                    SysCmd(tempstr() << "cat " << entry.pathname);
+                    atf_comp::SysCmd(tempstr() << "cat " << entry.pathname);
                 }
             }ind_end;
         }
@@ -1214,11 +1240,14 @@ static void ProcWaitImpl(atf_comp::FProc &proc) {
 // Wait for process to exit; verify it exited with EXPECTED_EXIT (default 0).
 // -1 means the process was killed (via ProcKill).  Procs that are never
 // passed to ProcWait are not checked — ProcWaitAll drains them silently.
-void atf_comp::ProcWait(atf_comp::FProc &proc, int expected_exit DFLTVAL(0)) {
+// OUT, the output a quiet process printed, ends the failure's message, since the log
+// holds none of it and it names why the process failed.
+void atf_comp::ProcWait(atf_comp::FProc &proc, int expected_exit DFLTVAL(0), strptr out DFLTVAL("")) {
     ProcWaitImpl(proc);
     vrfy(proc.status == expected_exit, tempstr()
          <<"atf_comp: "<<proc.proc<<" exited with code "<<proc.status
-         <<", expected "<<expected_exit);
+         <<", expected "<<expected_exit
+         <<(ch_N(out) > 0 ? tempstr() << "; its output ends: " << ch_LastN(out, 2000) : tempstr()));
 }
 
 // Get process exit code
@@ -1236,7 +1265,7 @@ tempstr atf_comp::ProcEval(strptr cmd, int expected_exit DFLTVAL(0)) {
     atf_comp::ProcQuiet(proc, true);
     atf_comp::ProcWriteEof(proc);
     tempstr ret(atf_comp::ProcRead(proc, ""));
-    atf_comp::ProcWait(proc, expected_exit);
+    atf_comp::ProcWait(proc, expected_exit, ret);
     return ret;
 }
 
@@ -1354,29 +1383,65 @@ void atf_comp::SkipTest(algo::strptr reason) {
 }
 
 // Return the shell command that runs CMD under what is left of the test's
-// timeout, `timeout -k 5 <secs> bash -c CMD`, or `bash -c CMD` outside a test.  A
-// command run out of the log has no process the harness reads, so one that hangs
-// would otherwise hold the run until the job is killed.
-tempstr atf_comp::BoundCmd(algo::strptr cmd) {
-    double left = GetTimeLeft();
+// timeout, `timeout -k 5 <secs> bash -c CMD`, or `bash -c CMD` outside a test.
+static tempstr BoundCmd(algo::strptr cmd) {
+    double left = atf_comp::GetTimeLeft();
     tempstr ret;
     if (atf_comp::_db.c_cur_comptest) {
-        ret << "timeout -k 5 " << i64(left > 1 ? left : 1) << " ";
+        // rounded up, so the bound fires past the deadline and SysCmd reads it as a timeout
+        ret << algo::GnuTimeoutPath() << " -k 5 " << i64(left > 0 ? left : 0) + 1 << " ";
     }
     ret << "bash -c " << strptr_ToBash(cmd);
     return ret;
 }
 
+// Run CMD under bash and return its wait status, as algo::SysCmd does (FAIL_OK, DRY_RUN,
+// ECHO), held to what is left of the test's timeout.  A command run out of the log has no
+// process the harness reads, so every such command comes here, and one that the bound
+// ends fails the test as atf_comp.timeout, naming CMD.
+int atf_comp::SysCmd(strptr cmd, algo::FailokQ fail_ok DFLTVAL(algo::FailokQ(true)), algo::DryrunQ dry_run DFLTVAL(algo::DryrunQ(false)), algo::EchoQ echo DFLTVAL(algo::EchoQ(false))) {
+    if (echo && !dry_run) {
+        prlog(cmd);
+    }
+    int rc = algo::SysCmd(BoundCmd(cmd), algo::FailokQ(true), dry_run, algo::EchoQ(false));
+    bool late = WIFEXITED(rc) && (WEXITSTATUS(rc) == 124 || WEXITSTATUS(rc) == 137) && TimedOutQ();
+    vrfy(!late, tempstr() << "atf_comp.timeout" << Keyval("cmd", cmd));
+    vrfy(rc == 0 || fail_ok, tempstr() << "algo_lib.exec" << Keyval("cmd", cmd) << Keyval("comment", algo::DescribeWaitStatus(rc)));
+    return rc;
+}
+
+// Run CMD through atf_comp::SysCmd and return its stdout, as algo::SysEval does (FAIL_OK,
+// MAX_OUTPUT, ECHO, OUT_STATUS).  Stdout goes to a file, so a descendant that keeps it
+// open cannot hold the call past the bound; in a test the file lives in the test's tempdir,
+// so a call the bound ends leaves it with the test's evidence.
+tempstr atf_comp::SysEval(strptr cmd, algo::FailokQ fail_ok, int max_output DFLTVAL(1 << 24), bool echo DFLTVAL(false), int *out_status DFLTVAL(NULL)) {
+    tempstr outfile = atf_comp::_db.c_cur_comptest ? atf_comp::TempPath("syseval.log") : tempstr() << "temp/atf_comp." << getpid() << ".syseval";
+    tempstr ret;
+    int rc = 0;
+    if (cmd != "") {
+        rc = atf_comp::SysCmd(tempstr() << "( " << cmd << "\n) >" << strptr_ToBash(outfile), algo::FailokQ(true), algo::DryrunQ(false), algo::EchoQ(echo));
+        ret = algo::FileToString(outfile);
+        (void)unlink(Zeroterm(outfile));
+    }
+    bool toobig = ch_N(ret) > max_output;
+    vrfy(!toobig || fail_ok, tempstr() << "algo_lib.max_output_exceeded" << Keyval("max_n", max_output) << Keyval("cmd", cmd));
+    vrfy(rc == 0 || fail_ok, tempstr() << "algo_lib.cmd_status_error" << Keyval("comment", algo::DescribeWaitStatus(rc)) << Keyval("cmd", cmd));
+    if (out_status) {
+        *out_status = rc;
+    }
+    if (toobig) {
+        ret = "";
+    }
+    return ret;
+}
+
 // Run CMD, with the test's variables substituted, out of the test log, and
 // return what it printed on stdout and stderr.  A command that fails fails the
-// test, naming CMD and its output.  CMD runs under what is left of the test's
-// timeout (BoundCmd).
+// test, naming CMD and its output (atf_comp::SysCmd bounds it).
 tempstr atf_comp::EvalUnlogged(algo::strptr cmd) {
     tempstr cmd_eff = atf_comp::Subst(cmd);
-    tempstr outfile = atf_comp::TempPath("unlogged.out");
-    int rc = algo::SysCmd(tempstr() << atf_comp::BoundCmd(cmd_eff) << " >" << strptr_ToBash(outfile) << " 2>&1", FailokQ(true));
-    tempstr ret(algo::FileToString(outfile));
-    bool late = WIFEXITED(rc) && (WEXITSTATUS(rc) == 124 || WEXITSTATUS(rc) == 137);
-    vrfy(rc == 0, tempstr() << (late ? "atf_comp.unlogged_timeout" : "atf_comp.unlogged_fail") << Keyval("cmd", cmd_eff) << Keyval("out", ret));
+    int rc = 0;
+    tempstr ret(atf_comp::SysEval(tempstr() << "( " << cmd_eff << "\n) 2>&1", algo::FailokQ(true), 1 << 24, false, &rc));
+    vrfy(rc == 0, tempstr() << "atf_comp.unlogged_fail" << Keyval("cmd", cmd_eff) << Keyval("out", ret));
     return ret;
 }

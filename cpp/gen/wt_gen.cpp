@@ -31,6 +31,12 @@
 #include "include/gen/lib_git_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/lib_pb_gen.h"
+#include "include/gen/lib_pb_gen.inl.h"
+#include "include/gen/lib_prot_gen.h"
+#include "include/gen/lib_prot_gen.inl.h"
+#include "include/gen/lib_llp_gen.h"
+#include "include/gen/lib_llp_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
@@ -38,6 +44,8 @@
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
 lib_git::FDb    lib_git::_db;     // dependency found via dev.targdep
 lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
+lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
+lib_llp::FDb    lib_llp::_db;     // dependency found via dev.targdep
 wt::FDb         wt::_db;          // dependency found via dev.targdep
 
 namespace wt { // gen:ns_print_proto
@@ -211,6 +219,7 @@ bool wt::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = wt::LoadTuplesFd(algo::Fildes(0),"(stdin)",recursive);
     } else if (DirectoryQ(root)) {
         retval = retval && wt::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
+        retval = retval && wt::LoadTuplesFile(algo::SsimFname(root,"dev.gendir"),recursive);
     } else {
         algo_lib::AppendErrtext("path", root);
         algo_lib::AppendErrtext("comment", "Wrong working directory?");
@@ -244,6 +253,7 @@ bool wt::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
     ind_beg(algo::FileLine_curs,line,fd) {
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
+            retval = retval && lib_git::InsertStrptrMaybe(line);
         }
         if (!retval) {
             algo_lib::_db.errtext << eol
@@ -678,6 +688,8 @@ int main(int argc, char **argv) {
         algo_lib::FDb_Init();
         lib_git::FDb_Init();
         lib_json::FDb_Init();
+        lib_pb::FDb_Init();
+        lib_llp::FDb_Init();
         wt::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -694,6 +706,8 @@ int main(int argc, char **argv) {
     }
     try {
         wt::FDb_Uninit();
+        lib_llp::FDb_Uninit();
+        lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
         lib_git::FDb_Uninit();
         algo_lib::FDb_Uninit();

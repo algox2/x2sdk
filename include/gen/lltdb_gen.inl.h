@@ -61,87 +61,17 @@ inline  lltdb::FieldId::FieldId(lltdb_FieldIdEnum arg) {
     this->value = i32(arg);
 }
 
-// --- lltdb.Inject..Init
+// --- lltdb.Uiverb..Init
 // Set all fields to initial values.
-inline void lltdb::Inject_Init(lltdb::Inject& parent) {
-    parent.wrap = bool(false);
+inline void lltdb::Uiverb_Init(lltdb::Uiverb& parent) {
+    parent.model = bool(true);
+    parent.log = bool(true);
+    parent.nav = bool(false);
 }
 
-// --- lltdb.Inject..Ctor
-inline  lltdb::Inject::Inject() {
-    lltdb::Inject_Init(*this);
-}
-
-// --- lltdb.Model.model.Lt
-// Compare two fields. Comparison is anti-symmetric: if a>b, then !(b>a).
-inline bool lltdb::model_Lt(lltdb::Model& parent, lltdb::Model &rhs) {
-    return algo::Smallstr50_Lt(parent.model,rhs.model);
-}
-
-// --- lltdb.Model.model.Cmp
-// Compare two fields.
-inline i32 lltdb::model_Cmp(lltdb::Model& parent, lltdb::Model &rhs) {
-    i32 retval = 0;
-    retval = algo::Smallstr50_Cmp(parent.model, rhs.model);
-    return retval;
-}
-
-// --- lltdb.Model..Ctor
-inline  lltdb::Model::Model() {
-}
-
-// --- lltdb.Modelalias..Ctor
-inline  lltdb::Modelalias::Modelalias() {
-}
-
-// --- lltdb.Mult..Ctor
-inline  lltdb::Mult::Mult() {
-}
-
-// --- lltdb.Opts..Init
-// Set all fields to initial values.
-inline void lltdb::Opts_Init(lltdb::Opts& parent) {
-    parent.opts = algo::strptr("default");
-    parent.journal_days = u32(7);
-    parent.evallog_mb = u32(10);
-    parent.model = algo::strptr("claude-opus-5-5");
-    parent.port = u16(8417);
-}
-
-// --- lltdb.Opts..Ctor
-inline  lltdb::Opts::Opts() {
-    lltdb::Opts_Init(*this);
-}
-
-// --- lltdb.Price..Ctor
-inline  lltdb::Price::Price() {
-}
-
-// --- lltdb.Sidecall..Ctor
-inline  lltdb::Sidecall::Sidecall() {
-}
-
-// --- lltdb.Speed..Init
-// Set all fields to initial values.
-inline void lltdb::Speed_Init(lltdb::Speed& parent) {
-    parent.dflt = bool(false);
-}
-
-// --- lltdb.Speed..Ctor
-inline  lltdb::Speed::Speed() {
-    lltdb::Speed_Init(*this);
-}
-
-// --- lltdb.Tool..Ctor
-inline  lltdb::Tool::Tool() {
-}
-
-// --- lltdb.Tooluse..Ctor
-inline  lltdb::Tooluse::Tooluse() {
-}
-
-// --- lltdb.Usagefld..Ctor
-inline  lltdb::Usagefld::Usagefld() {
+// --- lltdb.Uiverb..Ctor
+inline  lltdb::Uiverb::Uiverb() {
+    lltdb::Uiverb_Init(*this);
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::FieldId &row) {// cfmt:lltdb.FieldId.String
@@ -149,57 +79,7 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::FieldId
     return str;
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Inject &row) {// cfmt:lltdb.Inject.String
-    lltdb::Inject_Print(const_cast<lltdb::Inject&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Model &row) {// cfmt:lltdb.Model.String
-    lltdb::Model_Print(const_cast<lltdb::Model&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Modelalias &row) {// cfmt:lltdb.Modelalias.String
-    lltdb::Modelalias_Print(const_cast<lltdb::Modelalias&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Mult &row) {// cfmt:lltdb.Mult.String
-    lltdb::Mult_Print(const_cast<lltdb::Mult&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Opts &row) {// cfmt:lltdb.Opts.String
-    lltdb::Opts_Print(const_cast<lltdb::Opts&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Price &row) {// cfmt:lltdb.Price.String
-    lltdb::Price_Print(const_cast<lltdb::Price&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Sidecall &row) {// cfmt:lltdb.Sidecall.String
-    lltdb::Sidecall_Print(const_cast<lltdb::Sidecall&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Speed &row) {// cfmt:lltdb.Speed.String
-    lltdb::Speed_Print(const_cast<lltdb::Speed&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Tool &row) {// cfmt:lltdb.Tool.String
-    lltdb::Tool_Print(const_cast<lltdb::Tool&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Tooluse &row) {// cfmt:lltdb.Tooluse.String
-    lltdb::Tooluse_Print(const_cast<lltdb::Tooluse&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Usagefld &row) {// cfmt:lltdb.Usagefld.String
-    lltdb::Usagefld_Print(const_cast<lltdb::Usagefld&>(row), str);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const lltdb::Uiverb &row) {// cfmt:lltdb.Uiverb.String
+    lltdb::Uiverb_Print(const_cast<lltdb::Uiverb&>(row), str);
     return str;
 }

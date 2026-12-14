@@ -64,8 +64,8 @@ acr.insert  dmmeta.ns  ns:samp_tut3  nstype:exe  license:Apache  comment:""
     acr.insert  dmmeta.field  field:samp_tut3.FDb.cmdline  arg:command.samp_tut3  reftype:Val     dflt:""  comment:""
 
   acr.insert  dmmeta.main  ns:samp_tut3  ismodule:N
-  acr.insert  dmmeta.nscpp  ns:samp_tut3  comment:""
   acr.insert  dmmeta.nsx  ns:samp_tut3  genthrow:Y  correct_getorcreate:Y  pool:algo_lib.FDb.malloc  sortxref:Y  pack:N  comment:""
+  acr.insert  dmmeta.nscpp  ns:samp_tut3  ncpp:1  comment:""
 
 acr.insert  dmmeta.ctype  ctype:command.samp_tut3  comment:""
   acr.insert  dmmeta.field  field:command.samp_tut3.in  arg:algo.cstring  reftype:Val  dflt:'"data"'  comment:"Input directory or filename, - for stdin"

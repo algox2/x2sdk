@@ -47,7 +47,9 @@ static tempstr CmdargName(amc::FField *fld) {
 
 // -----------------------------------------------------------------------------
 
-static tempstr GetCmdArgType(amc::FField& field) {
+// Return the name of the value option FIELD of a command line takes, as its help shows it:
+// the dmmeta.argvtype of its type, enum, flag, pkey, regx, else string.
+tempstr amc::GetCmdArgType(amc::FField& field) {
     tempstr ret("string");// default
     amc::FArgvtype *argvtype = field.p_arg->c_argvtype;
     // amc rewrites all pkey fields to Vals, so this first line never executes.

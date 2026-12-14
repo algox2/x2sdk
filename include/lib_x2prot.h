@@ -138,6 +138,16 @@ namespace lib_x2prot { // update-hdr
     // bytes a key, 16 GB holds about 150M keys, so the hash stays at 2^28 buckets.
     u64 TxnDedupShare(u32 dedupmb, u32 rxcachemb, int ntxn);
 
+    // Return the cache budget a node runs with, in MB: MB, a budget the topology states, at
+    // PCT percent (topo cachepct, the share of the stated budgets that x2topo found the hosts
+    // hold), floored at 1.  A budget of zero or less keeps its meaning (off, or derived from
+    // another budget), so the cut returns it as it is.
+    i64 CutMb(i64 mb, u32 pct);
+
+    // Return the cache budget of a node's txns in MB: RXCACHEMB, the topology's stated
+    // rxcachemb, floored at 1 and cut to PCT percent (topo cachepct).
+    u32 RxcacheMb(u32 rxcachemb, u32 pct);
+
     // Bytes of a node board of BOARD_BYTES that one of the NTXN txns maps for its
     // readers, within a node cache of CACHE_BYTES.  The board divides between the
     // txns as the cache does (TxnCacheShare), and a txn's board is at most its cache
@@ -150,9 +160,29 @@ namespace lib_x2prot { // update-hdr
     // the record's headers where larger, so a chunk holds the largest record admitted.
     u32 CacheBlockSize(u32 maxpayload);
 
-    // Return the partitions one txn handles when a node's TXNPERNODE txns spread the
-    // topology's NPART partitions between them.
-    u32 PartPerTxnN(i32 npart, i32 txnpernode);
+    // Return the largest message the segment of GRP carries in topology TOPO.  A lane that carries
+    // a record (txnall, txnpr, and prtxn's data lane) takes the payload allowance, a board a cache
+    // block, and every other lane 4096, one frame.  The lanes follow the topology a process boots
+    // with, so a change of maxpayload reaches them at the next full restart.
+    u32 ShmMaxmsg(x2db::Topo &topo, ams::GrpId grp);
+
+    // Return the body of the segment of GRP in topology TOPO, before the ring or board geometry
+    // (lib_ams::ShmSize, lib_ams::BoardSize) adds its header and overflow.  A board is the txn's
+    // share of boardmb, at most its share of rxcachemb.  A loopback topology is one machine, so a
+    // ring absorbs less and a quarter suffices.
+    u64 ShmBody(x2db::Topo &topo, ams::GrpId grp);
+
+    // Return the most partitions one txn of a node starts as handler of, when the topology deals
+    // NPART partitions of a cluster of NSUP nodes to TXNPERNODE txns by PartTxnIdx.  Every node
+    // deals each partition to the same txn index: the block of NSUP partitions b*NSUP .. b*NSUP+NSUP-1
+    // goes to txn b mod TXNPERNODE.  Txn 0 takes block 0, so it handles the most: whole blocks 0,
+    // TXNPERNODE, 2*TXNPERNODE and so on, and the partial last block when its index falls to txn 0.
+    // With NPART <= NSUP txn 0 handles every partition, more than NPART / TXNPERNODE.  At least 1.
+    // A txn cuts its cache share into 2 * PartPerTxnN + 1 bands (BandBytes), so where the deal is
+    // uneven every txn's band is smaller than an even split of NPART would give: with NPART <= NSUP,
+    // by about TXNPERNODE (9 partitions, 9 nodes, 2 txns: 19 bands, not 11), and txns 1 and up
+    // handle no partition yet keep their share.
+    u32 PartPerTxnN(i32 npart, i32 nsup, i32 txnpernode);
 
     // Return how many module processes of a node may write to one partition through
     // its txn there, each holding up to a grant step of the partition's band unspent:
@@ -161,10 +191,12 @@ namespace lib_x2prot { // update-hdr
     // bound their number, so they are not counted.
     u32 PartWriterN(i32 gwpernode, i32 txnpernode, i32 cmtpernode);
 
-    // Return the bytes a writer's grant runs ahead of its charged offset, for cache
-    // chunks of CHUNK_SIZE bytes: two chunks, the smallest lead that keeps a writer
-    // at full rate while its next grant is on the way.
-    u32 GrantStepBytes(u32 chunk_size);
+    // Return the bytes a writer's grant runs ahead of its charged offset: 256 KB, the
+    // smallest lead that keeps a writer at full rate while its next grant is on the
+    // way.  The payload allowance leaves it alone: a data grant also covers the head of
+    // the writer's queue (x2txn::GrantWantN), so one record past a step still goes, and
+    // a larger allowance queues no more bytes.
+    u32 GrantStepBytes();
 
     // Return the bytes of control-plane publishes a writer sends together: 8 KB, a few requests to
     // /sys/req with their answer bounds.  A control grant runs this far past what the writer holds
@@ -225,16 +257,48 @@ namespace lib_x2prot { // update-hdr
     // segment size is checked the same way (CheckRetmb).  The heartbeat ceiling
     // maxhbtimeout is not judged: it shortens the session, and the interval follows
     // the session (KafkaHbMs).
+    // Return the bytes of one partition band at a txn of topology ROW, as the topology sizes the
+    // txn's cache: its share of rxcachemb at cachepct (RxcacheMb) in chunks of the cache block
+    // size (BandBytes).  A txn computes its own band from the board it maps (x2txn::BandBytes);
+    // a process with no board, such as a monitor, reads this one.
+    u64 TopoBandBytes(x2db::Topo &row);
+
+    // Return the bytes of one partition band at a txn of a topology of MAXPAYLOAD, NPART, NSUP,
+    // TXNPERNODE and RXCACHEMB, the cache budget the txns run with (RxcacheMb), for a caller that holds
+    // them in a record of its own (lib_x2::TopoBandBytes).
+    u64 TopoBandBytes(u32 maxpayload, i32 npart, i32 nsup, i32 txnpernode, u32 rxcachemb);
+
     // A txn holds a band of protected bytes for every partition it handles, and the
     // partition's sources draw grants of a step from it (BandBytes, GrantStepBytes).
     // A writer keeps a step unspent while idle, so the band must hold a step for each
     // module writer of the node (PartWriterN) plus the largest record, a cache chunk,
     // past the control reserve, which data never spends (BandReserveBytes).  A band of
-    // NEED * 8/7 bytes, and of NEED plus a chunk, holds both.  The refusal names the
-    // rxcachemb that fits.  Idle userprocs each keep a step
-    // from what the band holds past that, so a minimum cache leaves them little.  A
-    // partition count past the partition axis of a stream id is refused first.
+    // NEED * 8/7 bytes, and of NEED plus a chunk, holds both.  Return why ROW's band
+    // is too small, naming the stated rxcachemb that fits at the row's cachepct, or an
+    // empty string.  Idle userprocs each keep a step from what the band holds past
+    // that, so a minimum cache leaves them little.  CheckTopoRelation and x2topo's
+    // DeriveCache both judge the band through this.
+    tempstr CheckBand(x2db::Topo &row);
+
+    // Return why ROW's fields cannot stand together, or an empty string.  A partition
+    // count past the partition axis of a stream id is refused first, the band last.
     tempstr CheckTopoRelation(x2db::Topo &row);
+
+    // Return the partition stores one node holds when the topology's NPART partitions of NCMT
+    // copies spread evenly over NSUP nodes: one store of partition 0 on every node, and the copies
+    // of the others shared out.  A copy count past the node count counts each node once.
+    u32 NodeStoreN(i32 npart, i32 ncmt, i32 nsup);
+
+    // Return why the retention of ROW does not fit a node of NVOL store volumes, the smallest of
+    // MAXGB GB, or an empty string.  A committer places stores on its volumes in turn and reads no
+    // free space, so a volume takes its share of the node's stores (NodeStoreN), and each store
+    // grows to retmb, plus a principal's cuts (maxholdmb, 0 = retmb), plus the bytes a lagging copy
+    // holds back (cmtfloormb), plus the open segment (cmtsegmb).  That sum stays within 80% of the
+    // volume, below space_low, so a cluster under steady load raises no space alarm.  retmb 0 keeps
+    // every record and fills a volume of any size, so it is refused once a volume states a size.
+    // A MAXGB of 0 is a volume of unknown size and an NVOL of 0 a node with no store; both pass.
+    // x2topo -check, topo -update and part -create refuse through this.
+    tempstr CheckRetainFit(x2db::Topo &row, u32 nvol, u32 maxgb);
 
     // Return why a size budget of RETMB MB cannot stand beside commit segments of
     // CMTSEGMB MB, or an empty string when it can.  Retention drops whole segments
@@ -293,6 +357,14 @@ namespace lib_x2prot { // update-hdr
     // field reaching past the message is refused and KEY is empty, whatever offset
     // and width the field claims.
     bool IndexfldKeyMaybe(const x2::Indexfld &fld, ams::MsgHeader &msg, algo::cstring &key);
+
+    // Write to KEY the uncut key under which the field FLD of a keyed index files message
+    // PAYLOAD, and return true when the field reads a key.  The field reads the message in
+    // a response envelope (UnwrapResponse), and an empty key is not a key.  The indexer of
+    // the store and the ACL judges of the gateway (lib_x2::IndexKeyMaybe,
+    // x2gw::StreamKeyMaybe) read the key of a record with this function.  Thus a judge
+    // examines a key where the store holds it.
+    bool IndexfldPayloadKeyMaybe(const x2::Indexfld &fld, ams::MsgHeader &payload, algo::cstring &key);
 
     // TRUE when an index whose keys are at most KEYLEN bytes wide cuts KEY: KEY is
     // longer than KEYLEN, so the index holds its first KEYLEN bytes, shared with every
@@ -374,6 +446,11 @@ namespace lib_x2prot { // update-hdr
     // The child still maps the slot after a reader takes the message, so the stamp holds only
     // because MSG is the reader's private copy (lib_ams::CopyIn).
     void UserprocReadreqStamp(ams::ProcId lane_proc_id, x2::ReadreqMsg &msg);
+
+    // The host file that states the cycle counter's rate in kHz, where the kernel exports none (an
+    // EC2 guest): the deploy writes the rate the kernel measured at boot, and a node's containers
+    // mount it.  An x2 process and an x2bench worker name it to algo_lib::RequireKernelCpuHz.
+    algo::strptr GetTscFreqPath();
 
     // -------------------------------------------------------------------
     // cpp/lib_x2prot/metric.cpp
@@ -550,20 +627,13 @@ namespace lib_x2prot { // update-hdr
     // window that ends at or before it starts names nothing.
     bool KeyTimeWindowMaybe(algo::strptr range, algo::UnTime &tbeg, algo::UnTime &tend);
 
-    // -------------------------------------------------------------------
-    // cpp/lib_x2prot/netstack.cpp
-    //
+    // Return the path of the Kafka topic NAME, the entry /topic/NAME that holds its stream or
+    // its part-N streams.
+    tempstr TopicPath(algo::strptr name);
 
-    // Set NAME to VALUE in ENV, the environment of a process on a network stack, replacing an
-    // earlier value of the same name in place.  A caller sets the stack's x2db.netstackvar rows,
-    // then the topology's x2db.toponetstackvar rows for the stack, so a topology value wins.
-    void NetstackEnvSet(algo::Tuple &env, algo::strptr name, algo::strptr value);
-
-    // Begin ENV, the environment of a process on a network stack, with LD_PRELOAD as
-    // INHERITED_PRELOAD followed by PRELOAD, the stack's library (x2db.netstack preload).  A stack
-    // with no library sets nothing, and the process keeps the LD_PRELOAD it inherits.  Variables
-    // follow through NetstackEnvSet.
-    void NetstackEnvPreload(algo::Tuple &env, algo::strptr inherited_preload, algo::strptr preload);
+    // Return the name of the topic whose entry PATH is, exactly one component under /topic
+    // ("/topic/blah" -> "blah"); empty for "/topic" and for a deeper path.
+    tempstr TopicName(algo::strptr path);
 
     // -------------------------------------------------------------------
     // cpp/lib_x2prot/schema.cpp -- Payload schemas: the schema id, and the fields of an openacr layout
@@ -714,15 +784,24 @@ namespace lib_x2prot { // update-hdr
     // there is at or below SEQ and its span reaches past it.
     bool TxnmsgCoversQ(x2::Txnmsg &txnmsg, x2::StreamId stream_id, algo::SeqType seq);
 
-    // The message at index IDX of TXNMSG's payload, counted from zero, or NULL when
-    // the record carries fewer messages.
+    // The message of TXNMSG's payload that starts at position IDX, counted from zero, or NULL
+    // when the record spans fewer positions or IDX falls inside a message spanning many (a
+    // Kafka batch).
     ams::MsgHeader *TxnmsgMsg(x2::Txnmsg &txnmsg, u32 idx);
 
-    // Write into BUF a record carrying TXNMSG's messages [BEG, END) and return it:
+    // Write into BUF a record carrying TXNMSG's positions [BEG, END) and return it:
     // TXNMSG's header with every present position advanced by BEG and nmsg set to
-    // END-BEG, then those messages back to back.  A batch is served this way to a
-    // reader whose range begins or ends inside it.  BEG at or past END, or END past
-    // the record's span, yields NULL and leaves BUF empty.
+    // END-BEG, then the messages covering them back to back.  CURS, a cursor of TXNMSG's
+    // payload, points at the message starting at position BEG, so a caller cutting a record
+    // into many pieces walks it once: O(END-BEG).  BEG at or past END, END past the record's
+    // span, or END inside a message spanning many positions (a Kafka batch) yields NULL and
+    // leaves BUF empty.
+    x2::Txnmsg *TxnmsgSliceAt(x2::Txnmsg &txnmsg, x2::Txnmsg_payload_curs curs, u32 beg, u32 end, algo::ByteAry &buf);
+
+    // Write into BUF a record carrying TXNMSG's positions [BEG, END) and return it, as
+    // TxnmsgSliceAt does, or NULL, BUF empty, when BEG falls inside a message spanning many
+    // positions.  A record of many messages is served this way to a reader whose range begins
+    // or ends inside it.  O(END): the walk starts at the first message.
     x2::Txnmsg *TxnmsgSlice(x2::Txnmsg &txnmsg, u32 beg, u32 end, algo::ByteAry &buf);
 
     // Write into DST the IDX-th message MSG of TXNMSG as a record of its own: TXNMSG's
@@ -754,8 +833,35 @@ namespace lib_x2prot { // update-hdr
     // stream.  A cursor that consumed the record continues from here.
     algo::SeqType RunEnd(x2::Txnmsg &txnmsg, x2::StreamId stream_id);
 
-    // The number of messages in RUN, a run of framed messages back to back.
+    // The number of positions RUN, a run of framed messages back to back, spans: one per message,
+    // and an x2.KafkaBatchMsg one per Kafka record it keeps.
     u32 MsgCount(algo::memptr run);
+
+    // Format one record into ALLOC from VALUE and the optional SUBJECT, REPLY, MSGID, HDR, KEY,
+    // EXPIRES and EVENT_TIME.
+    // The body is an `x2.RawMsg` for a value alone, else an `x2.NatsRecord`; KEYED wraps it in an
+    // `x2.KeyedMsg`, and is explicit because an empty key is valid.
+    // The producer decides whether a record is keyed, never the key's length: a Kafka record with a
+    // present, empty key is keyed. A keyed message wraps at most one message, and the produce drain
+    // answers a produce that breaks this Bad_message_shape. The keyed body is formatted straight into
+    // the wrapper's tail (x2::GetKeyedWrapAlloc), so a keyed store costs the one allocation an unkeyed
+    // one costs.
+    void RecordFmtAlloc(const algo::Alloc &alloc, algo::UnTime expires, x2::KeyedFlags flags, strptr subject, strptr reply, strptr msgid, bool keyed, strptr key, strptr value, strptr hdr, algo::UnTime event_time = algo::UnTime());
+
+    // Append to KEYTAB the entry of one Kafka record for x2.KafkaBatchMsg.keytab: a varint, 0 for
+    // a record with no key (KEYED false), else the length of KEY doubled, plus TOMB, plus one, then
+    // KEY.  TOMB says the record's value is null, which deletes the key.
+    void KeytabAppend(algo::ByteAry &keytab, bool keyed, strptr key, bool tomb);
+
+    // TRUE when TXNMSG's payload holds an x2.KafkaBatchMsg, a Kafka batch kept as produced.
+    bool TxnmsgBatchQ(x2::Txnmsg &txnmsg);
+
+    // Return TXNMSG with each x2.KafkaBatchMsg of its payload replaced by one message per Kafka
+    // record: an x2.KeyedMsg of the record's key, the delete flag its tombstone, and no payload,
+    // or for a record with no key an empty x2.RawMsg.  Build it in BUF; a record holding no batch
+    // is returned as itself.  The i-th message of the result sits at the i-th position, so the
+    // store indexes and compacts the batch's keys and inflates nothing (x2.KafkaBatchMsg.keytab).
+    x2::Txnmsg *TxnmsgKeyStubs(x2::Txnmsg &txnmsg, algo::ByteAry &buf);
 
     // TRUE when header name NAME fits the u16 length prefix of the canonical header
     // form (HdrPairAppend).  A front end whose protocol refuses one record checks every

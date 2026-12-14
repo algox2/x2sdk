@@ -3877,6 +3877,51 @@ void atf_comp::comptest_amc_BadPbufNoCodec() {
     atf_comp::ProcWriteEof(proc);
 }
 
+// Give amc Thrift rows that the codec cannot read or write, and check that amc reports
+// each with its amc.thrift_% tag.
+// 1. pbt.Orphan has an fthrift field and no cthrift row (amc.thrift_ctype).
+// 2. pbt.Msg.a has id 0, outside 1..32767, and pbt.Msg.c repeats the id of pbt.Msg.b
+//    (amc.thrift_id, twice).
+// 3. pbt.Msg.d is a Ptr, which has no wire form (amc.thrift_reftype).
+// 4. pbt.Msg.f is a u32 under thrifttype i32, pbt.Msg.g a struct whose arg has no cthrift
+//    row, pbt.Msg.h an enum whose arg has no fconst i32 value (amc.thrift_arg, three times).
+// 5. pbt.Derived is a cthrift ctype whose base carries wire fields (amc.thrift_base).
+void atf_comp::comptest_amc_BadThrift() {
+    atf_comp::FProc &proc = atf_comp::ProcStart("$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)");
+    atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.pack  ctype:u32  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.FDb.malloc  arg:u8  reftype:Malloc  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ns  ns:pbt  nstype:protocol  license:GPL  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.nscpp  ns:pbt  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.Plain  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Plain.v  arg:u32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.Orphan  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Orphan.a  arg:i32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Orphan.a  id:1  thrifttype:i32  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.Msg  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cthrift  ctype:pbt.Msg  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.a  arg:i32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.b  arg:i32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.c  arg:i32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.d  arg:pbt.Msg  reftype:Ptr  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.f  arg:u32  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.g  arg:pbt.Plain  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Msg.h  arg:pbt.Plain  reftype:Val  dflt:''  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Msg.a  id:0  thrifttype:i32  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Msg.b  id:2  thrifttype:i32  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Msg.c  id:2  thrifttype:i32  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Msg.d  id:4  thrifttype:struct  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Msg.f  id:6  thrifttype:i32  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Msg.g  id:7  thrifttype:struct  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.fthrift  field:pbt.Msg.h  id:8  thrifttype:enum  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:pbt.Derived  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cthrift  ctype:pbt.Derived  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.field  field:pbt.Derived.base  arg:pbt.Msg  reftype:Base  dflt:''  comment:''");
+    atf_comp::ProcWriteEof(proc);
+}
+
 // Give amc four cpbuf ctypes, two with a valid syntax, one misspelled and one empty,
 // and print their PbufEncode.  Check that amc reports amc.pbuf_syntax for the
 // misspelling and the empty value, and that the two controls show what each
@@ -5168,7 +5213,7 @@ void atf_comp::comptest_amc_BadInlaryFnoremove() {
 // path.
 // The causes are a reftype that the walk has no branch for (a raw Smallstr field,
 // shown as a ctype's single datafld and among several), and a field type with
-// neither a Json cfmt nor a String print (shown singular and repeated).
+// neither a Json print nor a String print (shown singular and repeated).
 void atf_comp::comptest_amc_BadJsonFld() {
     atf_comp::FProc &proc = atf_comp::ProcStart("$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)");
     atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''");
@@ -5211,19 +5256,21 @@ void atf_comp::comptest_amc_BadJsonFld() {
 // A field whose type carries a Json cfmt gets that type's FmtJson.  A field whose
 // type carries only a String cfmt prints into a string node.  A repeated field
 // becomes an array node with one element node per element, by the same two rules.
-// A ctype with one data field prints as that field's node, with no object wrapper.
+// A ctype whose Json cfmt has printfmt:Raw and one data field prints as that field's
+// node, with no object wrapper; amc refuses Raw where no field inlines, so the
+// ctypes below that print an object keep printfmt:Auto.
 // Computed is where the two field selectors could disagree: its only data field is
 // a Val, so amc elides the object wrapper, yet its other field is a repeated
 // fldfunc, which the array branch would emit an array node into.
 // The remaining ctypes carry a print filter, which prints a field only when its
 // bit is set.  PmFilter shows the three member forms, each inside a test of its
-// bit; its presence mask is a data field, which keeps the ctype from inlining.  In
-// PmInlJson and PmInlPrint the mask is a bitfield of the one data field, so amc
-// keeps the field from inlining and prints it as an object member under its test,
-// through its type's FmtJson and Print respectively.  PmInlJson's second bitfield
+// bit; its presence mask is a data field, so it has no Raw form.  In PmInlJson and
+// PmInlPrint the mask is a bitfield of the one data field, which carries a filter
+// bit, so they have no Raw form either, and print the field as an object member
+// under its test, through its type's FmtJson and Print respectively.  PmInlJson's second bitfield
 // prints no node, so amc opens no test around it.  PmInlFree names its member
-// explicitly, which leaves the data field off the mask, so it inlines as with no
-// filter.
+// explicitly, which leaves the data field off the mask, so under printfmt:Raw it
+// inlines as with no filter.
 void atf_comp::comptest_amc_JsonFld() {
     atf_comp::FProc &proc = atf_comp::ProcStart("$bindir/amc -in_dir:- -out_dir: -report:N algo_lib.%.FmtJson < <(cat test/amc/bootstrap.ssim -)");
     atf_comp::ProcWrite(proc, "dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''");
@@ -5248,21 +5295,21 @@ void atf_comp::comptest_amc_JsonFld() {
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.Computed.derived  arg:u32  reftype:Tary  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.tary  field:algo_lib.Computed.derived  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.cppfunc  field:algo_lib.Computed.derived  expr:''  print:N  set:N");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.Computed.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.Computed.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.InlJson  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.InlJson.v  arg:u32  reftype:Val  dflt:''  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlJson.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlJson.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.InlPrint  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.InlPrint.v  arg:algo_lib.Str  reftype:Val  dflt:''  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlPrint.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlPrint.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.InlAryJson  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.InlAryJson.v  arg:u32  reftype:Tary  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.tary  field:algo_lib.InlAryJson.v  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlAryJson.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlAryJson.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.InlAryPrint  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.InlAryPrint.v  arg:algo_lib.Str  reftype:Tary  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.tary  field:algo_lib.InlAryPrint.v  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlAryPrint.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.InlAryPrint.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.PmFilter  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.PmFilter.a  arg:u32  reftype:Val  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.PmFilter.s  arg:algo_lib.Str  reftype:Val  dflt:''  comment:''");
@@ -5293,7 +5340,7 @@ void atf_comp::comptest_amc_JsonFld() {
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.PmInlFree.flag  arg:bool  reftype:Bitfld  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.bitfld  field:algo_lib.PmInlFree.flag  offset:8  width:1  srcfield:algo_lib.PmInlFree.word  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.pmaskfld_member  pmaskfld_member:algo_lib.PmInlFree.pm/algo_lib.PmInlFree.flag  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.PmInlFree.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.PmInlFree.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWriteEof(proc);
 }
 
@@ -5320,7 +5367,7 @@ void atf_comp::comptest_amc_JsonBaseBitfld() {
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.Flags.value  arg:u32  reftype:Val  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.Flags.bit0  arg:bool  reftype:Bitfld  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.bitfld  field:algo_lib.Flags.bit0  offset:0  width:1  srcfield:algo_lib.Flags.value  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.Flags.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.Flags.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWriteEof(proc);
 }
 
@@ -5353,11 +5400,11 @@ void atf_comp::comptest_amc_JsonAry() {
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.AryPlain  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.AryPlain.buf  arg:u32  reftype:Inlary  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.inlary  field:algo_lib.AryPlain.buf  min:0  max:4  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.AryPlain.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.AryPlain.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.AryElem  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.AryElem.rec  arg:algo_lib.Elem  reftype:Inlary  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.inlary  field:algo_lib.AryElem.rec  min:0  max:4  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.AryElem.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.AryElem.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.Rec  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.Rec.n  arg:u32  reftype:Val  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.Rec.buf  arg:u32  reftype:Inlary  dflt:''  comment:''");
@@ -5367,10 +5414,10 @@ void atf_comp::comptest_amc_JsonAry() {
     atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.Rec.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.ValPlain  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.ValPlain.n  arg:u32  reftype:Val  dflt:''  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.ValPlain.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.ValPlain.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.ValElem  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.ValElem.rec  arg:algo_lib.Elem  reftype:Val  dflt:''  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.ValElem.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.ValElem.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.RecName  comment:\"field names that could collide with the walk's own locals\"");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.RecName.object  arg:u32  reftype:Inlary  dflt:''  comment:\"the object node's name, before it moved out of reach\"");
     atf_comp::ProcWrite(proc, "dmmeta.inlary  field:algo_lib.RecName.object  min:0  max:4  comment:''");
@@ -5424,7 +5471,7 @@ void atf_comp::comptest_amc_JsonGlobal() {
     atf_comp::ProcWrite(proc, "dmmeta.tary  field:algo_lib.FDb.ja  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.Elem  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.Elem.v  arg:u32  reftype:Val  dflt:''  comment:''");
-    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.Elem.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''");
+    atf_comp::ProcWrite(proc, "dmmeta.cfmt  cfmt:algo_lib.Elem.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.field  field:algo_lib.FDb.jb  arg:algo_lib.Elem  reftype:Tary  dflt:''  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.tary  field:algo_lib.FDb.jb  comment:''");
     atf_comp::ProcWrite(proc, "dmmeta.ctype  ctype:algo_lib.GlobAry  comment:''");

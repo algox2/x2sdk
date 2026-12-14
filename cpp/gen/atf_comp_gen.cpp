@@ -33,20 +33,23 @@
 #include "include/gen/lib_impl_gen.inl.h"
 #include "include/gen/dev_gen.h"
 #include "include/gen/dev_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
+#include "include/gen/lib_llp_gen.h"
+#include "include/gen/lib_llp_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
+lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
 lib_impl::FDb   lib_impl::_db;    // dependency found via dev.targdep
-lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
+lib_llp::FDb    lib_llp::_db;     // dependency found via dev.targdep
 atf_comp::FDb   atf_comp::_db;    // dependency found via dev.targdep
 
 namespace atf_comp { // gen:ns_gsymbol
@@ -941,7 +944,7 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:acr_dm.FieldOrder  timeout:10  cijob:comp-0  memcheck:memcheck-2  coverage:coverage-2  stablefld:N  comment:\"Merge a field added at the top with one appended at the bottom, and check that each stays where it was made\"", atf_comp::comptest_acr_dm_FieldOrder }
         ,{ "atfdb.comptest  comptest:acr_dm.InsertTwice  timeout:10  cijob:comp-1  memcheck:memcheck-0  coverage:coverage-1  stablefld:N  comment:\"Merge one row added at two places, and check the move conflict; a row added at one place merges\"", atf_comp::comptest_acr_dm_InsertTwice }
         ,{ "atfdb.comptest  comptest:acr_dm.Merge  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-0  stablefld:N  comment:\"Merge two files that change different rows and add one row alike, and check the merged rows\"", atf_comp::comptest_acr_dm_Merge }
-        ,{ "atfdb.comptest  comptest:acr_dm.MergeFail  timeout:10  cijob:comp-4  memcheck:memcheck-2  coverage:coverage-2  stablefld:N  comment:\"Merge with a third file that is missing, and check that acr_dm prints both present files between markers and exits 1\"", atf_comp::comptest_acr_dm_MergeFail }
+        ,{ "atfdb.comptest  comptest:acr_dm.MergeFail  timeout:10  cijob:comp-4  memcheck:memcheck-2  coverage:coverage-2  stablefld:N  comment:\"Merge with a third file that is missing, and check that acr_dm prints both present files between markers and exits 2, not a conflict's 1\"", atf_comp::comptest_acr_dm_MergeFail }
         ,{ "atfdb.comptest  comptest:acr_dm.MissingColumn  timeout:10  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-2  stablefld:N  comment:\"Merge rows two files add without the column the other file added, and check each conflicts\"", atf_comp::comptest_acr_dm_MissingColumn }
         ,{ "atfdb.comptest  comptest:acr_dm.MoveConflict  timeout:10  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-3  stablefld:N  comment:\"Merge two files that move one row to two places, and check the conflict and that the rebase leaves the same rows\"", atf_comp::comptest_acr_dm_MoveConflict }
         ,{ "atfdb.comptest  comptest:acr_dm.MoveDelete  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-1  stablefld:N  comment:\"Merge a row moved to the top with a delete of a row it jumped over, and check both merge\"", atf_comp::comptest_acr_dm_MoveDelete }
@@ -968,7 +971,7 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:acr_ed.RenameSrcfile  timeout:10  cijob:comp-2  memcheck:memcheck-1  coverage:coverage-0  stablefld:N  comment:\"Rename two source files with acr_ed, and check that each stays in its target\"", atf_comp::comptest_acr_ed_RenameSrcfile }
         ,{ "atfdb.comptest  comptest:acr_ed.RenameTargetLang  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-2  stablefld:N  comment:\"Rename a C++ target and a custom one with acr_ed, and check that only the C and C++ files move\"", atf_comp::comptest_acr_ed_RenameTargetLang }
         ,{ "atfdb.comptest  comptest:acr_in.ReferenceError  timeout:30  cijob:comp-1  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Run acr_in -related over a layer whose ctype names a missing ns, and check the error and the exit code\"", atf_comp::comptest_acr_in_ReferenceError }
-        ,{ "atfdb.comptest  comptest:acr_in.Reverse  timeout:10  cijob:comp-2  memcheck:memcheck-1  coverage:coverage-2  stablefld:N  comment:\"Run acr_in -r dev.targsrc, and check the targets it lists as readers of the table\"", atf_comp::comptest_acr_in_Reverse }
+        ,{ "atfdb.comptest  comptest:acr_in.Reverse  timeout:10  cijob:comp-2  memcheck:memcheck-1  coverage:coverage-2  stablefld:N  comment:\"Run acr_in -r dev.targsrc over a data directory holding the inputs of abt and atf_cov, and check the readers it lists\"", atf_comp::comptest_acr_in_Reverse }
         ,{ "atfdb.comptest  comptest:acr_in.Simple  timeout:10  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-3  stablefld:N  comment:\"List the inputs of the acr_in target with acr_in, and check the ssimfiles and dispsigs it prints\"", atf_comp::comptest_acr_in_Simple }
         ,{ "atfdb.comptest  comptest:acr_in.Standalone  timeout:60  cijob:comp-0  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Write the -standalone output for atf_cov to a dir, and check that acr_in reads the same inputs from the dir alone\"", atf_comp::comptest_acr_in_Standalone }
         ,{ "atfdb.comptest  comptest:acr_in.Tree  timeout:10  cijob:comp-1  memcheck:memcheck-2  coverage:coverage-3  stablefld:N  comment:\"List the inputs of the acr_in target with acr_in -t, and check the tree it prints\"", atf_comp::comptest_acr_in_Tree }
@@ -1066,6 +1069,7 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:amc.BadSizeCycle  timeout:10  cijob:comp-4  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Give amc ctypes that contain each other by value, and check that amc reports each defect and ends without hanging\"", atf_comp::comptest_amc_BadSizeCycle }
         ,{ "atfdb.comptest  comptest:amc.BadSizeOverflow  timeout:10  cijob:comp-4  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Give amc an Inlary whose total size passes the i32 range, and check that amc reports a clean error\"", atf_comp::comptest_amc_BadSizeOverflow }
         ,{ "atfdb.comptest  comptest:amc.BadSmallstrToobig  timeout:10  cijob:comp-0  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Give amc rpascal strings longer than 255, and check that amc rejects both and exits 2\"", atf_comp::comptest_amc_BadSmallstrToobig }
+        ,{ "atfdb.comptest  comptest:amc.BadThrift  timeout:10  cijob:comp-0  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Give amc Thrift rows that the codec cannot read or write, and check that amc reports each\"", atf_comp::comptest_amc_BadThrift }
         ,{ "atfdb.comptest  comptest:amc.BadTsWire  timeout:10  cijob:comp-1  memcheck:memcheck-0  coverage:coverage-0  stablefld:N  comment:\"Give amc packed TypeScript ctypes with fields of no wire form, and check that each is refused before any write\"", atf_comp::comptest_amc_BadTsWire }
         ,{ "atfdb.comptest  comptest:amc.BadVarlenLast  timeout:10  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Give amc fields of every shape after a Varlen field, and check that amc rejects those that declare a member\"", atf_comp::comptest_amc_BadVarlenLast }
         ,{ "atfdb.comptest  comptest:amc.BadVarlenOpt  timeout:10  cijob:comp-4  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Give amc ctypes that claim the end of the fixed portion twice, and check one rejection each and the controls\"", atf_comp::comptest_amc_BadVarlenOpt }
@@ -1135,6 +1139,7 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:amc.StdinUniverse  timeout:10  cijob:comp-4  memcheck:memcheck-1  coverage:coverage-0  stablefld:N  comment:\"Pipe a universe into amc -in_dir:-, and check the function it generates and the default side-load notice\"", atf_comp::comptest_amc_StdinUniverse }
         ,{ "atfdb.comptest  comptest:amc.TableWriteAcrFail  timeout:10  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-0  stablefld:N  comment:\"Run amc where bin/acr is missing, and check that the table-write step fails the run\"", atf_comp::comptest_amc_TableWriteAcrFail }
         ,{ "atfdb.comptest  comptest:amc.TsTary  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-3  stablefld:N  comment:\"Generate TypeScript interfaces for an unpacked ctype with arrays of numbers and of objects, and check that each array member is typed T[]\"", atf_comp::comptest_amc_TsTary }
+        ,{ "atfdb.comptest  comptest:apm.BuildRef  timeout:120  cijob:comp-0  memcheck:none  coverage:none  stablefld:N  comment:\"apm -build -ref builds a commit other than HEAD, apm -build the tree as it stands\"", atf_comp::comptest_apm_BuildRef }
         ,{ "atfdb.comptest  comptest:apm.DryRun  timeout:20  cijob:comp-3  memcheck:memcheck-2  coverage:coverage-3  stablefld:N  comment:\"Dry-run apm -e from a directory with no temp/, and check that it prints the plan and leaves no transaction script\"", atf_comp::comptest_apm_DryRun }
         ,{ "atfdb.comptest  comptest:apm.KeyTerm  timeout:20  cijob:comp-3  memcheck:none  coverage:none  stablefld:N  comment:\"Select table rows by a field term in a package key, and check what each key takes\"", atf_comp::comptest_apm_KeyTerm }
         ,{ "atfdb.comptest  comptest:apm.Pkgfile  timeout:60  cijob:comp-0  memcheck:none  coverage:none  stablefld:N  comment:\"a package ships a file at another path, the push marks it current, and a dropped mapping deletes its file\"", atf_comp::comptest_apm_Pkgfile }
@@ -1161,7 +1166,12 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:atf_cmdline.Verbose  timeout:10  cijob:comp-2  memcheck:memcheck-1  coverage:coverage-3  stablefld:N  comment:\"Run atf_cmdline -verbose -verbose with its required arguments, and check the values it prints\"", atf_comp::comptest_atf_cmdline_Verbose }
         ,{ "atfdb.comptest  comptest:atf_cmdline.Version  timeout:10  cijob:comp-2  memcheck:memcheck-1  coverage:coverage-0  stablefld:Y  comment:\"Run atf_cmdline -version, and check the version it prints\"", atf_comp::comptest_atf_cmdline_Version }
         ,{ "atfdb.comptest  comptest:atf_comp.EditSelect  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Open comptests in the editor by a SQL-style pattern and by -cijob, and check that -e opens exactly the selected tests\"", atf_comp::comptest_atf_comp_EditSelect }
+        ,{ "atfdb.comptest  comptest:atf_comp.EndAtBudget  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Run a nested test whose output a process in its own session holds, and check that the run ends at the test's budget\"", atf_comp::comptest_atf_comp_EndAtBudget }
         ,{ "atfdb.comptest  comptest:atf_comp.FailEvidence  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Fail atf_comp.Subject, and check that its evidence outlives the next run\"", atf_comp::comptest_atf_comp_FailEvidence }
+        ,{ "atfdb.comptest  comptest:atf_comp.HangOrphan  timeout:30  cijob:none  memcheck:none  coverage:none  stablefld:N  comment:\"Fork a sleep from a shell and wait on it, for atf_comp.KillReap to kill its run\"", atf_comp::comptest_atf_comp_HangOrphan }
+        ,{ "atfdb.comptest  comptest:atf_comp.HoldPipe  timeout:2  cijob:none  memcheck:none  coverage:none  stablefld:N  comment:\"Leave a process in a session of its own holding the test's output past its budget, for atf_comp.EndAtBudget to time\"", atf_comp::comptest_atf_comp_HoldPipe }
+        ,{ "atfdb.comptest  comptest:atf_comp.KillReap  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Kill a nested atf_comp, and check that the processes its test started end too\"", atf_comp::comptest_atf_comp_KillReap }
+        ,{ "atfdb.comptest  comptest:atf_comp.LineLimit  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Read a 100 KB line through ProcEval, and check that a line over the 4 MiB bound fails with atf_comp.line_too_long\"", atf_comp::comptest_atf_comp_LineLimit }
         ,{ "atfdb.comptest  comptest:atf_comp.MaxerrUnrun  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Stop a run at -maxerr, and check that atf_comp names each unrun test\"", atf_comp::comptest_atf_comp_MaxerrUnrun }
         ,{ "atfdb.comptest  comptest:atf_comp.PassDelete  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Pass atf_comp.Subject, and check what -keeptemp keeps of its tempdir\"", atf_comp::comptest_atf_comp_PassDelete }
         ,{ "atfdb.comptest  comptest:atf_comp.Subject  timeout:30  cijob:none  memcheck:none  coverage:none  stablefld:N  comment:\"Write a log and a data file to the tempdir, for the atf_comp tests\"", atf_comp::comptest_atf_comp_Subject }
@@ -1177,6 +1187,7 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:credd.Store  timeout:60  cijob:comp-1  memcheck:none  coverage:coverage-0  stablefld:Y  comment:\"Add, list, check, remove and dump credentials with credd and no daemon, and check each refusal and the password change\"", atf_comp::comptest_credd_Store }
         ,{ "atfdb.comptest  comptest:gcache.CacheDirFail  timeout:10  cijob:comp-1  memcheck:memcheck-0  coverage:coverage-0  stablefld:Y  comment:\"Run gcache -enable on a missing directory around a command that succeeds, and check that the run fails\"", atf_comp::comptest_gcache_CacheDirFail }
         ,{ "atfdb.comptest  comptest:gcache.ClangSource  timeout:60  cijob:comp-2  memcheck:memcheck-0  coverage:coverage-3  stablefld:Y  comment:\"under clang an object is compiled from the source and filed only when the source still reads as the hashed text\"", atf_comp::comptest_gcache_ClangSource }
+        ,{ "atfdb.comptest  comptest:gcache.CleanKeepsDirs  timeout:60  cijob:comp-2  memcheck:memcheck-0  coverage:coverage-1  stablefld:Y  comment:\"Run -clean and -gc on a cache with an entry and an empty hash directory, and check that both keep every directory and a compile then publishes\"", atf_comp::comptest_gcache_CleanKeepsDirs }
         ,{ "atfdb.comptest  comptest:gcache.CoverageBlobMiss  timeout:120  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-2  stablefld:Y  comment:\"Forge each kind of broken coverage entry and compile, and check that each counts as a miss and is republished\"", atf_comp::comptest_gcache_CoverageBlobMiss }
         ,{ "atfdb.comptest  comptest:gcache.CoverageCwd  timeout:60  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-0  stablefld:Y  comment:\"Compile one source in two directories sharing a cache, and check that only a bare entry serves both directories\"", atf_comp::comptest_gcache_CoverageCwd }
         ,{ "atfdb.comptest  comptest:gcache.CoverageFlag  timeout:60  cijob:comp-4  memcheck:memcheck-2  coverage:coverage-2  stablefld:Y  comment:\"Compile twice under each coverage flag and object name, and check the miss, the hit and which notes come back\"", atf_comp::comptest_gcache_CoverageFlag }
@@ -1187,34 +1198,15 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:gcache.HitMtime  timeout:60  cijob:comp-4  memcheck:memcheck-1  coverage:coverage-2  stablefld:Y  comment:\"Backdate targets and cache entries and hit or publish them, and check that every file written carries the new time\"", atf_comp::comptest_gcache_HitMtime }
         ,{ "atfdb.comptest  comptest:gcache.InstallFail  timeout:10  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-3  stablefld:Y  comment:\"Run gcache -install, -enable and -disable with each step blocked, and check the errors, done line, exit and link\"", atf_comp::comptest_gcache_InstallFail }
         ,{ "atfdb.comptest  comptest:gcache.InstallMode  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-0  stablefld:Y  comment:\"Run gcache -install over names with the wrong modes, and check each gets the mode gcache writes\"", atf_comp::comptest_gcache_InstallMode }
-        ,{ "atfdb.comptest  comptest:gcache.Pch  timeout:60  cijob:comp-1  memcheck:memcheck-2  coverage:coverage-0  stablefld:Y  comment:\"Compile two units that include one marked header, and check that gcache precompiles it once and reuses it\"", atf_comp::comptest_gcache_Pch }
+        ,{ "atfdb.comptest  comptest:gcache.Pch  timeout:60  cijob:comp-1  memcheck:memcheck-2  coverage:coverage-0  stablefld:Y  comment:\"Check that gcache builds a marked header once, reuses it, and waits on its build\"", atf_comp::comptest_gcache_Pch }
+        ,{ "atfdb.comptest  comptest:jkv.AnyDir  timeout:10  cijob:comp-1  memcheck:memcheck-2  coverage:coverage-1  stablefld:N  comment:\"Run jkv in a directory that holds no data/, and check that it converts a file there\"", atf_comp::comptest_jkv_AnyDir }
         ,{ "atfdb.comptest  comptest:jkv.ArrayFill  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-0  stablefld:N  comment:\"Set elements 0 and 10 of an array with jkv -r, and check that it fills the gap with null\"", atf_comp::comptest_jkv_ArrayFill }
+        ,{ "atfdb.comptest  comptest:jkv.BadValue  timeout:10  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-2  stablefld:N  comment:\"Give jkv key-values whose values are not json, and check that it refuses each with jkv.badval\"", atf_comp::comptest_jkv_BadValue }
         ,{ "atfdb.comptest  comptest:jkv.FieldName  timeout:10  cijob:comp-4  memcheck:memcheck-0  coverage:coverage-0  stablefld:N  comment:\"Print field names that hold path characters as json strings, and read them back\"", atf_comp::comptest_jkv_FieldName }
         ,{ "atfdb.comptest  comptest:jkv.Heredoc  timeout:10  cijob:comp-1  memcheck:memcheck-1  coverage:coverage-2  stablefld:N  comment:\"Print long multi-line strings as heredocs, read them back, and refuse an open one\"", atf_comp::comptest_jkv_Heredoc }
         ,{ "atfdb.comptest  comptest:jkv.ReverseSmoke  timeout:10  cijob:comp-2  memcheck:memcheck-0  coverage:coverage-3  stablefld:N  comment:\"Feed jkv -r key:value lines of every JSON value type, and check the JSON it builds\"", atf_comp::comptest_jkv_ReverseSmoke }
         ,{ "atfdb.comptest  comptest:jkv.Smoke  timeout:10  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-0  stablefld:N  comment:\"Feed jkv a JSON document of every value type, and check the key:value lines it prints\"", atf_comp::comptest_jkv_Smoke }
         ,{ "atfdb.comptest  comptest:jkv.WriteFail  timeout:10  cijob:comp-0  memcheck:memcheck-0  coverage:coverage-3  stablefld:N  comment:\"Point jkv -write at a path under a regular file, and check that it names the file and errno and exits non-zero\"", atf_comp::comptest_jkv_WriteFail }
-        ,{ "atfdb.comptest  comptest:llt.Analyze  timeout:10  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-0  stablefld:Y  comment:\"Analyze three sessions; check each selector and the journal join\"", atf_comp::comptest_llt_Analyze }
-        ,{ "atfdb.comptest  comptest:llt.Attach  timeout:10  cijob:comp-1  memcheck:memcheck-1  coverage:coverage-0  stablefld:Y  comment:\"Attach HEAD to a ref, follow the ref, and detach HEAD at a segment\"", atf_comp::comptest_llt_Attach }
-        ,{ "atfdb.comptest  comptest:llt.Config  timeout:10  cijob:comp-2  memcheck:memcheck-1  coverage:coverage-2  stablefld:Y  comment:\"Print, edit and check the repo's options; refuse actions of two groups; prune the journal\"", atf_comp::comptest_llt_Config }
-        ,{ "atfdb.comptest  comptest:llt.Dump  timeout:20  cijob:comp-0  memcheck:memcheck-0  coverage:coverage-3  stablefld:Y  comment:\"Write a root and three turns; check -dump, -show of segments and ranges, -context, and names\"", atf_comp::comptest_llt_Dump }
-        ,{ "atfdb.comptest  comptest:llt.Eval  timeout:20  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-0  stablefld:Y  comment:\"Evaluate chained turns with llt -eval against a recorded response; HEAD and the eval log\"", atf_comp::comptest_llt_Eval }
-        ,{ "atfdb.comptest  comptest:llt.Expr  timeout:20  cijob:comp-2  memcheck:memcheck-1  coverage:coverage-3  stablefld:Y  comment:\"Pick segments with +: in memory, stored by -set and -eval; read a two-parent segment\"", atf_comp::comptest_llt_Expr }
-        ,{ "atfdb.comptest  comptest:llt.Fork  timeout:20  cijob:comp-1  memcheck:memcheck-1  coverage:coverage-2  stablefld:Y  comment:\"Fork a session with -eval -fork through llt -proxy: its key, betas, settings, open tool call\"", atf_comp::comptest_llt_Fork }
-        ,{ "atfdb.comptest  comptest:llt.Graph  timeout:20  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-3  stablefld:Y  comment:\"Walk -log from several expressions and none; draw the tree with -graph\"", atf_comp::comptest_llt_Graph }
-        ,{ "atfdb.comptest  comptest:llt.Index  timeout:20  cijob:comp-1  memcheck:memcheck-1  coverage:coverage-2  stablefld:Y  comment:\"Build the parent index as segments are written, heal a lost one, and reindex\"", atf_comp::comptest_llt_Index }
-        ,{ "atfdb.comptest  comptest:llt.Install  timeout:10  cijob:comp-3  memcheck:memcheck-2  coverage:coverage-0  stablefld:Y  comment:\"Install -proxy into three settings files, and check what each keeps or refuses\"", atf_comp::comptest_llt_Install }
-        ,{ "atfdb.comptest  comptest:llt.InstallRepo  timeout:10  cijob:comp-3  memcheck:memcheck-2  coverage:coverage-2  stablefld:Y  comment:\"Set up the llt repo link with -install, break it, and repair it\"", atf_comp::comptest_llt_InstallRepo }
-        ,{ "atfdb.comptest  comptest:llt.List  timeout:10  cijob:comp-3  memcheck:memcheck-0  coverage:coverage-2  stablefld:Y  comment:\"List refs newest first, filter them by time, and print an unborn one\"", atf_comp::comptest_llt_List }
-        ,{ "atfdb.comptest  comptest:llt.Log  timeout:20  cijob:comp-1  memcheck:memcheck-0  coverage:coverage-0  stablefld:Y  comment:\"Name segments by revisions, run a turn on a pick, and print the chain\"", atf_comp::comptest_llt_Log }
-        ,{ "atfdb.comptest  comptest:llt.Nil  timeout:20  cijob:comp-3  memcheck:memcheck-2  coverage:coverage-0  stablefld:Y  comment:\"Name nil, the empty chain, in each action and as an unborn branch; refuse it as a ref\"", atf_comp::comptest_llt_Nil }
-        ,{ "atfdb.comptest  comptest:llt.Price  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-2  stablefld:Y  comment:\"Price a transcript with one request per pricing lookup, and check each model's dollars\"", atf_comp::comptest_llt_Price }
-        ,{ "atfdb.comptest  comptest:llt.Proxy  timeout:20  cijob:comp-2  memcheck:memcheck-0  coverage:coverage-0  stablefld:Y  comment:\"Journal calls through llt -proxy: a recorded one, a refused method, a failed upstream\"", atf_comp::comptest_llt_Proxy }
-        ,{ "atfdb.comptest  comptest:llt.Run  timeout:30  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-0  stablefld:Y  comment:\"Carry out llp procedures with llt -run: each request kind, a model reply, each refusal\"", atf_comp::comptest_llt_Run }
-        ,{ "atfdb.comptest  comptest:llt.Session  timeout:20  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-3  stablefld:Y  comment:\"Write Claude Code calls through llt -proxy as segments, session refs and eval log rows; import them\"", atf_comp::comptest_llt_Session }
-        ,{ "atfdb.comptest  comptest:llt.Sidecall  timeout:10  cijob:comp-4  memcheck:memcheck-0  coverage:coverage-3  stablefld:Y  comment:\"Import side calls, list their refs with titles and short names, resolve a short name\"", atf_comp::comptest_llt_Sidecall }
-        ,{ "atfdb.comptest  comptest:llt.Snapshot  timeout:20  cijob:comp-4  memcheck:memcheck-2  coverage:coverage-0  stablefld:Y  comment:\"Commit a worktree at a prompt hook, and bind it through llt -proxy to the call\"", atf_comp::comptest_llt_Snapshot }
-        ,{ "atfdb.comptest  comptest:llt.Tasks  timeout:10  cijob:comp-1  memcheck:memcheck-2  coverage:coverage-3  stablefld:Y  comment:\"Replay the task tool calls of an imported chain at three of its segments\"", atf_comp::comptest_llt_Tasks }
         ,{ "atfdb.comptest  comptest:mdbg.OutOfOrderArgs  timeout:10  cijob:comp-1  memcheck:memcheck-2  coverage:coverage-2  stablefld:N  comment:\"Run mdbg -args:x ahead of its target, and check that it refuses the command line\"", atf_comp::comptest_mdbg_OutOfOrderArgs }
         ,{ "atfdb.comptest  comptest:mdbg.Smoke  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-2  stablefld:N  comment:\"Dry-run mdbg on the mdbg target, and check the build command and gdb script it prints\"", atf_comp::comptest_mdbg_Smoke }
         ,{ "atfdb.comptest  comptest:mdbg.SmokeBreak  timeout:10  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-0  stablefld:N  comment:\"Dry-run mdbg -tui with breakpoints in one -b a,b,c,d,e, and check the gdb script it prints\"", atf_comp::comptest_mdbg_SmokeBreak }
@@ -1241,6 +1233,10 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:sandbox.Diff  timeout:60  cijob:comp-3  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Run sandbox -diff on a cow sandbox, and check that it reports diff as unsupported there\"", atf_comp::comptest_sandbox_Diff }
         ,{ "atfdb.comptest  comptest:sandbox.List  timeout:10  cijob:comp-3  memcheck:memcheck-1  coverage:coverage-0  stablefld:N  comment:\"Feed sandbox -list two dev.sandbox rows on stdin, and check the table it prints\"", atf_comp::comptest_sandbox_List }
         ,{ "atfdb.comptest  comptest:sandbox.Reset  timeout:60  cijob:comp-1  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Reset a cow sandbox with sandbox -reset and run a command in it, and check the output\"", atf_comp::comptest_sandbox_Reset }
+        ,{ "atfdb.comptest  comptest:sandbox.ResetStale  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Reset a sandbox holding stale git locks and rebase state, and check the reset clears them\"", atf_comp::comptest_sandbox_ResetStale }
+        ,{ "atfdb.comptest  comptest:sandbox.ResetVanish  timeout:60  cijob:comp-3  memcheck:none  coverage:coverage-1  stablefld:N  comment:\"Reset a sandbox while rsync reports a vanished file (code 24) and check the reset succeeds, and that another rsync failure fails it\"", atf_comp::comptest_sandbox_ResetVanish }
+        ,{ "atfdb.comptest  comptest:sandbox.Reuse  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Make sandboxes with -reuse in a scratch checkout, and check which directory each takes\"", atf_comp::comptest_sandbox_Reuse }
+        ,{ "atfdb.comptest  comptest:sandbox.RunLink  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Reset a worktree sandbox in a scratch checkout with a dataset under run/, and check that each reset links it and -del leaves it\"", atf_comp::comptest_sandbox_RunLink }
         ,{ "atfdb.comptest  comptest:sandbox.StdinMulti  timeout:60  cijob:comp-3  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Feed a script of two lines to sandbox -i in a cow sandbox, and check that both lines run\"", atf_comp::comptest_sandbox_StdinMulti }
         ,{ "atfdb.comptest  comptest:src_ed.BadlineLib  timeout:10  cijob:comp-1  memcheck:memcheck-1  coverage:coverage-0  stablefld:N  comment:\"Run a badline with lib over four targets; check it flags the lib and both targets linking it, and passes d\"", atf_comp::comptest_src_ed_BadlineLib }
         ,{ "atfdb.comptest  comptest:src_ed.CheckOrigin  timeout:10  cijob:comp-0  memcheck:memcheck-0  coverage:coverage-1  stablefld:N  comment:\"Run checks over files of two origins, and check that each check covers the origins its dev.srccheck row names\"", atf_comp::comptest_src_ed_CheckOrigin }
@@ -1260,6 +1256,8 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:src_ed.HdrFileWriteFail  timeout:10  cijob:comp-2  memcheck:memcheck-2  coverage:coverage-0  stablefld:N  comment:\"Run src_ed -hdr -write on a script in a directory that denies the write, and check that the run fails naming the path\"", atf_comp::comptest_src_ed_HdrFileWriteFail }
         ,{ "atfdb.comptest  comptest:src_ed.HdrNoCmtstring  timeout:10  cijob:comp-1  memcheck:memcheck-0  coverage:coverage-3  stablefld:N  comment:\"Run src_ed -hdr -write on a .json script row, and check that it exits 1 naming the file and leaves its bytes alone\"", atf_comp::comptest_src_ed_HdrNoCmtstring }
         ,{ "atfdb.comptest  comptest:src_ed.HdrProto  timeout:10  cijob:comp-1  memcheck:memcheck-0  coverage:coverage-1  stablefld:N  comment:\"Run src_ed -hdr -proto -write over a headerless header, and check that one run writes both header and prototypes\"", atf_comp::comptest_src_ed_HdrProto }
+        ,{ "atfdb.comptest  comptest:src_ed.LineCount  timeout:10  cijob:comp-1  memcheck:memcheck-0  coverage:coverage-2  stablefld:N  comment:\"List files of four kinds with -select:gitfile, and check the code, comment, blank and generated line counts of each\"", atf_comp::comptest_src_ed_LineCount }
+        ,{ "atfdb.comptest  comptest:src_ed.LineCountBlock  timeout:10  cijob:comp-2  memcheck:memcheck-0  coverage:coverage-1  stablefld:N  comment:\"List files with -select:gitfile and -where on block fields, and check that the counts cover only the kept blocks\"", atf_comp::comptest_src_ed_LineCountBlock }
         ,{ "atfdb.comptest  comptest:src_ed.Precomment  timeout:10  cijob:comp-4  memcheck:memcheck-1  coverage:coverage-2  stablefld:N  comment:\"Scan one function per comment-line shape, and check which comment lines the header mirrors past each divider\"", atf_comp::comptest_src_ed_Precomment }
         ,{ "atfdb.comptest  comptest:src_ed.ProtoReadFail  timeout:10  cijob:comp-4  memcheck:memcheck-1  coverage:coverage-3  stablefld:N  comment:\"Run src_ed -proto on a header that is missing, and check that the run fails naming the path\"", atf_comp::comptest_src_ed_ProtoReadFail }
         ,{ "atfdb.comptest  comptest:src_ed.ProtoScanFail  timeout:10  cijob:comp-1  memcheck:memcheck-2  coverage:coverage-0  stablefld:N  comment:\"Run src_ed -proto with a missing source file, and check that it exits 1 and leaves the header alone\"", atf_comp::comptest_src_ed_ProtoScanFail }
@@ -1294,11 +1292,10 @@ static void atf_comp::comptest_LoadStatic() {
         ,{ "atfdb.comptest  comptest:sv2ssim.Convert2Tsv  timeout:10  cijob:comp-4  memcheck:memcheck-1  coverage:coverage-0  stablefld:N  comment:\"Convert headerless test/csv/1.csv with sv2ssim to tab-separated output, and check the schema and rows\"", atf_comp::comptest_sv2ssim_Convert2Tsv }
         ,{ "atfdb.comptest  comptest:sv2ssim.UniqueFieldName  timeout:10  cijob:comp-0  memcheck:memcheck-0  coverage:coverage-2  stablefld:N  comment:\"Feed sv2ssim a header with repeated and empty column names, and check that every field gets a unique name\"", atf_comp::comptest_sv2ssim_UniqueFieldName }
         ,{ "atfdb.comptest  comptest:wt.Del  timeout:60  cijob:comp-4  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Delete a name that loads no object in a scratch checkout, and check that wt refuses with wt.nomatch\"", atf_comp::comptest_wt_Del }
-        ,{ "atfdb.comptest  comptest:wt.Enter  timeout:60  cijob:comp-0  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Run wt -enter -llp from each place a shell stands, and check each llp request\"", atf_comp::comptest_wt_Enter }
-        ,{ "atfdb.comptest  comptest:wt.Helper  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Hand a task to a helper session with wt -claudesess -llp, and check each step\"", atf_comp::comptest_wt_Helper }
         ,{ "atfdb.comptest  comptest:wt.Hook  timeout:60  cijob:comp-2  memcheck:none  coverage:coverage-0  stablefld:N  comment:\"Run the Claude Code hooks of wt, and check that they create, re-enter, remove and title exactly the named worktree\"", atf_comp::comptest_wt_Hook }
         ,{ "atfdb.comptest  comptest:wt.Merged  timeout:60  cijob:comp-0  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Judge the branches of a scratch checkout, delete two, and check that -prune removes only what git holds elsewhere\"", atf_comp::comptest_wt_Merged }
         ,{ "atfdb.comptest  comptest:wt.Reclaim  timeout:60  cijob:comp-1  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Reclaim worktrees with wt -prune while a shell holds one, and check each\"", atf_comp::comptest_wt_Reclaim }
+        ,{ "atfdb.comptest  comptest:wt.Rename  timeout:60  cijob:comp-1  memcheck:none  coverage:coverage-2  stablefld:N  comment:\"Rename a branch worktree with a nested sandbox; check what moved and that a taken name refuses\"", atf_comp::comptest_wt_Rename }
         ,{ "atfdb.comptest  comptest:wt.WireBuild  timeout:60  cijob:comp-1  memcheck:none  coverage:coverage-3  stablefld:N  comment:\"Make a branch worktree; check its build links abt, gcache, llt, wt, acr_dm, and .llt\"", atf_comp::comptest_wt_WireBuild }
         ,{ "atfdb.comptest  comptest:x2.GoBuild  timeout:600  cijob:comp-4  memcheck:none  coverage:none  stablefld:Y  comment:\"Build, vet and test every package of the Go client\"", atf_comp::comptest_x2_GoBuild }
         ,{ "atfdb.comptest  comptest:x2.PyBuild  timeout:300  cijob:comp-2  memcheck:none  coverage:none  stablefld:Y  comment:\"Install the Python client with pip, and import its modules from the install\"", atf_comp::comptest_x2_PyBuild }
@@ -3907,10 +3904,13 @@ void atf_comp::in_SkipMsg(atf_comp::FProc& parent) {
     if (parent.in_msgvalid) {
         int skip = parent.in_msglen;
         skip += ssizeof(char); // delimiter
-        i32 start = parent.in_start;
-        skip = i32_Max(i32_Min(skip, parent.in_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_start = start;
+        if (skip < 0 || skip > parent.in_end - parent.in_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_eof = true;
+            parent.in_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_start += skip;
         parent.in_msgvalid = false;
         parent.in_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -3925,12 +3925,13 @@ void atf_comp::in_SkipMsg(atf_comp::FProc& parent) {
 bool atf_comp::in_WriteAll(atf_comp::FProc& parent, u8 *in, i32 in_n) {
     int max = in_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_end) + in_n > max) {
         in_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_elems + end, in, in_n);
@@ -4396,9 +4397,10 @@ void atf_comp::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_impl::FDb_Init();
-        lib_json::FDb_Init();
+        lib_llp::FDb_Init();
         atf_comp::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -4415,9 +4417,10 @@ int main(int argc, char **argv) {
     }
     try {
         atf_comp::FDb_Uninit();
-        lib_json::FDb_Uninit();
+        lib_llp::FDb_Uninit();
         lib_impl::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

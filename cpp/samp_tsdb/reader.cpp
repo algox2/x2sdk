@@ -157,14 +157,12 @@ bool samp_tsdb::ReadPointMaybe(strptr line, algo::UnTime seq_time, strptr &out_s
         nword++;
     }ind_end;
     double time = double(seq_time.value) / 1e9;
-    algo::StringIter value_iter(nword > 1 ? word[1] : strptr());
-    algo::StringIter time_iter(nword > 2 ? word[2] : strptr());
     bool point = (nword == 2 || nword == 3) && ch_N(word[0]) <= 128;
     bool end = nword > 1 && word[1] == "nan";
-    point = point && (end || (algo::TryParseDouble(value_iter, out_value) && value_iter.EofQ()
+    point = point && (end || (algo::ParseWholeDoubleMaybe(nword > 1 ? word[1] : strptr(), out_value)
                               && lib_x2prot::MetricValueMaybe(out_value, kDigits, out_fixed)));
     out_value = end ? NAN : out_value;
-    point = point && (nword == 2 || (algo::TryParseDouble(time_iter, time) && time_iter.EofQ()));
+    point = point && (nword == 2 || algo::ParseWholeDoubleMaybe(nword > 2 ? word[2] : strptr(), time));
     point = point && time >= 0 && time <= double(seq_time.value) / 1e9 + 86400;
     out_series = word[0];
     out_sec = i64(floor(time));
@@ -273,9 +271,9 @@ static void CkptInputCb(samp_tsdb::FDb &db, ams::MsgHeader &msg) {
         }
     }ind_end;
     u32 every = db.cmdline.ckpt_every;
-    u64 pos = lib_x2cli::_db.c_ckpt->c_cur->resume.value;
-    db.trace.inpos = pos;
-    if (every > 0 && pos % every == 0) {
+    u64 nread = lib_x2cli::CkptInputSeq() + 1;
+    db.trace.inpos = nread;
+    if (every > 0 && nread % every == 0) {
         ind_beg(samp_tsdb::_db_series_curs, series, db) {
             EmitRun(series);
         }ind_end;

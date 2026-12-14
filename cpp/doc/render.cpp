@@ -252,6 +252,28 @@ int doc::RowEnd(algo::strptr line) {
     return ch_N(line) > 0 && line.elems[ch_N(line) - 1] == '|' ? ch_N(line) - 1 : ch_N(line);
 }
 
+// Return true when byte offset I of the table row LINE ends a cell: the row's end,
+// or a pipe that no backslash escapes.
+bool doc::CellEndQ(algo::strptr line, int i) {
+    bool escaped = i > 0 && line.elems[i - 1] == '\\';
+    return i == doc::RowEnd(line) || (line.elems[i] == '|' && !escaped);
+}
+
+// Return the text of the table cell CELL as the reader sees it: trimmed, and each
+// escaped pipe a plain pipe.  GFM unescapes a pipe in a cell before any inline
+// parsing, so the rule holds inside a code span too.
+tempstr doc::CellText(algo::strptr cell) {
+    algo::strptr trim = algo::Trimmed(cell);
+    tempstr ret;
+    frep_(i, ch_N(trim)) {
+        bool drop = trim.elems[i] == '\\' && i + 1 < ch_N(trim) && trim.elems[i + 1] == '|';
+        if (!drop) {
+            ret << trim.elems[i];
+        }
+    }
+    return ret;
+}
+
 // Return true when every cell of the pipe table row LINE is a separator, which
 // marks the row above as the header.  The row is dropped after that.
 bool doc::SepRowQ(algo::strptr line) {
@@ -259,7 +281,7 @@ bool doc::SepRowQ(algo::strptr line) {
     int cell = i;
     bool ret = doc::RowEnd(line) > i;
     while (i <= doc::RowEnd(line)) {
-        bool split = i == doc::RowEnd(line) || line.elems[i] == '|';
+        bool split = doc::CellEndQ(line, i);
         if (split) {
             ret = ret && SepCellQ(algo::strptr(line.elems + cell, i - cell));
             cell = i + 1;
@@ -278,14 +300,13 @@ static void RenderRow(algo::strptr line, int irow, int &ncol) {
     int icol = 0;
     doc::Attr attr(irow == 0 ? doc_Attr_bold : doc_Attr_plain);
     while (i <= doc::RowEnd(line)) {
-        bool escaped = i > 0 && line.elems[i - 1] == '\\';
-        bool split = (i == doc::RowEnd(line) || line.elems[i] == '|') && !escaped;
+        bool split = doc::CellEndQ(line, i);
         if (split) {
             if (irow == 0 || icol < ncol) {
                 doc::FRun &run = doc::run_Alloc();
                 run.irow = irow;
                 run.icol = icol;
-                doc::RenderInline(algo::Trimmed(algo::strptr(line.elems + cell, i - cell)), attr, doc::Color(doc_Color_default), 0, run);
+                doc::RenderInline(doc::CellText(algo::strptr(line.elems + cell, i - cell)), attr, doc::Color(doc_Color_default), 0, run);
             }
             cell = i + 1;
             icol++;

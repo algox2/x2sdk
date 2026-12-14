@@ -248,7 +248,7 @@ void samp_cat::zd_input_Step() {
         algo::SleepMsec(samp_cat::_db.cmdline.freeze_ms);
     }
     bool held = !samp_cat::zd_input_EmptyQ();
-    if (held != lib_x2cli::_db.read_held) {
+    if (held != lib_x2cli::_db.read_paused) {
         lib_x2cli::ReadPause(held);
     }
     ExitAtInputEnd();
@@ -316,7 +316,9 @@ static void ApiConnect() {
 // copy); otherwise run the lib_ams bridge/stdio copier.  MainLoop drives the mode until the
 // proc is killed (native-api) or the input drains and the FIFO empties (bridge/stdio).
 void samp_cat::Main() {
-    algo_lib::Regx_ReadSql(samp_cat::_db.regx_inc, samp_cat::_db.cmdline.inc, false);
+    vrfy(lib_x2cli::IncRegxReadMaybe(samp_cat::_db.regx_inc, samp_cat::_db.cmdline.inc), tempstr() << "samp_cat.bad_inc"
+         << Keyval("inc", samp_cat::_db.cmdline.inc)
+         << Keyval("comment", lib_x2cli::IncRegxRemedy()));
     bool api = samp_cat::_db.cmdline.out != "";
     if (api) {
         ApiConnect();

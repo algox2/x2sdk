@@ -148,11 +148,24 @@ function OnFrame(view: DataView, start: number, type: number) {
 conn.ws.onopen = () => {
   WsSendAuthAnon(conn.ws);
 };
+// a gateway sends binary frames only (new Uint8Array of a string reads a count),
+// and the buffer holds at most in_max bytes of frames not yet taken
 conn.ws.onmessage = (message: any) => {
-  const buffer = new Uint8Array(message.data);
-  conn.in_buf.set(buffer, conn.in_end);
-  conn.in_end += buffer.length;
-  conn.n_msgs += processFrames(conn, OnFrame);
+  const binary = message.data instanceof ArrayBuffer;
+  const buffer = binary ? new Uint8Array(message.data) : new Uint8Array(0);
+  if (binary && conn.in_end + buffer.length > conn.in_max) {
+    conn.in_buf.copyWithin(0, conn.in_start, conn.in_end);
+    conn.in_end -= conn.in_start;
+    conn.in_start = 0;
+  }
+  if (!binary || conn.in_end + buffer.length > conn.in_max) {
+    console.error(`x2open.error  ${binary ? 'a frame past the receive buffer' : 'the gateway sent a frame that is not binary'}`);
+    process.exit(1);
+  } else {
+    conn.in_buf.set(buffer, conn.in_end);
+    conn.in_end += buffer.length;
+    conn.n_msgs += processFrames(conn, OnFrame);
+  }
 };
 // A close this script did not ask for is the gateway ending the session, which
 // a test has to see as a failure rather than as the end of its script.

@@ -157,6 +157,11 @@ gateways on surviving nodes keep their connections open.  Clients that were
 connected to the failed node's gateway reconnect to another gateway and resume
 from their last position or [checkpoint](/txt/x2/checkpoint.md).
 
+A gateway that crashes restarts on its node, and the node keeps its data and its
+userprocs running.  The gateway's clients lose their connections and sessions,
+reconnect to it or another gateway, and resume the same way.  A gateway that
+crashes past its restart budget takes its node down.
+
 What happens to in-flight records during a failover depends on the `acklevel`
 they had reached before the node went down
 ([data safety](/txt/x2/data-safety.md)):

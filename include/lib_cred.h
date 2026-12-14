@@ -35,9 +35,18 @@ namespace lib_cred { // update-hdr
     // Path of the socket the default store's daemon listens on: $HOME/.ssh/credd/credd.sock.
     algo::tempstr SockPath();
 
+    // Bind (SERVE) or connect socket FD to the unix socket at path SOCK, and return
+    // what bind or connect returns, errno set on -1.  A path too long for a socket
+    // address goes through a descriptor of its directory, as /proc/self/fd/<fd>/<name>,
+    // so a socket deep in a tree (a test's home beneath a task's sandbox) works too;
+    // ENAMETOOLONG when even that does not fit, or on a platform without O_PATH and
+    // /proc (Darwin).  The daemon and its clients both call it, so they reach one
+    // socket file whatever its path's length.
+    int BindOrConnect(int fd, algo::strptr sock, bool serve);
+
     // Connect to unix socket SOCK, send LINE and a newline, and read one reply line into
     // OUT_REPLY.  Return false, with OUT_ERR saying why, when nothing listens, the path is
-    // too long for a socket address, or the daemon sends no newline within two seconds.
+    // too long even for BindOrConnect, or the daemon sends no newline within two seconds.
     // The socket closes before return either way.
     bool Request(algo::strptr sock, algo::strptr line, algo::cstring &out_reply, algo::cstring &out_err);
 

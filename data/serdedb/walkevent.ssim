@@ -1,0 +1,7 @@
+serdedb.walkevent  walkevent:begin  id:2  comment:"A group opens: a record, an array or a map; its items come next"
+serdedb.walkevent  walkevent:end  id:6  comment:"The group closes"
+serdedb.walkevent  walkevent:field  id:3  comment:"A field of a record: the field's value is the next event"
+serdedb.walkevent  walkevent:item  id:4  comment:"An item of an array or a map: its key, or its value, is next"
+serdedb.walkevent  walkevent:key  id:5  comment:"The key of a map item; the item's value is next"
+serdedb.walkevent  walkevent:none  id:0  comment:"No event yet"
+serdedb.walkevent  walkevent:value  id:1  comment:"A value that is no group, or a null"

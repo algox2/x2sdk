@@ -197,6 +197,7 @@ const char* x2::value_ToCstr(const x2::AuthStatus& parent) {
         case x2_AuthStatus_bad_data        : ret = "bad_data";  break;
         case x2_AuthStatus_bad_credentials : ret = "bad_credentials";  break;
         case x2_AuthStatus_cont            : ret = "cont";  break;
+        case x2_AuthStatus_unavailable     : ret = "unavailable";  break;
     }
     return ret;
 }
@@ -240,6 +241,15 @@ bool x2::value_SetStrptrMaybe(x2::AuthStatus& parent, algo::strptr rhs) {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('b','a','d','_','d','a','t','a'): {
                     value_SetEnum(parent,x2_AuthStatus_bad_data); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 11: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('u','n','a','v','a','i','l','a'): {
+                    if (memcmp(rhs.elems+8,"ble",3)==0) { value_SetEnum(parent,x2_AuthStatus_unavailable); ret = true; break; }
+                    break;
                 }
             }
             break;
@@ -2163,6 +2173,13 @@ const char* x2::value_ToCstr(const x2::FieldId& parent) {
         case x2_FieldId_width              : ret = "width";  break;
         case x2_FieldId_aux                : ret = "aux";  break;
         case x2_FieldId_id                 : ret = "id";  break;
+        case x2_FieldId_nrec               : ret = "nrec";  break;
+        case x2_FieldId_createtime         : ret = "createtime";  break;
+        case x2_FieldId_maxts              : ret = "maxts";  break;
+        case x2_FieldId_keytab             : ret = "keytab";  break;
+        case x2_FieldId_batch              : ret = "batch";  break;
+        case x2_FieldId_producer_id        : ret = "producer_id";  break;
+        case x2_FieldId_commit             : ret = "commit";  break;
         case x2_FieldId_del                : ret = "del";  break;
         case x2_FieldId_if_exists          : ret = "if_exists";  break;
         case x2_FieldId_if_not_exists      : ret = "if_not_exists";  break;
@@ -2192,6 +2209,8 @@ const char* x2::value_ToCstr(const x2::FieldId& parent) {
         case x2_FieldId_pass_time          : ret = "pass_time";  break;
         case x2_FieldId_pass_part          : ret = "pass_part";  break;
         case x2_FieldId_pass_create        : ret = "pass_create";  break;
+        case x2_FieldId_applied            : ret = "applied";  break;
+        case x2_FieldId_pin                : ret = "pin";  break;
         case x2_FieldId_role               : ret = "role";  break;
         case x2_FieldId_vmin               : ret = "vmin";  break;
         case x2_FieldId_vmax               : ret = "vmax";  break;
@@ -2280,6 +2299,7 @@ const char* x2::value_ToCstr(const x2::FieldId& parent) {
         case x2_FieldId_entry              : ret = "entry";  break;
         case x2_FieldId_owner              : ret = "owner";  break;
         case x2_FieldId_comp               : ret = "comp";  break;
+        case x2_FieldId_metric_index       : ret = "metric_index";  break;
         case x2_FieldId_pref_proc_id       : ret = "pref_proc_id";  break;
         case x2_FieldId_suspend            : ret = "suspend";  break;
         case x2_FieldId_x2node             : ret = "x2node";  break;
@@ -2387,6 +2407,9 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
                 case LE_STR3('p','i','d'): {
                     value_SetEnum(parent,x2_FieldId_pid); ret = true; break;
                 }
+                case LE_STR3('p','i','n'): {
+                    value_SetEnum(parent,x2_FieldId_pin); ret = true; break;
+                }
                 case LE_STR3('r','e','c'): {
                     value_SetEnum(parent,x2_FieldId_rec); ret = true; break;
                 }
@@ -2470,6 +2493,9 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('n','m','s','g'): {
                     value_SetEnum(parent,x2_FieldId_nmsg); ret = true; break;
                 }
+                case LE_STR4('n','r','e','c'): {
+                    value_SetEnum(parent,x2_FieldId_nrec); ret = true; break;
+                }
                 case LE_STR4('n','s','e','c'): {
                     value_SetEnum(parent,x2_FieldId_nsec); ret = true; break;
                 }
@@ -2547,6 +2573,9 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
         }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('b','a','t','c','h'): {
+                    value_SetEnum(parent,x2_FieldId_batch); ret = true; break;
+                }
                 case LE_STR5('b','o','u','n','d'): {
                     value_SetEnum(parent,x2_FieldId_bound); ret = true; break;
                 }
@@ -2579,6 +2608,9 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR5('m','a','j','o','r'): {
                     value_SetEnum(parent,x2_FieldId_major); ret = true; break;
+                }
+                case LE_STR5('m','a','x','t','s'): {
+                    value_SetEnum(parent,x2_FieldId_maxts); ret = true; break;
                 }
                 case LE_STR5('m','i','n','o','r'): {
                     value_SetEnum(parent,x2_FieldId_minor); ret = true; break;
@@ -2648,6 +2680,9 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('c','o','l','u','m','n'): {
                     value_SetEnum(parent,x2_FieldId_column); ret = true; break;
                 }
+                case LE_STR6('c','o','m','m','i','t'): {
+                    value_SetEnum(parent,x2_FieldId_commit); ret = true; break;
+                }
                 case LE_STR6('c','r','e','a','t','e'): {
                     value_SetEnum(parent,x2_FieldId_create); ret = true; break;
                 }
@@ -2659,6 +2694,9 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('k','e','y','l','e','n'): {
                     value_SetEnum(parent,x2_FieldId_keylen); ret = true; break;
+                }
+                case LE_STR6('k','e','y','t','a','b'): {
+                    value_SetEnum(parent,x2_FieldId_keytab); ret = true; break;
                 }
                 case LE_STR6('l','e','n','g','t','h'): {
                     value_SetEnum(parent,x2_FieldId_length); ret = true; break;
@@ -2754,6 +2792,9 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
                 case LE_STR7('a','c','k','j','o','i','n'): {
                     value_SetEnum(parent,x2_FieldId_ackjoin); ret = true; break;
+                }
+                case LE_STR7('a','p','p','l','i','e','d'): {
+                    value_SetEnum(parent,x2_FieldId_applied); ret = true; break;
                 }
                 case LE_STR7('b','e','g','_','s','e','q'): {
                     value_SetEnum(parent,x2_FieldId_beg_seq); ret = true; break;
@@ -3001,6 +3042,10 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
         }
         case 10: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('c','r','e','a','t','e','t','i'): {
+                    if (memcmp(rhs.elems+8,"me",2)==0) { value_SetEnum(parent,x2_FieldId_createtime); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('d','e','d','u','p','p','r','o'): {
                     if (memcmp(rhs.elems+8,"be",2)==0) { value_SetEnum(parent,x2_FieldId_dedupprobe); ret = true; break; }
                     break;
@@ -3078,6 +3123,10 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"ate",3)==0) { value_SetEnum(parent,x2_FieldId_pass_create); ret = true; break; }
                     break;
                 }
+                case LE_STR8('p','r','o','d','u','c','e','r'): {
+                    if (memcmp(rhs.elems+8,"_id",3)==0) { value_SetEnum(parent,x2_FieldId_producer_id); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('t','a','r','g','e','t','_','p'): {
                     if (memcmp(rhs.elems+8,"roc",3)==0) { value_SetEnum(parent,x2_FieldId_target_proc); ret = true; break; }
                     break;
@@ -3101,6 +3150,10 @@ bool x2::value_SetStrptrMaybe(x2::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('m','e','t','r','i','c','_','b'): {
                     if (memcmp(rhs.elems+8,"oost",4)==0) { value_SetEnum(parent,x2_FieldId_metric_boost); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('m','e','t','r','i','c','_','i'): {
+                    if (memcmp(rhs.elems+8,"ndex",4)==0) { value_SetEnum(parent,x2_FieldId_metric_index); ret = true; break; }
                     break;
                 }
                 case LE_STR8('p','a','r','t','_','b','e','g'): {
@@ -3360,6 +3413,8 @@ const char* x2::value_ToCstr(const x2::Reason& parent) {
         case x2_Reason_Storage_held        : ret = "Storage held";  break;
         case x2_Reason_Bound_reached       : ret = "Bound reached";  break;
         case x2_Reason_Unauthorized        : ret = "Unauthorized";  break;
+        case x2_Reason_Ask_again           : ret = "Ask again";  break;
+        case x2_Reason_Query_table_full    : ret = "Query table full";  break;
         case x2_Reason_Message_too_large   : ret = "Message too large";  break;
         case x2_Reason_Bad_signature       : ret = "Bad signature";  break;
         case x2_Reason_Bad_filesystem      : ret = "Bad filesystem";  break;
@@ -3399,6 +3454,10 @@ bool x2::value_SetStrptrMaybe(x2::Reason& parent, algo::strptr rhs) {
         }
         case 9: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('A','s','k',' ','a','g','a','i'): {
+                    if (memcmp(rhs.elems+8,"n",1)==0) { value_SetEnum(parent,x2_Reason_Ask_again); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('D','u','p','l','i','c','a','t'): {
                     if (memcmp(rhs.elems+8,"e",1)==0) { value_SetEnum(parent,x2_Reason_Duplicate); ret = true; break; }
                     break;
@@ -3511,6 +3570,10 @@ bool x2::value_SetStrptrMaybe(x2::Reason& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('Q','u','e','r','y',' ','c','h'): {
                     if (memcmp(rhs.elems+8,"unk lost",8)==0) { value_SetEnum(parent,x2_Reason_Query_chunk_lost); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('Q','u','e','r','y',' ','t','a'): {
+                    if (memcmp(rhs.elems+8,"ble full",8)==0) { value_SetEnum(parent,x2_Reason_Query_table_full); ret = true; break; }
                     break;
                 }
             }
@@ -5512,6 +5575,12 @@ bool x2::MemberHb_ReadFieldMaybe(x2::MemberHb& parent, algo::strptr field, algo:
         case x2_FieldId_pass_create: {
             retval = u64_ReadStrptrMaybe(parent.pass_create, strval);
         } break;
+        case x2_FieldId_applied: {
+            retval = u64_ReadStrptrMaybe(parent.applied, strval);
+        } break;
+        case x2_FieldId_pin: {
+            retval = u64_ReadStrptrMaybe(parent.pin, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -5565,8 +5634,14 @@ bool x2::MemberHb_ReadStrptrMaybe(x2::MemberHb &parent, algo::strptr in_str) {
     algo::NextSep(in_str, ',', value);
     retval = retval && u64_ReadStrptrMaybe(parent.pass_part, value);
 
-    value = in_str;
+    algo::NextSep(in_str, ',', value);
     retval = retval && u64_ReadStrptrMaybe(parent.pass_create, value);
+
+    algo::NextSep(in_str, ',', value);
+    retval = retval && u64_ReadStrptrMaybe(parent.applied, value);
+
+    value = in_str;
+    retval = retval && u64_ReadStrptrMaybe(parent.pin, value);
     return retval;
 }
 
@@ -5582,6 +5657,8 @@ void x2::MemberHb_Init(x2::MemberHb& parent) {
     parent.settle = u64(0);
     parent.pass_part = u64(0);
     parent.pass_create = u64(0);
+    parent.applied = u64(0);
+    parent.pin = u64(0);
 }
 
 // --- x2.MemberHb..Print
@@ -5611,6 +5688,10 @@ void x2::MemberHb_Print(x2::MemberHb& row, algo::cstring& str) {
     u64_Print(row.pass_part, str);
     str << ',';
     u64_Print(row.pass_create, str);
+    str << ',';
+    u64_Print(row.applied, str);
+    str << ',';
+    u64_Print(row.pin, str);
 }
 
 // --- x2.GUMemberMsg.base.CopyOut
@@ -8110,6 +8191,228 @@ void x2::JsonMsg_Print(x2::JsonMsg& row, algo::cstring& str) {
 
     x2::data_Print(row, temp);
     PrintAttrSpaceReset(str,"data", temp);
+}
+
+// --- x2.KafkaBatchMsg.base.CopyOut
+// Copy fields out of row
+void x2::kafka_batch_msg_CopyOut(x2::KafkaBatchMsg &row, ams::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- x2.KafkaBatchMsg.keytab.Getary
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+algo::aryptr<u8> x2::keytab_Getary(x2::KafkaBatchMsg& parent) {
+    return algo::aryptr<u8>(keytab_Addr(parent), keytab_N(parent));
+}
+
+// --- x2.KafkaBatchMsg.keytab.Addr
+u8* x2::keytab_Addr(x2::KafkaBatchMsg& parent) {
+    return (u8*)((u8*)&parent + sizeof(x2::KafkaBatchMsg)); // address of varlen portion
+}
+
+// --- x2.KafkaBatchMsg.keytab.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool x2::keytab_ReadStrptrMaybe(x2::KafkaBatchMsg& parent, algo::strptr in_str) {
+    bool retval = true;
+    if (algo_lib::_db.varlenbuf) {
+        ary_Insary(*algo_lib::_db.varlenbuf,strptr_ToMemptr(in_str),parent.keytab_end);
+        u32 incr = ch_N(in_str);
+        parent.keytab_end = u32(parent.keytab_end + incr);
+    }
+    return retval;
+}
+
+// --- x2.KafkaBatchMsg.keytab.Print
+// Convert keytab to a string.
+// Array is printed as a regular string.
+void x2::keytab_Print(x2::KafkaBatchMsg& parent, algo::cstring &rhs) {
+    rhs << algo::memptr_ToStrptr(keytab_Getary(parent));
+}
+
+// --- x2.KafkaBatchMsg.batch.Getary
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+algo::aryptr<u8> x2::batch_Getary(x2::KafkaBatchMsg& parent) {
+    return algo::aryptr<u8>(batch_Addr(parent), batch_N(parent));
+}
+
+// --- x2.KafkaBatchMsg.batch.Addr
+u8* x2::batch_Addr(x2::KafkaBatchMsg& parent) {
+    return (u8*)((u8*)&parent + sizeof(x2::KafkaBatchMsg) + parent.keytab_end); // address of varlen portion
+}
+
+// --- x2.KafkaBatchMsg.batch.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool x2::batch_ReadStrptrMaybe(x2::KafkaBatchMsg& parent, algo::strptr in_str) {
+    bool retval = true;
+    if (algo_lib::_db.varlenbuf) {
+        ary_Addary(*algo_lib::_db.varlenbuf, strptr_ToMemptr(in_str));
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- x2.KafkaBatchMsg.batch.Print
+// Convert batch to a string.
+// Array is printed as a regular string.
+void x2::batch_Print(x2::KafkaBatchMsg& parent, algo::cstring &rhs) {
+    rhs << algo::memptr_ToStrptr(batch_Getary(parent));
+}
+
+// --- x2.KafkaBatchMsg..ReadFieldMaybe
+bool x2::KafkaBatchMsg_ReadFieldMaybe(x2::KafkaBatchMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
+    switch(field_id) {
+        case x2_FieldId_base: {
+            retval = false;
+        } break;
+        case x2_FieldId_type: {
+            retval = false;
+        } break;
+        case x2_FieldId_length: {
+            retval = false;
+        } break;
+        case x2_FieldId_nrec: {
+            retval = u16_ReadStrptrMaybe(parent.nrec, strval);
+        } break;
+        case x2_FieldId_createtime: {
+            retval = bool_ReadStrptrMaybe(parent.createtime, strval);
+        } break;
+        case x2_FieldId_maxts: {
+            retval = i64_ReadStrptrMaybe(parent.maxts, strval);
+        } break;
+        case x2_FieldId_keytab: {
+            retval = keytab_ReadStrptrMaybe(parent, strval);
+        } break;
+        case x2_FieldId_batch: {
+            retval = batch_ReadStrptrMaybe(parent, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2.KafkaBatchMsg..ReadStrptrMaybe
+// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
+// Read fields of x2::KafkaBatchMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2::KafkaBatchMsg_ReadStrptrMaybe(x2::KafkaBatchMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2.KafkaBatchMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && KafkaBatchMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2.KafkaBatchMsg..Print
+// print string representation of ROW to string STR
+// cfmt:x2.KafkaBatchMsg.String  printfmt:Tuple
+void x2::KafkaBatchMsg_Print(x2::KafkaBatchMsg& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2.KafkaBatchMsg";
+
+    u16_Print(row.nrec, temp);
+    PrintAttrSpaceReset(str,"nrec", temp);
+
+    bool_Print(row.createtime, temp);
+    PrintAttrSpaceReset(str,"createtime", temp);
+
+    i64_Print(row.maxts, temp);
+    PrintAttrSpaceReset(str,"maxts", temp);
+
+    x2::keytab_Print(row, temp);
+    PrintAttrSpaceReset(str,"keytab", temp);
+
+    x2::batch_Print(row, temp);
+    PrintAttrSpaceReset(str,"batch", temp);
+}
+
+// --- x2.KafkaMarkerMsg.base.CopyOut
+// Copy fields out of row
+void x2::kafka_marker_msg_CopyOut(x2::KafkaMarkerMsg &row, ams::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- x2.KafkaMarkerMsg..ReadFieldMaybe
+bool x2::KafkaMarkerMsg_ReadFieldMaybe(x2::KafkaMarkerMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2_FieldId_base: {
+            retval = false;
+        } break;
+        case x2_FieldId_type: {
+            retval = false;
+        } break;
+        case x2_FieldId_length: {
+            retval = false;
+        } break;
+        case x2_FieldId_producer_id: {
+            retval = i64_ReadStrptrMaybe(parent.producer_id, strval);
+        } break;
+        case x2_FieldId_epoch: {
+            retval = i16_ReadStrptrMaybe(parent.epoch, strval);
+        } break;
+        case x2_FieldId_commit: {
+            retval = bool_ReadStrptrMaybe(parent.commit, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2.KafkaMarkerMsg..ReadStrptrMaybe
+// Read fields of x2::KafkaMarkerMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2::KafkaMarkerMsg_ReadStrptrMaybe(x2::KafkaMarkerMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2.KafkaMarkerMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && KafkaMarkerMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2.KafkaMarkerMsg..Print
+// print string representation of ROW to string STR
+// cfmt:x2.KafkaMarkerMsg.String  printfmt:Tuple
+void x2::KafkaMarkerMsg_Print(x2::KafkaMarkerMsg& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2.KafkaMarkerMsg";
+
+    i64_Print(row.producer_id, temp);
+    PrintAttrSpaceReset(str,"producer_id", temp);
+
+    i16_Print(row.epoch, temp);
+    PrintAttrSpaceReset(str,"epoch", temp);
+
+    bool_Print(row.commit, temp);
+    PrintAttrSpaceReset(str,"commit", temp);
 }
 
 // --- x2.Key.base.CopyOut
@@ -16149,6 +16452,159 @@ void x2::UGCutMsg_Print(x2::UGCutMsg& row, algo::cstring& str) {
     }ind_end;
 }
 
+// --- x2.UGDefMetricMsg.base.CopyOut
+// Copy fields out of row
+void x2::ugdef_metric_msg_CopyOut(x2::UGDefMetricMsg &row, ams::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- x2.UGDefMetricMsg.metric_name.Getary
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+algo::aryptr<char> x2::metric_name_Getary(x2::UGDefMetricMsg& parent) {
+    return algo::aryptr<char>(metric_name_Addr(parent), metric_name_N(parent));
+}
+
+// --- x2.UGDefMetricMsg.metric_name.Addr
+char* x2::metric_name_Addr(x2::UGDefMetricMsg& parent) {
+    return (char*)((u8*)&parent + sizeof(x2::UGDefMetricMsg)); // address of varlen portion
+}
+
+// --- x2.UGDefMetricMsg.metric_name.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool x2::metric_name_ReadStrptrMaybe(x2::UGDefMetricMsg& parent, algo::strptr in_str) {
+    bool retval = true;
+    if (algo_lib::_db.varlenbuf) {
+        ary_Insary(*algo_lib::_db.varlenbuf,strptr_ToMemptr(in_str),parent.metric_name_end);
+        u32 incr = ch_N(in_str);
+        parent.metric_name_end = u32(parent.metric_name_end + incr);
+    }
+    return retval;
+}
+
+// --- x2.UGDefMetricMsg.metric_name.Print
+// Convert metric_name to a string.
+// Array is printed as a regular string.
+void x2::metric_name_Print(x2::UGDefMetricMsg& parent, algo::cstring &rhs) {
+    rhs << metric_name_Getary(parent);
+}
+
+// --- x2.UGDefMetricMsg.label.Getary
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+algo::aryptr<char> x2::label_Getary(x2::UGDefMetricMsg& parent) {
+    return algo::aryptr<char>(label_Addr(parent), label_N(parent));
+}
+
+// --- x2.UGDefMetricMsg.label.Addr
+char* x2::label_Addr(x2::UGDefMetricMsg& parent) {
+    return (char*)((u8*)&parent + sizeof(x2::UGDefMetricMsg) + parent.metric_name_end); // address of varlen portion
+}
+
+// --- x2.UGDefMetricMsg.label.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool x2::label_ReadStrptrMaybe(x2::UGDefMetricMsg& parent, algo::strptr in_str) {
+    bool retval = true;
+    if (algo_lib::_db.varlenbuf) {
+        ary_Addary(*algo_lib::_db.varlenbuf, strptr_ToMemptr(in_str));
+    }
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- x2.UGDefMetricMsg.label.Print
+// Convert label to a string.
+// Array is printed as a regular string.
+void x2::label_Print(x2::UGDefMetricMsg& parent, algo::cstring &rhs) {
+    rhs << label_Getary(parent);
+}
+
+// --- x2.UGDefMetricMsg..ReadFieldMaybe
+bool x2::UGDefMetricMsg_ReadFieldMaybe(x2::UGDefMetricMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
+    switch(field_id) {
+        case x2_FieldId_base: {
+            retval = false;
+        } break;
+        case x2_FieldId_type: {
+            retval = false;
+        } break;
+        case x2_FieldId_length: {
+            retval = false;
+        } break;
+        case x2_FieldId_request_id: {
+            retval = x2::RequestId_ReadStrptrMaybe(parent.request_id, strval);
+        } break;
+        case x2_FieldId_metric_index: {
+            retval = u32_ReadStrptrMaybe(parent.metric_index, strval);
+        } break;
+        case x2_FieldId_metric_type: {
+            retval = x2::MetricType_ReadStrptrMaybe(parent.metric_type, strval);
+        } break;
+        case x2_FieldId_metric_unit: {
+            retval = x2::Unit_ReadStrptrMaybe(parent.metric_unit, strval);
+        } break;
+        case x2_FieldId_metric_name: {
+            retval = metric_name_ReadStrptrMaybe(parent, strval);
+        } break;
+        case x2_FieldId_label: {
+            retval = label_ReadStrptrMaybe(parent, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2.UGDefMetricMsg..ReadStrptrMaybe
+// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
+// Read fields of x2::UGDefMetricMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2::UGDefMetricMsg_ReadStrptrMaybe(x2::UGDefMetricMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2.UGDefMetricMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && UGDefMetricMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2.UGDefMetricMsg..Print
+// print string representation of ROW to string STR
+// cfmt:x2.UGDefMetricMsg.String  printfmt:Tuple
+void x2::UGDefMetricMsg_Print(x2::UGDefMetricMsg& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2.UGDefMetricMsg";
+
+    x2::RequestId_Print(row.request_id, temp);
+    PrintAttrSpaceReset(str,"request_id", temp);
+
+    u32_Print(row.metric_index, temp);
+    PrintAttrSpaceReset(str,"metric_index", temp);
+
+    x2::MetricType_Print(row.metric_type, temp);
+    PrintAttrSpaceReset(str,"metric_type", temp);
+
+    x2::Unit_Print(row.metric_unit, temp);
+    PrintAttrSpaceReset(str,"metric_unit", temp);
+
+    x2::metric_name_Print(row, temp);
+    PrintAttrSpaceReset(str,"metric_name", temp);
+
+    x2::label_Print(row, temp);
+    PrintAttrSpaceReset(str,"label", temp);
+}
+
 // --- x2.UGEndRequestMsg.base.CopyOut
 // Copy fields out of row
 void x2::ugend_request_msg_CopyOut(x2::UGEndRequestMsg &row, ams::MsgHeader &out) {
@@ -16741,6 +17197,81 @@ void x2::UGOpenStreamMsg_Print(x2::UGOpenStreamMsg& row, algo::cstring& str) {
 
     x2::name_Print(row, temp);
     PrintAttrSpaceReset(str,"name", temp);
+}
+
+// --- x2.UGPubMetricMsg.base.CopyOut
+// Copy fields out of row
+void x2::ugpub_metric_msg_CopyOut(x2::UGPubMetricMsg &row, ams::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- x2.UGPubMetricMsg..ReadFieldMaybe
+bool x2::UGPubMetricMsg_ReadFieldMaybe(x2::UGPubMetricMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2_FieldId_base: {
+            retval = false;
+        } break;
+        case x2_FieldId_type: {
+            retval = false;
+        } break;
+        case x2_FieldId_length: {
+            retval = false;
+        } break;
+        case x2_FieldId_metric_index: {
+            retval = u32_ReadStrptrMaybe(parent.metric_index, strval);
+        } break;
+        case x2_FieldId_vlast: {
+            retval = u64_ReadStrptrMaybe(parent.vlast, strval);
+        } break;
+        case x2_FieldId_n: {
+            retval = u64_ReadStrptrMaybe(parent.n, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2.UGPubMetricMsg..ReadStrptrMaybe
+// Read fields of x2::UGPubMetricMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2::UGPubMetricMsg_ReadStrptrMaybe(x2::UGPubMetricMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2.UGPubMetricMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && UGPubMetricMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2.UGPubMetricMsg..Print
+// print string representation of ROW to string STR
+// cfmt:x2.UGPubMetricMsg.String  printfmt:Tuple
+void x2::UGPubMetricMsg_Print(x2::UGPubMetricMsg& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2.UGPubMetricMsg";
+
+    u32_Print(row.metric_index, temp);
+    PrintAttrSpaceReset(str,"metric_index", temp);
+
+    u64_Print(row.vlast, temp);
+    PrintAttrSpaceReset(str,"vlast", temp);
+
+    u64_Print(row.n, temp);
+    PrintAttrSpaceReset(str,"n", temp);
 }
 
 // --- x2.UGPubMsg.base.CopyOut
@@ -17950,6 +18481,69 @@ void x2::UGSyncMsg_Print(x2::UGSyncMsg row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"stream_id", temp);
 }
 
+// --- x2.UGUndefMetricMsg.base.CopyOut
+// Copy fields out of row
+void x2::ugundef_metric_msg_CopyOut(x2::UGUndefMetricMsg &row, ams::MsgHeader &out) {
+    // type: field value is computed
+    // length: field value is computed
+    (void)row;//only to avoid -Wunused-parameter
+    (void)out;//only to avoid -Wunused-parameter
+}
+
+// --- x2.UGUndefMetricMsg..ReadFieldMaybe
+bool x2::UGUndefMetricMsg_ReadFieldMaybe(x2::UGUndefMetricMsg& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2_FieldId_base: {
+            retval = false;
+        } break;
+        case x2_FieldId_type: {
+            retval = false;
+        } break;
+        case x2_FieldId_length: {
+            retval = false;
+        } break;
+        case x2_FieldId_metric_index: {
+            retval = u32_ReadStrptrMaybe(parent.metric_index, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2.UGUndefMetricMsg..ReadStrptrMaybe
+// Read fields of x2::UGUndefMetricMsg from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2::UGUndefMetricMsg_ReadStrptrMaybe(x2::UGUndefMetricMsg &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2.UGUndefMetricMsg");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && UGUndefMetricMsg_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2.UGUndefMetricMsg..Print
+// print string representation of ROW to string STR
+// cfmt:x2.UGUndefMetricMsg.String  printfmt:Tuple
+void x2::UGUndefMetricMsg_Print(x2::UGUndefMetricMsg row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2.UGUndefMetricMsg";
+
+    u32_Print(row.metric_index, temp);
+    PrintAttrSpaceReset(str,"metric_index", temp);
+}
+
 // --- x2.Watchverb.value.ToCstr
 // Convert numeric value of field to one of predefined string constants.
 // If string is found, return a static C string. Otherwise, return NULL.
@@ -18369,7 +18963,7 @@ void x2::StaticCheck() {
     // check that bitfield fits width
     algo_assert(sizeof(((x2::MemberFlags*)0)->value)*8 >= 8);
     algo_assert(_offset_of(x2::MemberFlags, value) + sizeof(((x2::MemberFlags*)0)->value) == sizeof(x2::MemberFlags));
-    algo_assert(_offset_of(x2::MemberHb, pass_create) + sizeof(((x2::MemberHb*)0)->pass_create) == sizeof(x2::MemberHb));
+    algo_assert(_offset_of(x2::MemberHb, pin) + sizeof(((x2::MemberHb*)0)->pin) == sizeof(x2::MemberHb));
     algo_assert(_offset_of(x2::GUMemberMsg, gone) + sizeof(((x2::GUMemberMsg*)0)->gone) == sizeof(x2::GUMemberMsg));
     algo_assert(_offset_of(x2::GUPubcreditMsg, maxbyte) + sizeof(((x2::GUPubcreditMsg*)0)->maxbyte) == sizeof(x2::GUPubcreditMsg));
     algo_assert(_offset_of(x2::SsimVerb, value) + sizeof(((x2::SsimVerb*)0)->value) == sizeof(x2::SsimVerb));
@@ -18379,6 +18973,7 @@ void x2::StaticCheck() {
     algo_assert(_offset_of(x2::GapMsg, end) + sizeof(((x2::GapMsg*)0)->end) == sizeof(x2::GapMsg));
     algo_assert(_offset_of(x2::HbMsg, length) + sizeof(((x2::HbMsg*)0)->length) == sizeof(x2::HbMsg));
     algo_assert(_offset_of(x2::Indextype, value) + sizeof(((x2::Indextype*)0)->value) == sizeof(x2::Indextype));
+    algo_assert(_offset_of(x2::KafkaMarkerMsg, commit) + sizeof(((x2::KafkaMarkerMsg*)0)->commit) == sizeof(x2::KafkaMarkerMsg));
     // check that bitfield fits width
     algo_assert(sizeof(((x2::KeyedFlags*)0)->value)*8 >= 6);
     algo_assert(_offset_of(x2::KeyedFlags, value) + sizeof(((x2::KeyedFlags*)0)->value) == sizeof(x2::KeyedFlags));
@@ -18428,11 +19023,13 @@ void x2::StaticCheck() {
     algo_assert(_offset_of(x2::UGConnectMsg, pubcredit) + sizeof(((x2::UGConnectMsg*)0)->pubcredit) == sizeof(x2::UGConnectMsg));
     algo_assert(_offset_of(x2::UGFetchMsg, flags) + sizeof(((x2::UGFetchMsg*)0)->flags) == sizeof(x2::UGFetchMsg));
     algo_assert(_offset_of(x2::UGFetchSuspendMsg, suspend) + sizeof(((x2::UGFetchSuspendMsg*)0)->suspend) == sizeof(x2::UGFetchSuspendMsg));
+    algo_assert(_offset_of(x2::UGPubMetricMsg, n) + sizeof(((x2::UGPubMetricMsg*)0)->n) == sizeof(x2::UGPubMetricMsg));
     algo_assert(_offset_of(x2::UGPubcreditMsg, nbyte) + sizeof(((x2::UGPubcreditMsg*)0)->nbyte) == sizeof(x2::UGPubcreditMsg));
     algo_assert(_offset_of(x2::UGSetInorderMsg, inorder) + sizeof(((x2::UGSetInorderMsg*)0)->inorder) == sizeof(x2::UGSetInorderMsg));
     algo_assert(_offset_of(x2::UGSetWatchRateMsg, max_rate) + sizeof(((x2::UGSetWatchRateMsg*)0)->max_rate) == sizeof(x2::UGSetWatchRateMsg));
     algo_assert(_offset_of(x2::UGStampMsg, source_stamp) + sizeof(((x2::UGStampMsg*)0)->source_stamp) == sizeof(x2::UGStampMsg));
     algo_assert(_offset_of(x2::UGSyncMsg, stream_id) + sizeof(((x2::UGSyncMsg*)0)->stream_id) == sizeof(x2::UGSyncMsg));
+    algo_assert(_offset_of(x2::UGUndefMetricMsg, metric_index) + sizeof(((x2::UGUndefMetricMsg*)0)->metric_index) == sizeof(x2::UGUndefMetricMsg));
     algo_assert(_offset_of(x2::Watchverb, value) + sizeof(((x2::Watchverb*)0)->value) == sizeof(x2::Watchverb));
     algo_assert(_offset_of(x2::UndefMetricMsg, metric_id) + sizeof(((x2::UndefMetricMsg*)0)->metric_id) == sizeof(x2::UndefMetricMsg));
     algo_assert(_offset_of(x2::UpdateMetricMsg, n) + sizeof(((x2::UpdateMetricMsg*)0)->n) == sizeof(x2::UpdateMetricMsg));
@@ -19003,6 +19600,59 @@ x2::GUWatchMsg * x2::GUWatchMsg_FmtAlloc(const algo::Alloc &alloc, x2::RequestId
     msg->stream_id = stream_id;
     msg->gone = gone;
     memcpy(path_Addr(*msg), path.elems, path_ary_len);
+    if (alloc.end) {
+        alloc.end(alloc.ctx, msg, int(len)); // finalize
+    }
+    return msg;
+}
+
+// --- x2...KafkaBatchMsg_FmtAlloc
+// Construct a new x2::KafkaBatchMsg in the space provided by ALLOC.
+// If ALLOC cannot provide the space, construct nothing and return NULL.
+// A total beyond the i32 frame length domain constructs nothing and returns NULL.
+x2::KafkaBatchMsg * x2::KafkaBatchMsg_FmtAlloc(const algo::Alloc &alloc, u16 nrec, bool createtime, i64 maxts, algo::aryptr<u8 > keytab, algo::aryptr<u8 > batch) {
+    x2::KafkaBatchMsg  *msg = NULL;
+    size_t len = sizeof(x2::KafkaBatchMsg);
+    u64 keytab_ary_len = u64(elems_N(keytab)) * sizeof(u8);
+    len += keytab_ary_len;
+    u64 batch_ary_len = u64(elems_N(batch)) * sizeof(u8);
+    len += batch_ary_len;
+    if (len > 0x7fffffff) {
+        return NULL; // a frame length is an i32, and so is every buffer size argument
+    }
+    msg = (x2::KafkaBatchMsg*)alloc.begin(alloc.ctx, int(len));
+    if (!msg) {
+        return NULL; // no room.
+    }
+    msg->type = u32(3306);
+    msg->length = u32(len);
+    msg->nrec = nrec;
+    msg->createtime = createtime;
+    msg->maxts = maxts;
+    memcpy(keytab_Addr(*msg), keytab.elems, keytab_ary_len);
+    (*msg).keytab_end = u32(keytab_ary_len);
+    memcpy(batch_Addr(*msg), batch.elems, batch_ary_len);
+    if (alloc.end) {
+        alloc.end(alloc.ctx, msg, int(len)); // finalize
+    }
+    return msg;
+}
+
+// --- x2...KafkaMarkerMsg_FmtAlloc
+// Construct a new x2::KafkaMarkerMsg in the space provided by ALLOC.
+// If ALLOC cannot provide the space, construct nothing and return NULL.
+x2::KafkaMarkerMsg * x2::KafkaMarkerMsg_FmtAlloc(const algo::Alloc &alloc, i64 producer_id, i16 epoch, bool commit) {
+    x2::KafkaMarkerMsg  *msg = NULL;
+    size_t len = sizeof(x2::KafkaMarkerMsg);
+    msg = (x2::KafkaMarkerMsg*)alloc.begin(alloc.ctx, int(len));
+    if (!msg) {
+        return NULL; // no room.
+    }
+    msg->type = u32(3307);
+    msg->length = u32(len);
+    msg->producer_id = producer_id;
+    msg->epoch = epoch;
+    msg->commit = commit;
     if (alloc.end) {
         alloc.end(alloc.ctx, msg, int(len)); // finalize
     }

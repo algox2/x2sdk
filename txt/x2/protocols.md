@@ -5,7 +5,7 @@ X2GW supports multiple client protocols. This document describes the supported f
 ### Authentication
 <a href="#authentication"></a>
 
-How clients prove identity, by protocol. The gateway checks a username and password against `x2db.userpass`, and a bearer token against `x2db.token`. The native protocol and HTTP present a token alone. NATS presents either: a CONNECT that carries `auth_token` is checked as a token, and one that carries `user` and `pass` as a password. Kafka, MQTT, RESP and Postgres present a password, because their clients cannot present a bearer token. The native protocol accepts the OAUTHBEARER mechanism alone.
+How clients prove identity, by protocol. The gateway checks a username and password against `x2db.userpass`, a bearer token against `x2db.token`, and an OIDC issuer's JWT against the issuer's keys (`x2db.oidc`, the `oidc` command). The native protocol and HTTP present a bearer alone, a token or a JWT. NATS presents either: a CONNECT that carries `auth_token` is checked as a bearer, and one that carries `user` and `pass` as a password. Kafka presents a password or, over OAUTHBEARER, a bearer. MQTT, RESP and Postgres present a password, because their clients cannot present a bearer. The native protocol accepts the OAUTHBEARER mechanism alone.
 
 `✓` = supported, `—` = not supported, `n/a` = not applicable to this protocol.
 
@@ -13,18 +13,16 @@ How clients prove identity, by protocol. The gateway checks a username and passw
 | ------------------------------------------------- | :-------------------------: | :-------: | :-------: | :----------: | :------------------: | :---------------------: | :-----------------------: |
 | Anonymous (no auth → `anon` principal)            |              ✓              |     ✓     |     ✓     |      ✓       |          —           |            ✓            |             ✓             |
 | User + password (`x2db.userpass`, a `crypt` hash) |        ✓ SASL PLAIN         | ✓ CONNECT | ✓ CONNECT | ✓ HELLO/AUTH | ✓ cleartext password |            —            |             —             |
-| Bearer token (`x2db.token`)                       |            — (1)            | ✓ CONNECT |     —     |      —       |          —           | ✓ UGAuthMsg OAUTHBEARER | ✓ `Authorization: Bearer` |
+| Bearer token (`x2db.token`)                       |     ✓ SASL OAUTHBEARER      | ✓ CONNECT |     —     |      —       |          —           | ✓ UGAuthMsg OAUTHBEARER | ✓ `Authorization: Bearer` |
 | TLS certificate (mTLS)                            | ✓ (over SASL_SSL, untested) |     ✓     |     ✓     |      ✓       |          —           |      ✓ (untested)       |             ✓             |
 | SCRAM-SHA-256 / SHA-512 (`x2db.scramcred`)        |            ✓ (2)            |     —     |     —     |      —       |          —           |            —            |             —             |
 | GSSAPI / Kerberos                                 |              —              |     —     |     —     |      —       |          —           |            —            |             —             |
 | NKEY challenge                                    |             n/a             |     —     |    n/a    |     n/a      |         n/a          |           n/a           |            n/a            |
-| JWT (signed)                                      |              —              |     —     |     —     |      —       |          —           |            —            |             —             |
+| JWT (signed, an OIDC issuer's, `x2db.oidc`)       |     ✓ SASL OAUTHBEARER      | ✓ CONNECT |     —     |      —       |          —           | ✓ UGAuthMsg OAUTHBEARER | ✓ `Authorization: Bearer` |
 | Bcrypted token                                    |             n/a             |     —     |    n/a    |     n/a      |         n/a          |           n/a           |            n/a            |
 | Extended auth (CONNECT/AUTH/CONNACK)              |             n/a             |    n/a    |     —     |     n/a      |         n/a          |           n/a           |            n/a            |
 
-(1) The Kafka handshake offers no OAUTHBEARER, because librdkafka's OAUTHBEARER mechanism expects unsecured-JWT framing and not the opaque tokens X2 mints. A Kafka client signs in with PLAIN or SCRAM. Use the X2-native protocol (`x2cli -token`) or HTTP `Authorization: Bearer` for token-based auth.
-
-(2) SCRAM proves the password without sending it.  The gateway keeps no password to derive from, so the SCRAM keys are their own rows, `x2db.scramcred`, which `x2cli passwd` computes at the terminal beside the `crypt` hash and the `user -update -scram` command publishes; the Kafka credential APIs (AlterUserScramCredentials, DescribeUserScramCredentials) stay unadvertised, since credentials are configured through x2 and not through a Kafka admin client.
+(2) SCRAM proves the password without sending it.  The gateway keeps no password to derive from, so the SCRAM keys are their own rows, `x2db.scramcred`, which the gateway derives from a token's secret when it mints the token (the token id is the username), and `x2cli passwd` computes on the client beside the `crypt` hash and the `user -update -scram` command publishes; the Kafka credential APIs (AlterUserScramCredentials, DescribeUserScramCredentials) stay unadvertised, since credentials are configured through x2 and not through a Kafka admin client.
 
 **Failure policy:** any auth failure (bad mechanism / bad payload / bad credentials) drops the connection — no anonymous fallback, no retry on the same conn. Prevents brute-force.
 
@@ -49,15 +47,27 @@ A token takes effect on every gateway once the cluster records it. Root may oper
 X2GW supports native Kafka protocol.
 
 Stock Kafka clients run against it unchanged.  The x2tests drive kcat, the
-Java command line tools, the Kafka Streams word count demo and a Kafka Connect
-file sink, which they create, read through and delete.  A Flink SQL job
+Java command line tools, the Kafka Streams word count demo, a Kafka Connect
+file sink, which they create, read through and delete, ClickHouse's Kafka
+engine, which reads each record at its producer time, and Confluent Schema
+Registry with its Avro console clients (see Schema Registry below).  A Flink SQL job
 through the Kafka connector and the upsert-kafka sink has been run by hand.
-Kafka transactions are not supported, so a client that needs them stops at
-its first transactional call: Kafka Streams at `exactly_once_v2`, the
-exactly-once Kafka sink of Flink, and ksqlDB, which writes every statement to
-its command topic in a transaction whatever guarantee its queries run at.
-Kafka Streams and the Flink sink work at their at-least-once settings.
-ksqlDB does not run at all.
+Kafka transactions are supported: a transactional producer
+commits and aborts, a second `initTransactions` on the same id fences the
+first, and a `read_committed` consumer reads no record of an open or aborted
+transaction (the limits are under Kafka below).  This is
+what ksqlDB needs, which writes every statement to its command topic in a
+transaction.  ksqlDB 7.9 has been run by hand: streams, tables, push and pull
+queries, and a server restart that replays the command topic.  Its internal
+topics need `ksql.internal.topic.replicas` at the topology's `ncmt` and
+`ksql.internal.topic.min.insync.replicas` at the value DescribeConfigs reports,
+2 on a cluster of two or more nodes.  A transaction also commits a
+consumer group's offsets (`sendOffsetsToTransaction`, through
+AddOffsetsToTxn and TxnOffsetCommit): they take effect at its commit and are
+dropped at its abort, and OffsetFetch with `require_stable` answers
+UNSTABLE_OFFSET_COMMIT for a partition while one is pending.  Kafka Streams at
+`exactly_once_v2` counts each record once when a member is killed under load
+(x2test kafka.func, step streams_eos).
 
 - Stream names shall comply with the x2 naming scheme.
 - Multi-partition topics are supported: a topic at `/topic/<name>` is a
@@ -85,6 +95,13 @@ ksqlDB does not run at all.
   Fetch names the same leader in its current_leader.  The leader epoch is 0
   everywhere: no counter of leader changes is kept, and a client learns of a
   move from NOT_LEADER_OR_FOLLOWER and a metadata refresh.
+- A broker's rack is the zone of its node, or the node's name on a node of no
+  zone.  A partition's replicas are the leader, a broker on each node holding a
+  committer of it, and a broker in each zone none of those covers; the ISR lists
+  the same brokers.  A fetch from a consumer that names a rack other than the
+  gateway's zone answers no records and the replica in that rack as its
+  preferred read replica, and the consumer fetches there, from its own zone, at
+  either isolation level.
 - Fetch honors min_bytes and max_wait_ms: the response goes out once the
   ready partitions hold min_bytes of records or a partition is in error, and
   otherwise when max_wait_ms runs out, with whatever has arrived.
@@ -95,10 +112,20 @@ ksqlDB does not run at all.
   sequencing time beside it, or -1 when every record is sequenced before it.  The
   timestamp a fetched record carries on a `LogAppendTime` topic is the same
   sequencing time, so a time read off a record and asked back names that
-  record.  A `CreateTime` topic answers a fetch with its producers' times, which
-  no index orders, so it refuses a lookup by time and the greatest timestamp
-  UNSUPPORTED_FOR_MESSAGE_FORMAT and answers earliest and latest as any topic
-  does.  A fetch at or past eof waits for records.
+  record.  A `CreateTime` topic answers a fetch with its producers' times, and
+  a lookup by time with the first offset whose producer time is at or after it,
+  with that producer time.  The lookup bisects the partition on producer times,
+  as a lookup on any other topic bisects it on sequencing times, so it is exact
+  while producer times rise with the offset.  A record whose producer time is
+  out of order, from a mirror, a backfill, a retry of an old batch, a producer
+  with a wrong clock, or a publish over another protocol, which carries its
+  arrival time, can send the lookup past records at or after the time, where
+  Kafka's time index finds the first of them.  A record whose key the client
+  may not read is passed over; one an aborted transaction wrote is found, as
+  Kafka finds it, and a fetch from its offset passes over it.  A
+  `read_committed` lookup answers -1 for an offset at or past the last stable
+  offset.  The greatest timestamp is the last record on
+  every topic, with timestamp -1.  A fetch at or past eof waits for records.
 - The idempotent producer is supported: the partition's leader remembers
   each producer's sequences and its last five batches, so a batch
   the producer resends after a lost response is answered with its original
@@ -120,22 +147,52 @@ ksqlDB does not run at all.
   an acks=0 producer that closes its connection the moment it has sent can
   lose the batch it sent last; one that keeps the connection open loses
   nothing.
-- A batch's records are stored contiguously and its response carries the
-  position of its first record, so record offsets are base offset plus
-  delta.  A batch larger than the payload allowance is split into several
-  writes; a single record above the allowance is refused MESSAGE_TOO_LARGE.
+- A batch takes one position per record it holds; the response carries the
+  first, so record offsets are base offset plus delta.  The stream stores a
+  batch as one record, the bytes the producer sent with its records' keys
+  beside them, when that fits the payload allowance, it holds at most 65535
+  records, and its records expand within 16 times the allowance, a
+  decompression bound.  It stores any other batch one record per Kafka record.
+  A reader outside Kafka gets a stored batch's records as x2 records within the
+  allowance, over consecutive positions.  A batch with one record that alone
+  passes the allowance is refused MESSAGE_TOO_LARGE, as Kafka refuses a batch
+  past max.message.bytes.
 - On a `LogAppendTime` topic the response carries the time the cluster
-  sequenced the batch's first record in `log_append_time_ms`.  A producer
-  reports that time as each record's timestamp.  For a batch that goes out
-  in one write, a consumer reads the same time off the fetched batch.  A
-  batch split into several writes answers the time of its first write, and
-  a consumer reads each later write's records with that write's own, later
-  time.  A `CreateTime` topic answers -1, and the producer keeps the times it
+  sequenced the batch in `log_append_time_ms`.  A producer reports that time
+  as each record's timestamp, and a consumer reads the same time off the
+  fetched batch.  A `CreateTime` topic answers -1, and the producer keeps the times it
   gave the records.
-- Transactions are not supported.  InitProducerId with a transactional id is
-  refused TRANSACTIONAL_ID_AUTHORIZATION_FAILED, so a producer configured with
-  `transactional.id` fails at initTransactions; the transactional APIs are not
-  advertised.  A producer with `enable.idempotence` alone works.
+- Transactions: InitProducerId with a transactional id, AddPartitionsToTxn
+  (v0-3) and EndTxn (v0-4) are served by the coordinator the id hashes to.  A
+  login uses an id when the ACL grants it `w` on `/txn/<id>`, as Kafka asks
+  WRITE on the TransactionalId on every transactional produce; an anonymous
+  login uses none.  The id's state is one record on `/var/kafkatxn/<id>`, a
+  stream only root reads and only the gateway writes, each write requiring
+  the next position, so of two coordinators the first wins.  A transaction
+  writes it twice: its first AddPartitionsToTxn or AddOffsetsToTxn opens it,
+  and EndTxn writes the outcome; a later call writes only when it adds a
+  partition or group.  A transaction's records land at their final offsets.
+  EndTxn then writes a marker of the outcome to each partition and answers
+  once they landed; a coordinator that takes over writes them again.  Any
+  gateway reads the markers from the partitions, so a `read_committed` fetch
+  from any gateway, after any restart, stops where the first transaction
+  still open began, skips aborted records, and ListOffsets latest at that
+  level answers the same offset.  A `read_uncommitted` consumer reads aborted
+  records, as Kafka shows them to that level.  A transaction still open
+  `transaction.timeout.ms` after it opened is aborted by its coordinator and
+  its producer fenced.  An id idle for 7 days is deleted.  EndTxn answers a
+  retry of the outcome that landed with success, and any other EndTxn with no
+  transaction open with INVALID_TXN_STATE.  Limits: the metadata string of a
+  transactional offset is not kept; a batch a fenced producer's request
+  delivered after its abort is hidden; a transactional batch to a partition
+  its coordinator never added (a client that skips AddPartitionsToTxn, or a
+  late batch of a finished transaction, or a batch whose producer id and
+  epoch are not the id's) holds `read_committed` readers for
+  at most 2 × the longest transaction timeout, as in Kafka 3.9 with
+  `transaction.partition.verification.enable=false` (KIP-890 part 1 has the
+  broker ask the coordinator); and a compact topic's newest-record read at
+  `read_committed` hides an aborted newest record without reaching the one
+  before it.
 - Key-value streams are supported.
 
 **Security Protocols**
@@ -152,21 +209,68 @@ ksqlDB does not run at all.
 | Mechanism               | Status |
 | ----------------------- | ------ |
 | PLAIN                   | supported (username + password from `x2db.userpass`) |
-| SCRAM-SHA-256           | supported (keys from `x2db.scramcred`, set by `x2cli passwd`) |
-| SCRAM-SHA-512           | supported (keys from `x2db.scramcred`, set by `x2cli passwd`) |
+| SCRAM-SHA-256           | supported (keys from `x2db.scramcred`, set by `x2cli passwd` or a token's mint) |
+| SCRAM-SHA-512           | supported (keys from `x2db.scramcred`, set by `x2cli passwd` or a token's mint) |
 | GSSAPI (Kerberos, LDAP) | unsupported |
-| OAUTHBEARER (OAUTH2)    | unsupported; librdkafka's OAUTHBEARER expects unsecured-JWT framing, not the opaque tokens X2 mints. Use the X2 native protocol (`x2cli -token` / `lib_x2cli`) or HTTP `Authorization: Bearer` for token auth. |
+| OAUTHBEARER (OAUTH2)    | supported (an X2 token, or an OIDC issuer's JWT; see the `oidc` command) |
 
-The Kafka handshake advertises PLAIN, SCRAM-SHA-256 and SCRAM-SHA-512, and answers UNSUPPORTED_SASL_MECHANISM to a request for any other. A PLAIN authenticate request is checked against `x2db.userpass` the way the MQTT, NATS, RESP and Postgres front ends check their own credential fields; a SCRAM exchange is checked against `x2db.scramcred`.
+The Kafka handshake advertises PLAIN, OAUTHBEARER, SCRAM-SHA-256 and SCRAM-SHA-512, and answers UNSUPPORTED_SASL_MECHANISM to a request for any other. A PLAIN authenticate request is checked against `x2db.userpass` the way the MQTT, NATS, RESP and Postgres front ends check their own credential fields; a SCRAM exchange is checked against `x2db.scramcred`.
 
 ACL applies for topics. `kcat` cli tool - compliant (PLAIN+userpass).
+
+#### Schema Registry
+<a href="#schema-registry"></a>
+
+X2 serves no Schema Registry API.  A Kafka client with a registry serializer
+(Avro, Protobuf, JSON Schema) runs against X2 with a community registry beside
+it: the serializer asks the registry over HTTP for a schema id and writes a zero
+byte and the 4-byte id in front of each value, and X2 stores and returns those
+bytes as they arrive.  ClickHouse's `AvroConfluent` format, Kafka Connect's
+`AvroConverter` and confluent-kafka-python's `AvroSerializer` read the same prefix.
+
+Confluent Schema Registry 8.4 runs as a client of the Kafka port: x2test
+kafka.func starts it, writes Avro records through its serializer, reads them
+back, restarts the registry and reads them again.  The registry keeps its
+schemas in the compacted topic `_schemas`, which it creates at its first start
+with one partition, and elects its leader in the group `schema-registry`.
+Karapace keeps the same `_schemas` topic, and Apicurio Registry its own journal
+topics; neither has run against X2.  ainst package `confluent` installs the
+registry under `/opt/confluent`.
+
+The registry's properties name the Kafka port and the registry's login:
+
+```
+listeners=http://<private address>:8081
+kafkastore.bootstrap.servers=SASL_PLAINTEXT://<gateway>:<port>
+kafkastore.security.protocol=SASL_PLAINTEXT
+kafkastore.sasl.mechanism=PLAIN
+kafkastore.sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="<user>" password="<password>";
+```
+
+The registry's user needs `c` on `/topic` to create `_schemas` (or an operator
+creates it first, compacted, with one partition), `rw` on `/topic/_schemas`, and
+`r` on `/group/schema-registry`.  A serializer's user needs only the grants of
+its own topics, since it reaches the registry over HTTP.
+
+WARNING: the registry writes every subject change to X2 as its own user, so X2's
+ACL and audit see the registry, never the HTTP client.  Bind the listener to an
+address only trusted clients reach, or require a client certificate
+(`listeners=https://…`, `ssl.client.authentication=REQUIRED`).  A certificate
+admits a client to every subject.
+
+- X2 places a topic's copies itself and answers the topology's `ncmt` for any
+  `kafkastore.topic.replication.factor`.
+- A compacted topic refuses a record with no key; the registry keys every record.
 
 #### Kafka API Support
 <a href="#kafka-api-support"></a>
 
 The supported APIs and their version ranges are the `x2ver` column of
 `kapidb.kapi` (`ver` is the version range the Kafka protocol
-defines); an API with an empty `x2ver` is not advertised.
+defines); an API with an empty `x2ver` is not advertised.  An ApiVersions
+request above the advertised range, such as the OpenTelemetry Collector's v5,
+gets the version 0 answer with UNSUPPORTED_VERSION and the full list, as a
+Kafka broker gives, and the client asks again at a version listed.
 
 The facade serves what a data application does at runtime: produce, fetch,
 consumer groups with their offsets, and the topics such an application
@@ -174,47 +278,60 @@ creates, describes and deletes as it runs.  Cluster management, metrics and
 telemetry are x2's own, so their Kafka APIs stay unadvertised, and a key is
 added when a client the facade serves is seen to send it, never to match
 another broker's list.  Unadvertised today: the controller-internal (KRaft)
-set, since x2 is a broker facade and not a cluster member; the transactional
-set; client telemetry and client quotas; partition reassignment; and, on the
-data side, CreatePartitions, DeleteRecords and the config alterations.  A request for an unadvertised API is refused by
-closing the connection, since the wire has no generic error response; the
-gateway logs `kafka.unimplemented_api` with the key and serves other clients
-unaffected.  The advertised set:
+set, since x2 is a broker facade and not a cluster member; client telemetry
+and client quotas; partition reassignment; and, on the
+data side, CreatePartitions, DeleteRecords and the config alterations.
+
+A request outside `x2ver`, for an unadvertised API or a version the gateway
+does not serve, gets that API's response with UNSUPPORTED_VERSION (35) in its
+top-level `error_code`, and the connection stays open.  An ApiVersions request
+of a newer version gets the v0 answer with the served ranges, as a Kafka broker
+gives it, so a newer client goes on at a version both sides know.  The gateway
+closes the connection, as a Kafka broker does, on a request it has no such
+answer for: an API Kafka's schema lacks, a version outside the codec's `ver`, a
+response with no top-level `error_code` at that version (CreatePartitions,
+DeleteRecords, the config alterations), or a body
+that does not decode.  It logs
+`kafka.decode_error` with the key and version.  The advertised set:
 
 ```ssim
 inline-command: acr kapidb.kapi.x2ver:[0-9]% -report:N
-kapidb.kapi  kapi:ApiVersions              id:18  ver:0-4   flexver:3-1000   x2ver:0-3   comment:""
-kapidb.kapi  kapi:ConsumerGroupDescribe    id:69  ver:0-1   flexver:0-1000   x2ver:0-1   comment:""
-kapidb.kapi  kapi:ConsumerGroupHeartbeat   id:68  ver:0-1   flexver:0-1000   x2ver:0-1   comment:""
-kapidb.kapi  kapi:CreateAcls               id:30  ver:1-3   flexver:2-1000   x2ver:1-3   comment:""
-kapidb.kapi  kapi:CreateTopics             id:19  ver:2-7   flexver:5-1000   x2ver:2-7   comment:""
-kapidb.kapi  kapi:DeleteAcls               id:31  ver:1-3   flexver:2-1000   x2ver:1-3   comment:""
-kapidb.kapi  kapi:DeleteGroups             id:42  ver:0-2   flexver:2-1000   x2ver:0-2   comment:""
-kapidb.kapi  kapi:DeleteTopics             id:20  ver:1-6   flexver:4-1000   x2ver:1-6   comment:""
-kapidb.kapi  kapi:DescribeAcls             id:29  ver:1-3   flexver:2-1000   x2ver:1-3   comment:""
-kapidb.kapi  kapi:DescribeCluster          id:60  ver:0-2   flexver:0-1000   x2ver:0-2   comment:""
-kapidb.kapi  kapi:DescribeConfigs          id:32  ver:1-4   flexver:4-1000   x2ver:1-3   comment:""
-kapidb.kapi  kapi:DescribeGroups           id:15  ver:0-6   flexver:5-1000   x2ver:0-6   comment:""
-kapidb.kapi  kapi:DescribeLogDirs          id:35  ver:1-4   flexver:2-1000   x2ver:1-4   comment:""
-kapidb.kapi  kapi:DescribeTopicPartitions  id:75  ver:0     flexver:0-1000   x2ver:0     comment:""
-kapidb.kapi  kapi:Fetch                    id:1   ver:4-17  flexver:12-1000  x2ver:4-17  comment:""
-kapidb.kapi  kapi:FindCoordinator          id:10  ver:0-6   flexver:3-1000   x2ver:0-6   comment:""
-kapidb.kapi  kapi:Heartbeat                id:12  ver:0-4   flexver:4-1000   x2ver:0-4   comment:""
-kapidb.kapi  kapi:InitProducerId           id:22  ver:0-6   flexver:2-1000   x2ver:0-6   comment:""
-kapidb.kapi  kapi:JoinGroup                id:11  ver:2-9   flexver:6-1000   x2ver:2-9   comment:""
-kapidb.kapi  kapi:LeaveGroup               id:13  ver:0-5   flexver:4-1000   x2ver:0-5   comment:""
-kapidb.kapi  kapi:ListGroups               id:16  ver:0-5   flexver:3-1000   x2ver:0-5   comment:""
-kapidb.kapi  kapi:ListOffsets              id:2   ver:1-10  flexver:6-1000   x2ver:1-10  comment:""
-kapidb.kapi  kapi:Metadata                 id:3   ver:0-13  flexver:9-1000   x2ver:0-13  comment:""
-kapidb.kapi  kapi:OffsetCommit             id:8   ver:2-9   flexver:8-1000   x2ver:2-9   comment:""
-kapidb.kapi  kapi:OffsetDelete             id:47  ver:0     flexver:""       x2ver:0     comment:""
-kapidb.kapi  kapi:OffsetFetch              id:9   ver:1-9   flexver:6-1000   x2ver:1-9   comment:""
+kapidb.kapi  kapi:AddOffsetsToTxn          id:25  ver:0-4   flexver:3-1000   x2ver:0-3   cli:N  comment:""
+kapidb.kapi  kapi:AddPartitionsToTxn       id:24  ver:0-5   flexver:3-1000   x2ver:0-3   cli:N  comment:""
+kapidb.kapi  kapi:ApiVersions              id:18  ver:0-4   flexver:3-1000   x2ver:0-4   cli:Y  comment:""
+kapidb.kapi  kapi:ConsumerGroupDescribe    id:69  ver:0-1   flexver:0-1000   x2ver:0-1   cli:N  comment:""
+kapidb.kapi  kapi:ConsumerGroupHeartbeat   id:68  ver:0-1   flexver:0-1000   x2ver:0-1   cli:N  comment:""
+kapidb.kapi  kapi:CreateAcls               id:30  ver:1-3   flexver:2-1000   x2ver:1-3   cli:N  comment:""
+kapidb.kapi  kapi:CreateTopics             id:19  ver:2-7   flexver:5-1000   x2ver:2-7   cli:N  comment:""
+kapidb.kapi  kapi:DeleteAcls               id:31  ver:1-3   flexver:2-1000   x2ver:1-3   cli:N  comment:""
+kapidb.kapi  kapi:DeleteGroups             id:42  ver:0-2   flexver:2-1000   x2ver:0-2   cli:N  comment:""
+kapidb.kapi  kapi:DeleteTopics             id:20  ver:1-6   flexver:4-1000   x2ver:1-6   cli:N  comment:""
+kapidb.kapi  kapi:DescribeAcls             id:29  ver:1-3   flexver:2-1000   x2ver:1-3   cli:N  comment:""
+kapidb.kapi  kapi:DescribeCluster          id:60  ver:0-2   flexver:0-1000   x2ver:0-2   cli:N  comment:""
+kapidb.kapi  kapi:DescribeConfigs          id:32  ver:1-4   flexver:4-1000   x2ver:1-3   cli:N  comment:""
+kapidb.kapi  kapi:DescribeGroups           id:15  ver:0-6   flexver:5-1000   x2ver:0-6   cli:N  comment:""
+kapidb.kapi  kapi:DescribeLogDirs          id:35  ver:1-4   flexver:2-1000   x2ver:1-4   cli:N  comment:""
+kapidb.kapi  kapi:DescribeTopicPartitions  id:75  ver:0     flexver:0-1000   x2ver:0     cli:N  comment:""
+kapidb.kapi  kapi:EndTxn                   id:26  ver:0-5   flexver:3-1000   x2ver:0-4   cli:N  comment:""
+kapidb.kapi  kapi:Fetch                    id:1   ver:4-17  flexver:12-1000  x2ver:4-17  cli:N  comment:""
+kapidb.kapi  kapi:FindCoordinator          id:10  ver:0-6   flexver:3-1000   x2ver:0-6   cli:N  comment:""
+kapidb.kapi  kapi:Heartbeat                id:12  ver:0-4   flexver:4-1000   x2ver:0-4   cli:N  comment:""
+kapidb.kapi  kapi:InitProducerId           id:22  ver:0-6   flexver:2-1000   x2ver:0-6   cli:N  comment:""
+kapidb.kapi  kapi:JoinGroup                id:11  ver:2-9   flexver:6-1000   x2ver:2-9   cli:N  comment:""
+kapidb.kapi  kapi:LeaveGroup               id:13  ver:0-5   flexver:4-1000   x2ver:0-5   cli:N  comment:""
+kapidb.kapi  kapi:ListGroups               id:16  ver:0-5   flexver:3-1000   x2ver:0-5   cli:N  comment:""
+kapidb.kapi  kapi:ListOffsets              id:2   ver:1-10  flexver:6-1000   x2ver:1-10  cli:N  comment:""
+kapidb.kapi  kapi:Metadata                 id:3   ver:0-13  flexver:9-1000   x2ver:0-13  cli:Y  comment:""
 
-kapidb.kapi  kapi:OffsetForLeaderEpoch  id:23  ver:2-4   flexver:4-1000  x2ver:2-4   comment:""
-kapidb.kapi  kapi:Produce           id:0   ver:3-12  flexver:9-1000  x2ver:3-12  comment:""
-kapidb.kapi  kapi:SaslAuthenticate  id:36  ver:0-2   flexver:2-1000  x2ver:0-2   comment:""
-kapidb.kapi  kapi:SaslHandshake     id:17  ver:0-1   flexver:""      x2ver:0-1   comment:""
-kapidb.kapi  kapi:SyncGroup         id:14  ver:0-5   flexver:4-1000  x2ver:0-5   comment:""
+kapidb.kapi  kapi:OffsetCommit          id:8   ver:2-9   flexver:8-1000  x2ver:2-9   cli:N  comment:""
+kapidb.kapi  kapi:OffsetDelete          id:47  ver:0     flexver:""      x2ver:0     cli:N  comment:""
+kapidb.kapi  kapi:OffsetFetch           id:9   ver:1-9   flexver:6-1000  x2ver:1-9   cli:N  comment:""
+kapidb.kapi  kapi:OffsetForLeaderEpoch  id:23  ver:2-4   flexver:4-1000  x2ver:2-4   cli:N  comment:""
+kapidb.kapi  kapi:Produce               id:0   ver:3-12  flexver:9-1000  x2ver:3-12  cli:Y  comment:""
+kapidb.kapi  kapi:SaslAuthenticate      id:36  ver:0-2   flexver:2-1000  x2ver:0-2   cli:N  comment:""
+kapidb.kapi  kapi:SaslHandshake         id:17  ver:0-1   flexver:""      x2ver:0-1   cli:N  comment:""
+kapidb.kapi  kapi:SyncGroup             id:14  ver:0-5   flexver:4-1000  x2ver:0-5   cli:N  comment:""
+kapidb.kapi  kapi:TxnOffsetCommit       id:28  ver:0-5   flexver:3-1000  x2ver:0-3   cli:N  comment:""
 ```
 
 Per-request notes:
@@ -242,17 +359,29 @@ A client whose current leader epoch is above 0 is told UNKNOWN_LEADER_EPOCH.
 **ListOffsets**
 - Explicit timestamp - the first offset sequenced at or after the time, with
   that record's sequencing time; -1 when every record is sequenced before it.
-  A `CreateTime` topic refuses it, and the greatest timestamp,
-  UNSUPPORTED_FOR_MESSAGE_FORMAT
+  On a `CreateTime` topic, the first offset whose producer time is at or after
+  the time, with that producer time
+- Greatest timestamp - the last record, with timestamp -1
 - Earliest - the retained floor
 - Latest - the stream's eof
+
+A partition that OffsetForLeaderEpoch or ListOffsets repeats, a group that
+OffsetFetch, DescribeGroups, ConsumerGroupDescribe or DeleteGroups repeats, a
+topic that DeleteTopics repeats, and a resource that DescribeConfigs repeats,
+answers INVALID_REQUEST at the repeat, so one request asks the cluster at most
+once per partition, group, topic or resource.  The first entry is answered;
+a Kafka broker refuses every entry of a duplicate ListOffsets partition.
 
 **Produce**
 - Record batches in the v2 format (magic 2); batch CRC is verified
 - One batch per partition, as Kafka requires from Produce v3 on; a partition
   carrying more is refused INVALID_RECORD
+- Record offset deltas count 0, 1, 2 in record order, as every producer writes
+  them; a batch that numbers its records otherwise is refused INVALID_RECORD,
+  since a consumer reads the batch as sent
 - Compression - gzip, snappy (raw or xerial-framed), lz4 and zstd batches
-  are decompressed on arrival; a batch naming a codec value the protocol
+  are stored and fetched as sent; every reader outside Kafka gets the
+  records decompressed.  A batch naming a codec value the protocol
   has not defined is refused per partition with
   UNSUPPORTED_COMPRESSION_TYPE, which tells the producer to switch codecs.
   librdkafka before 2.10 enables gzip, snappy and lz4 only when the broker
@@ -292,15 +421,38 @@ A client whose current leader epoch is above 0 is told UNKNOWN_LEADER_EPOCH.
   lands, so a key written twice in one batch answers once, at its newest
   offset, where Kafka would answer both until its cleaner ran.  A produce of a
   keyless record to such a topic is refused INVALID_RECORD
+- incremental fetch sessions (KIP-227) - one per connection, ending with it.
+  A full request (epoch 0 or -1) is served whatever session id it names, and
+  epoch 0 opens a session.  An incremental request on another connection is
+  FETCH_SESSION_ID_NOT_FOUND, and the client starts over with a full fetch.
+  A partition in error stays in the session and answers its error until it
+  clears; one of a missing topic or partition ends the session
+- offsets rise but are not dense: an offset is the record's stream position,
+  and a position that carries no record the consumer reads leaves a hole.  A
+  time marker (`path -update -markerms`) takes a position and answers no record,
+  only the batch's last offset; a compact topic answers nothing at a superseded
+  key; a record the reader may not see leaves a hole at its position;
+  retention moves log_start_offset.  A transaction marker takes a position as
+  well and answers no record; a `read_committed` fetch also passes over the
+  records of an aborted transaction.  On a `delete` topic a marker extends
+  the batch's last offset, so a consumer that reads every record of the partition
+  checks for loss by checking that each batch's base offset is the previous
+  batch's last offset (base offset plus last_offset_delta) plus one, never that
+  record offsets run one by one.  A consumer that a key rule hides records from,
+  and every consumer of a compact topic, sees gaps that are no loss, and offsets
+  tell it none
 
 **Consumer groups** - FindCoordinator, JoinGroup, SyncGroup, Heartbeat,
 LeaveGroup, ListGroups, and DescribeGroups implement group membership and
 rebalancing under the classic protocol; OffsetCommit and OffsetFetch keep a
 group's positions on its cut (see [Consumer Offsets](#consumer-offsets)).
 ListGroups honors its state and type filters, and names each group's type.
-Static membership is not kept: a member's `group.instance.id` is read by
-nothing, so a restarted static member joins as a new member and the old one
-leaves at its session timeout, with the rebalance that implies.  A member's
+A static member (`group.instance.id`) keeps its place across a restart: its new
+process joins with no MEMBER_ID_REQUIRED round, takes the member of its instance
+under a new member id, and is answered at once with the group's generation and
+the assignment it held, so a Stable group does not rebalance.  A request under
+the old member id is FENCED_INSTANCE_ID.  A static member that sends no request
+for its session timeout leaves, and the group rebalances once.  A member's
 session timeout must be positive, and at most the topology's `maxhbtimeout`
 when one is set; JoinGroup refuses anything else INVALID_SESSION_TIMEOUT.  The
 timeout runs from the JoinGroup that mints the member, so a client answered
@@ -312,7 +464,9 @@ heartbeat every few seconds carrying its subscription and the partitions it
 owns, and the coordinator assigns partitions: it computes a target for the whole
 group with the `uniform` or `range` assignor and hands each member its share as
 the previous owner reports giving it up, so two members never own one partition
-at once and no member waits at a barrier.  The group keeps an epoch, bumped at
+at once and no member waits at a barrier.  The `uniform` assignor is sticky, as
+Kafka's: a member keeps the partitions it holds up to its share, so a join or a
+leave moves only the partitions the change takes.  The group keeps an epoch, bumped at
 each change to the member set, a subscription or the target; a heartbeat at
 the member's own epoch or the one before it is accepted, and any other epoch is
 FENCED_MEMBER_EPOCH, after which the client joins again with epoch 0.  OffsetCommit from such a member names its member epoch, and a
@@ -322,13 +476,46 @@ are the topology's, `kafkahbms` (5 s) and `kafkasessionms` (45 s, clamped to
 are a broker's, and `topo -update` refuses an interval at or past the session
 timeout; a member silent past the session timeout is
 removed, and one that has not given up a revoked partition within its rebalance
-timeout is fenced.  A
-group is one protocol's at a time: JoinGroup to a group of consumer-protocol
-members and a heartbeat to a group of classic members are GROUP_ID_NOT_FOUND,
-DescribeGroups describes classic groups and ConsumerGroupDescribe the other
-kind, and a group that empties may form again under either.  A regex
-subscription is refused INVALID_REQUEST, since the gateway matches no regular
-expression; subscribe by name.
+timeout is fenced.  A static member that leaves with epoch -2 keeps its
+partitions until its session timeout, and a new member of its instance takes its
+epoch and assignment; a join of the instance while its member has not left is
+UNRELEASED_INSTANCE_ID.  Any connection of the principal that made a member acts on it, as
+in Kafka, so an anonymous member is reachable from any anonymous connection; isolation
+needs a login.
+
+A group migrates between the protocols online, as Kafka's does.  The first
+consumer-protocol member to join a classic group of the `consumer` protocol type
+makes it a consumer-protocol group; each classic member keeps the partitions of
+its last assignment, and its heartbeat answers REBALANCE_IN_PROGRESS until a
+JoinGroup and SyncGroup give it its target, with its member epoch as the
+generation.  When the last consumer-protocol member leaves, the group is a
+classic group again and its members rejoin.  A heartbeat to a classic group that
+cannot migrate (another protocol type, or a member whose metadata is no consumer
+subscription or exceeds a member's bounds) is GROUP_ID_NOT_FOUND, a JoinGroup to a
+consumer-protocol group whose metadata is no consumer subscription is
+INCONSISTENT_GROUP_PROTOCOL, and DescribeGroups describes classic groups and
+ConsumerGroupDescribe the other kind.
+
+A member may subscribe by regular expression (`SubscribedTopicRegex`), matched
+against each whole topic name as Kafka matches it, and a topic created later
+joins the member's targets within a second.  The gateway matches the part of
+RE2J that its own matcher reads alike, and refuses any other pattern
+INVALID_REGULAR_EXPRESSION, so no pattern matches other topics than Kafka would.
+The subset:
+
+- a letter, a digit, `_` or `-` for itself; `.` for any character; a backslash
+  before punctuation for that character (`\.`);
+- a class `[...]` of letters, digits, `_`, escaped punctuation and ranges of two
+  letters or digits in order, with an optional leading `^`;
+- groups `(...)` and alternation `|` with no empty branch;
+- one `*`, `+` or `?` after an atom;
+- `^` as the first character and `$` as the last.
+
+Outside it: counted repetition `{n,m}`, `(?` groups and flags such as `(?i)`,
+escapes before a letter or digit (`\d`, `\w`, `\Q`), POSIX classes, lazy and
+possessive quantifiers, and `-` or `.` unescaped inside a class.  A regex that
+matches a topic the member may not read gives it none of that topic's
+partitions, as Kafka filters such a topic.
 
 **Topic administration** - CreateTopics and DeleteTopics.  A topic may declare at
 most `maxpart` partitions (a topology setting, 1000 by default, 0 for no
@@ -341,10 +528,23 @@ back by DescribeConfigs, which is what Kafka Connect checks on its internal
 topics before it starts.  x2 stores the pair as `compact`, keeps each key past
 any age, and reads it back as `compact`.
 `message.timestamp.type` is `CreateTime` or `LogAppendTime`, and defaults to
-`LogAppendTime`.  A `LogAppendTime` topic answers each record with the time
+the topology's `createtime`: `CreateTime`, as Kafka's default is, unless an
+operator sets it to N with `topo -update -createtime:N`.  The default applies to
+every topic created without the config, auto-created topics and `path -create`
+of a `/topic` entry included, a `/topic` link to a `/public` stream or
+directory among them, and a topic keeps its type for life.  `path -create`
+takes `-topiccfg` on a link too, and repeating the create of a link made
+before links carried their configs gives it the default ones.  A
+`LogAppendTime` topic answers each record with the time
 the cluster sequenced it.  A `CreateTime` topic keeps the timestamp its
 producer gave each record and answers with that, which is what Kafka Streams
-windows on and why it declares `CreateTime` on its internal topics.  A compact topic's partitions are keyed
+windows on and why it declares `CreateTime` on its internal topics.
+`message.timestamp.after.max.ms` is any span of zero or more, 3600000 by
+default as on Kafka: a `CreateTime` batch with a record further ahead of the
+gateway's clock is refused INVALID_TIMESTAMP, since its time would stand as the
+greatest and break the order a lookup by time bisects on.  A record far
+behind is taken, as Kafka's unbounded `message.timestamp.before.max.ms` takes
+it.  A compact topic's partitions are keyed
 streams: the cluster indexes each record by key, keeps every key's newest record
 past retention, and a Fetch reads those (see Fetch above).
 `min.compaction.lag.ms` is any lag of zero or more, and a topic with a lag is
@@ -374,27 +574,75 @@ retention takes them, and the name is free for a new topic.  A topic another
 principal made is refused TOPIC_AUTHORIZATION_FAILED with the reason, a topic
 that is not there UNKNOWN_TOPIC_OR_PARTITION, an unknown id UNKNOWN_TOPIC_ID.
 
-**ACL administration** - CreateAcls, DeleteAcls, and DescribeAcls answer SECURITY_DISABLED, the response a Kafka broker gives when no authorizer is configured.  x2 authorizes streams through its own ACL rather than a Kafka-vocabulary one, so these APIs stay advertised and decline honestly instead of storing rules nothing would enforce.
+**ACL administration** - CreateAcls, DescribeAcls and DeleteAcls read and write
+x2's own ACL rules (x2db.acl), so `kafka-acls.sh`, Terraform `kafka_acl` and Strimzi
+manage topic and group access within the mapping below.  A binding is one signed letter
+of one principal's rule.  A topic's rule sits where the topic resolves: `/topic/<t>`, or
+the target of a `/topic/<t>` link, whose administrator is the one who may change it.
+
+| Kafka binding                                     | x2 rule |
+| ------------------------------------------------- | ------- |
+| `User:<name>`, `User:*`                           | principal `<name>`, `all` |
+| ALLOW, DENY                                       | `+`, `-` |
+| TOPIC `<t>`, TOPIC `*`                            | the path `<t>` resolves to, `/topic` |
+| READ, DESCRIBE, DESCRIBE_CONFIGS on a topic       | `r` |
+| WRITE on a topic                                  | `w` |
+| CREATE on TOPIC `*` or on CLUSTER `kafka-cluster` | `c` on `/topic` |
+| GROUP `<g>`, GROUP `*`: READ, DESCRIBE            | `r` on `/group/<g>`, `/group` |
+
+- A request that Kafka authorizes with DESCRIBE on a topic (Metadata, DescribeTopicPartitions,
+  ListOffsets, OffsetForLeaderEpoch, OffsetFetch) takes `r` or `w`, as Kafka gives DESCRIBE
+  with READ or WRITE, so a producer granted `w` alone produces and its Fetch, which takes `r`,
+  answers TOPIC_AUTHORIZATION_FAILED.  A DENY READ writes `-r`, which leaves DESCRIBE to a
+  principal that holds `w`; DENY WRITE too to hide the topic from it.
+- x2 serves the Kafka ACL API for TOPIC, GROUP and CLUSTER only; a transactional id's
+  rights are granted with x2 `acl` on `/txn/<id>` (`w`), never through CreateAcls.
+- A binding changes only its own letter of the rule (`acl -addbits`, `-delbits`), so
+  two bindings of one principal on one topic both hold.  A letter has one verdict: an
+  ALLOW beside a DENY of the same letter is refused; delete the other binding first.
+- DescribeAcls lists `+r` as READ, DESCRIBE and, on a topic, DESCRIBE_CONFIGS, `-r` on a topic
+  as READ and DESCRIBE_CONFIGS, and `c` on
+  `/topic` as both TOPIC `*` CREATE and CLUSTER CREATE; deleting one of them clears the
+  letter, and the others with it.
+- The caller must administer the path, as `acl` asks (root or the path's owner), or
+  the binding answers CLUSTER_AUTHORIZATION_FAILED.  DescribeAcls lists the rules on
+  the paths the caller sees.
+- A group's directory appears at its first commit; a GROUP binding made before then
+  makes the directory, which needs administration of `/group` (root).
+- Refused INVALID_REQUEST with the reason: a PREFIXED pattern, a host other than `*`,
+  a principal other than `User:`, a DENY DESCRIBE on a topic, ALTER, ALTER_CONFIGS, DELETE, ALL, CREATE on one
+  topic, IDEMPOTENT_WRITE (WRITE on the topic covers an idempotent producer), other
+  cluster operations, TRANSACTIONAL_ID, DELEGATION_TOKEN and USER
+  resources, and a topic that does not exist (create the topic first); a caller who may
+  not see that topic's path hears CLUSTER_AUTHORIZATION_FAILED.
+- Each group request but FindCoordinator and ListGroups needs `r` on the group's
+  directory, or on `/group` before it exists, and answers GROUP_AUTHORIZATION_FAILED
+  without it; ListGroups leaves such a group out, and FindCoordinator answers for any
+  group.
 
 **Introspection** - DescribeConfigs, DescribeCluster, and DescribeLogDirs.
 DescribeConfigs reports a topic's configs as x2 holds them, each read-only,
 with the `documentation` field naming where the value comes from:
 
-| config                   | value                                          | from |
-| ------------------------ | ---------------------------------------------- | ---- |
-| `cleanup.policy`         | `compact` or `delete`                          | declared at CreateTopics |
-| `retention.bytes`        | `retmb` in bytes, `-1` when 0                  | `x2db.topo.retmb` |
-| `retention.ms`           | `retsec` in ms, `-1` when no age limit         | `x2db.part.retsec`, else `x2db.topo.retsec`, the smallest over the topic |
-| `segment.bytes`          | `cmtsegmb` in bytes (MiB)                      | `x2db.topo.cmtsegmb` |
-| `segment.ms`             | `retention.ms` / 8, Long.MAX with no age limit | the store's age budget |
-| `min.insync.replicas`    | `ncmt`                                         | `x2db.topo.ncmt` |
-| `max.message.bytes`      | the record allowance the produce path applies  | `x2db.topo.maxpayload` less the header reserve |
-| `compression.type`       | `uncompressed`                                 | the gateway decodes a batch and stores its records plain |
-| `message.timestamp.type` | `LogAppendTime` or `CreateTime`                | declared at CreateTopics |
-| `min.compaction.lag.ms`  | the declared lag, `0` when none                | declared at CreateTopics |
+| config                           | value                                          | from |
+| -------------------------------- | ---------------------------------------------- | ---- |
+| `cleanup.policy`                 | `compact` or `delete`                          | declared at CreateTopics |
+| `retention.bytes`                | `retmb` in bytes, `-1` when 0                  | `x2db.topo.retmb` |
+| `retention.ms`                   | `retsec` in ms, `-1` when no age limit         | `x2db.part.retsec`, else `x2db.topo.retsec`, the smallest over the topic |
+| `segment.bytes`                  | `cmtsegmb` in bytes (MiB)                      | `x2db.topo.cmtsegmb` |
+| `segment.ms`                     | `retention.ms` / 8, Long.MAX with no age limit | the store's age budget |
+| `min.insync.replicas`            | `2`, `1` on a one-node cluster                 | the nodes holding a record before `acks=all` answers |
+| `max.message.bytes`              | the record allowance the produce path applies  | `x2db.topo.maxpayload` less the header reserve |
+| `compression.type`               | `producer`                                     | the stream stores each batch in the codec its producer sent |
+| `message.timestamp.type`         | `LogAppendTime` or `CreateTime`                | declared at CreateTopics, else `x2db.topo.createtime` |
+| `min.compaction.lag.ms`          | the declared lag, `0` when none                | declared at CreateTopics |
+| `message.timestamp.after.max.ms` | the declared span, `3600000` when none         | declared at CreateTopics |
+| `unclean.leader.election.enable` | `false`                                        | a record commits on `ncmt` replicas, and no replica behind it takes over |
 
 A request naming keys is narrowed to the keys x2 serves; one naming none lists
-them all.  Broker and cluster resources answer an empty set.  AlterConfigs and
+them all.  A broker resource answers `default.replication.factor`, the `ncmt` a
+topic created without a replication factor gets; other resources answer an
+empty set.  AlterConfigs and
 IncrementalAlterConfigs stay unadvertised: the declared configs are fixed at
 creation and the rest derives from the topology, so there is nothing a config
 write could change.
@@ -403,7 +651,7 @@ write could change.
 
 **SaslAuthenticate** - supported.  PLAIN decodes the payload and checks the password against `x2db.userpass` in one round.  SCRAM-SHA-256 and SCRAM-SHA-512 run RFC 5802's two rounds on the connection: client-first is answered with the salt and iteration count of the user's `x2db.scramcred` row, or for a user with none a salt that stays the same for that name, so the answer says nothing of whether a credential is set, and client-final is verified against the stored key and answered with the server signature.  A failed proof is SASL_AUTHENTICATION_FAILED and the connection is drained.
 
-**SCRAM credential administration** - not advertised.  A credential is set with `x2cli passwd`, which computes the keys at the terminal and sends `user <u> -update -scram:...`; the Kafka AlterUserScramCredentials and DescribeUserScramCredentials APIs are refused as every unadvertised API is.
+**SCRAM credential administration** - not advertised.  A credential is set with `x2cli passwd`, which computes the keys at the terminal and sends `user <u> -update -scram:...`, or minted with a token (`token -create`); the Kafka AlterUserScramCredentials and DescribeUserScramCredentials APIs are refused as every unadvertised API is.
 
 #### Consumer Offsets
 <a href="#consumer-offsets"></a>
@@ -435,9 +683,11 @@ Four things differ from Kafka:
 - A group whose members all leave keeps its offsets, and its cut keeps holding
   the history it had not read, until an operator frees it.  Kafka drops a
   group's offsets when `offsets.retention.minutes` expires.
-- The `uniform` assignor is not sticky.  A member that joins a group may move
-  more partitions than Kafka's assignor would, and every move still waits for
-  the previous owner to let go.
+- A group's dynamic members live in its coordinator's memory.  When the up
+  brokers change and the group's coordinator moves, they join the new
+  coordinator afresh and the group rebalances once; its static members carry
+  over with their assignments.  Kafka keeps dynamic members in
+  `__consumer_offsets` too.
 
 ---
 
@@ -580,7 +830,7 @@ but is not counted by STREAM.INFO, whose count reads no record times.
 | WebSocket             | supported |
 | WebSocket TLS-secured | supported |
 
-**Authentication/Authorization** — see [the consolidated table](#authentication). NKEY challenge, JWT, and bcrypted token are unsupported.
+**Authentication/Authorization** — see [the consolidated table](#authentication). NKEY challenge, the NATS user JWT of decentralized auth, and bcrypted token are unsupported; an OIDC issuer's JWT logs in as `auth_token`.
 
 Third-party tools:
 - `nats` cli tool - compliant (publish/subscribe commands, with headers)
@@ -693,8 +943,11 @@ itself becomes one.
 <a href="#redis-resp-"></a>
 X2GW speaks the RESP protocol natively and answers a limited set of Redis
 commands.  Like Redis in cluster mode, it offers only database 0, and that
-database is the X2 stream `/public/imdb` — an ordinary keyed stream, which is
-what makes a keyed get and set possible over it.  Strings support get, set and del.  Pub/sub is supported, and a channel
+database is the keyed stream of the connection's user: the path that
+`user <name> -update -kvstream:<path>` sets, else `/public/imdb`.  An anonymous
+connection and a user with no setting use `/public/imdb`.  A keyed stream is
+what makes a keyed get and set possible over it, and access is checked on that
+stream at each command.  Strings support get, set and del.  Pub/sub is supported, and a channel
 name has to be a legal X2 stream name.  A change stream written to
 `/public/imdb` is readable by key: every row is keyed by its table and primary
 key, and `GET public.vehicle:3` answers with the row's tuple, or nil once the
@@ -729,7 +982,7 @@ pass a reply still owed.
 | SUBSCRIBE         | supported | a durable subscription on the session; a channel subscribed before its stream exists delivers once the stream is created.  A channel that names a link reads the link's target, follows the link when it is moved, and delivers under the channel's own name; PUBLISH to it lands in the target.  A `+` or `#` level in the channel, literal in Redis, acts as an MQTT wildcard: `SUBSCRIBE /public/#` reaches every stream under /public, present and future |
 | UNSUBSCRIBE       | supported | with or without channels; replies per channel with the remaining count |
 | GET               | supported |  |
-| SET               | supported | Key expiry is accepted, and the key index does not act on it |
+| SET               | supported | EX, PX, EXAT and PXAT set the key's expiry: a GET after it answers nil, and retention frees the key |
 | (conditional SET) | supported | Accepted, and the key index does not act on it |
 | DEL               | supported |  |
 | AUTH              | supported |  |
@@ -828,17 +1081,20 @@ Encapsulation of application protocol in WebSocket frames: binary frames with pa
 
 Potentially any protocol from `x2db.framing` table is available over WebSocket transport, but only NATS is tested.
 
-#### OTLP/HTTP
-<a href="#otlp-http"></a>
+#### OTLP
+<a href="#otlp"></a>
 
-x2gw relays OTLP/HTTP trace batches into a stream as received, without inflating or decoding
-them.  An exporter posts to `/v1/traces` on the HTTP port, over HTTP/1.1 or h2, with a protobuf
-or JSON body, gzip or identity, and a bearer token.  An operator's sink row names the stream of
-each principal, and each batch becomes one `x2.HeadersMsg` record: the headers x2gw keeps around
-the body as received.  The answer comes once the record commits, and follows the OTLP transport
-contract: a `google.rpc.Status` on each error the route answers, Retry-After on 429 and
-503.  [OTLP/HTTP trace ingest](/txt/x2/otlp.md)
-describes it in full.
+x2gw takes OTLP trace, log and metric exports over OTLP/HTTP (`/v1/traces`, `/v1/logs`,
+`/v1/metrics`, over HTTP/1.1 or h2) and OTLP/gRPC (the `Export` call of each signal), on the `otlp` (4318), `otlpgrpc` (4317) and
+HTTP ports, and over TLS on the `otlps` port (4319), with a protobuf or JSON body, gzip or
+identity, and a bearer token.  An operator's sink row names the stream of each principal, or a
+directory holding a stream per signal.  x2gw inflates each export and splits it into
+`x2.HeadersMsg` records around protobuf requests that each fit the record limit; a metric too large
+for one splits by its data points, and an item (data point) too large for any is counted in
+`partial_success`.  A Kafka, MQTT or NATS consumer of the stream reads each record's protobuf request
+as the value and its header block as headers.  The answer comes once every record commits, and
+follows the OTLP transport contract: a `google.rpc.Status` on each error the route answers,
+Retry-After on 429 and 503.  [OTLP ingest](/txt/x2/otlp.md) describes it in full.
 
 ### Gateway Flow Control
 <a href="#gateway-flow-control"></a>

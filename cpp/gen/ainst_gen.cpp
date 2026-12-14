@@ -29,22 +29,22 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
 #include "include/gen/lib_prot_gen.inl.h"
 #include "include/gen/lib_curl_gen.h"
 #include "include/gen/lib_curl_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
+lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
 lib_curl::FDb   lib_curl::_db;    // dependency found via dev.targdep
-lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 ainst::FDb      ainst::_db;       // dependency found via dev.targdep
 
 namespace ainst { // gen:ns_print_proto
@@ -71,6 +71,8 @@ namespace ainst { // gen:ns_print_proto
     static bool          extpkgprobe_InputMaybe(dev::Extpkgprobe &elem) __attribute__((nothrow));
     // func:ainst.FDb.package.InputMaybe
     static bool          package_InputMaybe(dev::Package &elem) __attribute__((nothrow));
+    // func:ainst.FDb.pkgupstream.InputMaybe
+    static bool          pkgupstream_InputMaybe(dev::Pkgupstream &elem) __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:ainst.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -152,7 +154,7 @@ static void ainst::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'ainst.Input'  signature:'9953538780831ecb484713e842010c7dbceae0fb'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'ainst.Input'  signature:'10f17ebe4e71b86514cb647f9254cea6854eae63'");
     algo_lib::step_call_qFind(63) = lib_curl::zd_call_data_Call; // fstep:lib_curl.FDb.zd_call_data
 }
 
@@ -212,6 +214,12 @@ bool ainst::InsertStrptrMaybe(algo::strptr str) {
             retval = retval && package_InputMaybe(elem);
             break;
         }
+        case ainst_TableId_dev_Pkgupstream: { // finput:ainst.FDb.pkgupstream
+            dev::Pkgupstream elem;
+            retval = dev::Pkgupstream_ReadStrptrMaybe(elem, str);
+            retval = retval && pkgupstream_InputMaybe(elem);
+            break;
+        }
         default:
         break;
     } //switch
@@ -234,6 +242,7 @@ bool ainst::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && ainst::LoadTuplesFile(algo::SsimFname(root,"dev.syslib"),recursive);
         retval = retval && ainst::LoadTuplesFile(algo::SsimFname(root,"dev.targsyslib"),recursive);
         retval = retval && ainst::LoadTuplesFile(algo::SsimFname(root,"dev.package"),recursive);
+        retval = retval && ainst::LoadTuplesFile(algo::SsimFname(root,"dev.pkgupstream"),recursive);
         retval = retval && ainst::LoadTuplesFile(algo::SsimFname(root,"dev.pkgextpkg"),recursive);
         retval = retval && ainst::LoadTuplesFile(algo::SsimFname(root,"dev.extpkgver"),recursive);
         retval = retval && ainst::LoadTuplesFile(algo::SsimFname(root,"dev.extpkgsrc"),recursive);
@@ -361,6 +370,12 @@ bool ainst::RemoveStrptrMaybe(algo::strptr str) {
             retval = false;
             break;
         }
+        case ainst_TableId_dev_Pkgupstream: { // finput:ainst.FDb.pkgupstream
+            // finput ainst.FDb.pkgupstream: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
         default:
         retval = false;
         break;
@@ -469,6 +484,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:certbot  comment:\"lets encrypt client, installed into its own venv\"", ainst::extpkg_certbot }
         ,{ "dev.extpkg  extpkg:chrome  comment:\"headless chrome from the vendor apt repository\"", ainst::extpkg_chrome }
         ,{ "dev.extpkg  extpkg:clickhouse  comment:\"the ClickHouse server and client, from the LTS release binary\"", ainst::extpkg_clickhouse }
+        ,{ "dev.extpkg  extpkg:confluent  comment:\"confluent platform community: schema registry and the avro console clients\"", ainst::extpkg_confluent }
         ,{ "dev.extpkg  extpkg:cosign  comment:\"sigstore cosign, which signs and verifies the SDK release\"", ainst::extpkg_cosign }
         ,{ "dev.extpkg  extpkg:docker  comment:\"docker engine from the vendor apt repository\"", ainst::extpkg_docker }
         ,{ "dev.extpkg  extpkg:ena  comment:\"ENA network driver from amzn-drivers, with the PTP hardware clock\"", ainst::extpkg_ena }
@@ -501,6 +517,7 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:ofed  comment:\"DOCA-OFED user space stack and xlio, from the NVIDIA apt repository\"", ainst::extpkg_ofed }
         ,{ "dev.extpkg  extpkg:ofed_kernel  comment:\"DOCA-OFED kernel drivers for a host, built by DKMS over the ofed user space\"", ainst::extpkg_ofed_kernel }
         ,{ "dev.extpkg  extpkg:osv_scanner  comment:\"dependency scanner the secscan cijob runs\"", ainst::extpkg_osv_scanner }
+        ,{ "dev.extpkg  extpkg:otelcol_contrib  comment:\"OpenTelemetry Collector contrib build, from the release binary\"", ainst::extpkg_otelcol_contrib }
         ,{ "dev.extpkg  extpkg:pnpm  comment:\"pnpm, bootstrapped with the npm of nodejs\"", ainst::extpkg_pnpm }
         ,{ "dev.extpkg  extpkg:postgresql  comment:\"postgresql server and client, with no auto-created cluster\"", ainst::extpkg_postgresql }
         ,{ "dev.extpkg  extpkg:prisma  comment:\"the prisma cli, installed with the npm of nodejs\"", ainst::extpkg_prisma }
@@ -514,9 +531,10 @@ static void ainst::extpkg_LoadStatic() {
         ,{ "dev.extpkg  extpkg:spdk  comment:\"storage performance development kit\"", ainst::extpkg_spdk }
         ,{ "dev.extpkg  extpkg:ssm_plugin  comment:\"aws session manager plugin\"", ainst::extpkg_ssm_plugin }
         ,{ "dev.extpkg  extpkg:tla  comment:\"TLA+ tools: the SANY parser and the TLC model checker, which atla runs\"", ainst::extpkg_tla }
+        ,{ "dev.extpkg  extpkg:toxiproxy  comment:\"TCP proxy that injects network faults (latency, stall, reset) under an HTTP API; MIT license\"", ainst::extpkg_toxiproxy }
         ,{ "dev.extpkg  extpkg:tsc_freq_khz  comment:\"kernel module exporting the tsc frequency\"", ainst::extpkg_tsc_freq_khz }
         ,{ "dev.extpkg  extpkg:vfio_noiommu  comment:\"vfio without an IOMMU, which most EC2 instances lack\"", ainst::extpkg_vfio_noiommu }
-        ,{ "dev.extpkg  extpkg:vma  comment:\"mellanox libvma, built from the release tag\"", ainst::extpkg_vma }
+        ,{ "dev.extpkg  extpkg:vma  comment:\"mellanox libvma, built from the release tag with conf/ainst/vma/scan-once.patch\"", ainst::extpkg_vma }
         ,{ "dev.extpkg  extpkg:workerd  comment:\"Cloudflare workerd, laid out as the worker runner looks for it\"", ainst::extpkg_workerd }
         ,{ "dev.extpkg  extpkg:wstunnel  comment:\"tunnel tcp over websocket\"", ainst::extpkg_wstunnel }
         ,{NULL, NULL}
@@ -2045,6 +2063,104 @@ bool ainst::package_XrefMaybe(ainst::FPackage &row) {
     return retval;
 }
 
+// --- ainst.FDb.pkgupstream.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+ainst::FPkgupstream& ainst::pkgupstream_Alloc() {
+    ainst::FPkgupstream* row = pkgupstream_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("ainst.out_of_mem  field:ainst.FDb.pkgupstream  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- ainst.FDb.pkgupstream.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+ainst::FPkgupstream* ainst::pkgupstream_AllocMaybe() {
+    ainst::FPkgupstream *row = (ainst::FPkgupstream*)pkgupstream_AllocMem();
+    if (row) {
+        new (row) ainst::FPkgupstream; // call constructor
+    }
+    return row;
+}
+
+// --- ainst.FDb.pkgupstream.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+ainst::FPkgupstream* ainst::pkgupstream_InsertMaybe(const dev::Pkgupstream &value) {
+    ainst::FPkgupstream *row = &pkgupstream_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    pkgupstream_CopyIn(*row,const_cast<dev::Pkgupstream&>(value));
+    bool ok = pkgupstream_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        pkgupstream_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- ainst.FDb.pkgupstream.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* ainst::pkgupstream_AllocMem() {
+    u64 new_nelems     = _db.pkgupstream_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    ainst::FPkgupstream*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.pkgupstream_lary[bsr];
+        if (!lev) {
+            lev=(ainst::FPkgupstream*)algo_lib::malloc_AllocMem(sizeof(ainst::FPkgupstream) * (u64(1)<<bsr));
+            _db.pkgupstream_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.pkgupstream_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- ainst.FDb.pkgupstream.RemoveAll
+// Remove all elements from Lary
+void ainst::pkgupstream_RemoveAll() {
+    for (u64 n = _db.pkgupstream_n; n>0; ) {
+        n--;
+        pkgupstream_qFind(u64(n)).~FPkgupstream(); // destroy last element
+        _db.pkgupstream_n = i64(n);
+    }
+}
+
+// --- ainst.FDb.pkgupstream.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void ainst::pkgupstream_RemoveLast() {
+    u64 n = _db.pkgupstream_n;
+    if (n > 0) {
+        n -= 1;
+        pkgupstream_qFind(u64(n)).~FPkgupstream();
+        _db.pkgupstream_n = i64(n);
+    }
+}
+
+// --- ainst.FDb.pkgupstream.InputMaybe
+static bool ainst::pkgupstream_InputMaybe(dev::Pkgupstream &elem) {
+    bool retval = true;
+    retval = pkgupstream_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- ainst.FDb.pkgupstream.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool ainst::pkgupstream_XrefMaybe(ainst::FPkgupstream &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
 // --- ainst.FDb.zd_sel_extpkg.Insert
 // Insert row into linked list. If row is already in linked list, do nothing.
 void ainst::zd_sel_extpkg_Insert(ainst::FExtpkg& row) {
@@ -2292,6 +2408,17 @@ void ainst::FDb_Init() {
         _db.package_lary[i]  = package_first;
         package_first    += 1ULL<<i;
     }
+    // initialize LAry pkgupstream (ainst.FDb.pkgupstream)
+    _db.pkgupstream_n = 0;
+    memset(_db.pkgupstream_lary, 0, sizeof(_db.pkgupstream_lary)); // zero out all level pointers
+    ainst::FPkgupstream* pkgupstream_first = (ainst::FPkgupstream*)algo_lib::malloc_AllocMem(sizeof(ainst::FPkgupstream) * (u64(1)<<4));
+    if (!pkgupstream_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.pkgupstream_lary[i]  = pkgupstream_first;
+        pkgupstream_first    += 1ULL<<i;
+    }
     _db.zd_sel_extpkg_head = NULL; // (ainst.FDb.zd_sel_extpkg)
     _db.zd_sel_extpkg_n = 0; // (ainst.FDb.zd_sel_extpkg)
     _db.zd_sel_extpkg_tail = NULL; // (ainst.FDb.zd_sel_extpkg)
@@ -2303,6 +2430,9 @@ void ainst::FDb_Init() {
 
 // --- ainst.FDb..Uninit
 void ainst::FDb_Uninit() {
+
+    // ainst.FDb.pkgupstream.Uninit (Lary)  //
+    // skip destruction in global scope
 
     // ainst.FDb.package.Uninit (Lary)  //
     // skip destruction in global scope
@@ -2736,6 +2866,40 @@ algo::strptr ainst::extpkg_Get(ainst::FPkgextpkg& parent) {
     return algo::Pathcomp(parent.pkgextpkg, "/RR");
 }
 
+// --- ainst.FPkgupstream.base.CopyOut
+// Copy fields out of row
+void ainst::pkgupstream_CopyOut(ainst::FPkgupstream &row, dev::Pkgupstream &out) {
+    out.pkgupstream = row.pkgupstream;
+    out.origin = row.origin;
+    out.cred = row.cred;
+    out.baseref = row.baseref;
+    out.localref = row.localref;
+    out.install = row.install;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- ainst.FPkgupstream.base.CopyIn
+// Copy fields in to row
+void ainst::pkgupstream_CopyIn(ainst::FPkgupstream &row, dev::Pkgupstream &in) {
+    row.pkgupstream = in.pkgupstream;
+    row.origin = in.origin;
+    row.cred = in.cred;
+    row.baseref = in.baseref;
+    row.localref = in.localref;
+    row.install = in.install;
+    row.comment = in.comment;
+}
+
+// --- ainst.FPkgupstream.package.Get
+algo::strptr ainst::package_Get(ainst::FPkgupstream& parent) {
+    return algo::Pathcomp(parent.pkgupstream, "/LL");
+}
+
+// --- ainst.FPkgupstream.dest.Get
+algo::strptr ainst::dest_Get(ainst::FPkgupstream& parent) {
+    return algo::Pathcomp(parent.pkgupstream, "/LR");
+}
+
 // --- ainst.FSyslib.base.CopyOut
 // Copy fields out of row
 void ainst::syslib_CopyOut(ainst::FSyslib &row, dev::Syslib &out) {
@@ -2967,6 +3131,7 @@ const char* ainst::value_ToCstr(const ainst::TableId& parent) {
         case ainst_TableId_dev_Extpkgver   : ret = "dev.Extpkgver";  break;
         case ainst_TableId_dev_Package     : ret = "dev.Package";  break;
         case ainst_TableId_dev_Pkgextpkg   : ret = "dev.Pkgextpkg";  break;
+        case ainst_TableId_dev_Pkgupstream : ret = "dev.Pkgupstream";  break;
         case ainst_TableId_dev_Syslib      : ret = "dev.Syslib";  break;
         case ainst_TableId_dev_Targsyslib  : ret = "dev.Targsyslib";  break;
     }
@@ -3060,8 +3225,16 @@ bool ainst::value_SetStrptrMaybe(ainst::TableId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"kgprobe",7)==0) { value_SetEnum(parent,ainst_TableId_dev_Extpkgprobe); ret = true; break; }
                     break;
                 }
+                case LE_STR8('d','e','v','.','P','k','g','u'): {
+                    if (memcmp(rhs.elems+8,"pstream",7)==0) { value_SetEnum(parent,ainst_TableId_dev_Pkgupstream); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('d','e','v','.','e','x','t','p'): {
                     if (memcmp(rhs.elems+8,"kgprobe",7)==0) { value_SetEnum(parent,ainst_TableId_dev_extpkgprobe); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('d','e','v','.','p','k','g','u'): {
+                    if (memcmp(rhs.elems+8,"pstream",7)==0) { value_SetEnum(parent,ainst_TableId_dev_pkgupstream); ret = true; break; }
                     break;
                 }
             }
@@ -3133,9 +3306,9 @@ void ainst::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_curl::FDb_Init();
-        lib_json::FDb_Init();
         ainst::FDb_Init();
         algo_lib::_db.argc = argc;
         algo_lib::_db.argv = argv;
@@ -3152,9 +3325,9 @@ int main(int argc, char **argv) {
     }
     try {
         ainst::FDb_Uninit();
-        lib_json::FDb_Uninit();
         lib_curl::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

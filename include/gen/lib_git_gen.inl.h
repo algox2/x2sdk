@@ -19,14 +19,108 @@
 
 
 #pragma once
+#include "include/gen/dev_gen.inl.h"
+#include "include/gen/algo_gen.inl.h"
 //#pragma endinclude
 
 // --- lib_git.trace..Ctor
 inline  lib_git::trace::trace() {
 }
 
-// --- lib_git.FDb..Uninit
-inline void lib_git::FDb_Uninit() {
+// --- lib_git.FDb.gendir.EmptyQ
+// Return true if index is empty
+inline bool lib_git::gendir_EmptyQ() {
+    return _db.gendir_n == 0;
+}
+
+// --- lib_git.FDb.gendir.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_git::FGendir* lib_git::gendir_Find(u64 t) {
+    lib_git::FGendir *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.gendir_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.gendir_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_git.FDb.gendir.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_git::FGendir* lib_git::gendir_Last() {
+    return gendir_Find(u64(_db.gendir_n-1));
+}
+
+// --- lib_git.FDb.gendir.N
+// Return number of items in the pool
+inline i64 lib_git::gendir_N() {
+    return _db.gendir_n;
+}
+
+// --- lib_git.FDb.gendir.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_git::FGendir& lib_git::gendir_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.gendir_lary[bsr][index];
+}
+
+// --- lib_git.FDb.ind_gendir.EmptyQ
+// Return true if hash is empty
+inline bool lib_git::ind_gendir_EmptyQ() {
+    return _db.ind_gendir_n == 0;
+}
+
+// --- lib_git.FDb.ind_gendir.N
+// Return number of items in the hash
+inline i32 lib_git::ind_gendir_N() {
+    return _db.ind_gendir_n;
+}
+
+// --- lib_git.FDb.gendir_curs.Reset
+// cursor points to valid item
+inline void lib_git::_db_gendir_curs_Reset(_db_gendir_curs &curs, lib_git::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_git.FDb.gendir_curs.ValidQ
+// cursor points to valid item
+inline bool lib_git::_db_gendir_curs_ValidQ(_db_gendir_curs &curs) {
+    return curs.index < _db.gendir_n;
+}
+
+// --- lib_git.FDb.gendir_curs.Next
+// proceed to next item
+inline void lib_git::_db_gendir_curs_Next(_db_gendir_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_git.FDb.gendir_curs.Access
+// item access
+inline lib_git::FGendir& lib_git::_db_gendir_curs_Access(_db_gendir_curs &curs) {
+    return gendir_qFind(u64(curs.index));
+}
+
+// --- lib_git.FGendir..Init
+// Set all fields to initial values.
+inline void lib_git::FGendir_Init(lib_git::FGendir& parent) {
+    parent.ind_gendir_next = (lib_git::FGendir*)-1; // (lib_git.FDb.ind_gendir) not-in-hash
+    parent.ind_gendir_hashval = 0; // stored hash value
+}
+
+// --- lib_git.FGendir..Ctor
+inline  lib_git::FGendir::FGendir() {
+    lib_git::FGendir_Init(*this);
+}
+
+// --- lib_git.FGendir..Dtor
+inline  lib_git::FGendir::~FGendir() {
+    lib_git::FGendir_Uninit(*this);
 }
 
 // --- lib_git.FieldId.value.GetEnum
@@ -68,6 +162,45 @@ inline  lib_git::FieldId::FieldId(lib_git_FieldIdEnum arg) {
     this->value = i32(arg);
 }
 
+// --- lib_git.TableId.value.GetEnum
+// Get value of field as enum type
+inline lib_git_TableIdEnum lib_git::value_GetEnum(const lib_git::TableId& parent) {
+    return lib_git_TableIdEnum(parent.value);
+}
+
+// --- lib_git.TableId.value.SetEnum
+// Set value of field from enum type.
+inline void lib_git::value_SetEnum(lib_git::TableId& parent, lib_git_TableIdEnum rhs) {
+    parent.value = i32(rhs);
+}
+
+// --- lib_git.TableId.value.Cast
+inline  lib_git::TableId::operator lib_git_TableIdEnum() const {
+    return lib_git_TableIdEnum((*this).value);
+}
+
+// --- lib_git.TableId..Init
+// Set all fields to initial values.
+inline void lib_git::TableId_Init(lib_git::TableId& parent) {
+    parent.value = i32(-1);
+}
+
+// --- lib_git.TableId..Ctor
+inline  lib_git::TableId::TableId() {
+    lib_git::TableId_Init(*this);
+}
+
+// --- lib_git.TableId..FieldwiseCtor
+inline  lib_git::TableId::TableId(i32 in_value)
+    : value(in_value)
+ {
+}
+
+// --- lib_git.TableId..EnumCtor
+inline  lib_git::TableId::TableId(lib_git_TableIdEnum arg) {
+    this->value = i32(arg);
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_git::trace &row) {// cfmt:lib_git.trace.String
     lib_git::trace_Print(const_cast<lib_git::trace&>(row), str);
     return str;
@@ -75,5 +208,10 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_git::trace
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_git::FieldId &row) {// cfmt:lib_git.FieldId.String
     lib_git::FieldId_Print(const_cast<lib_git::FieldId&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_git::TableId &row) {// cfmt:lib_git.TableId.String
+    lib_git::TableId_Print(const_cast<lib_git::TableId&>(row), str);
     return str;
 }

@@ -85,6 +85,27 @@ namespace lib_netio { // update-hdr
     u32 NetlinkRead(lib_netio::Netlink &netlink, algo::Fildes fd);
 
     // -------------------------------------------------------------------
+    // cpp/lib_netio/netstack.cpp
+    //
+
+    // Set NAME to VALUE in ENV, the environment of a process on a network stack, replacing an
+    // earlier value of the same name in place, so a caller that sets a general value and then
+    // a more specific one ends with the specific one.
+    void NetstackEnvSet(algo::Tuple &env, algo::strptr name, algo::strptr value);
+
+    // Begin ENV, the environment of a process on a network stack, with LD_PRELOAD as
+    // INHERITED_PRELOAD followed by PRELOAD, the stack's library.  A stack
+    // with no library sets nothing, and the process keeps the LD_PRELOAD it inherits.  Variables
+    // follow through NetstackEnvSet.
+    void NetstackEnvPreload(algo::Tuple &env, algo::strptr inherited_preload, algo::strptr preload);
+
+    // Set THREADCPUVAR, the variable a stack reads for the CPUs of its internal thread (the
+    // threadcpuvar of its netstack row), to CPUS in ENV as a CPU list (8-11,20), which VMA and
+    // XLIO read.  A stack with no such variable or an empty CPUS sets nothing, and the thread
+    // keeps the mask of the thread that starts it.
+    void NetstackEnvThreadCpu(algo::Tuple &env, algo::strptr threadcpuvar, algo::I32RangeAry &cpus);
+
+    // -------------------------------------------------------------------
     // cpp/lib_netio/socket.cpp
     //
 
@@ -102,7 +123,8 @@ namespace lib_netio { // update-hdr
     // Return TRUE when the stream socket FD has nothing more to deliver from a peer that is gone:
     // poll reports a hangup or an error, and no byte waits unread.  A peer that writes its last
     // requests and then closes or resets leaves those bytes queued here, and the reader still owes
-    // them their answers, so the socket reads as gone only once they are read.
+    // them their answers, so the socket reads as gone only once they are read.  The poll asks for
+    // input, since macOS reports the hangup of a unix socket only to a poll that asks for it.
     bool SockGoneQ(algo::Fildes fd);
 
     // Create UDP socket, close-on-exec (see CreateTcpSocket)

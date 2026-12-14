@@ -1,6 +1,0 @@
-lltdb.sidecall  sidecall:activity  header:""  system:%  user:"Describe your most recent action in %"  comment:"The few words that name what a subagent does now"
-lltdb.sidecall  sidecall:agent  header:x-claude-code-agent-id  system:%  user:%  comment:"A subagent's call; its ref ends with the agent id"
-lltdb.sidecall  sidecall:jobstate  header:""  system:"%A user kicked off a Claude Code agent%"  user:%  comment:"The summary of a background job's state"
-lltdb.sidecall  sidecall:quota  header:""  system:%  user:quota  comment:"A one-token probe of the account's quota"
-lltdb.sidecall  sidecall:recap  header:""  system:%  user:"The user stepped away and is coming back%"  comment:"The recap of the session for a user who returns"
-lltdb.sidecall  sidecall:suggest  header:""  system:%  user:"\\[SUGGESTION MODE:%"  comment:"The suggestion of the user's next prompt"

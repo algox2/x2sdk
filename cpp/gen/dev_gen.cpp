@@ -104,7 +104,9 @@ const char *dev_Netproto_netproto_nats     = "nats";
 const char *dev_Netproto_netproto_natss    = "natss";
 const char *dev_Netproto_netproto_otlp     = "otlp";
 
-const char *dev_Netproto_netproto_pg   = "pg";
+const char *dev_Netproto_netproto_otlpgrpc   = "otlpgrpc";
+const char *dev_Netproto_netproto_otlps      = "otlps";
+const char *dev_Netproto_netproto_pg         = "pg";
 
 const char *dev_Netproto_netproto_resp    = "resp";
 const char *dev_Netproto_netproto_resps   = "resps";
@@ -148,6 +150,7 @@ const char *dev_Srccheck_srccheck_badperms   = "badperms";
 const char *dev_Srccheck_srccheck_encoding              = "encoding";
 const char *dev_Srccheck_srccheck_iffy                  = "iffy";
 const char *dev_Srccheck_srccheck_loosecomment          = "loosecomment";
+const char *dev_Srccheck_srccheck_missing               = "missing";
 const char *dev_Srccheck_srccheck_roundtrip             = "roundtrip";
 const char *dev_Srccheck_srccheck_shebang               = "shebang";
 const char *dev_Srccheck_srccheck_stray_include         = "stray_include";
@@ -1490,8 +1493,17 @@ bool dev::Ext_ReadFieldMaybe(dev::Ext& parent, algo::strptr field, algo::strptr 
         case dev_FieldId_cmtstring: {
             retval = algo::Smallstr10_ReadStrptrMaybe(parent.cmtstring, strval);
         } break;
+        case dev_FieldId_cmtbeg: {
+            retval = algo::Smallstr10_ReadStrptrMaybe(parent.cmtbeg, strval);
+        } break;
+        case dev_FieldId_cmtend: {
+            retval = algo::Smallstr10_ReadStrptrMaybe(parent.cmtend, strval);
+        } break;
         case dev_FieldId_code: {
             retval = bool_ReadStrptrMaybe(parent.code, strval);
+        } break;
+        case dev_FieldId_lang: {
+            retval = algo::Smallstr20_ReadStrptrMaybe(parent.lang, strval);
         } break;
         case dev_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
@@ -1534,8 +1546,17 @@ void dev::Ext_Print(dev::Ext& row, algo::cstring& str) {
     algo::Smallstr10_Print(row.cmtstring, temp);
     PrintAttrSpaceReset(str,"cmtstring", temp);
 
+    algo::Smallstr10_Print(row.cmtbeg, temp);
+    PrintAttrSpaceReset(str,"cmtbeg", temp);
+
+    algo::Smallstr10_Print(row.cmtend, temp);
+    PrintAttrSpaceReset(str,"cmtend", temp);
+
     bool_Print(row.code, temp);
     PrintAttrSpaceReset(str,"code", temp);
+
+    algo::Smallstr20_Print(row.lang, temp);
+    PrintAttrSpaceReset(str,"lang", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
@@ -1963,7 +1984,10 @@ const char* dev::value_ToCstr(const dev::FieldId& parent) {
         case dev_FieldId_ours              : ret = "ours";  break;
         case dev_FieldId_ext               : ret = "ext";  break;
         case dev_FieldId_cmtstring         : ret = "cmtstring";  break;
+        case dev_FieldId_cmtbeg            : ret = "cmtbeg";  break;
+        case dev_FieldId_cmtend            : ret = "cmtend";  break;
         case dev_FieldId_code              : ret = "code";  break;
+        case dev_FieldId_lang              : ret = "lang";  break;
         case dev_FieldId_extpkg            : ret = "extpkg";  break;
         case dev_FieldId_extpkgnoarch      : ret = "extpkgnoarch";  break;
         case dev_FieldId_probe             : ret = "probe";  break;
@@ -1972,6 +1996,8 @@ const char* dev::value_ToCstr(const dev::FieldId& parent) {
         case dev_FieldId_sha256            : ret = "sha256";  break;
         case dev_FieldId_version           : ret = "version";  break;
         case dev_FieldId_upstream          : ret = "upstream";  break;
+        case dev_FieldId_gendir            : ret = "gendir";  break;
+        case dev_FieldId_target            : ret = "target";  break;
         case dev_FieldId_gitfile           : ret = "gitfile";  break;
         case dev_FieldId_gitinfo           : ret = "gitinfo";  break;
         case dev_FieldId_package           : ret = "package";  break;
@@ -2001,7 +2027,6 @@ const char* dev::value_ToCstr(const dev::FieldId& parent) {
         case dev_FieldId_llrulesetdep      : ret = "llrulesetdep";  break;
         case dev_FieldId_dep               : ret = "dep";  break;
         case dev_FieldId_llruletarget      : ret = "llruletarget";  break;
-        case dev_FieldId_target            : ret = "target";  break;
         case dev_FieldId_mdsection         : ret = "mdsection";  break;
         case dev_FieldId_match             : ret = "match";  break;
         case dev_FieldId_genlist           : ret = "genlist";  break;
@@ -2039,6 +2064,7 @@ const char* dev::value_ToCstr(const dev::FieldId& parent) {
         case dev_FieldId_origin            : ret = "origin";  break;
         case dev_FieldId_baseref           : ret = "baseref";  break;
         case dev_FieldId_localref          : ret = "localref";  break;
+        case dev_FieldId_install           : ret = "install";  break;
         case dev_FieldId_prototransport    : ret = "prototransport";  break;
         case dev_FieldId_transport         : ret = "transport";  break;
         case dev_FieldId_inl               : ret = "inl";  break;
@@ -2077,7 +2103,6 @@ const char* dev::value_ToCstr(const dev::FieldId& parent) {
         case dev_FieldId_syslibuname       : ret = "syslibuname";  break;
         case dev_FieldId_pkgconfig         : ret = "pkgconfig";  break;
         case dev_FieldId_pkgconfigdir      : ret = "pkgconfigdir";  break;
-        case dev_FieldId_install           : ret = "install";  break;
         case dev_FieldId_targdep           : ret = "targdep";  break;
         case dev_FieldId_targsrc           : ret = "targsrc";  break;
         case dev_FieldId_targsyslib        : ret = "targsyslib";  break;
@@ -2275,6 +2300,9 @@ bool dev::value_SetStrptrMaybe(dev::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('k','i','n','d'): {
                     value_SetEnum(parent,dev_FieldId_kind); ret = true; break;
                 }
+                case LE_STR4('l','a','n','g'): {
+                    value_SetEnum(parent,dev_FieldId_lang); ret = true; break;
+                }
                 case LE_STR4('l','i','n','e'): {
                     value_SetEnum(parent,dev_FieldId_line); ret = true; break;
                 }
@@ -2363,6 +2391,12 @@ bool dev::value_SetStrptrMaybe(dev::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('a','c','r','k','e','y'): {
                     value_SetEnum(parent,dev_FieldId_acrkey); ret = true; break;
                 }
+                case LE_STR6('c','m','t','b','e','g'): {
+                    value_SetEnum(parent,dev_FieldId_cmtbeg); ret = true; break;
+                }
+                case LE_STR6('c','m','t','e','n','d'): {
+                    value_SetEnum(parent,dev_FieldId_cmtend); ret = true; break;
+                }
                 case LE_STR6('e','n','v','v','a','r'): {
                     value_SetEnum(parent,dev_FieldId_envvar); ret = true; break;
                 }
@@ -2377,6 +2411,9 @@ bool dev::value_SetStrptrMaybe(dev::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('f','o','r','b','i','d'): {
                     value_SetEnum(parent,dev_FieldId_forbid); ret = true; break;
+                }
+                case LE_STR6('g','e','n','d','i','r'): {
+                    value_SetEnum(parent,dev_FieldId_gendir); ret = true; break;
                 }
                 case LE_STR6('g','e','n','k','e','y'): {
                     value_SetEnum(parent,dev_FieldId_genkey); ret = true; break;
@@ -2845,6 +2882,63 @@ bool dev::FieldId_ReadStrptrMaybe(dev::FieldId &parent, algo::strptr in_str) {
 // cfmt:dev.FieldId.String  printfmt:Raw
 void dev::FieldId_Print(dev::FieldId row, algo::cstring& str) {
     dev::value_Print(row, str);
+}
+
+// --- dev.Gendir..ReadFieldMaybe
+bool dev::Gendir_ReadFieldMaybe(dev::Gendir& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    dev::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case dev_FieldId_gendir: {
+            retval = algo::Smallstr100_ReadStrptrMaybe(parent.gendir, strval);
+        } break;
+        case dev_FieldId_target: {
+            retval = algo::Smallstr16_ReadStrptrMaybe(parent.target, strval);
+        } break;
+        case dev_FieldId_comment: {
+            retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- dev.Gendir..ReadStrptrMaybe
+// Read fields of dev::Gendir from an ascii string.
+// The format of the string is an ssim Tuple
+bool dev::Gendir_ReadStrptrMaybe(dev::Gendir &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "dev.gendir") || algo::StripTypeTag(in_str, "dev.Gendir");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Gendir_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- dev.Gendir..Print
+// print string representation of ROW to string STR
+// cfmt:dev.Gendir.String  printfmt:Tuple
+void dev::Gendir_Print(dev::Gendir& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "dev.gendir";
+
+    algo::Smallstr100_Print(row.gendir, temp);
+    PrintAttrSpaceReset(str,"gendir", temp);
+
+    algo::Smallstr16_Print(row.target, temp);
+    PrintAttrSpaceReset(str,"target", temp);
+
+    algo::Comment_Print(row.comment, temp);
+    PrintAttrSpaceReset(str,"comment", temp);
 }
 
 // --- dev.Gitfile.ext.Get
@@ -4819,6 +4913,9 @@ bool dev::Pkgupstream_ReadFieldMaybe(dev::Pkgupstream& parent, algo::strptr fiel
         case dev_FieldId_localref: {
             retval = algo::Smallstr50_ReadStrptrMaybe(parent.localref, strval);
         } break;
+        case dev_FieldId_install: {
+            retval = bool_ReadStrptrMaybe(parent.install, strval);
+        } break;
         case dev_FieldId_comment: {
             retval = algo::Comment_ReadStrptrMaybe(parent.comment, strval);
         } break;
@@ -4868,6 +4965,9 @@ void dev::Pkgupstream_Print(dev::Pkgupstream& row, algo::cstring& str) {
 
     algo::Smallstr50_Print(row.localref, temp);
     PrintAttrSpaceReset(str,"localref", temp);
+
+    bool_Print(row.install, temp);
+    PrintAttrSpaceReset(str,"install", temp);
 
     algo::Comment_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);

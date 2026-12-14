@@ -58,3 +58,9 @@ messages a record or a delivery carries.
 
 #### -inc -- Copy only messages whose printed text contains a match of this regx
 <a href="#-inc"></a>
+
+samp_cat prints each message as `x2read` does without `-hdr`, matches the text with the
+regx, and copies a message that holds a match byte for byte.  The regx is SQL-style: `%`
+matches any run of characters, `_` any one, `\d`, `\w` and `\s` a digit, word or space
+character, and `\` before any other character makes it literal.  A regx that does not
+compile ends samp_cat with `samp_cat.bad_inc`.

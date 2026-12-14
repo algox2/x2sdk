@@ -1,18 +1,29 @@
 # Deploy an X2 cluster from its file, x2sdk/conf/cluster/<cluster>.yaml, onto
-# machines that exist: on AWS, the ones `terraform apply` made in ../terraform.
+# machines that exist: on AWS, the ones `tofu apply` made in ../tofu.
 #
 #   ansible-playbook deploy.yml -e cluster=aws-amd64-4p -e x2_image=<registry>/x2-server:<tag>
 #
 # 1. Locally, x2topo reads the cluster file and x2fs makes the
 #    instance directory: the genesis, the gateways' addresses and the token.
+#    Then, once each machine answers on its ssh port, the instance's
+#    known_hosts gets the ed25519 host key of every machine the OpenTofu output
+#    lists: the cluster's hosts and the benchmark's workers and extra hosts.
+#    Every later ssh to a machine, Ansible's own included, only reads the
+#    file, and refuses a key the file lacks or contradicts.
 # 2. On each node's host: the container runtime, the interfaces, the drives and
 #    the huge-page pool, sized by x2tune from the image.
 # 3. Each host gets a copy of the instance directory, and runs its node as one
 #    x2-server container: x2sup, which starts every process of the node.
+# 4. With tls in the cluster file, tls.yml makes the CA and each node's
+#    certificate here, and each host gets its own node's files alone; the
+#    gateways serve their TLS ports with them, and Kafka anon only with
+#    tls.anon:Y.  With users, users.yml makes each user on node 0 and keeps a
+#    token of it here.
 #
 # The cluster file's runtime picks the container runtime of the node and UI
 # hosts: kubelet (a static pod, the default), docker or podman.  Give
-# -e runtime=<runtime> to override it.  run-<runtime>.yml runs each container
+# -e runtime=<runtime> to override it; a host's own runtime: in the file wins, as
+# each sample cluster's UI host has, since the native runtime holds no console.  run-<runtime>.yml runs each container
 # that a play states.
 #
 # Run it again to bring a host back to this state; a running node stays up.
@@ -23,9 +34,19 @@
   connection: local
   gather_facts: false
   vars_files: [vars.yml]
+  vars:
+    # The address ssh dials each machine at: every machine of the OpenTofu
+    # output at its public address, or with no OpenTofu the hosts of the
+    # cluster and bench files at their ctrl address.
+    machine_addrs: >-
+      {{ (tf.machines.value.values() | map(attribute='public_ip') | list) if tf is defined
+         else ((cfg.hosts + (benchcfg.hosts if benchcfg is defined else [])) | map(attribute='ctrl') | list) }}
   tasks:
     - name: Read the deploy's files
       ansible.builtin.include_tasks: inventory.yml
+
+    - name: Check that the hosts can pull the image
+      ansible.builtin.include_tasks: registry.yml
 
     # x2fs allocates the topology from the cluster file, so the tree's data
     # stays as it was.
@@ -34,6 +55,32 @@
         cmd: bin/x2fs -create -topo:{{ cluster }} -invdir:"" -path:{{ instdir }}
         chdir: "{{ tree }}"
         creates: "{{ instdir }}/x2fs"
+
+    # A machine just made boots for a minute or two before sshd answers.
+    - name: Wait for each machine's ssh port
+      ansible.builtin.wait_for:
+        host: "{{ item }}"
+        port: 22
+        search_regex: OpenSSH
+        timeout: 600
+      loop: "{{ machine_addrs | unique }}"
+
+    # The key comes from the machine at its address once, here; nothing after
+    # the deploy writes the file, and a run of deploy.yml writes it whole, so
+    # an address that a machine of an earlier apply held keeps no old key.
+    - name: Read each machine's host key
+      ansible.builtin.command:
+        argv: [ssh-keyscan, -t, ed25519, "{{ item }}"]
+      loop: "{{ machine_addrs | unique }}"
+      register: hostkeys
+      changed_when: false
+      failed_when: hostkeys.rc != 0 or hostkeys.stdout is not search(' ssh-ed25519 ')
+
+    - name: Write the cluster's known_hosts
+      ansible.builtin.copy:
+        dest: "{{ known_hosts }}"
+        mode: "0644"
+        content: "{{ hostkeys.results | map(attribute='stdout') | join('\n') }}\n"
 
     # The plays read the topology's rows from the instance: x2tune the nodes
     # and their interfaces, the bench play the gateway's port.  The rows
@@ -50,6 +97,11 @@
         cmd: grep -E '^x2db\.(x2node|nodeintf) ' {{ instdir }}/topo.ssim > {{ instdir }}/x2tune.ssim
       changed_when: true
 
+# With tls in the cluster file: the CA, and each node's key and certificate,
+# kept here outside the instance directory.
+- name: Make the CA and each node's TLS files
+  ansible.builtin.import_playbook: tls.yml
+
 - name: Prepare each node's host and start its node
   hosts: x2node
   become: true
@@ -58,11 +110,15 @@
     cfg: "{{ hostvars['localhost'].cfg }}"
     host_runtime: "{{ x2_host.runtime | default(runtime) }}"
     node: "{{ cluster }}.node-{{ x2_nodeidx }}"
+    # the x2db.tlsconf row whose files are /instance/tls
+    tlsopt: >-
+      {{ '-tlsconf:' ~ ('instanceanon' if cfg.tls.anon | default(false) | bool else 'instance')
+         if cfg.tls is defined else '' }}
     memmb: "{{ lookup('pipe', 'grep \"^x2db.x2node  x2node:' ~ node ~ ' \" ' ~ instdir ~ '/topo.ssim') | regex_search('memmb:([0-9]+)', '\\1') | first | int }}"
     ncore: "{{ lookup('pipe', 'grep -o \"^x2db.proc  proc:' ~ cluster ~ '\\.x2[a-z]*-' ~ x2_nodeidx ~ '-[0-9]* .* core:[^ ]*\" ' ~ instdir ~ '/topo.ssim | grep -o \"core:[^ ]*\" | sort -u | wc -l') | int }}"
     perf: "{{ lookup('pipe', 'grep \"^x2db.topo  topo:' ~ cluster ~ ' \" ' ~ instdir ~ '/topo.ssim') is search(' perf:Y ') }}"
   tasks:
-    # The topology sizes the node from the file's attributes, and Terraform
+    # The topology sizes the node from the file's attributes, and OpenTofu
     # sizes the host from hostsize, which x2topo skips.  With perf:Y the node
     # takes dedicated cores and huge-page memory at start, so the host needs a
     # core more than the node takes, for the OS, and the node's whole memmb.
@@ -158,6 +214,16 @@
         mode: "0644"
         content: "vm.nr_hugepages = {{ nrhuge.stdout }}\n"
 
+    # A node reads its own key and certificate as /instance/tls, and no other host
+    # gets them.  Every run copies them, so a renewed certificate reaches the
+    # host; the gateways read it when the node starts again.
+    - name: Copy the node's TLS files to its host
+      ansible.builtin.copy:
+        src: "{{ tlsdir }}/{{ inventory_hostname }}/"
+        dest: "{{ hostdir }}/tls/"
+        mode: preserve
+      when: cfg.tls is defined
+
     - name: Run the node
       ansible.builtin.include_tasks: run-{{ host_runtime }}.yml
       vars:
@@ -172,7 +238,15 @@
           hugepages: true
           volumes: "{{ ['/mnt/huge:/mnt/huge', '/etc/x2.d:/etc/x2.d:ro', hostdir ~ ':/instance']
                        + (x2_host.drives | default([]) | map(attribute='mount') | map('regex_replace', '^(.*)$', '\\1:\\1') | list) }}"
-          command: bin/x2sup -initdir:/instance -proc:{{ cluster }}.x2sup-{{ x2_nodeidx }}-0
+          command: bin/x2sup -initdir:/instance -proc:{{ cluster }}.x2sup-{{ x2_nodeidx }}-0 {{ tlsopt }}
+
+    - name: Make the cluster's users
+      ansible.builtin.include_tasks: users.yml
+      loop: "{{ cfg.users | default([]) }}"
+      loop_control:
+        loop_var: user
+        label: "{{ user.name }}"
+      when: x2_nodeidx | int == 0
 
     # x2cli reaches a node at its public address, on the port of the node's
     # x2-ctrl gateway, which the topology gives; the instance holds the root
@@ -189,10 +263,11 @@
 
     - name: Tell how x2cli reaches the node
       ansible.builtin.debug:
-        # x2cli sends a token in cleartext only to its own host and the cluster serves no TLS,
-        # so it dials an ssh tunnel to the node's ctrl address; -env names the cluster, since
-        # 127.0.0.1 is not an address the instance lists
-        msg: "Connect with: ssh -f -N -L 127.0.0.1:{{ ctrlport.stdout }}:{{ x2_host.ctrl }}:{{ ctrlport.stdout }} ubuntu@{{ ansible_host }}; X2INITDIR={{ instdir }} x2cli -gw:127.0.0.1:{{ ctrlport.stdout }} -env:{{ lookup('pipe', 'grep -o \"var:x2env  value:[^ ]*\" ' ~ instdir ~ '/data/atfdb/var.ssim | cut -d: -f3') }} -r"
+        # x2cli sends a token in cleartext only to its own host, and the ctrl gateway serves no
+        # TLS, so it dials an ssh tunnel to the node's ctrl address, which checks the node's key
+        # against the cluster's known_hosts; -env names the cluster, since 127.0.0.1 is not an
+        # address the instance lists
+        msg: "Connect with: ssh -o UserKnownHostsFile={{ known_hosts }} -o StrictHostKeyChecking=yes -f -N -L 127.0.0.1:{{ ctrlport.stdout }}:{{ x2_host.ctrl }}:{{ ctrlport.stdout }} ubuntu@{{ ansible_host }}; X2INITDIR={{ instdir }} x2cli -gw:127.0.0.1:{{ ctrlport.stdout }} -env:{{ lookup('pipe', 'grep -o \"var:x2env  value:[^ ]*\" ' ~ instdir ~ '/data/atfdb/var.ssim | cut -d: -f3') }} -r"
 
 # x2ui serves the console page with nginx.  It reads the gateways from the
 # instance, and the browser reaches it at the UI host's address, on x2ui_port,

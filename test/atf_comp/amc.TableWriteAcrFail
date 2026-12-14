@@ -9,6 +9,6 @@ bash <- dmmeta.field  field:algo_lib.FDb.buf  arg:u32  reftype:Inlary  dflt:''  
 bash <- dmmeta.inlary  field:algo_lib.FDb.buf  min:0  max:4  comment:''
 bash <- dmmeta.cfmt  cfmt:algo_lib.FDb.String  printfmt:Tuple  read:N  print:Y  sep:''  genop:Y  comment:''
 # eof bash
-bash -> command.acr_execv  errno:2  errstr:"No such file or directory"  comment:"Execv failed"
+bash -> algo_lib.proc_execv  errno:2  errstr:"No such file or directory"  comment:"Execv failed"
 bash -> amc.table_write  status:"exit code 127"  comment:"acr failed; the gendb tables were not updated"
 # exit bash code:1

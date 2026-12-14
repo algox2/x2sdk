@@ -326,6 +326,9 @@ void ssim2mysql::Main() {
     bool   issock = url.protocol == "sock";
     if (!ssim2mysql::_db.cmdline.dry_run) {
         lib_mysql::_db.mysql = mysql_init(NULL);
+        // the connection speaks the tables' charset, so the server converts nothing and an ssim
+        // value's bytes (UTF-8 beyond cp1252 included) reach the column as they are
+        mysql_options(lib_mysql::_db.mysql, MYSQL_SET_CHARSET_NAME, "latin1");
         vrfy(issock || ch_N(url.server)>0,tempstr()<< "server name must be specified");
         vrfy(mysql_real_connect(lib_mysql::_db.mysql
                                 , (issock ? NULL : Zeroterm(tempstr() << url.server))

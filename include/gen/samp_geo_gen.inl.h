@@ -178,6 +178,7 @@ inline samp_geo::FZone& samp_geo::_db_zone_curs_Access(_db_zone_curs &curs) {
 // Set all fields to initial values.
 inline void samp_geo::FVehicle_Init(samp_geo::FVehicle& parent) {
     parent.id = u32(0);
+    parent.trip_ms = i64(0);
     parent.ind_vehicle_next = (samp_geo::FVehicle*)-1; // (samp_geo.FDb.ind_vehicle) not-in-hash
     parent.ind_vehicle_hashval = 0; // stored hash value
 }
@@ -248,6 +249,7 @@ inline  samp_geo::FieldId::FieldId(samp_geo_FieldIdEnum arg) {
 // Set all fields to initial values.
 inline void samp_geo::Vehicle_Init(samp_geo::Vehicle& parent) {
     parent.id = u32(0);
+    parent.trip_ms = i64(0);
 }
 
 // --- samp_geo.Vehicle..Ctor

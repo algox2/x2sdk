@@ -241,6 +241,7 @@ namespace lib_x2cli { struct FOpen; }
 namespace lib_x2cli { struct FSchema; }
 namespace lib_x2cli { struct FOpenname; }
 namespace lib_x2cli { struct FPark; }
+namespace lib_x2cli { struct FParked; }
 namespace lib_x2cli { struct FRead; }
 namespace x2db { struct Tlsconf; }
 namespace lib_x2cli { struct FWrite; }
@@ -268,6 +269,8 @@ namespace lib_x2cli { struct _db_var_curs; }
 namespace lib_x2cli { struct _db_refuse_req_curs; }
 namespace lib_x2cli { struct _db_appmsg_curs; }
 namespace lib_x2cli { struct _db_bh_wait_due_curs; }
+namespace lib_x2cli { struct _db_zd_metric_curs; }
+namespace lib_x2cli { struct _db_c_shm_held_curs; }
 namespace lib_x2cli { struct _db_zd_write_drop_curs; }
 namespace lib_x2cli { struct _db_zd_read_drop_curs; }
 namespace lib_x2cli { struct _db_zd_write_stalled_curs; }
@@ -295,7 +298,9 @@ namespace lib_x2cli { struct _db_zd_schema_asked_delcurs; }
 namespace lib_x2cli { struct _db_zd_open_pattern_curs; }
 namespace lib_x2cli { struct _db_cd_fetchend_curs; }
 namespace lib_x2cli { struct _db_zd_park_curs; }
+namespace lib_x2cli { struct _db_zd_park_room_curs; }
 namespace lib_x2cli { struct _db_zd_dirread_held_curs; }
+namespace lib_x2cli { struct _db_zd_metric_send_curs; }
 namespace lib_x2cli { struct _db_zd_schema_unknown_curs; }
 namespace lib_x2cli { struct _db_zd_wait_cmdheld_curs; }
 namespace lib_x2cli { struct _db_zd_wait_round_curs; }
@@ -331,12 +336,14 @@ namespace lib_x2cli { struct openstream_zd_hold_curs; }
 namespace lib_x2cli { struct openstream_zd_reopen_curs; }
 namespace lib_x2cli { struct openstream_zd_stray_curs; }
 namespace lib_x2cli { struct park_zd_parked_curs; }
+namespace lib_x2cli { struct parked_zd_pin_curs; }
 namespace lib_x2cli { struct pubcredit_zd_write_credit_curs; }
 namespace lib_x2cli { struct read_zd_readstream_curs; }
 namespace lib_x2cli { struct read_zd_live_curs; }
 namespace lib_x2cli { struct read_zd_wait_curs; }
 namespace lib_x2cli { struct schema_zd_wait_curs; }
 namespace lib_x2cli { struct schema_zd_layoutfld_curs; }
+namespace lib_x2cli { struct schema_zd_pin_curs; }
 namespace lib_x2cli { struct write_zd_wait_curs; }
 namespace lib_x2cli { struct Absent; }
 namespace lib_x2cli { struct Ckptcomp; }
@@ -358,7 +365,8 @@ namespace lib_x2cli { struct FGwstream; }
 namespace lib_x2cli { struct FHold; }
 namespace lib_x2cli { struct FLayoutfld; }
 namespace lib_x2cli { struct FLostwrite; }
-namespace lib_x2cli { struct FParked; }
+namespace lib_x2cli { struct FMetric; }
+namespace lib_x2cli { struct FPin; }
 namespace lib_x2cli { struct ReadStage; }
 namespace lib_x2cli { struct FReadstream; }
 namespace lib_x2cli { struct FReopen; }
@@ -653,7 +661,7 @@ struct Cmdline { // lib_x2cli.Cmdline: Input parameters for lib_x2cli connection
     bool                     quiet;            //   false  Suppress connect/disconnect chatter
     algo::Smallstr50         tlsconf_name;     // Selected TLS config name (lookup key)
     algo::Smallstr16         procname;         //   "lib_x2cli"  Program name; used as prefix for emitted log events
-    bool                     auth_optional;    //   false  When set, an auth failure is logged and the connection stays, as anon, instead of disconnecting
+    bool                     auth_optional;    //   false  When set, an auth failure is logged and the connection stays, as anon, instead of disconnecting; unavailable still redials, and ends a bridged child
     bool                     interactive;      //   false  Interactive client: never exit on retry exhaustion; keep reconnecting on the backoff cadence
     algo::cstring            env;              // Cluster the client means to reach; picks its stored token
     algo::cstring            user;             // Principal to authenticate as; empty = anon handshake
@@ -674,7 +682,7 @@ struct Entry { // lib_x2cli.Entry: One message of a batch: where it sits, then i
     u64            seq;          //   0  Position of the message on that stream
     u64            part_seq;     //   0  Position of the message in its partition
     algo::UnTime   seq_time;     // Sequencer clock at sequencing
-    algo::UnTime   event_time;   // Producer event time
+    algo::UnTime   event_time;   // Event time: the message's x2.EventTimeMsg's, else the record's publish time
     u32            msglen;       //   0  Length of the message that follows
     u32            nmsg;         //   0  Messages in the record that carried this one; they share its header
     // func:lib_x2cli.Entry..Ctor
@@ -944,6 +952,7 @@ struct FCkpt { // lib_x2cli.FCkpt: One client's checkpoint sequence: all the res
     algo::UnTime               stop_asked;         // When the stop came; a held cut waits a bounded time from it
     algo::UnTime               stop_time;          // When a stopping client stops waiting for its publishes and held cut to leave
     algo::UnTime               seq_time;           // Sequencing time of the record being dispatched: the clock a deterministic fold reads
+    algo::UnTime               event_time;         // Event time of the message being dispatched: its x2.EventTimeMsg's, else the record's publish time
     char                       replica;            //   'A'  Append replica tag; distinct tags let two clients co-append one output
     bool                       state_held;         //   false  Open the state stream held under tag A, so the gateway refuses a second writer
     x2::RequestId              watch_req;          // The eof watch on the snapshot stream; its reports say how far a held cut's snapshot is settled
@@ -955,6 +964,8 @@ struct FCkpt { // lib_x2cli.FCkpt: One client's checkpoint sequence: all the res
     bool                       snap_more;          //   false  The snapshot hook called CkptSnapMore on this pass
     algo::SeqType              settle_level;       // How far the state stream is settled, as the eof watch last reported
     bool                       in_input;           //   false  The record walk is at an input: in the input hook or a snapshot request
+    x2::RequestId              pending_req;        // Request id of the open c_pending names; CkptOwnOpenQ takes an answer only under it
+    bool                       out_held;           //   false  A full out-buffer paused the input (ReadPause); CkptOutHoldSync resumes it once the out-buffers drain
     // reftype Ptrary of lib_x2cli.FCkpt.c_member prohibits copy
     // reftype Llist of lib_x2cli.FCkpt.zd_in prohibits copy
     // reftype Llist of lib_x2cli.FCkpt.zd_out prohibits copy
@@ -1829,6 +1840,7 @@ struct FConn { // lib_x2cli.FConn: Connection to an x2 gateway: TCP + framed in/
     lib_x2cli::FPubcredit*    zd_pubcredit_tail;             // pointer to last element
     i32                       zd_pubcredit_n;                // zero-terminated doubly linked list
     i32                       connect_err;                   //   0  errno of a connect that failed synchronously; a unix-domain connect does, and the socket then polls writable with no error
+    u32                       hbtimeout;                     //   0  Idle-drop deadline sec the gateway granted (GUConnectMsg.hbtimeout); the client drops a gateway silent as long
     ietf::Ipport              gw;                            // Gateway address
     bool                      shm;                           //   false  Conn transport is a lib_ams shm pair, not a socket
     bool                      hb;                            //   false  Heartbeats negotiated for this connection
@@ -1841,6 +1853,7 @@ struct FConn { // lib_x2cli.FConn: Connection to an x2 gateway: TCP + framed in/
     ams::ProcId               gw_id;                         // The gateway this conn reached, from its connect answer
     bool                      msub;                          //   false  The app's metric subscription went out on this conn's session
     bool                      dialed;                        //   false  The dial completed and the conn owns a descriptor that reads; a shm conn starts so
+    bool                      metric;                        //   false  The app's metric table went out on this conn's session
     // value field lib_x2cli.FConn.timeout is not copiable
     // reftype Thash of lib_x2cli.FConn.ind_pubcredit prohibits copy
     // field lib_x2cli.FConn.in prevents copy
@@ -1981,6 +1994,12 @@ void                 in_Trim(lib_x2cli::FConn& parent) __attribute__((nothrow));
 // Return the bytes a buffer allocates at init and returns to
 // func:lib_x2cli.FConn.in.Reserve
 inline i32           in_Reserve(lib_x2cli::FConn& parent) __attribute__((nothrow));
+// Report the length a hand scanner read, refused below its minimum
+// Report MSGLEN, the length a hand scanner read for the message at the read cursor.
+// A length below MINLEN ends the buffer with EBADMSG; a length the bytes held cover
+// is the current message; a longer one waits for bytes.
+// func:lib_x2cli.FConn.in.BindMsg
+void                 in_BindMsg(lib_x2cli::FConn& parent, i64 msglen, i64 minlen) __attribute__((nothrow));
 
 // Send zero-byte write
 // func:lib_x2cli.FConn.out.EndWrite
@@ -2167,6 +2186,7 @@ struct trace { // lib_x2cli.trace
     u64   n_ckpt_busy;                                  //   0  Checkpoint requests during an open snapshot run, which took nothing
     u64   n_ckpt_defer;                                 //   0  Input ranges a pause kept a checkpointing reader from asking for
     u64   n_ckpt_fetch;                                 //   0  Input ranges a checkpointing reader asked for
+    u64   n_ckpt_hold;                                  //   0  Pauses of a checkpointing reader's input that a full out-buffer started
     u64   n_ckpt_refused;                               //   0  Seals the writer refused: the entry stood above the cut, or the cut never landed
     u64   n_ckpt_state_drop;                            //   0  State records dropped after the restore
     u64   n_dirread_badref;                             //   0  Direct-read references that resolved nothing or ended short; the read was posted again from its head
@@ -2179,10 +2199,11 @@ struct trace { // lib_x2cli.trace
     u64   n_field_unparsed;                             //   0  Field reads whose payload did not decode
     u64   n_park;                                       //   0  Messages held back behind a schema lookup
     u64   n_reconcile_stream;                           //   0  Streams a gateway's reconcile visited
-    u64   n_schema_ask_full;                            //   0  Schemas settled unknown unasked, since max_schema_miss queries were out
+    u64   n_schema_ask_full;                            //   0  Checks of a record that waited for room, since max_schema_miss queries were out
     u64   n_schema_badid;                               //   0  Schemas whose key is not the id of their text, ignored
     u64   n_schema_badtext;                             //   0  Schemas whose text does not parse; their fields read as unparsed
     u64   n_schema_evict;                               //   0  Unknown schemas forgotten past max_schema_miss
+    u64   n_schema_expire;                              //   0  Key queries out past schema_wait_sec, settled unknown to be asked again
     u64   n_schema_query;                               //   0  Key queries sent to /sys/schema for an id a record named
     u64   n_schema_unknown;                             //   0  Ids /sys/schema does not hold; their records are delivered with every field absent
     u64   n_shadow_new;                                 //   0  Output records a shadow emitted to its new file
@@ -2218,8 +2239,14 @@ struct trace { // lib_x2cli.trace
     u64   step_cd_fetchend_cycles;                      //   0  Tell the app the end of one read it aborted: out nowhere, or lost with its connection
     u64   step_cd_conn_ringfull;                        //   0  rides the loop: the gateway drains the ring, and its writer wake starts the pass
     u64   step_cd_conn_ringfull_cycles;                 //   0  rides the loop: the gateway drains the ring, and its writer wake starts the pass
+    u64   step_zd_metric_send;                          //   0  Rides the loop: a list owed to a connection that is down waits for its login
+    u64   step_zd_metric_send_cycles;                   //   0  Rides the loop: a list owed to a connection that is down waits for its login
     u64   step_zd_read_end;                             //   0  Tell the app the one end of a read it hears through h_msg (tell)
     u64   step_zd_read_end_cycles;                      //   0  Tell the app the one end of a read it hears through h_msg (tell)
+    u64   step_lathist;                                 //   0  Close each latency histogram's window, so its metrics publish
+    u64   step_lathist_cycles;                          //   0  Close each latency histogram's window, so its metrics publish
+    u64   step_zd_schema_asked;                         //   0  Settle unknown each key query out past schema_wait_sec, the oldest first
+    u64   step_zd_schema_asked_cycles;                  //   0  Settle unknown each key query out past schema_wait_sec, the oldest first
     u64   dispatch_In_GUAckMsg;                         //   0  Total number of GUAckMsg processed by lib_x2cli
     u64   dispatch_In_GUAckMsg_cycles;                  //   0
     u64   dispatch_In_GUAuthMsg;                        //   0  Total number of GUAuthMsg processed by lib_x2cli
@@ -2444,6 +2471,11 @@ struct FDb { // lib_x2cli.FDb
     lib_x2cli::_db_h_appmsg_hook       h_appmsg;                             //   NULL  Pointer to a function
     u64                                h_appmsg_ctx;                         //   0  Callback context
     algo::ByteAry                      appmsgbuf;                            // Scratch: a board record the app reads, copied to take the app type numbers
+    u64                                metric_blocksize;                     // # bytes per block
+    lib_x2cli::FMetric*                metric_free;                          //
+    lib_x2cli::FMetric**               ind_metric_buckets_elems;             // pointer to bucket array
+    i32                                ind_metric_buckets_n;                 // number of elements in bucket array
+    i32                                ind_metric_n;                         // number of elements in the hash table
     u64                                untaken;                              //   0  Bytes the reads hold that no caller took: AppendMsg adds, ReadTake subtracts
     u64                                wait_seq;                             //   0  Sequence the next wait takes
     lib_x2cli::FWait**                 bh_wait_due_elems;                    // binary heap by seq
@@ -2474,6 +2506,13 @@ struct FDb { // lib_x2cli.FDb
     i32                                ind_appmsg_req_buckets_n;             // number of elements in bucket array
     i32                                ind_appmsg_req_n;                     // number of elements in the hash table
     i64                                high_water;                           //   1048576  Out-buffer bytes past which a connection is full (GetHighWater); a client may raise it
+    lib_x2cli::FMetric*                zd_metric_head;                       // zero-terminated doubly linked list
+    lib_x2cli::FMetric*                zd_metric_tail;                       // pointer to last element
+    u64                                pin_blocksize;                        // # bytes per block
+    lib_x2cli::FPin*                   pin_free;                             //
+    lib_ams::FShm**                    c_shm_held_elems;                     // array of pointers
+    u64                                c_shm_held_n;                         // current size
+    u64                                c_shm_held_max;                       // capacity of allocated array
     lib_x2cli::FWrite*                 zd_write_drop_head;                   // zero-terminated doubly linked list
     lib_x2cli::FWrite*                 zd_write_drop_tail;                   // pointer to last element
     i32                                zd_write_drop_n;                      // zero-terminated doubly linked list
@@ -2536,6 +2575,8 @@ struct FDb { // lib_x2cli.FDb
     lib_x2cli::FSchema*                zd_schema_asked_head;                 // zero-terminated doubly linked list
     lib_x2cli::FSchema*                zd_schema_asked_tail;                 // pointer to last element
     i32                                zd_schema_asked_n;                    // zero-terminated doubly linked list
+    algo::SchedTime                    zd_schema_asked_next;                 // lib_x2cli.FDb.zd_schema_asked                                                                                                                    Next invocation time
+    algo::SchedTime                    zd_schema_asked_delay;                // lib_x2cli.FDb.zd_schema_asked                                                                                                                    Delay between invocations
     lib_x2cli::FOpen*                  zd_open_pattern_head;                 // zero-terminated doubly linked list
     lib_x2cli::FOpen*                  zd_open_pattern_tail;                 // pointer to last element
     i32                                zd_open_pattern_n;                    // zero-terminated doubly linked list
@@ -2544,9 +2585,15 @@ struct FDb { // lib_x2cli.FDb
     lib_x2cli::FPark*                  zd_park_head;                         // zero-terminated doubly linked list
     lib_x2cli::FPark*                  zd_park_tail;                         // pointer to last element
     i32                                zd_park_n;                            // zero-terminated doubly linked list
+    lib_x2cli::FPark*                  zd_park_room_head;                    // zero-terminated doubly linked list
+    lib_x2cli::FPark*                  zd_park_room_tail;                    // pointer to last element
+    i32                                zd_park_room_n;                       // zero-terminated doubly linked list
     lib_x2cli::FDirread*               zd_dirread_held_head;                 // zero-terminated doubly linked list
     lib_x2cli::FDirread*               zd_dirread_held_tail;                 // pointer to last element
     i32                                zd_dirread_held_n;                    // zero-terminated doubly linked list
+    lib_x2cli::FMetric*                zd_metric_send_head;                  // zero-terminated doubly linked list
+    lib_x2cli::FMetric*                zd_metric_send_tail;                  // pointer to last element
+    i32                                zd_metric_send_n;                     // zero-terminated doubly linked list
     lib_x2cli::FSchema*                zd_schema_unknown_head;               // zero-terminated doubly linked list
     lib_x2cli::FSchema*                zd_schema_unknown_tail;               // pointer to last element
     i32                                zd_schema_unknown_n;                  // zero-terminated doubly linked list
@@ -2577,13 +2624,18 @@ struct FDb { // lib_x2cli.FDb
     lib_x2cli::FRead*                  zd_read_end_head;                     // zero-terminated doubly linked list
     lib_x2cli::FRead*                  zd_read_end_tail;                     // pointer to last element
     i32                                zd_read_end_n;                        // zero-terminated doubly linked list
+    u32                                metric_index_top;                     //   0  The next client metric index to hand out; it only grows
     u32                                conn_retry;                           //   0  Current backoff slot (msec)
     i32                                n_disconnect;                         //   0  Cumulative disconnect count for diagnostics
     u32                                n_connect;                            //   0  Count of completed connect handshakes
     u32                                n_gw_tried;                           //   0  Gateways dialed without an answer in this pass over the rotation
-    u32                                max_schema_miss;                      //   1024  Most schemas held unknown, and most key queries outstanding
+    u32                                max_schema_miss;                      //   1024  Most key queries outstanding, and most unknown schemas no parked message pins
     u32                                max_key_get;                          //   4096  Most keys one key query of a read carries: the gateway refuses more
     u32                                max_key_get_bytes;                    //   65536  Most bytes of packed keys in one key query: a frame past the 1MB inbound cap tears the connection down
+    u32                                schema_wait_sec;                      //   0  Most seconds a key query stays out before it settles unknown; 0: none
+    bool                               metric_settle_owed;                   //   false  The app asked to hear the gateway has taken what it sent (MetricSettleAsk)
+    bool                               metric_settle_out;                    //   false  The settle request went out on the main connection's session
+    bool                               metric_settle_done;                   //   false  The gateway answered the settle request, so it handled every metric message sent before it
     x2::RequestId                      next_app_request_id;                  // Number of the app's last request id; NextAppRequestId adds the proc id
     bool                               in_ckptcall;                          //   false  A binding's checkpoint callback runs, inside a step; the binding sets it
     bool                               ckpt_armed;                           //   false  The client runs its checkpoint reader; a login begins the sequence only then
@@ -2605,7 +2657,8 @@ struct FDb { // lib_x2cli.FDb
     x2::Reason                         end_reason;                           //   x2_Reason_Success  Why the client ended for good, once it has; Success for the app's own leave
     bool                               leaving;                              //   false  The client has decided to end; a connection it loses is not dialed again
     u8                                 cluster_acklevel;                     //   1  Acklevel the cluster promises, as the gateway's connect reply stated it
-    bool                               read_held;                            //   false  The app has stopped taking input: gateway reads and direct-read credit are held
+    bool                               read_held;                            //   false  The input is held (ReadHoldApply): gateway reads and direct-read credit stop
+    bool                               read_paused;                          //   false  The app paused its input (ReadPause); the input is held while this or a checkpoint's out-buffer hold (FCkpt.out_held) stands
     x2::StreamId                       schema_stream_id;                     // /sys/schema, once its open answered
     x2::RequestId                      schema_preload;                       // The snapshot of /sys/schema, while it is out
     bool                               schema_refused;                       //   false  The gateway refused the open of /sys/schema: every id is unknown
@@ -2619,6 +2672,10 @@ struct FDb { // lib_x2cli.FDb
     bool                               make_failed;                          //   false  A make of the connector failed part way; the state it left is not one a second make may run on, so a client makes no further connector
     bool                               untold;                               //   false  A request handler keeps the message from h_msg: an end of a read the app hears once (tell)
     bool                               read_telling;                         //   false  The library tells a tell read's one end (zd_read_end_Step); every other end of the read is kept from h_msg
+    bool                               lathist;                              //   false  Step: close the window of each latency histogram once a second
+    algo::SchedTime                    lathist_next;                         // lib_x2cli.FDb.lathist                                                                                                                            Next invocation time
+    algo::SchedTime                    lathist_delay;                        // lib_x2cli.FDb.lathist                                                                                                                            Delay between invocations
+    bool                               metric_settle_again;                  //   false  The app asked again while the settle request was out, so its answer covers too little and another request follows
     lib_x2cli::trace                   trace;                                //
 };
 // Parse strptr into known type and add to database.
@@ -4447,6 +4504,64 @@ template<class T> inline void h_appmsg_Set1(T& ctx, void (*fcn)(T&) ) __attribut
 // func:lib_x2cli.FDb.h_appmsg.Set2
 template<class T> inline void h_appmsg_Set2(T& ctx, void (*fcn)(T&, lib_x2cli::FAppmsg& arg) ) __attribute__((nothrow));
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_x2cli.FDb.metric.Alloc
+lib_x2cli::FMetric&  metric_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_x2cli.FDb.metric.AllocMaybe
+lib_x2cli::FMetric*  metric_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Remove row from all global and cross indices, then deallocate row
+// func:lib_x2cli.FDb.metric.Delete
+void                 metric_Delete(lib_x2cli::FMetric &row) __attribute__((nothrow));
+// Allocate space for one element
+// If no memory available, return NULL.
+// func:lib_x2cli.FDb.metric.AllocMem
+void*                metric_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Remove mem from all global and cross indices, then deallocate mem
+// func:lib_x2cli.FDb.metric.FreeMem
+void                 metric_FreeMem(lib_x2cli::FMetric &row) __attribute__((nothrow));
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+// func:lib_x2cli.FDb.metric.Reserve
+u64                  metric_Reserve(u64 n_elems) __attribute__((nothrow));
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+// func:lib_x2cli.FDb.metric.ReserveMem
+u64                  metric_ReserveMem(u64 size) __attribute__((nothrow));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_x2cli.FDb.metric.XrefMaybe
+bool                 metric_XrefMaybe(lib_x2cli::FMetric &row);
+
+// Return true if hash is empty
+// func:lib_x2cli.FDb.ind_metric.EmptyQ
+inline bool          ind_metric_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_x2cli.FDb.ind_metric.Find
+lib_x2cli::FMetric*  ind_metric_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_x2cli.FDb.ind_metric.FindX
+lib_x2cli::FMetric&  ind_metric_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_x2cli.FDb.ind_metric.GetOrCreate
+lib_x2cli::FMetric&  ind_metric_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_x2cli.FDb.ind_metric.N
+inline i32           ind_metric_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_x2cli.FDb.ind_metric.InsertMaybe
+bool                 ind_metric_InsertMaybe(lib_x2cli::FMetric& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_x2cli.FDb.ind_metric.Remove
+void                 ind_metric_Remove(lib_x2cli::FMetric& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_x2cli.FDb.ind_metric.Reserve
+void                 ind_metric_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_x2cli.FDb.ind_metric.AbsReserve
+void                 ind_metric_AbsReserve(int n) __attribute__((nothrow));
+
 // Remove all elements from heap and free memory used by the array.
 // func:lib_x2cli.FDb.bh_wait_due.Dealloc
 void                 bh_wait_due_Dealloc() __attribute__((nothrow));
@@ -4700,6 +4815,111 @@ void                 ind_appmsg_req_Reserve(int n) __attribute__((nothrow));
 // Reserve enough room for exacty N elements. Return success code.
 // func:lib_x2cli.FDb.ind_appmsg_req.AbsReserve
 void                 ind_appmsg_req_AbsReserve(int n) __attribute__((nothrow));
+
+// Return true if index is empty
+// func:lib_x2cli.FDb.zd_metric.EmptyQ
+inline bool          zd_metric_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_x2cli.FDb.zd_metric.First
+inline lib_x2cli::FMetric* zd_metric_First() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_x2cli.FDb.zd_metric.InLlistQ
+inline bool          zd_metric_InLlistQ(lib_x2cli::FMetric& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_x2cli.FDb.zd_metric.Insert
+void                 zd_metric_Insert(lib_x2cli::FMetric& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_x2cli.FDb.zd_metric.Last
+inline lib_x2cli::FMetric* zd_metric_Last() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_x2cli.FDb.zd_metric.Next
+inline lib_x2cli::FMetric* zd_metric_Next(lib_x2cli::FMetric &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_x2cli.FDb.zd_metric.Prev
+inline lib_x2cli::FMetric* zd_metric_Prev(lib_x2cli::FMetric &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_x2cli.FDb.zd_metric.Remove
+void                 zd_metric_Remove(lib_x2cli::FMetric& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_x2cli.FDb.zd_metric.RemoveAll
+void                 zd_metric_RemoveAll() __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:lib_x2cli.FDb.zd_metric.RemoveFirst
+lib_x2cli::FMetric*  zd_metric_RemoveFirst() __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_x2cli.FDb.zd_metric.qLast
+inline lib_x2cli::FMetric& zd_metric_qLast() __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_x2cli.FDb.zd_metric.InsertBefore
+void                 zd_metric_InsertBefore(lib_x2cli::FMetric& row, lib_x2cli::FMetric* before) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_x2cli.FDb.pin.Alloc
+lib_x2cli::FPin&     pin_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_x2cli.FDb.pin.AllocMaybe
+lib_x2cli::FPin*     pin_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Remove row from all global and cross indices, then deallocate row
+// func:lib_x2cli.FDb.pin.Delete
+void                 pin_Delete(lib_x2cli::FPin &row) __attribute__((nothrow));
+// Allocate space for one element
+// If no memory available, return NULL.
+// func:lib_x2cli.FDb.pin.AllocMem
+void*                pin_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Remove mem from all global and cross indices, then deallocate mem
+// func:lib_x2cli.FDb.pin.FreeMem
+void                 pin_FreeMem(lib_x2cli::FPin &row) __attribute__((nothrow));
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+// func:lib_x2cli.FDb.pin.Reserve
+u64                  pin_Reserve(u64 n_elems) __attribute__((nothrow));
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+// func:lib_x2cli.FDb.pin.ReserveMem
+u64                  pin_ReserveMem(u64 size) __attribute__((nothrow));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_x2cli.FDb.pin.XrefMaybe
+bool                 pin_XrefMaybe(lib_x2cli::FPin &row);
+
+// Return true if index is empty
+// func:lib_x2cli.FDb.c_shm_held.EmptyQ
+inline bool          c_shm_held_EmptyQ() __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_x2cli.FDb.c_shm_held.Find
+inline lib_ams::FShm* c_shm_held_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:lib_x2cli.FDb.c_shm_held.Getary
+inline algo::aryptr<lib_ams::FShm*> c_shm_held_Getary() __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:lib_x2cli.FDb.c_shm_held.Insert
+void                 c_shm_held_Insert(lib_ams::FShm& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Linear search is used to locate the element.
+// Return value: whether element was inserted into array.
+// func:lib_x2cli.FDb.c_shm_held.ScanInsertMaybe
+bool                 c_shm_held_ScanInsertMaybe(lib_ams::FShm& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:lib_x2cli.FDb.c_shm_held.N
+inline i64           c_shm_held_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:lib_x2cli.FDb.c_shm_held.Remove
+void                 c_shm_held_Remove(lib_ams::FShm& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_x2cli.FDb.c_shm_held.RemoveAll
+inline void          c_shm_held_RemoveAll() __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:lib_x2cli.FDb.c_shm_held.Reserve
+void                 c_shm_held_Reserve(u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:lib_x2cli.FDb.c_shm_held.qFind
+inline lib_ams::FShm& c_shm_held_qFind(u64 idx) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:lib_x2cli.FDb.c_shm_held.qLast
+inline lib_ams::FShm& c_shm_held_qLast() __attribute__((nothrow));
 
 // Return true if index is empty
 // func:lib_x2cli.FDb.zd_write_drop.EmptyQ
@@ -5709,6 +5929,7 @@ void                 zd_schema_asked_Remove(lib_x2cli::FSchema& row) __attribute
 // func:lib_x2cli.FDb.zd_schema_asked.RemoveAll
 void                 zd_schema_asked_RemoveAll() __attribute__((nothrow));
 // If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// Call FirstChanged trigger.
 // func:lib_x2cli.FDb.zd_schema_asked.RemoveFirst
 lib_x2cli::FSchema*  zd_schema_asked_RemoveFirst() __attribute__((nothrow));
 // Return reference to last element in the index. No bounds checking.
@@ -5717,6 +5938,18 @@ inline lib_x2cli::FSchema& zd_schema_asked_qLast() __attribute__((__warn_unused_
 // Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
 // func:lib_x2cli.FDb.zd_schema_asked.InsertBefore
 void                 zd_schema_asked_InsertBefore(lib_x2cli::FSchema& row, lib_x2cli::FSchema* before) __attribute__((nothrow));
+// First element of index changed.
+// func:lib_x2cli.FDb.zd_schema_asked.FirstChanged
+void                 zd_schema_asked_FirstChanged() __attribute__((nothrow));
+// func:lib_x2cli.FDb.zd_schema_asked.Step
+// this function is 'extrn' and implemented by user
+void                 zd_schema_asked_Step();
+// func:lib_x2cli.FDb.zd_schema_asked.Call
+inline void          zd_schema_asked_Call();
+// Set inter-step delay to specified value.
+// The difference between new delay and current delay is added to the next scheduled time.
+// func:lib_x2cli.FDb.zd_schema_asked.SetDelay
+void                 zd_schema_asked_SetDelay(algo::SchedTime delay) __attribute__((nothrow));
 
 // Return true if index is empty
 // func:lib_x2cli.FDb.zd_open_pattern.EmptyQ
@@ -5846,6 +6079,46 @@ inline lib_x2cli::FPark& zd_park_qLast() __attribute__((__warn_unused_result__, 
 void                 zd_park_InsertBefore(lib_x2cli::FPark& row, lib_x2cli::FPark* before) __attribute__((nothrow));
 
 // Return true if index is empty
+// func:lib_x2cli.FDb.zd_park_room.EmptyQ
+inline bool          zd_park_room_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_x2cli.FDb.zd_park_room.First
+inline lib_x2cli::FPark* zd_park_room_First() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_x2cli.FDb.zd_park_room.InLlistQ
+inline bool          zd_park_room_InLlistQ(lib_x2cli::FPark& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_x2cli.FDb.zd_park_room.Insert
+void                 zd_park_room_Insert(lib_x2cli::FPark& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_x2cli.FDb.zd_park_room.Last
+inline lib_x2cli::FPark* zd_park_room_Last() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:lib_x2cli.FDb.zd_park_room.N
+inline i32           zd_park_room_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_x2cli.FDb.zd_park_room.Next
+inline lib_x2cli::FPark* zd_park_room_Next(lib_x2cli::FPark &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_x2cli.FDb.zd_park_room.Prev
+inline lib_x2cli::FPark* zd_park_room_Prev(lib_x2cli::FPark &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_x2cli.FDb.zd_park_room.Remove
+void                 zd_park_room_Remove(lib_x2cli::FPark& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_x2cli.FDb.zd_park_room.RemoveAll
+void                 zd_park_room_RemoveAll() __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:lib_x2cli.FDb.zd_park_room.RemoveFirst
+lib_x2cli::FPark*    zd_park_room_RemoveFirst() __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_x2cli.FDb.zd_park_room.qLast
+inline lib_x2cli::FPark& zd_park_room_qLast() __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_x2cli.FDb.zd_park_room.InsertBefore
+void                 zd_park_room_InsertBefore(lib_x2cli::FPark& row, lib_x2cli::FPark* before) __attribute__((nothrow));
+
+// Return true if index is empty
 // func:lib_x2cli.FDb.zd_dirread_held.EmptyQ
 inline bool          zd_dirread_held_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
 // If index empty, return NULL. Otherwise return pointer to first element in index
@@ -5884,6 +6157,55 @@ inline lib_x2cli::FDirread& zd_dirread_held_qLast() __attribute__((__warn_unused
 // Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
 // func:lib_x2cli.FDb.zd_dirread_held.InsertBefore
 void                 zd_dirread_held_InsertBefore(lib_x2cli::FDirread& row, lib_x2cli::FDirread* before) __attribute__((nothrow));
+
+// Return true if index is empty
+// func:lib_x2cli.FDb.zd_metric_send.EmptyQ
+inline bool          zd_metric_send_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_x2cli.FDb.zd_metric_send.First
+inline lib_x2cli::FMetric* zd_metric_send_First() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_x2cli.FDb.zd_metric_send.InLlistQ
+inline bool          zd_metric_send_InLlistQ(lib_x2cli::FMetric& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_x2cli.FDb.zd_metric_send.Insert
+void                 zd_metric_send_Insert(lib_x2cli::FMetric& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_x2cli.FDb.zd_metric_send.Last
+inline lib_x2cli::FMetric* zd_metric_send_Last() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:lib_x2cli.FDb.zd_metric_send.N
+inline i32           zd_metric_send_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_x2cli.FDb.zd_metric_send.Next
+inline lib_x2cli::FMetric* zd_metric_send_Next(lib_x2cli::FMetric &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_x2cli.FDb.zd_metric_send.Prev
+inline lib_x2cli::FMetric* zd_metric_send_Prev(lib_x2cli::FMetric &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_x2cli.FDb.zd_metric_send.Remove
+void                 zd_metric_send_Remove(lib_x2cli::FMetric& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_x2cli.FDb.zd_metric_send.RemoveAll
+void                 zd_metric_send_RemoveAll() __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// Call FirstChanged trigger.
+// func:lib_x2cli.FDb.zd_metric_send.RemoveFirst
+lib_x2cli::FMetric*  zd_metric_send_RemoveFirst() __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_x2cli.FDb.zd_metric_send.qLast
+inline lib_x2cli::FMetric& zd_metric_send_qLast() __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_x2cli.FDb.zd_metric_send.InsertBefore
+void                 zd_metric_send_InsertBefore(lib_x2cli::FMetric& row, lib_x2cli::FMetric* before) __attribute__((nothrow));
+// First element of index changed.
+// func:lib_x2cli.FDb.zd_metric_send.FirstChanged
+void                 zd_metric_send_FirstChanged() __attribute__((nothrow));
+// func:lib_x2cli.FDb.zd_metric_send.Step
+// this function is 'extrn' and implemented by user
+void                 zd_metric_send_Step();
+// func:lib_x2cli.FDb.zd_metric_send.Call
+inline void          zd_metric_send_Call();
 
 // Return true if index is empty
 // func:lib_x2cli.FDb.zd_schema_unknown.EmptyQ
@@ -6301,6 +6623,16 @@ inline void          ckpt_sig_check_Call();
 // func:lib_x2cli.FDb.ckpt_sig_check.SetDelay
 void                 ckpt_sig_check_SetDelay(algo::SchedTime delay) __attribute__((nothrow));
 
+// func:lib_x2cli.FDb.lathist.Step
+// this function is 'extrn' and implemented by user
+void                 lathist_Step();
+// func:lib_x2cli.FDb.lathist.Call
+inline void          lathist_Call();
+// Set inter-step delay to specified value.
+// The difference between new delay and current delay is added to the next scheduled time.
+// func:lib_x2cli.FDb.lathist.SetDelay
+void                 lathist_SetDelay(algo::SchedTime delay) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:lib_x2cli.FDb..Init
 void                 FDb_Init();
@@ -6385,6 +6717,29 @@ inline lib_x2cli::FWait& _db_bh_wait_due_curs_Access(_db_bh_wait_due_curs &curs)
 // Return true if Access() will return non-NULL.
 // func:lib_x2cli.FDb.bh_wait_due_curs.ValidQ
 inline bool          _db_bh_wait_due_curs_ValidQ(_db_bh_wait_due_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FDb.zd_metric_curs.Reset
+inline void          _db_zd_metric_curs_Reset(_db_zd_metric_curs &curs, lib_x2cli::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FDb.zd_metric_curs.ValidQ
+inline bool          _db_zd_metric_curs_ValidQ(_db_zd_metric_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_x2cli.FDb.zd_metric_curs.Next
+inline void          _db_zd_metric_curs_Next(_db_zd_metric_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_x2cli.FDb.zd_metric_curs.Access
+inline lib_x2cli::FMetric& _db_zd_metric_curs_Access(_db_zd_metric_curs &curs) __attribute__((nothrow));
+// func:lib_x2cli.FDb.c_shm_held_curs.Reset
+inline void          _db_c_shm_held_curs_Reset(_db_c_shm_held_curs &curs, lib_x2cli::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FDb.c_shm_held_curs.ValidQ
+inline bool          _db_c_shm_held_curs_ValidQ(_db_c_shm_held_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_x2cli.FDb.c_shm_held_curs.Next
+inline void          _db_c_shm_held_curs_Next(_db_c_shm_held_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_x2cli.FDb.c_shm_held_curs.Access
+inline lib_ams::FShm& _db_c_shm_held_curs_Access(_db_c_shm_held_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:lib_x2cli.FDb.zd_write_drop_curs.Reset
 inline void          _db_zd_write_drop_curs_Reset(_db_zd_write_drop_curs &curs, lib_x2cli::FDb &parent) __attribute__((nothrow));
@@ -6710,6 +7065,18 @@ inline void          _db_zd_park_curs_Next(_db_zd_park_curs &curs) __attribute__
 // func:lib_x2cli.FDb.zd_park_curs.Access
 inline lib_x2cli::FPark& _db_zd_park_curs_Access(_db_zd_park_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
+// func:lib_x2cli.FDb.zd_park_room_curs.Reset
+inline void          _db_zd_park_room_curs_Reset(_db_zd_park_room_curs &curs, lib_x2cli::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FDb.zd_park_room_curs.ValidQ
+inline bool          _db_zd_park_room_curs_ValidQ(_db_zd_park_room_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_x2cli.FDb.zd_park_room_curs.Next
+inline void          _db_zd_park_room_curs_Next(_db_zd_park_room_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_x2cli.FDb.zd_park_room_curs.Access
+inline lib_x2cli::FPark& _db_zd_park_room_curs_Access(_db_zd_park_room_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
 // func:lib_x2cli.FDb.zd_dirread_held_curs.Reset
 inline void          _db_zd_dirread_held_curs_Reset(_db_zd_dirread_held_curs &curs, lib_x2cli::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -6721,6 +7088,18 @@ inline void          _db_zd_dirread_held_curs_Next(_db_zd_dirread_held_curs &cur
 // item access
 // func:lib_x2cli.FDb.zd_dirread_held_curs.Access
 inline lib_x2cli::FDirread& _db_zd_dirread_held_curs_Access(_db_zd_dirread_held_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FDb.zd_metric_send_curs.Reset
+inline void          _db_zd_metric_send_curs_Reset(_db_zd_metric_send_curs &curs, lib_x2cli::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FDb.zd_metric_send_curs.ValidQ
+inline bool          _db_zd_metric_send_curs_ValidQ(_db_zd_metric_send_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_x2cli.FDb.zd_metric_send_curs.Next
+inline void          _db_zd_metric_send_curs_Next(_db_zd_metric_send_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_x2cli.FDb.zd_metric_send_curs.Access
+inline lib_x2cli::FMetric& _db_zd_metric_send_curs_Access(_db_zd_metric_send_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:lib_x2cli.FDb.zd_schema_unknown_curs.Reset
 inline void          _db_zd_schema_unknown_curs_Reset(_db_zd_schema_unknown_curs &curs, lib_x2cli::FDb &parent) __attribute__((nothrow));
@@ -6865,6 +7244,7 @@ struct FDirread { // lib_x2cli.FDirread: A native-api client's direct read from 
     u32                    respwindow;             //   0  Response credit window in bytes
     i32                    txnidx;                 //   0  The txn every request of the read goes to, until a reissue names another
     u32                    nbegin;                 //   0  Number of the read's latest begin
+    u32                    held_nrec;              //   0  Records of the lane message at its lane's head that the app took before a held input (ReadPause) stopped it
     x2::StreamId           stream_id;              // Stream being read
     x2::MemberId           member_id;              // The (proc,stream,read) member the role keys its cursor by
     algo::SeqType          next_seq;               // Read head: the next record this cursor expects
@@ -6873,6 +7253,7 @@ struct FDirread { // lib_x2cli.FDirread: A native-api client's direct read from 
     x2::ReadreqOp          op;                     // The read request this cursor owes its request lane while it sits on cd_dirread_send
     bool                   placed;                 //   false  The last reissue placed the read at the txn it is bound to
     bool                   reopen;                 //   false  A begin is owed or posted, and no delivery has reached the head since
+    bool                   ended;                  //   false  The app heard the read's end; only the end request to the txn is owed
     // func:lib_x2cli.FDirread..AssignOp
     lib_x2cli::FDirread& operator =(const lib_x2cli::FDirread &rhs) = delete;
     // func:lib_x2cli.FDirread..CopyCtor
@@ -7920,6 +8301,47 @@ inline void          FLostwrite_Init(lib_x2cli::FLostwrite& parent);
 // func:lib_x2cli.FLostwrite..Uninit
 void                 FLostwrite_Uninit(lib_x2cli::FLostwrite& parent) __attribute__((nothrow));
 
+// --- lib_x2cli.FMetric
+// create: lib_x2cli.FDb.metric (Tpool)
+// global access: ind_metric (Thash, hash field metric)
+// global access: zd_metric (Llist)
+// global access: zd_metric_send (Llist)
+struct FMetric { // lib_x2cli.FMetric: A metric the app publishes through its session at the control gateway
+    lib_x2cli::FMetric*   metric_next;           // Pointer to next free element int tpool
+    lib_x2cli::FMetric*   ind_metric_next;       // hash next
+    lib_x2cli::FMetric*   zd_metric_next;        // zslist link; -1 means not-in-list
+    lib_x2cli::FMetric*   zd_metric_prev;        // previous element
+    lib_x2cli::FMetric*   zd_metric_send_next;   // zslist link; -1 means not-in-list
+    lib_x2cli::FMetric*   zd_metric_send_prev;   // previous element
+    algo::cstring         metric;                // <client>.<name>; the gateway keeps it under the principal
+    algo::cstring         label;                 // Label tuple: head is the Prometheus family, each attr a label; empty means not exported
+    u64                   vlast;                 //   0  The value
+    u64                   n;                     //   0  Updates of the value so far
+    u32                   ind_metric_hashval;    // hash value
+    u32                   metric_index;          //   0  The id the session knows it by; never given to a second metric
+    x2::RequestId         request_id;            // The id its definitions go out under, and a refusal comes back under
+    x2::MetricType        type;                  //
+    x2::Unit              unit;                  //
+    bool                  def_sent;              //   false  The main connection's session holds the definition
+    // func:lib_x2cli.FMetric..AssignOp
+    inline lib_x2cli::FMetric& operator =(const lib_x2cli::FMetric &rhs) = delete;
+    // func:lib_x2cli.FMetric..CopyCtor
+    inline               FMetric(const lib_x2cli::FMetric &rhs) = delete;
+private:
+    // func:lib_x2cli.FMetric..Ctor
+    inline               FMetric() __attribute__((nothrow));
+    // func:lib_x2cli.FMetric..Dtor
+    inline               ~FMetric() __attribute__((nothrow));
+    friend lib_x2cli::FMetric&  metric_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_x2cli::FMetric*  metric_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 metric_Delete(lib_x2cli::FMetric &row) __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_x2cli.FMetric..Init
+inline void          FMetric_Init(lib_x2cli::FMetric& parent);
+// func:lib_x2cli.FMetric..Uninit
+void                 FMetric_Uninit(lib_x2cli::FMetric& parent) __attribute__((nothrow));
+
 // --- lib_x2cli.FOpen
 // create: lib_x2cli.FDb.open (Tpool)
 // global access: ind_open (Thash, hash field request_id)
@@ -8630,6 +9052,7 @@ void                 FOpenstream_Uninit(lib_x2cli::FOpenstream& parent) __attrib
 // create: lib_x2cli.FDb.park (Tpool)
 // global access: ind_park (Thash, hash field stream_id)
 // global access: zd_park (Llist)
+// global access: zd_park_room (Llist)
 // access: lib_x2cli.FParked.p_park (Upptr)
 // access: lib_x2cli.FSchema.zd_wait (Llist)
 struct FPark { // lib_x2cli.FPark: The messages of one stream parked until the schemas they name settle
@@ -8637,6 +9060,8 @@ struct FPark { // lib_x2cli.FPark: The messages of one stream parked until the s
     lib_x2cli::FPark*     ind_park_next;         // hash next
     lib_x2cli::FPark*     zd_park_next;          // zslist link; -1 means not-in-list
     lib_x2cli::FPark*     zd_park_prev;          // previous element
+    lib_x2cli::FPark*     zd_park_room_next;     // zslist link; -1 means not-in-list
+    lib_x2cli::FPark*     zd_park_room_prev;     // previous element
     lib_x2cli::FPark*     schema_zd_wait_next;   // zslist link; -1 means not-in-list
     lib_x2cli::FPark*     schema_zd_wait_prev;   // previous element
     u32                   ind_park_hashval;      // hash value
@@ -8724,14 +9149,21 @@ void                 FPark_Uninit(lib_x2cli::FPark& parent) __attribute__((nothr
 // --- lib_x2cli.FParked
 // create: lib_x2cli.FDb.parked (Tpool)
 // access: lib_x2cli.FPark.zd_parked (Llist)
+// access: lib_x2cli.FPin.p_parked (Upptr)
 struct FParked { // lib_x2cli.FParked: A parked message, in arrival order
     lib_x2cli::FParked*   parked_next;           // Pointer to next free element int tpool
     lib_x2cli::FParked*   park_zd_parked_next;   // zslist link; -1 means not-in-list
     lib_x2cli::FParked*   park_zd_parked_prev;   // previous element
     algo::ByteAry         msg;                   // The message, as it arrived
     lib_x2cli::FPark*     p_park;                // reference to parent row
+    lib_x2cli::FPin*      zd_pin_head;           // zero-terminated doubly linked list
+    lib_x2cli::FPin*      zd_pin_tail;           // pointer to last element
+    i32                   zd_pin_n;              // zero-terminated doubly linked list
+    algo::UnTime          arrived_at;            // When it arrived; a walk asks again only for a schema that settled unknown before
+    // reftype Llist of lib_x2cli.FParked.zd_pin prohibits copy
     // func:lib_x2cli.FParked..AssignOp
     inline lib_x2cli::FParked& operator =(const lib_x2cli::FParked &rhs) = delete;
+    // reftype Llist of lib_x2cli.FParked.zd_pin prohibits copy
     // func:lib_x2cli.FParked..CopyCtor
     inline               FParked(const lib_x2cli::FParked &rhs) = delete;
 private:
@@ -8743,11 +9175,97 @@ private:
     friend lib_x2cli::FParked*  parked_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
     friend void                 parked_Delete(lib_x2cli::FParked &row) __attribute__((nothrow));
 };
+// Delete all elements in the linked list.
+// func:lib_x2cli.FParked.zd_pin.Cascdel
+void                 zd_pin_Cascdel(lib_x2cli::FParked& parent) __attribute__((nothrow));
+// Return true if index is empty
+// func:lib_x2cli.FParked.zd_pin.EmptyQ
+inline bool          zd_pin_EmptyQ(lib_x2cli::FParked& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_x2cli.FParked.zd_pin.First
+inline lib_x2cli::FPin* zd_pin_First(lib_x2cli::FParked& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_x2cli.FParked.zd_pin.InLlistQ
+inline bool          parked_zd_pin_InLlistQ(lib_x2cli::FPin& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_x2cli.FParked.zd_pin.Insert
+void                 zd_pin_Insert(lib_x2cli::FParked& parent, lib_x2cli::FPin& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_x2cli.FParked.zd_pin.Last
+inline lib_x2cli::FPin* zd_pin_Last(lib_x2cli::FParked& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:lib_x2cli.FParked.zd_pin.N
+inline i32           zd_pin_N(const lib_x2cli::FParked& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_x2cli.FParked.zd_pin.Next
+inline lib_x2cli::FPin* parked_zd_pin_Next(lib_x2cli::FPin &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_x2cli.FParked.zd_pin.Prev
+inline lib_x2cli::FPin* parked_zd_pin_Prev(lib_x2cli::FPin &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_x2cli.FParked.zd_pin.Remove
+void                 zd_pin_Remove(lib_x2cli::FParked& parent, lib_x2cli::FPin& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_x2cli.FParked.zd_pin.RemoveAll
+void                 zd_pin_RemoveAll(lib_x2cli::FParked& parent) __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:lib_x2cli.FParked.zd_pin.RemoveFirst
+lib_x2cli::FPin*     zd_pin_RemoveFirst(lib_x2cli::FParked& parent) __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_x2cli.FParked.zd_pin.qLast
+inline lib_x2cli::FPin& zd_pin_qLast(lib_x2cli::FParked& parent) __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_x2cli.FParked.zd_pin.InsertBefore
+void                 zd_pin_InsertBefore(lib_x2cli::FParked& parent, lib_x2cli::FPin& row, lib_x2cli::FPin* before) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:lib_x2cli.FParked..Init
 inline void          FParked_Init(lib_x2cli::FParked& parent);
+// cursor points to valid item
+// func:lib_x2cli.FParked.zd_pin_curs.Reset
+inline void          parked_zd_pin_curs_Reset(parked_zd_pin_curs &curs, lib_x2cli::FParked &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FParked.zd_pin_curs.ValidQ
+inline bool          parked_zd_pin_curs_ValidQ(parked_zd_pin_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_x2cli.FParked.zd_pin_curs.Next
+inline void          parked_zd_pin_curs_Next(parked_zd_pin_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_x2cli.FParked.zd_pin_curs.Access
+inline lib_x2cli::FPin& parked_zd_pin_curs_Access(parked_zd_pin_curs &curs) __attribute__((nothrow));
 // func:lib_x2cli.FParked..Uninit
 void                 FParked_Uninit(lib_x2cli::FParked& parent) __attribute__((nothrow));
+
+// --- lib_x2cli.FPin
+// create: lib_x2cli.FDb.pin (Tpool)
+// access: lib_x2cli.FParked.zd_pin (Llist)
+// access: lib_x2cli.FSchema.zd_pin (Llist)
+struct FPin { // lib_x2cli.FPin: A schema the last walk of a parked message named, kept from eviction
+    lib_x2cli::FPin*      pin_next;             // Pointer to next free element int tpool
+    lib_x2cli::FPin*      parked_zd_pin_next;   // zslist link; -1 means not-in-list
+    lib_x2cli::FPin*      parked_zd_pin_prev;   // previous element
+    lib_x2cli::FPin*      schema_zd_pin_next;   // zslist link; -1 means not-in-list
+    lib_x2cli::FPin*      schema_zd_pin_prev;   // previous element
+    lib_x2cli::FParked*   p_parked;             // reference to parent row
+    lib_x2cli::FSchema*   p_schema;             // reference to parent row
+    // func:lib_x2cli.FPin..AssignOp
+    inline lib_x2cli::FPin& operator =(const lib_x2cli::FPin &rhs) = delete;
+    // func:lib_x2cli.FPin..CopyCtor
+    inline               FPin(const lib_x2cli::FPin &rhs) = delete;
+private:
+    // func:lib_x2cli.FPin..Ctor
+    inline               FPin() __attribute__((nothrow));
+    // func:lib_x2cli.FPin..Dtor
+    inline               ~FPin() __attribute__((nothrow));
+    friend lib_x2cli::FPin&     pin_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_x2cli::FPin*     pin_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 pin_Delete(lib_x2cli::FPin &row) __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:lib_x2cli.FPin..Init
+inline void          FPin_Init(lib_x2cli::FPin& parent);
+// func:lib_x2cli.FPin..Uninit
+void                 FPin_Uninit(lib_x2cli::FPin& parent) __attribute__((nothrow));
 
 // --- lib_x2cli.FPubcredit
 // create: lib_x2cli.FDb.pubcredit (Tpool)
@@ -8942,6 +9460,7 @@ struct FRead { // lib_x2cli.FRead: A read the app asked for: one open, and a fet
     bool                      tell;                 //   false  The app hears the read through h_msg: its records as they come and one end under open_req; no batch holds them
     bool                      end_told;             //   false  The read's one end went to the app (tell)
     bool                      refused;              //   false  The gateway refused the read with an error the app heard (tell), so its one end carries no text
+    x2::Reason                reason;               // Reason the gateway gave when it refused the read: its open or a fetch
     // reftype Llist of lib_x2cli.FRead.zd_readstream prohibits copy
     // reftype Llist of lib_x2cli.FRead.zd_live prohibits copy
     // reftype Llist of lib_x2cli.FRead.zd_wait prohibits copy
@@ -9282,6 +9801,7 @@ void                 Schemastate_Print(lib_x2cli::Schemastate row, algo::cstring
 // global access: zd_schema_unknown (Llist)
 // access: lib_x2cli.FLayoutfld.p_schema (Upptr)
 // access: lib_x2cli.FPark.p_wait (Upptr)
+// access: lib_x2cli.FPin.p_schema (Upptr)
 struct FSchema { // lib_x2cli.FSchema: A payload schema a record named: its lookup on /sys/schema, and its decoder
     lib_x2cli::FSchema*       schema_next;                   // Pointer to next free element int tpool
     lib_x2cli::FSchema*       ind_schema_next;               // hash next
@@ -9306,21 +9826,28 @@ struct FSchema { // lib_x2cli.FSchema: A payload schema a record named: its look
     lib_x2cli::FLayoutfld*    zd_layoutfld_head;             // zero-terminated doubly linked list
     lib_x2cli::FLayoutfld*    zd_layoutfld_tail;             // pointer to last element
     i32                       zd_layoutfld_n;                // zero-terminated doubly linked list
+    lib_x2cli::FPin*          zd_pin_head;                   // zero-terminated doubly linked list
+    lib_x2cli::FPin*          zd_pin_tail;                   // pointer to last element
+    i32                       zd_pin_n;                      // zero-terminated doubly linked list
     u32                       apptype;                       //   0  For the record of a type number the office gave a layout, that number; 0 otherwise
     lib_x2cli::Schemastate    state;                         //
+    bool                      answered;                      //   false  A gateway answer settled the state; an unknown state no answer settled may change
     x2::RequestId             request_id;                    // The key query asking for it, while one is out
     algo::Smallstr50          conn;                          // Connection the key query out for it went on; its loss retires the query
     x2::SchemaId              layout_id;                     // For the record of a type number, the layout the number names
     algo::UnTime              unknown_at;                    // When it last settled unknown; a type number is asked again a second later
-    bool                      unasked;                       //   false  Settled unknown with no query sent, because max_schema_miss queries were out; a record that names it a second later asks again
+    algo::UnTime              asked_at;                      // When its key query went out; past schema_wait_sec the query expires (SchemaExpire)
+    bool                      settling;                      //   false  SchemaSettle delivers its parks; a settling schema stays off zd_schema_unknown, so no eviction deletes it in the delivery
     // reftype Thash of lib_x2cli.FSchema.ind_layoutfld prohibits copy
     // reftype Llist of lib_x2cli.FSchema.zd_wait prohibits copy
     // reftype Llist of lib_x2cli.FSchema.zd_layoutfld prohibits copy
+    // reftype Llist of lib_x2cli.FSchema.zd_pin prohibits copy
     // func:lib_x2cli.FSchema..AssignOp
     lib_x2cli::FSchema&  operator =(const lib_x2cli::FSchema &rhs) = delete;
     // reftype Thash of lib_x2cli.FSchema.ind_layoutfld prohibits copy
     // reftype Llist of lib_x2cli.FSchema.zd_wait prohibits copy
     // reftype Llist of lib_x2cli.FSchema.zd_layoutfld prohibits copy
+    // reftype Llist of lib_x2cli.FSchema.zd_pin prohibits copy
     // func:lib_x2cli.FSchema..CopyCtor
     FSchema(const lib_x2cli::FSchema &rhs) = delete;
 private:
@@ -9446,6 +9973,49 @@ inline lib_x2cli::FLayoutfld& zd_layoutfld_qLast(lib_x2cli::FSchema& parent) __a
 // func:lib_x2cli.FSchema.zd_layoutfld.InsertBefore
 void                 zd_layoutfld_InsertBefore(lib_x2cli::FSchema& parent, lib_x2cli::FLayoutfld& row, lib_x2cli::FLayoutfld* before) __attribute__((nothrow));
 
+// Delete all elements in the linked list.
+// func:lib_x2cli.FSchema.zd_pin.Cascdel
+void                 zd_pin_Cascdel(lib_x2cli::FSchema& parent) __attribute__((nothrow));
+// Return true if index is empty
+// func:lib_x2cli.FSchema.zd_pin.EmptyQ
+inline bool          zd_pin_EmptyQ(lib_x2cli::FSchema& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:lib_x2cli.FSchema.zd_pin.First
+inline lib_x2cli::FPin* zd_pin_First(lib_x2cli::FSchema& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in the linked list, false otherwise
+// func:lib_x2cli.FSchema.zd_pin.InLlistQ
+inline bool          schema_zd_pin_InLlistQ(lib_x2cli::FPin& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row into linked list. If row is already in linked list, do nothing.
+// func:lib_x2cli.FSchema.zd_pin.Insert
+void                 zd_pin_Insert(lib_x2cli::FSchema& parent, lib_x2cli::FPin& row) __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to last element in index
+// func:lib_x2cli.FSchema.zd_pin.Last
+inline lib_x2cli::FPin* zd_pin_Last(lib_x2cli::FSchema& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return number of items in the linked list
+// func:lib_x2cli.FSchema.zd_pin.N
+inline i32           zd_pin_N(const lib_x2cli::FSchema& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to next element in the list
+// func:lib_x2cli.FSchema.zd_pin.Next
+inline lib_x2cli::FPin* schema_zd_pin_Next(lib_x2cli::FPin &row) __attribute__((__warn_unused_result__, nothrow));
+// Return pointer to previous element in the list
+// func:lib_x2cli.FSchema.zd_pin.Prev
+inline lib_x2cli::FPin* schema_zd_pin_Prev(lib_x2cli::FPin &row) __attribute__((__warn_unused_result__, nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:lib_x2cli.FSchema.zd_pin.Remove
+void                 zd_pin_Remove(lib_x2cli::FSchema& parent, lib_x2cli::FPin& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_x2cli.FSchema.zd_pin.RemoveAll
+void                 zd_pin_RemoveAll(lib_x2cli::FSchema& parent) __attribute__((nothrow));
+// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
+// func:lib_x2cli.FSchema.zd_pin.RemoveFirst
+lib_x2cli::FPin*     zd_pin_RemoveFirst(lib_x2cli::FSchema& parent) __attribute__((nothrow));
+// Return reference to last element in the index. No bounds checking.
+// func:lib_x2cli.FSchema.zd_pin.qLast
+inline lib_x2cli::FPin& zd_pin_qLast(lib_x2cli::FSchema& parent) __attribute__((__warn_unused_result__, nothrow));
+// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
+// func:lib_x2cli.FSchema.zd_pin.InsertBefore
+void                 zd_pin_InsertBefore(lib_x2cli::FSchema& parent, lib_x2cli::FPin& row, lib_x2cli::FPin* before) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:lib_x2cli.FSchema..Init
 void                 FSchema_Init(lib_x2cli::FSchema& parent);
@@ -9473,6 +10043,18 @@ inline void          schema_zd_layoutfld_curs_Next(schema_zd_layoutfld_curs &cur
 // item access
 // func:lib_x2cli.FSchema.zd_layoutfld_curs.Access
 inline lib_x2cli::FLayoutfld& schema_zd_layoutfld_curs_Access(schema_zd_layoutfld_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FSchema.zd_pin_curs.Reset
+inline void          schema_zd_pin_curs_Reset(schema_zd_pin_curs &curs, lib_x2cli::FSchema &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_x2cli.FSchema.zd_pin_curs.ValidQ
+inline bool          schema_zd_pin_curs_ValidQ(schema_zd_pin_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_x2cli.FSchema.zd_pin_curs.Next
+inline void          schema_zd_pin_curs_Next(schema_zd_pin_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_x2cli.FSchema.zd_pin_curs.Access
+inline lib_x2cli::FPin& schema_zd_pin_curs_Access(schema_zd_pin_curs &curs) __attribute__((nothrow));
 // func:lib_x2cli.FSchema..Uninit
 void                 FSchema_Uninit(lib_x2cli::FSchema& parent) __attribute__((nothrow));
 
@@ -9575,13 +10157,14 @@ struct FTlsconf { // lib_x2cli.FTlsconf
     algo::Smallstr50       certfile;              // Path to cert file
     algo::Smallstr50       cafile;                // Path to ca file
     bool                   mtls;                  //   false  Enable mTLS (mutual tls)
+    bool                   anon;                  //   true  Admit anon on a TLS port; N makes a Kafka client log in with SASL first
     algo::Smallstr50       verify;                //   "full"  Client verify mode: full (chain+host) / ca (chain only) / none / cleartext (no TLS, declared); empty cafile trusts the system store
     algo::cstring          cipher;                //   "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305"  Gateway TLS 1.2 suites in server order; each must have forward secrecy
     algo::cstring          comment;               //
     // func:lib_x2cli.FTlsconf..AssignOp
-    inline lib_x2cli::FTlsconf& operator =(const lib_x2cli::FTlsconf &rhs) = delete;
+    lib_x2cli::FTlsconf& operator =(const lib_x2cli::FTlsconf &rhs) = delete;
     // func:lib_x2cli.FTlsconf..CopyCtor
-    inline               FTlsconf(const lib_x2cli::FTlsconf &rhs) = delete;
+    FTlsconf(const lib_x2cli::FTlsconf &rhs) = delete;
 private:
     // func:lib_x2cli.FTlsconf..Ctor
     inline               FTlsconf() __attribute__((nothrow));
@@ -10597,6 +11180,24 @@ struct _db_bh_wait_due_curs {
 };
 
 
+struct _db_zd_metric_curs {// fcurs:lib_x2cli.FDb.zd_metric/curs
+    typedef lib_x2cli::FMetric ChildType;
+    lib_x2cli::FMetric* row;
+    _db_zd_metric_curs() {
+        row = NULL;
+    }
+};
+
+
+struct _db_c_shm_held_curs {// fcurs:lib_x2cli.FDb.c_shm_held/curs
+    typedef lib_ams::FShm ChildType;
+    lib_ams::FShm** elems;
+    u64 n_elems;
+    u64 index;
+    _db_c_shm_held_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
 struct _db_zd_write_drop_curs {// fcurs:lib_x2cli.FDb.zd_write_drop/curs
     typedef lib_x2cli::FWrite ChildType;
     lib_x2cli::FWrite* row;
@@ -10862,10 +11463,28 @@ struct _db_zd_park_curs {// fcurs:lib_x2cli.FDb.zd_park/curs
 };
 
 
+struct _db_zd_park_room_curs {// fcurs:lib_x2cli.FDb.zd_park_room/curs
+    typedef lib_x2cli::FPark ChildType;
+    lib_x2cli::FPark* row;
+    _db_zd_park_room_curs() {
+        row = NULL;
+    }
+};
+
+
 struct _db_zd_dirread_held_curs {// fcurs:lib_x2cli.FDb.zd_dirread_held/curs
     typedef lib_x2cli::FDirread ChildType;
     lib_x2cli::FDirread* row;
     _db_zd_dirread_held_curs() {
+        row = NULL;
+    }
+};
+
+
+struct _db_zd_metric_send_curs {// fcurs:lib_x2cli.FDb.zd_metric_send/curs
+    typedef lib_x2cli::FMetric ChildType;
+    lib_x2cli::FMetric* row;
+    _db_zd_metric_send_curs() {
         row = NULL;
     }
 };
@@ -11192,6 +11811,15 @@ struct park_zd_parked_curs {// fcurs:lib_x2cli.FPark.zd_parked/curs
 };
 
 
+struct parked_zd_pin_curs {// fcurs:lib_x2cli.FParked.zd_pin/curs
+    typedef lib_x2cli::FPin ChildType;
+    lib_x2cli::FPin* row;
+    parked_zd_pin_curs() {
+        row = NULL;
+    }
+};
+
+
 struct pubcredit_zd_write_credit_curs {// fcurs:lib_x2cli.FPubcredit.zd_write_credit/curs
     typedef lib_x2cli::FWrite ChildType;
     lib_x2cli::FWrite* row;
@@ -11241,6 +11869,15 @@ struct schema_zd_layoutfld_curs {// fcurs:lib_x2cli.FSchema.zd_layoutfld/curs
     typedef lib_x2cli::FLayoutfld ChildType;
     lib_x2cli::FLayoutfld* row;
     schema_zd_layoutfld_curs() {
+        row = NULL;
+    }
+};
+
+
+struct schema_zd_pin_curs {// fcurs:lib_x2cli.FSchema.zd_pin/curs
+    typedef lib_x2cli::FPin ChildType;
+    lib_x2cli::FPin* row;
+    schema_zd_pin_curs() {
         row = NULL;
     }
 };
@@ -11309,6 +11946,10 @@ x2::UGConnectMsg *   UGConnectMsg_FmtByteAry(algo::ByteAry &buf, u8 heartbeat, u
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:lib_x2cli...UGCutMsg_FmtByteAry
 x2::UGCutMsg *       UGCutMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, const algo::strptr& entry, const algo::strptr& owner, algo::aryptr<x2::Cutcomp > comp);
+// Construct a new x2::UGDefMetricMsg in the space provided by BUF.
+// A total beyond the i32 frame length domain constructs nothing and returns NULL.
+// func:lib_x2cli...UGDefMetricMsg_FmtByteAry
+x2::UGDefMetricMsg * UGDefMetricMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, u32 metric_index, x2::MetricType metric_type, x2::Unit metric_unit, algo::aryptr<char > metric_name, algo::aryptr<char > label);
 // Construct a new x2::UGEndRequestMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:lib_x2cli...UGEndRequestMsg_FmtByteAry
@@ -11324,6 +11965,9 @@ x2::UGFollowKeyMsg * UGFollowKeyMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:lib_x2cli...UGOpenStreamMsg_FmtByteAry
 x2::UGOpenStreamMsg * UGOpenStreamMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId request_id, x2::Openmode mode, char replica, algo::aryptr<char > name);
+// Construct a new x2::UGPubMetricMsg in the space provided by BUF.
+// func:lib_x2cli...UGPubMetricMsg_FmtByteAry
+x2::UGPubMetricMsg * UGPubMetricMsg_FmtByteAry(algo::ByteAry &buf, u32 metric_index, u64 vlast, u64 n);
 // Construct a new x2::UGPubcreditMsg in the space provided by BUF.
 // func:lib_x2cli...UGPubcreditMsg_FmtByteAry
 x2::UGPubcreditMsg * UGPubcreditMsg_FmtByteAry(algo::ByteAry &buf, x2::StreamId stream_id, u64 nbyte);
@@ -11356,6 +12000,9 @@ x2::UGSubscribeMetricRegxMsg * UGSubscribeMetricRegxMsg_FmtByteAry(algo::ByteAry
 // Construct a new x2::UGSyncMsg in the space provided by BUF.
 // func:lib_x2cli...UGSyncMsg_FmtByteAry
 x2::UGSyncMsg *      UGSyncMsg_FmtByteAry(algo::ByteAry &buf, x2::StreamId stream_id);
+// Construct a new x2::UGUndefMetricMsg in the space provided by BUF.
+// func:lib_x2cli...UGUndefMetricMsg_FmtByteAry
+x2::UGUndefMetricMsg * UGUndefMetricMsg_FmtByteAry(algo::ByteAry &buf, u32 metric_index);
 // Construct a new x2::UGWatchMsg in the space provided by BUF.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:lib_x2cli...UGWatchMsg_FmtByteAry

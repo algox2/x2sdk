@@ -95,6 +95,43 @@ bool x2::StreamId_ReadStrptrMaybe(x2::StreamId &row, strptr in) {
 
 // -----------------------------------------------------------------------------
 
+// Print ROW, the address of a record of the llt store, as <part>.<stream>@<seq>,
+// the form x2.SeqmsgId prints; a row naming no stream (the null stream id)
+// prints nothing.
+void report::llt_seqmsgid_Print(report::llt_seqmsgid row, algo::cstring &str) {
+    if (x2::IdPresentQ(row.stream_id)) {
+        x2::StreamId_Print(row.stream_id, str);
+        str << "@" << row.seq;
+    }
+}
+
+// Read ROW from IN, the form llt_seqmsgid_Print writes: the empty string is no
+// record; else <part>.<stream>@<seq>, the stream id with both axes and no lane,
+// each decimal, and a seq from 0.  False, ROW untouched, for anything else: a
+// bare <n>@<seq> (the id of an unmigrated repo), the null stream x@<n> of a
+// segment never stored, or a lane.
+bool report::llt_seqmsgid_ReadStrptrMaybe(report::llt_seqmsgid &row, algo::strptr in) {
+    report::llt_seqmsgid id;
+    algo::strptr stream(algo::Pathcomp(in, "@LL"));
+    algo::strptr seq(algo::Pathcomp(in, "@LR"));
+    algo::strptr part(algo::Pathcomp(stream, ".LL"));
+    algo::strptr num(algo::Pathcomp(stream, ".LR"));
+    bool retval = elems_N(in) == 0;
+    if (!retval) {
+        retval = algo::FindChar(in, '@') >= 0 && algo::FindChar(stream, '.') >= 0;
+        retval = retval && AxisQ(part) && AxisQ(num) && AxisQ(seq);
+        retval = retval && x2::StreamId_ReadStrptrMaybe(id.stream_id, stream);
+        retval = retval && x2::PartPresentQ(id.stream_id) && x2::StreamPresentQ(id.stream_id) && !x2::LanePresentQ(id.stream_id);
+        retval = retval && i64_ReadStrptrMaybe(id.seq, seq);
+    }
+    if (retval) {
+        row = id;
+    }
+    return retval;
+}
+
+// -----------------------------------------------------------------------------
+
 // The key under which a cut member keeps its map on its own state stream: one KV
 // record, replaced whole on every commit.  The checkpointing client, the Kafka
 // gateway and the committer answering a map request all name it through this
@@ -234,18 +271,23 @@ x2::KeyedMsg *x2::AllocKeyedRecord(const algo::Alloc &alloc, algo::UnTime expire
 }
 
 // Whether every keyed message among RECORDS, the framed messages of one publish,
-// wraps at most one message.  A keyed message carries zero or one payload message
+// wraps at most one message, and RECORDS hold an x2.KafkaBatchMsg or an x2.KafkaMarkerMsg only
+// when BATCHOK.
+// A keyed message carries zero or one payload message
 // (zero for a tombstone or a key-query miss); its payload field is a Varlen
 // because amc admits no Opt behind a Varlen key, so this function checks the
 // bound.  Every reader takes the first message the key wraps, so a second one
-// would be stored and shown by no reader.
-bool x2::KeyedShapeOkQ(algo::memptr records) {
+// would be stored and shown by no reader.  A Kafka consumer gets a stored batch
+// verbatim, and a batch's header and a marker say whose records are a transaction's and how it
+// ended, so only the Kafka broker, which validated the batch, stores one (BATCHOK).
+bool x2::KeyedShapeOkQ(algo::memptr records, bool batchok) {
     bool ok = true;
     ams::MsgHeader_curs curs;
     ams::MsgHeader_curs_Reset(curs, records);
     for (; ok && ams::MsgHeader_curs_ValidQ(curs); ams::MsgHeader_curs_Next(curs)) {
-        x2::KeyedMsg *keyed = x2::KeyedMsg_Castdown(*ams::MsgHeader_curs_Access(curs));
-        ok = !keyed || x2::KeyedPayloadN(*keyed) <= 1;
+        ams::MsgHeader &msg = *ams::MsgHeader_curs_Access(curs);
+        x2::KeyedMsg *keyed = x2::KeyedMsg_Castdown(msg);
+        ok = (!keyed || x2::KeyedPayloadN(*keyed) <= 1) && (batchok || (!x2::KafkaBatchMsg_Castdown(msg) && !x2::KafkaMarkerMsg_Castdown(msg)));
     }
     return ok;
 }

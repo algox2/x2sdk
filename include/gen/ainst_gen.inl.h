@@ -496,6 +496,48 @@ inline ainst::FPackage& ainst::package_qFind(u64 t) {
     return _db.package_lary[bsr][index];
 }
 
+// --- ainst.FDb.pkgupstream.EmptyQ
+// Return true if index is empty
+inline bool ainst::pkgupstream_EmptyQ() {
+    return _db.pkgupstream_n == 0;
+}
+
+// --- ainst.FDb.pkgupstream.Find
+// Look up row by row id. Return NULL if out of range
+inline ainst::FPkgupstream* ainst::pkgupstream_Find(u64 t) {
+    ainst::FPkgupstream *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.pkgupstream_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.pkgupstream_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- ainst.FDb.pkgupstream.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline ainst::FPkgupstream* ainst::pkgupstream_Last() {
+    return pkgupstream_Find(u64(_db.pkgupstream_n-1));
+}
+
+// --- ainst.FDb.pkgupstream.N
+// Return number of items in the pool
+inline i64 ainst::pkgupstream_N() {
+    return _db.pkgupstream_n;
+}
+
+// --- ainst.FDb.pkgupstream.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline ainst::FPkgupstream& ainst::pkgupstream_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.pkgupstream_lary[bsr][index];
+}
+
 // --- ainst.FDb.zd_sel_extpkg.EmptyQ
 // Return true if index is empty
 inline bool ainst::zd_sel_extpkg_EmptyQ() {
@@ -800,6 +842,31 @@ inline void ainst::_db_package_curs_Next(_db_package_curs &curs) {
 // item access
 inline ainst::FPackage& ainst::_db_package_curs_Access(_db_package_curs &curs) {
     return package_qFind(u64(curs.index));
+}
+
+// --- ainst.FDb.pkgupstream_curs.Reset
+// cursor points to valid item
+inline void ainst::_db_pkgupstream_curs_Reset(_db_pkgupstream_curs &curs, ainst::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- ainst.FDb.pkgupstream_curs.ValidQ
+// cursor points to valid item
+inline bool ainst::_db_pkgupstream_curs_ValidQ(_db_pkgupstream_curs &curs) {
+    return curs.index < _db.pkgupstream_n;
+}
+
+// --- ainst.FDb.pkgupstream_curs.Next
+// proceed to next item
+inline void ainst::_db_pkgupstream_curs_Next(_db_pkgupstream_curs &curs) {
+    curs.index++;
+}
+
+// --- ainst.FDb.pkgupstream_curs.Access
+// item access
+inline ainst::FPkgupstream& ainst::_db_pkgupstream_curs_Access(_db_pkgupstream_curs &curs) {
+    return pkgupstream_qFind(u64(curs.index));
 }
 
 // --- ainst.FDb.zd_sel_extpkg_curs.Reset
@@ -1131,6 +1198,17 @@ inline void ainst::FPkgextpkg_Init(ainst::FPkgextpkg& parent) {
 // --- ainst.FPkgextpkg..Ctor
 inline  ainst::FPkgextpkg::FPkgextpkg() {
     ainst::FPkgextpkg_Init(*this);
+}
+
+// --- ainst.FPkgupstream..Init
+// Set all fields to initial values.
+inline void ainst::FPkgupstream_Init(ainst::FPkgupstream& parent) {
+    parent.install = bool(false);
+}
+
+// --- ainst.FPkgupstream..Ctor
+inline  ainst::FPkgupstream::FPkgupstream() {
+    ainst::FPkgupstream_Init(*this);
 }
 
 // --- ainst.FSyslib.c_targsyslib.EmptyQ

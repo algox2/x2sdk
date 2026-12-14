@@ -217,8 +217,8 @@ void atf_comp::comptest_acr_dm_TailConflict() {
 // 2. Rebase the branch with acr_dm on PATH, and check that it ends with every row.
 // 3. Rebase it again with no acr_dm on PATH, and check that the driver names the
 //    remedy, the rebase stops on the file, and the file still holds b and d.
-// 4. Rebase it again with an acr_dm that refuses its command line and writes
-//    nothing, and check the same.
+// 4. Rebase it again with an acr_dm whose merge fails, writing a marker and exiting 2,
+//    and check the same.
 // 5. Rebase it again with that acr_dm and a bin/abt that builds acr_dm, and check
 //    that the driver builds it and the rebase ends with every row.
 // 6. Rebase it again in a tree without bin/acr_dm-merge, once with acr_dm on PATH,

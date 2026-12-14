@@ -26,32 +26,39 @@
 // --- llp_FieldIdEnum
 
 enum llp_FieldIdEnum {    // llp.FieldId.value
-     llp_FieldId_brief
-    ,llp_FieldId_schema
-    ,llp_FieldId_continuation
-    ,llp_FieldId_question
-    ,llp_FieldId_tool
-    ,llp_FieldId_args
+     llp_FieldId_req
+    ,llp_FieldId_to
     ,llp_FieldId_text
+    ,llp_FieldId_schema
+    ,llp_FieldId_chain
+    ,llp_FieldId_model
+    ,llp_FieldId_branch
+    ,llp_FieldId_resp
+    ,llp_FieldId_state
     ,llp_FieldId_value
 };
 
-enum { llp_FieldIdEnum_N = 8 };
+enum { llp_FieldIdEnum_N = 10 };
 
-extern const char *  llp_invoke_tool_EnterWorktree;   // EnterWorktree    fconst:llp.invoke.tool/EnterWorktree
-extern const char *  llp_invoke_tool_ExitWorktree;    // ExitWorktree     fconst:llp.invoke.tool/ExitWorktree
-extern const char *  llp_invoke_tool_SendMessage;     // SendMessage      fconst:llp.invoke.tool/SendMessage
+
+// --- llp_StateEnum
+
+enum llp_StateEnum {                                                                     // llp.State.value
+     llp_State_open   // Waits for its answer; the harness writes it again to ask again
+    ,llp_State_ok     // Answered: resp holds the answer
+    ,llp_State_err    // Failed: resp holds the error, which names the cause
+};
+
+enum { llp_StateEnum_N = 3 };
+
 namespace llp { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
 namespace llp { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
 namespace llp { struct FieldId; }
-namespace llp { struct agent; }
-namespace llp { struct aieval; }
-namespace llp { struct ask; }
-namespace llp { struct invoke; }
-namespace llp { struct tell; }
+namespace llp { struct State; }
+namespace llp { struct Req; }
 namespace llp { // gen:ns_print_struct
 
 // --- llp.FieldId
@@ -107,97 +114,88 @@ inline void          FieldId_Init(llp::FieldId& parent);
 // func:llp.FieldId..Print
 void                 FieldId_Print(llp::FieldId row, algo::cstring& str) __attribute__((nothrow));
 
-// --- llp.agent
-struct agent { // llp.agent: Run a fresh subagent on a brief, for a read the session's context never anchored
-    algo::cstring   brief;          // All the subagent knows: the goal, the files to read, the scope, the answer
-    algo::cstring   schema;         // JSON schema the subagent's report follows; an empty schema asks for free text
-    algo::cstring   continuation;   // Command the harness runs next, with the report on its stdin; empty ends
-    // func:llp.agent..Ctor
-    inline               agent() __attribute__((nothrow));
+// --- llp.State
+struct State { // llp.State: How far a req is filled in: open waits for its answer, ok and err hold one
+    u8   value;   //   0
+    // func:llp.State..EqOp
+    inline bool          operator ==(const llp::State &rhs) const __attribute__((nothrow));
+    // func:llp.State..NeOp
+    inline bool          operator !=(const llp::State &rhs) const __attribute__((nothrow));
+    // define enum comparison operator to avoid ambiguity
+    // func:llp.State..EqEnum
+    inline bool          operator ==(llp_StateEnum rhs) const __attribute__((nothrow));
+    // func:llp.State..Ctor
+    inline               State() __attribute__((nothrow));
+    // func:llp.State..EnumCtor
+    inline               State(llp_StateEnum arg) __attribute__((nothrow));
 };
-// func:llp.agent..ReadFieldMaybe
-bool                 agent_ReadFieldMaybe(llp::agent& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of llp::agent from an ascii string.
-// The format of the string is an ssim Tuple
-// func:llp.agent..ReadStrptrMaybe
-bool                 agent_ReadStrptrMaybe(llp::agent &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:llp.agent.String  printfmt:Tuple
-// func:llp.agent..Print
-void                 agent_Print(llp::agent& row, algo::cstring& str) __attribute__((nothrow));
+// Get value of field as enum type
+// func:llp.State.value.GetEnum
+inline llp_StateEnum value_GetEnum(const llp::State& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:llp.State.value.SetEnum
+inline void          value_SetEnum(llp::State& parent, llp_StateEnum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:llp.State.value.ToCstr
+const char*          value_ToCstr(const llp::State& parent) __attribute__((nothrow));
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+// func:llp.State.value.Print
+void                 value_Print(const llp::State& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:llp.State.value.SetStrptrMaybe
+bool                 value_SetStrptrMaybe(llp::State& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:llp.State.value.SetStrptr
+void                 value_SetStrptr(llp::State& parent, algo::strptr rhs, llp_StateEnum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:llp.State.value.ReadStrptrMaybe
+bool                 value_ReadStrptrMaybe(llp::State& parent, algo::strptr rhs) __attribute__((nothrow));
 
-// --- llp.aieval
-struct aieval { // llp.aieval: Ask the session for a judgment only a model makes, in the session's context
-    algo::cstring   question;       // The judgment asked, with the criteria that decide it and the value returned
-    algo::cstring   schema;         // JSON schema the answer follows; an empty schema asks for free text
-    algo::cstring   continuation;   // Command the harness runs next, with the answer on its stdin; empty ends
-    // func:llp.aieval..Ctor
-    inline               aieval() __attribute__((nothrow));
-};
-// func:llp.aieval..ReadFieldMaybe
-bool                 aieval_ReadFieldMaybe(llp::aieval& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of llp::aieval from an ascii string.
-// The format of the string is an ssim Tuple
-// func:llp.aieval..ReadStrptrMaybe
-bool                 aieval_ReadStrptrMaybe(llp::aieval &parent, algo::strptr in_str) __attribute__((nothrow));
+// Read fields of llp::State from an ascii string.
+// The format of the string is the format of the llp::State's only field
+// func:llp.State..ReadStrptrMaybe
+bool                 State_ReadStrptrMaybe(llp::State &parent, algo::strptr in_str) __attribute__((nothrow));
+// func:llp.State..Cmp
+inline i32           State_Cmp(llp::State lhs, llp::State rhs) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:llp.State..Init
+inline void          State_Init(llp::State& parent);
+// func:llp.State..Eq
+inline bool          State_Eq(llp::State lhs, llp::State rhs) __attribute__((nothrow));
 // print string representation of ROW to string STR
-// cfmt:llp.aieval.String  printfmt:Tuple
-// func:llp.aieval..Print
-void                 aieval_Print(llp::aieval& row, algo::cstring& str) __attribute__((nothrow));
+// cfmt:llp.State.String  printfmt:Raw
+// func:llp.State..Print
+void                 State_Print(llp::State row, algo::cstring& str) __attribute__((nothrow));
 
-// --- llp.ask
-struct ask { // llp.ask: Ask the user a question that only the user answers, through the session
-    algo::cstring   question;       // The question, standing on its own, with its choices when it has some
-    algo::cstring   continuation;   // Command the harness runs next, with the user's answer on its stdin; empty ends
-    // func:llp.ask..Ctor
-    inline               ask() __attribute__((nothrow));
+// --- llp.Req
+struct Req { // llp.Req: A step of an llp procedure, written as llp.req rows the tool and harness fill
+    algo::cstring   req;      // Key: the head's is the file's name; a step's names the step, as review.3
+    algo::cstring   to;       // Who answers: model, agent, user, tool:<name> or proc; empty: a note
+    algo::cstring   text;     // The question, a brief, a tool's arguments, or the command of a proc
+    algo::cstring   schema;   // JSON schema the answer follows; empty: the answer is free text
+    algo::cstring   chain;    // Harness context a to:model req continues; empty: the session's own
+    algo::cstring   model;    // Model to answer with, an lltdb.model id or short name; empty: any
+    algo::cstring   branch;   // Branch whose worktree the req's sub-task works in and lands on; empty: the harness's own
+    algo::cstring   resp;     // The answer: a judgment, a report, a tool's result, a result, an error
+    llp::State      state;    // open, ok or err; each row ends with it, so a torn row reads no state
+    // func:llp.Req..Ctor
+    inline               Req() __attribute__((nothrow));
 };
-// func:llp.ask..ReadFieldMaybe
-bool                 ask_ReadFieldMaybe(llp::ask& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of llp::ask from an ascii string.
+// func:llp.Req..ReadFieldMaybe
+bool                 Req_ReadFieldMaybe(llp::Req& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of llp::Req from an ascii string.
 // The format of the string is an ssim Tuple
-// func:llp.ask..ReadStrptrMaybe
-bool                 ask_ReadStrptrMaybe(llp::ask &parent, algo::strptr in_str) __attribute__((nothrow));
+// func:llp.Req..ReadStrptrMaybe
+bool                 Req_ReadStrptrMaybe(llp::Req &parent, algo::strptr in_str) __attribute__((nothrow));
 // print string representation of ROW to string STR
-// cfmt:llp.ask.String  printfmt:Tuple
-// func:llp.ask..Print
-void                 ask_Print(llp::ask& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- llp.invoke
-struct invoke { // llp.invoke: Call a harness tool, which only the session reaches, and pass on its result
-    algo::Smallstr50   tool;           // The harness tool to call, one of the rows of lltdb.tool
-    algo::cstring      args;           // The tool's arguments, written as ssim attributes key:value
-    algo::cstring      continuation;   // Command the harness runs next, with the tool's result on its stdin; empty ends
-    // func:llp.invoke..Ctor
-    inline               invoke() __attribute__((nothrow));
-};
-// func:llp.invoke..ReadFieldMaybe
-bool                 invoke_ReadFieldMaybe(llp::invoke& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of llp::invoke from an ascii string.
-// The format of the string is an ssim Tuple
-// func:llp.invoke..ReadStrptrMaybe
-bool                 invoke_ReadStrptrMaybe(llp::invoke &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:llp.invoke.String  printfmt:Tuple
-// func:llp.invoke..Print
-void                 invoke_Print(llp::invoke& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- llp.tell
-struct tell { // llp.tell: Write a text to the user; it takes no answer and names no continuation
-    algo::cstring   text;   // The text the user reads, whole, since the user sees no tool output
-    // func:llp.tell..Ctor
-    inline               tell() __attribute__((nothrow));
-};
-// func:llp.tell..ReadFieldMaybe
-bool                 tell_ReadFieldMaybe(llp::tell& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of llp::tell from an ascii string.
-// The format of the string is an ssim Tuple
-// func:llp.tell..ReadStrptrMaybe
-bool                 tell_ReadStrptrMaybe(llp::tell &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:llp.tell.String  printfmt:Tuple
-// func:llp.tell..Print
-void                 tell_Print(llp::tell& row, algo::cstring& str) __attribute__((nothrow));
+// cfmt:llp.Req.String  printfmt:Tuple
+// func:llp.Req..Print
+void                 Req_Print(llp::Req& row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
 namespace llp { // gen:ns_func
 // func:llp...StaticCheck
@@ -206,9 +204,6 @@ void                 StaticCheck();
 // gen:ns_operators
 namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const llp::FieldId &row);// cfmt:llp.FieldId.String
-inline algo::cstring &operator <<(algo::cstring &str, const llp::agent &row);// cfmt:llp.agent.String
-inline algo::cstring &operator <<(algo::cstring &str, const llp::aieval &row);// cfmt:llp.aieval.String
-inline algo::cstring &operator <<(algo::cstring &str, const llp::ask &row);// cfmt:llp.ask.String
-inline algo::cstring &operator <<(algo::cstring &str, const llp::invoke &row);// cfmt:llp.invoke.String
-inline algo::cstring &operator <<(algo::cstring &str, const llp::tell &row);// cfmt:llp.tell.String
+inline algo::cstring &operator <<(algo::cstring &str, const llp::State &row);// cfmt:llp.State.String
+inline algo::cstring &operator <<(algo::cstring &str, const llp::Req &row);// cfmt:llp.Req.String
 }

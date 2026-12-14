@@ -19,8 +19,8 @@
 
 
 #pragma once
-#include "include/gen/amcdb_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/amcdb_gen.inl.h"
 #include "include/gen/gendb_gen.inl.h"
 #include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/command_gen.inl.h"
@@ -30,6 +30,24 @@
 
 // --- apm.AttrRegx..Ctor
 inline  apm::AttrRegx::AttrRegx() {
+}
+
+// --- apm.FBaserow..Init
+// Set all fields to initial values.
+inline void apm::FBaserow_Init(apm::FBaserow& parent) {
+    parent.idx = i32(0);
+    parent.ind_baserow_next = (apm::FBaserow*)-1; // (apm.FDb.ind_baserow) not-in-hash
+    parent.ind_baserow_hashval = 0; // stored hash value
+}
+
+// --- apm.FBaserow..Ctor
+inline  apm::FBaserow::FBaserow() {
+    apm::FBaserow_Init(*this);
+}
+
+// --- apm.FBaserow..Dtor
+inline  apm::FBaserow::~FBaserow() {
+    apm::FBaserow_Uninit(*this);
 }
 
 // --- apm.FBltin..Init
@@ -1660,6 +1678,132 @@ inline apm::FMdsection& apm::mdsection_qFind(u64 t) {
     return _db.mdsection_lary[bsr][index];
 }
 
+// --- apm.FDb.baserow.EmptyQ
+// Return true if index is empty
+inline bool apm::baserow_EmptyQ() {
+    return _db.baserow_n == 0;
+}
+
+// --- apm.FDb.baserow.Find
+// Look up row by row id. Return NULL if out of range
+inline apm::FBaserow* apm::baserow_Find(u64 t) {
+    apm::FBaserow *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.baserow_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.baserow_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- apm.FDb.baserow.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline apm::FBaserow* apm::baserow_Last() {
+    return baserow_Find(u64(_db.baserow_n-1));
+}
+
+// --- apm.FDb.baserow.N
+// Return number of items in the pool
+inline i64 apm::baserow_N() {
+    return _db.baserow_n;
+}
+
+// --- apm.FDb.baserow.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline apm::FBaserow& apm::baserow_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.baserow_lary[bsr][index];
+}
+
+// --- apm.FDb.ind_baserow.EmptyQ
+// Return true if hash is empty
+inline bool apm::ind_baserow_EmptyQ() {
+    return _db.ind_baserow_n == 0;
+}
+
+// --- apm.FDb.ind_baserow.N
+// Return number of items in the hash
+inline i32 apm::ind_baserow_N() {
+    return _db.ind_baserow_n;
+}
+
+// --- apm.FDb.oursrow.EmptyQ
+// Return true if index is empty
+inline bool apm::oursrow_EmptyQ() {
+    return _db.oursrow_n == 0;
+}
+
+// --- apm.FDb.oursrow.Find
+// Look up row by row id. Return NULL if out of range
+inline apm::FOursrow* apm::oursrow_Find(u64 t) {
+    apm::FOursrow *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.oursrow_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.oursrow_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- apm.FDb.oursrow.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline apm::FOursrow* apm::oursrow_Last() {
+    return oursrow_Find(u64(_db.oursrow_n-1));
+}
+
+// --- apm.FDb.oursrow.N
+// Return number of items in the pool
+inline i64 apm::oursrow_N() {
+    return _db.oursrow_n;
+}
+
+// --- apm.FDb.oursrow.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline apm::FOursrow& apm::oursrow_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.oursrow_lary[bsr][index];
+}
+
+// --- apm.FDb.bh_oursrow.EmptyQ
+// Return true if index is empty
+inline bool apm::bh_oursrow_EmptyQ() {
+    return _db.bh_oursrow_n == 0;
+}
+
+// --- apm.FDb.bh_oursrow.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline apm::FOursrow* apm::bh_oursrow_First() {
+    apm::FOursrow *row = NULL;
+    if (_db.bh_oursrow_n > 0) {
+        row = _db.bh_oursrow_elems[0];
+    }
+    return row;
+}
+
+// --- apm.FDb.bh_oursrow.InBheapQ
+// Return true if row is in index, false otherwise
+inline bool apm::bh_oursrow_InBheapQ(apm::FOursrow& row) {
+    bool result = false;
+    result = row.bh_oursrow_idx != -1;
+    return result;
+}
+
+// --- apm.FDb.bh_oursrow.N
+// Return number of items in the heap
+inline i32 apm::bh_oursrow_N() {
+    return _db.bh_oursrow_n;
+}
+
 // --- apm.FDb.zd_sel_package.EmptyQ
 // Return true if index is empty
 inline bool apm::zd_sel_package_EmptyQ() {
@@ -2621,6 +2765,68 @@ inline apm::FMdsection& apm::_db_mdsection_curs_Access(_db_mdsection_curs &curs)
     return mdsection_qFind(u64(curs.index));
 }
 
+// --- apm.FDb.baserow_curs.Reset
+// cursor points to valid item
+inline void apm::_db_baserow_curs_Reset(_db_baserow_curs &curs, apm::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- apm.FDb.baserow_curs.ValidQ
+// cursor points to valid item
+inline bool apm::_db_baserow_curs_ValidQ(_db_baserow_curs &curs) {
+    return curs.index < _db.baserow_n;
+}
+
+// --- apm.FDb.baserow_curs.Next
+// proceed to next item
+inline void apm::_db_baserow_curs_Next(_db_baserow_curs &curs) {
+    curs.index++;
+}
+
+// --- apm.FDb.baserow_curs.Access
+// item access
+inline apm::FBaserow& apm::_db_baserow_curs_Access(_db_baserow_curs &curs) {
+    return baserow_qFind(u64(curs.index));
+}
+
+// --- apm.FDb.oursrow_curs.Reset
+// cursor points to valid item
+inline void apm::_db_oursrow_curs_Reset(_db_oursrow_curs &curs, apm::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- apm.FDb.oursrow_curs.ValidQ
+// cursor points to valid item
+inline bool apm::_db_oursrow_curs_ValidQ(_db_oursrow_curs &curs) {
+    return curs.index < _db.oursrow_n;
+}
+
+// --- apm.FDb.oursrow_curs.Next
+// proceed to next item
+inline void apm::_db_oursrow_curs_Next(_db_oursrow_curs &curs) {
+    curs.index++;
+}
+
+// --- apm.FDb.oursrow_curs.Access
+// item access
+inline apm::FOursrow& apm::_db_oursrow_curs_Access(_db_oursrow_curs &curs) {
+    return oursrow_qFind(u64(curs.index));
+}
+
+// --- apm.FDb.bh_oursrow_curs.Access
+// Access current element. If not more elements, return NULL
+inline apm::FOursrow& apm::_db_bh_oursrow_curs_Access(_db_bh_oursrow_curs &curs) {
+    return *curs.temp_elems[0];
+}
+
+// --- apm.FDb.bh_oursrow_curs.ValidQ
+// Return true if Access() will return non-NULL.
+inline bool apm::_db_bh_oursrow_curs_ValidQ(_db_bh_oursrow_curs &curs) {
+    return curs.temp_n > 0;
+}
+
 // --- apm.FDb.zd_sel_package_curs.Reset
 // cursor points to valid item
 inline void apm::_db_zd_sel_package_curs_Reset(_db_zd_sel_package_curs &curs, apm::FDb &parent) {
@@ -2902,6 +3108,23 @@ inline  apm::FMkdir::~FMkdir() {
 
 // --- apm.FNs..Ctor
 inline  apm::FNs::FNs() {
+}
+
+// --- apm.FOursrow..Init
+// Set all fields to initial values.
+inline void apm::FOursrow_Init(apm::FOursrow& parent) {
+    parent.sortkey = u64(0);
+    parent.bh_oursrow_idx = -1; // (apm.FDb.bh_oursrow) not-in-heap
+}
+
+// --- apm.FOursrow..Ctor
+inline  apm::FOursrow::FOursrow() {
+    apm::FOursrow_Init(*this);
+}
+
+// --- apm.FOursrow..Dtor
+inline  apm::FOursrow::~FOursrow() {
+    apm::FOursrow_Uninit(*this);
 }
 
 // --- apm.FPackage.c_pkgdep.EmptyQ
@@ -3682,12 +3905,6 @@ inline  apm::FPkgrec::~FPkgrec() {
     apm::FPkgrec_Uninit(*this);
 }
 
-// --- apm.FPkgupstream..Init
-// Set all fields to initial values.
-inline void apm::FPkgupstream_Init(apm::FPkgupstream& parent) {
-    parent.package_c_pkgupstream_in_ary = bool(false);
-}
-
 // --- apm.FPkgupstream..Ctor
 inline  apm::FPkgupstream::FPkgupstream() {
     apm::FPkgupstream_Init(*this);
@@ -3986,6 +4203,54 @@ inline apm::FRec& apm::c_def_qLast(apm::FRec& parent) {
     return *parent.c_def_elems[parent.c_def_n-1];
 }
 
+// --- apm.FRec.c_reqparent.EmptyQ
+// Return true if index is empty
+inline bool apm::c_reqparent_EmptyQ(apm::FRec& parent) {
+    return parent.c_reqparent_n == 0;
+}
+
+// --- apm.FRec.c_reqparent.Find
+// Look up row by row id. Return NULL if out of range
+inline apm::FRec* apm::c_reqparent_Find(apm::FRec& parent, u64 t) {
+    apm::FRec *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_reqparent_n;
+    if (idx < lim) {
+        retval = parent.c_reqparent_elems[idx];
+    }
+    return retval;
+}
+
+// --- apm.FRec.c_reqparent.Getary
+// Return array of pointers
+inline algo::aryptr<apm::FRec*> apm::c_reqparent_Getary(apm::FRec& parent) {
+    return algo::aryptr<apm::FRec*>(parent.c_reqparent_elems, parent.c_reqparent_n);
+}
+
+// --- apm.FRec.c_reqparent.N
+// Return number of items in the pointer array
+inline i64 apm::c_reqparent_N(const apm::FRec& parent) {
+    return parent.c_reqparent_n;
+}
+
+// --- apm.FRec.c_reqparent.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void apm::c_reqparent_RemoveAll(apm::FRec& parent) {
+    parent.c_reqparent_n = 0;
+}
+
+// --- apm.FRec.c_reqparent.qFind
+// Return reference without bounds checking
+inline apm::FRec& apm::c_reqparent_qFind(apm::FRec& parent, u64 idx) {
+    return *parent.c_reqparent_elems[idx];
+}
+
+// --- apm.FRec.c_reqparent.qLast
+// Reference to last element without bounds checking
+inline apm::FRec& apm::c_reqparent_qLast(apm::FRec& parent) {
+    return *parent.c_reqparent_elems[parent.c_reqparent_n-1];
+}
+
 // --- apm.FRec.zd_rec_pkgrec.EmptyQ
 // Return true if index is empty
 inline bool apm::zd_rec_pkgrec_EmptyQ(apm::FRec& parent) {
@@ -4189,6 +4454,31 @@ inline void apm::rec_c_def_curs_Next(rec_c_def_curs &curs) {
 // --- apm.FRec.c_def_curs.Access
 // item access
 inline apm::FRec& apm::rec_c_def_curs_Access(rec_c_def_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- apm.FRec.c_reqparent_curs.Reset
+inline void apm::rec_c_reqparent_curs_Reset(rec_c_reqparent_curs &curs, apm::FRec &parent) {
+    curs.elems = parent.c_reqparent_elems;
+    curs.n_elems = parent.c_reqparent_n;
+    curs.index = 0;
+}
+
+// --- apm.FRec.c_reqparent_curs.ValidQ
+// cursor points to valid item
+inline bool apm::rec_c_reqparent_curs_ValidQ(rec_c_reqparent_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- apm.FRec.c_reqparent_curs.Next
+// proceed to next item
+inline void apm::rec_c_reqparent_curs_Next(rec_c_reqparent_curs &curs) {
+    curs.index++;
+}
+
+// --- apm.FRec.c_reqparent_curs.Access
+// item access
+inline apm::FRec& apm::rec_c_reqparent_curs_Access(rec_c_reqparent_curs &curs) {
     return *curs.elems[curs.index];
 }
 

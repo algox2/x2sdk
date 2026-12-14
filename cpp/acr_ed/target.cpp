@@ -78,7 +78,7 @@ void acr_ed::edaction_Create_Target() {
     }
     // generate C++ code
     if (gencpp) {
-        acr_ed::_db.out_ssim<< dmmeta::Nscpp(acr_ed::_db.cmdline.target, algo::Comment()) << eol;
+        acr_ed::_db.out_ssim<< dmmeta::Nscpp(acr_ed::_db.cmdline.target, 1/*ncpp*/, algo::Comment()) << eol;
     }
 
     // tuples for abt to build this executable

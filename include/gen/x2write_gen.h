@@ -37,10 +37,14 @@
 enum x2write_FieldIdEnum {    // x2write.FieldId.value
      x2write_FieldId_type
     ,x2write_FieldId_ptr
+    ,x2write_FieldId_metric
     ,x2write_FieldId_value
+    ,x2write_FieldId_unit
+    ,x2write_FieldId_label
+    ,x2write_FieldId_undef
 };
 
-enum { x2write_FieldIdEnum_N = 3 };
+enum { x2write_FieldIdEnum_N = 7 };
 
 
 // --- x2write_InEnum
@@ -79,6 +83,7 @@ namespace x2write { struct FLayoutfld; }
 namespace x2write { struct FStream; }
 namespace x2write { struct FieldId; }
 namespace x2write { struct In; }
+namespace x2write { struct Metric; }
 namespace x2write { extern struct x2write::FDb _db; }
 namespace x2write { // gen:ns_print_struct
 
@@ -912,6 +917,12 @@ void                 in_Trim(x2write::FFdin& parent) __attribute__((nothrow));
 // Return the bytes a buffer allocates at init and returns to
 // func:x2write.FFdin.in.Reserve
 inline i32           in_Reserve(x2write::FFdin& parent) __attribute__((nothrow));
+// Report the length a hand scanner read, refused below its minimum
+// Report MSGLEN, the length a hand scanner read for the message at the read cursor.
+// A length below MINLEN ends the buffer with EBADMSG; a length the bytes held cover
+// is the current message; a longer one waits for bytes.
+// func:x2write.FFdin.in.BindMsg
+void                 in_BindMsg(x2write::FFdin& parent, i64 msglen, i64 minlen) __attribute__((nothrow));
 
 // Set all fields to initial values.
 // func:x2write.FFdin..Init
@@ -1235,6 +1246,31 @@ bool                 In_ReadStrptrMaybe(x2write::In &parent, algo::strptr in_str
 // Set all fields to initial values.
 // func:x2write.In..Init
 inline void          In_Init(x2write::In& parent);
+
+// --- x2write.Metric
+struct Metric { // x2write.Metric: One line of -payload:metric: a client metric's value, or its retirement
+    algo::cstring    metric;   // <client>.<name>; the gateway keeps it under the principal
+    u64              value;    //   0  The metric's value
+    x2::MetricType   type;     //   x2_MetricType_gauge  Counter or gauge, as the first line of the metric says
+    x2::Unit         unit;     //   x2_Unit_count  What the value counts, as the first line of the metric says
+    algo::cstring    label;    // Label tuple: head is the Prometheus family, each attr a label
+    bool             undef;    //   false  Retire the metric
+    // func:x2write.Metric..Ctor
+    inline               Metric() __attribute__((nothrow));
+};
+// func:x2write.Metric..ReadFieldMaybe
+bool                 Metric_ReadFieldMaybe(x2write::Metric& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2write::Metric from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2write.Metric..ReadStrptrMaybe
+bool                 Metric_ReadStrptrMaybe(x2write::Metric &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2write.Metric..Init
+inline void          Metric_Init(x2write::Metric& parent);
+// print string representation of ROW to string STR
+// cfmt:x2write.Metric.String  printfmt:Tuple
+// func:x2write.Metric..Print
+void                 Metric_Print(x2write::Metric& row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
 namespace x2write { // gen:ns_curstext
 
@@ -1386,4 +1422,5 @@ int WINAPI           WinMain(HINSTANCE,HINSTANCE,LPSTR,int);
 namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const x2write::trace &row);// cfmt:x2write.trace.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2write::FieldId &row);// cfmt:x2write.FieldId.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2write::Metric &row);// cfmt:x2write.Metric.String
 }

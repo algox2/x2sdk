@@ -152,6 +152,7 @@ enum x2rest_FieldIdEnum {    // x2rest.FieldId.value
     ,x2rest_FieldId_lag
     ,x2rest_FieldId_entry
     ,x2rest_FieldId_cut
+    ,x2rest_FieldId_statted
     ,x2rest_FieldId_index
     ,x2rest_FieldId_indextype
     ,x2rest_FieldId_keyspace
@@ -399,6 +400,9 @@ enum x2rest_FieldIdEnum {    // x2rest.FieldId.value
     ,x2rest_FieldId_description
     ,x2rest_FieldId_wantconnect
     ,x2rest_FieldId_clusterport
+    ,x2rest_FieldId_oidc
+    ,x2rest_FieldId_issuer
+    ,x2rest_FieldId_client
     ,x2rest_FieldId_root
     ,x2rest_FieldId_anon
     ,x2rest_FieldId_homedir
@@ -416,6 +420,7 @@ enum x2rest_FieldIdEnum {    // x2rest.FieldId.value
     ,x2rest_FieldId_enable
     ,x2rest_FieldId_maxholdmb
     ,x2rest_FieldId_holdmb
+    ,x2rest_FieldId_kvstream
     ,x2rest_FieldId_parent
     ,x2rest_FieldId_proc_id
     ,x2rest_FieldId_maxrestart
@@ -425,7 +430,7 @@ enum x2rest_FieldIdEnum {    // x2rest.FieldId.value
     ,x2rest_FieldId_adopt_error
 };
 
-enum { x2rest_FieldIdEnum_N = 396 };
+enum { x2rest_FieldIdEnum_N = 401 };
 
 namespace x2rest { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 PrincipalPkey;
@@ -500,6 +505,7 @@ namespace x2rest { struct Txnserve; }
 namespace x2rest { struct Txnstream; }
 namespace x2rest { struct UiCluster; }
 namespace x2rest { struct UiClusterport; }
+namespace x2rest { struct UiOidc; }
 namespace x2rest { struct User; }
 namespace x2rest { struct Userproc; }
 namespace x2rest { // gen:ns_print_struct
@@ -518,6 +524,11 @@ struct Acl { // x2rest.Acl
 };
 // func:x2rest.Acl..ReadFieldMaybe
 bool                 Acl_ReadFieldMaybe(x2rest::Acl& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Acl from the JSON node NODE, the inverse of Acl_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Acl..ReadJsonMaybe
+bool                 Acl_ReadJsonMaybe(x2rest::Acl &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Acl from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Acl..ReadStrptrMaybe
@@ -599,6 +610,11 @@ struct Cluster { // x2rest.Cluster
 };
 // func:x2rest.Cluster..ReadFieldMaybe
 bool                 Cluster_ReadFieldMaybe(x2rest::Cluster& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Cluster from the JSON node NODE, the inverse of Cluster_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Cluster..ReadJsonMaybe
+bool                 Cluster_ReadJsonMaybe(x2rest::Cluster &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Cluster from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Cluster..ReadStrptrMaybe
@@ -655,6 +671,11 @@ struct Cmt { // x2rest.Cmt: Commit-side process stats (one row per x2cmt)
 };
 // func:x2rest.Cmt..ReadFieldMaybe
 bool                 Cmt_ReadFieldMaybe(x2rest::Cmt& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Cmt from the JSON node NODE, the inverse of Cmt_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Cmt..ReadJsonMaybe
+bool                 Cmt_ReadJsonMaybe(x2rest::Cmt &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Cmt from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Cmt..ReadStrptrMaybe
@@ -686,6 +707,11 @@ struct Cmtcursor { // x2rest.Cmtcursor: Disk-serving cursor of the committer
 };
 // func:x2rest.Cmtcursor..ReadFieldMaybe
 bool                 Cmtcursor_ReadFieldMaybe(x2rest::Cmtcursor& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Cmtcursor from the JSON node NODE, the inverse of Cmtcursor_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Cmtcursor..ReadJsonMaybe
+bool                 Cmtcursor_ReadJsonMaybe(x2rest::Cmtcursor &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Cmtcursor from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Cmtcursor..ReadStrptrMaybe
@@ -813,6 +839,11 @@ struct Core { // x2rest.Core
 };
 // func:x2rest.Core..ReadFieldMaybe
 bool                 Core_ReadFieldMaybe(x2rest::Core& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Core from the JSON node NODE, the inverse of Core_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Core..ReadJsonMaybe
+bool                 Core_ReadJsonMaybe(x2rest::Core &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Core from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Core..ReadStrptrMaybe
@@ -859,6 +890,11 @@ struct Disk { // x2rest.Disk
 };
 // func:x2rest.Disk..ReadFieldMaybe
 bool                 Disk_ReadFieldMaybe(x2rest::Disk& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Disk from the JSON node NODE, the inverse of Disk_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Disk..ReadJsonMaybe
+bool                 Disk_ReadJsonMaybe(x2rest::Disk &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Disk from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Disk..ReadStrptrMaybe
@@ -1101,6 +1137,7 @@ struct Hold { // x2rest.Hold: What a referenced cut holds on one stream
     algo::cstring      entry;      // the entry that references the cut, such as /group/g1/cut; empty when nothing does
     algo::Smallstr50   cut;        // the cut this component belongs to
     algo::cstring      member;     //   ""  member reading this component, empty when none is connected
+    bool               statted;    //   false  Y when a holder at the listing's ack level stated the stream's end
     // func:x2rest.Hold..Ctor
     inline               Hold() __attribute__((nothrow));
 };
@@ -1416,6 +1453,11 @@ struct Node { // x2rest.Node
 };
 // func:x2rest.Node..ReadFieldMaybe
 bool                 Node_ReadFieldMaybe(x2rest::Node& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Node from the JSON node NODE, the inverse of Node_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Node..ReadJsonMaybe
+bool                 Node_ReadJsonMaybe(x2rest::Node &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Node from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Node..ReadStrptrMaybe
@@ -1448,6 +1490,11 @@ struct Nodeintf { // x2rest.Nodeintf
 };
 // func:x2rest.Nodeintf..ReadFieldMaybe
 bool                 Nodeintf_ReadFieldMaybe(x2rest::Nodeintf& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Nodeintf from the JSON node NODE, the inverse of Nodeintf_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Nodeintf..ReadJsonMaybe
+bool                 Nodeintf_ReadJsonMaybe(x2rest::Nodeintf &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Nodeintf from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Nodeintf..ReadStrptrMaybe
@@ -1489,6 +1536,11 @@ struct Part { // x2rest.Part: Partition commit status row
 };
 // func:x2rest.Part..ReadFieldMaybe
 bool                 Part_ReadFieldMaybe(x2rest::Part& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Part from the JSON node NODE, the inverse of Part_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Part..ReadJsonMaybe
+bool                 Part_ReadJsonMaybe(x2rest::Part &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Part from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Part..ReadStrptrMaybe
@@ -1527,6 +1579,11 @@ struct Partcopy { // x2rest.Partcopy: Partition serving-copy row (part -showcopy
 };
 // func:x2rest.Partcopy..ReadFieldMaybe
 bool                 Partcopy_ReadFieldMaybe(x2rest::Partcopy& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Partcopy from the JSON node NODE, the inverse of Partcopy_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Partcopy..ReadJsonMaybe
+bool                 Partcopy_ReadJsonMaybe(x2rest::Partcopy &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Partcopy from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Partcopy..ReadStrptrMaybe
@@ -1547,8 +1604,9 @@ void                 Partcopy_Print(x2rest::Partcopy& row, algo::cstring& str) _
 struct Pathentry { // x2rest.Pathentry: ls display row
     algo::Smallstr20   from;      // source process (first column for terminal readability)
     algo::Smallstr20   flags;     // type prefix (s/d/l/c) + effective rwc for caller
-    u64                nmsg;      //   0
-    u64                size;      //   0  committed bytes
+    u64                nmsg;      //   0  Messages stated by the holders at the listing's ack level (-l only)
+    u64                size;      //   0  Bytes stated by the holders at the listing's ack level (-l only)
+    bool               statted;   //   false  Y when a holder at the listing's ack level stated nmsg and size
     algo::cstring      path;      // path
     algo::cstring      target;    // link target (trailing column; empty for non-links)
     algo::Smallstr50   owner;     // principal that administers this entry's ACL
@@ -1631,6 +1689,11 @@ struct Principal { // x2rest.Principal
 };
 // func:x2rest.Principal..ReadFieldMaybe
 bool                 Principal_ReadFieldMaybe(x2rest::Principal& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Principal from the JSON node NODE, the inverse of Principal_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Principal..ReadJsonMaybe
+bool                 Principal_ReadJsonMaybe(x2rest::Principal &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Principal from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Principal..ReadStrptrMaybe
@@ -1670,6 +1733,11 @@ struct Proc { // x2rest.Proc
 };
 // func:x2rest.Proc..ReadFieldMaybe
 bool                 Proc_ReadFieldMaybe(x2rest::Proc& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Proc from the JSON node NODE, the inverse of Proc_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Proc..ReadJsonMaybe
+bool                 Proc_ReadJsonMaybe(x2rest::Proc &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Proc from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Proc..ReadStrptrMaybe
@@ -1772,6 +1840,11 @@ struct Role { // x2rest.Role: Role visible to UI (RBAC principal)
 };
 // func:x2rest.Role..ReadFieldMaybe
 bool                 Role_ReadFieldMaybe(x2rest::Role& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Role from the JSON node NODE, the inverse of Role_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Role..ReadJsonMaybe
+bool                 Role_ReadJsonMaybe(x2rest::Role &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Role from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Role..ReadStrptrMaybe
@@ -1798,6 +1871,11 @@ struct Runlevel { // x2rest.Runlevel: The cluster's runlevel: the level in force
 };
 // func:x2rest.Runlevel..ReadFieldMaybe
 bool                 Runlevel_ReadFieldMaybe(x2rest::Runlevel& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Runlevel from the JSON node NODE, the inverse of Runlevel_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Runlevel..ReadJsonMaybe
+bool                 Runlevel_ReadJsonMaybe(x2rest::Runlevel &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Runlevel from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Runlevel..ReadStrptrMaybe
@@ -1885,6 +1963,11 @@ struct Shm { // x2rest.Shm: Shared memory ring status
 };
 // func:x2rest.Shm..ReadFieldMaybe
 bool                 Shm_ReadFieldMaybe(x2rest::Shm& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Shm from the JSON node NODE, the inverse of Shm_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Shm..ReadJsonMaybe
+bool                 Shm_ReadJsonMaybe(x2rest::Shm &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Shm from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Shm..ReadStrptrMaybe
@@ -1971,6 +2054,11 @@ struct Stream { // x2rest.Stream
 };
 // func:x2rest.Stream..ReadFieldMaybe
 bool                 Stream_ReadFieldMaybe(x2rest::Stream& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Stream from the JSON node NODE, the inverse of Stream_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Stream..ReadJsonMaybe
+bool                 Stream_ReadJsonMaybe(x2rest::Stream &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Stream from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Stream..ReadStrptrMaybe
@@ -2050,6 +2138,11 @@ struct Token { // x2rest.Token: User token
 };
 // func:x2rest.Token..ReadFieldMaybe
 bool                 Token_ReadFieldMaybe(x2rest::Token& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Token from the JSON node NODE, the inverse of Token_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Token..ReadJsonMaybe
+bool                 Token_ReadJsonMaybe(x2rest::Token &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Token from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Token..ReadStrptrMaybe
@@ -2206,6 +2299,11 @@ struct Txnboard { // x2rest.Txnboard: A txn's boards: the segments its records a
 };
 // func:x2rest.Txnboard..ReadFieldMaybe
 bool                 Txnboard_ReadFieldMaybe(x2rest::Txnboard& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Txnboard from the JSON node NODE, the inverse of Txnboard_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Txnboard..ReadJsonMaybe
+bool                 Txnboard_ReadJsonMaybe(x2rest::Txnboard &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Txnboard from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Txnboard..ReadStrptrMaybe
@@ -2243,6 +2341,11 @@ struct Txncursor { // x2rest.Txncursor: Delivery cursor over a txn's cache
 };
 // func:x2rest.Txncursor..ReadFieldMaybe
 bool                 Txncursor_ReadFieldMaybe(x2rest::Txncursor& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Txncursor from the JSON node NODE, the inverse of Txncursor_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Txncursor..ReadJsonMaybe
+bool                 Txncursor_ReadJsonMaybe(x2rest::Txncursor &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Txncursor from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Txncursor..ReadStrptrMaybe
@@ -2275,6 +2378,11 @@ struct Txndedup { // x2rest.Txndedup: Dedup window of a txn: the window declared
 };
 // func:x2rest.Txndedup..ReadFieldMaybe
 bool                 Txndedup_ReadFieldMaybe(x2rest::Txndedup& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Txndedup from the JSON node NODE, the inverse of Txndedup_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Txndedup..ReadJsonMaybe
+bool                 Txndedup_ReadJsonMaybe(x2rest::Txndedup &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Txndedup from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Txndedup..ReadStrptrMaybe
@@ -2306,6 +2414,11 @@ struct Txnledger { // x2rest.Txnledger: Per-partition ledger of a txn: what it h
 };
 // func:x2rest.Txnledger..ReadFieldMaybe
 bool                 Txnledger_ReadFieldMaybe(x2rest::Txnledger& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Txnledger from the JSON node NODE, the inverse of Txnledger_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Txnledger..ReadJsonMaybe
+bool                 Txnledger_ReadJsonMaybe(x2rest::Txnledger &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Txnledger from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Txnledger..ReadStrptrMaybe
@@ -2338,6 +2451,11 @@ struct Txnrefill { // x2rest.Txnrefill: Open refill request of a stream: a run o
 };
 // func:x2rest.Txnrefill..ReadFieldMaybe
 bool                 Txnrefill_ReadFieldMaybe(x2rest::Txnrefill& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Txnrefill from the JSON node NODE, the inverse of Txnrefill_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Txnrefill..ReadJsonMaybe
+bool                 Txnrefill_ReadJsonMaybe(x2rest::Txnrefill &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Txnrefill from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Txnrefill..ReadStrptrMaybe
@@ -2366,6 +2484,11 @@ struct Txnserve { // x2rest.Txnserve: Serve cursor: a fetch this txn answers fro
 };
 // func:x2rest.Txnserve..ReadFieldMaybe
 bool                 Txnserve_ReadFieldMaybe(x2rest::Txnserve& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Txnserve from the JSON node NODE, the inverse of Txnserve_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Txnserve..ReadJsonMaybe
+bool                 Txnserve_ReadJsonMaybe(x2rest::Txnserve &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Txnserve from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Txnserve..ReadStrptrMaybe
@@ -2424,6 +2547,11 @@ struct UiCluster { // x2rest.UiCluster: x2ui admin DB cluster table row
 };
 // func:x2rest.UiCluster..ReadFieldMaybe
 bool                 UiCluster_ReadFieldMaybe(x2rest::UiCluster& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::UiCluster from the JSON node NODE, the inverse of UiCluster_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.UiCluster..ReadJsonMaybe
+bool                 UiCluster_ReadJsonMaybe(x2rest::UiCluster &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::UiCluster from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.UiCluster..ReadStrptrMaybe
@@ -2448,6 +2576,11 @@ struct UiClusterport { // x2rest.UiClusterport: x2ui admin DB cluster endpoint U
 };
 // func:x2rest.UiClusterport..ReadFieldMaybe
 bool                 UiClusterport_ReadFieldMaybe(x2rest::UiClusterport& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::UiClusterport from the JSON node NODE, the inverse of UiClusterport_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.UiClusterport..ReadJsonMaybe
+bool                 UiClusterport_ReadJsonMaybe(x2rest::UiClusterport &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::UiClusterport from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.UiClusterport..ReadStrptrMaybe
@@ -2460,6 +2593,34 @@ lib_json::FNode *    UiClusterport_FmtJson(x2rest::UiClusterport& row, lib_json:
 // cfmt:x2rest.UiClusterport.String  printfmt:Tuple
 // func:x2rest.UiClusterport..Print
 void                 UiClusterport_Print(x2rest::UiClusterport& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2rest.UiOidc
+struct UiOidc { // x2rest.UiOidc: An issuer the console offers for sign-in
+    algo::Smallstr50   oidc;     // Short name of the issuer
+    algo::cstring      issuer;   // Issuer URL whose discovery names the endpoints
+    algo::cstring      client;   // OAuth client id of the console
+    // func:x2rest.UiOidc..Ctor
+    inline               UiOidc() __attribute__((nothrow));
+};
+// func:x2rest.UiOidc..ReadFieldMaybe
+bool                 UiOidc_ReadFieldMaybe(x2rest::UiOidc& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::UiOidc from the JSON node NODE, the inverse of UiOidc_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.UiOidc..ReadJsonMaybe
+bool                 UiOidc_ReadJsonMaybe(x2rest::UiOidc &row, lib_json::FNode &node) __attribute__((nothrow));
+// Read fields of x2rest::UiOidc from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2rest.UiOidc..ReadStrptrMaybe
+bool                 UiOidc_ReadStrptrMaybe(x2rest::UiOidc &parent, algo::strptr in_str) __attribute__((nothrow));
+// Create JSON representation of x2rest::UiOidc under PARENT node
+// cfmt:x2rest.UiOidc.Json  printfmt:Auto
+// func:x2rest.UiOidc..FmtJson
+lib_json::FNode *    UiOidc_FmtJson(x2rest::UiOidc& row, lib_json::FNode *parent) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:x2rest.UiOidc.String  printfmt:Tuple
+// func:x2rest.UiOidc..Print
+void                 UiOidc_Print(x2rest::UiOidc& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2rest.User
 struct User { // x2rest.User: User visible to UI: identity, home directory and stream cap
@@ -2483,11 +2644,17 @@ struct User { // x2rest.User: User visible to UI: identity, home directory and s
     bool               enable;        //   false  The user may log in and run userprocs
     u32                maxholdmb;     //   0  Cap on partition MB the user's cuts hold behind eof; 0 = the topology's
     u32                holdmb;        //   0  Partition MB the user's cuts hold behind eof now
+    algo::cstring      kvstream;      //   ""  Keyed stream of RESP GET, SET and DEL; empty = /public/imdb
     // func:x2rest.User..Ctor
     inline               User() __attribute__((nothrow));
 };
 // func:x2rest.User..ReadFieldMaybe
 bool                 User_ReadFieldMaybe(x2rest::User& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::User from the JSON node NODE, the inverse of User_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.User..ReadJsonMaybe
+bool                 User_ReadJsonMaybe(x2rest::User &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::User from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.User..ReadStrptrMaybe
@@ -2524,11 +2691,17 @@ struct Userproc { // x2rest.Userproc: User process (list view)
     algo::cstring      pending;        //   ""  attributes this update recorded that take effect at the child's next start
     algo::Smallstr20   confine;        //   ""  Isolation the child runs under: the strictest of its own, its user's and the topo's
     algo::cstring      adopt_error;    // Why the last start on the attach point's node failed; empty once one starts
+    bool               serve;          //   false  The running incarnation serves: it processes input, or as a warm standby stands ready to
     // func:x2rest.Userproc..Ctor
     inline               Userproc() __attribute__((nothrow));
 };
 // func:x2rest.Userproc..ReadFieldMaybe
 bool                 Userproc_ReadFieldMaybe(x2rest::Userproc& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2rest::Userproc from the JSON node NODE, the inverse of Userproc_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:x2rest.Userproc..ReadJsonMaybe
+bool                 Userproc_ReadJsonMaybe(x2rest::Userproc &row, lib_json::FNode &node) __attribute__((nothrow));
 // Read fields of x2rest::Userproc from an ascii string.
 // The format of the string is an ssim Tuple
 // func:x2rest.Userproc..ReadStrptrMaybe
@@ -2618,6 +2791,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2rest::Txnserve &ro
 inline algo::cstring &operator <<(algo::cstring &str, const x2rest::Txnstream &row);// cfmt:x2rest.Txnstream.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2rest::UiCluster &row);// cfmt:x2rest.UiCluster.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2rest::UiClusterport &row);// cfmt:x2rest.UiClusterport.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2rest::UiOidc &row);// cfmt:x2rest.UiOidc.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2rest::User &row);// cfmt:x2rest.User.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2rest::Userproc &row);// cfmt:x2rest.Userproc.String
 }

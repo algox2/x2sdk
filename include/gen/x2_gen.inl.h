@@ -3025,7 +3025,7 @@ inline  x2::MemberHb::MemberHb() {
 }
 
 // --- x2.MemberHb..FieldwiseCtor
-inline  x2::MemberHb::MemberHb(x2::MemberId in_member_id, x2::MemberFlags in_flags, u64 in_next_seq, u64 in_beg, u64 in_size_bytes, u16 in_load, u8 in_bpdemand, u32 in_epoch, u64 in_settle, algo::UnTime in_pass_time, u64 in_pass_part, u64 in_pass_create)
+inline  x2::MemberHb::MemberHb(x2::MemberId in_member_id, x2::MemberFlags in_flags, u64 in_next_seq, u64 in_beg, u64 in_size_bytes, u16 in_load, u8 in_bpdemand, u32 in_epoch, u64 in_settle, algo::UnTime in_pass_time, u64 in_pass_part, u64 in_pass_create, u64 in_applied, u64 in_pin)
     : member_id(in_member_id)
     , flags(in_flags)
     , next_seq(in_next_seq)
@@ -3038,6 +3038,8 @@ inline  x2::MemberHb::MemberHb(x2::MemberId in_member_id, x2::MemberFlags in_fla
     , pass_time(in_pass_time)
     , pass_part(in_pass_part)
     , pass_create(in_pass_create)
+    , applied(in_applied)
+    , pin(in_pin)
  {
 }
 
@@ -4368,6 +4370,167 @@ inline void x2::JsonMsg_Init(x2::JsonMsg& parent) {
 // --- x2.JsonMsg..Ctor
 inline  x2::JsonMsg::JsonMsg() {
     x2::JsonMsg_Init(*this);
+}
+
+// --- x2.KafkaBatchMsg.base.Castdown
+// Check if ams::MsgHeader is an instance of KafkaBatchMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of KafkaBatchMsg.
+// A varlen end offset past the message, or behind the one before it, is refused too.
+// If not successful, quietly return NULL.
+inline x2::KafkaBatchMsg* x2::KafkaBatchMsg_Castdown(ams::MsgHeader &hdr) {
+    bool cond = hdr.type == (3306);
+    cond &= i32(hdr.length) >= ssizeof(x2::KafkaBatchMsg);
+    cond = cond && (i64(reinterpret_cast<x2::KafkaBatchMsg&>(hdr).keytab_end) <= i64(i32(hdr.length)) - ssizeof(x2::KafkaBatchMsg));
+    return cond ? reinterpret_cast<x2::KafkaBatchMsg*>(&hdr) : NULL;
+}
+
+// --- x2.KafkaBatchMsg.base.Castbase
+inline ams::MsgHeader& x2::Castbase(x2::KafkaBatchMsg& parent) {
+    return reinterpret_cast<ams::MsgHeader&>(parent);
+}
+
+// --- x2.KafkaBatchMsg.keytab.N
+// Return number of elements in varlen field
+inline u32 x2::keytab_N(const x2::KafkaBatchMsg& parent) {
+    return u32((parent.keytab_end) / sizeof(u8));
+}
+
+// --- x2.KafkaBatchMsg.batch.N
+// Return number of elements in varlen field
+inline u32 x2::batch_N(const x2::KafkaBatchMsg& parent) {
+    u32 length = i32(((x2::KafkaBatchMsg&)parent).length);
+    u32 extra_bytes = u32_Max(length,sizeof(x2::KafkaBatchMsg)) - sizeof(x2::KafkaBatchMsg) - parent.keytab_end; // avoid unsigned subtraction underflow
+    return u32(extra_bytes / sizeof(u8));
+}
+
+// --- x2.KafkaBatchMsg.keytab_curs.Reset
+inline void x2::KafkaBatchMsg_keytab_curs_Reset(KafkaBatchMsg_keytab_curs &curs, x2::KafkaBatchMsg &parent) {
+    curs.ptr = (u8*)keytab_Addr(parent);
+    curs.length = parent.keytab_end;
+    curs.index = 0;
+}
+
+// --- x2.KafkaBatchMsg.keytab_curs.ValidQ
+// cursor points to valid item
+inline bool x2::KafkaBatchMsg_keytab_curs_ValidQ(KafkaBatchMsg_keytab_curs &curs) {
+    bool valid = ssizeof(u8) <= curs.length;
+    return valid;
+}
+
+// --- x2.KafkaBatchMsg.keytab_curs.Next
+// proceed to next item
+inline void x2::KafkaBatchMsg_keytab_curs_Next(KafkaBatchMsg_keytab_curs &curs) {
+    i32 len = i32(sizeof(u8));
+    curs.ptr += len;
+    curs.length -= len;
+    ++curs.index;
+}
+
+// --- x2.KafkaBatchMsg.keytab_curs.Access
+// item access
+inline u8& x2::KafkaBatchMsg_keytab_curs_Access(KafkaBatchMsg_keytab_curs &curs) {
+    return *(u8*)curs.ptr;
+}
+
+// --- x2.KafkaBatchMsg.batch_curs.Reset
+inline void x2::KafkaBatchMsg_batch_curs_Reset(KafkaBatchMsg_batch_curs &curs, x2::KafkaBatchMsg &parent) {
+    curs.ptr = (u8*)batch_Addr(parent);
+    curs.length = i32(parent.length) - parent.keytab_end - sizeof(x2::KafkaBatchMsg);
+    curs.index = 0;
+}
+
+// --- x2.KafkaBatchMsg.batch_curs.ValidQ
+// cursor points to valid item
+inline bool x2::KafkaBatchMsg_batch_curs_ValidQ(KafkaBatchMsg_batch_curs &curs) {
+    bool valid = ssizeof(u8) <= curs.length;
+    return valid;
+}
+
+// --- x2.KafkaBatchMsg.batch_curs.Next
+// proceed to next item
+inline void x2::KafkaBatchMsg_batch_curs_Next(KafkaBatchMsg_batch_curs &curs) {
+    i32 len = i32(sizeof(u8));
+    curs.ptr += len;
+    curs.length -= len;
+    ++curs.index;
+}
+
+// --- x2.KafkaBatchMsg.batch_curs.Access
+// item access
+inline u8& x2::KafkaBatchMsg_batch_curs_Access(KafkaBatchMsg_batch_curs &curs) {
+    return *(u8*)curs.ptr;
+}
+
+// --- x2.KafkaBatchMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 x2::GetMsgLength(const x2::KafkaBatchMsg& parent) {
+    return i32(const_cast<x2::KafkaBatchMsg&>(parent).length);
+}
+
+// --- x2.KafkaBatchMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr x2::GetMsgMemptr(const x2::KafkaBatchMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<x2::KafkaBatchMsg&>(row).length));
+}
+
+// --- x2.KafkaBatchMsg..Init
+// Set all fields to initial values.
+inline void x2::KafkaBatchMsg_Init(x2::KafkaBatchMsg& parent) {
+    parent.type = u32(3306);
+    parent.length = u32(ssizeof(parent));
+    parent.nrec = u16(0);
+    parent.createtime = bool(false);
+    parent.maxts = i64(0);
+    parent.keytab_end = u32(0); // keytab: initialize
+}
+
+// --- x2.KafkaBatchMsg..Ctor
+inline  x2::KafkaBatchMsg::KafkaBatchMsg() {
+    x2::KafkaBatchMsg_Init(*this);
+}
+
+// --- x2.KafkaMarkerMsg.base.Castdown
+// Check if ams::MsgHeader is an instance of KafkaMarkerMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of KafkaMarkerMsg.
+// If not successful, quietly return NULL.
+inline x2::KafkaMarkerMsg* x2::KafkaMarkerMsg_Castdown(ams::MsgHeader &hdr) {
+    bool cond = hdr.type == (3307);
+    cond &= i32(hdr.length) >= ssizeof(x2::KafkaMarkerMsg);
+    return cond ? reinterpret_cast<x2::KafkaMarkerMsg*>(&hdr) : NULL;
+}
+
+// --- x2.KafkaMarkerMsg.base.Castbase
+inline ams::MsgHeader& x2::Castbase(x2::KafkaMarkerMsg& parent) {
+    return reinterpret_cast<ams::MsgHeader&>(parent);
+}
+
+// --- x2.KafkaMarkerMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 x2::GetMsgLength(const x2::KafkaMarkerMsg& parent) {
+    return i32(const_cast<x2::KafkaMarkerMsg&>(parent).length);
+}
+
+// --- x2.KafkaMarkerMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr x2::GetMsgMemptr(const x2::KafkaMarkerMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<x2::KafkaMarkerMsg&>(row).length));
+}
+
+// --- x2.KafkaMarkerMsg..Init
+// Set all fields to initial values.
+inline void x2::KafkaMarkerMsg_Init(x2::KafkaMarkerMsg& parent) {
+    parent.type = u32(3307);
+    parent.length = u32(ssizeof(parent));
+    parent.producer_id = i64(0);
+    parent.epoch = i16(0);
+    parent.commit = bool(false);
+}
+
+// --- x2.KafkaMarkerMsg..Ctor
+inline  x2::KafkaMarkerMsg::KafkaMarkerMsg() {
+    x2::KafkaMarkerMsg_Init(*this);
 }
 
 // --- x2.Key.base.Castdown
@@ -9491,6 +9654,122 @@ inline  x2::UGCutMsg::UGCutMsg() {
     x2::UGCutMsg_Init(*this);
 }
 
+// --- x2.UGDefMetricMsg.base.Castdown
+// Check if ams::MsgHeader is an instance of UGDefMetricMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of UGDefMetricMsg.
+// A varlen end offset past the message, or behind the one before it, is refused too.
+// If not successful, quietly return NULL.
+inline x2::UGDefMetricMsg* x2::UGDefMetricMsg_Castdown(ams::MsgHeader &hdr) {
+    bool cond = hdr.type == (3140);
+    cond &= i32(hdr.length) >= ssizeof(x2::UGDefMetricMsg);
+    cond = cond && (i64(reinterpret_cast<x2::UGDefMetricMsg&>(hdr).metric_name_end) <= i64(i32(hdr.length)) - ssizeof(x2::UGDefMetricMsg));
+    return cond ? reinterpret_cast<x2::UGDefMetricMsg*>(&hdr) : NULL;
+}
+
+// --- x2.UGDefMetricMsg.base.Castbase
+inline ams::MsgHeader& x2::Castbase(x2::UGDefMetricMsg& parent) {
+    return reinterpret_cast<ams::MsgHeader&>(parent);
+}
+
+// --- x2.UGDefMetricMsg.metric_name.N
+// Return number of elements in varlen field
+inline u32 x2::metric_name_N(const x2::UGDefMetricMsg& parent) {
+    return u32((parent.metric_name_end) / sizeof(char));
+}
+
+// --- x2.UGDefMetricMsg.label.N
+// Return number of elements in varlen field
+inline u32 x2::label_N(const x2::UGDefMetricMsg& parent) {
+    u32 length = i32(((x2::UGDefMetricMsg&)parent).length);
+    u32 extra_bytes = u32_Max(length,sizeof(x2::UGDefMetricMsg)) - sizeof(x2::UGDefMetricMsg) - parent.metric_name_end; // avoid unsigned subtraction underflow
+    return u32(extra_bytes / sizeof(char));
+}
+
+// --- x2.UGDefMetricMsg.metric_name_curs.Reset
+inline void x2::UGDefMetricMsg_metric_name_curs_Reset(UGDefMetricMsg_metric_name_curs &curs, x2::UGDefMetricMsg &parent) {
+    curs.ptr = (u8*)metric_name_Addr(parent);
+    curs.length = parent.metric_name_end;
+    curs.index = 0;
+}
+
+// --- x2.UGDefMetricMsg.metric_name_curs.ValidQ
+// cursor points to valid item
+inline bool x2::UGDefMetricMsg_metric_name_curs_ValidQ(UGDefMetricMsg_metric_name_curs &curs) {
+    bool valid = ssizeof(char) <= curs.length;
+    return valid;
+}
+
+// --- x2.UGDefMetricMsg.metric_name_curs.Next
+// proceed to next item
+inline void x2::UGDefMetricMsg_metric_name_curs_Next(UGDefMetricMsg_metric_name_curs &curs) {
+    i32 len = i32(sizeof(char));
+    curs.ptr += len;
+    curs.length -= len;
+    ++curs.index;
+}
+
+// --- x2.UGDefMetricMsg.metric_name_curs.Access
+// item access
+inline char& x2::UGDefMetricMsg_metric_name_curs_Access(UGDefMetricMsg_metric_name_curs &curs) {
+    return *(char*)curs.ptr;
+}
+
+// --- x2.UGDefMetricMsg.label_curs.Reset
+inline void x2::UGDefMetricMsg_label_curs_Reset(UGDefMetricMsg_label_curs &curs, x2::UGDefMetricMsg &parent) {
+    curs.ptr = (u8*)label_Addr(parent);
+    curs.length = i32(parent.length) - parent.metric_name_end - sizeof(x2::UGDefMetricMsg);
+    curs.index = 0;
+}
+
+// --- x2.UGDefMetricMsg.label_curs.ValidQ
+// cursor points to valid item
+inline bool x2::UGDefMetricMsg_label_curs_ValidQ(UGDefMetricMsg_label_curs &curs) {
+    bool valid = ssizeof(char) <= curs.length;
+    return valid;
+}
+
+// --- x2.UGDefMetricMsg.label_curs.Next
+// proceed to next item
+inline void x2::UGDefMetricMsg_label_curs_Next(UGDefMetricMsg_label_curs &curs) {
+    i32 len = i32(sizeof(char));
+    curs.ptr += len;
+    curs.length -= len;
+    ++curs.index;
+}
+
+// --- x2.UGDefMetricMsg.label_curs.Access
+// item access
+inline char& x2::UGDefMetricMsg_label_curs_Access(UGDefMetricMsg_label_curs &curs) {
+    return *(char*)curs.ptr;
+}
+
+// --- x2.UGDefMetricMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 x2::GetMsgLength(const x2::UGDefMetricMsg& parent) {
+    return i32(const_cast<x2::UGDefMetricMsg&>(parent).length);
+}
+
+// --- x2.UGDefMetricMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr x2::GetMsgMemptr(const x2::UGDefMetricMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<x2::UGDefMetricMsg&>(row).length));
+}
+
+// --- x2.UGDefMetricMsg..Init
+// Set all fields to initial values.
+inline void x2::UGDefMetricMsg_Init(x2::UGDefMetricMsg& parent) {
+    parent.type = u32(3140);
+    parent.length = u32(ssizeof(parent));
+    parent.metric_index = u32(0);
+    parent.metric_name_end = u32(0); // metric_name: initialize
+}
+
+// --- x2.UGDefMetricMsg..Ctor
+inline  x2::UGDefMetricMsg::UGDefMetricMsg() {
+    x2::UGDefMetricMsg_Init(*this);
+}
+
 // --- x2.UGEndRequestMsg.base.Castdown
 // Check if ams::MsgHeader is an instance of UGEndRequestMsg by checking the type field
 // If it is, return the pointer of target type.
@@ -9883,6 +10162,49 @@ inline void x2::UGOpenStreamMsg_Init(x2::UGOpenStreamMsg& parent) {
 // --- x2.UGOpenStreamMsg..Ctor
 inline  x2::UGOpenStreamMsg::UGOpenStreamMsg() {
     x2::UGOpenStreamMsg_Init(*this);
+}
+
+// --- x2.UGPubMetricMsg.base.Castdown
+// Check if ams::MsgHeader is an instance of UGPubMetricMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of UGPubMetricMsg.
+// If not successful, quietly return NULL.
+inline x2::UGPubMetricMsg* x2::UGPubMetricMsg_Castdown(ams::MsgHeader &hdr) {
+    bool cond = hdr.type == (3141);
+    cond &= i32(hdr.length) >= ssizeof(x2::UGPubMetricMsg);
+    return cond ? reinterpret_cast<x2::UGPubMetricMsg*>(&hdr) : NULL;
+}
+
+// --- x2.UGPubMetricMsg.base.Castbase
+inline ams::MsgHeader& x2::Castbase(x2::UGPubMetricMsg& parent) {
+    return reinterpret_cast<ams::MsgHeader&>(parent);
+}
+
+// --- x2.UGPubMetricMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 x2::GetMsgLength(const x2::UGPubMetricMsg& parent) {
+    return i32(const_cast<x2::UGPubMetricMsg&>(parent).length);
+}
+
+// --- x2.UGPubMetricMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr x2::GetMsgMemptr(const x2::UGPubMetricMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<x2::UGPubMetricMsg&>(row).length));
+}
+
+// --- x2.UGPubMetricMsg..Init
+// Set all fields to initial values.
+inline void x2::UGPubMetricMsg_Init(x2::UGPubMetricMsg& parent) {
+    parent.type = u32(3141);
+    parent.length = u32(ssizeof(parent));
+    parent.metric_index = u32(0);
+    parent.vlast = u64(0);
+    parent.n = u64(0);
+}
+
+// --- x2.UGPubMetricMsg..Ctor
+inline  x2::UGPubMetricMsg::UGPubMetricMsg() {
+    x2::UGPubMetricMsg_Init(*this);
 }
 
 // --- x2.UGPubMsg.base.Castdown
@@ -10640,6 +10962,47 @@ inline  x2::UGSyncMsg::UGSyncMsg() {
     x2::UGSyncMsg_Init(*this);
 }
 
+// --- x2.UGUndefMetricMsg.base.Castdown
+// Check if ams::MsgHeader is an instance of UGUndefMetricMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of UGUndefMetricMsg.
+// If not successful, quietly return NULL.
+inline x2::UGUndefMetricMsg* x2::UGUndefMetricMsg_Castdown(ams::MsgHeader &hdr) {
+    bool cond = hdr.type == (3139);
+    cond &= i32(hdr.length) >= ssizeof(x2::UGUndefMetricMsg);
+    return cond ? reinterpret_cast<x2::UGUndefMetricMsg*>(&hdr) : NULL;
+}
+
+// --- x2.UGUndefMetricMsg.base.Castbase
+inline ams::MsgHeader& x2::Castbase(x2::UGUndefMetricMsg& parent) {
+    return reinterpret_cast<ams::MsgHeader&>(parent);
+}
+
+// --- x2.UGUndefMetricMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 x2::GetMsgLength(const x2::UGUndefMetricMsg& parent) {
+    return i32(const_cast<x2::UGUndefMetricMsg&>(parent).length);
+}
+
+// --- x2.UGUndefMetricMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr x2::GetMsgMemptr(const x2::UGUndefMetricMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<x2::UGUndefMetricMsg&>(row).length));
+}
+
+// --- x2.UGUndefMetricMsg..Init
+// Set all fields to initial values.
+inline void x2::UGUndefMetricMsg_Init(x2::UGUndefMetricMsg& parent) {
+    parent.type = u32(3139);
+    parent.length = u32(ssizeof(parent));
+    parent.metric_index = u32(0);
+}
+
+// --- x2.UGUndefMetricMsg..Ctor
+inline  x2::UGUndefMetricMsg::UGUndefMetricMsg() {
+    x2::UGUndefMetricMsg_Init(*this);
+}
+
 // --- x2.Watchverb.value.GetEnum
 // Get value of field as enum type
 inline x2_WatchverbEnum x2::value_GetEnum(const x2::Watchverb& parent) {
@@ -11166,6 +11529,16 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::JsonMsg &r
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::KafkaBatchMsg &row) {// cfmt:x2.KafkaBatchMsg.String
+    x2::KafkaBatchMsg_Print(const_cast<x2::KafkaBatchMsg&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::KafkaMarkerMsg &row) {// cfmt:x2.KafkaMarkerMsg.String
+    x2::KafkaMarkerMsg_Print(const_cast<x2::KafkaMarkerMsg&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::Key &row) {// cfmt:x2.Key.String
     x2::Key_Print(const_cast<x2::Key&>(row), str);
     return str;
@@ -11541,6 +11914,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGCutMsg &
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGDefMetricMsg &row) {// cfmt:x2.UGDefMetricMsg.String
+    x2::UGDefMetricMsg_Print(const_cast<x2::UGDefMetricMsg&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGEndRequestMsg &row) {// cfmt:x2.UGEndRequestMsg.String
     x2::UGEndRequestMsg_Print(const_cast<x2::UGEndRequestMsg&>(row), str);
     return str;
@@ -11568,6 +11946,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGFollowKe
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGOpenStreamMsg &row) {// cfmt:x2.UGOpenStreamMsg.String
     x2::UGOpenStreamMsg_Print(const_cast<x2::UGOpenStreamMsg&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGPubMetricMsg &row) {// cfmt:x2.UGPubMetricMsg.String
+    x2::UGPubMetricMsg_Print(const_cast<x2::UGPubMetricMsg&>(row), str);
     return str;
 }
 
@@ -11628,6 +12011,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGSubscrib
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGSyncMsg &row) {// cfmt:x2.UGSyncMsg.String
     x2::UGSyncMsg_Print(const_cast<x2::UGSyncMsg&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2::UGUndefMetricMsg &row) {// cfmt:x2.UGUndefMetricMsg.String
+    x2::UGUndefMetricMsg_Print(const_cast<x2::UGUndefMetricMsg&>(row), str);
     return str;
 }
 

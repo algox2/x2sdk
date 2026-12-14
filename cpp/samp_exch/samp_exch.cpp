@@ -119,13 +119,13 @@ static void Stop() {
     tempstr rundir = RunDir();
     tempstr x2sup_pidfile = DirFileJoin(rundir, tempstr() << ProcName() << ".pid");
     i32 x2sup_pid = ParseI32(Trimmed(algo::FileToString(x2sup_pidfile, algo::FileFlags())), 0);
-    if (fg_x2sup.pid > 0 || x2sup_pid > 0) {
+    if (fg_x2sup.proc.pid > 0 || x2sup_pid > 0) {
         EndSession();
     }
     // kill the foreground x2sup if we own one (started via -fg)
-    if (fg_x2sup.pid > 0) {
-        kill(fg_x2sup.pid, SIGTERM);
-        command::x2sup_Wait(fg_x2sup);
+    if (fg_x2sup.proc.pid > 0) {
+        kill(fg_x2sup.proc.pid, SIGTERM);
+        algo_lib::ProcWait(fg_x2sup.proc);
     }
     // kill any daemon x2sup recorded by an earlier non-fg start
     if (x2sup_pid > 0) {
@@ -305,12 +305,12 @@ static void Start() {
         // so x2sup dies with samp_exch even on SIGKILL.
         fg_x2sup.cmd = x2sup;
         tempstr logfile = DirFileJoin(rundir, tempstr() << ProcName() << ".log");
-        fg_x2sup.fstdin << "</dev/null";
-        fg_x2sup.fstdout << ">" << logfile;
-        fg_x2sup.fstderr << ">&1";
+        fg_x2sup.proc.fstdin << "</dev/null";
+        fg_x2sup.proc.fstdout << ">" << logfile;
+        fg_x2sup.proc.fstderr << ">&1";
         verblog("samp_exch.run"<<Keyval("cmd", command::x2sup_ToCmdline(fg_x2sup)));
         int rc = command::x2sup_Start(fg_x2sup);
-        ok = rc == 0 && fg_x2sup.pid > 0;
+        ok = rc == 0 && fg_x2sup.proc.pid > 0;
     } else {
         ok = Run(command::x2sup_ToCmdline(x2sup));
     }

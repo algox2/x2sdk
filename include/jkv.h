@@ -56,13 +56,15 @@ namespace jkv { // update-hdr
     // '<'; so the two characters after the key tell the forms apart, ":<<" opening the
     // heredoc that ApplyKvText reads.  A key that starts with '.' or '-' extends the previous
     // key, and an empty key names the next array element.  Refuse a quoted field name that
-    // no double quote closes.
+    // no double quote closes, and a value that is not json (jkv.badval), which includes the
+    // empty value of a KV with no colon: a dropped key-value would read as success.
     void ApplyKv(lib_json::FNode &node, algo::strptr kv);
 
     // Apply to NODE every key-value of TEXT, one per line, as ApplyKv does.  A
     // line KEY:<<DELIM opens a heredoc: the lines after it up to a line equal to
-    // DELIM, joined with newlines, are the string KEY takes.  A heredoc that TEXT
-    // ends inside of is refused.
+    // DELIM, joined with newlines, are the string KEY takes.  An empty line outside
+    // a heredoc holds no key-value and is skipped.  A heredoc that TEXT ends inside
+    // of is refused.
     void ApplyKvText(lib_json::FNode &node, algo::strptr text);
     //     (user-implemented function, prototype is in amc-generated header)
     // void Main(); // dmmeta.main:jkv

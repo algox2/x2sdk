@@ -5,7 +5,7 @@
 <a href="#syntax"></a>
 ```usage
 read: Read stream@range on the client connection
-Usage: read [-stream:]<string>
+Usage: read [-stream:]<string> [options]
     OPTION    TYPE    DFLT  COMMENT
     -n                      Show numeric output (default: human-readable)
     -ssim                   Print raw ssim tuples instead of a table
@@ -17,6 +17,7 @@ Usage: read [-stream:]<string>
     -q                      Quiet: print only the read.report summary, not message data
     -bg                     Background: return the prompt while the fetch keeps streaming
     -stop                   Close background reads whose stream name matches the pattern
+    -inc      string  ""    Print only records whose printed text contains a match of this regx
 ```
 
 ### Description

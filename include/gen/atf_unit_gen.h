@@ -21,6 +21,7 @@
 #pragma once
 #include "include/gen/algo_gen.h"
 #include "include/gen/command_gen.h"
+#include "include/gen/algo_lib_gen.h"
 #include "include/gen/report_gen.h"
 #include "include/gen/amcdb_gen.h"
 #include "include/gen/atfdb_gen.h"
@@ -134,7 +135,7 @@ inline bool          Cstr_Eq(atf_unit::Cstr& lhs, atf_unit::Cstr& rhs) __attribu
 // func:atf_unit.Cstr..Update
 inline bool          Cstr_Update(atf_unit::Cstr &lhs, atf_unit::Cstr& rhs) __attribute__((nothrow));
 // Create JSON representation of atf_unit::Cstr under PARENT node
-// cfmt:atf_unit.Cstr.Json  printfmt:Auto
+// cfmt:atf_unit.Cstr.Json  printfmt:Raw
 // func:atf_unit.Cstr..FmtJson
 lib_json::FNode *    Cstr_FmtJson(atf_unit::Cstr& row, lib_json::FNode *parent) __attribute__((nothrow));
 // print string representation of ROW to string STR
@@ -185,7 +186,7 @@ inline bool          Dbl_Eq(atf_unit::Dbl lhs, atf_unit::Dbl rhs) __attribute__(
 // func:atf_unit.Dbl..Update
 inline bool          Dbl_Update(atf_unit::Dbl &lhs, atf_unit::Dbl rhs) __attribute__((nothrow));
 // Create JSON representation of atf_unit::Dbl under PARENT node
-// cfmt:atf_unit.Dbl.Json  printfmt:Auto
+// cfmt:atf_unit.Dbl.Json  printfmt:Raw
 // func:atf_unit.Dbl..FmtJson
 lib_json::FNode *    Dbl_FmtJson(atf_unit::Dbl row, lib_json::FNode *parent) __attribute__((nothrow));
 // print string representation of ROW to string STR
@@ -210,20 +211,7 @@ void                 trace_Print(atf_unit::trace& row, algo::cstring& str) __att
 struct FDb { // atf_unit.FDb: In-memory database for atf_unit
     algo::cstring           acr_ed_path;                  //   "bin/acr_ed"  path for executable
     command::acr_ed         acr_ed_cmd;                   // command line for child process
-    algo::cstring           acr_ed_fstdin;                // redirect for stdin
-    algo::cstring           acr_ed_fstdout;               // redirect for stdout
-    algo::cstring           acr_ed_fstderr;               // redirect for stderr
-    algo::Fildes            acr_ed_to_stdin;              // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes            acr_ed_from_stdout;           // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes            acr_ed_from_stderr;           // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                   acr_ed_pid;                   //   0  pid of running child process
-    i32                     acr_ed_timeout;               //   0  optional timeout for child process
-    u32                     acr_ed_memlimitmb;            //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry       acr_ed_coreaffinity;          // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                     acr_ed_status;                //   0  last exit status of child process
-    bool                    acr_ed_pgroup;                //   false  run child in its own process group; _Kill targets the group
-    bool                    acr_ed_reaper;                //   false  run child under an init that kills every descendant with it
-    i32                     acr_ed_cmdpid;                //   0  host pid of the command: the init's child with reaper, else the child
+    algo_lib::FProc         acr_ed_proc;                  // child process: redirects, pid, status; algo_lib runs it
     u64                     number_blocksize;             // # bytes per block
     atf_unit::FNumber*      number_free;                  //
     atf_unit::FNumber*      tr_number_root;               // Root of the tree
@@ -262,14 +250,9 @@ struct FDb { // atf_unit.FDb: In-memory database for atf_unit
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:atf_unit.FDb.acr_ed.Start
 int                  acr_ed_Start() __attribute__((nothrow));
-// Kill subprocess and wait
-// func:atf_unit.FDb.acr_ed.Kill
-void                 acr_ed_Kill();
-// Wait for subprocess to return
-// func:atf_unit.FDb.acr_ed.Wait
-void                 acr_ed_Wait() __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:atf_unit.FDb.acr_ed.Exec
@@ -279,9 +262,10 @@ int                  acr_ed_Exec() __attribute__((nothrow));
 // func:atf_unit.FDb.acr_ed.ExecX
 void                 acr_ed_ExecX();
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:atf_unit.FDb.acr_ed.Execv
 int                  acr_ed_Execv() __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:atf_unit.FDb.acr_ed.ToCmdline
 algo::tempstr        acr_ed_ToCmdline() __attribute__((nothrow));
 // Form array from the command line
@@ -1341,7 +1325,7 @@ void                 JsonAry_Init(atf_unit::JsonAry& parent);
 // func:atf_unit.JsonAry..Uninit
 void                 JsonAry_Uninit(atf_unit::JsonAry& parent) __attribute__((nothrow));
 // Create JSON representation of atf_unit::JsonAry under PARENT node
-// cfmt:atf_unit.JsonAry.Json  printfmt:Auto
+// cfmt:atf_unit.JsonAry.Json  printfmt:Raw
 // func:atf_unit.JsonAry..FmtJson
 lib_json::FNode *    JsonAry_FmtJson(atf_unit::JsonAry& row, lib_json::FNode *parent) __attribute__((nothrow));
 
@@ -1433,7 +1417,7 @@ inline bool          TypeA_Eq(atf_unit::TypeA lhs, atf_unit::TypeA rhs) __attrib
 // func:atf_unit.TypeA..Update
 inline bool          TypeA_Update(atf_unit::TypeA &lhs, atf_unit::TypeA rhs) __attribute__((nothrow));
 // Create JSON representation of atf_unit::TypeA under PARENT node
-// cfmt:atf_unit.TypeA.Json  printfmt:Auto
+// cfmt:atf_unit.TypeA.Json  printfmt:Raw
 // func:atf_unit.TypeA..FmtJson
 lib_json::FNode *    TypeA_FmtJson(atf_unit::TypeA row, lib_json::FNode *parent) __attribute__((nothrow));
 // print string representation of ROW to string STR
@@ -2025,6 +2009,10 @@ void                 unittest_algo_lib_ForkChild();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_GetCpuHz();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_GetFullPathMissing
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_GetFullPathMissing();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_GetLocalPid
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_GetLocalPid();
@@ -2052,6 +2040,10 @@ void                 unittest_algo_lib_IohookPoll();
 // func:atf_unit...unittest_algo_lib_IohookRegularFile
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_IohookRegularFile();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_KeyHash
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_KeyHash();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_Keyval
 // this function is 'extrn' and implemented by user
@@ -2140,6 +2132,10 @@ void                 unittest_algo_lib_ParseURL1();
 // func:atf_unit...unittest_algo_lib_ParseUnTime
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_ParseUnTime();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_ParseWhole
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_ParseWhole();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_PathSearch
 // this function is 'extrn' and implemented by user
@@ -2233,6 +2229,14 @@ void                 unittest_algo_lib_PrlogDot();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_ProcKernelState();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_ProcPipeAffinity
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_ProcPipeAffinity();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_ProcReaper
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_ProcReaper();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_ProcStartHiddenHeap
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_ProcStartHiddenHeap();
@@ -2240,6 +2244,10 @@ void                 unittest_algo_lib_ProcStartHiddenHeap();
 // func:atf_unit...unittest_algo_lib_RangeAryList
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_RangeAryList();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_ReadCmdargRuns
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_ReadCmdargRuns();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_ReadCmdargTrailingEscape
 // this function is 'extrn' and implemented by user
@@ -2256,6 +2264,10 @@ void                 unittest_algo_lib_ReadModuleId();
 // func:atf_unit...unittest_algo_lib_ReadUuid
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_ReadUuid();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_ReaperCoreaffinity
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_ReaperCoreaffinity();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_ReaperStartSignal
 // this function is 'extrn' and implemented by user
@@ -2329,13 +2341,25 @@ void                 unittest_algo_lib_ReverseBits();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_SameObject();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_ScaledInt
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_ScaledInt();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_SchedTime
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_SchedTime();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_SelectCpuHz
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_SelectCpuHz();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_SetupHangupSignal
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_SetupHangupSignal();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_SharedJobs
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_SharedJobs();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_Sleep
 // this function is 'extrn' and implemented by user
@@ -2417,6 +2441,10 @@ void                 unittest_algo_lib_SubstringIndex();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_SysEval();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_SysEvalEintr
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_SysEvalEintr();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_Tabulate
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Tabulate();
@@ -2497,6 +2525,14 @@ void                 unittest_algo_lib_UnescapeC();
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_Url();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_WatchPgroup
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_WatchPgroup();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_algo_lib_WatcherGone
+// this function is 'extrn' and implemented by user
+void                 unittest_algo_lib_WatcherGone();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_algo_lib_WordCursTempstr
 // this function is 'extrn' and implemented by user
 void                 unittest_algo_lib_WordCursTempstr();
@@ -2537,6 +2573,10 @@ void                 unittest_lib_cred_Token();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_crypto_AesGcm();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_crypto_AesVector
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_crypto_AesVector();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_crypto_Digest
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_crypto_Digest();
@@ -2576,6 +2616,10 @@ void                 unittest_lib_exec_Parallel1();
 // func:atf_unit...unittest_lib_exec_PtyIn
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_exec_PtyIn();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_exec_SshFresh
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_exec_SshFresh();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_exec_Timeout
 // this function is 'extrn' and implemented by user
@@ -2953,6 +2997,10 @@ void                 unittest_lib_json_FmtJson_u8_max();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_json_InvalidUtf8();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_json_JsonForm
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_json_JsonForm();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_json_MapDrift
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_json_MapDrift();
@@ -2960,6 +3008,10 @@ void                 unittest_lib_json_MapDrift();
 // func:atf_unit...unittest_lib_json_NestingLimit
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_json_NestingLimit();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_json_NodeFindPath
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_json_NodeFindPath();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_json_NumberCombined1
 // this function is 'extrn' and implemented by user
@@ -3021,6 +3073,14 @@ void                 unittest_lib_json_ObjFieldTokenNull();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_json_ObjFieldTokenTrue();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_json_PerfTree
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_json_PerfTree();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_json_Scan
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_json_Scan();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_json_SecString
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_json_SecString();
@@ -3057,41 +3117,29 @@ void                 unittest_lib_json_TokenTrue();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_json_Typical();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_llm_Eval
+// func:atf_unit...unittest_lib_llp_FileAsk
 // this function is 'extrn' and implemented by user
-void                 unittest_lib_llm_Eval();
+void                 unittest_lib_llp_FileAsk();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_Expr
+// func:atf_unit...unittest_lib_llp_FileBranch
 // this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_Expr();
+void                 unittest_lib_llp_FileBranch();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_Index
+// func:atf_unit...unittest_lib_llp_FileFold
 // this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_Index();
+void                 unittest_lib_llp_FileFold();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_Legacy
+// func:atf_unit...unittest_lib_llp_FileLock
 // this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_Legacy();
+void                 unittest_lib_llp_FileLock();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_Prefix
+// func:atf_unit...unittest_lib_llp_FileMismatch
 // this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_Prefix();
+void                 unittest_lib_llp_FileMismatch();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_PutGet
+// func:atf_unit...unittest_lib_llp_FileNext
 // this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_PutGet();
-// User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_Resolve
-// this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_Resolve();
-// User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_ShortName
-// this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_ShortName();
-// User-implemented function from gstatic:atf_unit.FDb.unittest
-// func:atf_unit...unittest_lib_prefix_Snapshot
-// this function is 'extrn' and implemented by user
-void                 unittest_lib_prefix_Snapshot();
+void                 unittest_lib_llp_FileNext();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_rl_CandWord
 // this function is 'extrn' and implemented by user
@@ -3117,9 +3165,21 @@ void                 unittest_lib_rl_EditHistory();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_rl_EditKey();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_rl_EditLines
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_rl_EditLines();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_rl_EditQuoted
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_rl_EditQuoted();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_rl_EditUndo
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_rl_EditUndo();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_rl_EditWord
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_rl_EditWord();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_rl_EditWordEdge
 // this function is 'extrn' and implemented by user
@@ -3129,6 +3189,10 @@ void                 unittest_lib_rl_EditWordEdge();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_rl_HistoryFile();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_rl_Paste
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_rl_Paste();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_rl_PathCand
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_rl_PathCand();
@@ -3137,9 +3201,81 @@ void                 unittest_lib_rl_PathCand();
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_rl_Word();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_rl_YankPop
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_rl_YankPop();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_sql_Main
 // this function is 'extrn' and implemented by user
 void                 unittest_lib_sql_Main();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Anchor
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Anchor();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_FindMatch
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_FindMatch();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Fit
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Fit();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_FlushMove
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_FlushMove();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Head
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Head();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_InputWrap
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_InputWrap();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_JsonOutline
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_JsonOutline();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_LineDiff
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_LineDiff();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_LineShown
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_LineShown();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Markdown
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Markdown();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Palette
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Palette();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Relayout
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Relayout();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Render
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Render();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Rule
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Rule();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Splice
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Splice();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_Table
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_Table();
+// User-implemented function from gstatic:atf_unit.FDb.unittest
+// func:atf_unit...unittest_lib_tui_WrapBreak
+// this function is 'extrn' and implemented by user
+void                 unittest_lib_tui_WrapBreak();
 // User-implemented function from gstatic:atf_unit.FDb.unittest
 // func:atf_unit...unittest_lib_ws_Frame16
 // this function is 'extrn' and implemented by user

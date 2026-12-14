@@ -17,11 +17,10 @@
 // Exceptions: yes
 // Header: include/lib_pb.inl.h
 //
-// //////////////////////////////////////////////////////////////////////////////
-// TAG                                     //
-// //////////////////////////////////////////////////////////////////////////////
-// Encode protobuf tag: (field_number << 3) | wire_type
 
+#pragma once
+
+// Encode protobuf tag: (field_number << 3) | wire_type
 inline void lib_pb::EncodeTag(algo::ByteAry &buf, u32 field_number, u8 wire_type) {
     algo::EncodeVLCLEU32(buf, (field_number << 3) | wire_type);
 }

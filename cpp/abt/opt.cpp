@@ -94,6 +94,45 @@ tempstr abt::GetSyslibLibdir(abt::FBuilddir &builddir, abt::FTarget &target) {
 
 // -----------------------------------------------------------------------------
 
+// Whether the dev.tool_opt row TOOL_OPT covers the compile of SRCFILE of TARGET in
+// BUILDDIR: its builddir part matches BUILDDIR, its type fits the file's language, and
+// its target part matches the name of TARGET or the path of SRCFILE.  A target name
+// holds no '/', so a part with one names source files (cpp/gen/command_gen%).  A PCH
+// row covers a C++ source in every cache mode; EvalSrcfileCmdline adds it only under
+// gcache, and the include scan counts its header always.
+bool abt::ToolOptAppliesQ(abt::FBuilddir &builddir, abt::FTarget &target, abt::FSrcfile &srcfile, abt::FToolOpt &tool_opt) {
+    bool c_file = ext_Get(srcfile) =="c";
+    bool cpp_file = (ext_Get(srcfile) =="cpp" || ext_Get(srcfile) =="cc" )   ;
+    bool hpp_file = ext_Get(srcfile) == "hpp";
+    bool rc_file = ext_Get(srcfile) == "rc";
+    bool scope = Regx_Match(tool_opt.regx_target,target.target)
+        || Regx_Match(tool_opt.regx_target,srcfile.srcfile);
+    bool ok = false;
+    if (Regx_Match(tool_opt.regx_opt,builddir.builddir) && scope) {
+        if (opt_type_Get(tool_opt) == dev_opt_type_CPP || opt_type_Get(tool_opt) == dev_opt_type_PCH) {
+            ok = cpp_file;
+        } else if (opt_type_Get(tool_opt) == dev_opt_type_C) {
+            ok = c_file;
+        } else if (opt_type_Get(tool_opt) == dev_opt_type_CC) {
+            ok = cpp_file || c_file || hpp_file;
+        } else if (opt_type_Get(tool_opt) == dev_opt_type_HPP) {
+            ok = hpp_file;
+        } else if (opt_type_Get(tool_opt) == dev_opt_type_RC) {
+            ok = rc_file;
+        } else if (opt_type_Get(tool_opt) == dev_opt_type_SOCC) {
+            // an object of the so pass, which links into a shared object
+            ok = builddir.so && (cpp_file || c_file || hpp_file);
+        }
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the command line that compiles SRCFILE of TARGET in BUILDDIR: the compiler, then
+// each dev.tool_opt option that covers it (ToolOptAppliesQ).  A PCH option goes only on
+// a compile gcache runs, the one place its precompiled header pays; a build without
+// gcache (the bootstrap scripts, ccache, -cache:none) parses each source's own includes.
 tempstr abt::EvalSrcfileCmdline(abt::FBuilddir &builddir, abt::FTarget &target, abt::FSrcfile &srcfile) {
     tempstr out;
     algo_lib::Replscope &R = builddir.R;
@@ -121,27 +160,9 @@ tempstr abt::EvalSrcfileCmdline(abt::FBuilddir &builddir, abt::FTarget &target, 
     }
     // Collect compiler options from the tool_opt table.  Ideally ALL options come from
     // tool_opt, but negative regexes are a problem.
-    ind_beg(abt::_db_tool_opt_curs, tool_opt,abt::_db) {
-        if (Regx_Match(tool_opt.regx_opt,builddir.builddir) && Regx_Match(tool_opt.regx_target,target.target)) {
-            bool ok = false;
-            if (opt_type_Get(tool_opt) == dev_opt_type_CPP) {
-                ok = cpp_file;
-            } else if (opt_type_Get(tool_opt) == dev_opt_type_C) {
-                ok = c_file;
-            } else if (opt_type_Get(tool_opt) == dev_opt_type_CC) {
-                ok = cpp_file || c_file || hpp_file;
-            } else if (opt_type_Get(tool_opt) == dev_opt_type_HPP) {
-                ok = hpp_file;
-            } else if (opt_type_Get(tool_opt) == dev_opt_type_RC) {
-                ok = rc_file;
-            } else if (opt_type_Get(tool_opt) == dev_opt_type_SOCC) {
-                // an object of the so pass, which links into a shared object
-                ok = builddir.so && (cpp_file || c_file || hpp_file);
-            }
-            if (ok) {
-                out << " " << Subst(R,opt_Get(tool_opt));
-            }
-        }
+    ind_beg(abt::_db_tool_opt_curs, tool_opt,abt::_db) if (abt::ToolOptAppliesQ(builddir,target,srcfile,tool_opt)
+                                                           && (opt_type_Get(tool_opt) != dev_opt_type_PCH || abt::_db.gcache)) {
+        out << " " << Subst(R,opt_Get(tool_opt));
     }ind_end;
 
     // the needs the platform meets, which a source with a second body tests

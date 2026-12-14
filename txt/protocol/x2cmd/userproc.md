@@ -120,10 +120,13 @@ stated at `-create` and moved with `-update`.
 
 `-update` applies every attribute named beside it to a standing definition and
 leaves the rest as the definition holds them.  The band, the attach point and
-the restart budget take effect at once.  `-user`, `-in`, `-out`, `-memlimitmb`,
-`-shmkb` and `-hbtimeout` are read when a child is forked, so the running child
-keeps what it started with and the next one gets the edit; the answer names
-those in its `pending` field.  `-cmd`, `-t` and `-session` are refused; change them
+the restart budget take effect at once.  `-cmd` changes the command line the
+child runs, and so do `-in` and `-out` in the adapter modes (bin, text, pty),
+whose line names the streams: the supervisor then ends the running child and
+starts one on the new line once the old one is reaped.  `-user`, `-memlimitmb`,
+`-shmkb` and `-hbtimeout`, and `-in` and `-out` of a native-api definition, are
+read when a child is forked, so the running child keeps what it started with and
+the next one gets the edit; the answer names those in its `pending` field.  `-t` and `-session` are refused; change them
 with `-del` and `-create`.  Only root may
 change the principal a definition runs as, and a command naming both `-create`
 and `-update` is refused, the two resolving the principal differently.
@@ -201,3 +204,4 @@ curl -s -X GET http://<gateway>:<httpport>/api/v1/userproc
 | pending      | `string` | ""      | attributes this update recorded that take effect at the child's next start |
 | confine      | `string` | ""      | Isolation the child runs under: the strictest of its own, its user's and the topo's |
 | adopt_error  | `string` |         | Why the last start on the attach point's node failed; empty once one starts |
+| serve        | `bool`   | false   | The running incarnation serves: it processes input, or as a warm standby stands ready to |

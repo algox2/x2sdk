@@ -67,6 +67,11 @@ struct FRequest { // lib_curl.FRequest: curl request structure
     algo::cstring      accept_encoding;       //   ""  Accept-Encoding to offer; libcurl decodes the reply (e.g. gzip); empty = none
     algo::cstring      infile;                //   ""  Send the body from this file, streamed, instead of body
     algo::cstring      outfile;               //   ""  Write the reply body to this file, streamed, instead of resp.body
+    u64                max_body;              //   0  Refuse a reply body past this many bytes (CurlBegin); 0: no bound
+    algo::cstring      cafile;                //   ""  PEM file of the CA that verifies the server; empty takes libcurl's default
+    algo::cstring      certfile;              //   ""  PEM file of the client certificate sent over TLS; empty sends none
+    algo::cstring      keyfile;               //   ""  PEM file of the private key of certfile
+    algo::cstring      connect;               //   ""  Host:port to dial in place of the URL's; TLS and the Host header keep the URL's host
     u32                connect_timeout_sec;   //   5  connect_timeout_sec
     u32                total_timeout_sec;     //   120  Total request timeout (s)
     u32                low_speed_limit;       //   0  Fail a transfer slower than this many bytes/s (0 = no limit)
@@ -76,6 +81,7 @@ struct FRequest { // lib_curl.FRequest: curl request structure
     bool               fresh_connect;         //   false  Send on a new connection, never a kept one that libcurl may resend on
     bool               follow;                //   false  Follow a redirect to where it points
     bool               multiplex;             //   false  Wait for a connection to the host that can share exchanges over HTTP/2 (async calls)
+    bool               http2;                 //   false  Speak HTTP/2 from the first byte (prior knowledge), as gRPC on a clear-text port needs
     // func:lib_curl.FRequest..Ctor
     inline               FRequest() __attribute__((nothrow));
     // func:lib_curl.FRequest..Dtor
@@ -212,13 +218,17 @@ struct FCall { // lib_curl.FCall: One asynchronous HTTP exchange in flight
     algo::cstring              err;                 // Transport error text; empty when the exchange completed
     lib_curl::call_done_hook   done;                //   NULL  Pointer to a function
     u64                        done_ctx;            //   0  Callback context
+    u64                        connect_to;          //   0  curl_slist of the connect-to entry of req.connect, freed at completion
+    u64                        multi;               //   0  The multi handle that holds easy; 0 when none does
+    u64                        easy;                //   0  The easy handle of the exchange while a multi handle holds it; a delete of the call takes it off (easy.Cleanup)
     bool                       active;              //   false  The exchange runs: CurlStart set it, and the end of the exchange clears it
+    algo::UnTime               begin_time;          // Time CurlBegin or CurlStart started the exchange
     // reftype Hook of lib_curl.FCall.done prohibits copy
     // func:lib_curl.FCall..AssignOp
-    inline lib_curl::FCall& operator =(const lib_curl::FCall &rhs) = delete;
+    lib_curl::FCall&     operator =(const lib_curl::FCall &rhs) = delete;
     // reftype Hook of lib_curl.FCall.done prohibits copy
     // func:lib_curl.FCall..CopyCtor
-    inline               FCall(const lib_curl::FCall &rhs) = delete;
+    FCall(const lib_curl::FCall &rhs) = delete;
 private:
     // func:lib_curl.FCall..Ctor
     inline               FCall() __attribute__((nothrow));
@@ -241,9 +251,15 @@ template<class T> inline void done_Set1(lib_curl::FCall& parent, T& ctx, void (*
 // func:lib_curl.FCall.done.Set2
 template<class T> inline void done_Set2(lib_curl::FCall& parent, T& ctx, void (*fcn)(T&, lib_curl::FCall& arg) ) __attribute__((nothrow));
 
+// Declaration for user-defined cleanup function
+// User-defined cleanup function invoked for field easy of lib_curl::FCall
+// func:lib_curl.FCall.easy.Cleanup
+// this function is 'extrn' and implemented by user
+void                 easy_Cleanup(lib_curl::FCall& parent) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:lib_curl.FCall..Init
-inline void          FCall_Init(lib_curl::FCall& parent);
+void                 FCall_Init(lib_curl::FCall& parent);
 // func:lib_curl.FCall..Uninit
 void                 FCall_Uninit(lib_curl::FCall& parent) __attribute__((nothrow));
 

@@ -19,8 +19,8 @@
 
 
 #pragma once
-#include "include/gen/amcdb_gen.h"
 #include "include/gen/algo_gen.h"
+#include "include/gen/amcdb_gen.h"
 #include "include/gen/gendb_gen.h"
 #include "include/gen/dmmeta_gen.h"
 #include "include/gen/command_gen.h"
@@ -131,6 +131,9 @@ namespace apm { struct _db_delta_curs; }
 namespace apm { struct _db_pkgfile_curs; }
 namespace apm { struct _db_pkgdest_curs; }
 namespace apm { struct _db_mdsection_curs; }
+namespace apm { struct _db_baserow_curs; }
+namespace apm { struct _db_oursrow_curs; }
+namespace apm { struct _db_bh_oursrow_curs; }
 namespace apm { struct _db_zd_sel_package_curs; }
 namespace apm { struct _db_zd_rec_curs; }
 namespace apm { struct _db_zd_selrec_curs; }
@@ -152,9 +155,11 @@ namespace apm { struct rec_c_ref_curs; }
 namespace apm { struct rec_c_req_curs; }
 namespace apm { struct rec_c_extrn_curs; }
 namespace apm { struct rec_c_def_curs; }
+namespace apm { struct rec_c_reqparent_curs; }
 namespace apm { struct rec_zd_rec_pkgrec_curs; }
 namespace apm { struct ssimfile_c_ssimfile_rec_curs; }
 namespace apm { struct AttrRegx; }
+namespace apm { struct FBaserow; }
 namespace apm { struct FBltin; }
 namespace apm { struct FCppname; }
 namespace apm { struct FCppsym; }
@@ -165,6 +170,7 @@ namespace apm { struct FMdsection; }
 namespace apm { struct FMergefile; }
 namespace apm { struct FMkdir; }
 namespace apm { struct FNs; }
+namespace apm { struct FOursrow; }
 namespace apm { struct FPkgdep; }
 namespace apm { struct FPkgdest; }
 namespace apm { struct FPkgfile; }
@@ -206,6 +212,37 @@ void                 name_Print(apm::AttrRegx& parent, algo::cstring &out) __att
 // func:apm.AttrRegx.value.Print
 void                 value_Print(apm::AttrRegx& parent, algo::cstring &out) __attribute__((nothrow));
 
+
+// --- apm.FBaserow
+// create: apm.FDb.baserow (Lary)
+// global access: baserow (Lary, by rowid)
+// global access: ind_baserow (Thash, hash field key)
+struct FBaserow { // apm.FBaserow: A row of the base record stream of an update, by key
+    apm::FBaserow*   ind_baserow_next;      // hash next
+    algo::cstring    key;                   // Tuple head and first attribute of the row
+    algo::cstring    rowid;                 // acr.rowid of the row in the base stream; empty for none
+    algo::cstring    ours_rowid;            // acr.rowid of the row in this tree, which the merge gives back when the incoming side kept the base number
+    u32              ind_baserow_hashval;   // hash value
+    i32              idx;                   //   0  Position of the row in the base stream
+    // func:apm.FBaserow..AssignOp
+    inline apm::FBaserow& operator =(const apm::FBaserow &rhs) = delete;
+    // func:apm.FBaserow..CopyCtor
+    inline               FBaserow(const apm::FBaserow &rhs) = delete;
+private:
+    // func:apm.FBaserow..Ctor
+    inline               FBaserow() __attribute__((nothrow));
+    // func:apm.FBaserow..Dtor
+    inline               ~FBaserow() __attribute__((nothrow));
+    friend apm::FBaserow&       baserow_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend apm::FBaserow*       baserow_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 baserow_RemoveAll() __attribute__((nothrow));
+    friend void                 baserow_RemoveLast() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:apm.FBaserow..Init
+inline void          FBaserow_Init(apm::FBaserow& parent);
+// func:apm.FBaserow..Uninit
+void                 FBaserow_Uninit(apm::FBaserow& parent) __attribute__((nothrow));
 
 // --- apm.FBltin
 // create: apm.FDb.bltin (Lary)
@@ -661,6 +698,17 @@ struct FDb { // apm.FDb: In-memory database for apm
     i32                  ind_pkgdest_n;                 // number of elements in the hash table
     apm::FMdsection*     mdsection_lary[36];            // level array
     i64                  mdsection_n;                   // number of elements in array
+    algo_lib::Regx       regx_amcgen;                   // Sql Regx
+    apm::FBaserow*       baserow_lary[36];              // level array
+    i64                  baserow_n;                     // number of elements in array
+    apm::FBaserow**      ind_baserow_buckets_elems;     // pointer to bucket array
+    i32                  ind_baserow_buckets_n;         // number of elements in bucket array
+    i32                  ind_baserow_n;                 // number of elements in the hash table
+    apm::FOursrow*       oursrow_lary[36];              // level array
+    i64                  oursrow_n;                     // number of elements in array
+    apm::FOursrow**      bh_oursrow_elems;              // binary heap by sortkey
+    i32                  bh_oursrow_n;                  // number of elements in the heap
+    i32                  bh_oursrow_max;                // max elements in bh_oursrow_elems
     apm::FPackage*       zd_sel_package_head;           // zero-terminated doubly linked list
     apm::FPackage*       zd_sel_package_tail;           // pointer to last element
     i32                  zd_sel_package_n;              // zero-terminated doubly linked list
@@ -2140,6 +2188,152 @@ inline apm::FMdsection& mdsection_qFind(u64 t) __attribute__((nothrow, pure));
 // func:apm.FDb.mdsection.XrefMaybe
 bool                 mdsection_XrefMaybe(apm::FMdsection &row);
 
+// Print back to string
+// func:apm.FDb.regx_amcgen.Print
+void                 regx_amcgen_Print(algo::cstring &out) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:apm.FDb.baserow.Alloc
+apm::FBaserow&       baserow_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:apm.FDb.baserow.AllocMaybe
+apm::FBaserow*       baserow_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:apm.FDb.baserow.AllocMem
+void*                baserow_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:apm.FDb.baserow.EmptyQ
+inline bool          baserow_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:apm.FDb.baserow.Find
+inline apm::FBaserow* baserow_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:apm.FDb.baserow.Last
+inline apm::FBaserow* baserow_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:apm.FDb.baserow.N
+inline i64           baserow_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:apm.FDb.baserow.RemoveAll
+void                 baserow_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:apm.FDb.baserow.RemoveLast
+void                 baserow_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:apm.FDb.baserow.qFind
+inline apm::FBaserow& baserow_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:apm.FDb.baserow.XrefMaybe
+bool                 baserow_XrefMaybe(apm::FBaserow &row);
+
+// Return true if hash is empty
+// func:apm.FDb.ind_baserow.EmptyQ
+inline bool          ind_baserow_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:apm.FDb.ind_baserow.Find
+apm::FBaserow*       ind_baserow_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:apm.FDb.ind_baserow.FindX
+apm::FBaserow&       ind_baserow_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:apm.FDb.ind_baserow.GetOrCreate
+apm::FBaserow&       ind_baserow_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:apm.FDb.ind_baserow.N
+inline i32           ind_baserow_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:apm.FDb.ind_baserow.InsertMaybe
+bool                 ind_baserow_InsertMaybe(apm::FBaserow& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:apm.FDb.ind_baserow.Remove
+void                 ind_baserow_Remove(apm::FBaserow& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:apm.FDb.ind_baserow.Reserve
+void                 ind_baserow_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:apm.FDb.ind_baserow.AbsReserve
+void                 ind_baserow_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:apm.FDb.oursrow.Alloc
+apm::FOursrow&       oursrow_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:apm.FDb.oursrow.AllocMaybe
+apm::FOursrow*       oursrow_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:apm.FDb.oursrow.AllocMem
+void*                oursrow_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:apm.FDb.oursrow.EmptyQ
+inline bool          oursrow_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:apm.FDb.oursrow.Find
+inline apm::FOursrow* oursrow_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:apm.FDb.oursrow.Last
+inline apm::FOursrow* oursrow_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:apm.FDb.oursrow.N
+inline i64           oursrow_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:apm.FDb.oursrow.RemoveAll
+void                 oursrow_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:apm.FDb.oursrow.RemoveLast
+void                 oursrow_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:apm.FDb.oursrow.qFind
+inline apm::FOursrow& oursrow_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:apm.FDb.oursrow.XrefMaybe
+bool                 oursrow_XrefMaybe(apm::FOursrow &row);
+
+// Remove all elements from heap and free memory used by the array.
+// func:apm.FDb.bh_oursrow.Dealloc
+void                 bh_oursrow_Dealloc() __attribute__((nothrow));
+// Return true if index is empty
+// func:apm.FDb.bh_oursrow.EmptyQ
+inline bool          bh_oursrow_EmptyQ() __attribute__((nothrow));
+// If index empty, return NULL. Otherwise return pointer to first element in index
+// func:apm.FDb.bh_oursrow.First
+inline apm::FOursrow* bh_oursrow_First() __attribute__((__warn_unused_result__, nothrow, pure));
+// Return true if row is in index, false otherwise
+// func:apm.FDb.bh_oursrow.InBheapQ
+inline bool          bh_oursrow_InBheapQ(apm::FOursrow& row) __attribute__((__warn_unused_result__, nothrow));
+// Insert row. Row must not already be in index. If row is already in index, do nothing.
+// func:apm.FDb.bh_oursrow.Insert
+void                 bh_oursrow_Insert(apm::FOursrow& row) __attribute__((nothrow));
+// Return number of items in the heap
+// func:apm.FDb.bh_oursrow.N
+inline i32           bh_oursrow_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// If row is in heap, update its position. If row is not in heap, insert it.
+// Return new position of item in the heap (0=top)
+// func:apm.FDb.bh_oursrow.Reheap
+i32                  bh_oursrow_Reheap(apm::FOursrow& row) __attribute__((nothrow));
+// Key of first element in the heap changed. Move it.
+// This function does not check the insert condition.
+// Return new position of item in the heap (0=top).
+// Heap must be non-empty or behavior is undefined.
+// func:apm.FDb.bh_oursrow.ReheapFirst
+i32                  bh_oursrow_ReheapFirst() __attribute__((nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:apm.FDb.bh_oursrow.Remove
+void                 bh_oursrow_Remove(apm::FOursrow& row) __attribute__((nothrow));
+// Remove all elements from binary heap
+// func:apm.FDb.bh_oursrow.RemoveAll
+void                 bh_oursrow_RemoveAll() __attribute__((nothrow));
+// If index is empty, return NULL. Otherwise remove and return first key in index.
+//  Call 'head changed' trigger.
+// func:apm.FDb.bh_oursrow.RemoveFirst
+apm::FOursrow*       bh_oursrow_RemoveFirst() __attribute__((nothrow));
+// Reserve space in index for N more elements
+// func:apm.FDb.bh_oursrow.Reserve
+void                 bh_oursrow_Reserve(int n) __attribute__((nothrow));
+
 // Return true if index is empty
 // func:apm.FDb.zd_sel_package.EmptyQ
 inline bool          zd_sel_package_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
@@ -2677,6 +2871,42 @@ inline void          _db_mdsection_curs_Next(_db_mdsection_curs &curs) __attribu
 // func:apm.FDb.mdsection_curs.Access
 inline apm::FMdsection& _db_mdsection_curs_Access(_db_mdsection_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
+// func:apm.FDb.baserow_curs.Reset
+inline void          _db_baserow_curs_Reset(_db_baserow_curs &curs, apm::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:apm.FDb.baserow_curs.ValidQ
+inline bool          _db_baserow_curs_ValidQ(_db_baserow_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:apm.FDb.baserow_curs.Next
+inline void          _db_baserow_curs_Next(_db_baserow_curs &curs) __attribute__((nothrow));
+// item access
+// func:apm.FDb.baserow_curs.Access
+inline apm::FBaserow& _db_baserow_curs_Access(_db_baserow_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:apm.FDb.oursrow_curs.Reset
+inline void          _db_oursrow_curs_Reset(_db_oursrow_curs &curs, apm::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:apm.FDb.oursrow_curs.ValidQ
+inline bool          _db_oursrow_curs_ValidQ(_db_oursrow_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:apm.FDb.oursrow_curs.Next
+inline void          _db_oursrow_curs_Next(_db_oursrow_curs &curs) __attribute__((nothrow));
+// item access
+// func:apm.FDb.oursrow_curs.Access
+inline apm::FOursrow& _db_oursrow_curs_Access(_db_oursrow_curs &curs) __attribute__((nothrow));
+// Reset cursor. If HEAP is non-empty, add its top element to CURS.
+// func:apm.FDb.bh_oursrow_curs.Reset
+void                 _db_bh_oursrow_curs_Reset(_db_bh_oursrow_curs &curs, apm::FDb &parent);
+// Advance cursor.
+// func:apm.FDb.bh_oursrow_curs.Next
+void                 _db_bh_oursrow_curs_Next(_db_bh_oursrow_curs &curs);
+// Access current element. If not more elements, return NULL
+// func:apm.FDb.bh_oursrow_curs.Access
+inline apm::FOursrow& _db_bh_oursrow_curs_Access(_db_bh_oursrow_curs &curs) __attribute__((nothrow));
+// Return true if Access() will return non-NULL.
+// func:apm.FDb.bh_oursrow_curs.ValidQ
+inline bool          _db_bh_oursrow_curs_ValidQ(_db_bh_oursrow_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
 // func:apm.FDb.zd_sel_package_curs.Reset
 inline void          _db_zd_sel_package_curs_Reset(_db_zd_sel_package_curs &curs, apm::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -2994,6 +3224,34 @@ void                 ns_CopyOut(apm::FNs &row, dmmeta::Ns &out) __attribute__((n
 void                 ns_CopyIn(apm::FNs &row, dmmeta::Ns &in) __attribute__((nothrow));
 
 
+// --- apm.FOursrow
+// create: apm.FDb.oursrow (Lary)
+// global access: oursrow (Lary, by rowid)
+// global access: bh_oursrow (Bheap, sort field sortkey)
+struct FOursrow { // apm.FOursrow: A group of the ours record stream: a row and the lines above it
+    u64             sortkey;          //   0  Base position of the row or of the base row before it, then ours position
+    algo::cstring   text;             // The lines of the group
+    i32             bh_oursrow_idx;   // index in heap; -1 means not-in-heap
+    // func:apm.FOursrow..AssignOp
+    inline apm::FOursrow& operator =(const apm::FOursrow &rhs) = delete;
+    // func:apm.FOursrow..CopyCtor
+    inline               FOursrow(const apm::FOursrow &rhs) = delete;
+private:
+    // func:apm.FOursrow..Ctor
+    inline               FOursrow() __attribute__((nothrow));
+    // func:apm.FOursrow..Dtor
+    inline               ~FOursrow() __attribute__((nothrow));
+    friend apm::FOursrow&       oursrow_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend apm::FOursrow*       oursrow_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 oursrow_RemoveAll() __attribute__((nothrow));
+    friend void                 oursrow_RemoveLast() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:apm.FOursrow..Init
+inline void          FOursrow_Init(apm::FOursrow& parent);
+// func:apm.FOursrow..Uninit
+void                 FOursrow_Uninit(apm::FOursrow& parent) __attribute__((nothrow));
+
 // --- apm.FPackage
 // create: apm.FDb.package (Lary)
 // global access: package (Lary, by rowid)
@@ -3039,6 +3297,7 @@ struct FPackage { // apm.FPackage
     apm::FPkgrec*         zd_pkgrec_tail;          // pointer to last element
     i32                   zd_pkgrec_n;             // zero-terminated doubly linked list
     bool                  visited;                 //   false
+    bool                  installed;               //   false  This tree installs the package or a package that needs it (dev.pkgupstream install:Y)
     // reftype Ptrary of apm.FPackage.c_pkgdep prohibits copy
     // reftype Ptrary of apm.FPackage.c_pkgdep_parent prohibits copy
     // reftype Ptrary of apm.FPackage.c_pkgupstream prohibits copy
@@ -3808,6 +4067,7 @@ struct FPkgupstream { // apm.FPkgupstream
     algo::Smallstr50    cred;                           // credd credential holding the push token; empty for none
     algo::Smallstr50    baseref;                        // Commit of the origin that this tree last merged or published
     algo::Smallstr50    localref;                       // Commit of this tree whose projection is the origin at baseref
+    bool                install;                        //   false  This tree installs the package from the origin and generates none of its files
     algo::cstring       comment;                        //
     bool                package_c_pkgupstream_in_ary;   //   false  membership flag
     // func:apm.FPkgupstream..AssignOp
@@ -3839,7 +4099,7 @@ algo::strptr         dest_Get(apm::FPkgupstream& parent) __attribute__((__warn_u
 
 // Set all fields to initial values.
 // func:apm.FPkgupstream..Init
-inline void          FPkgupstream_Init(apm::FPkgupstream& parent);
+void                 FPkgupstream_Init(apm::FPkgupstream& parent);
 // func:apm.FPkgupstream..Uninit
 void                 FPkgupstream_Uninit(apm::FPkgupstream& parent) __attribute__((nothrow));
 
@@ -3861,6 +4121,7 @@ void                 FPkgupstream_Uninit(apm::FPkgupstream& parent) __attribute_
 // access: apm.FRec.c_extrn (Ptrary)
 // access: apm.FRec.c_def (Ptrary)
 // access: apm.FRec.p_target (Ptr)
+// access: apm.FRec.c_reqparent (Ptrary)
 // access: apm.FSsimfile.c_ssimfile_rec (Ptrary)
 struct FRec { // apm.FRec
     apm::FRec*             rec_next;             // Pointer to next free element int tpool
@@ -3897,6 +4158,9 @@ struct FRec { // apm.FRec
     u64                    c_def_max;            // capacity of allocated array
     apm::FPkgkey*          p_via;                // (config rows) the key that brought the record this row configures. optional pointer
     apm::FRec*             p_target;             // (source file) the dev.target row of the target that compiles it. optional pointer
+    apm::FRec**            c_reqparent_elems;    // array of pointers
+    u64                    c_reqparent_n;        // current size
+    u64                    c_reqparent_max;      // capacity of allocated array
     apm::FPkgrec*          zd_rec_pkgrec_head;   // zero-terminated doubly linked list
     apm::FPkgrec*          zd_rec_pkgrec_tail;   // pointer to last element
     u32                    ind_rec_hashval;      // hash value
@@ -3913,6 +4177,7 @@ struct FRec { // apm.FRec
     // reftype Ptrary of apm.FRec.c_req prohibits copy
     // reftype Ptrary of apm.FRec.c_extrn prohibits copy
     // reftype Ptrary of apm.FRec.c_def prohibits copy
+    // reftype Ptrary of apm.FRec.c_reqparent prohibits copy
     // reftype Llist of apm.FRec.zd_rec_pkgrec prohibits copy
     // func:apm.FRec..AssignOp
     apm::FRec&           operator =(const apm::FRec &rhs) = delete;
@@ -3922,6 +4187,7 @@ struct FRec { // apm.FRec
     // reftype Ptrary of apm.FRec.c_req prohibits copy
     // reftype Ptrary of apm.FRec.c_extrn prohibits copy
     // reftype Ptrary of apm.FRec.c_def prohibits copy
+    // reftype Ptrary of apm.FRec.c_reqparent prohibits copy
     // reftype Llist of apm.FRec.zd_rec_pkgrec prohibits copy
     // func:apm.FRec..CopyCtor
     FRec(const apm::FRec &rhs) = delete;
@@ -4162,6 +4428,44 @@ inline apm::FRec&    c_def_qFind(apm::FRec& parent, u64 idx) __attribute__((noth
 // func:apm.FRec.c_def.qLast
 inline apm::FRec&    c_def_qLast(apm::FRec& parent) __attribute__((nothrow));
 
+// Return true if index is empty
+// func:apm.FRec.c_reqparent.EmptyQ
+inline bool          c_reqparent_EmptyQ(apm::FRec& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:apm.FRec.c_reqparent.Find
+inline apm::FRec*    c_reqparent_Find(apm::FRec& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:apm.FRec.c_reqparent.Getary
+inline algo::aryptr<apm::FRec*> c_reqparent_Getary(apm::FRec& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:apm.FRec.c_reqparent.Insert
+void                 c_reqparent_Insert(apm::FRec& parent, apm::FRec& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Linear search is used to locate the element.
+// Return value: whether element was inserted into array.
+// func:apm.FRec.c_reqparent.ScanInsertMaybe
+bool                 c_reqparent_ScanInsertMaybe(apm::FRec& parent, apm::FRec& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:apm.FRec.c_reqparent.N
+inline i64           c_reqparent_N(const apm::FRec& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:apm.FRec.c_reqparent.Remove
+void                 c_reqparent_Remove(apm::FRec& parent, apm::FRec& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:apm.FRec.c_reqparent.RemoveAll
+inline void          c_reqparent_RemoveAll(apm::FRec& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:apm.FRec.c_reqparent.Reserve
+void                 c_reqparent_Reserve(apm::FRec& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:apm.FRec.c_reqparent.qFind
+inline apm::FRec&    c_reqparent_qFind(apm::FRec& parent, u64 idx) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:apm.FRec.c_reqparent.qLast
+inline apm::FRec&    c_reqparent_qLast(apm::FRec& parent) __attribute__((nothrow));
+
 // Delete all elements in the linked list.
 // func:apm.FRec.zd_rec_pkgrec.Cascdel
 void                 zd_rec_pkgrec_Cascdel(apm::FRec& parent) __attribute__((nothrow));
@@ -4274,6 +4578,17 @@ inline void          rec_c_def_curs_Next(rec_c_def_curs &curs) __attribute__((no
 // item access
 // func:apm.FRec.c_def_curs.Access
 inline apm::FRec&    rec_c_def_curs_Access(rec_c_def_curs &curs) __attribute__((nothrow));
+// func:apm.FRec.c_reqparent_curs.Reset
+inline void          rec_c_reqparent_curs_Reset(rec_c_reqparent_curs &curs, apm::FRec &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:apm.FRec.c_reqparent_curs.ValidQ
+inline bool          rec_c_reqparent_curs_ValidQ(rec_c_reqparent_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:apm.FRec.c_reqparent_curs.Next
+inline void          rec_c_reqparent_curs_Next(rec_c_reqparent_curs &curs) __attribute__((nothrow));
+// item access
+// func:apm.FRec.c_reqparent_curs.Access
+inline apm::FRec&    rec_c_reqparent_curs_Access(rec_c_reqparent_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:apm.FRec.zd_rec_pkgrec_curs.Reset
 inline void          rec_zd_rec_pkgrec_curs_Reset(rec_zd_rec_pkgrec_curs &curs, apm::FRec &parent) __attribute__((nothrow));
@@ -4883,6 +5198,34 @@ struct _db_mdsection_curs {// cursor
 };
 
 
+struct _db_baserow_curs {// cursor
+    typedef apm::FBaserow ChildType;
+    apm::FDb *parent;
+    i64 index;
+    _db_baserow_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_oursrow_curs {// cursor
+    typedef apm::FOursrow ChildType;
+    apm::FDb *parent;
+    i64 index;
+    _db_oursrow_curs(){ parent=NULL; index=0; }
+};
+
+// Non-destructive heap cursor, returns heap elements in sorted order.
+// A running front of potential smallest entries is kept in the helper heap (curs.temp_%)
+struct _db_bh_oursrow_curs {
+    typedef apm::FOursrow ChildType;
+    apm::FDb      *parent;        // parent
+    apm::FOursrow*     *temp_elems;    // helper heap
+    int            temp_n;        // number of elements heaped in the helper heap
+    int            temp_max;      // max number of elements possible in the helper heap
+    _db_bh_oursrow_curs() : parent(NULL), temp_elems(NULL), temp_n(0), temp_max(0) {}
+    ~_db_bh_oursrow_curs();
+};
+
+
 struct _db_zd_sel_package_curs {// fcurs:apm.FDb.zd_sel_package/curs
     typedef apm::FPackage ChildType;
     apm::FPackage* row;
@@ -5071,6 +5414,15 @@ struct rec_c_def_curs {// fcurs:apm.FRec.c_def/curs
     u64 n_elems;
     u64 index;
     rec_c_def_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct rec_c_reqparent_curs {// fcurs:apm.FRec.c_reqparent/curs
+    typedef apm::FRec ChildType;
+    apm::FRec** elems;
+    u64 n_elems;
+    u64 index;
+    rec_c_reqparent_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

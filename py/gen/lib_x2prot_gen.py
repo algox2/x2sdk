@@ -27,4 +27,4 @@ _new = object.__new__
 
 # Client_Signature is the signature of dispatch lib_x2prot.Client, which a peer
 # built from the same schema presents and expects.
-Client_Signature = bytes.fromhex('fa1ec12e1e4b253d2f0e0bf504a8ec8ad2bc2b2c')
+Client_Signature = bytes.fromhex('0457c7adc898251478ee9883328aefa03b71b379')

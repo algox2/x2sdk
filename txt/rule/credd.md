@@ -86,3 +86,14 @@ ideal final state a runner holds no such variable: the CI system asserts who the
 is, and credd mints or fetches a credential against that identity, which expires
 with the job.  Seeding over the socket lands the minted credential nowhere durable;
 the identity assertion is the part still missing.
+
+### Reasons
+<a href="#reasons"></a>
+
+- `credd.oldbuild`: a daemon of another build fails to reload a row of a kind it does not know, and the change goes unserved.
+- `credd.writer`: a dead daemon loses nothing, since a verb writes the files itself.
+- `credd.seal`: the store's mode 0700 guards the plaintext attributes.
+- `credd.password`: asking once the name is judged free means a mistyped password loses no answer.
+- `credd.lock`: no credd signals another.
+- `credd.tokenfile`: a tool parses credd's answer and the file one way.
+- `credd.plaintext`: the agent gets a key on a pipe.

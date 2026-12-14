@@ -1,0 +1,6 @@
+# start sandbox-reset-vanish cmd:"test/sandbox-reset-vanish $bindir/sandbox"
+# eof sandbox-reset-vanish
+sandbox-reset-vanish -> exit 24: reset exit 0
+sandbox-reset-vanish -> f: two
+sandbox-reset-vanish -> exit 23: reset exit 1
+# exit sandbox-reset-vanish code:0

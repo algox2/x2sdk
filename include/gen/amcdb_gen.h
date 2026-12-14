@@ -44,6 +44,7 @@ enum amcdb_FieldIdEnum {    // amcdb.FieldId.value
     ,amcdb_FieldId_lang
     ,amcdb_FieldId_linecomment
     ,amcdb_FieldId_nblank
+    ,amcdb_FieldId_gitfile
     ,amcdb_FieldId_pbtype
     ,amcdb_FieldId_wire_type
     ,amcdb_FieldId_suffix
@@ -51,6 +52,7 @@ enum amcdb_FieldIdEnum {    // amcdb.FieldId.value
     ,amcdb_FieldId_decval
     ,amcdb_FieldId_nondflt
     ,amcdb_FieldId_argtype
+    ,amcdb_FieldId_json
     ,amcdb_FieldId_regxcase
     ,amcdb_FieldId_regxstyle
     ,amcdb_FieldId_pattern
@@ -81,10 +83,13 @@ enum amcdb_FieldIdEnum {    // amcdb.FieldId.value
     ,amcdb_FieldId_wur
     ,amcdb_FieldId_pure
     ,amcdb_FieldId_ismacro
+    ,amcdb_FieldId_thrifttype
+    ,amcdb_FieldId_typecode
+    ,amcdb_FieldId_valexpr
     ,amcdb_FieldId_value
 };
 
-enum { amcdb_FieldIdEnum_N = 50 };
+enum { amcdb_FieldIdEnum_N = 55 };
 
 extern const char *  amcdb_Tclass_tclass_Alias;      // Alias       fconst:amcdb.Tclass.tclass/Alias
 extern const char *  amcdb_Tclass_tclass_Atree;      // Atree       fconst:amcdb.Tclass.tclass/Atree
@@ -158,6 +163,7 @@ namespace amcdb { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 TclassPkey;
     typedef algo::Smallstr50 TcondPkey;
     typedef algo::Smallstr50 TfuncPkey;
+    typedef algo::Smallstr20 ThrifttypePkey;
 } // gen:ns_pkeytypedef
 namespace amcdb { // gen:ns_tclass_field
 } // gen:ns_tclass_field
@@ -168,6 +174,7 @@ namespace amcdb { struct Curstype; }
 namespace amcdb { struct FieldId; }
 namespace amcdb { struct Gen; }
 namespace amcdb { struct Lang; }
+namespace amcdb { struct Langsrc; }
 namespace amcdb { struct Pbtype; }
 namespace amcdb { struct Regxcase; }
 namespace amcdb { struct Regxlenient; }
@@ -180,6 +187,7 @@ namespace amcdb { struct Tclass; }
 namespace amcdb { struct Tcond; }
 namespace amcdb { struct Tcurs; }
 namespace amcdb { struct Tfunc; }
+namespace amcdb { struct Thrifttype; }
 namespace amcdb { // gen:ns_print_struct
 
 // --- amcdb.Bltin
@@ -342,6 +350,25 @@ inline void          Lang_Init(amcdb::Lang& parent);
 // func:amcdb.Lang..Print
 void                 Lang_Print(amcdb::Lang& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- amcdb.Langsrc
+struct Langsrc { // amcdb.Langsrc: A source file of amc that writes the projection of one language
+    algo::Smallstr200   gitfile;   //
+    algo::Smallstr50    lang;      // The language the file writes
+    algo::Comment       comment;   //
+    // func:amcdb.Langsrc..Ctor
+    inline               Langsrc() __attribute__((nothrow));
+};
+// func:amcdb.Langsrc..ReadFieldMaybe
+bool                 Langsrc_ReadFieldMaybe(amcdb::Langsrc& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of amcdb::Langsrc from an ascii string.
+// The format of the string is an ssim Tuple
+// func:amcdb.Langsrc..ReadStrptrMaybe
+bool                 Langsrc_ReadStrptrMaybe(amcdb::Langsrc &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:amcdb.Langsrc.String  printfmt:Tuple
+// func:amcdb.Langsrc..Print
+void                 Langsrc_Print(amcdb::Langsrc& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- amcdb.Pbtype
 struct Pbtype { // amcdb.Pbtype: Protobuf scalar type: wire type and lib_pb codec binding for the pbuf codec
     algo::Smallstr20   pbtype;      // Protobuf type name as written in dmmeta.fpbuf.pb_type
@@ -351,6 +378,7 @@ struct Pbtype { // amcdb.Pbtype: Protobuf scalar type: wire type and lib_pb code
     algo::Smallstr50   decval;      // Decoder target expression; $fldval is the field access expression
     algo::Smallstr50   nondflt;     // C++ expression, true when $fldval differs from the proto3 default
     algo::Smallstr50   argtype;     //   ""  C++ arg ctype the lib_pb codec functions accept; empty when special-cased (enum, message)
+    algo::Smallstr50   json;        // JSON form of the value; dmmeta.fpbufjson overrides it per field
     algo::Comment      comment;     //
     // func:amcdb.Pbtype..Ctor
     inline               Pbtype() __attribute__((nothrow));
@@ -647,6 +675,31 @@ void                 Tfunc_Init(amcdb::Tfunc& parent);
 // cfmt:amcdb.Tfunc.String  printfmt:Tuple
 // func:amcdb.Tfunc..Print
 void                 Tfunc_Print(amcdb::Tfunc& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- amcdb.Thrifttype
+struct Thrifttype { // amcdb.Thrifttype: Thrift type: compact type id and the lib_thrift codec binding of the thrift codec
+    algo::Smallstr20   thrifttype;   // Thrift type name, as dmmeta.fthrift.thrifttype names it
+    u8                 typecode;     //   0  Compact protocol type id: the low nibble of a field header, the element type of a list header
+    algo::Smallstr20   suffix;       // Suffix of the lib_thrift Encode and Decode functions; empty for struct, whose codec is the arg's own
+    algo::Smallstr50   valexpr;      // Value the lib_thrift functions take; $fldval is the field access expression
+    algo::Smallstr50   argtype;      // C++ arg ctype the lib_thrift functions accept; empty when special-cased (enum, struct)
+    algo::Comment      comment;      //
+    // func:amcdb.Thrifttype..Ctor
+    inline               Thrifttype() __attribute__((nothrow));
+};
+// func:amcdb.Thrifttype..ReadFieldMaybe
+bool                 Thrifttype_ReadFieldMaybe(amcdb::Thrifttype& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of amcdb::Thrifttype from an ascii string.
+// The format of the string is an ssim Tuple
+// func:amcdb.Thrifttype..ReadStrptrMaybe
+bool                 Thrifttype_ReadStrptrMaybe(amcdb::Thrifttype &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:amcdb.Thrifttype..Init
+inline void          Thrifttype_Init(amcdb::Thrifttype& parent);
+// print string representation of ROW to string STR
+// cfmt:amcdb.Thrifttype.String  printfmt:Tuple
+// func:amcdb.Thrifttype..Print
+void                 Thrifttype_Print(amcdb::Thrifttype& row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
 namespace amcdb { // gen:ns_func
 } // gen:ns_func
@@ -655,6 +708,7 @@ namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Cbtype &row);// cfmt:amcdb.Cbtype.String
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::FieldId &row);// cfmt:amcdb.FieldId.String
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Lang &row);// cfmt:amcdb.Lang.String
+inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Langsrc &row);// cfmt:amcdb.Langsrc.String
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Pbtype &row);// cfmt:amcdb.Pbtype.String
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Regxcase &row);// cfmt:amcdb.Regxcase.String
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Regxlenient &row);// cfmt:amcdb.Regxlenient.String
@@ -664,4 +718,5 @@ inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Regxstyle &ro
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Regxtype &row);// cfmt:amcdb.Regxtype.String
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Stepband &row);// cfmt:amcdb.Stepband.String
 inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Tcurs &row);// cfmt:amcdb.Tcurs.String
+inline algo::cstring &operator <<(algo::cstring &str, const amcdb::Thrifttype &row);// cfmt:amcdb.Thrifttype.String
 }

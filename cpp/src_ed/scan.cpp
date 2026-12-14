@@ -263,9 +263,10 @@ bool src_ed::FuncscanQ(src_ed::FGitfile &gitfile) {
 
 // -----------------------------------------------------------------------------
 
-// True when GITFILE can hold update-hdr sections: a source of a target outside gen/.
+// True when GITFILE can hold update-hdr sections: a source of a target that no tool
+// writes (origin other than gen).
 static bool SectscanQ(src_ed::FGitfile &gitfile) {
-    return gitfile.c_targsrc && FindStr(gitfile.gitfile,"/gen/") == -1;
+    return gitfile.c_targsrc && src_ed::GetOrigin(gitfile) != "gen";
 }
 
 // -----------------------------------------------------------------------------

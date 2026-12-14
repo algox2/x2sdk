@@ -76,16 +76,16 @@ static bool CollectOriginRecs(algo::strptr base_dir) {
         acr.cmd.query = "%";
         acr.cmd.loose = true;
         acr.cmd.report = false;
-        acr.fstdout = "|";
+        acr.proc.fstdout = "|";
         acr_Start(acr);
         cstring base;
-        ind_beg(algo::FileLine_curs, line, acr.from_stdout) {
+        ind_beg(algo::FileLine_curs, line, acr.proc.from_stdout) {
             if (!LocalTableQ(algo::Pathcomp(line, " LL")) || SentDefinitionQ(line)) {
                 base << line << eol;
             }
         }ind_end;
-        acr_Wait(acr);
-        ok = acr.status == 0;
+        algo_lib::ProcWait(acr.proc);
+        ok = acr.proc.status == 0;
         if (!ok) {
             prerr("apm.pkgrec_read"
                   <<Keyval("dir",base_dir)
@@ -189,7 +189,7 @@ void apm::PushDiff(algo::strptr base_dir) {
         acr.cmd.query = "%";
         acr.cmd.in = _db.base_recfile;
         acr.cmd.del=true;
-        acr.fstdout << ">"<<_db.merged_recfile;
+        acr.proc.fstdout << ">"<<_db.merged_recfile;
         _db.script << acr_ToCmdline(acr) << eol;
     }
     // add merged records
@@ -198,7 +198,7 @@ void apm::PushDiff(algo::strptr base_dir) {
         arg_Alloc(acr_dm.cmd)=_db.base_recfile;
         arg_Alloc(acr_dm.cmd)=_db.ours_recfile;
         acr_dm.cmd.rowid=true;
-        acr_dm.fstdout << ">>"<<_db.merged_recfile;
+        acr_dm.proc.fstdout << ">>"<<_db.merged_recfile;
         _db.script << acr_dm_ToCmdline(acr_dm) << eol;
     }
     // apply acr transaction in sandbox directory
@@ -209,7 +209,7 @@ void apm::PushDiff(algo::strptr base_dir) {
         acr.cmd.write=true;
         acr.cmd.print=false;
         acr.cmd.report=false;
-        acr.fstdin << "<"<<_db.merged_recfile;
+        acr.proc.fstdin << "<"<<_db.merged_recfile;
         _db.script << acr_ToCmdline(acr) << eol;
     }
 
@@ -219,7 +219,7 @@ void apm::PushDiff(algo::strptr base_dir) {
     int nconflict = ResolvePkgfile(NULL);
     SetCarrier(NULL);
     vrfy(nconflict == 0, "apm.pkgfile_conflict  comment:'two packages of the push map different files to one path'");
-    vrfy(CreateMergeFiles(regx_package,"",""),// ours
+    vrfy(CreateMergeFiles(regx_package,regx_package,"",""),// ours: the packages -t selected
          "failed to collect the package file list");
     AddOriginFiles(base_dir);
     ShipPkgdest();

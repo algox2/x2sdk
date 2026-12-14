@@ -80,8 +80,15 @@ public final class SchemaTest {
                 storeFetchFails(h, gw);
                 storeSyncZero(h, gw);
                 storeRefused(h, gw);
+                cap(h, gw);
+                zeroCap(h, gw);
+                walkResume(h, gw);
+                walkSince(h, gw);
+                layoutAnswered(h, gw);
+                nested(h, gw);
             }
         }
+        messageEventTime();
         System.out.println(Check.nfail == 0 ? "PASS" : "FAILED " + Check.nfail);
         System.exit(Check.nfail == 0 ? 0 : 1);
     }
@@ -560,7 +567,7 @@ public final class SchemaTest {
         int before2 = r.nasks();
         Event rec5 = new Event.Records(84, 0, txn(order(typ2)));
         Check.ok(r.hand(rec5).equals(List.of(rec5)), "a record two seconds after a layout's miss reaches the app at once");
-        Check.ok(r.nasks() == before2, "and asks nothing, since a layout's miss is final");
+        Check.ok(r.nasks() == before2, "and asks nothing, since the gateway answered the layout's ask");
     }
 
     // Answer the ask of one type number's record with the records of two
@@ -825,5 +832,240 @@ public final class SchemaTest {
         Check.ok(gw.cmds().contains(cmd), "the store registers the order layout");
         Check.ok(gw.contents("/sys/schema").size() == nrec, "and publishes nothing");
         gw.refuseWrites.clear();
+    }
+
+    // Feed records of more fresh type numbers than the cap, and check that the
+    // loader holds the cap, then delivers the parked records in order:
+    // 1. Set maxSchemaMiss to 2, log in, and hand the loader one record each
+    //    of five fresh type numbers on fetches 100 to 104.  Check that each is
+    //    held, that the gateway got two key queries only, that two are
+    //    outstanding, and that three asks found no room.
+    // 2. End each key query, oldest first, with no record.  After each, check
+    //    that the app gets the record of that number alone, in order, that
+    //    the gateway got at most two key queries more than the ends so far,
+    //    and that at most two unknown entries are held.
+    // 3. Check that the five records came in order, that all five numbers were
+    //    asked in the end, and that three unknown entries were deleted.
+    static void cap(Harness h, FakeGw gw) throws Exception {
+        Run r = new Run(h, gw);
+        r.schema.maxSchemaMiss(2);
+        r.login();
+        long[] typ = {0x80000100L, 0x80000101L, 0x80000102L, 0x80000103L, 0x80000104L};
+        List<Event> recs = new ArrayList<>();
+        boolean held = true;
+        for (int i = 0; i < typ.length; i++) {
+            Event rec = new Event.Records(100 + i, 0, txn(order(typ[i])));
+            recs.add(rec);
+            held = r.hand(rec).isEmpty() && held;
+        }
+        Check.ok(held, "every record of a fresh number is held");
+        Check.ok(r.nasks() == 2, "the loader sent two key queries, not five: " + r.nasks());
+        Check.ok(r.schema.nAsking() == 2, "two key queries are outstanding: " + r.schema.nAsking());
+        Check.ok(r.schema.nSchemaAskFull == 3, "three asks found no room: " + r.schema.nSchemaAskFull);
+        List<Event> got = new ArrayList<>();
+        boolean bounded = true;
+        boolean unknownBounded = true;
+        for (int i = 0; i < typ.length; i++) {
+            List<Event> now = missAppmsg(r, typ[i], 1);
+            got.addAll(now);
+            Check.ok(now.equals(List.of(recs.get(i))), "the end of the query of number " + i + " releases its record alone: " + now.size());
+            bounded = bounded && r.schema.nAsking() <= 2 && r.nasks() <= i + 1 + 2;
+            unknownBounded = unknownBounded && r.schema.nUnknown() <= 2;
+        }
+        Check.ok(bounded, "at most two key queries were outstanding after each end");
+        Check.ok(unknownBounded, "at most two unknown entries were held after each end");
+        Check.ok(got.equals(recs), "the five records came in order");
+        Check.ok(r.nasks() == 5, "all five numbers were asked in the end: " + r.nasks());
+        Check.ok(r.schema.nSchemaEvict == 3, "three unknown entries were deleted: " + r.schema.nSchemaEvict);
+        Check.ok(r.schema.nUnknown() == 2 && r.schema.nAsking() == 0, "two unknown entries are held and no query is out");
+    }
+
+    // Set the cap to 0 and check that it never makes a park wait: the loader
+    // settles each fresh number unknown at once, as lib_x2cli's SchemaFullQ
+    // leaves a cap of 0 free of room.
+    static void zeroCap(Harness h, FakeGw gw) throws Exception {
+        Run r = new Run(h, gw);
+        r.schema.maxSchemaMiss(0);
+        r.login();
+        Event rec = new Event.Records(200, 0, txn(order(0x80000200L)));
+        Check.ok(r.hand(rec).equals(List.of(rec)), "with a cap of 0 a record reaches the app at once");
+        Check.ok(r.nasks() == 0 && r.schema.nAsking() == 0, "and no key query is sent");
+    }
+
+    // Hand the loader a record that names more unknown schemas than the cap,
+    // and check that it reaches the app, as lib_x2cli.SchemaWalkResume does:
+    // 1. Set maxSchemaMiss to 2, log in, and hand the loader one record of
+    //    five messages that name five fresh type numbers.
+    // 2. End the key query first in line with no record, until the record
+    //    comes out, at most 20 times.
+    // 3. Check that the gateway got exactly 5 key queries, that the record
+    //    came out, and that 3 unknown entries were deleted.
+    // 4. Set maxSchemaMiss to 0, hand the loader a record of one fresh type
+    //    number, and check that it comes out at once and that the loader
+    //    holds the number's entry unknown.
+    static void walkResume(Harness h, FakeGw gw) throws Exception {
+        Run r = new Run(h, gw);
+        r.schema.maxSchemaMiss(2);
+        r.login();
+        Event rec = new Event.Records(300, 0, txn(order(0x80000300L), order(0x80000301L), order(0x80000302L),
+                                                   order(0x80000303L), order(0x80000304L)));
+        List<Event> out = new ArrayList<>(r.hand(rec));
+        int ended = 0;
+        while (out.isEmpty() && ended < 20) {
+            long deadline = System.nanoTime() + 1_000_000_000L;
+            while (gw.queries().size() - r.base <= ended && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+            }
+            if (gw.queries().size() - r.base <= ended) {
+                break;
+            }
+            out.addAll(r.hand(end(gw.queries().get(r.base + ended).request_id)));
+            ended++;
+        }
+        Check.ok(r.nasks() == 5, "five key queries went out, not more: " + r.nasks());
+        Check.ok(out.equals(List.of(rec)), "the record reaches the app: " + out.size());
+        Check.ok(r.schema.nSchemaEvict == 3, "three unknown entries were deleted: " + r.schema.nSchemaEvict);
+        Run z = new Run(h, gw);
+        z.schema.maxSchemaMiss(0);
+        z.login();
+        Event rec0 = new Event.Records(310, 0, txn(order(0x80000310L)));
+        Check.ok(z.hand(rec0).equals(List.of(rec0)), "with a cap of 0 a record reaches the app at once");
+        Check.ok(z.schema.nUnknown() == 1, "and the loader holds the number's entry unknown: " + z.schema.nUnknown());
+    }
+
+    // Hand the loader a record of two type numbers, end the query of the first
+    // as unknown while the record waits, and check that the record does not ask
+    // for the first again, but a later record does (lib_x2cli.SchemaWalkResume,
+    // steps 5-7).  The test moves the loader's clock, so the record's arrival is
+    // 3 seconds back and the first entry's unknown state 2 seconds back when the
+    // second query ends:
+    // 1. Set maxSchemaMiss to 2, log in with the clock held still, and hand the
+    //    loader a record of two fresh type numbers.  Check that it is held.
+    // 2. Move the clock a second on and end the ask of the first number with no
+    //    answer.  Check that the record is still held.
+    // 3. Move the clock two seconds on and end the ask of the second number.
+    //    Check that the record is released and that the gateway got two key
+    //    queries only.
+    // 4. Hand the loader a record of the first number.  Check that it is held,
+    //    and that a second ask of the first number goes out.
+    // 5. End that ask with no answer, and check that the record is released.
+    static void walkSince(Harness h, FakeGw gw) throws Exception {
+        Run r = new Run(h, gw);
+        AtomicLong now = new AtomicLong(1_000_000_000_000L);
+        r.schema.clock = now::get;
+        r.schema.maxSchemaMiss(2);
+        r.login();
+        long first = 0x80000320L;
+        long second = 0x80000321L;
+        Event rec = new Event.Records(320, 0, txn(order(first), order(second)));
+        Check.ok(r.hand(rec).isEmpty(), "a record of two fresh numbers is held");
+        Check.ok(r.asks(appmsgKey(first), 1).size() == 1 && r.asks(appmsgKey(second), 1).size() == 1,
+            "both numbers are asked");
+        now.addAndGet(Schema.REASK_NS);
+        Check.ok(missAppmsg(r, first, 1).isEmpty(), "the miss of the first number releases nothing yet");
+        now.addAndGet(2 * Schema.REASK_NS);
+        Check.ok(missAppmsg(r, second, 1).equals(List.of(rec)), "the miss of the second number releases the record");
+        Check.ok(r.nasks() == 2, "and the first number is not asked again: " + r.nasks());
+        Event rec2 = new Event.Records(321, 0, txn(order(first)));
+        Check.ok(r.hand(rec2).isEmpty(), "a record of the first number is held");
+        Check.ok(r.asks(appmsgKey(first), 2).size() == 2, "and the first number is asked again");
+        Check.ok(missAppmsg(r, first, 2).equals(List.of(rec2)), "the miss of that ask releases the record");
+    }
+
+    // Settle a layout unknown by a gateway error or by an end, hand a later
+    // record that names it, and check that the loader asks again only after the
+    // error (lib_x2cli.SchemaGet: the again rule, FSchema.answered).  Per case,
+    // with the loader's clock held still:
+    // 1. Log in, hand the loader a record of a fresh type number, and answer the
+    //    ask of its appmsg record with the row of the order layout.  Check that
+    //    the layout's ask goes out.
+    // 2. Fail that ask with a gateway error, or end it with no record.  Check
+    //    that the record is released.
+    // 3. Move the clock two seconds on and hand the loader a record of the
+    //    number.  Check that, after the error, it is held and the layout is
+    //    asked again, and that, after the end, it reaches the app at once and
+    //    no ask goes out.
+    static void layoutAnswered(Harness h, FakeGw gw) throws Exception {
+        for (int i = 0; i < 2; i++) {
+            boolean answered = i == 1;
+            Run r = new Run(h, gw);
+            AtomicLong now = new AtomicLong(1_000_000_000_000L);
+            r.schema.clock = now::get;
+            r.login();
+            long typ = 0x80000340L + i;
+            Event rec1 = new Event.Records(340 + 2 * i, 0, txn(order(typ)));
+            Check.ok(r.hand(rec1).isEmpty(), "answered=" + answered + ": the first record is held");
+            List<x2.UGQueryKeyMsg> q = r.asks(appmsgKey(typ), 1);
+            String row = "x2db.appmsg  appmsg:" + ORDER_ID + "  type:" + typ + "  ctype:" + ORDER_NAME;
+            Check.ok(q.size() == 1 && r.hand(answer(q.get(0), txn(keyed(appmsgKey(typ), appmsgRow(row))))).isEmpty(),
+                "answered=" + answered + ": the row releases nothing yet");
+            List<x2.UGQueryKeyMsg> lq = r.asks(ORDER_ID, 1);
+            Check.ok(lq.size() == 1, "answered=" + answered + ": the layout is asked");
+            if (lq.size() != 1) {
+                continue;
+            }
+            Event settle = answered ? end(lq.get(0).request_id)
+                : new Event.GwError(lq.get(0).request_id.value, Event.NO_STREAM, x2.Reason.Bad_stream_name, "timeout");
+            Check.ok(r.hand(settle).equals(List.of(rec1)), "answered=" + answered + ": the settle releases the record");
+            now.addAndGet(2 * Schema.REASK_NS);
+            int before = r.nasks();
+            Event rec2 = new Event.Records(341 + 2 * i, 0, txn(order(typ)));
+            if (answered) {
+                Check.ok(r.hand(rec2).equals(List.of(rec2)), "after an end a later record reaches the app at once");
+                Check.ok(r.nasks() == before, "and asks nothing");
+            } else {
+                Check.ok(r.hand(rec2).isEmpty(), "after an error a later record is held");
+                Check.ok(r.asks(ORDER_ID, 2).size() == 2, "and the layout is asked again");
+            }
+        }
+    }
+
+    // Encode a keyed message dated 7, a bare one and a dated one that is not keyed,
+    // and check that Message.eventTime gives 7, the fallback 1000 and 9.
+    static void messageEventTime() {
+        x2.RawMsg r = new x2.RawMsg();
+        r.data = new byte[] {'a'};
+        byte[] raw = FakeGw.frame(r);
+        x2.EventTimeMsg d = new x2.EventTimeMsg();
+        d.event_time.value = 7;
+        d.payload = raw;
+        byte[] keyed = keyed("k", FakeGw.frame(d));
+        d.event_time.value = 9;
+        byte[] bare = FakeGw.frame(d);
+        long[] got = {Message.eventTime(keyed, 1000), Message.eventTime(raw, 1000), Message.eventTime(bare, 1000)};
+        Check.ok(got[0] == 7 && got[1] == 1000 && got[2] == 9, "event times: got " + java.util.Arrays.toString(got) + ", want [7, 1000, 9]");
+    }
+
+    // Wrap MSG in N x2.EventTimeMsg.
+    static byte[] eventTimes(byte[] msg, int n) {
+        byte[] ret = msg;
+        for (int i = 0; i < n; i++) {
+            x2.EventTimeMsg w = new x2.EventTimeMsg();
+            w.payload = ret;
+            ret = FakeGw.frame(w);
+        }
+        return ret;
+    }
+
+    // Read fields through 400 nested wrappers, and check the values:
+    // 1. Settle the order's layout.
+    // 2. Wrap the order in 400 x2.EventTimeMsg and one x2.KeyedMsg of key k1.
+    // 3. Check that qty reads as for the bare order, and that @key reads k1.
+    // 4. Cut the innermost wrapper's length below its own size, and check
+    //    that qty reads as unparsed.
+    static void nested(Harness h, FakeGw gw) throws Exception {
+        Run r = new Run(h, gw);
+        r.login();
+        long typ = 0x80000400L;
+        byte[] msg = order(typ);
+        Event rec = new Event.Records(400, 0, txn(msg));
+        Check.ok(r.hand(rec).isEmpty() && answerAppmsg(r, typ).isEmpty(), "the record is held while its layout is asked");
+        Check.ok(answerLayout(r, ORDER_NAME, ORDER).equals(List.of(rec)), "the layout releases the record");
+        byte[] deep = keyed("k1", eventTimes(msg, 400));
+        Check.ok(r.field(deep, "qty").equals(QTY), "qty reads through 400 nested wrappers");
+        Check.ok(r.field(deep, "@key").equals("lib_x2cli.Fieldval  kind:string  absent:none  i:0  d:0  str:k1"), "@key reads above them");
+        byte[] bad = eventTimes(msg, 1);
+        bad[4] = 12;
+        Check.ok(r.field(bad, "qty").equals(UNPARSED), "a wrapper cut below its own size reads as unparsed");
     }
 }

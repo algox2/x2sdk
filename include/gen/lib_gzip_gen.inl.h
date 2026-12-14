@@ -19,14 +19,141 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.inl.h"
+#include "include/gen/serdedb_gen.inl.h"
 //#pragma endinclude
+
+// --- lib_gzip.Codecctx..Init
+// Set all fields to initial values.
+inline void lib_gzip::Codecctx_Init(lib_gzip::Codecctx& parent) {
+    parent.level = i32(0);
+    parent.max_out = i64(0);
+    parent.p_out = NULL;
+    parent.ok = bool(false);
+    parent.capped = bool(false);
+}
+
+// --- lib_gzip.Codecctx..Ctor
+inline  lib_gzip::Codecctx::Codecctx() {
+    lib_gzip::Codecctx_Init(*this);
+}
+
+// --- lib_gzip.FCodec.compress.Call
+// Invoke function by pointer
+inline void lib_gzip::compress_Call(lib_gzip::FCodec& parent, lib_gzip::Codecctx& arg) {
+    if (parent.compress) {
+        parent.compress(arg);
+    }
+}
+
+// --- lib_gzip.FCodec.inflate.Call
+// Invoke function by pointer
+inline void lib_gzip::inflate_Call(lib_gzip::FCodec& parent, lib_gzip::Codecctx& arg) {
+    if (parent.inflate) {
+        parent.inflate(arg);
+    }
+}
+
+// --- lib_gzip.FCodec..Init
+// Set all fields to initial values.
+inline void lib_gzip::FCodec_Init(lib_gzip::FCodec& parent) {
+    parent.compress = NULL;
+    parent.inflate = NULL;
+    parent.ind_codec_next = (lib_gzip::FCodec*)-1; // (lib_gzip.FDb.ind_codec) not-in-hash
+    parent.ind_codec_hashval = 0; // stored hash value
+}
+
+// --- lib_gzip.FCodec..Ctor
+inline  lib_gzip::FCodec::FCodec() {
+    lib_gzip::FCodec_Init(*this);
+}
+
+// --- lib_gzip.FCodec..Dtor
+inline  lib_gzip::FCodec::~FCodec() {
+    lib_gzip::FCodec_Uninit(*this);
+}
 
 // --- lib_gzip.trace..Ctor
 inline  lib_gzip::trace::trace() {
 }
 
-// --- lib_gzip.FDb..Uninit
-inline void lib_gzip::FDb_Uninit() {
+// --- lib_gzip.FDb.codec.EmptyQ
+// Return true if index is empty
+inline bool lib_gzip::codec_EmptyQ() {
+    return _db.codec_n == 0;
+}
+
+// --- lib_gzip.FDb.codec.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_gzip::FCodec* lib_gzip::codec_Find(u64 t) {
+    lib_gzip::FCodec *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.codec_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.codec_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_gzip.FDb.codec.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_gzip::FCodec* lib_gzip::codec_Last() {
+    return codec_Find(u64(_db.codec_n-1));
+}
+
+// --- lib_gzip.FDb.codec.N
+// Return number of items in the pool
+inline i64 lib_gzip::codec_N() {
+    return _db.codec_n;
+}
+
+// --- lib_gzip.FDb.codec.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_gzip::FCodec& lib_gzip::codec_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.codec_lary[bsr][index];
+}
+
+// --- lib_gzip.FDb.ind_codec.EmptyQ
+// Return true if hash is empty
+inline bool lib_gzip::ind_codec_EmptyQ() {
+    return _db.ind_codec_n == 0;
+}
+
+// --- lib_gzip.FDb.ind_codec.N
+// Return number of items in the hash
+inline i32 lib_gzip::ind_codec_N() {
+    return _db.ind_codec_n;
+}
+
+// --- lib_gzip.FDb.codec_curs.Reset
+// cursor points to valid item
+inline void lib_gzip::_db_codec_curs_Reset(_db_codec_curs &curs, lib_gzip::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_gzip.FDb.codec_curs.ValidQ
+// cursor points to valid item
+inline bool lib_gzip::_db_codec_curs_ValidQ(_db_codec_curs &curs) {
+    return curs.index < _db.codec_n;
+}
+
+// --- lib_gzip.FDb.codec_curs.Next
+// proceed to next item
+inline void lib_gzip::_db_codec_curs_Next(_db_codec_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_gzip.FDb.codec_curs.Access
+// item access
+inline lib_gzip::FCodec& lib_gzip::_db_codec_curs_Access(_db_codec_curs &curs) {
+    return codec_qFind(u64(curs.index));
 }
 
 // --- lib_gzip.FGzip..Init

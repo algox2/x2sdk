@@ -1,0 +1,3 @@
+x2db.kafkapartitioner  kafkapartitioner:least_backup  comment:"Each record to the partition with the fewest records in flight"
+x2db.kafkapartitioner  kafkapartitioner:round_robin  comment:"Each record to the next partition of its topic"
+x2db.kafkapartitioner  kafkapartitioner:sticky_key  comment:"A keyed record by the key's hash; the others stick to one random partition"

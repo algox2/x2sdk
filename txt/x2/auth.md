@@ -18,6 +18,7 @@ why it is kept there.
 * [Signing an AI client in with OAuth](#signing-an-ai-client-in-with-oauth)
 * [Setting a password](#setting-a-password)
 * [SCRAM credentials](#scram-credentials)
+* [The audit stream](#the-audit-stream)
 * [Limits](#limits)
 
 ### Two kinds of credential
@@ -46,8 +47,9 @@ Passwords remain, because third-party clients need them.  A Kafka consumer
 authenticates with SASL PLAIN or SCRAM and has no way to present a bearer
 token.  MQTT, RESP and Postgres clients are in the same position.  So the
 Kafka, MQTT, NATS, RESP and Postgres front ends accept a password, and the
-native protocol and HTTP accept a token alone.  NATS accepts either, because
-its CONNECT carries a field for each.
+native protocol and HTTP accept a bearer alone: a token, or an OIDC issuer's
+JWT (`oidc`).  NATS accepts either, because its CONNECT carries a field for
+each.
 
 ### What a token is
 <a href="#what-a-token-is"></a>
@@ -259,14 +261,15 @@ runs `x2cfg` for the one token it needs.
 Two lookups exist, one per credential kind, and which front end a client
 arrives through decides which it may reach:
 
-| Front end                                                 | Credential                           | Looked up in |
-| --------------------------------------------------------- | ------------------------------------ | ------------ |
-| X2 native protocol (`UGAuthMsg`, mechanism `OAUTHBEARER`) | bearer token                         | `x2db.token` |
-| HTTP (`Authorization: Bearer`)                            | bearer token                         | `x2db.token` |
-| HTTP sign-in page (`/oauth/authorize`)                    | username and password, or a token    | `x2db.userpass`, `x2db.token` |
-| NATS (`auth_token` in `CONNECT`)                          | bearer token                         | `x2db.token` |
-| Kafka (SASL `PLAIN`), MQTT, NATS, RESP, Postgres          | username and password                | `x2db.userpass` |
-| Kafka (SASL `SCRAM-SHA-256`, `SCRAM-SHA-512`)             | username and a proof of the password | `x2db.scramcred` |
+| Front end                                                 | Credential                                                        | Looked up in |
+| --------------------------------------------------------- | ----------------------------------------------------------------- | ------------ |
+| X2 native protocol (`UGAuthMsg`, mechanism `OAUTHBEARER`) | bearer token or OIDC JWT                                          | `x2db.token`, `x2db.oidc` |
+| HTTP (`Authorization: Bearer`)                            | bearer token or OIDC JWT                                          | `x2db.token`, `x2db.oidc` |
+| HTTP sign-in page (`/oauth/authorize`)                    | username and password, or a token                                 | `x2db.userpass`, `x2db.token` |
+| NATS (`auth_token` in `CONNECT`)                          | bearer token or OIDC JWT                                          | `x2db.token`, `x2db.oidc` |
+| Kafka (SASL `OAUTHBEARER`)                                | bearer token or OIDC JWT                                          | `x2db.token`, `x2db.oidc` |
+| Kafka (SASL `PLAIN`), MQTT, NATS, RESP, Postgres          | username and password                                             | `x2db.userpass` |
+| Kafka (SASL `SCRAM-SHA-256`, `SCRAM-SHA-512`)             | username or token id, and a proof of the password or token secret | `x2db.scramcred` |
 
 The native protocol's mechanism registry is `x2db.sasl_mech`, and it holds
 `OAUTHBEARER` alone, so a `UGAuthMsg` naming any other mechanism answers
@@ -275,8 +278,9 @@ keeps the identity the connection was accepted with, which is `anon` over a
 plain socket.
 
 The two lookups never reach each other.  A password is never accepted as a
-token, a token is never accepted as a password, and a client declares which it
-is offering before offering it.  A refusal does not say which half was wrong:
+token, and a client declares which it is offering before offering it.  Kafka
+SCRAM takes either: a token's SCRAM row is keyed by the token id, which begins
+`x2-` as no principal name does, so the username says which it is.  A refusal does not say which half was wrong:
 an id that names no token and a secret that does not match both answer
 `bad_credentials`, because an id is public and distinguishing the two would
 confirm ids to whoever guessed one.
@@ -438,9 +442,51 @@ and the command it sends is `user <u> -update -passhash:<hash>
 keys base64; so one password serves PLAIN and SCRAM alike, and the password
 never leaves the machine it was typed on.  `-scram:<mech>,-` removes one
 mechanism's credential.  The rule for who may run it is the password's: a
-user's own, or an administrator's for anyone.  Kafka's own credential APIs
+user's own, or an administrator's for anyone.
+
+A token that `token -create` or `user -create` mints holds SCRAM rows too, so a
+Kafka client logs in with no password at all: the token id is the username and the token secret, the part after the
+dot, is the password.  The mint is the only moment the secret exists, so the
+gateway derives the rows then, one per mechanism, keyed `<token id>/<mech>`,
+and the token row's own hash stays as it was.  A token minted before the rows
+existed has none, nor has a token an OAuth client trades a code for; neither
+logs in over SCRAM.  A
+SCRAM login on a token takes the token's `perm` and expiry, as a bearer login
+does; an expired token, or one whose parent is revoked, answers as a wrong
+proof does, and `token -del` deletes its rows.  Kafka's own credential APIs
 (AlterUserScramCredentials, DescribeUserScramCredentials) stay unadvertised:
 credentials are configured through x2.
+
+### The audit stream
+<a href="#the-audit-stream"></a>
+
+`/sys/audit` holds one line per security event, which root and the role
+`auditor` read.  A line begins with its tag:
+
+| tag                      | writer                    | event |
+| ------------------------ | ------------------------- | ----- |
+| `access_violation`       | gateway                   | a request refused outside a command |
+| `authentication_failure` | gateway                   | a login refused |
+| `tls_handhake_failure`   | gateway                   | a TLS handshake failed |
+| `token_revoke`           | gateway                   | a token revoked |
+| `command_refused`        | each process that refuses | a command refused for permission |
+| `token_mint`             | gateway or office         | a token minted |
+
+- `access_violation` names the principal and the stream of a read, subscribe,
+  produce or protocol request (Kafka, NATS) that the gateway refuses itself.
+  A session writes at most 8 in 10 seconds, and its next line counts the
+  lines held back (`dropped`).
+- `command_refused` names the principal refused (`user`), the caller when the
+  principal is another (the run user of a userproc), the path or capability
+  refused (`stream`), the command, the session and the request id, and never
+  the command's arguments, which may carry a credential.  Each process that
+  refuses a command writes one, so the lines of one refusal name the same
+  request.  A caller gets at most 8 in 10 seconds from each process; the next
+  line counts the lines held back (`dropped`), and so does the trace counter
+  `n_cmd_refused_dropped`.
+- `token_mint` names the token's id, user, verbs, expiry and parent, and the
+  caller whose login minted it, and never its hash or secret: `token -create`,
+  an OAuth token grant and `user -create`'s first token each write one.
 
 ### Limits
 <a href="#limits"></a>

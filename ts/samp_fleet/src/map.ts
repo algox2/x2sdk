@@ -16,26 +16,29 @@
 // Target: tssamp_fleet (custom) -- The samp_fleet page: vehicles on a map, with the geofences samp_geo checks them against
 // Source: ts/samp_fleet/src/map.ts
 //
-// The map: the city's streets, the geofences, and a car for each vehicle, the
-// way a ride-hailing app draws its drivers.
+// The map: the city's streets, the geofences (the depot and the delivery
+// areas), and a van for each vehicle, the way a courier's tracking page draws
+// its vans.  Under class customer the map draws the picked van alone, as that
+// van's customer sees it, with a dot on the area the van drives to that names
+// the area and says about when the van enters it.
 //
 // The map has two layers.  An SVG draws the city and the geofences in meters,
 // under one transform, so a pan or a zoom changes one attribute.  Over it, an
-// HTML layer draws in pixels what keeps its size at every zoom: the cars, the
-// street names, and a callout over each geofence that counts the cars inside.
+// HTML layer draws in pixels what keeps its size at every zoom: the vans, the
+// street names, and a callout over each geofence that counts the vans inside.
 // An alert flashes its geofence; the sheet beside the map lists it.
 //
-// A car glides from its last drawn position to its newest one over the time
+// A van glides from its last drawn position to its newest one over the time
 // the vehicle takes between two positions, so it moves smoothly at any rate.
 // Drag the map to pan it, and use the wheel or the buttons to zoom.  A click on
-// a car picks it, and the map then draws its route.
+// a van picks it, and the map then draws its route.
 
 import { BLOCK_M, EDGE_M, NSTREET, StreetKind, NorthSouthName, EastWestName, Hash01, ToPt, type Pt } from './city'
-import type { Fleet, Vehicle, Zone } from './fleet'
+import { Punctual, type Fleet, type Vehicle, type Zone } from './fleet'
 
 const SVGNS = 'http://www.w3.org/2000/svg'
-// the car image, which faces east
-const CAR_URL = `${import.meta.env.BASE_URL}car.svg`
+// the van image, which faces east
+const VAN_URL = `${import.meta.env.BASE_URL}van.svg`
 // how far the land reaches past the outermost streets, in meters
 const SHORE_M = 260
 // how long a geofence flashes after an alert, in ms
@@ -53,6 +56,11 @@ function Svg(tag: string, attrs: Record<string, string | number> = {}): SVGEleme
   return ret
 }
 
+// TIME_MS, ms since the epoch, as the clock on the wall reads it.
+export function Clock(time_ms: number): string {
+  return new Date(time_ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
 // Make the HTML element TAG with class CLS and text TEXT.
 export function El(tag: string, cls = '', text = ''): HTMLElement {
   const ret = document.createElement(tag)
@@ -61,7 +69,7 @@ export function El(tag: string, cls = '', text = ''): HTMLElement {
   return ret
 }
 
-// Where the map draws a car: it glides from FROM to TO, starting at START in
+// Where the map draws a van: it glides from FROM to TO, starting at START in
 // ms of the page's clock and taking DUR ms.
 interface Glide {
   from: Pt
@@ -96,13 +104,16 @@ export class FleetMap {
   #labelLayer: HTMLElement
   #calloutLayer: HTMLElement
   #callout = new Map<string, Callout>() // each geofence's callout, by geofence name
-  #carLayer: HTMLElement
+  #vanLayer: HTMLElement
+  #dest: HTMLElement // the dot on the area the picked van drives to, under class customer
+  #destName: HTMLElement
+  #destWhen: HTMLElement
   view: View = { e: 0, n: 0, s: 0.15 }
   #fit = 0.15 // the zoom that fits the city
   #w = 0
   #h = 0
-  // the part of the map the sheet covers: its width on the left, or its height at the bottom
-  inset = { left: 0, bottom: 0 }
+  // the part of the map the panels cover: a width on the left and on the right, or a height at the bottom
+  inset = { left: 0, right: 0, bottom: 0 }
   selected: number | null = null
   follow = false
   #glide = new Map<number, Glide>()
@@ -122,8 +133,14 @@ export class FleetMap {
     this.#svg.append(this.#world)
     this.#labelLayer = El('div', 'labels')
     this.#calloutLayer = El('div', 'callouts')
-    this.#carLayer = El('div', 'cars')
-    root.append(this.#svg, this.#labelLayer, this.#calloutLayer, this.#carLayer, this.#controls())
+    this.#vanLayer = El('div', 'cars')
+    this.#dest = El('div', 'dest')
+    this.#destName = El('b')
+    this.#destWhen = El('span')
+    const destCard = El('div', 'card')
+    destCard.append(this.#destName, this.#destWhen)
+    this.#dest.append(destCard, El('div', 'dot'))
+    root.append(this.#svg, this.#labelLayer, this.#calloutLayer, this.#dest, this.#vanLayer, this.#controls())
     this.#interact()
     new ResizeObserver(() => this.#resize()).observe(root)
     fleet.onChange(() => {
@@ -132,12 +149,12 @@ export class FleetMap {
     requestAnimationFrame((t) => this.#frame(t))
   }
 
-  // Call FN when the picked car or the follow mode changes.
+  // Call FN when the picked van or the follow mode changes.
   onSelect(fn: () => void) {
     this.#listeners.push(fn)
   }
 
-  // Pick the car of vehicle ID, or none when ID is null.  A picked car is
+  // Pick the van of vehicle ID, or none when ID is null.  A picked van is
   // followed when FOLLOW, and brought to the middle of the map when CENTER.
   select(id: number | null, follow = false, center = false) {
     this.selected = id
@@ -148,7 +165,7 @@ export class FleetMap {
     const g = id !== null ? this.#glide.get(id) : undefined
     if (g && center) {
       const p = this.#at(g, performance.now())
-      this.view.e = p.e - this.inset.left / (2 * this.view.s)
+      this.view.e = p.e - (this.inset.left - this.inset.right) / (2 * this.view.s)
       this.view.n = p.n - this.inset.bottom / (2 * this.view.s)
     }
     this.#dirty = true
@@ -159,11 +176,11 @@ export class FleetMap {
 
   // Show the whole city, beside the sheet.
   fitCity() {
-    const w = this.#w - this.inset.left
+    const w = this.#w - this.inset.left - this.inset.right
     const h = this.#h - this.inset.bottom
     const span = 2 * (EDGE_M + SHORE_M)
     this.#fit = Math.max(0.02, Math.min((w - 32) / span, (h - 32) / span))
-    this.view = { e: -this.inset.left / (2 * this.#fit), n: -this.inset.bottom / (2 * this.#fit), s: this.#fit }
+    this.view = { e: -(this.inset.left - this.inset.right) / (2 * this.#fit), n: -this.inset.bottom / (2 * this.#fit), s: this.#fit }
     this.follow = false
     this.#dirty = true
   }
@@ -223,7 +240,7 @@ export class FleetMap {
     return ret
   }
 
-  // Pan on a drag and zoom on the wheel.  A drag stops following the picked car.
+  // Pan on a drag and zoom on the wheel.  A drag stops following the picked van.
   #interact() {
     let drag: { x: number; y: number; e: number; n: number; moved: boolean } | null = null
     this.root.addEventListener('pointerdown', (ev) => {
@@ -355,7 +372,7 @@ export class FleetMap {
     return ret
   }
 
-  // Draw the geofences and the picked car's route, which change with the fleet.
+  // Draw the geofences and the picked van's route, which change with the fleet.
   #drawZones(now: number) {
     const flashing = new Map<string, number>()
     for (const a of this.#fleet.alerts) {
@@ -385,8 +402,8 @@ export class FleetMap {
     this.#routeLayer.replaceChildren(...route)
   }
 
-  // Count the cars that samp_geo placed in each zone.
-  #carsIn(): Map<string, number> {
+  // Count the vans that samp_geo placed in each zone.
+  #vansIn(): Map<string, number> {
     const ret = new Map<string, number>()
     for (const v of this.#fleet.vehicles.values()) {
       if (v.zone) {
@@ -396,10 +413,10 @@ export class FleetMap {
     return ret
   }
 
-  // The callout over each geofence: how many cars are inside, and its name.
+  // The callout over each geofence: how many vans are inside, and its name.
   // A redraw moves each callout and updates its count in place.
   #drawCallouts() {
-    const count = this.#carsIn()
+    const count = this.#vansIn()
     const seen = new Set<string>()
     for (const z of this.#fleet.zones.values()) {
       seen.add(z.name)
@@ -414,7 +431,7 @@ export class FleetMap {
       const n = count.get(z.name) ?? 0
       callout.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
       callout.num.textContent = String(n)
-      callout.unit.textContent = n === 1 ? 'CAR' : 'CARS'
+      callout.unit.textContent = n === 1 ? 'VAN' : 'VANS'
     }
     for (const [name, callout] of this.#callout) {
       if (!seen.has(name)) {
@@ -427,12 +444,12 @@ export class FleetMap {
   // Build the callout of geofence Z, whose click zooms to the geofence that
   // the fleet holds under Z's name at the time of the click.  The
   // callout lives as long as its geofence, so a click lands on it while the
-  // cars drive and the map redraws.
+  // vans drive and the map redraws.
   #makeCallout(z: Zone): Callout {
     const box = El('div', 'callout')
     const card = El('div', 'card')
     const num = El('b', '', '0')
-    const unit = El('small', '', 'CARS')
+    const unit = El('small', '', 'VANS')
     const numbox = El('div', 'num')
     numbox.append(num, unit)
     const name = El('div', 'name')
@@ -444,8 +461,8 @@ export class FleetMap {
       const zone = this.#fleet.zones.get(z.name) ?? z
       const p = ToPt(zone.lat, zone.lon)
       this.select(null)
-      const zs = Math.max(this.view.s, Math.min(this.#w - this.inset.left, this.#h - this.inset.bottom) / (zone.radius_m * 4.5))
-      this.view = { e: p.e - this.inset.left / (2 * zs), n: p.n - this.inset.bottom / (2 * zs), s: zs }
+      const zs = Math.max(this.view.s, Math.min(this.#w - this.inset.left - this.inset.right, this.#h - this.inset.bottom) / (zone.radius_m * 4.5))
+      this.view = { e: p.e - (this.inset.left - this.inset.right) / (2 * zs), n: p.n - this.inset.bottom / (2 * zs), s: zs }
       this.#dirty = true
     })
     return { box, num, unit }
@@ -485,7 +502,7 @@ export class FleetMap {
     return ret
   }
 
-  // Draw one frame at NOW: glide each car, follow the picked one, and redraw
+  // Draw one frame at NOW: glide each van, follow the picked one, and redraw
   // whatever the fleet or the view changed.
   #frame(now: number) {
     const fleet = this.#fleet
@@ -495,7 +512,7 @@ export class FleetMap {
     const picked = this.selected !== null ? this.#glide.get(this.selected) : undefined
     if (picked && this.follow) {
       const p = this.#at(picked, now)
-      this.view.e = p.e - this.inset.left / (2 * this.view.s)
+      this.view.e = p.e - (this.inset.left - this.inset.right) / (2 * this.view.s)
       this.view.n = p.n - this.inset.bottom / (2 * this.view.s)
       this.#dirty = true
     }
@@ -506,15 +523,14 @@ export class FleetMap {
       this.#drawZones(now)
       this.#drawCallouts()
       this.#drawLabels()
-      // close in, each car shows its number
-      this.root.classList.toggle('close', s / this.#fit > 2.2)
       this.#dirty = false
     }
-    this.#drawCars(now)
+    this.#drawVans(now)
+    this.#drawDest()
     requestAnimationFrame((t) => this.#frame(t))
   }
 
-  // Start V's car gliding toward V's newest position, when that moved.
+  // Start V's van gliding toward V's newest position, when that moved.
   #retarget(v: Vehicle, now: number) {
     const to = ToPt(v.lat, v.lon)
     let g = this.#glide.get(v.id)
@@ -522,15 +538,15 @@ export class FleetMap {
       const el = El('div', 'vehicle')
       el.dataset.vehicle = String(v.id)
       const img = document.createElement('img')
-      img.src = CAR_URL
-      img.alt = `Car ${v.id}`
+      img.src = VAN_URL
+      img.alt = `Van ${v.id}`
       img.draggable = false
-      el.append(El('div', 'halo'), img, El('div', 'tag', String(v.id)))
+      el.append(El('div', 'halo'), img)
       el.addEventListener('click', (ev) => {
         ev.stopPropagation()
         this.select(this.selected === v.id ? null : v.id)
       })
-      this.#carLayer.append(el)
+      this.#vanLayer.append(el)
       g = { from: to, to, start: now, dur: 1, el }
       this.#glide.set(v.id, g)
     } else if (to.e !== g.to.e || to.n !== g.to.n) {
@@ -545,15 +561,50 @@ export class FleetMap {
     }
   }
 
-  // Where glide G draws its car at NOW.
+  // About when V enters ZONE, the area it drives to, in a few words.  The
+  // estimate takes the street distance from V's last position to the area's
+  // edge at V's speed, and compares it with the trip's due time.  Once
+  // samp_geo wrote the trip's delivery row, the row's own times stand.
+  #when(v: Vehicle, zone: Zone): string {
+    const d = this.#fleet.lastDelivery.get(v.id)
+    const p = ToPt(v.lat, v.lon)
+    const c = ToPt(zone.lat, zone.lon)
+    const eta_s = Math.max(0, Math.abs(c.e - p.e) + Math.abs(c.n - p.n) - zone.radius_m) / Math.max(1, v.spd)
+    const late_s = Math.round((v.time_ms + eta_s * 1000 - v.due_ms) / 1000)
+    let ret = ''
+    if (d && v.trip && d.trip === v.trip) {
+      ret = `Entered ${Clock(d.time_ms)} · ${Punctual(d).toLowerCase()}`
+    } else if (v.trip) {
+      ret = `In about ${Math.round(eta_s)} s · ${late_s > 0 ? `${late_s} s late` : 'on time'}`
+    }
+    return ret
+  }
+
+  // Under class customer, place the dot on the area the picked van drives to,
+  // with the area's name and about when the van enters it.
+  #drawDest() {
+    const v = this.selected !== null ? this.#fleet.vehicles.get(this.selected) : undefined
+    const zone = v ? this.#fleet.zones.get(v.to) : undefined
+    const shown = this.root.classList.contains('customer') && v !== undefined && zone !== undefined
+    this.#dest.hidden = !shown
+    if (shown) {
+      const [x, y] = this.#project(ToPt(zone.lat, zone.lon))
+      this.#dest.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+      this.#destName.textContent = Title(zone.name)
+      this.#destWhen.textContent = this.#when(v, zone)
+      this.#destWhen.hidden = this.#destWhen.textContent === ''
+    }
+  }
+
+  // Where glide G draws its van at NOW.
   #at(g: Glide, now: number): Pt {
     const k = Math.min(1, (now - g.start) / g.dur)
     return { e: g.from.e + (g.to.e - g.from.e) * k, n: g.from.n + (g.to.n - g.from.n) * k }
   }
 
-  // Place every car at NOW, turned to its heading and kept in its lane: a
+  // Place every van at NOW, turned to its heading and kept in its lane: a
   // little to the right of the street's middle, as traffic drives.
-  #drawCars(now: number) {
+  #drawVans(now: number) {
     const zoom = this.view.s / this.#fit
     const len = Math.round(30 * Math.min(1.9, Math.max(1, Math.sqrt(zoom) * 0.8)))
     const lane = Math.min(len * 0.32, 4 * this.view.s)

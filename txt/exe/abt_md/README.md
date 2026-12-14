@@ -36,11 +36,12 @@ Usage: abt_md [[-readmefile:]<regx>] [[-section:]<regx>] [options]
 <a href="#description"></a>
 
 abt_md processes the files listed in `dev.readmefile`, which holds a row for
-every markdown file in `txt/`, and for `AGENTS.md` and the commit skill, whose
-rules block an inline command fills.  It reads the section templates from
+every markdown file in `txt/`, and for `AGENTS.md`, whose rules block an
+inline command fills.  It reads the section templates from
 `dev.mdsection`, the tracked files from `dev.gitfile`, and the schema tables it
 documents from `dmmeta`.  A tool's help text comes from the generated
-`cpp/gen/command_gen.cpp`, so abt_md needs no built binaries.
+`cpp/gen/command_gen.cpp` and the numbered files amc splits it into
+(`command_gen_2.cpp` and on), so abt_md needs no built binaries.
 
 A plain run regenerates and checks.  It writes each selected file back in
 place, and records each document's title as the `comment` of its
@@ -60,7 +61,13 @@ the columns of each pipe table in it.
 
 The text under an option's heading is prose too.  abt_md regenerates the
 headings from the `dmmeta.field` rows of the tool's command, and puts back the
-text that stood under each flag.
+text that stood under each flag.  Every template with a `genlist` works this
+way: one heading per row of a table, the prose kept by the heading's key (a
+table of alarm codes, of review layers or of review angles).  A heading
+whose key no row gives fails the run, `abt_md.genlist_orphan`, when prose stands
+under it, and the run saves nothing.  `-check` runs these generators in memory
+and also reports a row the document has no heading for, `abt_md.genlist_missing`,
+and a bare heading with no row.
 
 abt_md writes the sections back in the order of `dev.mdsection`: title,
 `Syntax`, `Description`, `Limitations`, every other heading in the order it had,
@@ -126,7 +133,7 @@ record: a `dmmeta.field` with `reftype:Val`.
 <a href="#examples"></a>
 
 ```bash
-abt_md                                     # regenerate every document and check the tree
+abt_md                                     # regenerate every document and check the tree; takes minutes
 abt_md txt/exe/acr/README.md               # regenerate one document
 abt_md -ns:acr                             # regenerate every document of the acr namespace
 abt_md -evalcmd:N                          # regenerate sections without running inline commands
@@ -167,7 +174,7 @@ abt_md -check -external                    # check the web links too
   it with `acr_ed -create -srcfile txt/<path>.md -write`, and remove it with
   `acr_ed -del -srcfile txt/<path>.md -write`.
 - A merge conflict in a generated section is never resolved by hand.  Take the
-  upstream side of the file, finish the rebase, and run abt_md.  A file whose
+  upstream side of the file, finish the rebase, and run abt_md on that file.  A file whose
   conflict markers span a heading is refused.
 
 ### Options

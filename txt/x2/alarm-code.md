@@ -48,7 +48,10 @@ Every cluster holds a fabric cookie, 8 random bytes that change with its
 filesystem id (fsid), and each node tags its network traffic with it.  A
 transaction process (`x2txn`) drops any datagram that carries another cookie and
 counts it on `n_badcookie`.  The nodes on the two
-sides exchange no data, and every process keeps reporting healthy.  The alarm names
+sides exchange no data, and every process keeps reporting healthy.  A node that
+hears no peer with its own cookie logs `x2txn.foreigncookie` with the remedy,
+once its peers have been silent for the topology's `nodetimeout` and then once a
+minute.  The alarm names
 `net.<node>.<proc>`, the process that dropped the datagrams.  It raises after the
 process has dropped 10 or more a second for 10 seconds.  It clears after 30 seconds
 with fewer.
@@ -57,8 +60,8 @@ Causes:
 
 - A node was redeployed with a fresh filesystem, so it no longer shares the
   cluster's identity and cookie.  Check: compare `<reldir>/x2fs/X2GUID` on each node with
-  `x2node`; the node whose file differs is cut off, and its processes sit in
-  `wait_startup`.
+  `x2node`; the node whose file differs is cut off, its processes sit in
+  `wait_startup`, and its log names `x2txn.foreigncookie`.
 - Another environment shares this cluster's network groups and ports.  Check:
   grep the node logs for `x2txn.badcookie`; its `src` names the sending
   process.
@@ -263,11 +266,19 @@ another committer, which fills its copy from the holders.
 #### commit_stall -- Commit stalled: records wait and recovery is not advancing
 <a href="#commit_stall"></a>
 The partition's committed position (`recover`) has stood still while uncommitted
-records wait behind it.  The object is the partition, keyed by its path.  The
-alarm raises after 20 seconds and clears after 20 seconds of advance.  An idle
-partition with one record waiting raises none.  A second form names one committer
-that is online and stuck while the others keep up, in the text `committer <proc>
-online but not advancing`.
+records wait behind it.  The object is the partition, keyed by its path.  A
+position counts as stopped once it has stood still for a member window (9
+seconds); the alarm raises 20 seconds after that, about 30 seconds into the
+stall, and clears after 20 seconds of advance.  An idle
+partition with one record waiting raises none.  A second form names a committer
+that is stuck while the others keep up, in the text `committer <proc> not
+advancing`.  The text adds `settlement waits for it` when the partition's
+settlement stands at that committer: the partition's caches keep every record
+fewer stores hold than the promised acklevel, so the writers stop once the band
+fills.
+The committer counts whether or not it answers heartbeats, because a frozen
+process misses them long before its supervisor restarts it past its heartbeat
+timeout (60 seconds for x2cmt).
 
 Causes:
 
@@ -277,6 +288,10 @@ Causes:
 - The committers wait on a cluster decision about the partition that has not
   reached them.  Check: grep the node's supervisor log for `lib_x2.stuck_pub` with
   `state:wait_cmt`.
+- One committer froze or hangs while its partition has as many committers as
+  the promised acklevel.  Check: the alarm text names it with `settlement waits for
+  it`; the stall ends when it resumes or its supervisor restarts it.
+  A partition with one committer more than the promise rides through it.
 - The committers' loop rates collapsed.  Check: `x2diag stall`; it names
   `commit_stall` on a node whose committers' rates dropped against their own
   rate a moment earlier.
@@ -334,6 +349,9 @@ Causes:
 Give the node more cores, or run fewer processes on it, and restart it.  A host
 that will never have the cores runs better under a `perf:N` topology, which
 sleeps by design.
+
+#### count_mismatch -- A sink passed records it never wrote, or its cut outran them
+<a href="#count_mismatch"></a>
 
 #### cursor_timeout -- Reader cursors timing out: delivery stalled
 <a href="#cursor_timeout"></a>
@@ -792,6 +810,9 @@ Causes:
 - The process exited or died on a signal.  Check: `proc`; `by:exit` or
   `by:signal` with the exit code or signal, and the node's x2sup log holds the
   process's last output.
+- The kernel's out-of-memory killer ended the process, since the host ran out of
+  RAM.  Check: `proc`; `by:oom`.  The x2tune log at the node's start reads
+  `x2tune.mem_short` when the nodes' worst-case need exceeds the host's RAM.
 - The supervisor killed the process for a missed heartbeat.  Check: `proc`;
   `by:hbtimeout` with `no heartbeat for <n>s (SIGQUIT)`.  When the process was
   waiting in the kernel, the reason names where, as in `no heartbeat for 60s,
@@ -985,6 +1006,25 @@ Causes:
 The alarm clears once the consumer moves its reference or the pin goes.  Raise
 the budget with `part <p> -update -retmb:<n>`.
 
+#### s3_refused -- S3 refuses uploads: check the keys, bucket and bucket policy
+<a href="#s3_refused"></a>
+x2s3 counts each upload that S3 refused for good in `n_upload_refused`: an HTTP
+4xx answer that a retry does not change.  x2s3 keeps running, and reads the
+refused object's chunk again after a backoff that grows to `-retry_cap_sec`.
+Its log names each refusal (`lib_x2s3.upload_refused`) with the S3 error.  x2s3
+publishes the counter only when it runs in the cluster under `-proc`.
+
+Causes:
+
+- The keys are wrong or expired (403 `InvalidAccessKeyId`, `ExpiredToken`).
+  Check: the `AWS_` variables in x2s3's environment.
+- The bucket is absent (404 `NoSuchBucket`).  Check: `-bucket` and `-region`.
+- A bucket or IAM policy denies the write (403 `AccessDenied`).  Check: the
+  policy grants `s3:PutObject` and the multipart actions on the prefix.
+
+The alarm clears once the next attempt lands.  A fixed bucket, key or policy
+needs no restart; a key that x2s3 reads from its environment needs one.
+
 #### sens_down -- Sensor not running: nothing is reading this node's machine
 <a href="#sens_down"></a>
 The node's sensor process, x2sens, is not running.  While it stands, no process reads
@@ -1102,9 +1142,11 @@ Causes:
 
 - An operator drained or released the volume.  Check: `storage`; `state` reads
   readonly or offline with `by:operator`.
-- The mount is absent or does not answer.  Check: `storage`; state offline with
-  reason `mount absent or does not answer`, and `unmounted` or `sens_stall`
-  stands for the same path.
+- The volume is absent or does not answer: a directory volume's mount, or an
+  nvme volume x2dev did not claim or whose probe failed.  Check: `storage`;
+  state offline with reason `volume absent or does not answer`; `unmounted` or
+  `sens_stall` stands for a directory volume's path, and x2dev's log line
+  `x2dev.vol` names an nvme volume's reason.
 - A commit failed, such as a full disk or an I/O error, so the system holds the
   volume readonly.  Check: `storage`; state readonly with `by:commit` and the
   error in `reason`, and `space_full` may stand.

@@ -6,7 +6,9 @@ dev.netproto  netproto:mqtt  tls:N  local:N  comment:"MQTT port"
 dev.netproto  netproto:mqtts  tls:Y  local:N  comment:"MQTT (TLS-secured) port"
 dev.netproto  netproto:nats  tls:N  local:N  comment:https://docs.nats.io/reference/reference-protocols/nats-protocol
 dev.netproto  netproto:natss  tls:Y  local:N  comment:https://docs.nats.io/reference/reference-protocols/nats-protocol
-dev.netproto  netproto:otlp  tls:N  local:N  comment:"OTLP/HTTP trace export, https://opentelemetry.io/docs/specs/otlp/#otlphttp"
+dev.netproto  netproto:otlp  tls:N  local:N  comment:"OTLP/HTTP export, https://opentelemetry.io/docs/specs/otlp/#otlphttp"
+dev.netproto  netproto:otlpgrpc  tls:N  local:N  comment:"OTLP/gRPC export, https://opentelemetry.io/docs/specs/otlp/#otlpgrpc"
+dev.netproto  netproto:otlps  tls:Y  local:N  comment:"OTLP/HTTP and OTLP/gRPC export over TLS"
 dev.netproto  netproto:pg  tls:N  local:N  comment:"Postgres logical replication port"
 dev.netproto  netproto:resp  tls:N  local:N  comment:"REDIS port"
 dev.netproto  netproto:resps  tls:Y  local:N  comment:"Secure REDIS port"

@@ -103,12 +103,15 @@ static bool TableLineQ(algo::strptr line) {
 }
 
 // Return true when LINE carries nothing a reader needs: an anchor abt_md planted
-// for the web rendering, or an html comment marking a generated region.
+// for the web rendering, an html comment marking a generated region, or a Markdoc
+// tag alone on its line, `{% callout %}` or `{% /callout %}`.  A tag tells the site
+// what to draw around its content, and the content between the two lines is markdown.
 static bool NoiseQ(algo::strptr line) {
     algo::strptr trim = algo::Trimmed(line);
     bool anchor = StartsWithQ(trim, "<a ") && EndsWithQ(trim, "</a>");
     bool comment = StartsWithQ(trim, "<!--");
-    return anchor || comment;
+    bool tag = StartsWithQ(trim, "{%") && EndsWithQ(trim, "%}");
+    return anchor || comment || tag;
 }
 
 // Return the anchor LINE plants, without its leading hash, or the empty string
@@ -176,11 +179,7 @@ algo::strptr doc::FileLang(algo::strptr path) {
     return ret;
 }
 
-// Return true when PATH names a markdown document, the one kind of file whose
-// lines mean something other than themselves.
-static bool MarkdownQ(algo::strptr path) {
-    return Pathcomp(path, ".RR") == "md";
-}
+
 
 // Read the file at PATH into a single listing block, colored as the language its
 // extension names.  A reader following a citation to a source asks to read that
@@ -313,6 +312,48 @@ static void ParseLine(algo::strptr line) {
     doc::_db.parsefence = fence;
 }
 
+// Append VALUE to OUT as the text of a table cell, its pipes escaped.
+static void PutFrontCell(algo::cstring &out, algo::strptr value) {
+    for (int i = 0; i < ch_N(value); i++) {
+        out << (value.elems[i] == '|' ? "\\" : "") << value.elems[i];
+    }
+}
+
+// Return the markdown the front matter FRONT stands for, the lines from the opening
+// dashes to the closing ones (algo::GetFrontMatterEnd), or the empty string for empty
+// FRONT.  The title becomes the page's heading, since a Markdoc page carries its title
+// only there, and every other key becomes a row of a table of fields.  An indented or
+// dashed line continues the value above it, which is how YAML writes a list.
+static tempstr FrontMatterMarkdown(algo::strptr front) {
+    tempstr title;
+    tempstr rows;
+    ind_beg(algo::Line_curs, line, front) {
+        algo::strptr trim = algo::Trimmed(line);
+        algo::strptr name;
+        algo::strptr value;
+        bool key = algo::ReadFrontMatterFieldMaybe(line, name, value);
+        if (trim == "---") {
+            // The opening and closing lines draw nothing.
+        } else if (key && name == "title") {
+            title << value;
+        } else if (key) {
+            rows << (ch_N(rows) > 0 ? " |\n" : "") << "| " << name << " | ";
+            PutFrontCell(rows, value);
+        } else if (ch_N(trim) > 0 && ch_N(rows) > 0) {
+            rows << " ";
+            PutFrontCell(rows, trim);
+        }
+    }ind_end;
+    tempstr ret;
+    if (ch_N(title) > 0) {
+        ret << "# " << title << "\n\n";
+    }
+    if (ch_N(rows) > 0) {
+        ret << "| Field | Value |\n|---|---|\n" << rows << " |\n\n";
+    }
+    return ret;
+}
+
 // Parse the markdown TEXT and fill _db.block with its blocks in document order,
 // dropping blocks from a previous document, so the pool describes one document.
 // Every block keeps its inline markup, because the renderer decides how it looks; the
@@ -325,33 +366,36 @@ void doc::ParseText(algo::strptr text) {
     doc::_db.parsecont = false;
     doc::_db.parsehead = -1;
     doc::_db.parsefence = 0;
-    ind_beg(algo::Line_curs, line, text) {
+    int body = algo::GetFrontMatterEnd(text);
+    tempstr markdown(FrontMatterMarkdown(algo::ch_FirstN(text, body)));
+    markdown << doc::RestFrom(text, body);
+    ind_beg(algo::Line_curs, line, markdown) {
         ParseLine(line);
     }ind_end;
 }
 
-// Return the title of the markdown document at PATH, the text of its first heading,
-// and the empty string when the file is not markdown or has no heading.  A listing
-// names documents by their title, since `txt/openacr/build.md` is "Build and Test".
-// The title is an attribute of the `dev.readmefile` row that `abt_md` puts there, so
-// a listing of sixty files opens none.  A row without one is read from the file.
+// Return true when PATH names a markdown document, the one kind of file whose
+// lines mean something other than themselves: `.md`, or `.mdoc`, a Markdoc page,
+// which is markdown with front matter and tags.
+static bool MarkdownQ(algo::strptr path) {
+    algo::strptr ext = Pathcomp(path, ".RR");
+    return ext == "md" || ext == "mdoc";
+}
+
+// Return the title of the markdown document at PATH: the title key of its front matter,
+// else the text of its first heading (algo::GetMarkdownTitle), and the empty string when
+// the file is not markdown or has neither.  A listing names documents by their title,
+// since `txt/openacr/build.md` is "Build and Test".  The title is an attribute of the
+// `dev.readmefile` row that `abt_md` puts there, so a listing of sixty files opens none.
+// A row without one is read from the file.
 tempstr doc::Doctitle(algo::strptr path) {
     doc::FReadmefile *readmefile = doc::ind_readmefile_Find(path);
     tempstr ret;
     if (readmefile) {
         ret << readmefile->comment;
     }
-    if (ch_N(ret) == 0 && EndsWithQ(path, ".md") && algo::FileQ(path)) {
-        ind_beg(algo::FileLine_curs, line, path) {
-            int at = doc::SkipSpace(line, 0);
-            int hash = at;
-            while (hash < ch_N(line) && line.elems[hash] == '#') {
-                hash++;
-            }
-            if (ch_N(ret) == 0 && hash > at) {
-                ret << algo::Trimmed(doc::RestFrom(line, hash));
-            }
-        }ind_end;
+    if (ch_N(ret) == 0 && MarkdownQ(path) && algo::FileQ(path)) {
+        ret << algo::GetMarkdownTitle(algo::FileToString(path));
     }
     return ret;
 }

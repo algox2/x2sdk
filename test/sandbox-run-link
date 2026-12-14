@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Attach a dataset under run/ of a scratch checkout, reset a worktree sandbox, and check that
+# the sandbox links the same dataset at each reset and that -del leaves the dataset alone.
+# Usage: test/sandbox-run-link <sandbox-binary>
+#
+# 1. Commit a .gitignore that ignores run/, ds/ and temp/, as the repository's does; make
+#    dataset ds/x with one row and attach it as run/x, a relative link.
+# 2. Reset unregistered sandbox s; check that its run/x is a link to the resolved path of the
+#    checkout's run/x and reads the row.
+# 3. Check that git status --porcelain in the sandbox prints nothing.
+# 4. Reset s again; check that the link stands, to the same target.
+# 5. Delete s; check that the directory is gone and the dataset keeps its row.
+set -e
+sandbox="$1"
+case "$sandbox" in
+    /*) ;;
+    *) sandbox="$PWD/$sandbox" ;;
+esac
+exec test/scratch-checkout bash -c '
+set -e
+sandbox="$0"
+printf "run/\nds/\ntemp/\n" > .gitignore
+git add .gitignore
+git -c user.email=wt@scratch -c user.name=wt commit -qm ignore
+mkdir -p ds/x run
+echo "row x" > ds/x/rows.ssim
+ln -s ../ds/x run/x
+target=$(readlink -f run/x)
+link=temp/sandbox/s/run/x
+check_link() {
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$target" ]; then echo "link: same target"; else echo "link: wrong ($(readlink "$link"))"; fi
+    echo "rows: $(cat "$link/rows.ssim")"
+}
+"$sandbox" s -reset -q
+echo "exit $?"
+check_link
+echo "status lines: $(git -C temp/sandbox/s status --porcelain | wc -l)"
+"$sandbox" s -reset -q
+echo "exit $?"
+check_link
+"$sandbox" s -del -q
+echo "exit $?"
+echo "sandbox: $([ -e temp/sandbox/s ] && echo left || echo gone)"
+echo "dataset rows: $(cat ds/x/rows.ssim)"
+' "$sandbox"

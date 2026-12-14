@@ -15,17 +15,32 @@
   retries: 5
   delay: 15
 
-# On AWS, Ansible finds each interface by the MAC that Terraform reports, and
+# On AWS, Ansible finds each interface by the MAC that OpenTofu reports, and
 # names it after its network, as the x2 rows name it, with a jumbo MTU.  ctrl is
 # the primary interface: it takes the file's address and the default route
-# from DHCP.  int and ext get the file's addresses.  cloud-init stops
-# configuring the network, and an interface takes its new name when the machine
-# boots again.
+# from DHCP.  int and ext take the file's addresses with no lifetime, and the
+# kernel adds each its subnet's route.  An interface takes its new name when the
+# machine boots again.
+#
+# EC2 drops a packet whose source address is not an address of the interface
+# that sends it.  So a reply leaves by the interface that holds its source
+# address: int and ext each get a routing table of their own, which a rule picks
+# for that source, holding the subnet on-link and a default route via the
+# subnet's router, the subnet's first address after the network address.
+# Without it, a client on the ctrl subnet that dials a node's ext address, as
+# kafka.yml does, sends its SYN, and the node's SYN-ACK leaves by ctrl and is
+# dropped.  Traffic within a subnet stays on-link.
 - name: Leave the network to the x2 netplan
   ansible.builtin.copy:
     dest: /etc/cloud/cloud.cfg.d/99-x2-network.cfg
     mode: "0644"
-    content: "network: {config: disabled}\n"
+    # cloud-init writes no netplan and builds no per-NIC policy routing: that
+    # pass leases int and ext an address that expires an hour after boot
+    content: |
+      network: {config: disabled}
+      datasource:
+        Ec2:
+          apply_full_imds_network_config: false
   when: x2_tf.mac is defined
 
 - name: Name each interface after its network
@@ -43,8 +58,15 @@
       {% if net == 'ctrl' %}
             dhcp4: true
       {% else %}
+      {%   set cidr = cfg.networks[net].cidr %}
+      {%   set octets = cidr.split('/')[0].split('.') %}
             dhcp4: false
-            addresses: ["{{ x2_host[net] }}/{{ cfg.networks[net].cidr.split('/')[1] }}"]
+            addresses: ["{{ x2_host[net] }}/{{ cidr.split('/')[1] }}"]
+            routes:
+              - {to: "{{ cidr }}", scope: link, table: {{ 100 + loop.index }}}
+              - {to: default, via: "{{ octets[:3] | join('.') }}.{{ octets[3] | int + 1 }}", table: {{ 100 + loop.index }}}
+            routing-policy:
+              - {from: "{{ x2_host[net] }}", table: {{ 100 + loop.index }}}
       {% endif %}
             mtu: 9000
       {% endfor %}
@@ -101,8 +123,8 @@
 # podman and docker pull the image there, and the kubelet when it starts a pod.
 - name: Check the host's container runtime
   ansible.builtin.assert:
-    that: host_runtime in ['kubelet', 'docker', 'podman']
-    fail_msg: "runtime:{{ host_runtime }} of {{ inventory_hostname }}: the runtime is kubelet, docker or podman"
+    that: host_runtime in ['kubelet', 'docker', 'podman', 'native']
+    fail_msg: "runtime:{{ host_runtime }} of {{ inventory_hostname }}: the runtime is kubelet, docker, podman or native"
     quiet: true
 
 - name: Install the container runtime

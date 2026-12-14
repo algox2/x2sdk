@@ -231,12 +231,14 @@ void x2bench::BusOpenStream() {
 
 // Decide the pool barrier with whoever joined (zd_child_joined).  Proceed when at
 // least half the intended workers joined; below that fail and name the shortfall.
-// Two events reach this decision.  The hello deadline fires 15s after the spawn,
-// room for a joining worker to ride out a reset burst, and a fully accounted pool
-// releases early.  A worker's death, reported on cmd_stream, also counts: once
-// every intended worker has joined or died, no hello can arrive.  A short pool
+// Two events reach this decision.  The hello deadline fires -hellosec after the
+// spawn, room for the slowest worker start (a stock VMA worker in a host's network
+// namespace dumps every link of the host per interface, and the workers of one
+// host queue on its network lock), and a fully accounted pool releases early.  A
+// worker's death, reported on cmd_stream, also counts: once every intended
+// worker has joined or died, no hello can arrive.  A short pool
 // names each worker that did not join and what its process did: running with no
-// hello, exited and how, or never started.
+// hello, exited and how, or never started, with its node and how long it ran.
 void x2bench::ReleasePool() {
     i64 joined   = x2bench::zd_child_joined_N();
     i64 intended = x2bench::child_N();
@@ -256,8 +258,12 @@ void x2bench::ReleasePool() {
             } else {
                 state << "running, no hello";
             }
-            prerr("x2bench.worker_missing" << Keyval("wname", child.wname) << Keyval("node", child.node)
-                  << Keyval("uproc", child.uproc) << Keyval("state", state));
+            // a child SpawnPool skipped has no spawn time and ran no time
+            double running_sec = child.spawn_time.value ? algo::ToSecs(algo::CurrUnTime() - child.spawn_time) : 0.0;
+            prerr("x2bench.worker_missing" << Keyval("wname", child.wname)
+                  << Keyval("node", x2bench::WorkerNodeName(child))
+                  << Keyval("uproc", child.uproc) << Keyval("running_sec", running_sec)
+                  << Keyval("state", state));
         }
     }ind_end;
     if (joined * 2 < intended) {
@@ -277,17 +283,18 @@ void x2bench::ReleasePool() {
     }
 }
 
-// Orchestrator hello barrier: fires 15s after the pool spawns.
+// Orchestrator hello barrier: fires -hellosec after the pool spawns.
 static void HelloTimeout() {
     x2bench::ReleasePool();
 }
 
-// Arm the pool's hello barrier: HelloTimeout fires 5s from now.  Arm it after the
-// spawn, because on a remote gateway the spawn's per-worker userproc round trips
-// can outlast the deadline.
+// Arm the pool's hello barrier: HelloTimeout fires -hellosec from now.  Arm it after
+// the spawn, because on a remote gateway the spawn's per-worker userproc round trips
+// can outlast the deadline.  A pool whose every worker joins or dies releases
+// before it, so the bound costs time only when a worker hangs.
 void x2bench::ArmHelloDeadline() {
     hook_Set0(x2bench::_db.hello_timeout, HelloTimeout);
-    algo_lib::ThScheduleIn(x2bench::_db.hello_timeout, algo::ToSchedTime(15.0));
+    algo_lib::ThScheduleIn(x2bench::_db.hello_timeout, algo::ToSchedTime(x2bench::_db.cmdline.hellosec));
 }
 
 // -----------------------------------------------------------------------------

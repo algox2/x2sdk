@@ -49,9 +49,14 @@ the partitions `-parent` selects; leaving `-parent` empty lets the cluster choos
 a description that `ls` shows.
 
 `-keyed` creates a stream with a keyed index, so that a key read and a key-tail
-read of it answer.  `-update -markerms:N` applies to a stream.  It asks the
-stream's appender to sequence a time marker after N milliseconds without an
-append.  Zero stops the markers.
+read of it answer.  `-update -markerms:N` asks a stream's appender to sequence a
+time marker after N milliseconds without an append.  On a directory it sets the
+interval of every stream under it, the streams made later included.  A stream
+takes the interval of the nearest path at or above it that states one, so a
+stream's own interval wins over its directory's.  Zero removes the entry's own
+interval; a stream under a directory with an interval keeps that one.  An
+interval on a directory takes `w` on the capability `/sys/cap/marker`, which
+admins hold, since it reaches streams whose ACL may deny the caller write.  A link or a cap takes no interval.
 
 Every form of this command changes cluster state, so its endpoint is a POST and a
 GET naming it is not an endpoint at all.

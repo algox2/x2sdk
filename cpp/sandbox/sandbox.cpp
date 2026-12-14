@@ -25,6 +25,11 @@
 // makes an unregistered one.  A sandbox holds no work of its own, so a reset discards what it
 // held.  Every checkout has its own temp/sandbox/, a branch worktree and a sandbox included, so
 // sandboxes nest; branch worktrees are wt's (txt/exe/wt/README.md).
+// A worktree sandbox links each dataset attached under run/ at every reset, as wt links a
+// branch worktree's (algo_lib::LinkRunMaybe), so a tool there reads the inventory at its default
+// -invdir, and a write to an attached dataset lands in the checkout's dataset, as in a branch
+// worktree.  A farm links nothing: its rsync already holds run/, a dataset directory as
+// hardlinks whose in-place writes libcowdancer deflects, a dataset symlink as the same link.
 // Every operation runs its commands directly, in order; -verbose echoes each.  A command run
 // inside a sandbox sets sandbox's exit code.
 
@@ -36,6 +41,17 @@
 // Execute a shell command; return true if it exited 0
 static bool Run(strptr cmd) {
     return algo::SysCmd(cmd, FailokQ(true)) == 0;
+}
+
+// -----------------------------------------------------------------------------
+
+// Run rsync command CMD; return true when it exits 0, or 24, rsync's code for a source file
+// that vanished during the copy.  A build in the current directory deletes its temp files
+// while a reset copies build/, and a file deleted during the copy is a deletion, the same as
+// one deleted before it started (--ignore-missing-args).  SysCmd returns the raw wait status.
+static bool RunRsync(strptr cmd) {
+    int status = algo::SysCmd(cmd, FailokQ(true));
+    return status == 0 || (WIFEXITED(status) && WEXITSTATUS(status) == 24);
 }
 
 // -----------------------------------------------------------------------------
@@ -74,9 +90,21 @@ static bool AddParentDir(strptr dir) {
 
 // -----------------------------------------------------------------------------
 
+// Remove the tree at PATH; return true when rm succeeds.  The owner gets write and search
+// on every directory first, since a test's chmod 0500 left in a sandbox makes rm fail with
+// EACCES; the tree goes whole, so the wider mode reaches no reader.  Only directories change
+// mode: a farm's files are hardlinks into the checkout.  find runs chmod on a directory
+// before it reads it, so a directory that denied search opens too.
+static bool RemoveTree(strptr path) {
+    (void)Run(tempstr()<<"find "<<algo::strptr_ToBash(path)<<" -type d ! -perm -u=rwx -exec chmod u+rwx {} ';' 2>/dev/null");
+    return Run(tempstr()<<"rm -rf "<<algo::strptr_ToBash(path));
+}
+
+// -----------------------------------------------------------------------------
+
 // Remove the directory DIR and prune git's registration of each worktree it held.
 static bool RemoveDir(strptr dir) {
-    bool ok = Run(tempstr()<<"rm -rf "<<algo::strptr_ToBash(dir));
+    bool ok = RemoveTree(dir);
     ok = Run("git worktree prune") && ok;
     return ok;
 }
@@ -119,12 +147,60 @@ static bool AddSandbox(strptr dir) {
 
 // -----------------------------------------------------------------------------
 
-// Bring the sandbox worktree at DIR to a clean checkout of -ref; false when DIR is not a
-// usable worktree, so the caller re-creates it.  git clean leaves a nested sandbox, a
-// directory with a .git of its own, in place.
+// Remove from the sandbox worktree at DIR the git state a killed command left in the worktree's
+// own admin dir (.git/worktrees/<name>): every lock file (algo_lib::ListGitLocks), and the
+// state of an interrupted rebase or sequence, which git reset --hard keeps (it clears merge,
+// cherry-pick and revert state).  A
+// sandbox holds no work of its own and its caller reaps what runs in it, so nothing owns that
+// state at a reset, while a stale lock fails the next git command that takes it (git commit
+// takes MERGE_RR.lock under rerere.enabled).  The admin dir counts as the sandbox's own only
+// when it is a linked worktree's (it holds commondir) and its gitdir file names DIR's .git; the
+// common dir, whose locks other worktrees use, is never touched.  Each removal prints a
+// sandbox.clean line unless -q.
+static void CleanGitState(strptr dir) {
+    tempstr admin(GitEval(dir, "rev-parse --absolute-git-dir"));
+    tempstr gitdir(admin != "" ? tempstr() << Trimmed(algo::FileToString(algo::DirFileJoin(admin, "gitdir"))) : tempstr());
+    bool own = admin != "" && FileQ(algo::DirFileJoin(admin, "commondir"))
+        && gitdir != "" && algo::GetFullPath(gitdir) == algo::GetFullPath(algo::DirFileJoin(dir, ".git"));
+    algo::StringAry paths;
+    if (own) {
+        ind_beg(algo::Word_curs, name, "REBASE_HEAD rebase-merge rebase-apply sequencer") {
+            tempstr path(algo::DirFileJoin(admin, name));
+            if (FileQ(path) || DirectoryQ(path)) {
+                algo::ary_Alloc(paths) = path;
+            }
+        }ind_end;
+        algo_lib::ListGitLocks(admin, paths);
+    }
+    // insertion sort: readdir's order is the directory's
+    for (int i = 1; i < ary_N(paths); i++) {
+        for (int j = i; j > 0 && strptr(ary_qFind(paths, j)) < strptr(ary_qFind(paths, j - 1)); j--) {
+            algo::TSwap(ary_qFind(paths, j), ary_qFind(paths, j - 1));
+        }
+    }
+    ind_beg(algo::StringAry_ary_curs, path, paths) {
+        if (!sandbox::_db.cmdline.q) {
+            prlog("sandbox.clean"<<Keyval("path",path)<<Keyval("comment","git state a killed command left"));
+        }
+        if (DirectoryQ(path)) {
+            (void)algo::RemDirRecurse(path, true);
+        } else {
+            (void)algo::DeleteFile(path);
+        }
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
+// Bring the sandbox worktree at DIR to a clean checkout of -ref, first clearing the git state a
+// killed command left (CleanGitState); false when DIR is not a usable worktree, so the caller
+// re-creates it.  git clean leaves a nested sandbox, a directory with a .git of its own, in place.
 static bool SyncSandbox(strptr dir) {
     tempstr dirq(algo::strptr_ToBash(dir));
     bool ok = FileQ(tempstr()<<dir<<"/.git");
+    if (ok) {
+        CleanGitState(dir);
+    }
     ok = ok && Run(tempstr()<<"git -C "<<dirq<<" reset --hard -q");
     ok = ok && Run(tempstr()<<"git -C "<<dirq<<" clean --exclude=build --exclude=.gcache -fxq .");
     ok = ok && Run(tempstr()<<"git -C "<<dirq<<" checkout -q --detach "<<RefSha());
@@ -133,8 +209,29 @@ static bool SyncSandbox(strptr dir) {
 
 // -----------------------------------------------------------------------------
 
-// Reset SANDBOX's worktree to a clean checkout of -ref plus the current directory's modified
-// files and dev.sbpath extras, and commit that as the baseline git diff compares against.
+// Append to PATHS each tracked path whose file in the current directory differs from HEAD,
+// staged or not, a deleted file included, and return true when git succeeds.  git diff HEAD
+// compares the working tree with the commit, so an edit staged with git add or a removal
+// staged with git rm counts as one left unstaged does.
+static bool ReadChangedFilesMaybe(algo::StringAry &paths) {
+    int status = 0;
+    tempstr out(algo::SysEval("git diff --name-only --no-renames -z HEAD --", FailokQ(true), 1<<28, false, &status));
+    int start = 0;
+    for (int i = 0; i < ch_N(out); i++) {
+        if (out.ch_elems[i] == 0) {
+            algo::ary_Alloc(paths) = ch_GetRegion(out, start, i - start);
+            start = i + 1;
+        }
+    }
+    return status == 0;
+}
+
+// -----------------------------------------------------------------------------
+
+// Reset SANDBOX's worktree to a clean checkout of -ref plus the current directory's tracked
+// files that differ from HEAD, staged or not (copied in, or deleted when gone), dev.sbpath
+// extras and a link to each dataset under run/ (algo_lib::LinkRunMaybe), and commit that as the baseline git diff compares against, so the sandbox starts
+// clean and its diff holds only what changed after the reset.
 // A sandbox that does not sync is made again from nothing, whatever state its registration
 // is in, since the directory is sandbox's own.
 static bool ResetSandbox(sandbox::FSandbox &sandbox) {
@@ -145,20 +242,43 @@ static bool ResetSandbox(sandbox::FSandbox &sandbox) {
     // Make an unsyncable sandbox again.  A killed job can leave a registration lock with no
     // directory, and prune keeps a locked worktree, so release the lock before the prune.
     if (!ok) {
-        ok = Run(tempstr()<<"rm -rf "<<algo::strptr_ToBash(sandbox.dir));
+        ok = RemoveTree(sandbox.dir);
         ok = ok && Run(tempstr()<<"git worktree unlock "<<algo::strptr_ToBash(sandbox.dir)<<" 2>/dev/null || true");
         ok = ok && Run("git worktree prune");
         ok = ok && AddSandbox(sandbox.dir);
     }
     // The copy compares each file's size and mtime to the nanosecond and reads no content, so a
     // reset takes seconds less than a checksum of build/.
+    algo::StringAry modified;
+    algo::StringAry deleted;
+    ok = ok && ReadChangedFilesMaybe(modified);
+    // A changed path gone from the current directory is a deletion, which rsync skips.
+    ind_beg(algo::StringAry_ary_curs,path,modified) if (!algo::FileObjectExistsQ(path)) {
+        algo::ary_Alloc(deleted) = path;
+    }ind_end;
     tempstr rsync;
-    rsync << "rsync --relative --ignore-missing-args -a --modify-window=-1 $(git ls-files -m)";
+    rsync << "rsync --relative --ignore-missing-args -a --modify-window=-1";
+    tempstr add;
+    add << "git -C " << algo::strptr_ToBash(sandbox.dir) << " add -A --";
+    int nsource = 0;
+    ind_beg(algo::StringAry_ary_curs,path,modified) {
+        rsync << " " << algo::strptr_ToBash(path);
+        add << " " << algo::strptr_ToBash(path);
+        nsource += algo::FileObjectExistsQ(path) ? 1 : 0;
+    }ind_end;
     ind_beg(sandbox::_db_sbpath_curs,sbpath,sandbox::_db) {
         rsync << " " << sbpath.sbpath;
+        nsource += algo::FileObjectExistsQ(sbpath.sbpath) ? 1 : 0;
     }ind_end;
     rsync << " " << algo::strptr_ToBash(tempstr()<<sandbox.dir<<"/");
-    ok = ok && Run(rsync);
+    // rsync takes tens of milliseconds to start, so a tree with nothing to copy runs none
+    ok = ok && (nsource == 0 || RunRsync(rsync));
+    ind_beg(algo::StringAry_ary_curs,path,deleted) {
+        (void)algo::DeleteFile(algo::DirFileJoin(sandbox.dir, path));
+    }ind_end;
+    ok = ok && (algo::ary_N(modified) == 0 || Run(add));
+    // git clean dropped the run/ links, and run/ is gitignored, so the baseline holds none
+    ok = ok && algo_lib::LinkRunMaybe(sandbox.dir);
     // The baseline is sandbox's own commit, signed wt, the author RemoveLegacy reads, since a
     // host with no git identity refuses an unsigned one.
     ok = ok && Run(tempstr()<<"git -C "<<algo::strptr_ToBash(sandbox.dir)<<" -c user.name=wt -c user.email=wt@sandbox commit --allow-empty -m baseline -q");
@@ -181,8 +301,10 @@ static bool ResetCow(sandbox::FSandbox &sandbox) {
     tempstr rsync;
     rsync << "rsync -a --delete --link-dest=\"$PWD\"";
     rsync << " --exclude /wt --exclude /.git --exclude /temp ./ " << algo::strptr_ToBash(tempstr()<<sandbox.dir<<"/");
-    ok = ok && Run(rsync);
-    ok = ok && Run(tempstr()<<"rm -rf "<<dirq<<"/temp "<<dirq<<"/.git "<<dirq<<"/.ilist");
+    ok = ok && RunRsync(rsync);
+    ok = ok && RemoveTree(tempstr()<<sandbox.dir<<"/temp");
+    ok = ok && RemoveTree(tempstr()<<sandbox.dir<<"/.git");
+    ok = ok && RemoveTree(tempstr()<<sandbox.dir<<"/.ilist");
     ok = ok && Run(tempstr()<<"mkdir -p "<<dirq<<"/temp");
     ok = ok && Run(tempstr()<<"git -C "<<dirq<<" init -q");
     tempstr ilist;
@@ -340,6 +462,36 @@ static tempstr GetDiffCmd(strptr dir) {
 
 // -----------------------------------------------------------------------------
 
+// Move the directory of the sandbox -reuse names to SANDBOX, which has none, with git worktree
+// move, so the reset that follows copies only the files that differ.  The source must be an
+// unregistered worktree sandbox that no process works in, since a registered one is a tool's;
+// a source with no directory moves nothing, and the reset makes SANDBOX afresh.  Return false
+// with sandbox.reuse when the source cannot move.
+static bool Reuse(sandbox::FSandbox &sandbox) {
+    strptr name(sandbox::_db.cmdline.reuse);
+    sandbox::FSandbox *from = sandbox::ind_sandbox_Find(name);
+    bool ok = true;
+    if (from && DirectoryQ(from->dir)) {
+        strptr why = from == &sandbox ? strptr("it is the sandbox itself")
+            : !from->anon ? strptr("a dev.sandbox row registers it")
+            : from->cow ? strptr("it is a cow farm, which git worktree move cannot move")
+            : algo_lib::GetHolder(from->dir, false) != "" ? strptr("a process works in it")
+            : strptr();
+        ok = why == "";
+        ok = ok && AddParentDir(sandbox.dir);
+        ok = ok && Run(tempstr()<<"git worktree move "<<algo::strptr_ToBash(from->dir)<<" "<<algo::strptr_ToBash(sandbox.dir));
+        if (!ok) {
+            prerr("sandbox.reuse"<<Keyval("sandbox",sandbox.sandbox)<<Keyval("reuse",name)
+                  <<Keyval("comment",why != "" ? why : strptr("git worktree move failed")));
+        } else if (!sandbox::_db.cmdline.q) {
+            prlog("sandbox.reuse"<<Keyval("sandbox",sandbox.sandbox)<<Keyval("from",name));
+        }
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
 // Perform the requested actions on SANDBOX in the documented order: -create (when FRESH, a name
 // no row held), -reset (or reset on first use), the command, -diff, -pull, -clean, -del.
 // Return false when one fails.  -create and -del edit the dev.sandbox row, and the directory
@@ -352,6 +504,9 @@ static bool DoSandbox(sandbox::FSandbox &sandbox, bool fresh) {
         ok = Run(tempstr()<<"echo "<<algo::strptr_ToBash(tempstr()<<out)<<" | acr -insert -write");
     }
     bool reset = sandbox::_db.cmdline.reset || sandbox::_db.cmdline.create || !DirectoryQ(sandbox.dir);
+    if (ok && InsideQ() && reset && sandbox::_db.cmdline.reuse != "" && !DirectoryQ(sandbox.dir)) {
+        ok = Reuse(sandbox);
+    }
     if (ok && InsideQ() && reset) {
         ok = Reset(sandbox);
     }

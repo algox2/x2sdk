@@ -81,8 +81,9 @@ bool lib_x2prot::TxnmsgCoversQ(x2::Txnmsg &txnmsg, x2::StreamId stream_id, algo:
     return x2::SeqPresentQ(first) && seq.value >= first.value && seq.value < first.value + TxnmsgSpan(txnmsg);
 }
 
-// The message at index IDX of TXNMSG's payload, counted from zero, or NULL when
-// the record carries fewer messages.
+// The message of TXNMSG's payload that starts at position IDX, counted from zero, or NULL
+// when the record spans fewer positions or IDX falls inside a message spanning many (a
+// Kafka batch).
 ams::MsgHeader *lib_x2prot::TxnmsgMsg(x2::Txnmsg &txnmsg, u32 idx) {
     ams::MsgHeader *ret = NULL;
     u32 i = 0;
@@ -90,7 +91,7 @@ ams::MsgHeader *lib_x2prot::TxnmsgMsg(x2::Txnmsg &txnmsg, u32 idx) {
         if (!ret && i == idx) {
             ret = &msg;
         }
-        i++;
+        i += MsgCount(algo::memptr((u8*)&msg, msg.length));
     }ind_end;
     return ret;
 }
@@ -108,27 +109,53 @@ static void SeqShift(x2::Txnmsg &txnmsg, u32 n) {
     }
 }
 
-// Write into BUF a record carrying TXNMSG's messages [BEG, END) and return it:
+// Write into BUF a record carrying TXNMSG's positions [BEG, END) and return it:
 // TXNMSG's header with every present position advanced by BEG and nmsg set to
-// END-BEG, then those messages back to back.  A batch is served this way to a
-// reader whose range begins or ends inside it.  BEG at or past END, or END past
-// the record's span, yields NULL and leaves BUF empty.
-x2::Txnmsg *lib_x2prot::TxnmsgSlice(x2::Txnmsg &txnmsg, u32 beg, u32 end, algo::ByteAry &buf) {
+// END-BEG, then the messages covering them back to back.  CURS, a cursor of TXNMSG's
+// payload, points at the message starting at position BEG, so a caller cutting a record
+// into many pieces walks it once: O(END-BEG).  BEG at or past END, END past the record's
+// span, or END inside a message spanning many positions (a Kafka batch) yields NULL and
+// leaves BUF empty.
+x2::Txnmsg *lib_x2prot::TxnmsgSliceAt(x2::Txnmsg &txnmsg, x2::Txnmsg_payload_curs curs, u32 beg, u32 end, algo::ByteAry &buf) {
     x2::Txnmsg *ret = NULL;
     ary_RemoveAll(buf);
-    if (beg < end && end <= TxnmsgSpan(txnmsg)) {
+    u32 pos = beg;
+    bool ok = beg < end && end <= TxnmsgSpan(txnmsg);
+    if (ok) {
         ary_Addary(buf, algo::memptr((u8*)&txnmsg, sizeof(x2::Txnmsg)));
-        u32 idx = 0;
-        ind_beg(x2::Txnmsg_payload_curs, msg, txnmsg) {
-            if (idx >= beg && idx < end) {
-                ary_Addary(buf, algo::memptr((u8*)&msg, msg.length));
-            }
-            idx++;
-        }ind_end;
+        for (; x2::Txnmsg_payload_curs_ValidQ(curs) && pos < end; x2::Txnmsg_payload_curs_Next(curs)) {
+            ams::MsgHeader &msg = x2::Txnmsg_payload_curs_Access(curs);
+            ary_Addary(buf, algo::memptr((u8*)&msg, msg.length));
+            pos += MsgCount(algo::memptr((u8*)&msg, msg.length));
+        }
+    }
+    if (ok && pos == end) {
         ret = (x2::Txnmsg*)buf.ary_elems;
         SeqShift(*ret, beg);
         ret->nmsg = u16(end - beg);
         ret->length = u32(ary_N(buf));
+    } else {
+        ary_RemoveAll(buf);
+    }
+    return ret;
+}
+
+// Write into BUF a record carrying TXNMSG's positions [BEG, END) and return it, as
+// TxnmsgSliceAt does, or NULL, BUF empty, when BEG falls inside a message spanning many
+// positions.  A record of many messages is served this way to a reader whose range begins
+// or ends inside it.  O(END): the walk starts at the first message.
+x2::Txnmsg *lib_x2prot::TxnmsgSlice(x2::Txnmsg &txnmsg, u32 beg, u32 end, algo::ByteAry &buf) {
+    x2::Txnmsg_payload_curs curs;
+    x2::Txnmsg_payload_curs_Reset(curs, txnmsg);
+    u32 pos = 0;
+    while (x2::Txnmsg_payload_curs_ValidQ(curs) && pos < beg) {
+        ams::MsgHeader &msg = x2::Txnmsg_payload_curs_Access(curs);
+        pos += MsgCount(algo::memptr((u8*)&msg, msg.length));
+        x2::Txnmsg_payload_curs_Next(curs);
+    }
+    x2::Txnmsg *ret = pos == beg ? lib_x2prot::TxnmsgSliceAt(txnmsg, curs, beg, end, buf) : NULL;
+    if (!ret) {
+        ary_RemoveAll(buf);
     }
     return ret;
 }
@@ -183,13 +210,104 @@ algo::SeqType lib_x2prot::RunEnd(x2::Txnmsg &txnmsg, x2::StreamId stream_id) {
     return x2::SeqPresentQ(first) ? algo::SeqType(first.value + TxnmsgSpan(txnmsg)) : x2::SeqNone();
 }
 
-// The number of messages in RUN, a run of framed messages back to back.
+// The number of positions RUN, a run of framed messages back to back, spans: one per message,
+// and an x2.KafkaBatchMsg one per Kafka record it keeps.
 u32 lib_x2prot::MsgCount(algo::memptr run) {
     u32 ret = 0;
     ind_beg(ams::MsgHeader_curs, msg, run) {
-        (void)msg;
-        ret++;
+        x2::KafkaBatchMsg *batch = x2::KafkaBatchMsg_Castdown(*msg);
+        ret += batch ? u32(batch->nrec) : 1;
     }ind_end;
+    return ret;
+}
+
+// Format one record into ALLOC from VALUE and the optional SUBJECT, REPLY, MSGID, HDR, KEY,
+// EXPIRES and EVENT_TIME.
+// The body is an `x2.RawMsg` for a value alone, else an `x2.NatsRecord`; KEYED wraps it in an
+// `x2.KeyedMsg`, and is explicit because an empty key is valid.
+// The producer decides whether a record is keyed, never the key's length: a Kafka record with a
+// present, empty key is keyed. A keyed message wraps at most one message, and the produce drain
+// answers a produce that breaks this Bad_message_shape. The keyed body is formatted straight into
+// the wrapper's tail (x2::GetKeyedWrapAlloc), so a keyed store costs the one allocation an unkeyed
+// one costs.
+void lib_x2prot::RecordFmtAlloc(const algo::Alloc &alloc, algo::UnTime expires, x2::KeyedFlags flags, strptr subject, strptr reply, strptr msgid, bool keyed, strptr key, strptr value, strptr hdr, algo::UnTime event_time DFLTVAL(algo::UnTime())) {
+    bool nats = ch_N(subject) || ch_N(reply) || ch_N(msgid) || ch_N(hdr);
+    bool dated = event_time.value != 0;
+    // Format a wrapped body straight into its wrappers' tail: each wrap allocator leaves room ahead of
+    // its body, and the wrappers are written inside out once the body's length is known.
+    lib_prot::Wrapalloc wrap;
+    algo::Alloc keyalloc = keyed ? x2::GetKeyedWrapAlloc(wrap, alloc, key) : alloc;
+    lib_prot::Wrapalloc datewrap;
+    algo::Alloc bodyalloc = dated ? x2::GetEventTimeWrapAlloc(datewrap, keyalloc) : keyalloc;
+    ams::MsgHeader *body = NULL;
+    if (nats) {
+        x2::NatsRecord *nrec = x2::NatsRecord_FmtAlloc(bodyalloc, keyed ? algo::UnTime() : expires, subject, msgid, value, hdr, reply);
+        body = nrec ? &Castbase(*nrec) : NULL;
+    } else {
+        x2::RawMsg *rec = x2::RawMsg_FmtAlloc(bodyalloc, algo::strptr_ToMemptr(value));
+        body = rec ? &Castbase(*rec) : NULL;
+    }
+    x2::EventTimeMsg *datedmsg = dated && body ? x2::EventTimeMsgWrap(datewrap, event_time, *body) : NULL;
+    ams::MsgHeader *stored = datedmsg ? &Castbase(*datedmsg) : body;
+    if (keyed && stored) {
+        x2::KeyedMsgWrap(wrap, expires, flags, key, *stored);
+    }
+}
+
+// Append to KEYTAB the entry of one Kafka record for x2.KafkaBatchMsg.keytab: a varint, 0 for
+// a record with no key (KEYED false), else the length of KEY doubled, plus TOMB, plus one, then
+// KEY.  TOMB says the record's value is null, which deletes the key.
+void lib_x2prot::KeytabAppend(algo::ByteAry &keytab, bool keyed, strptr key, bool tomb) {
+    algo::EncodeVLCLEU32(keytab, keyed ? u32(ch_N(key)) * 2 + u32(tomb) + 1 : 0);
+    if (keyed) {
+        ary_Addary(keytab, strptr_ToMemptr(key));
+    }
+}
+
+// TRUE when TXNMSG's payload holds an x2.KafkaBatchMsg, a Kafka batch kept as produced.
+bool lib_x2prot::TxnmsgBatchQ(x2::Txnmsg &txnmsg) {
+    bool ret = false;
+    ind_beg(x2::Txnmsg_payload_curs, msg, txnmsg) {
+        ret = ret || x2::KafkaBatchMsg_Castdown(msg) != NULL;
+    }ind_end;
+    return ret;
+}
+
+// Return TXNMSG with each x2.KafkaBatchMsg of its payload replaced by one message per Kafka
+// record: an x2.KeyedMsg of the record's key, the delete flag its tombstone, and no payload,
+// or for a record with no key an empty x2.RawMsg.  Build it in BUF; a record holding no batch
+// is returned as itself.  The i-th message of the result sits at the i-th position, so the
+// store indexes and compacts the batch's keys and inflates nothing (x2.KafkaBatchMsg.keytab).
+x2::Txnmsg *lib_x2prot::TxnmsgKeyStubs(x2::Txnmsg &txnmsg, algo::ByteAry &buf) {
+    x2::Txnmsg *ret = &txnmsg;
+    if (TxnmsgBatchQ(txnmsg)) {
+        ary_RemoveAll(buf);
+        ary_Addary(buf, algo::memptr((u8*)&txnmsg, sizeof(x2::Txnmsg)));
+        ind_beg(x2::Txnmsg_payload_curs, msg, txnmsg) {
+            x2::KafkaBatchMsg *kbatch = x2::KafkaBatchMsg_Castdown(msg);
+            algo::memptr keytab = kbatch ? keytab_Getary(*kbatch) : algo::memptr();
+            for (u32 i = 0; kbatch && i < kbatch->nrec; i++) {
+                u32 word = 0;
+                algo::memptr key;
+                // a keytab the broker wrote decodes whole; a short one gives its remaining records no key
+                bool keyed = algo::DecodeVLCLEU32(keytab, word);
+                keyed = keyed && word > 0;
+                keyed = keyed && algo::DecodeNBytes(keytab, i64((word - 1) / 2), key);
+                if (keyed) {
+                    x2::KeyedFlags flags;
+                    del_Set(flags, (word - 1) % 2 == 1);
+                    x2::KeyedMsg_FmtAlloc(ary_GetAllocAppend(buf), algo::UnTime(), flags, algo::memptr_ToStrptr(key), algo::memptr());
+                } else {
+                    x2::RawMsg_FmtAlloc(ary_GetAllocAppend(buf), algo::memptr());
+                }
+            }
+            if (!kbatch) {
+                ary_Addary(buf, algo::memptr((u8*)&msg, msg.length));
+            }
+        }ind_end;
+        ret = (x2::Txnmsg*)buf.ary_elems;
+        ret->length = u32(ary_N(buf));
+    }
     return ret;
 }
 

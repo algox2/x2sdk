@@ -34,10 +34,11 @@ set -euo pipefail
 #   rust 1.98.1: builds the Rust client under rs/
 #   nodejs 24.21.0: runs the TypeScript client under ts/
 #   pnpm 11.27.0: builds the TypeScript packages under ts/
-#   terraform 1.9.8: runs the Terraform config that deploys a cluster or its UI
+#   tofu 1.13.1: runs the OpenTofu config that deploys a cluster or its UI
 #   ansible 0: runs the playbooks that start a cluster or its UI
 #   nginx 1.27.0: serves the built x2ui bundle for x2sup -temp -ui
 #   aws 2.36.36: checks EC2 capacity and logs in to ECR for the AWS deploy
+#   otelcol_contrib 0.166.0: the Collector whose kafka exporter x2.OtlpTrafKafka compares otlptraf with
 # Each download is pinned and checked against its sha256 before it is used.
 # Run it as root from the top of the x2sdk tree, for example:
 #     sudo bin/x2sdk-prereq
@@ -512,26 +513,26 @@ inst_pnpm() {
 }
 
 # -----------------------------------------------------------------------------
-# terraform 1.9.8 -- terraform command line, which plans and applies rendered cloud resources
-inst_terraform_stage() {
+# tofu 1.13.1 -- OpenTofu command line, which x2tofu runs to plan and apply terraform roots
+inst_tofu_stage() {
     case "$(uname -m)" in
-        aarch64) art_terraform_zip=$(ainst_fetch https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_arm64.zip f85868798834558239f6148834884008f2722548f84034c9b0f62934b2d73ebb) ;;
-        arm64) art_terraform_zip=$(ainst_fetch https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_darwin_arm64.zip 873d7b925d08578fb6bb9c12c7cd92ae73e289e07c360f2fdd69f9036b7baaab) ;;
-        x86_64) art_terraform_zip=$(ainst_fetch https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_amd64.zip 186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa535b83b10df8) ;;
-        *) ainst_noarch terraform zip ;;
+        aarch64) art_tofu_zip=$(ainst_fetch https://github.com/opentofu/opentofu/releases/download/v1.13.1/tofu_1.13.1_linux_arm64.zip b9614df40575cc3fc10a8a25025b7245d961da279f715ea3efff4ddae8e6938a) ;;
+        arm64) art_tofu_zip=$(ainst_fetch https://github.com/opentofu/opentofu/releases/download/v1.13.1/tofu_1.13.1_darwin_arm64.zip 81aebe6453223bcb3ce3c28424b36d009ebfddd3ad65ad1ec3eed0d0d574a77b) ;;
+        x86_64) art_tofu_zip=$(ainst_fetch https://github.com/opentofu/opentofu/releases/download/v1.13.1/tofu_1.13.1_linux_amd64.zip 8ccbc6f8ee21d2827715f3c6e08a9b3e0209b1e62057c05067ef117e047c1a80) ;;
+        *) ainst_noarch tofu zip ;;
     esac
-    dir=$(ainst_unpack "$art_terraform_zip")
-    ainst_install 755 "$dir/terraform" /usr/local/bin/terraform
+    dir=$(ainst_unpack "$art_tofu_zip")
+    ainst_install 755 "$dir/tofu" /usr/local/bin/tofu
     :
 }
 
-inst_terraform_post() {
+inst_tofu_post() {
     :
 }
 
-inst_terraform() {
-    inst_terraform_stage
-    inst_terraform_post
+inst_tofu() {
+    inst_tofu_stage
+    inst_tofu_post
 }
 
 # -----------------------------------------------------------------------------
@@ -707,6 +708,7 @@ AINST_TEXT_EOF
     ainst_write /etc/nginx/nginx.conf <<'AINST_FILE_EOF'
 user www-data;
 worker_processes auto;
+worker_rlimit_nofile 1536; # twice worker_connections: a proxied connection holds two fds
 
 events {
     worker_connections 768;
@@ -802,10 +804,33 @@ inst_aws() {
 }
 
 # -----------------------------------------------------------------------------
+# otelcol_contrib 0.166.0 -- OpenTelemetry Collector contrib build, from the release binary
+inst_otelcol_contrib_stage() {
+    case "$(uname -m)" in
+        aarch64) art_otelcol_contrib_tgz=$(ainst_fetch https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_arm64.tar.gz 595e0f99e24d6e161f6fb4a0deea28ac18c4b93c5a4ee482fd3c0f85cbf15582) ;;
+        arm64) art_otelcol_contrib_tgz=$(ainst_fetch https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_darwin_arm64.tar.gz b7d9e47c0a09572eebc314ddebcea8773608bd3910d06164c57eb46bbc09adad) ;;
+        x86_64) art_otelcol_contrib_tgz=$(ainst_fetch https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_amd64.tar.gz 928cb39c115d428c53211818b7e33cd8b26810b8896dc74e0bd13b8d1457c391) ;;
+        *) ainst_noarch otelcol_contrib tgz ;;
+    esac
+    dir=$(ainst_unpack "$art_otelcol_contrib_tgz")
+    ainst_install 755 "$dir/otelcol-contrib" "$PREFIX/bin/otelcol-contrib"
+    :
+}
+
+inst_otelcol_contrib_post() {
+    :
+}
+
+inst_otelcol_contrib() {
+    inst_otelcol_contrib_stage
+    inst_otelcol_contrib_post
+}
+
+# -----------------------------------------------------------------------------
 # The Ubuntu packages a build and bin/normalize need: the compiler and the tools
 # they run, and the headers of every system library a target links
 # (dev.syslib, dev.targsyslib).
-PREREQ_DEB="g++ make git pkg-config python3 python3-pip curl ca-certificates file patchelf unzip mariadb-server mariadb-client cppcheck libaio-dev libbpf-dev libcrypt-dev libssl-dev libcurl4-gnutls-dev libfuse3-dev libibverbs-dev libkeyutils-dev liblz4-dev libmariadb-dev libnuma-dev libpq-dev python3-dev librdmacm-dev librocksdb-dev libtinyxml2-dev uuid-dev zlib1g-dev libzstd-dev"
+PREREQ_DEB="g++ make git pkg-config python3 python3-pip curl ca-certificates file patchelf unzip mariadb-server mariadb-client cppcheck libaio-dev libbpf-dev libcrypt-dev libssl-dev libcurl4-gnutls-dev libfuse3-dev libibverbs-dev libkeyutils-dev liblz4-dev libmariadb-dev libnuma-dev libpq-dev python3-dev librdmacm-dev librocksdb-dev libsnappy-dev libtinyxml2-dev uuid-dev zlib1g-dev libzstd-dev"
 inst_ubuntu() {
     if [[ $DARWIN == N ]]; then
         apt-get update
@@ -871,7 +896,7 @@ prereq_begin() {
 }
 
 prereq_begin
-PREREQ_NSTEP=18
+PREREQ_NSTEP=19
 prereq_step ubuntu - $'[[ $DARWIN == Y ]] || [[ $(dpkg-query -W -f=\'${Status}\\n\' $PREREQ_DEB 2>/dev/null | grep -c \'ok installed\') == $(wc -w <<<"$PREREQ_DEB") ]]' inst_ubuntu
 prereq_step java $'17.0.20+8' $'/opt/java/current/bin/java -version 2>&1 | grep -qF 17.0.20+8 && test -x /opt/java/current/bin/javac' inst_java
 prereq_step kafka 3.9.0 'test -d /opt/kafka/versions/kafka_2.13-3.9.0' inst_kafka
@@ -886,8 +911,9 @@ prereq_step go 1.27.1 $'command -v go >/dev/null' inst_go
 prereq_step rust 1.98.1 $'command -v cargo >/dev/null && command -v rustfmt >/dev/null && test -d /opt/rust/current/lib/rustlib/wasm32-unknown-unknown' inst_rust
 prereq_step nodejs 24.21.0 $'/opt/node/current/bin/node --version | grep -qF v24.21.0' inst_nodejs
 prereq_step pnpm 11.27.0 $'pnpm --version 2>/dev/null | grep -qF 11.27.0' inst_pnpm
-prereq_step terraform 1.9.8 $'command -v terraform >/dev/null' inst_terraform
+prereq_step tofu 1.13.1 $'command -v tofu >/dev/null' inst_tofu
 prereq_step ansible 0 $'command -v ansible-playbook >/dev/null' inst_ansible
 prereq_step nginx 1.27.0 $'nginx -v 2>&1 | grep -qF 1.27.0' inst_nginx
 prereq_step aws 2.36.36 $'command -v aws >/dev/null' inst_aws
+prereq_step otelcol_contrib 0.166.0 $'otelcol-contrib --version 2>/dev/null | grep -qF 0.166.0' inst_otelcol_contrib
 prereq_summary ok

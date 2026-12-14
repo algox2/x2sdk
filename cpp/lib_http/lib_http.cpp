@@ -468,3 +468,71 @@ tempstr lib_http::GetExtensionHeader(http::Request &req, strptr name) {
     }ind_end;
     return ret;
 }
+
+// Return the value of the header NAME of REQ, compared without case, whether the decoder
+// keeps it in a field of its own or as an extension header, or empty when REQ has none.
+// An extension header the request repeats answers its values joined by commas in the
+// order they came, as SigV4 signs it.  Content-Length prints as its number, 0 for a
+// request that gave none.
+tempstr lib_http::GetRequestHeader(http::Request &req, strptr name) {
+    tempstr lname(name);
+    MakeLower(lname);
+    http::HeaderType h;
+    tempstr ret;
+    if (!HeaderType_ReadStrptrMaybe(h, lname)) {
+        int n = 0;
+        ind_beg(http::Request_extension_header_curs, eh, req) {
+            if (StrEqual(eh.name, lname, false)) {
+                ret << (n > 0 ? "," : "") << eh.value;
+                n++;
+            }
+        }ind_end;
+    } else {
+        switch (value_GetEnum(h)) {
+        case http_HeaderType_cache_control: ret = req.cache_control; break;
+        case http_HeaderType_connection: ret = req.connection; break;
+        case http_HeaderType_date: ret = req.date; break;
+        case http_HeaderType_pragma: ret = req.pragma; break;
+        case http_HeaderType_trailer: ret = req.trailer; break;
+        case http_HeaderType_transfer_encoding: ret = req.transfer_encoding; break;
+        case http_HeaderType_upgrade: ret = req.upgrade; break;
+        case http_HeaderType_via: ret = req.via; break;
+        case http_HeaderType_warning: ret = req.warning; break;
+        case http_HeaderType_accept: ret = req.accept; break;
+        case http_HeaderType_accept_charset: ret = req.accept_charset; break;
+        case http_HeaderType_accept_encoding: ret = req.accept_encoding; break;
+        case http_HeaderType_accept_language: ret = req.accept_language; break;
+        case http_HeaderType_authorization: ret = req.authorization; break;
+        case http_HeaderType_expect: ret = req.expect; break;
+        case http_HeaderType_from: ret = req.from; break;
+        case http_HeaderType_host: ret = req.host; break;
+        case http_HeaderType_if_match: ret = req.if_match; break;
+        case http_HeaderType_if_modified_since: ret = req.if_modified_since; break;
+        case http_HeaderType_if_none_match: ret = req.if_none_match; break;
+        case http_HeaderType_if_range: ret = req.if_range; break;
+        case http_HeaderType_if_unmodified_since: ret = req.if_unmodified_since; break;
+        case http_HeaderType_max_forwards: ret = req.max_forwards; break;
+        case http_HeaderType_proxy_authorization: ret = req.proxy_authorization; break;
+        case http_HeaderType_range: ret = req.range; break;
+        case http_HeaderType_referer: ret = req.referer; break;
+        case http_HeaderType_te: ret = req.te; break;
+        case http_HeaderType_user_agent: ret = req.user_agent; break;
+        case http_HeaderType_allow: ret = req.allow; break;
+        case http_HeaderType_content_encoding: ret = req.content_encoding; break;
+        case http_HeaderType_content_language: ret = req.content_language; break;
+        case http_HeaderType_content_length: ret << req.content_length; break;
+        case http_HeaderType_content_location: ret = req.content_location; break;
+        case http_HeaderType_content_md5: ret = req.content_md5; break;
+        case http_HeaderType_content_range: ret = req.content_range; break;
+        case http_HeaderType_content_type: ret = req.content_type; break;
+        case http_HeaderType_expires: ret = req.expires; break;
+        case http_HeaderType_last_modified: ret = req.last_modified; break;
+        case http_HeaderType_sec_websocket_key: ret = req.sec_websocket_key; break;
+        case http_HeaderType_sec_websocket_extensions: ret = req.sec_websocket_extensions; break;
+        case http_HeaderType_sec_websocket_protocol: ret = req.sec_websocket_protocol; break;
+        case http_HeaderType_sec_websocket_version: ret = req.sec_websocket_version; break;
+        default: break;
+        }
+    }
+    return ret;
+}

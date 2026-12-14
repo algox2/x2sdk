@@ -17,4 +17,4 @@ any ssimfile, since git is its registry; the listing of `wt/` completes the
 branches that have a worktree, and `wt -list` names the rest.  A registry kept
 beside a listing would go stale whenever a directory changed without the tool,
 and a listing stays current.  The `acr` query
-is the one tool-specific branch left to move into the schema.
+is the one tool-specific branch left to move into the schema (`acr_compl.schema`).

@@ -116,9 +116,9 @@ void atf_amc::amctest_HookParentStatic() {
     amc.cmd.out_dir = "";
     amc.cmd.report = false;
     amc.cmd.query = "zzz";
-    amc.fstdin = "<temp/atf_amc.HookParentStatic.ssim";
-    amc.fstdout = ">temp/atf_amc.HookParentStatic.out";
-    amc.fstderr = ">&1";
+    amc.proc.fstdin = "<temp/atf_amc.HookParentStatic.ssim";
+    amc.proc.fstdout = ">temp/atf_amc.HookParentStatic.out";
+    amc.proc.fstderr = ">&1";
     int status = amc_Exec(amc);
     vrfy_(algo::WaitStatusToExitCode(status) != 0);
     tempstr out(algo::FileToString("temp/atf_amc.HookParentStatic.out"));

@@ -215,207 +215,219 @@ enum amc_TableIdEnum {                            // amc.TableId.value
     ,amc_TableId_dmmeta_ckafka            = 20    // dmmeta.ckafka -> amc.FCkafka
     ,amc_TableId_dmmeta_Cpbuf             = 21    // dmmeta.Cpbuf -> amc.FCpbuf
     ,amc_TableId_dmmeta_cpbuf             = 21    // dmmeta.cpbuf -> amc.FCpbuf
-    ,amc_TableId_dmmeta_Cppfunc           = 22    // dmmeta.Cppfunc -> amc.FCppfunc
-    ,amc_TableId_dmmeta_cppfunc           = 22    // dmmeta.cppfunc -> amc.FCppfunc
-    ,amc_TableId_dmmeta_Cpptype           = 23    // dmmeta.Cpptype -> amc.FCpptype
-    ,amc_TableId_dmmeta_cpptype           = 23    // dmmeta.cpptype -> amc.FCpptype
-    ,amc_TableId_dmmeta_Csize             = 24    // dmmeta.Csize -> amc.FCsize
-    ,amc_TableId_dmmeta_csize             = 24    // dmmeta.csize -> amc.FCsize
-    ,amc_TableId_dmmeta_Cstr              = 25    // dmmeta.Cstr -> amc.FCstr
-    ,amc_TableId_dmmeta_cstr              = 25    // dmmeta.cstr -> amc.FCstr
-    ,amc_TableId_dmmeta_Ctype             = 26    // dmmeta.Ctype -> amc.FCtype
-    ,amc_TableId_dmmeta_ctype             = 26    // dmmeta.ctype -> amc.FCtype
-    ,amc_TableId_dmmeta_Ctypelang         = 27    // dmmeta.Ctypelang -> amc.FCtypelang
-    ,amc_TableId_dmmeta_ctypelang         = 27    // dmmeta.ctypelang -> amc.FCtypelang
-    ,amc_TableId_dmmeta_Dispatch          = 28    // dmmeta.Dispatch -> amc.FDispatch
-    ,amc_TableId_dmmeta_dispatch          = 28    // dmmeta.dispatch -> amc.FDispatch
-    ,amc_TableId_dmmeta_DispatchMsg       = 29    // dmmeta.DispatchMsg -> amc.FDispatchmsg
-    ,amc_TableId_dmmeta_dispatch_msg      = 29    // dmmeta.dispatch_msg -> amc.FDispatchmsg
-    ,amc_TableId_dmmeta_Dispctx           = 30    // dmmeta.Dispctx -> amc.FDispctx
-    ,amc_TableId_dmmeta_dispctx           = 30    // dmmeta.dispctx -> amc.FDispctx
-    ,amc_TableId_dmmeta_Dispfilter        = 31    // dmmeta.Dispfilter -> amc.FDispfilter
-    ,amc_TableId_dmmeta_dispfilter        = 31    // dmmeta.dispfilter -> amc.FDispfilter
-    ,amc_TableId_dmmeta_Displang          = 32    // dmmeta.Displang -> amc.FDisplang
-    ,amc_TableId_dmmeta_displang          = 32    // dmmeta.displang -> amc.FDisplang
-    ,amc_TableId_dmmeta_Disptrace         = 33    // dmmeta.Disptrace -> amc.FDisptrace
-    ,amc_TableId_dmmeta_disptrace         = 33    // dmmeta.disptrace -> amc.FDisptrace
-    ,amc_TableId_dmmeta_Falias            = 34    // dmmeta.Falias -> amc.FFalias
-    ,amc_TableId_dmmeta_falias            = 34    // dmmeta.falias -> amc.FFalias
-    ,amc_TableId_dmmeta_Fbigend           = 35    // dmmeta.Fbigend -> amc.FFbigend
-    ,amc_TableId_dmmeta_fbigend           = 35    // dmmeta.fbigend -> amc.FFbigend
-    ,amc_TableId_dmmeta_Fbitset           = 36    // dmmeta.Fbitset -> amc.FFbitset
-    ,amc_TableId_dmmeta_fbitset           = 36    // dmmeta.fbitset -> amc.FFbitset
-    ,amc_TableId_dmmeta_Fbuf              = 37    // dmmeta.Fbuf -> amc.FFbuf
-    ,amc_TableId_dmmeta_fbuf              = 37    // dmmeta.fbuf -> amc.FFbuf
-    ,amc_TableId_dmmeta_Fbuftype          = 38    // dmmeta.Fbuftype -> amc.FFbuftype
-    ,amc_TableId_dmmeta_fbuftype          = 38    // dmmeta.fbuftype -> amc.FFbuftype
-    ,amc_TableId_dmmeta_Fcast             = 39    // dmmeta.Fcast -> amc.FFcast
-    ,amc_TableId_dmmeta_fcast             = 39    // dmmeta.fcast -> amc.FFcast
-    ,amc_TableId_dmmeta_Fcmap             = 40    // dmmeta.Fcmap -> amc.FFcmap
-    ,amc_TableId_dmmeta_fcmap             = 40    // dmmeta.fcmap -> amc.FFcmap
-    ,amc_TableId_dmmeta_Fcmp              = 41    // dmmeta.Fcmp -> amc.FFcmp
-    ,amc_TableId_dmmeta_fcmp              = 41    // dmmeta.fcmp -> amc.FFcmp
-    ,amc_TableId_dmmeta_Fcompact          = 42    // dmmeta.Fcompact -> amc.FFcompact
-    ,amc_TableId_dmmeta_fcompact          = 42    // dmmeta.fcompact -> amc.FFcompact
-    ,amc_TableId_dmmeta_Fcond             = 43    // dmmeta.Fcond -> amc.FFcond
-    ,amc_TableId_dmmeta_fcond             = 43    // dmmeta.fcond -> amc.FFcond
-    ,amc_TableId_dmmeta_Fconst            = 44    // dmmeta.Fconst -> amc.FFconst
-    ,amc_TableId_dmmeta_fconst            = 44    // dmmeta.fconst -> amc.FFconst
-    ,amc_TableId_dmmeta_Fcurs             = 45    // dmmeta.Fcurs -> amc.FFcurs
-    ,amc_TableId_dmmeta_fcurs             = 45    // dmmeta.fcurs -> amc.FFcurs
-    ,amc_TableId_dmmeta_Fdec              = 46    // dmmeta.Fdec -> amc.FFdec
-    ,amc_TableId_dmmeta_fdec              = 46    // dmmeta.fdec -> amc.FFdec
-    ,amc_TableId_dmmeta_Fdelay            = 47    // dmmeta.Fdelay -> amc.FFdelay
-    ,amc_TableId_dmmeta_fdelay            = 47    // dmmeta.fdelay -> amc.FFdelay
-    ,amc_TableId_dmmeta_Ffast             = 48    // dmmeta.Ffast -> amc.FFfast
-    ,amc_TableId_dmmeta_ffast             = 48    // dmmeta.ffast -> amc.FFfast
-    ,amc_TableId_dmmeta_Fflag             = 49    // dmmeta.Fflag -> amc.FFflag
-    ,amc_TableId_dmmeta_fflag             = 49    // dmmeta.fflag -> amc.FFflag
-    ,amc_TableId_dmmeta_Ffunc             = 50    // dmmeta.Ffunc -> amc.FFfunc
-    ,amc_TableId_dmmeta_ffunc             = 50    // dmmeta.ffunc -> amc.FFfunc
-    ,amc_TableId_dmmeta_Field             = 51    // dmmeta.Field -> amc.FField
-    ,amc_TableId_dmmeta_field             = 51    // dmmeta.field -> amc.FField
-    ,amc_TableId_dmmeta_Finput            = 52    // dmmeta.Finput -> amc.FFinput
-    ,amc_TableId_dmmeta_finput            = 52    // dmmeta.finput -> amc.FFinput
-    ,amc_TableId_dmmeta_Fkafka            = 53    // dmmeta.Fkafka -> amc.FFkafka
-    ,amc_TableId_dmmeta_fkafka            = 53    // dmmeta.fkafka -> amc.FFkafka
-    ,amc_TableId_dmmeta_Fldoffset         = 54    // dmmeta.Fldoffset -> amc.FFldoffset
-    ,amc_TableId_dmmeta_fldoffset         = 54    // dmmeta.fldoffset -> amc.FFldoffset
-    ,amc_TableId_dmmeta_Floadtuples       = 55    // dmmeta.Floadtuples -> amc.FFloadtuples
-    ,amc_TableId_dmmeta_floadtuples       = 55    // dmmeta.floadtuples -> amc.FFloadtuples
-    ,amc_TableId_dmmeta_Fnoremove         = 56    // dmmeta.Fnoremove -> amc.FFnoremove
-    ,amc_TableId_dmmeta_fnoremove         = 56    // dmmeta.fnoremove -> amc.FFnoremove
-    ,amc_TableId_dmmeta_Foutput           = 57    // dmmeta.Foutput -> amc.FFoutput
-    ,amc_TableId_dmmeta_foutput           = 57    // dmmeta.foutput -> amc.FFoutput
-    ,amc_TableId_dmmeta_Fpbuf             = 58    // dmmeta.Fpbuf -> amc.FFpbuf
-    ,amc_TableId_dmmeta_fpbuf             = 58    // dmmeta.fpbuf -> amc.FFpbuf
-    ,amc_TableId_dmmeta_Fpbufcase         = 59    // dmmeta.Fpbufcase -> amc.FFpbufcase
-    ,amc_TableId_dmmeta_fpbufcase         = 59    // dmmeta.fpbufcase -> amc.FFpbufcase
-    ,amc_TableId_dmmeta_Fprefix           = 60    // dmmeta.Fprefix -> amc.FFprefix
-    ,amc_TableId_dmmeta_fprefix           = 60    // dmmeta.fprefix -> amc.FFprefix
-    ,amc_TableId_dmmeta_Fregx             = 61    // dmmeta.Fregx -> amc.FFregx
-    ,amc_TableId_dmmeta_fregx             = 61    // dmmeta.fregx -> amc.FFregx
-    ,amc_TableId_dmmeta_Fsort             = 62    // dmmeta.Fsort -> amc.FFsort
-    ,amc_TableId_dmmeta_fsort             = 62    // dmmeta.fsort -> amc.FFsort
-    ,amc_TableId_dmmeta_Fstep             = 63    // dmmeta.Fstep -> amc.FFstep
-    ,amc_TableId_dmmeta_fstep             = 63    // dmmeta.fstep -> amc.FFstep
-    ,amc_TableId_dmmeta_Fsteprate         = 64    // dmmeta.Fsteprate -> amc.FFsteprate
-    ,amc_TableId_dmmeta_fsteprate         = 64    // dmmeta.fsteprate -> amc.FFsteprate
-    ,amc_TableId_dmmeta_Ftrace            = 65    // dmmeta.Ftrace -> amc.FFtrace
-    ,amc_TableId_dmmeta_ftrace            = 65    // dmmeta.ftrace -> amc.FFtrace
-    ,amc_TableId_dmmeta_Func              = 66    // dmmeta.Func -> amc.FFunc
-    ,amc_TableId_dmmeta_func              = 66    // dmmeta.func -> amc.FFunc
-    ,amc_TableId_dmmeta_Funique           = 67    // dmmeta.Funique -> amc.FFunique
-    ,amc_TableId_dmmeta_funique           = 67    // dmmeta.funique -> amc.FFunique
-    ,amc_TableId_dmmeta_Fwddecl           = 68    // dmmeta.Fwddecl -> amc.FFwddecl
-    ,amc_TableId_dmmeta_fwddecl           = 68    // dmmeta.fwddecl -> amc.FFwddecl
-    ,amc_TableId_dmmeta_Gconst            = 69    // dmmeta.Gconst -> amc.FGconst
-    ,amc_TableId_dmmeta_gconst            = 69    // dmmeta.gconst -> amc.FGconst
-    ,amc_TableId_dmmeta_Gfunc             = 70    // dmmeta.Gfunc -> amc.FGfunc
-    ,amc_TableId_dmmeta_gfunc             = 70    // dmmeta.gfunc -> amc.FGfunc
-    ,amc_TableId_dmmeta_Gfuncargv         = 71    // dmmeta.Gfuncargv -> amc.FGfuncargv
-    ,amc_TableId_dmmeta_gfuncargv         = 71    // dmmeta.gfuncargv -> amc.FGfuncargv
-    ,amc_TableId_dmmeta_Gfuncsrc          = 72    // dmmeta.Gfuncsrc -> amc.FGfuncsrc
-    ,amc_TableId_dmmeta_gfuncsrc          = 72    // dmmeta.gfuncsrc -> amc.FGfuncsrc
-    ,amc_TableId_dmmeta_Gstatic           = 73    // dmmeta.Gstatic -> amc.FGstatic
-    ,amc_TableId_dmmeta_gstatic           = 73    // dmmeta.gstatic -> amc.FGstatic
-    ,amc_TableId_dmmeta_Gsymbol           = 74    // dmmeta.Gsymbol -> amc.FGsymbol
-    ,amc_TableId_dmmeta_gsymbol           = 74    // dmmeta.gsymbol -> amc.FGsymbol
-    ,amc_TableId_dmmeta_Hook              = 75    // dmmeta.Hook -> amc.FHook
-    ,amc_TableId_dmmeta_hook              = 75    // dmmeta.hook -> amc.FHook
-    ,amc_TableId_dmmeta_Inlary            = 76    // dmmeta.Inlary -> amc.FInlary
-    ,amc_TableId_dmmeta_inlary            = 76    // dmmeta.inlary -> amc.FInlary
-    ,amc_TableId_amcdb_Lang               = 77    // amcdb.Lang -> amc.FLang
-    ,amc_TableId_amcdb_lang               = 77    // amcdb.lang -> amc.FLang
-    ,amc_TableId_dmmeta_Lenfld            = 78    // dmmeta.Lenfld -> amc.FLenfld
-    ,amc_TableId_dmmeta_lenfld            = 78    // dmmeta.lenfld -> amc.FLenfld
-    ,amc_TableId_dev_License              = 79    // dev.License -> amc.FLicense
-    ,amc_TableId_dev_license              = 79    // dev.license -> amc.FLicense
-    ,amc_TableId_dmmeta_Listtype          = 80    // dmmeta.Listtype -> amc.FListtype
-    ,amc_TableId_dmmeta_listtype          = 80    // dmmeta.listtype -> amc.FListtype
-    ,amc_TableId_dmmeta_Llist             = 81    // dmmeta.Llist -> amc.FLlist
-    ,amc_TableId_dmmeta_llist             = 81    // dmmeta.llist -> amc.FLlist
-    ,amc_TableId_dmmeta_Main              = 82    // dmmeta.Main -> amc.FMain
-    ,amc_TableId_dmmeta_main              = 82    // dmmeta.main -> amc.FMain
-    ,amc_TableId_dmmeta_Msgtype           = 83    // dmmeta.Msgtype -> amc.FMsgtype
-    ,amc_TableId_dmmeta_msgtype           = 83    // dmmeta.msgtype -> amc.FMsgtype
-    ,amc_TableId_dmmeta_Nossimfile        = 84    // dmmeta.Nossimfile -> amc.FNossimfile
-    ,amc_TableId_dmmeta_nossimfile        = 84    // dmmeta.nossimfile -> amc.FNossimfile
-    ,amc_TableId_dmmeta_Ns                = 85    // dmmeta.Ns -> amc.FNs
-    ,amc_TableId_dmmeta_ns                = 85    // dmmeta.ns -> amc.FNs
-    ,amc_TableId_dmmeta_Nscpp             = 86    // dmmeta.Nscpp -> amc.FNscpp
-    ,amc_TableId_dmmeta_nscpp             = 86    // dmmeta.nscpp -> amc.FNscpp
-    ,amc_TableId_dmmeta_Nsdb              = 87    // dmmeta.Nsdb -> amc.FNsdb
-    ,amc_TableId_dmmeta_nsdb              = 87    // dmmeta.nsdb -> amc.FNsdb
-    ,amc_TableId_dmmeta_Nsinclude         = 88    // dmmeta.Nsinclude -> amc.FNsinclude
-    ,amc_TableId_dmmeta_nsinclude         = 88    // dmmeta.nsinclude -> amc.FNsinclude
-    ,amc_TableId_dmmeta_Nslang            = 89    // dmmeta.Nslang -> amc.FNslang
-    ,amc_TableId_dmmeta_nslang            = 89    // dmmeta.nslang -> amc.FNslang
-    ,amc_TableId_dmmeta_Nsproto           = 90    // dmmeta.Nsproto -> amc.FNsproto
-    ,amc_TableId_dmmeta_nsproto           = 90    // dmmeta.nsproto -> amc.FNsproto
-    ,amc_TableId_dmmeta_Nsversion         = 91    // dmmeta.Nsversion -> amc.FNsversion
-    ,amc_TableId_dmmeta_nsversion         = 91    // dmmeta.nsversion -> amc.FNsversion
-    ,amc_TableId_dmmeta_Nsx               = 92    // dmmeta.Nsx -> amc.FNsx
-    ,amc_TableId_dmmeta_nsx               = 92    // dmmeta.nsx -> amc.FNsx
-    ,amc_TableId_dmmeta_Numstr            = 93    // dmmeta.Numstr -> amc.FNumstr
-    ,amc_TableId_dmmeta_numstr            = 93    // dmmeta.numstr -> amc.FNumstr
-    ,amc_TableId_dmmeta_Pack              = 94    // dmmeta.Pack -> amc.FPack
-    ,amc_TableId_dmmeta_pack              = 94    // dmmeta.pack -> amc.FPack
-    ,amc_TableId_dmmeta_Pmaskfld          = 95    // dmmeta.Pmaskfld -> amc.FPmaskfld
-    ,amc_TableId_dmmeta_pmaskfld          = 95    // dmmeta.pmaskfld -> amc.FPmaskfld
-    ,amc_TableId_dmmeta_PmaskfldMember    = 96    // dmmeta.PmaskfldMember -> amc.FPmaskfldMember
-    ,amc_TableId_dmmeta_pmaskfld_member   = 96    // dmmeta.pmaskfld_member -> amc.FPmaskfldMember
-    ,amc_TableId_dmmeta_Pnew              = 97    // dmmeta.Pnew -> amc.FPnew
-    ,amc_TableId_dmmeta_pnew              = 97    // dmmeta.pnew -> amc.FPnew
-    ,amc_TableId_dmmeta_Ptrary            = 98    // dmmeta.Ptrary -> amc.FPtrary
-    ,amc_TableId_dmmeta_ptrary            = 98    // dmmeta.ptrary -> amc.FPtrary
-    ,amc_TableId_amcdb_Regxlenient        = 99    // amcdb.Regxlenient -> amc.FRegxlenient
-    ,amc_TableId_amcdb_regxlenient        = 99    // amcdb.regxlenient -> amc.FRegxlenient
-    ,amc_TableId_amcdb_Regxmacro          = 100   // amcdb.Regxmacro -> amc.FRegxmacro
-    ,amc_TableId_amcdb_regxmacro          = 100   // amcdb.regxmacro -> amc.FRegxmacro
-    ,amc_TableId_amcdb_Regxrule           = 101   // amcdb.Regxrule -> amc.FRegxrule
-    ,amc_TableId_amcdb_regxrule           = 101   // amcdb.regxrule -> amc.FRegxrule
-    ,amc_TableId_amcdb_Regxstyle          = 102   // amcdb.Regxstyle -> amc.FRegxstyle
-    ,amc_TableId_amcdb_regxstyle          = 102   // amcdb.regxstyle -> amc.FRegxstyle
-    ,amc_TableId_dmmeta_Rowid             = 103   // dmmeta.Rowid -> amc.FRowid
-    ,amc_TableId_dmmeta_rowid             = 103   // dmmeta.rowid -> amc.FRowid
-    ,amc_TableId_dmmeta_Smallstr          = 104   // dmmeta.Smallstr -> amc.FSmallstr
-    ,amc_TableId_dmmeta_smallstr          = 104   // dmmeta.smallstr -> amc.FSmallstr
-    ,amc_TableId_dmmeta_Sortfld           = 105   // dmmeta.Sortfld -> amc.FSortfld
-    ,amc_TableId_dmmeta_sortfld           = 105   // dmmeta.sortfld -> amc.FSortfld
-    ,amc_TableId_dmmeta_Ssimfile          = 106   // dmmeta.Ssimfile -> amc.FSsimfile
-    ,amc_TableId_dmmeta_ssimfile          = 106   // dmmeta.ssimfile -> amc.FSsimfile
-    ,amc_TableId_dmmeta_Ssimsort          = 107   // dmmeta.Ssimsort -> amc.FSsimsort
-    ,amc_TableId_dmmeta_ssimsort          = 107   // dmmeta.ssimsort -> amc.FSsimsort
-    ,amc_TableId_dmmeta_Ssimvolatile      = 108   // dmmeta.Ssimvolatile -> amc.FSsimvolatile
-    ,amc_TableId_dmmeta_ssimvolatile      = 108   // dmmeta.ssimvolatile -> amc.FSsimvolatile
-    ,amc_TableId_amcdb_Stepband           = 109   // amcdb.Stepband -> amc.FStepband
-    ,amc_TableId_amcdb_stepband           = 109   // amcdb.stepband -> amc.FStepband
-    ,amc_TableId_dmmeta_Steptype          = 110   // dmmeta.Steptype -> amc.FSteptype
-    ,amc_TableId_dmmeta_steptype          = 110   // dmmeta.steptype -> amc.FSteptype
-    ,amc_TableId_dmmeta_Substr            = 111   // dmmeta.Substr -> amc.FSubstr
-    ,amc_TableId_dmmeta_substr            = 111   // dmmeta.substr -> amc.FSubstr
-    ,amc_TableId_dev_Targdep              = 112   // dev.Targdep -> amc.FTargdep
-    ,amc_TableId_dev_targdep              = 112   // dev.targdep -> amc.FTargdep
-    ,amc_TableId_dev_Target               = 113   // dev.Target -> amc.FTarget
-    ,amc_TableId_dev_target               = 113   // dev.target -> amc.FTarget
-    ,amc_TableId_dmmeta_Tary              = 114   // dmmeta.Tary -> amc.FTary
-    ,amc_TableId_dmmeta_tary              = 114   // dmmeta.tary -> amc.FTary
-    ,amc_TableId_amcdb_Tcurs              = 115   // amcdb.Tcurs -> amc.FTcurs
-    ,amc_TableId_amcdb_tcurs              = 115   // amcdb.tcurs -> amc.FTcurs
-    ,amc_TableId_dmmeta_Thash             = 116   // dmmeta.Thash -> amc.FThash
-    ,amc_TableId_dmmeta_thash             = 116   // dmmeta.thash -> amc.FThash
-    ,amc_TableId_dmmeta_Trie              = 117   // dmmeta.Trie -> amc.FTrie
-    ,amc_TableId_dmmeta_trie              = 117   // dmmeta.trie -> amc.FTrie
-    ,amc_TableId_dmmeta_Typefld           = 118   // dmmeta.Typefld -> amc.FTypefld
-    ,amc_TableId_dmmeta_typefld           = 118   // dmmeta.typefld -> amc.FTypefld
-    ,amc_TableId_dmmeta_Usertracefld      = 119   // dmmeta.Usertracefld -> amc.FUsertracefld
-    ,amc_TableId_dmmeta_usertracefld      = 119   // dmmeta.usertracefld -> amc.FUsertracefld
-    ,amc_TableId_dmmeta_Xref              = 120   // dmmeta.Xref -> amc.FXref
-    ,amc_TableId_dmmeta_xref              = 120   // dmmeta.xref -> amc.FXref
+    ,amc_TableId_dmmeta_Cpbufrev          = 22    // dmmeta.Cpbufrev -> amc.FCpbufrev
+    ,amc_TableId_dmmeta_cpbufrev          = 22    // dmmeta.cpbufrev -> amc.FCpbufrev
+    ,amc_TableId_dmmeta_Cppfunc           = 23    // dmmeta.Cppfunc -> amc.FCppfunc
+    ,amc_TableId_dmmeta_cppfunc           = 23    // dmmeta.cppfunc -> amc.FCppfunc
+    ,amc_TableId_dmmeta_Cpptype           = 24    // dmmeta.Cpptype -> amc.FCpptype
+    ,amc_TableId_dmmeta_cpptype           = 24    // dmmeta.cpptype -> amc.FCpptype
+    ,amc_TableId_dmmeta_Csize             = 25    // dmmeta.Csize -> amc.FCsize
+    ,amc_TableId_dmmeta_csize             = 25    // dmmeta.csize -> amc.FCsize
+    ,amc_TableId_dmmeta_Cstr              = 26    // dmmeta.Cstr -> amc.FCstr
+    ,amc_TableId_dmmeta_cstr              = 26    // dmmeta.cstr -> amc.FCstr
+    ,amc_TableId_dmmeta_Cthrift           = 27    // dmmeta.Cthrift -> amc.FCthrift
+    ,amc_TableId_dmmeta_cthrift           = 27    // dmmeta.cthrift -> amc.FCthrift
+    ,amc_TableId_dmmeta_Ctype             = 28    // dmmeta.Ctype -> amc.FCtype
+    ,amc_TableId_dmmeta_ctype             = 28    // dmmeta.ctype -> amc.FCtype
+    ,amc_TableId_dmmeta_Ctypelang         = 29    // dmmeta.Ctypelang -> amc.FCtypelang
+    ,amc_TableId_dmmeta_ctypelang         = 29    // dmmeta.ctypelang -> amc.FCtypelang
+    ,amc_TableId_dmmeta_Dispatch          = 30    // dmmeta.Dispatch -> amc.FDispatch
+    ,amc_TableId_dmmeta_dispatch          = 30    // dmmeta.dispatch -> amc.FDispatch
+    ,amc_TableId_dmmeta_DispatchMsg       = 31    // dmmeta.DispatchMsg -> amc.FDispatchmsg
+    ,amc_TableId_dmmeta_dispatch_msg      = 31    // dmmeta.dispatch_msg -> amc.FDispatchmsg
+    ,amc_TableId_dmmeta_Dispctx           = 32    // dmmeta.Dispctx -> amc.FDispctx
+    ,amc_TableId_dmmeta_dispctx           = 32    // dmmeta.dispctx -> amc.FDispctx
+    ,amc_TableId_dmmeta_Dispfilter        = 33    // dmmeta.Dispfilter -> amc.FDispfilter
+    ,amc_TableId_dmmeta_dispfilter        = 33    // dmmeta.dispfilter -> amc.FDispfilter
+    ,amc_TableId_dmmeta_Dispget           = 34    // dmmeta.Dispget -> amc.FDispget
+    ,amc_TableId_dmmeta_dispget           = 34    // dmmeta.dispget -> amc.FDispget
+    ,amc_TableId_dmmeta_Displang          = 35    // dmmeta.Displang -> amc.FDisplang
+    ,amc_TableId_dmmeta_displang          = 35    // dmmeta.displang -> amc.FDisplang
+    ,amc_TableId_dmmeta_Disptrace         = 36    // dmmeta.Disptrace -> amc.FDisptrace
+    ,amc_TableId_dmmeta_disptrace         = 36    // dmmeta.disptrace -> amc.FDisptrace
+    ,amc_TableId_dmmeta_Falias            = 37    // dmmeta.Falias -> amc.FFalias
+    ,amc_TableId_dmmeta_falias            = 37    // dmmeta.falias -> amc.FFalias
+    ,amc_TableId_dmmeta_Fbigend           = 38    // dmmeta.Fbigend -> amc.FFbigend
+    ,amc_TableId_dmmeta_fbigend           = 38    // dmmeta.fbigend -> amc.FFbigend
+    ,amc_TableId_dmmeta_Fbitset           = 39    // dmmeta.Fbitset -> amc.FFbitset
+    ,amc_TableId_dmmeta_fbitset           = 39    // dmmeta.fbitset -> amc.FFbitset
+    ,amc_TableId_dmmeta_Fbuf              = 40    // dmmeta.Fbuf -> amc.FFbuf
+    ,amc_TableId_dmmeta_fbuf              = 40    // dmmeta.fbuf -> amc.FFbuf
+    ,amc_TableId_dmmeta_Fbuftype          = 41    // dmmeta.Fbuftype -> amc.FFbuftype
+    ,amc_TableId_dmmeta_fbuftype          = 41    // dmmeta.fbuftype -> amc.FFbuftype
+    ,amc_TableId_dmmeta_Fcast             = 42    // dmmeta.Fcast -> amc.FFcast
+    ,amc_TableId_dmmeta_fcast             = 42    // dmmeta.fcast -> amc.FFcast
+    ,amc_TableId_dmmeta_Fcmap             = 43    // dmmeta.Fcmap -> amc.FFcmap
+    ,amc_TableId_dmmeta_fcmap             = 43    // dmmeta.fcmap -> amc.FFcmap
+    ,amc_TableId_dmmeta_Fcmp              = 44    // dmmeta.Fcmp -> amc.FFcmp
+    ,amc_TableId_dmmeta_fcmp              = 44    // dmmeta.fcmp -> amc.FFcmp
+    ,amc_TableId_dmmeta_Fcompact          = 45    // dmmeta.Fcompact -> amc.FFcompact
+    ,amc_TableId_dmmeta_fcompact          = 45    // dmmeta.fcompact -> amc.FFcompact
+    ,amc_TableId_dmmeta_Fcond             = 46    // dmmeta.Fcond -> amc.FFcond
+    ,amc_TableId_dmmeta_fcond             = 46    // dmmeta.fcond -> amc.FFcond
+    ,amc_TableId_dmmeta_Fconst            = 47    // dmmeta.Fconst -> amc.FFconst
+    ,amc_TableId_dmmeta_fconst            = 47    // dmmeta.fconst -> amc.FFconst
+    ,amc_TableId_dmmeta_Fcurs             = 48    // dmmeta.Fcurs -> amc.FFcurs
+    ,amc_TableId_dmmeta_fcurs             = 48    // dmmeta.fcurs -> amc.FFcurs
+    ,amc_TableId_dmmeta_Fdec              = 49    // dmmeta.Fdec -> amc.FFdec
+    ,amc_TableId_dmmeta_fdec              = 49    // dmmeta.fdec -> amc.FFdec
+    ,amc_TableId_dmmeta_Fdelay            = 50    // dmmeta.Fdelay -> amc.FFdelay
+    ,amc_TableId_dmmeta_fdelay            = 50    // dmmeta.fdelay -> amc.FFdelay
+    ,amc_TableId_dmmeta_Ffast             = 51    // dmmeta.Ffast -> amc.FFfast
+    ,amc_TableId_dmmeta_ffast             = 51    // dmmeta.ffast -> amc.FFfast
+    ,amc_TableId_dmmeta_Fflag             = 52    // dmmeta.Fflag -> amc.FFflag
+    ,amc_TableId_dmmeta_fflag             = 52    // dmmeta.fflag -> amc.FFflag
+    ,amc_TableId_dmmeta_Ffunc             = 53    // dmmeta.Ffunc -> amc.FFfunc
+    ,amc_TableId_dmmeta_ffunc             = 53    // dmmeta.ffunc -> amc.FFfunc
+    ,amc_TableId_dmmeta_Field             = 54    // dmmeta.Field -> amc.FField
+    ,amc_TableId_dmmeta_field             = 54    // dmmeta.field -> amc.FField
+    ,amc_TableId_dmmeta_Finput            = 55    // dmmeta.Finput -> amc.FFinput
+    ,amc_TableId_dmmeta_finput            = 55    // dmmeta.finput -> amc.FFinput
+    ,amc_TableId_dmmeta_Fkafka            = 56    // dmmeta.Fkafka -> amc.FFkafka
+    ,amc_TableId_dmmeta_fkafka            = 56    // dmmeta.fkafka -> amc.FFkafka
+    ,amc_TableId_dmmeta_Fldoffset         = 57    // dmmeta.Fldoffset -> amc.FFldoffset
+    ,amc_TableId_dmmeta_fldoffset         = 57    // dmmeta.fldoffset -> amc.FFldoffset
+    ,amc_TableId_dmmeta_Floadtuples       = 58    // dmmeta.Floadtuples -> amc.FFloadtuples
+    ,amc_TableId_dmmeta_floadtuples       = 58    // dmmeta.floadtuples -> amc.FFloadtuples
+    ,amc_TableId_dmmeta_Fnoremove         = 59    // dmmeta.Fnoremove -> amc.FFnoremove
+    ,amc_TableId_dmmeta_fnoremove         = 59    // dmmeta.fnoremove -> amc.FFnoremove
+    ,amc_TableId_dmmeta_Foutput           = 60    // dmmeta.Foutput -> amc.FFoutput
+    ,amc_TableId_dmmeta_foutput           = 60    // dmmeta.foutput -> amc.FFoutput
+    ,amc_TableId_dmmeta_Fpbuf             = 61    // dmmeta.Fpbuf -> amc.FFpbuf
+    ,amc_TableId_dmmeta_fpbuf             = 61    // dmmeta.fpbuf -> amc.FFpbuf
+    ,amc_TableId_dmmeta_Fpbufalways       = 62    // dmmeta.Fpbufalways -> amc.FFpbufalways
+    ,amc_TableId_dmmeta_fpbufalways       = 62    // dmmeta.fpbufalways -> amc.FFpbufalways
+    ,amc_TableId_dmmeta_Fpbufcase         = 63    // dmmeta.Fpbufcase -> amc.FFpbufcase
+    ,amc_TableId_dmmeta_fpbufcase         = 63    // dmmeta.fpbufcase -> amc.FFpbufcase
+    ,amc_TableId_dmmeta_Fpbufjson         = 64    // dmmeta.Fpbufjson -> amc.FFpbufjson
+    ,amc_TableId_dmmeta_fpbufjson         = 64    // dmmeta.fpbufjson -> amc.FFpbufjson
+    ,amc_TableId_dmmeta_Fprefix           = 65    // dmmeta.Fprefix -> amc.FFprefix
+    ,amc_TableId_dmmeta_fprefix           = 65    // dmmeta.fprefix -> amc.FFprefix
+    ,amc_TableId_dmmeta_Fregx             = 66    // dmmeta.Fregx -> amc.FFregx
+    ,amc_TableId_dmmeta_fregx             = 66    // dmmeta.fregx -> amc.FFregx
+    ,amc_TableId_dmmeta_Fsort             = 67    // dmmeta.Fsort -> amc.FFsort
+    ,amc_TableId_dmmeta_fsort             = 67    // dmmeta.fsort -> amc.FFsort
+    ,amc_TableId_dmmeta_Fstep             = 68    // dmmeta.Fstep -> amc.FFstep
+    ,amc_TableId_dmmeta_fstep             = 68    // dmmeta.fstep -> amc.FFstep
+    ,amc_TableId_dmmeta_Fsteprate         = 69    // dmmeta.Fsteprate -> amc.FFsteprate
+    ,amc_TableId_dmmeta_fsteprate         = 69    // dmmeta.fsteprate -> amc.FFsteprate
+    ,amc_TableId_dmmeta_Fthrift           = 70    // dmmeta.Fthrift -> amc.FFthrift
+    ,amc_TableId_dmmeta_fthrift           = 70    // dmmeta.fthrift -> amc.FFthrift
+    ,amc_TableId_dmmeta_Ftrace            = 71    // dmmeta.Ftrace -> amc.FFtrace
+    ,amc_TableId_dmmeta_ftrace            = 71    // dmmeta.ftrace -> amc.FFtrace
+    ,amc_TableId_dmmeta_Func              = 72    // dmmeta.Func -> amc.FFunc
+    ,amc_TableId_dmmeta_func              = 72    // dmmeta.func -> amc.FFunc
+    ,amc_TableId_dmmeta_Funique           = 73    // dmmeta.Funique -> amc.FFunique
+    ,amc_TableId_dmmeta_funique           = 73    // dmmeta.funique -> amc.FFunique
+    ,amc_TableId_dmmeta_Fwddecl           = 74    // dmmeta.Fwddecl -> amc.FFwddecl
+    ,amc_TableId_dmmeta_fwddecl           = 74    // dmmeta.fwddecl -> amc.FFwddecl
+    ,amc_TableId_dmmeta_Gconst            = 75    // dmmeta.Gconst -> amc.FGconst
+    ,amc_TableId_dmmeta_gconst            = 75    // dmmeta.gconst -> amc.FGconst
+    ,amc_TableId_dmmeta_Gfunc             = 76    // dmmeta.Gfunc -> amc.FGfunc
+    ,amc_TableId_dmmeta_gfunc             = 76    // dmmeta.gfunc -> amc.FGfunc
+    ,amc_TableId_dmmeta_Gfuncargv         = 77    // dmmeta.Gfuncargv -> amc.FGfuncargv
+    ,amc_TableId_dmmeta_gfuncargv         = 77    // dmmeta.gfuncargv -> amc.FGfuncargv
+    ,amc_TableId_dmmeta_Gfuncsrc          = 78    // dmmeta.Gfuncsrc -> amc.FGfuncsrc
+    ,amc_TableId_dmmeta_gfuncsrc          = 78    // dmmeta.gfuncsrc -> amc.FGfuncsrc
+    ,amc_TableId_dmmeta_Gstatic           = 79    // dmmeta.Gstatic -> amc.FGstatic
+    ,amc_TableId_dmmeta_gstatic           = 79    // dmmeta.gstatic -> amc.FGstatic
+    ,amc_TableId_dmmeta_Gsymbol           = 80    // dmmeta.Gsymbol -> amc.FGsymbol
+    ,amc_TableId_dmmeta_gsymbol           = 80    // dmmeta.gsymbol -> amc.FGsymbol
+    ,amc_TableId_dmmeta_Hook              = 81    // dmmeta.Hook -> amc.FHook
+    ,amc_TableId_dmmeta_hook              = 81    // dmmeta.hook -> amc.FHook
+    ,amc_TableId_dmmeta_Inlary            = 82    // dmmeta.Inlary -> amc.FInlary
+    ,amc_TableId_dmmeta_inlary            = 82    // dmmeta.inlary -> amc.FInlary
+    ,amc_TableId_amcdb_Lang               = 83    // amcdb.Lang -> amc.FLang
+    ,amc_TableId_amcdb_lang               = 83    // amcdb.lang -> amc.FLang
+    ,amc_TableId_dmmeta_Lenfld            = 84    // dmmeta.Lenfld -> amc.FLenfld
+    ,amc_TableId_dmmeta_lenfld            = 84    // dmmeta.lenfld -> amc.FLenfld
+    ,amc_TableId_dev_License              = 85    // dev.License -> amc.FLicense
+    ,amc_TableId_dev_license              = 85    // dev.license -> amc.FLicense
+    ,amc_TableId_dmmeta_Listtype          = 86    // dmmeta.Listtype -> amc.FListtype
+    ,amc_TableId_dmmeta_listtype          = 86    // dmmeta.listtype -> amc.FListtype
+    ,amc_TableId_dmmeta_Llist             = 87    // dmmeta.Llist -> amc.FLlist
+    ,amc_TableId_dmmeta_llist             = 87    // dmmeta.llist -> amc.FLlist
+    ,amc_TableId_dmmeta_Main              = 88    // dmmeta.Main -> amc.FMain
+    ,amc_TableId_dmmeta_main              = 88    // dmmeta.main -> amc.FMain
+    ,amc_TableId_dmmeta_Msgtype           = 89    // dmmeta.Msgtype -> amc.FMsgtype
+    ,amc_TableId_dmmeta_msgtype           = 89    // dmmeta.msgtype -> amc.FMsgtype
+    ,amc_TableId_dmmeta_Nossimfile        = 90    // dmmeta.Nossimfile -> amc.FNossimfile
+    ,amc_TableId_dmmeta_nossimfile        = 90    // dmmeta.nossimfile -> amc.FNossimfile
+    ,amc_TableId_dmmeta_Ns                = 91    // dmmeta.Ns -> amc.FNs
+    ,amc_TableId_dmmeta_ns                = 91    // dmmeta.ns -> amc.FNs
+    ,amc_TableId_dmmeta_Nscpp             = 92    // dmmeta.Nscpp -> amc.FNscpp
+    ,amc_TableId_dmmeta_nscpp             = 92    // dmmeta.nscpp -> amc.FNscpp
+    ,amc_TableId_dmmeta_Nsdb              = 93    // dmmeta.Nsdb -> amc.FNsdb
+    ,amc_TableId_dmmeta_nsdb              = 93    // dmmeta.nsdb -> amc.FNsdb
+    ,amc_TableId_dmmeta_Nsinclude         = 94    // dmmeta.Nsinclude -> amc.FNsinclude
+    ,amc_TableId_dmmeta_nsinclude         = 94    // dmmeta.nsinclude -> amc.FNsinclude
+    ,amc_TableId_dmmeta_Nslang            = 95    // dmmeta.Nslang -> amc.FNslang
+    ,amc_TableId_dmmeta_nslang            = 95    // dmmeta.nslang -> amc.FNslang
+    ,amc_TableId_dmmeta_Nsproto           = 96    // dmmeta.Nsproto -> amc.FNsproto
+    ,amc_TableId_dmmeta_nsproto           = 96    // dmmeta.nsproto -> amc.FNsproto
+    ,amc_TableId_dmmeta_Nsversion         = 97    // dmmeta.Nsversion -> amc.FNsversion
+    ,amc_TableId_dmmeta_nsversion         = 97    // dmmeta.nsversion -> amc.FNsversion
+    ,amc_TableId_dmmeta_Nsx               = 98    // dmmeta.Nsx -> amc.FNsx
+    ,amc_TableId_dmmeta_nsx               = 98    // dmmeta.nsx -> amc.FNsx
+    ,amc_TableId_dmmeta_Numstr            = 99    // dmmeta.Numstr -> amc.FNumstr
+    ,amc_TableId_dmmeta_numstr            = 99    // dmmeta.numstr -> amc.FNumstr
+    ,amc_TableId_dmmeta_Pack              = 100   // dmmeta.Pack -> amc.FPack
+    ,amc_TableId_dmmeta_pack              = 100   // dmmeta.pack -> amc.FPack
+    ,amc_TableId_dmmeta_Pmaskfld          = 101   // dmmeta.Pmaskfld -> amc.FPmaskfld
+    ,amc_TableId_dmmeta_pmaskfld          = 101   // dmmeta.pmaskfld -> amc.FPmaskfld
+    ,amc_TableId_dmmeta_PmaskfldMember    = 102   // dmmeta.PmaskfldMember -> amc.FPmaskfldMember
+    ,amc_TableId_dmmeta_pmaskfld_member   = 102   // dmmeta.pmaskfld_member -> amc.FPmaskfldMember
+    ,amc_TableId_dmmeta_Pnew              = 103   // dmmeta.Pnew -> amc.FPnew
+    ,amc_TableId_dmmeta_pnew              = 103   // dmmeta.pnew -> amc.FPnew
+    ,amc_TableId_dmmeta_Ptrary            = 104   // dmmeta.Ptrary -> amc.FPtrary
+    ,amc_TableId_dmmeta_ptrary            = 104   // dmmeta.ptrary -> amc.FPtrary
+    ,amc_TableId_amcdb_Regxlenient        = 105   // amcdb.Regxlenient -> amc.FRegxlenient
+    ,amc_TableId_amcdb_regxlenient        = 105   // amcdb.regxlenient -> amc.FRegxlenient
+    ,amc_TableId_amcdb_Regxmacro          = 106   // amcdb.Regxmacro -> amc.FRegxmacro
+    ,amc_TableId_amcdb_regxmacro          = 106   // amcdb.regxmacro -> amc.FRegxmacro
+    ,amc_TableId_amcdb_Regxrule           = 107   // amcdb.Regxrule -> amc.FRegxrule
+    ,amc_TableId_amcdb_regxrule           = 107   // amcdb.regxrule -> amc.FRegxrule
+    ,amc_TableId_amcdb_Regxstyle          = 108   // amcdb.Regxstyle -> amc.FRegxstyle
+    ,amc_TableId_amcdb_regxstyle          = 108   // amcdb.regxstyle -> amc.FRegxstyle
+    ,amc_TableId_dmmeta_Rowid             = 109   // dmmeta.Rowid -> amc.FRowid
+    ,amc_TableId_dmmeta_rowid             = 109   // dmmeta.rowid -> amc.FRowid
+    ,amc_TableId_dmmeta_Smallstr          = 110   // dmmeta.Smallstr -> amc.FSmallstr
+    ,amc_TableId_dmmeta_smallstr          = 110   // dmmeta.smallstr -> amc.FSmallstr
+    ,amc_TableId_dmmeta_Sortfld           = 111   // dmmeta.Sortfld -> amc.FSortfld
+    ,amc_TableId_dmmeta_sortfld           = 111   // dmmeta.sortfld -> amc.FSortfld
+    ,amc_TableId_dmmeta_Ssimfile          = 112   // dmmeta.Ssimfile -> amc.FSsimfile
+    ,amc_TableId_dmmeta_ssimfile          = 112   // dmmeta.ssimfile -> amc.FSsimfile
+    ,amc_TableId_dmmeta_Ssimsort          = 113   // dmmeta.Ssimsort -> amc.FSsimsort
+    ,amc_TableId_dmmeta_ssimsort          = 113   // dmmeta.ssimsort -> amc.FSsimsort
+    ,amc_TableId_dmmeta_Ssimvolatile      = 114   // dmmeta.Ssimvolatile -> amc.FSsimvolatile
+    ,amc_TableId_dmmeta_ssimvolatile      = 114   // dmmeta.ssimvolatile -> amc.FSsimvolatile
+    ,amc_TableId_amcdb_Stepband           = 115   // amcdb.Stepband -> amc.FStepband
+    ,amc_TableId_amcdb_stepband           = 115   // amcdb.stepband -> amc.FStepband
+    ,amc_TableId_dmmeta_Steptype          = 116   // dmmeta.Steptype -> amc.FSteptype
+    ,amc_TableId_dmmeta_steptype          = 116   // dmmeta.steptype -> amc.FSteptype
+    ,amc_TableId_dmmeta_Substr            = 117   // dmmeta.Substr -> amc.FSubstr
+    ,amc_TableId_dmmeta_substr            = 117   // dmmeta.substr -> amc.FSubstr
+    ,amc_TableId_dev_Targdep              = 118   // dev.Targdep -> amc.FTargdep
+    ,amc_TableId_dev_targdep              = 118   // dev.targdep -> amc.FTargdep
+    ,amc_TableId_dev_Target               = 119   // dev.Target -> amc.FTarget
+    ,amc_TableId_dev_target               = 119   // dev.target -> amc.FTarget
+    ,amc_TableId_dmmeta_Tary              = 120   // dmmeta.Tary -> amc.FTary
+    ,amc_TableId_dmmeta_tary              = 120   // dmmeta.tary -> amc.FTary
+    ,amc_TableId_amcdb_Tcurs              = 121   // amcdb.Tcurs -> amc.FTcurs
+    ,amc_TableId_amcdb_tcurs              = 121   // amcdb.tcurs -> amc.FTcurs
+    ,amc_TableId_dmmeta_Thash             = 122   // dmmeta.Thash -> amc.FThash
+    ,amc_TableId_dmmeta_thash             = 122   // dmmeta.thash -> amc.FThash
+    ,amc_TableId_dmmeta_Trie              = 123   // dmmeta.Trie -> amc.FTrie
+    ,amc_TableId_dmmeta_trie              = 123   // dmmeta.trie -> amc.FTrie
+    ,amc_TableId_dmmeta_Typefld           = 124   // dmmeta.Typefld -> amc.FTypefld
+    ,amc_TableId_dmmeta_typefld           = 124   // dmmeta.typefld -> amc.FTypefld
+    ,amc_TableId_dmmeta_Usertracefld      = 125   // dmmeta.Usertracefld -> amc.FUsertracefld
+    ,amc_TableId_dmmeta_usertracefld      = 125   // dmmeta.usertracefld -> amc.FUsertracefld
+    ,amc_TableId_dmmeta_Xref              = 126   // dmmeta.Xref -> amc.FXref
+    ,amc_TableId_dmmeta_xref              = 126   // dmmeta.xref -> amc.FXref
 };
 
-enum { amc_TableIdEnum_N = 242 };
+enum { amc_TableIdEnum_N = 254 };
 
 namespace amc { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -460,11 +472,13 @@ namespace amc { struct FJsbltin; }
 namespace dmmeta { struct Cjson; }
 namespace dmmeta { struct Ckafka; }
 namespace dmmeta { struct Cpbuf; }
+namespace dmmeta { struct Cpbufrev; }
 namespace dmmeta { struct Cppfunc; }
 namespace gendb { struct Cppsym; }
 namespace dmmeta { struct Cpptype; }
 namespace dmmeta { struct Csize; }
 namespace dmmeta { struct Cstr; }
+namespace dmmeta { struct Cthrift; }
 namespace dmmeta { struct Ctype; }
 namespace amc { struct FNs; }
 namespace dmmeta { struct Ctypelang; }
@@ -475,6 +489,7 @@ namespace dmmeta { struct DispatchMsg; }
 namespace amc { struct FDispatch; }
 namespace dmmeta { struct Dispctx; }
 namespace dmmeta { struct Dispfilter; }
+namespace dmmeta { struct Dispget; }
 namespace dmmeta { struct Displang; }
 namespace gendb { struct Dispsig; }
 namespace dmmeta { struct Disptrace; }
@@ -505,7 +520,9 @@ namespace dmmeta { struct Floadtuples; }
 namespace dmmeta { struct Fnoremove; }
 namespace dmmeta { struct Foutput; }
 namespace dmmeta { struct Fpbuf; }
+namespace dmmeta { struct Fpbufalways; }
 namespace dmmeta { struct Fpbufcase; }
+namespace dmmeta { struct Fpbufjson; }
 namespace dmmeta { struct Fprefix; }
 namespace dmmeta { struct Fregx; }
 namespace dmmeta { struct Fsort; }
@@ -513,6 +530,8 @@ namespace dmmeta { struct Fstep; }
 namespace amc { struct FSteptype; }
 namespace amc { struct FStepband; }
 namespace dmmeta { struct Fsteprate; }
+namespace dmmeta { struct Fthrift; }
+namespace amc { struct FThrifttype; }
 namespace dmmeta { struct Ftrace; }
 namespace dmmeta { struct Func; }
 namespace dmmeta { struct Funique; }
@@ -582,6 +601,7 @@ namespace amcdb { struct Tcond; }
 namespace amcdb { struct Tcurs; }
 namespace amcdb { struct Tfunc; }
 namespace dmmeta { struct Thash; }
+namespace amcdb { struct Thrifttype; }
 namespace gendb { struct Tracefld; }
 namespace gendb { struct Tracerec; }
 namespace dmmeta { struct Trie; }
@@ -761,6 +781,13 @@ namespace amc { struct _db_gfuncsrc_curs; }
 namespace amc { struct _db_gfuncargv_curs; }
 namespace amc { struct _db_nsversion_curs; }
 namespace amc { struct _db_c_fixpad_curs; }
+namespace amc { struct _db_dispget_curs; }
+namespace amc { struct _db_fpbufjson_curs; }
+namespace amc { struct _db_cpbufrev_curs; }
+namespace amc { struct _db_fpbufalways_curs; }
+namespace amc { struct _db_cthrift_curs; }
+namespace amc { struct _db_fthrift_curs; }
+namespace amc { struct _db_thrifttype_curs; }
 namespace amc { struct _db_jsbltin_curs; }
 namespace amc { struct _db_tclass_curs; }
 namespace amc { struct _db_zd_substr_params_curs; }
@@ -768,6 +795,7 @@ namespace amc { struct _db_cd_temp_func_curs; }
 namespace amc { struct _db_zd_ssimfile_todo_curs; }
 namespace amc { struct dispatch_c_dispatch_msg_curs; }
 namespace amc { struct dispatch_c_displang_curs; }
+namespace amc { struct dispatch_c_dispget_curs; }
 namespace amc { struct enumstr_c_fconst_curs; }
 namespace amc { struct enumstr_len_bh_enumstr_curs; }
 namespace amc { struct field_c_ffunc_curs; }
@@ -828,11 +856,13 @@ namespace amc { struct FCjsbltin; }
 namespace amc { struct FCjson; }
 namespace amc { struct FCkafka; }
 namespace amc { struct FCpbuf; }
+namespace amc { struct FCpbufrev; }
 namespace amc { struct FCppfunc; }
 namespace amc { struct FCppsym; }
 namespace amc { struct FCpptype; }
 namespace amc { struct FCsize; }
 namespace amc { struct FCstr; }
+namespace amc { struct FCthrift; }
 namespace amc { struct FCtypelang; }
 namespace amc { struct FCtypelen; }
 namespace amc { struct Genctx; }
@@ -841,6 +871,7 @@ namespace amc { struct FDb; }
 namespace amc { struct FDispatchmsg; }
 namespace amc { struct FDispctx; }
 namespace amc { struct FDispfilter; }
+namespace amc { struct FDispget; }
 namespace amc { struct FDisplang; }
 namespace amc { struct FDispsig; }
 namespace amc { struct FDisptrace; }
@@ -869,12 +900,15 @@ namespace amc { struct FFloadtuples; }
 namespace amc { struct FFnoremove; }
 namespace amc { struct FFoutput; }
 namespace amc { struct FFpbuf; }
+namespace amc { struct FFpbufalways; }
 namespace amc { struct FFpbufcase; }
+namespace amc { struct FFpbufjson; }
 namespace amc { struct FFprefix; }
 namespace amc { struct FFregx; }
 namespace amc { struct FFsort; }
 namespace amc { struct FFstep; }
 namespace amc { struct FFsteprate; }
+namespace amc { struct FFthrift; }
 namespace amc { struct FFtrace; }
 namespace amc { struct FFunique; }
 namespace amc { struct FFwddecl; }
@@ -1990,6 +2024,37 @@ void                 cpbuf_CopyIn(amc::FCpbuf &row, dmmeta::Cpbuf &in) __attribu
 // func:amc.FCpbuf..Uninit
 void                 FCpbuf_Uninit(amc::FCpbuf& parent) __attribute__((nothrow));
 
+// --- amc.FCpbufrev
+// create: amc.FDb.cpbufrev (Lary)
+// global access: cpbufrev (Lary, by rowid)
+// access: amc.FCtype.c_cpbufrev (Ptr)
+struct FCpbufrev { // amc.FCpbufrev
+    algo::Smallstr100   ctype;     //
+    algo::cstring       comment;   //
+    // func:amc.FCpbufrev..AssignOp
+    inline amc::FCpbufrev& operator =(const amc::FCpbufrev &rhs) = delete;
+    // func:amc.FCpbufrev..CopyCtor
+    inline               FCpbufrev(const amc::FCpbufrev &rhs) = delete;
+private:
+    // func:amc.FCpbufrev..Ctor
+    inline               FCpbufrev() __attribute__((nothrow));
+    // func:amc.FCpbufrev..Dtor
+    inline               ~FCpbufrev() __attribute__((nothrow));
+    friend amc::FCpbufrev&      cpbufrev_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FCpbufrev*      cpbufrev_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 cpbufrev_RemoveAll() __attribute__((nothrow));
+    friend void                 cpbufrev_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FCpbufrev.base.CopyOut
+void                 cpbufrev_CopyOut(amc::FCpbufrev &row, dmmeta::Cpbufrev &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FCpbufrev.base.CopyIn
+void                 cpbufrev_CopyIn(amc::FCpbufrev &row, dmmeta::Cpbufrev &in) __attribute__((nothrow));
+
+// func:amc.FCpbufrev..Uninit
+void                 FCpbufrev_Uninit(amc::FCpbufrev& parent) __attribute__((nothrow));
+
 // --- amc.FCppfunc
 // create: amc.FDb.cppfunc (Lary)
 // global access: cppfunc (Lary, by rowid)
@@ -2175,6 +2240,37 @@ inline void          FCstr_Init(amc::FCstr& parent);
 // func:amc.FCstr..Uninit
 void                 FCstr_Uninit(amc::FCstr& parent) __attribute__((nothrow));
 
+// --- amc.FCthrift
+// create: amc.FDb.cthrift (Lary)
+// global access: cthrift (Lary, by rowid)
+// access: amc.FCtype.c_cthrift (Ptr)
+struct FCthrift { // amc.FCthrift
+    algo::Smallstr100   ctype;     //
+    algo::cstring       comment;   //
+    // func:amc.FCthrift..AssignOp
+    inline amc::FCthrift& operator =(const amc::FCthrift &rhs) = delete;
+    // func:amc.FCthrift..CopyCtor
+    inline               FCthrift(const amc::FCthrift &rhs) = delete;
+private:
+    // func:amc.FCthrift..Ctor
+    inline               FCthrift() __attribute__((nothrow));
+    // func:amc.FCthrift..Dtor
+    inline               ~FCthrift() __attribute__((nothrow));
+    friend amc::FCthrift&       cthrift_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FCthrift*       cthrift_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 cthrift_RemoveAll() __attribute__((nothrow));
+    friend void                 cthrift_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FCthrift.base.CopyOut
+void                 cthrift_CopyOut(amc::FCthrift &row, dmmeta::Cthrift &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FCthrift.base.CopyIn
+void                 cthrift_CopyIn(amc::FCthrift &row, dmmeta::Cthrift &in) __attribute__((nothrow));
+
+// func:amc.FCthrift..Uninit
+void                 FCthrift_Uninit(amc::FCthrift& parent) __attribute__((nothrow));
+
 // --- amc.FCtype
 // create: amc.FDb.ctype (Lary)
 // global access: ctype (Lary, by rowid)
@@ -2294,6 +2390,9 @@ struct FCtype { // amc.FCtype
     amc::FXref**          c_dispxref_elems;           // array of pointers
     u64                   c_dispxref_n;               // current size
     u64                   c_dispxref_max;             // capacity of allocated array
+    amc::FCpbufrev*       c_cpbufrev;                 // optional pointer
+    amc::FCthrift*        c_cthrift;                  // optional pointer
+    i64                   cppend;                     //   0  Offset in the namespace's .cpp text where the ctype's function bodies end
     amc::FField*          zd_inst_head;               // zero-terminated doubly linked list
     amc::FField*          zd_inst_tail;               // pointer to last element
     i32                   zd_inst_n;                  // zero-terminated doubly linked list
@@ -2372,6 +2471,8 @@ struct FCtype { // amc.FCtype
     // reftype Ptrary of amc.FCtype.c_lang prohibits copy
     // x-reference on amc.FCtype.c_dispatch prevents copy
     // reftype Ptrary of amc.FCtype.c_dispxref prohibits copy
+    // x-reference on amc.FCtype.c_cpbufrev prevents copy
+    // x-reference on amc.FCtype.c_cthrift prevents copy
     // reftype Llist of amc.FCtype.zd_inst prohibits copy
     // reftype Llist of amc.FCtype.zs_xref prohibits copy
     // reftype Llist of amc.FCtype.zd_cafter prohibits copy
@@ -2421,6 +2522,8 @@ struct FCtype { // amc.FCtype
     // reftype Ptrary of amc.FCtype.c_lang prohibits copy
     // x-reference on amc.FCtype.c_dispatch prevents copy
     // reftype Ptrary of amc.FCtype.c_dispxref prohibits copy
+    // x-reference on amc.FCtype.c_cpbufrev prevents copy
+    // x-reference on amc.FCtype.c_cthrift prevents copy
     // reftype Llist of amc.FCtype.zd_inst prohibits copy
     // reftype Llist of amc.FCtype.zs_xref prohibits copy
     // reftype Llist of amc.FCtype.zd_cafter prohibits copy
@@ -3204,6 +3307,20 @@ inline amc::FXref&   c_dispxref_qFind(amc::FCtype& parent, u64 idx) __attribute_
 // Reference to last element without bounds checking
 // func:amc.FCtype.c_dispxref.qLast
 inline amc::FXref&   c_dispxref_qLast(amc::FCtype& parent) __attribute__((nothrow));
+
+// Insert row into pointer index. Return final membership status.
+// func:amc.FCtype.c_cpbufrev.InsertMaybe
+inline bool          c_cpbufrev_InsertMaybe(amc::FCtype& parent, amc::FCpbufrev& row) __attribute__((nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:amc.FCtype.c_cpbufrev.Remove
+inline void          c_cpbufrev_Remove(amc::FCtype& parent, amc::FCpbufrev& row) __attribute__((nothrow));
+
+// Insert row into pointer index. Return final membership status.
+// func:amc.FCtype.c_cthrift.InsertMaybe
+inline bool          c_cthrift_InsertMaybe(amc::FCtype& parent, amc::FCthrift& row) __attribute__((nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:amc.FCtype.c_cthrift.Remove
+inline void          c_cthrift_Remove(amc::FCtype& parent, amc::FCthrift& row) __attribute__((nothrow));
 
 // Return true if index is empty
 // func:amc.FCtype.zd_inst.EmptyQ
@@ -4377,6 +4494,23 @@ struct FDb { // amc.FDb: In-memory database for amc
     amc::FField**               c_fixpad_elems;                             // array of pointers
     u64                         c_fixpad_n;                                 // current size
     u64                         c_fixpad_max;                               // capacity of allocated array
+    amc::FDispget*              dispget_lary[36];                           // level array
+    i64                         dispget_n;                                  // number of elements in array
+    amc::FFpbufjson*            fpbufjson_lary[36];                         // level array
+    i64                         fpbufjson_n;                                // number of elements in array
+    amc::FCpbufrev*             cpbufrev_lary[36];                          // level array
+    i64                         cpbufrev_n;                                 // number of elements in array
+    amc::FFpbufalways*          fpbufalways_lary[36];                       // level array
+    i64                         fpbufalways_n;                              // number of elements in array
+    amc::FCthrift*              cthrift_lary[36];                           // level array
+    i64                         cthrift_n;                                  // number of elements in array
+    amc::FFthrift*              fthrift_lary[36];                           // level array
+    i64                         fthrift_n;                                  // number of elements in array
+    amc::FThrifttype*           thrifttype_lary[36];                        // level array
+    i64                         thrifttype_n;                               // number of elements in array
+    amc::FThrifttype**          ind_thrifttype_buckets_elems;               // pointer to bucket array
+    i32                         ind_thrifttype_buckets_n;                   // number of elements in bucket array
+    i32                         ind_thrifttype_n;                           // number of elements in the hash table
     alignas(amc::FJsbltin) u8   jsbltin_data[sizeof(amc::FJsbltin) * 10];   // place for data
     i32                         jsbltin_n;                                  // number of elems current in existence
     enum { jsbltin_max = 10 };
@@ -4394,6 +4528,7 @@ struct FDb { // amc.FDb: In-memory database for amc
     report::amc                 report;                                     // Final report
     u32                         lim_ind_func;                               //   0  Limit for ind_func table, used to enforce function creation
     i32                         n_generr;                                   //   -1  exit_code captured when output begins (-1 before): generation errors, excluding write failures
+    u32                         copypriv_tary;                              //   0  Tary fields on the path of CopyPrivQ's recursion
     bool                        has_ams_fwd_declare;                        //   false
     bool                        datafile;                                   //   false  -in_dir names a file, whose own rows hold the side-loaded tables
     bool                        sideload_noted;                             //   false  The side-load fallback notice has been printed
@@ -11687,6 +11822,314 @@ void                 c_fixpad_QuickSort() __attribute__((nothrow));
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
+// func:amc.FDb.dispget.Alloc
+amc::FDispget&       dispget_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.dispget.AllocMaybe
+amc::FDispget*       dispget_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.dispget.InsertMaybe
+amc::FDispget*       dispget_InsertMaybe(const dmmeta::Dispget &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.dispget.AllocMem
+void*                dispget_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.dispget.EmptyQ
+inline bool          dispget_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.dispget.Find
+inline amc::FDispget* dispget_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.dispget.Last
+inline amc::FDispget* dispget_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.dispget.N
+inline i64           dispget_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.dispget.RemoveAll
+void                 dispget_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.dispget.RemoveLast
+void                 dispget_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.dispget.qFind
+inline amc::FDispget& dispget_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.dispget.XrefMaybe
+bool                 dispget_XrefMaybe(amc::FDispget &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:amc.FDb.fpbufjson.Alloc
+amc::FFpbufjson&     fpbufjson_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.fpbufjson.AllocMaybe
+amc::FFpbufjson*     fpbufjson_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.fpbufjson.InsertMaybe
+amc::FFpbufjson*     fpbufjson_InsertMaybe(const dmmeta::Fpbufjson &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.fpbufjson.AllocMem
+void*                fpbufjson_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.fpbufjson.EmptyQ
+inline bool          fpbufjson_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.fpbufjson.Find
+inline amc::FFpbufjson* fpbufjson_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.fpbufjson.Last
+inline amc::FFpbufjson* fpbufjson_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.fpbufjson.N
+inline i64           fpbufjson_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.fpbufjson.RemoveAll
+void                 fpbufjson_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.fpbufjson.RemoveLast
+void                 fpbufjson_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.fpbufjson.qFind
+inline amc::FFpbufjson& fpbufjson_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.fpbufjson.XrefMaybe
+bool                 fpbufjson_XrefMaybe(amc::FFpbufjson &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:amc.FDb.cpbufrev.Alloc
+amc::FCpbufrev&      cpbufrev_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.cpbufrev.AllocMaybe
+amc::FCpbufrev*      cpbufrev_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.cpbufrev.InsertMaybe
+amc::FCpbufrev*      cpbufrev_InsertMaybe(const dmmeta::Cpbufrev &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.cpbufrev.AllocMem
+void*                cpbufrev_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.cpbufrev.EmptyQ
+inline bool          cpbufrev_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.cpbufrev.Find
+inline amc::FCpbufrev* cpbufrev_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.cpbufrev.Last
+inline amc::FCpbufrev* cpbufrev_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.cpbufrev.N
+inline i64           cpbufrev_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.cpbufrev.RemoveAll
+void                 cpbufrev_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.cpbufrev.RemoveLast
+void                 cpbufrev_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.cpbufrev.qFind
+inline amc::FCpbufrev& cpbufrev_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.cpbufrev.XrefMaybe
+bool                 cpbufrev_XrefMaybe(amc::FCpbufrev &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:amc.FDb.fpbufalways.Alloc
+amc::FFpbufalways&   fpbufalways_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.fpbufalways.AllocMaybe
+amc::FFpbufalways*   fpbufalways_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.fpbufalways.InsertMaybe
+amc::FFpbufalways*   fpbufalways_InsertMaybe(const dmmeta::Fpbufalways &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.fpbufalways.AllocMem
+void*                fpbufalways_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.fpbufalways.EmptyQ
+inline bool          fpbufalways_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.fpbufalways.Find
+inline amc::FFpbufalways* fpbufalways_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.fpbufalways.Last
+inline amc::FFpbufalways* fpbufalways_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.fpbufalways.N
+inline i64           fpbufalways_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.fpbufalways.RemoveAll
+void                 fpbufalways_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.fpbufalways.RemoveLast
+void                 fpbufalways_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.fpbufalways.qFind
+inline amc::FFpbufalways& fpbufalways_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.fpbufalways.XrefMaybe
+bool                 fpbufalways_XrefMaybe(amc::FFpbufalways &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:amc.FDb.cthrift.Alloc
+amc::FCthrift&       cthrift_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.cthrift.AllocMaybe
+amc::FCthrift*       cthrift_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.cthrift.InsertMaybe
+amc::FCthrift*       cthrift_InsertMaybe(const dmmeta::Cthrift &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.cthrift.AllocMem
+void*                cthrift_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.cthrift.EmptyQ
+inline bool          cthrift_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.cthrift.Find
+inline amc::FCthrift* cthrift_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.cthrift.Last
+inline amc::FCthrift* cthrift_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.cthrift.N
+inline i64           cthrift_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.cthrift.RemoveAll
+void                 cthrift_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.cthrift.RemoveLast
+void                 cthrift_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.cthrift.qFind
+inline amc::FCthrift& cthrift_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.cthrift.XrefMaybe
+bool                 cthrift_XrefMaybe(amc::FCthrift &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:amc.FDb.fthrift.Alloc
+amc::FFthrift&       fthrift_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.fthrift.AllocMaybe
+amc::FFthrift*       fthrift_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.fthrift.InsertMaybe
+amc::FFthrift*       fthrift_InsertMaybe(const dmmeta::Fthrift &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.fthrift.AllocMem
+void*                fthrift_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.fthrift.EmptyQ
+inline bool          fthrift_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.fthrift.Find
+inline amc::FFthrift* fthrift_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.fthrift.Last
+inline amc::FFthrift* fthrift_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.fthrift.N
+inline i64           fthrift_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.fthrift.RemoveAll
+void                 fthrift_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.fthrift.RemoveLast
+void                 fthrift_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.fthrift.qFind
+inline amc::FFthrift& fthrift_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.fthrift.XrefMaybe
+bool                 fthrift_XrefMaybe(amc::FFthrift &row);
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:amc.FDb.thrifttype.Alloc
+amc::FThrifttype&    thrifttype_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:amc.FDb.thrifttype.AllocMaybe
+amc::FThrifttype*    thrifttype_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:amc.FDb.thrifttype.InsertMaybe
+amc::FThrifttype*    thrifttype_InsertMaybe(const amcdb::Thrifttype &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:amc.FDb.thrifttype.AllocMem
+void*                thrifttype_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:amc.FDb.thrifttype.EmptyQ
+inline bool          thrifttype_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDb.thrifttype.Find
+inline amc::FThrifttype* thrifttype_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:amc.FDb.thrifttype.Last
+inline amc::FThrifttype* thrifttype_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:amc.FDb.thrifttype.N
+inline i64           thrifttype_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:amc.FDb.thrifttype.RemoveAll
+void                 thrifttype_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:amc.FDb.thrifttype.RemoveLast
+void                 thrifttype_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:amc.FDb.thrifttype.qFind
+inline amc::FThrifttype& thrifttype_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:amc.FDb.thrifttype.XrefMaybe
+bool                 thrifttype_XrefMaybe(amc::FThrifttype &row);
+
+// Return true if hash is empty
+// func:amc.FDb.ind_thrifttype.EmptyQ
+inline bool          ind_thrifttype_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:amc.FDb.ind_thrifttype.Find
+amc::FThrifttype*    ind_thrifttype_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:amc.FDb.ind_thrifttype.FindX
+amc::FThrifttype&    ind_thrifttype_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:amc.FDb.ind_thrifttype.GetOrCreate
+amc::FThrifttype&    ind_thrifttype_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:amc.FDb.ind_thrifttype.N
+inline i32           ind_thrifttype_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:amc.FDb.ind_thrifttype.InsertMaybe
+bool                 ind_thrifttype_InsertMaybe(amc::FThrifttype& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:amc.FDb.ind_thrifttype.Remove
+void                 ind_thrifttype_Remove(amc::FThrifttype& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:amc.FDb.ind_thrifttype.Reserve
+void                 ind_thrifttype_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:amc.FDb.ind_thrifttype.AbsReserve
+void                 ind_thrifttype_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
 // func:amc.FDb.jsbltin.Alloc
 amc::FJsbltin&       jsbltin_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Allocate memory for new element. If out of memory, return NULL.
@@ -13694,6 +14137,90 @@ inline void          _db_c_fixpad_curs_Next(_db_c_fixpad_curs &curs) __attribute
 // func:amc.FDb.c_fixpad_curs.Access
 inline amc::FField&  _db_c_fixpad_curs_Access(_db_c_fixpad_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
+// func:amc.FDb.dispget_curs.Reset
+inline void          _db_dispget_curs_Reset(_db_dispget_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.dispget_curs.ValidQ
+inline bool          _db_dispget_curs_ValidQ(_db_dispget_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.dispget_curs.Next
+inline void          _db_dispget_curs_Next(_db_dispget_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.dispget_curs.Access
+inline amc::FDispget& _db_dispget_curs_Access(_db_dispget_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.fpbufjson_curs.Reset
+inline void          _db_fpbufjson_curs_Reset(_db_fpbufjson_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.fpbufjson_curs.ValidQ
+inline bool          _db_fpbufjson_curs_ValidQ(_db_fpbufjson_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.fpbufjson_curs.Next
+inline void          _db_fpbufjson_curs_Next(_db_fpbufjson_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.fpbufjson_curs.Access
+inline amc::FFpbufjson& _db_fpbufjson_curs_Access(_db_fpbufjson_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.cpbufrev_curs.Reset
+inline void          _db_cpbufrev_curs_Reset(_db_cpbufrev_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.cpbufrev_curs.ValidQ
+inline bool          _db_cpbufrev_curs_ValidQ(_db_cpbufrev_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.cpbufrev_curs.Next
+inline void          _db_cpbufrev_curs_Next(_db_cpbufrev_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.cpbufrev_curs.Access
+inline amc::FCpbufrev& _db_cpbufrev_curs_Access(_db_cpbufrev_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.fpbufalways_curs.Reset
+inline void          _db_fpbufalways_curs_Reset(_db_fpbufalways_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.fpbufalways_curs.ValidQ
+inline bool          _db_fpbufalways_curs_ValidQ(_db_fpbufalways_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.fpbufalways_curs.Next
+inline void          _db_fpbufalways_curs_Next(_db_fpbufalways_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.fpbufalways_curs.Access
+inline amc::FFpbufalways& _db_fpbufalways_curs_Access(_db_fpbufalways_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.cthrift_curs.Reset
+inline void          _db_cthrift_curs_Reset(_db_cthrift_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.cthrift_curs.ValidQ
+inline bool          _db_cthrift_curs_ValidQ(_db_cthrift_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.cthrift_curs.Next
+inline void          _db_cthrift_curs_Next(_db_cthrift_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.cthrift_curs.Access
+inline amc::FCthrift& _db_cthrift_curs_Access(_db_cthrift_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.fthrift_curs.Reset
+inline void          _db_fthrift_curs_Reset(_db_fthrift_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.fthrift_curs.ValidQ
+inline bool          _db_fthrift_curs_ValidQ(_db_fthrift_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.fthrift_curs.Next
+inline void          _db_fthrift_curs_Next(_db_fthrift_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.fthrift_curs.Access
+inline amc::FFthrift& _db_fthrift_curs_Access(_db_fthrift_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.thrifttype_curs.Reset
+inline void          _db_thrifttype_curs_Reset(_db_thrifttype_curs &curs, amc::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDb.thrifttype_curs.ValidQ
+inline bool          _db_thrifttype_curs_ValidQ(_db_thrifttype_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDb.thrifttype_curs.Next
+inline void          _db_thrifttype_curs_Next(_db_thrifttype_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDb.thrifttype_curs.Access
+inline amc::FThrifttype& _db_thrifttype_curs_Access(_db_thrifttype_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
 // func:amc.FDb.jsbltin_curs.Reset
 inline void          _db_jsbltin_curs_Reset(_db_jsbltin_curs &curs, amc::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -13793,6 +14320,9 @@ struct FDispatch { // amc.FDispatch
     u64                   c_displang_n;           // current size
     u64                   c_displang_max;         // capacity of allocated array
     amc::FCtype*          p_dispatch;             // reference to parent row
+    amc::FDispget**       c_dispget_elems;        // array of pointers
+    u64                   c_dispget_n;            // current size
+    u64                   c_dispget_max;          // capacity of allocated array
     bool                  msgs;                   //   false  The dispatch of every message framed by one header
     bool                  dyn;                    //   false  Use dynamic memory allocation: new, delete instead of  ByteAry
     bool                  kafka;                  //   false  generate kafka codec
@@ -13805,6 +14335,7 @@ struct FDispatch { // amc.FDispatch
     // x-reference on amc.FDispatch.c_dispctx prevents copy
     // reftype Ptrary of amc.FDispatch.c_displang prohibits copy
     // x-reference on amc.FDispatch.p_dispatch prevents copy
+    // reftype Ptrary of amc.FDispatch.c_dispget prohibits copy
     // func:amc.FDispatch..AssignOp
     amc::FDispatch&      operator =(const amc::FDispatch &rhs) = delete;
     // x-reference on amc.FDispatch.c_dispfilter prevents copy
@@ -13814,6 +14345,7 @@ struct FDispatch { // amc.FDispatch
     // x-reference on amc.FDispatch.c_dispctx prevents copy
     // reftype Ptrary of amc.FDispatch.c_displang prohibits copy
     // x-reference on amc.FDispatch.p_dispatch prevents copy
+    // reftype Ptrary of amc.FDispatch.c_dispget prohibits copy
     // func:amc.FDispatch..CopyCtor
     FDispatch(const amc::FDispatch &rhs) = delete;
 private:
@@ -13939,6 +14471,46 @@ inline bool          dispatch_c_displang_InAryQ(amc::FDisplang& row) __attribute
 // func:amc.FDispatch.c_displang.qLast
 inline amc::FDisplang& c_displang_qLast(amc::FDispatch& parent) __attribute__((nothrow));
 
+// Return true if index is empty
+// func:amc.FDispatch.c_dispget.EmptyQ
+inline bool          c_dispget_EmptyQ(amc::FDispatch& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:amc.FDispatch.c_dispget.Find
+inline amc::FDispget* c_dispget_Find(amc::FDispatch& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:amc.FDispatch.c_dispget.Getary
+inline algo::aryptr<amc::FDispget*> c_dispget_Getary(amc::FDispatch& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:amc.FDispatch.c_dispget.Insert
+void                 c_dispget_Insert(amc::FDispatch& parent, amc::FDispget& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:amc.FDispatch.c_dispget.InsertMaybe
+bool                 c_dispget_InsertMaybe(amc::FDispatch& parent, amc::FDispget& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:amc.FDispatch.c_dispget.N
+inline i64           c_dispget_N(const amc::FDispatch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:amc.FDispatch.c_dispget.Remove
+void                 c_dispget_Remove(amc::FDispatch& parent, amc::FDispget& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:amc.FDispatch.c_dispget.RemoveAll
+inline void          c_dispget_RemoveAll(amc::FDispatch& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:amc.FDispatch.c_dispget.Reserve
+void                 c_dispget_Reserve(amc::FDispatch& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:amc.FDispatch.c_dispget.qFind
+inline amc::FDispget& c_dispget_qFind(amc::FDispatch& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:amc.FDispatch.c_dispget.InAryQ
+inline bool          dispatch_c_dispget_InAryQ(amc::FDispget& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:amc.FDispatch.c_dispget.qLast
+inline amc::FDispget& c_dispget_qLast(amc::FDispatch& parent) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:amc.FDispatch..Init
 void                 FDispatch_Init(amc::FDispatch& parent);
@@ -13964,6 +14536,17 @@ inline void          dispatch_c_displang_curs_Next(dispatch_c_displang_curs &cur
 // item access
 // func:amc.FDispatch.c_displang_curs.Access
 inline amc::FDisplang& dispatch_c_displang_curs_Access(dispatch_c_displang_curs &curs) __attribute__((nothrow));
+// func:amc.FDispatch.c_dispget_curs.Reset
+inline void          dispatch_c_dispget_curs_Reset(dispatch_c_dispget_curs &curs, amc::FDispatch &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:amc.FDispatch.c_dispget_curs.ValidQ
+inline bool          dispatch_c_dispget_curs_ValidQ(dispatch_c_dispget_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:amc.FDispatch.c_dispget_curs.Next
+inline void          dispatch_c_dispget_curs_Next(dispatch_c_dispget_curs &curs) __attribute__((nothrow));
+// item access
+// func:amc.FDispatch.c_dispget_curs.Access
+inline amc::FDispget& dispatch_c_dispget_curs_Access(dispatch_c_dispget_curs &curs) __attribute__((nothrow));
 // func:amc.FDispatch..Uninit
 void                 FDispatch_Uninit(amc::FDispatch& parent) __attribute__((nothrow));
 
@@ -14084,6 +14667,49 @@ void                 dispfilter_CopyIn(amc::FDispfilter &row, dmmeta::Dispfilter
 inline void          FDispfilter_Init(amc::FDispfilter& parent);
 // func:amc.FDispfilter..Uninit
 void                 FDispfilter_Uninit(amc::FDispfilter& parent) __attribute__((nothrow));
+
+// --- amc.FDispget
+// create: amc.FDb.dispget (Lary)
+// global access: dispget (Lary, by rowid)
+// access: amc.FDispatch.c_dispget (Ptrary)
+struct FDispget { // amc.FDispget
+    algo::Smallstr100   dispget;                     // <dispatch>/<field name>
+    algo::Smallstr100   arg;                         // Type of the field
+    algo::Smallstr250   skipmsg;                     // SQL regex of member messages left out, whose field of that name is about another stream
+    algo::cstring       comment;                     //
+    bool                dispatch_c_dispget_in_ary;   //   false  membership flag
+    // func:amc.FDispget..AssignOp
+    inline amc::FDispget& operator =(const amc::FDispget &rhs) = delete;
+    // func:amc.FDispget..CopyCtor
+    inline               FDispget(const amc::FDispget &rhs) = delete;
+private:
+    // func:amc.FDispget..Ctor
+    inline               FDispget() __attribute__((nothrow));
+    // func:amc.FDispget..Dtor
+    inline               ~FDispget() __attribute__((nothrow));
+    friend amc::FDispget&       dispget_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FDispget*       dispget_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 dispget_RemoveAll() __attribute__((nothrow));
+    friend void                 dispget_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FDispget.base.CopyOut
+void                 dispget_CopyOut(amc::FDispget &row, dmmeta::Dispget &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FDispget.base.CopyIn
+void                 dispget_CopyIn(amc::FDispget &row, dmmeta::Dispget &in) __attribute__((nothrow));
+
+// func:amc.FDispget.dispatch.Get
+algo::strptr         dispatch_Get(amc::FDispget& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:amc.FDispget.name.Get
+algo::strptr         name_Get(amc::FDispget& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:amc.FDispget..Init
+inline void          FDispget_Init(amc::FDispget& parent);
+// func:amc.FDispget..Uninit
+void                 FDispget_Uninit(amc::FDispget& parent) __attribute__((nothrow));
 
 // --- amc.FDisplang
 // create: amc.FDb.displang (Lary)
@@ -15272,6 +15898,9 @@ struct FField { // amc.FField
     amc::FGfunc*             c_gfunc;                   // optional pointer
     algo::cstring            member;                    // Member lines this field adds to its own ctype's struct (amc::InsVar, amc::InsStruct)
     u64                      fixpad_key;                //   0  -fixpad sort key of a field row: its group's alignment, larger first; a group whose size is not a multiple of it, last; then row order
+    amc::FFpbufjson*         c_fpbufjson;               // optional pointer
+    amc::FFpbufalways*       c_fpbufalways;             // optional pointer
+    amc::FFthrift*           c_fthrift;                 // optional pointer
     amc::FXref*              zd_xref_keyfld_head;       // zero-terminated doubly linked list
     amc::FXref*              zd_xref_keyfld_tail;       // pointer to last element
     i32                      zd_xref_keyfld_n;          // zero-terminated doubly linked list
@@ -15347,6 +15976,9 @@ struct FField { // amc.FField
     // x-reference on amc.FField.c_trie prevents copy
     // x-reference on amc.FField.c_bheap prevents copy
     // x-reference on amc.FField.c_gfunc prevents copy
+    // x-reference on amc.FField.c_fpbufjson prevents copy
+    // x-reference on amc.FField.c_fpbufalways prevents copy
+    // x-reference on amc.FField.c_fthrift prevents copy
     // reftype Llist of amc.FField.zd_xref_keyfld prohibits copy
     // func:amc.FField..AssignOp
     amc::FField&         operator =(const amc::FField &rhs) = delete;
@@ -15411,6 +16043,9 @@ struct FField { // amc.FField
     // x-reference on amc.FField.c_trie prevents copy
     // x-reference on amc.FField.c_bheap prevents copy
     // x-reference on amc.FField.c_gfunc prevents copy
+    // x-reference on amc.FField.c_fpbufjson prevents copy
+    // x-reference on amc.FField.c_fpbufalways prevents copy
+    // x-reference on amc.FField.c_fthrift prevents copy
     // reftype Llist of amc.FField.zd_xref_keyfld prohibits copy
     // func:amc.FField..CopyCtor
     FField(const amc::FField &rhs) = delete;
@@ -16093,6 +16728,27 @@ inline bool          c_gfunc_InsertMaybe(amc::FField& parent, amc::FGfunc& row) 
 // func:amc.FField.c_gfunc.Remove
 inline void          c_gfunc_Remove(amc::FField& parent, amc::FGfunc& row) __attribute__((nothrow));
 
+// Insert row into pointer index. Return final membership status.
+// func:amc.FField.c_fpbufjson.InsertMaybe
+inline bool          c_fpbufjson_InsertMaybe(amc::FField& parent, amc::FFpbufjson& row) __attribute__((nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:amc.FField.c_fpbufjson.Remove
+inline void          c_fpbufjson_Remove(amc::FField& parent, amc::FFpbufjson& row) __attribute__((nothrow));
+
+// Insert row into pointer index. Return final membership status.
+// func:amc.FField.c_fpbufalways.InsertMaybe
+inline bool          c_fpbufalways_InsertMaybe(amc::FField& parent, amc::FFpbufalways& row) __attribute__((nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:amc.FField.c_fpbufalways.Remove
+inline void          c_fpbufalways_Remove(amc::FField& parent, amc::FFpbufalways& row) __attribute__((nothrow));
+
+// Insert row into pointer index. Return final membership status.
+// func:amc.FField.c_fthrift.InsertMaybe
+inline bool          c_fthrift_InsertMaybe(amc::FField& parent, amc::FFthrift& row) __attribute__((nothrow));
+// Remove element from index. If element is not in index, do nothing.
+// func:amc.FField.c_fthrift.Remove
+inline void          c_fthrift_Remove(amc::FField& parent, amc::FFthrift& row) __attribute__((nothrow));
+
 // Return true if index is empty
 // func:amc.FField.zd_xref_keyfld.EmptyQ
 inline bool          zd_xref_keyfld_EmptyQ(amc::FField& parent) __attribute__((__warn_unused_result__, nothrow, pure));
@@ -16504,6 +17160,37 @@ inline void          FFpbuf_Init(amc::FFpbuf& parent);
 // func:amc.FFpbuf..Uninit
 void                 FFpbuf_Uninit(amc::FFpbuf& parent) __attribute__((nothrow));
 
+// --- amc.FFpbufalways
+// create: amc.FDb.fpbufalways (Lary)
+// global access: fpbufalways (Lary, by rowid)
+// access: amc.FField.c_fpbufalways (Ptr)
+struct FFpbufalways { // amc.FFpbufalways
+    algo::Smallstr150   field;     //
+    algo::cstring       comment;   //
+    // func:amc.FFpbufalways..AssignOp
+    inline amc::FFpbufalways& operator =(const amc::FFpbufalways &rhs) = delete;
+    // func:amc.FFpbufalways..CopyCtor
+    inline               FFpbufalways(const amc::FFpbufalways &rhs) = delete;
+private:
+    // func:amc.FFpbufalways..Ctor
+    inline               FFpbufalways() __attribute__((nothrow));
+    // func:amc.FFpbufalways..Dtor
+    inline               ~FFpbufalways() __attribute__((nothrow));
+    friend amc::FFpbufalways&   fpbufalways_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FFpbufalways*   fpbufalways_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fpbufalways_RemoveAll() __attribute__((nothrow));
+    friend void                 fpbufalways_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FFpbufalways.base.CopyOut
+void                 fpbufalways_CopyOut(amc::FFpbufalways &row, dmmeta::Fpbufalways &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FFpbufalways.base.CopyIn
+void                 fpbufalways_CopyIn(amc::FFpbufalways &row, dmmeta::Fpbufalways &in) __attribute__((nothrow));
+
+// func:amc.FFpbufalways..Uninit
+void                 FFpbufalways_Uninit(amc::FFpbufalways& parent) __attribute__((nothrow));
+
 // --- amc.FFpbufcase
 // create: amc.FDb.fpbufcase (Lary)
 // global access: fpbufcase (Lary, by rowid)
@@ -16551,6 +17238,38 @@ algo::strptr         ctype_Get(amc::FFpbufcase& parent) __attribute__((__warn_un
 inline void          FFpbufcase_Init(amc::FFpbufcase& parent);
 // func:amc.FFpbufcase..Uninit
 void                 FFpbufcase_Uninit(amc::FFpbufcase& parent) __attribute__((nothrow));
+
+// --- amc.FFpbufjson
+// create: amc.FDb.fpbufjson (Lary)
+// global access: fpbufjson (Lary, by rowid)
+// access: amc.FField.c_fpbufjson (Ptr)
+struct FFpbufjson { // amc.FFpbufjson
+    algo::Smallstr150   field;     //
+    algo::Smallstr50    json;      // JSON form of the field's value
+    algo::cstring       comment;   //
+    // func:amc.FFpbufjson..AssignOp
+    inline amc::FFpbufjson& operator =(const amc::FFpbufjson &rhs) = delete;
+    // func:amc.FFpbufjson..CopyCtor
+    inline               FFpbufjson(const amc::FFpbufjson &rhs) = delete;
+private:
+    // func:amc.FFpbufjson..Ctor
+    inline               FFpbufjson() __attribute__((nothrow));
+    // func:amc.FFpbufjson..Dtor
+    inline               ~FFpbufjson() __attribute__((nothrow));
+    friend amc::FFpbufjson&     fpbufjson_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FFpbufjson*     fpbufjson_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fpbufjson_RemoveAll() __attribute__((nothrow));
+    friend void                 fpbufjson_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FFpbufjson.base.CopyOut
+void                 fpbufjson_CopyOut(amc::FFpbufjson &row, dmmeta::Fpbufjson &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FFpbufjson.base.CopyIn
+void                 fpbufjson_CopyIn(amc::FFpbufjson &row, dmmeta::Fpbufjson &in) __attribute__((nothrow));
+
+// func:amc.FFpbufjson..Uninit
+void                 FFpbufjson_Uninit(amc::FFpbufjson& parent) __attribute__((nothrow));
 
 // --- amc.FFprefix
 // create: amc.FDb.fprefix (Lary)
@@ -16784,6 +17503,45 @@ void                 fsteprate_CopyIn(amc::FFsteprate &row, dmmeta::Fsteprate &i
 inline void          FFsteprate_Init(amc::FFsteprate& parent);
 // func:amc.FFsteprate..Uninit
 void                 FFsteprate_Uninit(amc::FFsteprate& parent) __attribute__((nothrow));
+
+// --- amc.FFthrift
+// create: amc.FDb.fthrift (Lary)
+// global access: fthrift (Lary, by rowid)
+// access: amc.FField.c_fthrift (Ptr)
+struct FFthrift { // amc.FFthrift
+    algo::Smallstr150   field;          //
+    i32                 id;             //   0  Thrift field id, 1..32767
+    algo::Smallstr20    thrifttype;     // Thrift type of the field, or of each element of a Tary field (a Thrift list)
+    algo::cstring       comment;        //
+    amc::FThrifttype*   p_thrifttype;   // reference to parent row
+    // x-reference on amc.FFthrift.p_thrifttype prevents copy
+    // func:amc.FFthrift..AssignOp
+    inline amc::FFthrift& operator =(const amc::FFthrift &rhs) = delete;
+    // x-reference on amc.FFthrift.p_thrifttype prevents copy
+    // func:amc.FFthrift..CopyCtor
+    inline               FFthrift(const amc::FFthrift &rhs) = delete;
+private:
+    // func:amc.FFthrift..Ctor
+    inline               FFthrift() __attribute__((nothrow));
+    // func:amc.FFthrift..Dtor
+    inline               ~FFthrift() __attribute__((nothrow));
+    friend amc::FFthrift&       fthrift_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FFthrift*       fthrift_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 fthrift_RemoveAll() __attribute__((nothrow));
+    friend void                 fthrift_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FFthrift.base.CopyOut
+void                 fthrift_CopyOut(amc::FFthrift &row, dmmeta::Fthrift &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FFthrift.base.CopyIn
+void                 fthrift_CopyIn(amc::FFthrift &row, dmmeta::Fthrift &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:amc.FFthrift..Init
+inline void          FFthrift_Init(amc::FFthrift& parent);
+// func:amc.FFthrift..Uninit
+void                 FFthrift_Uninit(amc::FFthrift& parent) __attribute__((nothrow));
 
 // --- amc.FFtrace
 // create: amc.FDb.ftrace (Lary)
@@ -19127,6 +19885,7 @@ void                 FNs_Uninit(amc::FNs& parent) __attribute__((nothrow));
 // access: amc.FNs.c_nscpp (Ptr)
 struct FNscpp { // amc.FNscpp
     algo::Smallstr16   ns;        //
+    u32                ncpp;      //   1  Number of .cpp files amc writes for the namespace
     algo::cstring      comment;   //
     // func:amc.FNscpp..AssignOp
     inline amc::FNscpp&  operator =(const amc::FNscpp &rhs) = delete;
@@ -19149,6 +19908,9 @@ void                 nscpp_CopyOut(amc::FNscpp &row, dmmeta::Nscpp &out) __attri
 // func:amc.FNscpp.base.CopyIn
 void                 nscpp_CopyIn(amc::FNscpp &row, dmmeta::Nscpp &in) __attribute__((nothrow));
 
+// Set all fields to initial values.
+// func:amc.FNscpp..Init
+inline void          FNscpp_Init(amc::FNscpp& parent);
 // func:amc.FNscpp..Uninit
 void                 FNscpp_Uninit(amc::FNscpp& parent) __attribute__((nothrow));
 
@@ -19572,11 +20334,12 @@ struct FPbtype { // amc.FPbtype
     algo::Smallstr50   decval;               // Decoder target expression; $fldval is the field access expression
     algo::Smallstr50   nondflt;              // C++ expression, true when $fldval differs from the proto3 default
     algo::Smallstr50   argtype;              //   ""  C++ arg ctype the lib_pb codec functions accept; empty when special-cased (enum, message)
+    algo::Smallstr50   json;                 // JSON form of the value; dmmeta.fpbufjson overrides it per field
     algo::cstring      comment;              //
     // func:amc.FPbtype..AssignOp
-    inline amc::FPbtype& operator =(const amc::FPbtype &rhs) = delete;
+    amc::FPbtype&        operator =(const amc::FPbtype &rhs) = delete;
     // func:amc.FPbtype..CopyCtor
-    inline               FPbtype(const amc::FPbtype &rhs) = delete;
+    FPbtype(const amc::FPbtype &rhs) = delete;
 private:
     // func:amc.FPbtype..Ctor
     inline               FPbtype() __attribute__((nothrow));
@@ -19612,6 +20375,7 @@ struct FPmaskfld { // amc.FPmaskfld
     u32                      ind_pmaskfld_hashval;      // hash value
     algo::Smallstr150        field;                     //
     bool                     filter_print;              //   true  Omit non-present fields when printing
+    bool                     minimal;                   //   false  Emit only the accessors message code uses (txt/exe/amc/pmask.md)
     algo::cstring            comment;                   //
     amc::FField*             p_field;                   // reference to parent row
     amc::FPmaskfldMember**   c_pmaskfld_member_elems;   // array of pointers
@@ -19689,7 +20453,7 @@ inline amc::FPmaskfldMember& c_pmaskfld_member_qLast(amc::FPmaskfld& parent) __a
 
 // Set all fields to initial values.
 // func:amc.FPmaskfld..Init
-inline void          FPmaskfld_Init(amc::FPmaskfld& parent);
+void                 FPmaskfld_Init(amc::FPmaskfld& parent);
 // func:amc.FPmaskfld.c_pmaskfld_member_curs.Reset
 inline void          pmaskfld_c_pmaskfld_member_curs_Reset(pmaskfld_c_pmaskfld_member_curs &curs, amc::FPmaskfld &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -20922,6 +21686,47 @@ void                 thash_CopyIn(amc::FThash &row, dmmeta::Thash &in) __attribu
 inline void          FThash_Init(amc::FThash& parent);
 // func:amc.FThash..Uninit
 void                 FThash_Uninit(amc::FThash& parent) __attribute__((nothrow));
+
+// --- amc.FThrifttype
+// create: amc.FDb.thrifttype (Lary)
+// global access: thrifttype (Lary, by rowid)
+// global access: ind_thrifttype (Thash, hash field thrifttype)
+// access: amc.FFthrift.p_thrifttype (Upptr)
+struct FThrifttype { // amc.FThrifttype
+    amc::FThrifttype*   ind_thrifttype_next;      // hash next
+    u32                 ind_thrifttype_hashval;   // hash value
+    algo::Smallstr20    thrifttype;               // Thrift type name, as dmmeta.fthrift.thrifttype names it
+    u8                  typecode;                 //   0  Compact protocol type id: the low nibble of a field header, the element type of a list header
+    algo::Smallstr20    suffix;                   // Suffix of the lib_thrift Encode and Decode functions; empty for struct, whose codec is the arg's own
+    algo::Smallstr50    valexpr;                  // Value the lib_thrift functions take; $fldval is the field access expression
+    algo::Smallstr50    argtype;                  // C++ arg ctype the lib_thrift functions accept; empty when special-cased (enum, struct)
+    algo::cstring       comment;                  //
+    // func:amc.FThrifttype..AssignOp
+    inline amc::FThrifttype& operator =(const amc::FThrifttype &rhs) = delete;
+    // func:amc.FThrifttype..CopyCtor
+    inline               FThrifttype(const amc::FThrifttype &rhs) = delete;
+private:
+    // func:amc.FThrifttype..Ctor
+    inline               FThrifttype() __attribute__((nothrow));
+    // func:amc.FThrifttype..Dtor
+    inline               ~FThrifttype() __attribute__((nothrow));
+    friend amc::FThrifttype&    thrifttype_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend amc::FThrifttype*    thrifttype_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 thrifttype_RemoveAll() __attribute__((nothrow));
+    friend void                 thrifttype_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:amc.FThrifttype.base.CopyOut
+void                 thrifttype_CopyOut(amc::FThrifttype &row, amcdb::Thrifttype &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:amc.FThrifttype.base.CopyIn
+void                 thrifttype_CopyIn(amc::FThrifttype &row, amcdb::Thrifttype &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:amc.FThrifttype..Init
+inline void          FThrifttype_Init(amc::FThrifttype& parent);
+// func:amc.FThrifttype..Uninit
+void                 FThrifttype_Uninit(amc::FThrifttype& parent) __attribute__((nothrow));
 
 // --- amc.FTracefld
 // create: amc.FDb.tracefld (Lary)
@@ -22936,6 +23741,62 @@ struct _db_c_fixpad_curs {// fcurs:amc.FDb.c_fixpad/curs
 };
 
 
+struct _db_dispget_curs {// cursor
+    typedef amc::FDispget ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_dispget_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fpbufjson_curs {// cursor
+    typedef amc::FFpbufjson ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_fpbufjson_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_cpbufrev_curs {// cursor
+    typedef amc::FCpbufrev ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_cpbufrev_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fpbufalways_curs {// cursor
+    typedef amc::FFpbufalways ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_fpbufalways_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_cthrift_curs {// cursor
+    typedef amc::FCthrift ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_cthrift_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_fthrift_curs {// cursor
+    typedef amc::FFthrift ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_fthrift_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_thrifttype_curs {// cursor
+    typedef amc::FThrifttype ChildType;
+    amc::FDb *parent;
+    i64 index;
+    _db_thrifttype_curs(){ parent=NULL; index=0; }
+};
+
+
 struct _db_jsbltin_curs {// cursor
     typedef amc::FJsbltin ChildType;
     int index;
@@ -22996,6 +23857,15 @@ struct dispatch_c_displang_curs {// fcurs:amc.FDispatch.c_displang/curs
     u64 n_elems;
     u64 index;
     dispatch_c_displang_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct dispatch_c_dispget_curs {// fcurs:amc.FDispatch.c_dispget/curs
+    typedef amc::FDispget ChildType;
+    amc::FDispget** elems;
+    u64 n_elems;
+    u64 index;
+    dispatch_c_dispget_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 
@@ -24149,6 +25019,26 @@ void                 tfunc_Ctype_PbufEncode();
 // this function is 'extrn' and implemented by user
 void                 tfunc_Ctype_PbufDecode();
 // User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ctype_PbufJson
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ctype_PbufJson();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ctype_JsonDecode
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ctype_JsonDecode();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ctype_PbufTree
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ctype_PbufTree();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ctype_ThriftEncode
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ctype_ThriftEncode();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ctype_ThriftDecode
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ctype_ThriftDecode();
+// User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Ctype2_Ctor
 // this function is 'extrn' and implemented by user
 void                 tfunc_Ctype2_Ctor();
@@ -24273,6 +25163,10 @@ void                 tfunc_Dispatch_KafkaDecode();
 // this function is 'extrn' and implemented by user
 void                 tfunc_Dispatch_Filter();
 // User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Dispatch_Get
+// this function is 'extrn' and implemented by user
+void                 tfunc_Dispatch_Get();
+// User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Dispref_EmptyQ
 // this function is 'extrn' and implemented by user
 void                 tfunc_Dispref_EmptyQ();
@@ -24301,14 +25195,6 @@ void                 tfunc_Dispref_InsertMaybe();
 // this function is 'extrn' and implemented by user
 void                 tfunc_Exec_Start();
 // User-implemented function from gstatic:amc.FDb.tfunc
-// func:amc...tfunc_Exec_Kill
-// this function is 'extrn' and implemented by user
-void                 tfunc_Exec_Kill();
-// User-implemented function from gstatic:amc.FDb.tfunc
-// func:amc...tfunc_Exec_Wait
-// this function is 'extrn' and implemented by user
-void                 tfunc_Exec_Wait();
-// User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Exec_Exec
 // this function is 'extrn' and implemented by user
 void                 tfunc_Exec_Exec();
@@ -24328,10 +25214,6 @@ void                 tfunc_Exec_ToCmdline();
 // func:amc...tfunc_Exec_Init
 // this function is 'extrn' and implemented by user
 void                 tfunc_Exec_Init();
-// User-implemented function from gstatic:amc.FDb.tfunc
-// func:amc...tfunc_Exec_Uninit
-// this function is 'extrn' and implemented by user
-void                 tfunc_Exec_Uninit();
 // User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Exec_ToArgv
 // this function is 'extrn' and implemented by user
@@ -24460,6 +25342,10 @@ void                 tfunc_Fbuf_Reserve();
 // func:amc...tfunc_Fbuf_FreeBlock
 // this function is 'extrn' and implemented by user
 void                 tfunc_Fbuf_FreeBlock();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Fbuf_BindMsg
+// this function is 'extrn' and implemented by user
+void                 tfunc_Fbuf_BindMsg();
 // User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Fcast_Cast
 // this function is 'extrn' and implemented by user
@@ -24877,6 +25763,18 @@ void                 tfunc_Ns_StaticCheck();
 // this function is 'extrn' and implemented by user
 void                 tfunc_Ns_CmdNArgs();
 // User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ns_PbufEncodeTuple
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ns_PbufEncodeTuple();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ns_PbufDecodeTuple
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ns_PbufDecodeTuple();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Ns_CmdOpt
+// this function is 'extrn' and implemented by user
+void                 tfunc_Ns_CmdOpt();
+// User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Numstr_Getnum
 // this function is 'extrn' and implemented by user
 void                 tfunc_Numstr_Getnum();
@@ -24924,6 +25822,10 @@ void                 tfunc_Pmask_SetPresent();
 // func:amc...tfunc_Pmask_GetBit
 // this function is 'extrn' and implemented by user
 void                 tfunc_Pmask_GetBit();
+// User-implemented function from gstatic:amc.FDb.tfunc
+// func:amc...tfunc_Pmask_FindBit
+// this function is 'extrn' and implemented by user
+void                 tfunc_Pmask_FindBit();
 // User-implemented function from gstatic:amc.FDb.tfunc
 // func:amc...tfunc_Pool_Alloc
 // this function is 'extrn' and implemented by user
@@ -25828,6 +26730,10 @@ void                 gen_pmask();
 // func:amc...gen_check_pbufcase
 // this function is 'extrn' and implemented by user
 void                 gen_check_pbufcase();
+// User-implemented function from gstatic:amc.FDb.gen
+// func:amc...gen_check_thrift
+// this function is 'extrn' and implemented by user
+void                 gen_check_thrift();
 // User-implemented function from gstatic:amc.FDb.gen
 // func:amc...gen_ssimdb
 // this function is 'extrn' and implemented by user

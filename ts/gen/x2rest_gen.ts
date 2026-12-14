@@ -255,6 +255,7 @@ export interface Hold {
     entry: string; // the entry that references the cut, such as /group/g1/cut; empty when nothing does
     cut: string; // the cut this component belongs to
     member: string; // member reading this component, empty when none is connected
+    statted: boolean; // Y when a holder at the listing's ack level stated the stream's end
 }
 
 export interface Index {
@@ -451,8 +452,9 @@ export interface Partcopy {
 export interface Pathentry {
     from: string; // source process (first column for terminal readability)
     flags: string; // type prefix (s/d/l/c) + effective rwc for caller
-    nmsg: bigint;
-    size: bigint; // committed bytes
+    nmsg: bigint; // Messages stated by the holders at the listing's ack level (-l only)
+    size: bigint; // Bytes stated by the holders at the listing's ack level (-l only)
+    statted: boolean; // Y when a holder at the listing's ack level stated nmsg and size
     path: string; // path
     target: string; // link target (trailing column; empty for non-links)
     owner: string; // principal that administers this entry's ACL
@@ -827,6 +829,12 @@ export interface UiClusterport {
     comment: string; // Comment
 }
 
+export interface UiOidc {
+    oidc: string; // Short name of the issuer
+    issuer: string; // Issuer URL whose discovery names the endpoints
+    client: string; // OAuth client id of the console
+}
+
 export interface User {
     principal: string;
     id: number;
@@ -848,6 +856,7 @@ export interface User {
     enable: boolean; // The user may log in and run userprocs
     maxholdmb: number; // Cap on partition MB the user's cuts hold behind eof; 0 = the topology's
     holdmb: number; // Partition MB the user's cuts hold behind eof now
+    kvstream: string; // Keyed stream of RESP GET, SET and DEL; empty = /public/imdb
 }
 
 export interface Userproc {
@@ -869,4 +878,5 @@ export interface Userproc {
     pending: string; // attributes this update recorded that take effect at the child's next start
     confine: string; // Isolation the child runs under: the strictest of its own, its user's and the topo's
     adopt_error: string; // Why the last start on the attach point's node failed; empty once one starts
+    serve: boolean; // The running incarnation serves: it processes input, or as a warm standby stands ready to
 }

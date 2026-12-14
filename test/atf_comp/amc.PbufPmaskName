@@ -38,6 +38,7 @@ amc -> }
 amc -> // --- pbt.Msg..PbufDecode
 amc -> bool pbt::Msg_PbufDecode(algo::memptr& buf, pbt::Msg& parent) {
 amc ->     bool ok = true;
+amc ->     ok = algo_lib::WireDecodeBegin();
 amc ->     while (ok && elems_N(buf) > 0) {
 amc ->         u32 pb_field_number(0);
 amc ->         u8 pb_wire_type(0);
@@ -59,6 +60,7 @@ amc ->             ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->             break;
 amc ->         }
 amc ->     }
+amc ->     algo_lib::WireDecodeEnd();
 amc ->     return ok;
 amc -> }
 # exit amc code:0

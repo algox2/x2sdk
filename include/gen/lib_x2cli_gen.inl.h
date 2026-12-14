@@ -2645,6 +2645,18 @@ template<class T> inline void lib_x2cli::h_appmsg_Set2(T& ctx, void (*fcn)(T&, l
     _db.h_appmsg = (lib_x2cli::_db_h_appmsg_hook)fcn;
 }
 
+// --- lib_x2cli.FDb.ind_metric.EmptyQ
+// Return true if hash is empty
+inline bool lib_x2cli::ind_metric_EmptyQ() {
+    return _db.ind_metric_n == 0;
+}
+
+// --- lib_x2cli.FDb.ind_metric.N
+// Return number of items in the hash
+inline i32 lib_x2cli::ind_metric_N() {
+    return _db.ind_metric_n;
+}
+
 // --- lib_x2cli.FDb.bh_wait_due.EmptyQ
 // Return true if index is empty
 inline bool lib_x2cli::bh_wait_due_EmptyQ() {
@@ -2769,6 +2781,104 @@ inline bool lib_x2cli::ind_appmsg_req_EmptyQ() {
 // Return number of items in the hash
 inline i32 lib_x2cli::ind_appmsg_req_N() {
     return _db.ind_appmsg_req_n;
+}
+
+// --- lib_x2cli.FDb.zd_metric.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_metric_EmptyQ() {
+    return _db.zd_metric_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_metric.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_First() {
+    lib_x2cli::FMetric *row = NULL;
+    row = _db.zd_metric_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_metric.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_metric_InLlistQ(lib_x2cli::FMetric& row) {
+    bool result = false;
+    result = !(row.zd_metric_next == (lib_x2cli::FMetric*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_metric.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_Last() {
+    lib_x2cli::FMetric *row = NULL;
+    row = _db.zd_metric_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_metric.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_Next(lib_x2cli::FMetric &row) {
+    return row.zd_metric_next;
+}
+
+// --- lib_x2cli.FDb.zd_metric.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_Prev(lib_x2cli::FMetric &row) {
+    return row.zd_metric_prev;
+}
+
+// --- lib_x2cli.FDb.zd_metric.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FMetric& lib_x2cli::zd_metric_qLast() {
+    lib_x2cli::FMetric *row = NULL;
+    row = _db.zd_metric_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.c_shm_held.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::c_shm_held_EmptyQ() {
+    return _db.c_shm_held_n == 0;
+}
+
+// --- lib_x2cli.FDb.c_shm_held.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_ams::FShm* lib_x2cli::c_shm_held_Find(u64 t) {
+    lib_ams::FShm *retval = NULL;
+    u64 idx = t;
+    u64 lim = _db.c_shm_held_n;
+    if (idx < lim) {
+        retval = _db.c_shm_held_elems[idx];
+    }
+    return retval;
+}
+
+// --- lib_x2cli.FDb.c_shm_held.Getary
+// Return array of pointers
+inline algo::aryptr<lib_ams::FShm*> lib_x2cli::c_shm_held_Getary() {
+    return algo::aryptr<lib_ams::FShm*>(_db.c_shm_held_elems, _db.c_shm_held_n);
+}
+
+// --- lib_x2cli.FDb.c_shm_held.N
+// Return number of items in the pointer array
+inline i64 lib_x2cli::c_shm_held_N() {
+    return _db.c_shm_held_n;
+}
+
+// --- lib_x2cli.FDb.c_shm_held.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void lib_x2cli::c_shm_held_RemoveAll() {
+    _db.c_shm_held_n = 0;
+}
+
+// --- lib_x2cli.FDb.c_shm_held.qFind
+// Return reference without bounds checking
+inline lib_ams::FShm& lib_x2cli::c_shm_held_qFind(u64 idx) {
+    return *_db.c_shm_held_elems[idx];
+}
+
+// --- lib_x2cli.FDb.c_shm_held.qLast
+// Reference to last element without bounds checking
+inline lib_ams::FShm& lib_x2cli::c_shm_held_qLast() {
+    return *_db.c_shm_held_elems[_db.c_shm_held_n-1];
 }
 
 // --- lib_x2cli.FDb.zd_write_drop.EmptyQ
@@ -4218,6 +4328,21 @@ inline lib_x2cli::FSchema& lib_x2cli::zd_schema_asked_qLast() {
     return *row;
 }
 
+// --- lib_x2cli.FDb.zd_schema_asked.Call
+inline void lib_x2cli::zd_schema_asked_Call() {
+    if (!lib_x2cli::zd_schema_asked_EmptyQ()) { // fstep:lib_x2cli.FDb.zd_schema_asked
+        if (lib_x2cli::_db.zd_schema_asked_next < algo_lib::_db.clock) {
+            lib_x2cli::_db.zd_schema_asked_next = algo_lib::_db.clock + lib_x2cli::_db.zd_schema_asked_delay;
+            lib_x2cli::zd_schema_asked_Step(); // steptype:InlineRecur: call function every N clock cycles
+            u64 cur_cycles = algo::get_cycles();
+            ++lib_x2cli::_db.trace.step_zd_schema_asked;
+            lib_x2cli::_db.trace.step_zd_schema_asked_cycles += cur_cycles - algo_lib::_db.clock.value;
+            algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        }
+        algo_lib::_db.next_loop.value = u64_Min(lib_x2cli::_db.zd_schema_asked_next, algo_lib::_db.next_loop);
+    }
+}
+
 // --- lib_x2cli.FDb.zd_open_pattern.EmptyQ
 // Return true if index is empty
 inline bool lib_x2cli::zd_open_pattern_EmptyQ() {
@@ -4398,6 +4523,62 @@ inline lib_x2cli::FPark& lib_x2cli::zd_park_qLast() {
     return *row;
 }
 
+// --- lib_x2cli.FDb.zd_park_room.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_park_room_EmptyQ() {
+    return _db.zd_park_room_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_park_room.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FPark* lib_x2cli::zd_park_room_First() {
+    lib_x2cli::FPark *row = NULL;
+    row = _db.zd_park_room_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_park_room.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_park_room_InLlistQ(lib_x2cli::FPark& row) {
+    bool result = false;
+    result = !(row.zd_park_room_next == (lib_x2cli::FPark*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_park_room.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FPark* lib_x2cli::zd_park_room_Last() {
+    lib_x2cli::FPark *row = NULL;
+    row = _db.zd_park_room_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_park_room.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_park_room_N() {
+    return _db.zd_park_room_n;
+}
+
+// --- lib_x2cli.FDb.zd_park_room.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FPark* lib_x2cli::zd_park_room_Next(lib_x2cli::FPark &row) {
+    return row.zd_park_room_next;
+}
+
+// --- lib_x2cli.FDb.zd_park_room.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FPark* lib_x2cli::zd_park_room_Prev(lib_x2cli::FPark &row) {
+    return row.zd_park_room_prev;
+}
+
+// --- lib_x2cli.FDb.zd_park_room.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FPark& lib_x2cli::zd_park_room_qLast() {
+    lib_x2cli::FPark *row = NULL;
+    row = _db.zd_park_room_tail;
+    return *row;
+}
+
 // --- lib_x2cli.FDb.zd_dirread_held.EmptyQ
 // Return true if index is empty
 inline bool lib_x2cli::zd_dirread_held_EmptyQ() {
@@ -4452,6 +4633,73 @@ inline lib_x2cli::FDirread& lib_x2cli::zd_dirread_held_qLast() {
     lib_x2cli::FDirread *row = NULL;
     row = _db.zd_dirread_held_tail;
     return *row;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_metric_send_EmptyQ() {
+    return _db.zd_metric_send_head == NULL;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_send_First() {
+    lib_x2cli::FMetric *row = NULL;
+    row = _db.zd_metric_send_head;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::zd_metric_send_InLlistQ(lib_x2cli::FMetric& row) {
+    bool result = false;
+    result = !(row.zd_metric_send_next == (lib_x2cli::FMetric*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_send_Last() {
+    lib_x2cli::FMetric *row = NULL;
+    row = _db.zd_metric_send_tail;
+    return row;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_metric_send_N() {
+    return _db.zd_metric_send_n;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_send_Next(lib_x2cli::FMetric &row) {
+    return row.zd_metric_send_next;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FMetric* lib_x2cli::zd_metric_send_Prev(lib_x2cli::FMetric &row) {
+    return row.zd_metric_send_prev;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FMetric& lib_x2cli::zd_metric_send_qLast() {
+    lib_x2cli::FMetric *row = NULL;
+    row = _db.zd_metric_send_tail;
+    return *row;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send.Call
+inline void lib_x2cli::zd_metric_send_Call() {
+    if (!lib_x2cli::zd_metric_send_EmptyQ()) { // fstep:lib_x2cli.FDb.zd_metric_send
+        lib_x2cli::zd_metric_send_Step(); // steptype:Callback: next_loop stays as the step leaves it
+        u64 cur_cycles = algo::get_cycles();
+        ++lib_x2cli::_db.trace.step_zd_metric_send;
+        lib_x2cli::_db.trace.step_zd_metric_send_cycles += cur_cycles - algo_lib::_db.clock.value;
+        algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+    }
 }
 
 // --- lib_x2cli.FDb.zd_schema_unknown.EmptyQ
@@ -5041,6 +5289,21 @@ inline void lib_x2cli::ckpt_sig_check_Call() {
     }
 }
 
+// --- lib_x2cli.FDb.lathist.Call
+inline void lib_x2cli::lathist_Call() {
+    if (lib_x2cli::_db.lathist) { // fstep:lib_x2cli.FDb.lathist
+        if (lib_x2cli::_db.lathist_next < algo_lib::_db.clock) {
+            lib_x2cli::_db.lathist_next = algo_lib::_db.clock + lib_x2cli::_db.lathist_delay;
+            lib_x2cli::lathist_Step(); // steptype:InlineRecur: call function every N clock cycles
+            u64 cur_cycles = algo::get_cycles();
+            ++lib_x2cli::_db.trace.step_lathist;
+            lib_x2cli::_db.trace.step_lathist_cycles += cur_cycles - algo_lib::_db.clock.value;
+            algo_lib::_db.clock = algo::SchedTime(cur_cycles);
+        }
+        algo_lib::_db.next_loop.value = u64_Min(lib_x2cli::_db.lathist_next, algo_lib::_db.next_loop);
+    }
+}
+
 // --- lib_x2cli.FDb.c_ckptout_curs.Reset
 inline void lib_x2cli::_db_c_ckptout_curs_Reset(_db_c_ckptout_curs &curs, lib_x2cli::FDb &parent) {
     curs.elems = parent.c_ckptout_elems;
@@ -5201,6 +5464,56 @@ inline lib_x2cli::FWait& lib_x2cli::_db_bh_wait_due_curs_Access(_db_bh_wait_due_
 // Return true if Access() will return non-NULL.
 inline bool lib_x2cli::_db_bh_wait_due_curs_ValidQ(_db_bh_wait_due_curs &curs) {
     return curs.temp_n > 0;
+}
+
+// --- lib_x2cli.FDb.zd_metric_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_metric_curs_Reset(_db_zd_metric_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_metric_head;
+}
+
+// --- lib_x2cli.FDb.zd_metric_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_metric_curs_ValidQ(_db_zd_metric_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_metric_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_metric_curs_Next(_db_zd_metric_curs &curs) {
+    lib_x2cli::FMetric *next = (*curs.row).zd_metric_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_metric_curs.Access
+// item access
+inline lib_x2cli::FMetric& lib_x2cli::_db_zd_metric_curs_Access(_db_zd_metric_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.c_shm_held_curs.Reset
+inline void lib_x2cli::_db_c_shm_held_curs_Reset(_db_c_shm_held_curs &curs, lib_x2cli::FDb &parent) {
+    curs.elems = parent.c_shm_held_elems;
+    curs.n_elems = parent.c_shm_held_n;
+    curs.index = 0;
+}
+
+// --- lib_x2cli.FDb.c_shm_held_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_c_shm_held_curs_ValidQ(_db_c_shm_held_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_x2cli.FDb.c_shm_held_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_c_shm_held_curs_Next(_db_c_shm_held_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_x2cli.FDb.c_shm_held_curs.Access
+// item access
+inline lib_ams::FShm& lib_x2cli::_db_c_shm_held_curs_Access(_db_c_shm_held_curs &curs) {
+    return *curs.elems[curs.index];
 }
 
 // --- lib_x2cli.FDb.zd_write_drop_curs.Reset
@@ -5924,6 +6237,31 @@ inline lib_x2cli::FPark& lib_x2cli::_db_zd_park_curs_Access(_db_zd_park_curs &cu
     return *curs.row;
 }
 
+// --- lib_x2cli.FDb.zd_park_room_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_park_room_curs_Reset(_db_zd_park_room_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_park_room_head;
+}
+
+// --- lib_x2cli.FDb.zd_park_room_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_park_room_curs_ValidQ(_db_zd_park_room_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_park_room_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_park_room_curs_Next(_db_zd_park_room_curs &curs) {
+    lib_x2cli::FPark *next = (*curs.row).zd_park_room_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_park_room_curs.Access
+// item access
+inline lib_x2cli::FPark& lib_x2cli::_db_zd_park_room_curs_Access(_db_zd_park_room_curs &curs) {
+    return *curs.row;
+}
+
 // --- lib_x2cli.FDb.zd_dirread_held_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::_db_zd_dirread_held_curs_Reset(_db_zd_dirread_held_curs &curs, lib_x2cli::FDb &parent) {
@@ -5946,6 +6284,31 @@ inline void lib_x2cli::_db_zd_dirread_held_curs_Next(_db_zd_dirread_held_curs &c
 // --- lib_x2cli.FDb.zd_dirread_held_curs.Access
 // item access
 inline lib_x2cli::FDirread& lib_x2cli::_db_zd_dirread_held_curs_Access(_db_zd_dirread_held_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::_db_zd_metric_send_curs_Reset(_db_zd_metric_send_curs &curs, lib_x2cli::FDb &parent) {
+    curs.row = parent.zd_metric_send_head;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::_db_zd_metric_send_curs_ValidQ(_db_zd_metric_send_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send_curs.Next
+// proceed to next item
+inline void lib_x2cli::_db_zd_metric_send_curs_Next(_db_zd_metric_send_curs &curs) {
+    lib_x2cli::FMetric *next = (*curs.row).zd_metric_send_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FDb.zd_metric_send_curs.Access
+// item access
+inline lib_x2cli::FMetric& lib_x2cli::_db_zd_metric_send_curs_Access(_db_zd_metric_send_curs &curs) {
     return *curs.row;
 }
 
@@ -7398,6 +7761,32 @@ inline  lib_x2cli::FLostwrite::~FLostwrite() {
     lib_x2cli::FLostwrite_Uninit(*this);
 }
 
+// --- lib_x2cli.FMetric..Init
+// Set all fields to initial values.
+inline void lib_x2cli::FMetric_Init(lib_x2cli::FMetric& parent) {
+    parent.vlast = u64(0);
+    parent.n = u64(0);
+    parent.metric_index = u32(0);
+    parent.def_sent = bool(false);
+    parent.metric_next = (lib_x2cli::FMetric*)-1; // (lib_x2cli.FDb.metric) not-in-tpool's freelist
+    parent.ind_metric_next = (lib_x2cli::FMetric*)-1; // (lib_x2cli.FDb.ind_metric) not-in-hash
+    parent.ind_metric_hashval = 0; // stored hash value
+    parent.zd_metric_next = (lib_x2cli::FMetric*)-1; // (lib_x2cli.FDb.zd_metric) not-in-list
+    parent.zd_metric_prev = NULL; // (lib_x2cli.FDb.zd_metric)
+    parent.zd_metric_send_next = (lib_x2cli::FMetric*)-1; // (lib_x2cli.FDb.zd_metric_send) not-in-list
+    parent.zd_metric_send_prev = NULL; // (lib_x2cli.FDb.zd_metric_send)
+}
+
+// --- lib_x2cli.FMetric..Ctor
+inline  lib_x2cli::FMetric::FMetric() {
+    lib_x2cli::FMetric_Init(*this);
+}
+
+// --- lib_x2cli.FMetric..Dtor
+inline  lib_x2cli::FMetric::~FMetric() {
+    lib_x2cli::FMetric_Uninit(*this);
+}
+
 // --- lib_x2cli.FOpen.zd_hold.EmptyQ
 // Return true if index is empty
 inline bool lib_x2cli::zd_hold_EmptyQ(lib_x2cli::FOpen& parent) {
@@ -8239,6 +8628,8 @@ inline void lib_x2cli::FPark_Init(lib_x2cli::FPark& parent) {
     parent.ind_park_hashval = 0; // stored hash value
     parent.zd_park_next = (lib_x2cli::FPark*)-1; // (lib_x2cli.FDb.zd_park) not-in-list
     parent.zd_park_prev = NULL; // (lib_x2cli.FDb.zd_park)
+    parent.zd_park_room_next = (lib_x2cli::FPark*)-1; // (lib_x2cli.FDb.zd_park_room) not-in-list
+    parent.zd_park_room_prev = NULL; // (lib_x2cli.FDb.zd_park_room)
     parent.schema_zd_wait_next = (lib_x2cli::FPark*)-1; // (lib_x2cli.FSchema.zd_wait) not-in-list
     parent.schema_zd_wait_prev = NULL; // (lib_x2cli.FSchema.zd_wait)
 }
@@ -8278,13 +8669,97 @@ inline  lib_x2cli::FPark::~FPark() {
     lib_x2cli::FPark_Uninit(*this);
 }
 
+// --- lib_x2cli.FParked.zd_pin.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_pin_EmptyQ(lib_x2cli::FParked& parent) {
+    return parent.zd_pin_head == NULL;
+}
+
+// --- lib_x2cli.FParked.zd_pin.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FPin* lib_x2cli::zd_pin_First(lib_x2cli::FParked& parent) {
+    lib_x2cli::FPin *row = NULL;
+    row = parent.zd_pin_head;
+    return row;
+}
+
+// --- lib_x2cli.FParked.zd_pin.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::parked_zd_pin_InLlistQ(lib_x2cli::FPin& row) {
+    bool result = false;
+    result = !(row.parked_zd_pin_next == (lib_x2cli::FPin*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FParked.zd_pin.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FPin* lib_x2cli::zd_pin_Last(lib_x2cli::FParked& parent) {
+    lib_x2cli::FPin *row = NULL;
+    row = parent.zd_pin_tail;
+    return row;
+}
+
+// --- lib_x2cli.FParked.zd_pin.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_pin_N(const lib_x2cli::FParked& parent) {
+    return parent.zd_pin_n;
+}
+
+// --- lib_x2cli.FParked.zd_pin.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FPin* lib_x2cli::parked_zd_pin_Next(lib_x2cli::FPin &row) {
+    return row.parked_zd_pin_next;
+}
+
+// --- lib_x2cli.FParked.zd_pin.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FPin* lib_x2cli::parked_zd_pin_Prev(lib_x2cli::FPin &row) {
+    return row.parked_zd_pin_prev;
+}
+
+// --- lib_x2cli.FParked.zd_pin.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FPin& lib_x2cli::zd_pin_qLast(lib_x2cli::FParked& parent) {
+    lib_x2cli::FPin *row = NULL;
+    row = parent.zd_pin_tail;
+    return *row;
+}
+
 // --- lib_x2cli.FParked..Init
 // Set all fields to initial values.
 inline void lib_x2cli::FParked_Init(lib_x2cli::FParked& parent) {
     parent.p_park = NULL;
+    parent.zd_pin_head = NULL; // (lib_x2cli.FParked.zd_pin)
+    parent.zd_pin_n = 0; // (lib_x2cli.FParked.zd_pin)
+    parent.zd_pin_tail = NULL; // (lib_x2cli.FParked.zd_pin)
     parent.parked_next = (lib_x2cli::FParked*)-1; // (lib_x2cli.FDb.parked) not-in-tpool's freelist
     parent.park_zd_parked_next = (lib_x2cli::FParked*)-1; // (lib_x2cli.FPark.zd_parked) not-in-list
     parent.park_zd_parked_prev = NULL; // (lib_x2cli.FPark.zd_parked)
+}
+
+// --- lib_x2cli.FParked.zd_pin_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::parked_zd_pin_curs_Reset(parked_zd_pin_curs &curs, lib_x2cli::FParked &parent) {
+    curs.row = parent.zd_pin_head;
+}
+
+// --- lib_x2cli.FParked.zd_pin_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::parked_zd_pin_curs_ValidQ(parked_zd_pin_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FParked.zd_pin_curs.Next
+// proceed to next item
+inline void lib_x2cli::parked_zd_pin_curs_Next(parked_zd_pin_curs &curs) {
+    lib_x2cli::FPin *next = (*curs.row).parked_zd_pin_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FParked.zd_pin_curs.Access
+// item access
+inline lib_x2cli::FPin& lib_x2cli::parked_zd_pin_curs_Access(parked_zd_pin_curs &curs) {
+    return *curs.row;
 }
 
 // --- lib_x2cli.FParked..Ctor
@@ -8295,6 +8770,28 @@ inline  lib_x2cli::FParked::FParked() {
 // --- lib_x2cli.FParked..Dtor
 inline  lib_x2cli::FParked::~FParked() {
     lib_x2cli::FParked_Uninit(*this);
+}
+
+// --- lib_x2cli.FPin..Init
+// Set all fields to initial values.
+inline void lib_x2cli::FPin_Init(lib_x2cli::FPin& parent) {
+    parent.p_parked = NULL;
+    parent.p_schema = NULL;
+    parent.pin_next = (lib_x2cli::FPin*)-1; // (lib_x2cli.FDb.pin) not-in-tpool's freelist
+    parent.parked_zd_pin_next = (lib_x2cli::FPin*)-1; // (lib_x2cli.FParked.zd_pin) not-in-list
+    parent.parked_zd_pin_prev = NULL; // (lib_x2cli.FParked.zd_pin)
+    parent.schema_zd_pin_next = (lib_x2cli::FPin*)-1; // (lib_x2cli.FSchema.zd_pin) not-in-list
+    parent.schema_zd_pin_prev = NULL; // (lib_x2cli.FSchema.zd_pin)
+}
+
+// --- lib_x2cli.FPin..Ctor
+inline  lib_x2cli::FPin::FPin() {
+    lib_x2cli::FPin_Init(*this);
+}
+
+// --- lib_x2cli.FPin..Dtor
+inline  lib_x2cli::FPin::~FPin() {
+    lib_x2cli::FPin_Uninit(*this);
 }
 
 // --- lib_x2cli.FPubcredit.zd_write_credit.EmptyQ
@@ -8977,6 +9474,62 @@ inline lib_x2cli::FLayoutfld& lib_x2cli::zd_layoutfld_qLast(lib_x2cli::FSchema& 
     return *row;
 }
 
+// --- lib_x2cli.FSchema.zd_pin.EmptyQ
+// Return true if index is empty
+inline bool lib_x2cli::zd_pin_EmptyQ(lib_x2cli::FSchema& parent) {
+    return parent.zd_pin_head == NULL;
+}
+
+// --- lib_x2cli.FSchema.zd_pin.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_x2cli::FPin* lib_x2cli::zd_pin_First(lib_x2cli::FSchema& parent) {
+    lib_x2cli::FPin *row = NULL;
+    row = parent.zd_pin_head;
+    return row;
+}
+
+// --- lib_x2cli.FSchema.zd_pin.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_x2cli::schema_zd_pin_InLlistQ(lib_x2cli::FPin& row) {
+    bool result = false;
+    result = !(row.schema_zd_pin_next == (lib_x2cli::FPin*)-1);
+    return result;
+}
+
+// --- lib_x2cli.FSchema.zd_pin.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_x2cli::FPin* lib_x2cli::zd_pin_Last(lib_x2cli::FSchema& parent) {
+    lib_x2cli::FPin *row = NULL;
+    row = parent.zd_pin_tail;
+    return row;
+}
+
+// --- lib_x2cli.FSchema.zd_pin.N
+// Return number of items in the linked list
+inline i32 lib_x2cli::zd_pin_N(const lib_x2cli::FSchema& parent) {
+    return parent.zd_pin_n;
+}
+
+// --- lib_x2cli.FSchema.zd_pin.Next
+// Return pointer to next element in the list
+inline lib_x2cli::FPin* lib_x2cli::schema_zd_pin_Next(lib_x2cli::FPin &row) {
+    return row.schema_zd_pin_next;
+}
+
+// --- lib_x2cli.FSchema.zd_pin.Prev
+// Return pointer to previous element in the list
+inline lib_x2cli::FPin* lib_x2cli::schema_zd_pin_Prev(lib_x2cli::FPin &row) {
+    return row.schema_zd_pin_prev;
+}
+
+// --- lib_x2cli.FSchema.zd_pin.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_x2cli::FPin& lib_x2cli::zd_pin_qLast(lib_x2cli::FSchema& parent) {
+    lib_x2cli::FPin *row = NULL;
+    row = parent.zd_pin_tail;
+    return *row;
+}
+
 // --- lib_x2cli.FSchema.zd_wait_curs.Reset
 // cursor points to valid item
 inline void lib_x2cli::schema_zd_wait_curs_Reset(schema_zd_wait_curs &curs, lib_x2cli::FSchema &parent) {
@@ -9024,6 +9577,31 @@ inline void lib_x2cli::schema_zd_layoutfld_curs_Next(schema_zd_layoutfld_curs &c
 // --- lib_x2cli.FSchema.zd_layoutfld_curs.Access
 // item access
 inline lib_x2cli::FLayoutfld& lib_x2cli::schema_zd_layoutfld_curs_Access(schema_zd_layoutfld_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_x2cli.FSchema.zd_pin_curs.Reset
+// cursor points to valid item
+inline void lib_x2cli::schema_zd_pin_curs_Reset(schema_zd_pin_curs &curs, lib_x2cli::FSchema &parent) {
+    curs.row = parent.zd_pin_head;
+}
+
+// --- lib_x2cli.FSchema.zd_pin_curs.ValidQ
+// cursor points to valid item
+inline bool lib_x2cli::schema_zd_pin_curs_ValidQ(schema_zd_pin_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_x2cli.FSchema.zd_pin_curs.Next
+// proceed to next item
+inline void lib_x2cli::schema_zd_pin_curs_Next(schema_zd_pin_curs &curs) {
+    lib_x2cli::FPin *next = (*curs.row).schema_zd_pin_next;
+    curs.row = next;
+}
+
+// --- lib_x2cli.FSchema.zd_pin_curs.Access
+// item access
+inline lib_x2cli::FPin& lib_x2cli::schema_zd_pin_curs_Access(schema_zd_pin_curs &curs) {
     return *curs.row;
 }
 
@@ -9100,6 +9678,7 @@ inline  lib_x2cli::FStreameof::~FStreameof() {
 // Set all fields to initial values.
 inline void lib_x2cli::FTlsconf_Init(lib_x2cli::FTlsconf& parent) {
     parent.mtls = bool(false);
+    parent.anon = bool(true);
     parent.verify = algo::strptr("full");
     parent.cipher = algo::strptr("ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305");
     parent.ind_tlsconf_next = (lib_x2cli::FTlsconf*)-1; // (lib_x2cli.FDb.ind_tlsconf) not-in-hash

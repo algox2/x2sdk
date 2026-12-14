@@ -575,19 +575,31 @@ bool amc::HasFcast(amc::FCtype& ctype){
     return result;
 }
 
-// Determine if ctype should have a private constructor
+// Determine if ctype should have a private constructor.  A type may reach itself through a
+// Tary, which holds its elements by pointer (OTLP AnyValue through ArrayValue): the inner
+// visit then answers false and the outer one decides.  A walk that returns to a type with
+// no Tary on its path is a cycle of by-value fields, an error.  FDb.copypriv_tary counts
+// the path's Tary fields, so a walk that enters a by-value cycle through a Tary does not
+// report it.  A walk stops at the first field that makes its type copy-private, so it may
+// end before the field that closes a cycle; gen_compute_size reports every by-value cycle
+// (amc.size_cycle), so this check is the early one, never the only one.
 bool amc::CopyPrivQ(amc::FCtype &ctype) {
     bool copy_priv=false;
-    vrfy(bool_Update(ctype.in_copy_priv,true),tempstr()<<"circular type definition in "<<ctype.ctype);
-    ind_beg(amc::ctype_c_field_curs, field, ctype) if (!copy_priv) {
+    bool revisit = ctype.in_copy_priv;
+    vrfy(!revisit || amc::_db.copypriv_tary > 0, tempstr()<<"circular type definition in "<<ctype.ctype);
+    ctype.in_copy_priv = true;
+    ind_beg(amc::ctype_c_field_curs, field, ctype) if (!copy_priv && !revisit) {
         if (field.reftype == dmmeta_Reftype_reftype_Global) {
             copy_priv = true;
         } else if (DispRefQ(field) && (field.c_xref || amc::DelchildQ(field))) {
             copy_priv = true;// a copy would make two owners or two index entries of one member
         } else if (field.p_reftype->isval) {
+            bool tary = field.reftype == dmmeta_Reftype_reftype_Tary;
+            amc::_db.copypriv_tary += tary;
             if (CopyPrivQ(*field.p_arg)) {
                 copy_priv = true;
             }
+            amc::_db.copypriv_tary -= tary;
         } else if (field.reftype == dmmeta_Reftype_reftype_Regx || field.reftype == dmmeta_Reftype_reftype_RegxSql) {
         } else if (!field.p_reftype->cancopy) {
             copy_priv = true;
@@ -601,7 +613,7 @@ bool amc::CopyPrivQ(amc::FCtype &ctype) {
             copy_priv = true;
         }
     }ind_end;
-    ctype.in_copy_priv=false;
+    ctype.in_copy_priv = revisit;
     return copy_priv;
 }
 
@@ -1131,6 +1143,65 @@ bool amc::NoDirectMemberQ(amc::FField &field) {
 
 // -----------------------------------------------------------------------------
 
+// True if CTYPE has the shape a wire enum codec (pb_type enum, thrifttype enum) compiles
+// against: an fconst-carrying i32 'value' field.  The codec substitutes $fldval.value into
+// the i32 varint calls of lib_pb or lib_thrift, whose only overload binds i32&, so another
+// integer type generates code that does not compile.
+bool amc::WireEnumQ(amc::FCtype &ctype) {
+    bool ret = false;
+    ind_beg(amc::ctype_c_field_curs,field,ctype) {
+        if (name_Get(field) == "value" && c_fconst_N(field) > 0 && field.arg == "i32") {
+            ret = true;
+        }
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// True if a wire decoder's store into FIELD names a function amc generates.  A
+// singular field whose value lives behind an accessor is stored through its Set,
+// and only three shapes have one: an fbigend, a bitfld, and a cppfunc with set:Y.  A
+// substr, a falias and a cppfunc with set:N have a Get and no Set.  A repeated field
+// is always storable, because the decoder appends through Alloc.  Pinned by comptest
+// amc.BadPbufStore.
+bool amc::WireStorableQ(amc::FField &field) {
+    bool no_set = field.c_substr
+        || field.c_falias
+        || (field.c_cppfunc && !field.c_cppfunc->set);
+    return field.reftype == dmmeta_Reftype_reftype_Tary || !no_set;
+}
+
+// -----------------------------------------------------------------------------
+
+// True if a store through FIELD's generated Set already marks the field present in
+// every pmask it belongs to.  Only the Val Set updates the pmask, and only for a
+// field with a member of its own: a Bitfld's Set writes a slice of its source word
+// and a fldfunc's Set goes through an accessor, neither of which touches a presence
+// bit.
+bool amc::SetMarksPresentQ(amc::FField &field) {
+    return c_pmaskfld_member_N(field) > 0
+        && field.reftype == dmmeta_Reftype_reftype_Val
+        && !amc::FldfuncQ(field);
+}
+
+// -----------------------------------------------------------------------------
+
+// True if a wire decoder's store into singular field FIELD must go through the
+// generated Set and not into a member of the parent.  Two shapes need it.  A field
+// with no member of its own (NoDirectMemberQ) offers only its accessor pair.  A
+// field with fcond rows has a Set that moves the parent record between the lists its
+// value selects, and a store into the member would leave that membership behind.
+// A pmask membership also generates a Set, but the decoder marks presence itself
+// through SetPresent (SetPresentForMember writes both, sibling-variant clear
+// included), so such a field decodes into its member and is marked present after.
+// Comptests amc.PbufStore and pbapi.DecodeOneof pin both halves.
+bool amc::StoreViaSetQ(amc::FField &field) {
+    return amc::NoDirectMemberQ(field) || c_fcond_N(field) > 0;
+}
+
+// -----------------------------------------------------------------------------
+
 // True if a store to FIELD must go through $name_Set: it has no direct member
 // (NoDirectMemberQ), or a Set exists for side effects (fcond membership, pmask
 // presence).  Store sites that run after the record is xreffed (assignment, read
@@ -1564,7 +1635,7 @@ static void Main_Edit() {
     int status = acr_Exec(acr);
     vrfy(status==0, tempstr()<<"amc.edit"
          <<Keyval("cmd",acr_ToCmdline(acr))
-         <<Keyval("status",algo::DescribeWaitStatus(acr.status))
+         <<Keyval("status",algo::DescribeWaitStatus(acr.proc.status))
          <<Keyval("comment","edit failed; no code was regenerated"));
     amc::_db.cmdline.query = "";// revert to a normal run
 }

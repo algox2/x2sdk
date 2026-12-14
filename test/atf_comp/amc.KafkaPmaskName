@@ -29,10 +29,10 @@ amc -> void ktst::Rec_KafkaEncode(algo::ByteAry& buf, ktst::Rec& parent, i16 ver
 amc ->     if (version>=0) {
 amc ->         bool flexible(false);
 amc ->         (void)flexible; // avoid unused variable
-amc ->         lib_kafka::EncodeArrayLen(buf,val_N(parent),val_FieldMaskQ(parent),true,flexible);
+amc ->         lib_kapicli::EncodeArrayLen(buf,val_N(parent),val_FieldMaskQ(parent),true,flexible);
 amc ->         if (val_FieldMaskQ(parent)) {
 amc ->             ind_beg(ktst::Rec_val_curs,val,parent) {
-amc ->                 lib_kafka::EncodeI32(buf,val);
+amc ->                 lib_kapicli::EncodeI32(buf,val);
 amc ->             }
 amc ->         }ind_end;
 amc ->     }
@@ -48,10 +48,10 @@ amc ->     ok = version>=0;
 amc ->     if (ok) {
 amc ->         bool flexible(false);
 amc ->         (void)flexible; // avoid unused variable
-amc ->         ok = ok && lib_kafka::DecodeArrayLen(buf,len,present,true,flexible);
-amc ->         ok = ok && lib_kafka::DecodeSpendMaybe(i64(len) * ssizeof(i32));
+amc ->         ok = ok && lib_kapicli::DecodeArrayLen(buf,len,present,true,flexible);
+amc ->         ok = ok && lib_kapicli::DecodeSpendMaybe(i64(len) * ssizeof(i32));
 amc ->         for (u32 i=0; ok && i<len; ++i) {
-amc ->             ok = ok && lib_kafka::DecodeI32(buf,val_Alloc(parent));
+amc ->             ok = ok && lib_kapicli::DecodeI32(buf,val_Alloc(parent));
 amc ->         }
 amc ->         if (present) {
 amc ->             val_SetFieldMask(parent);

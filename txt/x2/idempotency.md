@@ -294,10 +294,23 @@ other.  So X2 keeps the key window there.
 A directory declares a window with an `x2db.dedup` row and names its key
 field with an `x2db.dedupfld` row.  A JetStream gateway writes both rows
 for a stream with a `duplicate_window`, naming the msgid of
-`x2.NatsRecord`.  The partition stores the key of every record it
-sequences under the directory, with the record's position.  A publish
+`x2.NatsRecord`.  The rows that declare an OTLP sink declare both rows for its
+stream, naming the record's header block, `x2.HeadersMsg.hdr`, which a `:msgid`
+pair makes one per message ([otlp.md](/txt/x2/otlp.md#delivery)).  The Kafka
+broker writes both rows for each partition stream an idempotent producer
+writes, naming the stored batch, `x2.KafkaBatchMsg.batch`, which holds the
+producer id, epoch and base sequence; a batch stored record by record heads
+each produce with such a batch of no records.  So a resend
+through another gateway, or after a restart, is answered with the original's
+offset.  A Kafka partition stream gets its own window, which takes precedence
+over a parent directory's, because a shared window would mix the keys of
+partitions, so the parent's window no longer covers that stream.  The partition
+stores a 128-bit digest of the key of every record it sequences under the
+directory, with the record's position, so each key costs the same whatever its
+field.  A publish
 flagged dedup whose key the window holds stores nothing, and its ack
-names the first record's position with the reason `Duplicate`.  A key
+names the first held record's stream and partition positions with the
+reason `Duplicate`.  A key
 leaves the window once its window has passed since its record was
 sequenced.
 
@@ -315,6 +328,15 @@ record.  The `dedup_cut` alarm names the stream and how far its window
 falls short.  `txn -dedup` lists each window with the span it covers now.
 The other windows keep every key, since the cluster drops keys from the
 window that holds the most.
+
+Each principal that owns directories gets an equal share of `dedupmb`, and a
+key past the budget leaves the most charged window of the most charged owner.
+So the windows of one owner spend one share: a busy OTLP stream and a JetStream
+stream under one owner evict each other's keys, and a NATS retry older than the
+span its window still covers stores a second record.  An OTLP window therefore
+spans five minutes, the OpenTelemetry Collector's default retry span, and no
+more.  Give a busy OTLP stream an owner of its own to keep its keys off the
+other windows.
 
 ### Crossing a failover or a partition move
 <a href="#crossing-a-failover-or-a-partition-move"></a>

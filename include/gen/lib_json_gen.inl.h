@@ -19,6 +19,7 @@
 
 
 #pragma once
+#include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
 //#pragma endinclude
 
@@ -32,6 +33,60 @@ inline void lib_json::trace_Init(lib_json::trace& parent) {
 // --- lib_json.trace..Ctor
 inline  lib_json::trace::trace() {
     lib_json::trace_Init(*this);
+}
+
+// --- lib_json.FDb.ind_jsonform.EmptyQ
+// Return true if hash is empty
+inline bool lib_json::ind_jsonform_EmptyQ() {
+    return _db.ind_jsonform_n == 0;
+}
+
+// --- lib_json.FDb.ind_jsonform.N
+// Return number of items in the hash
+inline i32 lib_json::ind_jsonform_N() {
+    return _db.ind_jsonform_n;
+}
+
+// --- lib_json.FDb.jsonform.EmptyQ
+// Return true if index is empty
+inline bool lib_json::jsonform_EmptyQ() {
+    return _db.jsonform_n == 0;
+}
+
+// --- lib_json.FDb.jsonform.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_json::FJsonform* lib_json::jsonform_Find(u64 t) {
+    lib_json::FJsonform *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.jsonform_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.jsonform_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_json.FDb.jsonform.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_json::FJsonform* lib_json::jsonform_Last() {
+    return jsonform_Find(u64(_db.jsonform_n-1));
+}
+
+// --- lib_json.FDb.jsonform.N
+// Return number of items in the pool
+inline i64 lib_json::jsonform_N() {
+    return _db.jsonform_n;
+}
+
+// --- lib_json.FDb.jsonform.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_json::FJsonform& lib_json::jsonform_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.jsonform_lary[bsr][index];
 }
 
 // --- lib_json.FDb.ind_objfld.EmptyQ
@@ -63,6 +118,57 @@ inline bool lib_json::JsonFirstNumCharQ(u32 ch) {
     ret |= ch == '-';
     ret |= (ch - u32('0')) < u32(10);
     return ret;
+}
+
+// --- lib_json.FDb.jsonform_curs.Reset
+// cursor points to valid item
+inline void lib_json::_db_jsonform_curs_Reset(_db_jsonform_curs &curs, lib_json::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_json.FDb.jsonform_curs.ValidQ
+// cursor points to valid item
+inline bool lib_json::_db_jsonform_curs_ValidQ(_db_jsonform_curs &curs) {
+    return curs.index < _db.jsonform_n;
+}
+
+// --- lib_json.FDb.jsonform_curs.Next
+// proceed to next item
+inline void lib_json::_db_jsonform_curs_Next(_db_jsonform_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_json.FDb.jsonform_curs.Access
+// item access
+inline lib_json::FJsonform& lib_json::_db_jsonform_curs_Access(_db_jsonform_curs &curs) {
+    return jsonform_qFind(u64(curs.index));
+}
+
+// --- lib_json.FJsonform.print.Call
+// Invoke function by pointer
+inline void lib_json::print_Call(lib_json::FJsonform& parent, lib_json::Jsonval& arg) {
+    if (parent.print) {
+        parent.print(arg);
+    }
+}
+
+// --- lib_json.FJsonform..Init
+// Set all fields to initial values.
+inline void lib_json::FJsonform_Init(lib_json::FJsonform& parent) {
+    parent.ind_jsonform_next = (lib_json::FJsonform*)-1; // (lib_json.FDb.ind_jsonform) not-in-hash
+    parent.ind_jsonform_hashval = 0; // stored hash value
+    parent.print = NULL;
+}
+
+// --- lib_json.FJsonform..Ctor
+inline  lib_json::FJsonform::FJsonform() {
+    lib_json::FJsonform_Init(*this);
+}
+
+// --- lib_json.FJsonform..Dtor
+inline  lib_json::FJsonform::~FJsonform() {
+    lib_json::FJsonform_Uninit(*this);
 }
 
 // --- lib_json.FldKey..Hash
@@ -299,6 +405,30 @@ inline  lib_json::FParser::~FParser() {
     lib_json::FParser_Uninit(*this);
 }
 
+// --- lib_json.FScan..Init
+// Set all fields to initial values.
+inline void lib_json::FScan_Init(lib_json::FScan& parent) {
+    parent.tok = NULL;
+    parent.at = i32(0);
+    parent.skipdepth_max = i32(511);
+    parent.ok = bool(false);
+}
+
+// --- lib_json.FScan..Uninit
+inline void lib_json::FScan_Uninit(lib_json::FScan& parent) {
+    tok_Cleanup(parent); // dmmeta.ffunc:lib_json.FScan.tok/Cleanup
+}
+
+// --- lib_json.FScan..Ctor
+inline  lib_json::FScan::FScan() {
+    lib_json::FScan_Init(*this);
+}
+
+// --- lib_json.FScan..Dtor
+inline  lib_json::FScan::~FScan() {
+    lib_json::FScan_Uninit(*this);
+}
+
 // --- lib_json.FieldId.value.GetEnum
 // Get value of field as enum type
 inline lib_json_FieldIdEnum lib_json::value_GetEnum(const lib_json::FieldId& parent) {
@@ -336,6 +466,34 @@ inline  lib_json::FieldId::FieldId(i32 in_value)
 // --- lib_json.FieldId..EnumCtor
 inline  lib_json::FieldId::FieldId(lib_json_FieldIdEnum arg) {
     this->value = i32(arg);
+}
+
+// --- lib_json.JsonWriter..Init
+// Set all fields to initial values.
+inline void lib_json::JsonWriter_Init(lib_json::JsonWriter& parent) {
+    parent.p_out = NULL;
+    parent.sep = bool(false);
+}
+
+// --- lib_json.JsonWriter..Ctor
+inline  lib_json::JsonWriter::JsonWriter() {
+    lib_json::JsonWriter_Init(*this);
+}
+
+// --- lib_json.Jsonval..Init
+// Set all fields to initial values.
+inline void lib_json::Jsonval_Init(lib_json::Jsonval& parent) {
+    parent.i = i64(0);
+    parent.d = double(0.0);
+    parent.f32 = bool(false);
+    parent.dec = u128(0);
+    parent.scale = i32(0);
+    parent.text = NULL;
+}
+
+// --- lib_json.Jsonval..Ctor
+inline  lib_json::Jsonval::Jsonval() {
+    lib_json::Jsonval_Init(*this);
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_json::trace &row) {// cfmt:lib_json.trace.String

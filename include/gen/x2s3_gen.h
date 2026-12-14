@@ -19,42 +19,28 @@
 
 
 #pragma once
-#include "include/gen/command_gen.h"
+#include "include/gen/lib_x2s3_gen.h"
 #include "include/gen/algo_gen.h"
-#include "include/gen/algo_lib_gen.h"
 #include "include/gen/x2_gen.h"
-#include "include/gen/lib_curl_gen.h"
-#include "include/gen/lib_gzip_gen.h"
+#include "include/gen/command_gen.h"
+#include "include/gen/algo_lib_gen.h"
+#include "include/gen/lib_parquet_gen.h"
 #include "include/gen/ams_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
 // --- x2s3_FetchState_value_Enum
 
-enum x2s3_FetchState_value_Enum {                                                                                             // x2s3.FetchState.value
+enum x2s3_FetchState_value_Enum {                                                                                                                     // x2s3.FetchState.value
      x2s3_FetchState_value_opened       // waiting for the gateway to answer this stream's open
     ,x2s3_FetchState_value_inprogress   // fetch sent; records arriving
     ,x2s3_FetchState_value_skipped      // not exported: no open came back, or the manifest could not be read; retried later
     ,x2s3_FetchState_value_backoff      // waiting out a delay before this stream's next attempt
     ,x2s3_FetchState_value_manifest     // manifest read in flight; its answer settles the resume position
+    ,x2s3_FetchState_value_sweep        // waiting for the start listing of the bucket's unfinished uploads, to abort this stream's; the fetch waits
 };
 
-enum { x2s3_FetchState_value_Enum_N = 5 };
-
-
-// --- x2s3_UploadState_value_Enum
-
-enum x2s3_UploadState_value_Enum {                                                                                  // x2s3.UploadState.value
-     x2s3_UploadState_value_idle       // nothing in flight and nothing due; the next classification decides
-    ,x2s3_UploadState_value_ready      // oldest of its stream with work to do; the step gives it its next request
-    ,x2s3_UploadState_value_backoff    // a request failed; next_time is when the next may go
-    ,x2s3_UploadState_value_inflight   // a request is out at S3; only its answer decides what happens next
-    ,x2s3_UploadState_value_land       // in the archive; the done step advances its stream past it
-    ,x2s3_UploadState_value_drop       // nobody waits on it; the done step frees it
-    ,x2s3_UploadState_value_reread     // cannot be assembled; the done step reads its chunk again
-};
-
-enum { x2s3_UploadState_value_Enum_N = 7 };
+enum { x2s3_FetchState_value_Enum_N = 6 };
 
 
 // --- x2s3_FieldIdEnum
@@ -83,25 +69,56 @@ namespace x2s3 { // gen:ns_pkeytypedef
 namespace x2s3 { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
-namespace x2s3 { struct FUpload; }
 namespace x2s3 { struct FFetch; }
-namespace x2s3 { struct _db_bh_upload_retry_curs; }
 namespace x2s3 { struct _db_bh_fetch_retry_curs; }
 namespace x2s3 { struct _db_zd_fetch_curs; }
-namespace x2s3 { struct _db_zd_upload_ready_curs; }
-namespace x2s3 { struct _db_zd_upload_all_curs; }
-namespace x2s3 { struct _db_zd_upload_done_curs; }
-namespace x2s3 { struct fetch_zd_upload_curs; }
-namespace x2s3 { struct upload_zd_part_curs; }
+namespace x2s3 { struct fetch_zd_batch_curs; }
+namespace x2s3 { struct FBatch; }
 namespace x2s3 { struct trace; }
 namespace x2s3 { struct FDb; }
 namespace x2s3 { struct FetchState; }
-namespace x2s3 { struct FPart; }
-namespace x2s3 { struct UploadState; }
+namespace x2s3 { struct FParqform; }
 namespace x2s3 { struct FieldId; }
 namespace x2s3 { struct In; }
 namespace x2s3 { extern struct x2s3::FDb _db; }
 namespace x2s3 { // gen:ns_print_struct
+
+// --- x2s3.FBatch
+// create: x2s3.FDb.batch (Tpool)
+// access: x2s3.FFetch.zd_batch (Llist)
+struct FBatch { // x2s3.FBatch: One batch of a stream's records, written to one S3 object
+    x2s3::FBatch*        batch_next;            // Pointer to next free element int tpool
+    x2s3::FBatch*        fetch_zd_batch_next;   // zslist link; -1 means not-in-list
+    x2s3::FBatch*        fetch_zd_batch_prev;   // previous element
+    i64                  start_seq;             //   0  First stream_seq in the object; names its S3 key
+    i64                  last_part_seq;         //   0  Partition position of the last record written to this batch
+    i64                  last_seq;              //   0  Last stream_seq in the object; the manifest advances past it
+    x2s3::FFetch*        p_fetch;               // reference to parent row
+    i64                  nskip;                 //   0  -format:parquet: payloads left out of the object (SkipRow); x2.n_skip
+    lib_x2s3::FUpload*   c_upload;              // Upload of the batch's object; NULL once it lands or holds nothing. optional pointer
+    lib_x2s3::FUpload*   c_manifest;            // Manifest PUT that moves the stream's position past this batch. optional pointer
+    bool                 sealed;                //   false  Rotation fired: no more records go into this batch
+    algo::UnTime         first_append;          // Time of the first record; the -batch_sec age input
+    algo::UnTime         last_append;           // Time of the last record; the -idle_sec idleness input
+    x2::SchemaId         schema;                // -format:parquet: Avro schema of every row in the batch's object
+    // func:x2s3.FBatch..AssignOp
+    x2s3::FBatch&        operator =(const x2s3::FBatch &rhs) = delete;
+    // func:x2s3.FBatch..CopyCtor
+    FBatch(const x2s3::FBatch &rhs) = delete;
+private:
+    // func:x2s3.FBatch..Ctor
+    inline               FBatch() __attribute__((nothrow));
+    // func:x2s3.FBatch..Dtor
+    inline               ~FBatch() __attribute__((nothrow));
+    friend x2s3::FBatch&        batch_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend x2s3::FBatch*        batch_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 batch_Delete(x2s3::FBatch &row) __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:x2s3.FBatch..Init
+void                 FBatch_Init(x2s3::FBatch& parent);
+// func:x2s3.FBatch..Uninit
+void                 FBatch_Uninit(x2s3::FBatch& parent) __attribute__((nothrow));
 
 // --- x2s3.trace
 #pragma pack(push,1)
@@ -111,16 +128,14 @@ struct trace { // x2s3.trace
     u64   n_object_abandon;                             //   0  Objects dropped while a request of theirs was still in flight
     u64   n_record_gap;                                 //   0  Records dropped for arriving past the position expected next
     u64   n_record_stale;                               //   0  Records dropped for arriving behind the position expected next
+    u64   n_row_skip;                                   //   0  Payloads -format:parquet left out: no Avro body, or one that does not shred
     u64   n_stream_recover;                             //   0  Streams rebuilt because an object of theirs could not be assembled
     u64   n_stream_refused;                             //   0  Fetch requests the gateway refused, each ending that stream's delivery
-    u64   step_zd_upload_ready;                         //   0
-    u64   step_zd_upload_ready_cycles;                  //   0
-    u64   step_bh_upload_retry;                         //   0
-    u64   step_bh_upload_retry_cycles;                  //   0
+    u64   n_stream_stall;                               //   0  Stream reads held back for a schema no gateway answer settled, to read again
+    u64   n_sweep_abort;                                //   0  Unfinished uploads of a past run that the start sweep sent to abort
+    u64   n_upload_refused;                             //   0  Objects S3 refused for good; x2s3 reads each one's chunk again
     u64   step_bh_fetch_retry;                          //   0
     u64   step_bh_fetch_retry_cycles;                   //   0
-    u64   step_zd_upload_done;                          //   0
-    u64   step_zd_upload_done_cycles;                   //   0
     u64   dispatch_In_GUErrorMsg;                       //   0  Total number of GUErrorMsg processed by x2s3
     u64   dispatch_In_GUErrorMsg_cycles;                //   0
     u64   dispatch_In_GUOpenStreamResponseMsg;          //   0  Total number of GUOpenStreamResponseMsg processed by x2s3
@@ -144,44 +159,39 @@ void                 trace_Print(x2s3::trace& row, algo::cstring& str) __attribu
 // --- x2s3.FDb
 // create: x2s3.FDb._db (Global)
 struct FDb { // x2s3.FDb
-    command::x2s3         cmdline;                   //
-    algo::ByteAry         msgbuf;                    //
-    algo_lib::FTimehook   th_rotate;                 //
-    algo_lib::FTimehook   th_seal;                   //
-    algo_lib::FTimehook   th_open;                   //
-    algo_lib::FTimehook   th_mem;                    //
-    u64                   fetch_blocksize;           // # bytes per block
-    x2s3::FFetch*         fetch_free;                //
-    x2s3::FFetch**        ind_fetch_buckets_elems;   // pointer to bucket array
-    i32                   ind_fetch_buckets_n;       // number of elements in bucket array
-    i32                   ind_fetch_n;               // number of elements in the hash table
-    u64                   upload_blocksize;          // # bytes per block
-    x2s3::FUpload*        upload_free;               //
-    u64                   part_blocksize;            // # bytes per block
-    x2s3::FPart*          part_free;                 //
-    x2s3::FUpload**       bh_upload_retry_elems;     // binary heap by next_time
-    i32                   bh_upload_retry_n;         // number of elements in the heap
-    i32                   bh_upload_retry_max;       // max elements in bh_upload_retry_elems
-    algo_lib::FTimehook   th_bh_upload_retry;        // x2s3.FDb.bh_upload_retry                              fstep time hook for x2s3.FDb.bh_upload_retry
-    x2s3::FFetch**        bh_fetch_retry_elems;      // binary heap by next_time
-    i32                   bh_fetch_retry_n;          // number of elements in the heap
-    i32                   bh_fetch_retry_max;        // max elements in bh_fetch_retry_elems
-    algo_lib::FTimehook   th_bh_fetch_retry;         // x2s3.FDb.bh_fetch_retry                               fstep time hook for x2s3.FDb.bh_fetch_retry
-    x2s3::FFetch*         zd_fetch_head;             // zero-terminated doubly linked list
-    x2s3::FFetch*         zd_fetch_tail;             // pointer to last element
-    i32                   zd_fetch_n;                // zero-terminated doubly linked list
-    x2s3::FUpload*        zd_upload_ready_head;      // zero-terminated doubly linked list
-    x2s3::FUpload*        zd_upload_ready_tail;      // pointer to last element
-    i32                   zd_upload_ready_n;         // zero-terminated doubly linked list
-    x2s3::FUpload*        zd_upload_all_head;        // zero-terminated doubly linked list
-    x2s3::FUpload*        zd_upload_all_tail;        // pointer to last element
-    i32                   zd_upload_all_n;           // zero-terminated doubly linked list
-    x2s3::FUpload*        zd_upload_done_head;       // zero-terminated doubly linked list
-    x2s3::FUpload*        zd_upload_done_tail;       // pointer to last element
-    i32                   zd_upload_done_n;          // zero-terminated doubly linked list
-    x2::RequestId         next_request_id;           //
-    bool                  cut_dirty;                 //   false  A fetch advanced since the last cut publish
-    x2s3::trace           trace;                     //
+    command::x2s3           cmdline;                      //
+    algo::ByteAry           msgbuf;                       //
+    algo_lib::FTimehook     th_rotate;                    //
+    algo_lib::FTimehook     th_seal;                      //
+    algo_lib::FTimehook     th_open;                      //
+    algo_lib::FTimehook     th_mem;                       //
+    u64                     fetch_blocksize;              // # bytes per block
+    x2s3::FFetch*           fetch_free;                   //
+    x2s3::FFetch**          ind_fetch_buckets_elems;      // pointer to bucket array
+    i32                     ind_fetch_buckets_n;          // number of elements in bucket array
+    i32                     ind_fetch_n;                  // number of elements in the hash table
+    x2s3::FFetch**          bh_fetch_retry_elems;         // binary heap by next_time
+    i32                     bh_fetch_retry_n;             // number of elements in the heap
+    i32                     bh_fetch_retry_max;           // max elements in bh_fetch_retry_elems
+    algo_lib::FTimehook     th_bh_fetch_retry;            // x2s3.FDb.bh_fetch_retry                                                       fstep time hook for x2s3.FDb.bh_fetch_retry
+    u64                     parqform_blocksize;           // # bytes per block
+    x2s3::FParqform*        parqform_free;                //
+    x2s3::FParqform**       ind_parqform_buckets_elems;   // pointer to bucket array
+    i32                     ind_parqform_buckets_n;       // number of elements in bucket array
+    i32                     ind_parqform_n;               // number of elements in the hash table
+    lib_parquet::Writeopt   pqopt;                        // The Parquet writer's choices the command line gives
+    u64                     batch_blocksize;              // # bytes per block
+    x2s3::FBatch*           batch_free;                   //
+    algo::cstring           sweep_key_marker;             // Key marker of the next page of the upload listing
+    algo::cstring           sweep_id_marker;              // Upload id marker of the next page of the upload listing
+    x2s3::FFetch*           zd_fetch_head;                // zero-terminated doubly linked list
+    x2s3::FFetch*           zd_fetch_tail;                // pointer to last element
+    i32                     zd_fetch_n;                   // zero-terminated doubly linked list
+    x2::RequestId           next_request_id;              //
+    bool                    cut_dirty;                    //   false  A fetch advanced since the last cut publish
+    bool                    sweep_started;                //   false  The listing of the bucket's unfinished uploads went out (SweepPage)
+    bool                    sweep_done;                   //   false  The listing ended; lib_x2s3 pending holds what it read
+    x2s3::trace             trace;                        //
 };
 // Read argc,argv into the fields of x2s3.FDb.cmdline (and any base command line)
 // via x2s3_ReadArgv; then apply the common options and load floadtuples input.
@@ -286,113 +296,6 @@ void                 ind_fetch_Reserve(int n) __attribute__((nothrow));
 // func:x2s3.FDb.ind_fetch.AbsReserve
 void                 ind_fetch_AbsReserve(int n) __attribute__((nothrow));
 
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-// func:x2s3.FDb.upload.Alloc
-x2s3::FUpload&       upload_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:x2s3.FDb.upload.AllocMaybe
-x2s3::FUpload*       upload_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Remove row from all global and cross indices, then deallocate row
-// func:x2s3.FDb.upload.Delete
-void                 upload_Delete(x2s3::FUpload &row) __attribute__((nothrow));
-// Allocate space for one element
-// If no memory available, return NULL.
-// func:x2s3.FDb.upload.AllocMem
-void*                upload_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Remove mem from all global and cross indices, then deallocate mem
-// func:x2s3.FDb.upload.FreeMem
-void                 upload_FreeMem(x2s3::FUpload &row) __attribute__((nothrow));
-// Preallocate memory for N more elements
-// Return number of elements actually reserved.
-// func:x2s3.FDb.upload.Reserve
-u64                  upload_Reserve(u64 n_elems) __attribute__((nothrow));
-// Allocate block of given size, break up into small elements and append to free list.
-// Return number of elements reserved.
-// func:x2s3.FDb.upload.ReserveMem
-u64                  upload_ReserveMem(u64 size) __attribute__((nothrow));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:x2s3.FDb.upload.XrefMaybe
-bool                 upload_XrefMaybe(x2s3::FUpload &row);
-
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-// func:x2s3.FDb.part.Alloc
-x2s3::FPart&         part_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:x2s3.FDb.part.AllocMaybe
-x2s3::FPart*         part_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Remove row from all global and cross indices, then deallocate row
-// func:x2s3.FDb.part.Delete
-void                 part_Delete(x2s3::FPart &row) __attribute__((nothrow));
-// Allocate space for one element
-// If no memory available, return NULL.
-// func:x2s3.FDb.part.AllocMem
-void*                part_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Remove mem from all global and cross indices, then deallocate mem
-// func:x2s3.FDb.part.FreeMem
-void                 part_FreeMem(x2s3::FPart &row) __attribute__((nothrow));
-// Preallocate memory for N more elements
-// Return number of elements actually reserved.
-// func:x2s3.FDb.part.Reserve
-u64                  part_Reserve(u64 n_elems) __attribute__((nothrow));
-// Allocate block of given size, break up into small elements and append to free list.
-// Return number of elements reserved.
-// func:x2s3.FDb.part.ReserveMem
-u64                  part_ReserveMem(u64 size) __attribute__((nothrow));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:x2s3.FDb.part.XrefMaybe
-bool                 part_XrefMaybe(x2s3::FPart &row);
-
-// Remove all elements from heap and free memory used by the array.
-// func:x2s3.FDb.bh_upload_retry.Dealloc
-void                 bh_upload_retry_Dealloc() __attribute__((nothrow));
-// Return true if index is empty
-// func:x2s3.FDb.bh_upload_retry.EmptyQ
-inline bool          bh_upload_retry_EmptyQ() __attribute__((nothrow));
-// If index empty, return NULL. Otherwise return pointer to first element in index
-// func:x2s3.FDb.bh_upload_retry.First
-inline x2s3::FUpload* bh_upload_retry_First() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return true if row is in index, false otherwise
-// func:x2s3.FDb.bh_upload_retry.InBheapQ
-inline bool          bh_upload_retry_InBheapQ(x2s3::FUpload& row) __attribute__((__warn_unused_result__, nothrow));
-// Insert row. Row must not already be in index. If row is already in index, do nothing.
-// func:x2s3.FDb.bh_upload_retry.Insert
-void                 bh_upload_retry_Insert(x2s3::FUpload& row) __attribute__((nothrow));
-// Return number of items in the heap
-// func:x2s3.FDb.bh_upload_retry.N
-inline i32           bh_upload_retry_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// If row is in heap, update its position. If row is not in heap, insert it.
-// Return new position of item in the heap (0=top)
-// If first item of the is changed, update fstep:x2s3.FDb.bh_upload_retry
-// func:x2s3.FDb.bh_upload_retry.Reheap
-i32                  bh_upload_retry_Reheap(x2s3::FUpload& row) __attribute__((nothrow));
-// Key of first element in the heap changed. Move it.
-// This function does not check the insert condition.
-// Return new position of item in the heap (0=top).
-// Heap must be non-empty or behavior is undefined.
-// Update fstep:x2s3.FDb.bh_upload_retry
-// func:x2s3.FDb.bh_upload_retry.ReheapFirst
-i32                  bh_upload_retry_ReheapFirst() __attribute__((nothrow));
-// Remove element from index. If element is not in index, do nothing.
-// func:x2s3.FDb.bh_upload_retry.Remove
-void                 bh_upload_retry_Remove(x2s3::FUpload& row) __attribute__((nothrow));
-// Remove all elements from binary heap
-// func:x2s3.FDb.bh_upload_retry.RemoveAll
-void                 bh_upload_retry_RemoveAll() __attribute__((nothrow));
-// If index is empty, return NULL. Otherwise remove and return first key in index.
-//  Call 'head changed' trigger.
-// func:x2s3.FDb.bh_upload_retry.RemoveFirst
-x2s3::FUpload*       bh_upload_retry_RemoveFirst() __attribute__((nothrow));
-// Reserve space in index for N more elements
-// func:x2s3.FDb.bh_upload_retry.Reserve
-void                 bh_upload_retry_Reserve(int n) __attribute__((nothrow));
-// func:x2s3.FDb.bh_upload_retry.Step
-// this function is 'extrn' and implemented by user
-void                 bh_upload_retry_Step();
-
 // Remove all elements from heap and free memory used by the array.
 // func:x2s3.FDb.bh_fetch_retry.Dealloc
 void                 bh_fetch_retry_Dealloc() __attribute__((nothrow));
@@ -440,6 +343,94 @@ void                 bh_fetch_retry_Reserve(int n) __attribute__((nothrow));
 // this function is 'extrn' and implemented by user
 void                 bh_fetch_retry_Step();
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:x2s3.FDb.parqform.Alloc
+x2s3::FParqform&     parqform_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:x2s3.FDb.parqform.AllocMaybe
+x2s3::FParqform*     parqform_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Remove row from all global and cross indices, then deallocate row
+// func:x2s3.FDb.parqform.Delete
+void                 parqform_Delete(x2s3::FParqform &row) __attribute__((nothrow));
+// Allocate space for one element
+// If no memory available, return NULL.
+// func:x2s3.FDb.parqform.AllocMem
+void*                parqform_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Remove mem from all global and cross indices, then deallocate mem
+// func:x2s3.FDb.parqform.FreeMem
+void                 parqform_FreeMem(x2s3::FParqform &row) __attribute__((nothrow));
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+// func:x2s3.FDb.parqform.Reserve
+u64                  parqform_Reserve(u64 n_elems) __attribute__((nothrow));
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+// func:x2s3.FDb.parqform.ReserveMem
+u64                  parqform_ReserveMem(u64 size) __attribute__((nothrow));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:x2s3.FDb.parqform.XrefMaybe
+bool                 parqform_XrefMaybe(x2s3::FParqform &row);
+
+// Return true if hash is empty
+// func:x2s3.FDb.ind_parqform.EmptyQ
+inline bool          ind_parqform_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:x2s3.FDb.ind_parqform.Find
+x2s3::FParqform*     ind_parqform_Find(const x2::SchemaId& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:x2s3.FDb.ind_parqform.FindX
+x2s3::FParqform&     ind_parqform_FindX(const x2::SchemaId& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:x2s3.FDb.ind_parqform.GetOrCreate
+x2s3::FParqform&     ind_parqform_GetOrCreate(const x2::SchemaId& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:x2s3.FDb.ind_parqform.N
+inline i32           ind_parqform_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:x2s3.FDb.ind_parqform.InsertMaybe
+bool                 ind_parqform_InsertMaybe(x2s3::FParqform& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:x2s3.FDb.ind_parqform.Remove
+void                 ind_parqform_Remove(x2s3::FParqform& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:x2s3.FDb.ind_parqform.Reserve
+void                 ind_parqform_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:x2s3.FDb.ind_parqform.AbsReserve
+void                 ind_parqform_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:x2s3.FDb.batch.Alloc
+x2s3::FBatch&        batch_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:x2s3.FDb.batch.AllocMaybe
+x2s3::FBatch*        batch_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Remove row from all global and cross indices, then deallocate row
+// func:x2s3.FDb.batch.Delete
+void                 batch_Delete(x2s3::FBatch &row) __attribute__((nothrow));
+// Allocate space for one element
+// If no memory available, return NULL.
+// func:x2s3.FDb.batch.AllocMem
+void*                batch_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Remove mem from all global and cross indices, then deallocate mem
+// func:x2s3.FDb.batch.FreeMem
+void                 batch_FreeMem(x2s3::FBatch &row) __attribute__((nothrow));
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+// func:x2s3.FDb.batch.Reserve
+u64                  batch_Reserve(u64 n_elems) __attribute__((nothrow));
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+// func:x2s3.FDb.batch.ReserveMem
+u64                  batch_ReserveMem(u64 size) __attribute__((nothrow));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:x2s3.FDb.batch.XrefMaybe
+bool                 batch_XrefMaybe(x2s3::FBatch &row);
+
 // Return true if index is empty
 // func:x2s3.FDb.zd_fetch.EmptyQ
 inline bool          zd_fetch_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
@@ -480,146 +471,6 @@ inline x2s3::FFetch& zd_fetch_qLast() __attribute__((__warn_unused_result__, not
 // func:x2s3.FDb.zd_fetch.InsertBefore
 void                 zd_fetch_InsertBefore(x2s3::FFetch& row, x2s3::FFetch* before) __attribute__((nothrow));
 
-// Return true if index is empty
-// func:x2s3.FDb.zd_upload_ready.EmptyQ
-inline bool          zd_upload_ready_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
-// If index empty, return NULL. Otherwise return pointer to first element in index
-// func:x2s3.FDb.zd_upload_ready.First
-inline x2s3::FUpload* zd_upload_ready_First() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return true if row is in the linked list, false otherwise
-// func:x2s3.FDb.zd_upload_ready.InLlistQ
-inline bool          zd_upload_ready_InLlistQ(x2s3::FUpload& row) __attribute__((__warn_unused_result__, nothrow));
-// Insert row into linked list. If row is already in linked list, do nothing.
-// func:x2s3.FDb.zd_upload_ready.Insert
-void                 zd_upload_ready_Insert(x2s3::FUpload& row) __attribute__((nothrow));
-// If index empty, return NULL. Otherwise return pointer to last element in index
-// func:x2s3.FDb.zd_upload_ready.Last
-inline x2s3::FUpload* zd_upload_ready_Last() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return number of items in the linked list
-// func:x2s3.FDb.zd_upload_ready.N
-inline i32           zd_upload_ready_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to next element in the list
-// func:x2s3.FDb.zd_upload_ready.Next
-inline x2s3::FUpload* zd_upload_ready_Next(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
-// Return pointer to previous element in the list
-// func:x2s3.FDb.zd_upload_ready.Prev
-inline x2s3::FUpload* zd_upload_ready_Prev(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
-// Remove element from index. If element is not in index, do nothing.
-// func:x2s3.FDb.zd_upload_ready.Remove
-void                 zd_upload_ready_Remove(x2s3::FUpload& row) __attribute__((nothrow));
-// Empty the index. (The rows are not deleted)
-// func:x2s3.FDb.zd_upload_ready.RemoveAll
-void                 zd_upload_ready_RemoveAll() __attribute__((nothrow));
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// Call FirstChanged trigger.
-// func:x2s3.FDb.zd_upload_ready.RemoveFirst
-x2s3::FUpload*       zd_upload_ready_RemoveFirst() __attribute__((nothrow));
-// Return reference to last element in the index. No bounds checking.
-// func:x2s3.FDb.zd_upload_ready.qLast
-inline x2s3::FUpload& zd_upload_ready_qLast() __attribute__((__warn_unused_result__, nothrow));
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-// func:x2s3.FDb.zd_upload_ready.InsertBefore
-void                 zd_upload_ready_InsertBefore(x2s3::FUpload& row, x2s3::FUpload* before) __attribute__((nothrow));
-// func:x2s3.FDb.zd_upload_ready.Step
-// this function is 'extrn' and implemented by user
-void                 zd_upload_ready_Step();
-
-// Return true if index is empty
-// func:x2s3.FDb.zd_upload_all.EmptyQ
-inline bool          zd_upload_all_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
-// If index empty, return NULL. Otherwise return pointer to first element in index
-// func:x2s3.FDb.zd_upload_all.First
-inline x2s3::FUpload* zd_upload_all_First() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return true if row is in the linked list, false otherwise
-// func:x2s3.FDb.zd_upload_all.InLlistQ
-inline bool          zd_upload_all_InLlistQ(x2s3::FUpload& row) __attribute__((__warn_unused_result__, nothrow));
-// Insert row into linked list. If row is already in linked list, do nothing.
-// func:x2s3.FDb.zd_upload_all.Insert
-void                 zd_upload_all_Insert(x2s3::FUpload& row) __attribute__((nothrow));
-// If index empty, return NULL. Otherwise return pointer to last element in index
-// func:x2s3.FDb.zd_upload_all.Last
-inline x2s3::FUpload* zd_upload_all_Last() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return number of items in the linked list
-// func:x2s3.FDb.zd_upload_all.N
-inline i32           zd_upload_all_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to next element in the list
-// func:x2s3.FDb.zd_upload_all.Next
-inline x2s3::FUpload* zd_upload_all_Next(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
-// Return pointer to previous element in the list
-// func:x2s3.FDb.zd_upload_all.Prev
-inline x2s3::FUpload* zd_upload_all_Prev(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
-// Remove element from index. If element is not in index, do nothing.
-// func:x2s3.FDb.zd_upload_all.Remove
-void                 zd_upload_all_Remove(x2s3::FUpload& row) __attribute__((nothrow));
-// Empty the index. (The rows are not deleted)
-// func:x2s3.FDb.zd_upload_all.RemoveAll
-void                 zd_upload_all_RemoveAll() __attribute__((nothrow));
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// func:x2s3.FDb.zd_upload_all.RemoveFirst
-x2s3::FUpload*       zd_upload_all_RemoveFirst() __attribute__((nothrow));
-// Return reference to last element in the index. No bounds checking.
-// func:x2s3.FDb.zd_upload_all.qLast
-inline x2s3::FUpload& zd_upload_all_qLast() __attribute__((__warn_unused_result__, nothrow));
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-// func:x2s3.FDb.zd_upload_all.InsertBefore
-void                 zd_upload_all_InsertBefore(x2s3::FUpload& row, x2s3::FUpload* before) __attribute__((nothrow));
-
-// Return true if index is empty
-// func:x2s3.FDb.zd_upload_done.EmptyQ
-inline bool          zd_upload_done_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
-// If index empty, return NULL. Otherwise return pointer to first element in index
-// func:x2s3.FDb.zd_upload_done.First
-inline x2s3::FUpload* zd_upload_done_First() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return true if row is in the linked list, false otherwise
-// func:x2s3.FDb.zd_upload_done.InLlistQ
-inline bool          zd_upload_done_InLlistQ(x2s3::FUpload& row) __attribute__((__warn_unused_result__, nothrow));
-// Insert row into linked list. If row is already in linked list, do nothing.
-// func:x2s3.FDb.zd_upload_done.Insert
-void                 zd_upload_done_Insert(x2s3::FUpload& row) __attribute__((nothrow));
-// If index empty, return NULL. Otherwise return pointer to last element in index
-// func:x2s3.FDb.zd_upload_done.Last
-inline x2s3::FUpload* zd_upload_done_Last() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return number of items in the linked list
-// func:x2s3.FDb.zd_upload_done.N
-inline i32           zd_upload_done_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to next element in the list
-// func:x2s3.FDb.zd_upload_done.Next
-inline x2s3::FUpload* zd_upload_done_Next(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
-// Return pointer to previous element in the list
-// func:x2s3.FDb.zd_upload_done.Prev
-inline x2s3::FUpload* zd_upload_done_Prev(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
-// Remove element from index. If element is not in index, do nothing.
-// func:x2s3.FDb.zd_upload_done.Remove
-void                 zd_upload_done_Remove(x2s3::FUpload& row) __attribute__((nothrow));
-// Empty the index. (The rows are not deleted)
-// func:x2s3.FDb.zd_upload_done.RemoveAll
-void                 zd_upload_done_RemoveAll() __attribute__((nothrow));
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// Call FirstChanged trigger.
-// func:x2s3.FDb.zd_upload_done.RemoveFirst
-x2s3::FUpload*       zd_upload_done_RemoveFirst() __attribute__((nothrow));
-// Return reference to last element in the index. No bounds checking.
-// func:x2s3.FDb.zd_upload_done.qLast
-inline x2s3::FUpload& zd_upload_done_qLast() __attribute__((__warn_unused_result__, nothrow));
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-// func:x2s3.FDb.zd_upload_done.InsertBefore
-void                 zd_upload_done_InsertBefore(x2s3::FUpload& row, x2s3::FUpload* before) __attribute__((nothrow));
-// func:x2s3.FDb.zd_upload_done.Step
-// this function is 'extrn' and implemented by user
-void                 zd_upload_done_Step();
-
-// Reset cursor. If HEAP is non-empty, add its top element to CURS.
-// func:x2s3.FDb.bh_upload_retry_curs.Reset
-void                 _db_bh_upload_retry_curs_Reset(_db_bh_upload_retry_curs &curs, x2s3::FDb &parent);
-// Advance cursor.
-// func:x2s3.FDb.bh_upload_retry_curs.Next
-void                 _db_bh_upload_retry_curs_Next(_db_bh_upload_retry_curs &curs);
-// Access current element. If not more elements, return NULL
-// func:x2s3.FDb.bh_upload_retry_curs.Access
-inline x2s3::FUpload& _db_bh_upload_retry_curs_Access(_db_bh_upload_retry_curs &curs) __attribute__((nothrow));
-// Return true if Access() will return non-NULL.
-// func:x2s3.FDb.bh_upload_retry_curs.ValidQ
-inline bool          _db_bh_upload_retry_curs_ValidQ(_db_bh_upload_retry_curs &curs) __attribute__((nothrow));
 // Reset cursor. If HEAP is non-empty, add its top element to CURS.
 // func:x2s3.FDb.bh_fetch_retry_curs.Reset
 void                 _db_bh_fetch_retry_curs_Reset(_db_bh_fetch_retry_curs &curs, x2s3::FDb &parent);
@@ -644,42 +495,6 @@ inline void          _db_zd_fetch_curs_Next(_db_zd_fetch_curs &curs) __attribute
 // item access
 // func:x2s3.FDb.zd_fetch_curs.Access
 inline x2s3::FFetch& _db_zd_fetch_curs_Access(_db_zd_fetch_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2s3.FDb.zd_upload_ready_curs.Reset
-inline void          _db_zd_upload_ready_curs_Reset(_db_zd_upload_ready_curs &curs, x2s3::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2s3.FDb.zd_upload_ready_curs.ValidQ
-inline bool          _db_zd_upload_ready_curs_ValidQ(_db_zd_upload_ready_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2s3.FDb.zd_upload_ready_curs.Next
-inline void          _db_zd_upload_ready_curs_Next(_db_zd_upload_ready_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2s3.FDb.zd_upload_ready_curs.Access
-inline x2s3::FUpload& _db_zd_upload_ready_curs_Access(_db_zd_upload_ready_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2s3.FDb.zd_upload_all_curs.Reset
-inline void          _db_zd_upload_all_curs_Reset(_db_zd_upload_all_curs &curs, x2s3::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2s3.FDb.zd_upload_all_curs.ValidQ
-inline bool          _db_zd_upload_all_curs_ValidQ(_db_zd_upload_all_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2s3.FDb.zd_upload_all_curs.Next
-inline void          _db_zd_upload_all_curs_Next(_db_zd_upload_all_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2s3.FDb.zd_upload_all_curs.Access
-inline x2s3::FUpload& _db_zd_upload_all_curs_Access(_db_zd_upload_all_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2s3.FDb.zd_upload_done_curs.Reset
-inline void          _db_zd_upload_done_curs_Reset(_db_zd_upload_done_curs &curs, x2s3::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2s3.FDb.zd_upload_done_curs.ValidQ
-inline bool          _db_zd_upload_done_curs_ValidQ(_db_zd_upload_done_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2s3.FDb.zd_upload_done_curs.Next
-inline void          _db_zd_upload_done_curs_Next(_db_zd_upload_done_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2s3.FDb.zd_upload_done_curs.Access
-inline x2s3::FUpload& _db_zd_upload_done_curs_Access(_db_zd_upload_done_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:x2s3.FDb..Init
 void                 FDb_Init();
@@ -763,7 +578,7 @@ inline bool          FetchState_Update(x2s3::FetchState &lhs, x2s3::FetchState r
 // global access: ind_fetch (Thash, hash field stream_id)
 // global access: bh_fetch_retry (Bheap, sort field next_time)
 // global access: zd_fetch (Llist)
-// access: x2s3.FUpload.p_fetch (Upptr)
+// access: x2s3.FBatch.p_fetch (Upptr)
 struct FFetch { // x2s3.FFetch: One open+poll+batch state machine per matched stream
     x2s3::FFetch*      fetch_next;           // Pointer to next free element int tpool
     x2s3::FFetch*      ind_fetch_next;       // hash next
@@ -779,18 +594,20 @@ struct FFetch { // x2s3.FFetch: One open+poll+batch state machine per matched st
     i64                nattempt;             //   0  Failed manifest reads so far; drives the retry delay and bounds -retry_max
     i64                eof_seq;              //   0  Stream eof the last open answered with; detects an eof that fell behind the archive
     i64                expect_seq;           //   0  Position the next record must have; another value belongs to another generation of this fetch
-    x2s3::FUpload*     zd_upload_head;       // zero-terminated doubly linked list
-    x2s3::FUpload*     zd_upload_tail;       // pointer to last element
-    i32                zd_upload_n;          // zero-terminated doubly linked list
+    i64                nstall;               //   0  Stalls on an unsettled schema since the stream last took a record; drives the delay
+    x2s3::FBatch*      zd_batch_head;        // zero-terminated doubly linked list
+    x2s3::FBatch*      zd_batch_tail;        // pointer to last element
+    i32                zd_batch_n;           // zero-terminated doubly linked list
     bool               next_seq_known;       //   false  Whether next_seq already reflects a landed object from this process, sparing a manifest re-read
     x2::RequestId      fetch_request_id;     // Request id of the UGFetchMsg outstanding while inprogress; ending it aborts just this stream
     x2s3::FetchState   state;                //
     algo::SchedTime    next_time;            // Earliest time this stream may take its next step
     bool               open_acked;           //   false  The gateway acked this stream's open on this connection; asking without it is refused
-    // reftype Llist of x2s3.FFetch.zd_upload prohibits copy
+    bool               swept;                //   false  This stream took its uploads off the start listing (SweepTake)
+    // reftype Llist of x2s3.FFetch.zd_batch prohibits copy
     // func:x2s3.FFetch..AssignOp
     x2s3::FFetch&        operator =(const x2s3::FFetch &rhs) = delete;
-    // reftype Llist of x2s3.FFetch.zd_upload prohibits copy
+    // reftype Llist of x2s3.FFetch.zd_batch prohibits copy
     // func:x2s3.FFetch..CopyCtor
     FFetch(const x2s3::FFetch &rhs) = delete;
 private:
@@ -803,47 +620,47 @@ private:
     friend void                 fetch_Delete(x2s3::FFetch &row) __attribute__((nothrow));
 };
 // Delete all elements in the linked list.
-// func:x2s3.FFetch.zd_upload.Cascdel
-void                 zd_upload_Cascdel(x2s3::FFetch& parent) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch.Cascdel
+void                 zd_batch_Cascdel(x2s3::FFetch& parent) __attribute__((nothrow));
 // Return true if index is empty
-// func:x2s3.FFetch.zd_upload.EmptyQ
-inline bool          zd_upload_EmptyQ(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// func:x2s3.FFetch.zd_batch.EmptyQ
+inline bool          zd_batch_EmptyQ(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
 // If index empty, return NULL. Otherwise return pointer to first element in index
-// func:x2s3.FFetch.zd_upload.First
-inline x2s3::FUpload* zd_upload_First(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// func:x2s3.FFetch.zd_batch.First
+inline x2s3::FBatch* zd_batch_First(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
 // Return true if row is in the linked list, false otherwise
-// func:x2s3.FFetch.zd_upload.InLlistQ
-inline bool          fetch_zd_upload_InLlistQ(x2s3::FUpload& row) __attribute__((__warn_unused_result__, nothrow));
+// func:x2s3.FFetch.zd_batch.InLlistQ
+inline bool          fetch_zd_batch_InLlistQ(x2s3::FBatch& row) __attribute__((__warn_unused_result__, nothrow));
 // Insert row into linked list. If row is already in linked list, do nothing.
-// func:x2s3.FFetch.zd_upload.Insert
-void                 zd_upload_Insert(x2s3::FFetch& parent, x2s3::FUpload& row) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch.Insert
+void                 zd_batch_Insert(x2s3::FFetch& parent, x2s3::FBatch& row) __attribute__((nothrow));
 // If index empty, return NULL. Otherwise return pointer to last element in index
-// func:x2s3.FFetch.zd_upload.Last
-inline x2s3::FUpload* zd_upload_Last(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// func:x2s3.FFetch.zd_batch.Last
+inline x2s3::FBatch* zd_batch_Last(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
 // Return number of items in the linked list
-// func:x2s3.FFetch.zd_upload.N
-inline i32           zd_upload_N(const x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// func:x2s3.FFetch.zd_batch.N
+inline i32           zd_batch_N(const x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow, pure));
 // Return pointer to next element in the list
-// func:x2s3.FFetch.zd_upload.Next
-inline x2s3::FUpload* fetch_zd_upload_Next(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
+// func:x2s3.FFetch.zd_batch.Next
+inline x2s3::FBatch* fetch_zd_batch_Next(x2s3::FBatch &row) __attribute__((__warn_unused_result__, nothrow));
 // Return pointer to previous element in the list
-// func:x2s3.FFetch.zd_upload.Prev
-inline x2s3::FUpload* fetch_zd_upload_Prev(x2s3::FUpload &row) __attribute__((__warn_unused_result__, nothrow));
+// func:x2s3.FFetch.zd_batch.Prev
+inline x2s3::FBatch* fetch_zd_batch_Prev(x2s3::FBatch &row) __attribute__((__warn_unused_result__, nothrow));
 // Remove element from index. If element is not in index, do nothing.
-// func:x2s3.FFetch.zd_upload.Remove
-void                 zd_upload_Remove(x2s3::FFetch& parent, x2s3::FUpload& row) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch.Remove
+void                 zd_batch_Remove(x2s3::FFetch& parent, x2s3::FBatch& row) __attribute__((nothrow));
 // Empty the index. (The rows are not deleted)
-// func:x2s3.FFetch.zd_upload.RemoveAll
-void                 zd_upload_RemoveAll(x2s3::FFetch& parent) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch.RemoveAll
+void                 zd_batch_RemoveAll(x2s3::FFetch& parent) __attribute__((nothrow));
 // If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// func:x2s3.FFetch.zd_upload.RemoveFirst
-x2s3::FUpload*       zd_upload_RemoveFirst(x2s3::FFetch& parent) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch.RemoveFirst
+x2s3::FBatch*        zd_batch_RemoveFirst(x2s3::FFetch& parent) __attribute__((nothrow));
 // Return reference to last element in the index. No bounds checking.
-// func:x2s3.FFetch.zd_upload.qLast
-inline x2s3::FUpload& zd_upload_qLast(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:x2s3.FFetch.zd_batch.qLast
+inline x2s3::FBatch& zd_batch_qLast(x2s3::FFetch& parent) __attribute__((__warn_unused_result__, nothrow));
 // Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-// func:x2s3.FFetch.zd_upload.InsertBefore
-void                 zd_upload_InsertBefore(x2s3::FFetch& parent, x2s3::FUpload& row, x2s3::FUpload* before) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch.InsertBefore
+void                 zd_batch_InsertBefore(x2s3::FFetch& parent, x2s3::FBatch& row, x2s3::FBatch* before) __attribute__((nothrow));
 
 // func:x2s3.FFetch.state.Set
 void                 state_Set(x2s3::FFetch& parent, x2s3::FetchState rhs) __attribute__((nothrow));
@@ -859,248 +676,48 @@ inline i32           next_time_Cmp(x2s3::FFetch& parent, x2s3::FFetch &rhs) __at
 // func:x2s3.FFetch..Init
 void                 FFetch_Init(x2s3::FFetch& parent);
 // cursor points to valid item
-// func:x2s3.FFetch.zd_upload_curs.Reset
-inline void          fetch_zd_upload_curs_Reset(fetch_zd_upload_curs &curs, x2s3::FFetch &parent) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch_curs.Reset
+inline void          fetch_zd_batch_curs_Reset(fetch_zd_batch_curs &curs, x2s3::FFetch &parent) __attribute__((nothrow));
 // cursor points to valid item
-// func:x2s3.FFetch.zd_upload_curs.ValidQ
-inline bool          fetch_zd_upload_curs_ValidQ(fetch_zd_upload_curs &curs) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch_curs.ValidQ
+inline bool          fetch_zd_batch_curs_ValidQ(fetch_zd_batch_curs &curs) __attribute__((nothrow));
 // proceed to next item
-// func:x2s3.FFetch.zd_upload_curs.Next
-inline void          fetch_zd_upload_curs_Next(fetch_zd_upload_curs &curs) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch_curs.Next
+inline void          fetch_zd_batch_curs_Next(fetch_zd_batch_curs &curs) __attribute__((nothrow));
 // item access
-// func:x2s3.FFetch.zd_upload_curs.Access
-inline x2s3::FUpload& fetch_zd_upload_curs_Access(fetch_zd_upload_curs &curs) __attribute__((nothrow));
+// func:x2s3.FFetch.zd_batch_curs.Access
+inline x2s3::FBatch& fetch_zd_batch_curs_Access(fetch_zd_batch_curs &curs) __attribute__((nothrow));
 // func:x2s3.FFetch..Uninit
 void                 FFetch_Uninit(x2s3::FFetch& parent) __attribute__((nothrow));
 
-// --- x2s3.FPart
-// create: x2s3.FDb.part (Tpool)
-// access: x2s3.FUpload.zd_part (Llist)
-struct FPart { // x2s3.FPart: One part of a multipart upload
-    x2s3::FPart*       part_next;             // Pointer to next free element int tpool
-    x2s3::FPart*       upload_zd_part_next;   // zslist link; -1 means not-in-list
-    x2s3::FPart*       upload_zd_part_prev;   // previous element
-    i32                partnum;               //   0  Part number, 1-based as S3 counts them
-    algo::cstring      etag;                  // Etag S3 answered with; empty until the part lands
-    x2s3::FUpload*     p_upload;              // reference to parent row
-    lib_curl::FCall*   c_call;                // Call whose request body holds this part's bytes. optional pointer
-    bool               sealed;                //   false  No more records go into this part
-    bool               landed;                //   false  This part is at S3; its etag is final and it needs no further request
-    // func:x2s3.FPart..AssignOp
-    inline x2s3::FPart&  operator =(const x2s3::FPart &rhs) = delete;
-    // func:x2s3.FPart..CopyCtor
-    inline               FPart(const x2s3::FPart &rhs) = delete;
+// --- x2s3.FParqform
+// create: x2s3.FDb.parqform (Tpool)
+// global access: ind_parqform (Thash, hash field schema)
+struct FParqform { // x2s3.FParqform: A payload schema x2s3 judged: whether its rows open a Parquet file
+    x2s3::FParqform*   parqform_next;          // Pointer to next free element int tpool
+    x2s3::FParqform*   ind_parqform_next;      // hash next
+    u32                ind_parqform_hashval;   // hash value
+    x2::SchemaId       schema;                 // The payload schema
+    algo::cstring      reason;                 // Why the schema has no Parquet form, as the mapping names it
+    bool               form;                   //   false  The schema is an Avro schema with a Parquet form
+    // func:x2s3.FParqform..AssignOp
+    inline x2s3::FParqform& operator =(const x2s3::FParqform &rhs) = delete;
+    // func:x2s3.FParqform..CopyCtor
+    inline               FParqform(const x2s3::FParqform &rhs) = delete;
 private:
-    // func:x2s3.FPart..Ctor
-    inline               FPart() __attribute__((nothrow));
-    // func:x2s3.FPart..Dtor
-    inline               ~FPart() __attribute__((nothrow));
-    friend x2s3::FPart&         part_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend x2s3::FPart*         part_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 part_Delete(x2s3::FPart &row) __attribute__((nothrow));
+    // func:x2s3.FParqform..Ctor
+    inline               FParqform() __attribute__((nothrow));
+    // func:x2s3.FParqform..Dtor
+    inline               ~FParqform() __attribute__((nothrow));
+    friend x2s3::FParqform&     parqform_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend x2s3::FParqform*     parqform_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 parqform_Delete(x2s3::FParqform &row) __attribute__((nothrow));
 };
 // Set all fields to initial values.
-// func:x2s3.FPart..Init
-inline void          FPart_Init(x2s3::FPart& parent);
-// func:x2s3.FPart..Uninit
-void                 FPart_Uninit(x2s3::FPart& parent) __attribute__((nothrow));
-
-// --- x2s3.UploadState
-struct UploadState { // x2s3.UploadState: Where one object stands: idle, ready, backed off, in flight, or settled
-    u8   value;   //   0
-    // func:x2s3.UploadState..EqOp
-    inline bool          operator ==(const x2s3::UploadState &rhs) const __attribute__((nothrow));
-    // func:x2s3.UploadState..NeOp
-    inline bool          operator !=(const x2s3::UploadState &rhs) const __attribute__((nothrow));
-    // func:x2s3.UploadState..LtOp
-    inline bool          operator <(const x2s3::UploadState &rhs) const __attribute__((nothrow));
-    // func:x2s3.UploadState..GtOp
-    inline bool          operator >(const x2s3::UploadState &rhs) const __attribute__((nothrow));
-    // func:x2s3.UploadState..LeOp
-    inline bool          operator <=(const x2s3::UploadState &rhs) const __attribute__((nothrow));
-    // func:x2s3.UploadState..GeOp
-    inline bool          operator >=(const x2s3::UploadState &rhs) const __attribute__((nothrow));
-    // define enum comparison operator to avoid ambiguity
-    // func:x2s3.UploadState..EqEnum
-    inline bool          operator ==(x2s3_UploadState_value_Enum rhs) const __attribute__((nothrow));
-    // func:x2s3.UploadState..Ctor
-    inline               UploadState() __attribute__((nothrow));
-    // func:x2s3.UploadState..EnumCtor
-    inline               UploadState(x2s3_UploadState_value_Enum arg) __attribute__((nothrow));
-};
-// Get value of field as enum type
-// func:x2s3.UploadState.value.GetEnum
-inline x2s3_UploadState_value_Enum value_GetEnum(const x2s3::UploadState& parent) __attribute__((nothrow));
-// Set value of field from enum type.
-// func:x2s3.UploadState.value.SetEnum
-inline void          value_SetEnum(x2s3::UploadState& parent, x2s3_UploadState_value_Enum rhs) __attribute__((nothrow));
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-// func:x2s3.UploadState.value.ToCstr
-const char*          value_ToCstr(const x2s3::UploadState& parent) __attribute__((nothrow));
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-// func:x2s3.UploadState.value.Print
-void                 value_Print(const x2s3::UploadState& parent, algo::cstring &lhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-// func:x2s3.UploadState.value.SetStrptrMaybe
-bool                 value_SetStrptrMaybe(x2s3::UploadState& parent, algo::strptr rhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-// func:x2s3.UploadState.value.SetStrptr
-void                 value_SetStrptr(x2s3::UploadState& parent, algo::strptr rhs, x2s3_UploadState_value_Enum dflt) __attribute__((nothrow));
-
-// func:x2s3.UploadState..Lt
-inline bool          UploadState_Lt(x2s3::UploadState lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-// func:x2s3.UploadState..Cmp
-inline i32           UploadState_Cmp(x2s3::UploadState lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:x2s3.UploadState..Init
-inline void          UploadState_Init(x2s3::UploadState& parent);
-// Attempt to make LHS bigger. Return true if it was changed
-// func:x2s3.UploadState..UpdateMax
-inline bool          UploadState_UpdateMax(x2s3::UploadState &lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-// Return the lesser of two values
-// func:x2s3.UploadState..Min
-inline x2s3::UploadState UploadState_Min(x2s3::UploadState lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-// Attempt to make LHS smaller. Return true if it was changed
-// func:x2s3.UploadState..UpdateMin
-inline bool          UploadState_UpdateMin(x2s3::UploadState &lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-// Return the greater of two values
-// func:x2s3.UploadState..Max
-inline x2s3::UploadState UploadState_Max(x2s3::UploadState lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-// func:x2s3.UploadState..Eq
-inline bool          UploadState_Eq(x2s3::UploadState lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-// Set value. Return true if new value is different from old value.
-// func:x2s3.UploadState..Update
-inline bool          UploadState_Update(x2s3::UploadState &lhs, x2s3::UploadState rhs) __attribute__((nothrow));
-
-// --- x2s3.FUpload
-// create: x2s3.FDb.upload (Tpool)
-// global access: bh_upload_retry (Bheap, sort field next_time)
-// global access: zd_upload_ready (Llist)
-// global access: zd_upload_all (Llist)
-// global access: zd_upload_done (Llist)
-// access: x2s3.FFetch.zd_upload (Llist)
-// access: x2s3.FPart.p_upload (Upptr)
-struct FUpload { // x2s3.FUpload: One S3 object being filled and uploaded
-    x2s3::FUpload*      upload_next;            // Pointer to next free element int tpool
-    x2s3::FUpload*      zd_upload_ready_next;   // zslist link; -1 means not-in-list
-    x2s3::FUpload*      zd_upload_ready_prev;   // previous element
-    x2s3::FUpload*      zd_upload_all_next;     // zslist link; -1 means not-in-list
-    x2s3::FUpload*      zd_upload_all_prev;     // previous element
-    x2s3::FUpload*      zd_upload_done_next;    // zslist link; -1 means not-in-list
-    x2s3::FUpload*      zd_upload_done_prev;    // previous element
-    x2s3::FUpload*      fetch_zd_upload_next;   // zslist link; -1 means not-in-list
-    x2s3::FUpload*      fetch_zd_upload_prev;   // previous element
-    i64                 start_seq;              //   0  First stream_seq in the object; names its S3 key
-    i64                 last_seq;               //   0  Last stream_seq in the object; the manifest advances past it
-    i64                 last_part_seq;          //   0  Partition position of the last record written to this object
-    i64                 nbyte;                  //   0  Bytes written so far as stored, compressed if -compress; what -batch_mb caps
-    algo::cstring       key;                    // S3 key of the object
-    algo::cstring       upload_id;              // Multipart upload id; empty until create-multipart answers
-    lib_gzip::FGzip     gzip;                   // Open gzip stream the records are compressed into
-    i64                 nattempt;               //   0  Failed requests so far; drives the retry delay
-    x2s3::FFetch*       p_fetch;                // reference to parent row
-    lib_curl::FCall*    c_call;                 // Call for the object-level request in flight. optional pointer
-    x2s3::FPart*        zd_part_head;           // zero-terminated doubly linked list
-    x2s3::FPart*        zd_part_tail;           // pointer to last element
-    i32                 bh_upload_retry_idx;    // index in heap; -1 means not-in-heap
-    i32                 zd_part_n;              // zero-terminated doubly linked list
-    bool                sealed;                 //   false  Rotation fired: no more records go into this object
-    bool                landed;                 //   false  Complete-multipart confirmed; only the manifest is left
-    x2s3::UploadState   upstate;                // Which request is in flight, if any
-    algo::UnTime        first_append;           // Time of the first record; the -batch_sec age input
-    algo::UnTime        last_append;            // Time of the last record; the -idle_sec idleness input
-    algo::SchedTime     next_time;              // Earliest time this object may attempt its next request
-    bool                abandon;                //   false  Dropped mid-request; its completion deletes it instead of going on
-    // reftype Llist of x2s3.FUpload.zd_part prohibits copy
-    // func:x2s3.FUpload..AssignOp
-    x2s3::FUpload&       operator =(const x2s3::FUpload &rhs) = delete;
-    // reftype Llist of x2s3.FUpload.zd_part prohibits copy
-    // func:x2s3.FUpload..CopyCtor
-    FUpload(const x2s3::FUpload &rhs) = delete;
-private:
-    // func:x2s3.FUpload..Ctor
-    inline               FUpload() __attribute__((nothrow));
-    // func:x2s3.FUpload..Dtor
-    inline               ~FUpload() __attribute__((nothrow));
-    friend x2s3::FUpload&       upload_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend x2s3::FUpload*       upload_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 upload_Delete(x2s3::FUpload &row) __attribute__((nothrow));
-};
-// Delete all elements in the linked list.
-// func:x2s3.FUpload.zd_part.Cascdel
-void                 zd_part_Cascdel(x2s3::FUpload& parent) __attribute__((nothrow));
-// Return true if index is empty
-// func:x2s3.FUpload.zd_part.EmptyQ
-inline bool          zd_part_EmptyQ(x2s3::FUpload& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// If index empty, return NULL. Otherwise return pointer to first element in index
-// func:x2s3.FUpload.zd_part.First
-inline x2s3::FPart*  zd_part_First(x2s3::FUpload& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return true if row is in the linked list, false otherwise
-// func:x2s3.FUpload.zd_part.InLlistQ
-inline bool          upload_zd_part_InLlistQ(x2s3::FPart& row) __attribute__((__warn_unused_result__, nothrow));
-// Insert row into linked list. If row is already in linked list, do nothing.
-// func:x2s3.FUpload.zd_part.Insert
-void                 zd_part_Insert(x2s3::FUpload& parent, x2s3::FPart& row) __attribute__((nothrow));
-// If index empty, return NULL. Otherwise return pointer to last element in index
-// func:x2s3.FUpload.zd_part.Last
-inline x2s3::FPart*  zd_part_Last(x2s3::FUpload& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return number of items in the linked list
-// func:x2s3.FUpload.zd_part.N
-inline i32           zd_part_N(const x2s3::FUpload& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to next element in the list
-// func:x2s3.FUpload.zd_part.Next
-inline x2s3::FPart*  upload_zd_part_Next(x2s3::FPart &row) __attribute__((__warn_unused_result__, nothrow));
-// Return pointer to previous element in the list
-// func:x2s3.FUpload.zd_part.Prev
-inline x2s3::FPart*  upload_zd_part_Prev(x2s3::FPart &row) __attribute__((__warn_unused_result__, nothrow));
-// Remove element from index. If element is not in index, do nothing.
-// func:x2s3.FUpload.zd_part.Remove
-void                 zd_part_Remove(x2s3::FUpload& parent, x2s3::FPart& row) __attribute__((nothrow));
-// Empty the index. (The rows are not deleted)
-// func:x2s3.FUpload.zd_part.RemoveAll
-void                 zd_part_RemoveAll(x2s3::FUpload& parent) __attribute__((nothrow));
-// If linked list is empty, return NULL. Otherwise unlink and return pointer to first element.
-// func:x2s3.FUpload.zd_part.RemoveFirst
-x2s3::FPart*         zd_part_RemoveFirst(x2s3::FUpload& parent) __attribute__((nothrow));
-// Return reference to last element in the index. No bounds checking.
-// func:x2s3.FUpload.zd_part.qLast
-inline x2s3::FPart&  zd_part_qLast(x2s3::FUpload& parent) __attribute__((__warn_unused_result__, nothrow));
-// Insert row before given element, or at tail when before is NULL; no-op if row is already in list.
-// func:x2s3.FUpload.zd_part.InsertBefore
-void                 zd_part_InsertBefore(x2s3::FUpload& parent, x2s3::FPart& row, x2s3::FPart* before) __attribute__((nothrow));
-
-// func:x2s3.FUpload.upstate.Set
-void                 upstate_Set(x2s3::FUpload& parent, x2s3::UploadState rhs) __attribute__((nothrow));
-
-// Compare two fields. Comparison is anti-symmetric: if a>b, then !(b>a).
-// func:x2s3.FUpload.next_time.Lt
-inline bool          next_time_Lt(x2s3::FUpload& parent, x2s3::FUpload &rhs) __attribute__((nothrow));
-// Compare two fields.
-// func:x2s3.FUpload.next_time.Cmp
-inline i32           next_time_Cmp(x2s3::FUpload& parent, x2s3::FUpload &rhs) __attribute__((nothrow));
-
-// Set all fields to initial values.
-// func:x2s3.FUpload..Init
-void                 FUpload_Init(x2s3::FUpload& parent);
-// cursor points to valid item
-// func:x2s3.FUpload.zd_part_curs.Reset
-inline void          upload_zd_part_curs_Reset(upload_zd_part_curs &curs, x2s3::FUpload &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2s3.FUpload.zd_part_curs.ValidQ
-inline bool          upload_zd_part_curs_ValidQ(upload_zd_part_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2s3.FUpload.zd_part_curs.Next
-inline void          upload_zd_part_curs_Next(upload_zd_part_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2s3.FUpload.zd_part_curs.Access
-inline x2s3::FPart&  upload_zd_part_curs_Access(upload_zd_part_curs &curs) __attribute__((nothrow));
-// func:x2s3.FUpload..Uninit
-void                 FUpload_Uninit(x2s3::FUpload& parent) __attribute__((nothrow));
+// func:x2s3.FParqform..Init
+inline void          FParqform_Init(x2s3::FParqform& parent);
+// func:x2s3.FParqform..Uninit
+void                 FParqform_Uninit(x2s3::FParqform& parent) __attribute__((nothrow));
 
 // --- x2s3.FieldId
 #pragma pack(push,1)
@@ -1223,18 +840,6 @@ inline void          In_Init(x2s3::In& parent);
 namespace x2s3 { // gen:ns_curstext
 // Non-destructive heap cursor, returns heap elements in sorted order.
 // A running front of potential smallest entries is kept in the helper heap (curs.temp_%)
-struct _db_bh_upload_retry_curs {
-    typedef x2s3::FUpload ChildType;
-    x2s3::FDb      *parent;        // parent
-    x2s3::FUpload*     *temp_elems;    // helper heap
-    int            temp_n;        // number of elements heaped in the helper heap
-    int            temp_max;      // max number of elements possible in the helper heap
-    _db_bh_upload_retry_curs() : parent(NULL), temp_elems(NULL), temp_n(0), temp_max(0) {}
-    ~_db_bh_upload_retry_curs();
-};
-
-// Non-destructive heap cursor, returns heap elements in sorted order.
-// A running front of potential smallest entries is kept in the helper heap (curs.temp_%)
 struct _db_bh_fetch_retry_curs {
     typedef x2s3::FFetch ChildType;
     x2s3::FDb      *parent;        // parent
@@ -1255,46 +860,10 @@ struct _db_zd_fetch_curs {// fcurs:x2s3.FDb.zd_fetch/curs
 };
 
 
-struct _db_zd_upload_ready_curs {// fcurs:x2s3.FDb.zd_upload_ready/curs
-    typedef x2s3::FUpload ChildType;
-    x2s3::FUpload* row;
-    _db_zd_upload_ready_curs() {
-        row = NULL;
-    }
-};
-
-
-struct _db_zd_upload_all_curs {// fcurs:x2s3.FDb.zd_upload_all/curs
-    typedef x2s3::FUpload ChildType;
-    x2s3::FUpload* row;
-    _db_zd_upload_all_curs() {
-        row = NULL;
-    }
-};
-
-
-struct _db_zd_upload_done_curs {// fcurs:x2s3.FDb.zd_upload_done/curs
-    typedef x2s3::FUpload ChildType;
-    x2s3::FUpload* row;
-    _db_zd_upload_done_curs() {
-        row = NULL;
-    }
-};
-
-
-struct fetch_zd_upload_curs {// fcurs:x2s3.FFetch.zd_upload/curs
-    typedef x2s3::FUpload ChildType;
-    x2s3::FUpload* row;
-    fetch_zd_upload_curs() {
-        row = NULL;
-    }
-};
-
-
-struct upload_zd_part_curs {// fcurs:x2s3.FUpload.zd_part/curs
-    typedef x2s3::FPart ChildType;
-    x2s3::FPart* row;
-    upload_zd_part_curs() {
+struct fetch_zd_batch_curs {// fcurs:x2s3.FFetch.zd_batch/curs
+    typedef x2s3::FBatch ChildType;
+    x2s3::FBatch* row;
+    fetch_zd_batch_curs() {
         row = NULL;
     }
 };

@@ -115,6 +115,10 @@ inline  amcdb::Lang::Lang() {
     amcdb::Lang_Init(*this);
 }
 
+// --- amcdb.Langsrc..Ctor
+inline  amcdb::Langsrc::Langsrc() {
+}
+
 // --- amcdb.Pbtype..Init
 // Set all fields to initial values.
 inline void amcdb::Pbtype_Init(amcdb::Pbtype& parent) {
@@ -215,6 +219,17 @@ inline  amcdb::Tfunc::Tfunc() {
     amcdb::Tfunc_Init(*this);
 }
 
+// --- amcdb.Thrifttype..Init
+// Set all fields to initial values.
+inline void amcdb::Thrifttype_Init(amcdb::Thrifttype& parent) {
+    parent.typecode = u8(0);
+}
+
+// --- amcdb.Thrifttype..Ctor
+inline  amcdb::Thrifttype::Thrifttype() {
+    amcdb::Thrifttype_Init(*this);
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const amcdb::Cbtype &row) {// cfmt:amcdb.Cbtype.String
     amcdb::Cbtype_Print(const_cast<amcdb::Cbtype&>(row), str);
     return str;
@@ -227,6 +242,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const amcdb::FieldId
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const amcdb::Lang &row) {// cfmt:amcdb.Lang.String
     amcdb::Lang_Print(const_cast<amcdb::Lang&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const amcdb::Langsrc &row) {// cfmt:amcdb.Langsrc.String
+    amcdb::Langsrc_Print(const_cast<amcdb::Langsrc&>(row), str);
     return str;
 }
 
@@ -272,5 +292,10 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const amcdb::Stepban
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const amcdb::Tcurs &row) {// cfmt:amcdb.Tcurs.String
     amcdb::Tcurs_Print(const_cast<amcdb::Tcurs&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const amcdb::Thrifttype &row) {// cfmt:amcdb.Thrifttype.String
+    amcdb::Thrifttype_Print(const_cast<amcdb::Thrifttype&>(row), str);
     return str;
 }

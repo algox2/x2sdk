@@ -81,9 +81,9 @@ void                 trace_Print(lib_http::trace& row, algo::cstring& str) __att
 // --- lib_http.FDb
 // create: lib_http.FDb._db (Global)
 struct FDb { // lib_http.FDb
-    alignas(lib_http::FStatus) u8   status_data[sizeof(lib_http::FStatus) * 41];   // place for data
+    alignas(lib_http::FStatus) u8   status_data[sizeof(lib_http::FStatus) * 42];   // place for data
     i32                             status_n;                                      // number of elems current in existence
-    enum { status_max = 41 };
+    enum { status_max = 42 };
     lib_http::trace                 trace;                                         //
 };
 // Parse strptr into known type and add to database.
@@ -139,7 +139,7 @@ inline lib_http::FStatus* status_Find(u64 t) __attribute__((__warn_unused_result
 // Return array pointer by value
 // func:lib_http.FDb.status.Getary
 inline algo::aryptr<lib_http::FStatus> status_Getary() __attribute__((nothrow));
-// Return constant 41 -- max. number of items in the pool
+// Return constant 42 -- max. number of items in the pool
 // func:lib_http.FDb.status.Max
 inline i32           status_Max() __attribute__((nothrow));
 // Return number of items in the array

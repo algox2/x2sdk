@@ -48,11 +48,7 @@ cleared alarms and leaves the raised ones alone.  It writes a purge marker to
 
 ### Sample output
 <a href="#sample-output"></a>
-Every alarm, raised and cleared; a healthy cluster raises none
-
-```
-alarm -all
-```
+No sample is recorded for `alarm`.
 
 ### REST endpoint
 <a href="#rest-endpoint"></a>

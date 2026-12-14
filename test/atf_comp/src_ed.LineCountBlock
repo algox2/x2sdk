@@ -1,0 +1,15 @@
+# start src_ed cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:linecount.ssim src/x.% -select:gitfile -where:srcblocktype:func"
+# eof src_ed
+src_ed -> src_ed.Gitfile  gitfile:src/x.cpp  ext:cpp  origin:hand  target:xx  nline:9  ncode:7  ncomment:1  nblank:1  nblock:2  nfunc:2  nfunc_nocmt:1
+# exit src_ed code:0
+# start src_ed-2 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:linecount.ssim src/x.% -select:gitfile -where:srcblocktype:protosect"
+# eof src_ed-2
+src_ed-2 -> src_ed.Gitfile  gitfile:src/x.h  ext:h  origin:hand  target:xx  nline:3  ngen:3  nblock:1
+# exit src_ed-2 code:0
+# start src_ed-3 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:linecount.ssim src/x.% -select:gitfile -where:srcblocktype:func -where:name:xx.B"
+# eof src_ed-3
+src_ed-3 -> src_ed.Gitfile  gitfile:src/x.cpp  ext:cpp  origin:hand  target:xx  nline:2  ncode:2  nblock:1  nfunc:1  nfunc_nocmt:1
+# exit src_ed-3 code:0
+# start src_ed-4 cmd:"cd $tempdir && $topdir/$bindir/src_ed -in:linecount.ssim src/x.% -select:gitfile -where:name:xx.C"
+# eof src_ed-4
+# exit src_ed-4 code:0

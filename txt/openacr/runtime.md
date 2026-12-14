@@ -68,5 +68,7 @@ acr.cmd.print = true;
 acr_ExecX(acr);              // throws algo_lib::ErrorX on a non-zero exit
 ```
 
-`_Exec` returns the exit code instead of throwing, and setting `_fstdout="|"`
-before `_Start` exposes the child's stdout as a readable stream.
+`_Exec` returns the wait status instead of throwing.  The child itself is field `proc`, an
+`algo_lib.FProc`: setting `proc.fstdout="|"` before `_Start` exposes the child's stdout as a
+readable stream at `proc.from_stdout`, and `algo_lib::ProcWait(acr.proc)` and
+`algo_lib::ProcKill(acr.proc)` wait for and kill the child.

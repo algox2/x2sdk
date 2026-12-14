@@ -21,26 +21,26 @@ The field name is the prefix of every generated function;
 ### What it generates
 <a href="#what-it-generates"></a>
 
-Pre-amc phase `amcdb.gen:newfield_exec` adds a set of companion
+Pre-amc phase `amcdb.gen:newfield_exec` adds three companion
 fields to the parent struct:
 
-| Field                | Type            | Meaning                                              |
-| -------------------- | --------------- | ---------------------------------------------------- |
-| `<name>_path`        | `algo::cstring` | path to the executable, default `"bin/<cmdname>"`    |
-| `<name>_cmd`         | `command::X`    | the typed command line                               |
-| `<name>_fstdin`      | `algo::cstring` | shell-style stdin redirect (`<file`, `<&fd`, `"      | "`, …) |
-| `<name>_fstdout`     | `algo::cstring` | stdout redirect (`>file`, `>&fd`, `"                 | "`, …) |
-| `<name>_fstderr`     | `algo::cstring` | stderr redirect (`>file`, `>&fd`, `"                 | "`; use `">&1"` to merge into the stdout pipe) |
-| `<name>_to_stdin`    | `algo::Fildes`  | write end of the stdin pipe (valid when `_fstdin=="  | "`) |
-| `<name>_from_stdout` | `algo::Fildes`  | read end of the stdout pipe (valid when `_fstdout==" | "`) |
-| `<name>_from_stderr` | `algo::Fildes`  | read end of the stderr pipe (valid when `_fstderr==" | "`) |
-| `<name>_pid`         | `pid_t`         | child PID; 0 when not running                        |
-| `<name>_timeout`     | `i32`           | seconds before `alarm` fires (0 = no timeout)        |
-| `<name>_status`      | `i32`           | last `wait` status                                   |
+| Field         | Type              | Meaning |
+| ------------- | ----------------- | ------- |
+| `<name>_path` | `algo::cstring`   | path to the executable, default `"bin/<cmdname>"` |
+| `<name>_cmd`  | `command::X`      | the typed command line |
+| `<name>_proc` | `algo_lib::FProc` | the child process, which algo_lib runs |
+
+`algo_lib.FProc` holds the argv (`args`), the redirects
+(`fstdin`, `fstdout`, `fstderr`, each a file, `<&fd`, `>&fd` or
+`"|"`; `">&1"` merges stderr into the stdout pipe), the parent's
+pipe ends (`to_stdin`, `from_stdout`, `from_stderr`), `pid` (0
+when not running), `timeout`, `memlimitmb`, `coreaffinity`,
+`pgroup`, `reaper`, `cmdpid` and the last wait `status`.
 
 With `anonfld:Y` on the field, the storage fields are flattened
 into the parent without the `<name>_` prefix — used when a
-ctype is *itself* a subprocess wrapper (e.g., `command.X_proc`).
+ctype is *itself* a subprocess wrapper (e.g., `command.X_proc`,
+whose child is `proc`).
 
 ### Ssim inputs
 <a href="#ssim-inputs"></a>
@@ -51,32 +51,32 @@ Required:
   ctype that has a `cfmt:Argv` with `print:Y` — otherwise amc
   refuses with `amc.noargv`.
 
-That is the entire requirement.  The companion `_path`, `_pid`,
-`_status` etc. fields and the eight tfunc functions come for
-free.
+That is the entire requirement.  The companion `_path`, `_cmd`
+and `_proc` fields and the tfunc functions come for free.
 
 ### Generated functions
 <a href="#generated-functions"></a>
 
 Source: `cpp/amc/exec.cpp`.
 
-| Tfunc            | Generated function                        | Effect                                                                                                                                                                |
-| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Exec.Init`      | (none)                                    | Trivial — the companion fields default to their own defaults.                                                                                                         |
-| `Exec.Uninit`    | (folded into parent uninit)               | Calls `<name>_Kill` so a partially-destroyed parent doesn't leak a zombie.                                                                                            |
-| `Exec.Start`     | `int <name>_Start(P&)`                    | If `_pid==0`, create any pipes (for redirects set to `"                                                                                                               | "`), fork, redirect stdin/stdout/stderr, set alarm, exec.  Calls `DieWithParent` in the child.  Returns 0 on success or `errno` on fork failure. |
-| `Exec.Wait`      | `void <name>_Wait(P&)`                    | Block in `waitpid(_pid)`, restarting on EINTR.  Writes the result to `_status`, clears `_pid`, and closes the pipe fds (`_to_stdin`, `_from_stdout`, `_from_stderr`). |
-| `Exec.Kill`      | `void <name>_Kill(P&)`                    | `kill(_pid, SIGKILL)` then `_Wait`.  No-op if not running.                                                                                                            |
-| `Exec.Exec`      | `int <name>_Exec(P&)`                     | `_Start` + `_Wait`; return `_status`.                                                                                                                                 |
-| `Exec.ExecX`     | `void <name>_ExecX(P&)`                   | `_Exec`; throw a human-readable `algo_lib.exec` error if the exit code is non-zero (uses `DescribeWaitStatus` for the comment).                                       |
-| `Exec.ToCmdline` | `algo::tempstr <name>_ToCmdline(P&)`      | Print the full command line as a shell-quoted string (used for logging).                                                                                              |
-| `Exec.ToArgv`    | `void <name>_ToArgv(P&, StringAry& args)` | Build the `argv` array in `args` (skipping defaulted fields).  Used internally by `Execv`.                                                                            |
-| `Exec.Execv`     | `int <name>_Execv(P&)`                    | Construct argv via `ToArgv` and call `execv`.  Runs only in the child.                                                                                                |
+| Tfunc            | Generated function                        | Effect |
+| ---------------- | ----------------------------------------- | ------ |
+| `Exec.Init`      | (folded into parent init)                 | Sets `_proc.closefd`, so the child keeps descriptors 0, 1 and 2 only. |
+| `Exec.Start`     | `int <name>_Start(P&)`                    | If `_proc.pid==0`, fill `_proc.args` and call `algo_lib::ProcStart`; return 0 or the errno. |
+| `Exec.Exec`      | `int <name>_Exec(P&)`                     | Fill `_proc.args` and call `algo_lib::ProcExec`: start, wait, return the wait status. |
+| `Exec.ExecX`     | `void <name>_ExecX(P&)`                   | Fill `_proc.args` and call `algo_lib::ProcExecX`, which throws `algo_lib.exec` on a nonzero exit. |
+| `Exec.ToCmdline` | `algo::tempstr <name>_ToCmdline(P&)`      | Return the path, the `cmd` printed as argv and the file redirects as one shell line. |
+| `Exec.ToArgv`    | `void <name>_ToArgv(P&, StringAry& args)` | Build the `argv` array in `args` (skipping defaulted fields). |
+| `Exec.Execv`     | `int <name>_Execv(P&)`                    | Fill `_proc.args` and call `algo_lib::ProcExecv`, which replaces this process. |
+
+amc generates no wait or kill: call `algo_lib::ProcWait(x.<name>_proc)`
+and `algo_lib::ProcKill(x.<name>_proc)`.  The destructor of
+`algo_lib.FProc` kills a child still running.
 
 ### How it works
 <a href="#how-it-works"></a>
 
-`Start` does the unix dance:
+`algo_lib::ProcStart` does the unix dance:
 
 ```bash
 fork() -> 0:                       // child
@@ -85,13 +85,13 @@ fork() -> 0:                       // child
   apply_redirect(fstdin , 0);
   apply_redirect(fstdout, 1);
   apply_redirect(fstderr, 2);
-  Execv(parent);                   // build argv from cmd struct + execv
+  execv(args[0], args);            // argv built from the cmd struct
   _exit(127);                      // if execv returns, failed
 fork() -> pid:                     // parent
-  _pid = pid;
+  proc.pid = pid;
 ```
 
-The redirect syntax in `_fstdin/_fstdout/_fstderr` follows the
+The redirect syntax in `proc.fstdin/fstdout/fstderr` follows the
 shell:
 
 - `"file"` — same as `>file` for stdout, `<file` for stdin
@@ -113,7 +113,7 @@ without a `ccmdline`, it falls back to the two-token
 - **The wrapped ctype needs `cfmt:Argv`.**  amc errors out
   with `amc.noargv` if there is no Argv printer for the
   command type.
-- **`Uninit` kills the child.**  Letting a `_proc` struct go
+- **Destruction kills the child.**  Letting a `_proc` struct go
   out of scope while the subprocess is running terminates the
   subprocess with SIGKILL.  This is usually what you want
   (no leaks), but if you intend to fire-and-forget, decouple
@@ -124,25 +124,28 @@ without a `ccmdline`, it falls back to the two-token
   the wire.  Defaults inherited by the target are
   responsible for the same default.
 - **Pipe redirects.**  Set a redirect to `"|"` and `_Start`
-  creates a pipe and exposes the parent end on the struct:
-  `_fstdin="|"` → write to `_to_stdin`; `_fstdout="|"` → read
-  from `_from_stdout`; `_fstderr="|"` → read from `_from_stderr`.
-  To merge stderr into the stdout pipe, set `_fstdout="|"` and
-  `_fstderr=">&1"`.  The fds are closed by `_Wait` (and thus by
-  `_Kill`/destruction), so no manual cleanup is needed.  Drain
-  the read ends before `_Wait` and close `_to_stdin` (or call
-  `_Wait`) to send EOF — pipes have finite buffers and can
-  deadlock otherwise.  Unix only (`dospawn` on WIN32 ignores
-  `"|"`).
-- **`Wait` blocks.**  Read from `_from_stdout` in a loop, or use
-  an async I/O loop, if you need to do other work while the
-  child runs.
+  creates a pipe and exposes the parent end on `proc`:
+  `proc.fstdin="|"` → write to `proc.to_stdin`; `proc.fstdout="|"`
+  → read from `proc.from_stdout`; `proc.fstderr="|"` → read from
+  `proc.from_stderr`.  To merge stderr into the stdout pipe, set
+  `proc.fstdout="|"` and `proc.fstderr=">&1"`.  `algo_lib::ProcWait`
+  closes the fds (and thus `ProcKill` and destruction), so no
+  manual cleanup is needed.  Drain the read ends before
+  `ProcWait` and close `proc.to_stdin` (or call `ProcWait`) to
+  send EOF — pipes have finite buffers and can deadlock
+  otherwise.  Unix only (`dospawn` on WIN32 ignores `"|"`).
+- **`ProcWait` blocks.**  Read from `proc.from_stdout` in a loop,
+  or use an async I/O loop, if you need to do other work while
+  the child runs; `algo_lib::ProcReapQ` reaps without blocking.
 - **`Execv` uses `bin/<cmdname>`.**  `_path` defaults to
   `bin/<cmdname>` — adjust before `_Start` if you need a
   different binary.
-- **Stdin defaults to inheriting.**  An unset `_fstdin` leaves
+- **Stdin defaults to inheriting.**  An unset `proc.fstdin` leaves
   the child's stdin attached to the parent's; redirect
   explicitly to `"</dev/null"` if you want it closed.
+- **The child keeps descriptors 0, 1 and 2 only.**  `_Start`
+  closes every other descriptor of the parent at the exec; pass
+  data to the child through a redirect of 0, 1 or 2.
 
 ### See also
 <a href="#see-also"></a>
@@ -171,10 +174,10 @@ Capturing the output of a subprocess line-by-line:
 command::abt_proc abt;
 abt.cmd.target = "%";
 abt.cmd.list   = true;
-abt.fstdout    = "|";              // capture stdout through a pipe
+abt.proc.fstdout = "|";            // capture stdout through a pipe
 abt_Start(abt);
-ind_beg(algo::FileLine_curs, line, abt.from_stdout) {
+ind_beg(algo::FileLine_curs, line, abt.proc.from_stdout) {
     out1 << line << eol;
 } ind_end;
-abt_Wait(abt);
+algo_lib::ProcWait(abt.proc);
 ```

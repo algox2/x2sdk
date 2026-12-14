@@ -22,6 +22,7 @@
 #include "include/gen/dmmeta_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/command_gen.inl.h"
+#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/dev_gen.inl.h"
 //#pragma endinclude
 static acr_ed::FEdaction &acr_ed_edaction_Create_Ctype      = ((acr_ed::FEdaction*)acr_ed::_db.edaction_data)[0];

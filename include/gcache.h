@@ -41,7 +41,11 @@ namespace gcache { // update-hdr
     // -install refuses a -dir that is a link.
     void ManageCacheDir();
 
-    // recursively remove older files
+    // Walk the cache under DIR: delete each entry older than DEL_THRESH (every entry when it is
+    // zero), count entries newer than ACCESS_THRESH as recent, and enter the rest in bh_cachefile
+    // for EvictToBudget.  SUBDIR is false at the cache's top, whose files (the log, gc.time)
+    // are no entries.  A held precompiled header is kept.  No directory is deleted: a compile
+    // makes its entry's directory (CachedFile) before it compiles and publishes into it after.
     void RemoveOldFilesRecurse(strptr dir, algo::UnTime del_thresh, algo::UnTime access_thresh, bool subdir = false);
 
     // Remove log entries older than THRESH
@@ -55,7 +59,7 @@ namespace gcache { // update-hdr
 
     // Transform the compilation command.  The target suffix gives the phase: .ii replaces
     // -c by -E, and .gch replaces -x lang by -x lang-header.  SOURCE, TARGET and FLAGS
-    // replace the source and target and add flags.
+    // replace the source and target and add flags; the header of -include stays as given.
     tempstr MakeCmd(strptr source = "", strptr target = "", strptr flags = "");
 
     // run specified cmd under bash, return exit code
@@ -80,6 +84,10 @@ namespace gcache { // update-hdr
     // winning.  The marker is a prototype that no file defines, because it passes the
     // preprocessor as it is and may repeat, so any number of headers carry it.  It rewrites _db.preproc_file to read the precompiled header, which only
     // gcc supports.  A header that fails to build leaves the file as it was.
+    // One compile builds a missing header under the exclusive lock of <sha1>.lock; a
+    // compile that finds the lock taken waits up to 120 s for a shared lock, which the
+    // builder's unlock or exit grants, then uses the header if the builder wrote it.
+    // Under -force the compile builds the header itself or goes without it.
     void Pch();
 
     // main routine

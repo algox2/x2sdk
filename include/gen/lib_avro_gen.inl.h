@@ -19,23 +19,257 @@
 
 
 #pragma once
-#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/serdedb_gen.inl.h"
+#include "include/gen/lib_json_gen.inl.h"
 //#pragma endinclude
 
-// --- lib_avro.Encframe..Init
-// Set all fields to initial values.
-inline void lib_avro::Encframe_Init(lib_avro::Encframe& parent) {
-    parent.p_type = NULL;
-    parent.p_node = NULL;
-    parent.p_field = NULL;
-    parent.next = i64(0);
-    parent.begun = bool(false);
+// --- lib_avro.Attr.symbols.EmptyQ
+// Return true if index is empty
+inline bool lib_avro::symbols_EmptyQ(lib_avro::Attr& parent) {
+    return parent.symbols_n == 0;
 }
 
-// --- lib_avro.Encframe..Ctor
-inline  lib_avro::Encframe::Encframe() {
-    lib_avro::Encframe_Init(*this);
+// --- lib_avro.Attr.symbols.Find
+// Look up row by row id. Return NULL if out of range
+inline algo::cstring* lib_avro::symbols_Find(lib_avro::Attr& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.symbols_n;
+    if (idx >= lim) return NULL;
+    return parent.symbols_elems + idx;
+}
+
+// --- lib_avro.Attr.symbols.Getary
+// Return array pointer by value
+inline algo::aryptr<algo::cstring> lib_avro::symbols_Getary(const lib_avro::Attr& parent) {
+    return algo::aryptr<algo::cstring>(parent.symbols_elems, parent.symbols_n);
+}
+
+// --- lib_avro.Attr.symbols.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline algo::cstring* lib_avro::symbols_Last(lib_avro::Attr& parent) {
+    return symbols_Find(parent, u64(parent.symbols_n-1));
+}
+
+// --- lib_avro.Attr.symbols.Max
+// Return max. number of items in the array
+inline i64 lib_avro::symbols_Max(lib_avro::Attr& parent) {
+    (void)parent;
+    return parent.symbols_max;
+}
+
+// --- lib_avro.Attr.symbols.N
+// Return number of items in the array
+inline i64 lib_avro::symbols_N(const lib_avro::Attr& parent) {
+    return parent.symbols_n;
+}
+
+// --- lib_avro.Attr.symbols.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void lib_avro::symbols_Reserve(lib_avro::Attr& parent, i64 n) {
+    u64 new_n = parent.symbols_n + n;
+    if (UNLIKELY(new_n > parent.symbols_max)) {
+        symbols_AbsReserve(parent, new_n);
+    }
+}
+
+// --- lib_avro.Attr.symbols.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline algo::cstring& lib_avro::symbols_qFind(lib_avro::Attr& parent, u64 t) {
+    return parent.symbols_elems[t];
+}
+
+// --- lib_avro.Attr.symbols.qLast
+// Return reference to last element of array. No bounds checking
+inline algo::cstring& lib_avro::symbols_qLast(lib_avro::Attr& parent) {
+    return symbols_qFind(parent, u64(parent.symbols_n-1));
+}
+
+// --- lib_avro.Attr.symbols.rowid_Get
+// Return row id of specified element
+inline u64 lib_avro::symbols_rowid_Get(lib_avro::Attr& parent, algo::cstring &elem) {
+    u64 id = &elem - parent.symbols_elems;
+    return u64(id);
+}
+
+// --- lib_avro.Attr.symbols_curs.Next
+// proceed to next item
+inline void lib_avro::Attr_symbols_curs_Next(Attr_symbols_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_avro.Attr.symbols_curs.Reset
+inline void lib_avro::Attr_symbols_curs_Reset(Attr_symbols_curs &curs, lib_avro::Attr &parent) {
+    curs.elems = parent.symbols_elems;
+    curs.n_elems = parent.symbols_n;
+    curs.index = 0;
+}
+
+// --- lib_avro.Attr.symbols_curs.ValidQ
+// cursor points to valid item
+inline bool lib_avro::Attr_symbols_curs_ValidQ(Attr_symbols_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_avro.Attr.symbols_curs.Access
+// item access
+inline algo::cstring& lib_avro::Attr_symbols_curs_Access(Attr_symbols_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- lib_avro.Attr..Init
+// Set all fields to initial values.
+inline void lib_avro::Attr_Init(lib_avro::Attr& parent) {
+    parent.size = i64(-1);
+    parent.precision = i32(0);
+    parent.scale = i32(0);
+    parent.symbols_elems 	= 0; // (lib_avro.Attr.symbols)
+    parent.symbols_n     	= 0; // (lib_avro.Attr.symbols)
+    parent.symbols_max   	= 0; // (lib_avro.Attr.symbols)
+}
+
+// --- lib_avro.Attr..Ctor
+inline  lib_avro::Attr::Attr() {
+    lib_avro::Attr_Init(*this);
+}
+
+// --- lib_avro.Attr..Dtor
+inline  lib_avro::Attr::~Attr() {
+    lib_avro::Attr_Uninit(*this);
+}
+
+// --- lib_avro.FAvjson.fits.Call
+// Invoke function by pointer
+inline void lib_avro::fits_Call(lib_avro::FAvjson& parent, lib_avro::Fitctx& arg) {
+    if (parent.fits) {
+        parent.fits(arg);
+    }
+}
+
+// --- lib_avro.FAvjson..Init
+// Set all fields to initial values.
+inline void lib_avro::FAvjson_Init(lib_avro::FAvjson& parent) {
+    parent.fits = NULL;
+    parent.ind_avjson_next = (lib_avro::FAvjson*)-1; // (lib_avro.FDb.ind_avjson) not-in-hash
+    parent.ind_avjson_hashval = 0; // stored hash value
+}
+
+// --- lib_avro.FAvjson..Ctor
+inline  lib_avro::FAvjson::FAvjson() {
+    lib_avro::FAvjson_Init(*this);
+}
+
+// --- lib_avro.FAvjson..Dtor
+inline  lib_avro::FAvjson::~FAvjson() {
+    lib_avro::FAvjson_Uninit(*this);
+}
+
+// --- lib_avro.FAvkind.parse.Call
+// Invoke function by pointer
+inline void lib_avro::parse_Call(lib_avro::FAvkind& parent, lib_avro::Parsectx& arg) {
+    if (parent.parse) {
+        parent.parse(arg);
+    }
+}
+
+// --- lib_avro.FAvkind..Ctor
+inline  lib_avro::FAvkind::FAvkind() {
+    lib_avro::FAvkind_Init(*this);
+}
+
+// --- lib_avro.FAvkind..Dtor
+inline  lib_avro::FAvkind::~FAvkind() {
+    lib_avro::FAvkind_Uninit(*this);
+}
+
+// --- lib_avro.FAvlogical..Init
+// Set all fields to initial values.
+inline void lib_avro::FAvlogical_Init(lib_avro::FAvlogical& parent) {
+    parent.p_scalar = NULL;
+    parent.ind_avlogical_next = (lib_avro::FAvlogical*)-1; // (lib_avro.FDb.ind_avlogical) not-in-hash
+    parent.ind_avlogical_hashval = 0; // stored hash value
+}
+
+// --- lib_avro.FAvlogical..Ctor
+inline  lib_avro::FAvlogical::FAvlogical() {
+    lib_avro::FAvlogical_Init(*this);
+}
+
+// --- lib_avro.FAvlogical..Dtor
+inline  lib_avro::FAvlogical::~FAvlogical() {
+    lib_avro::FAvlogical_Uninit(*this);
+}
+
+// --- lib_avro.FAvscalar.read.Call
+// Invoke function by pointer
+inline void lib_avro::read_Call(lib_avro::FAvscalar& parent, lib_avro::Walk& arg) {
+    if (parent.read) {
+        parent.read(arg);
+    }
+}
+
+// --- lib_avro.FAvscalar.encode.Call
+// Invoke function by pointer
+inline void lib_avro::encode_Call(lib_avro::FAvscalar& parent, lib_avro::Walk& arg) {
+    if (parent.encode) {
+        parent.encode(arg);
+    }
+}
+
+// --- lib_avro.FAvscalar..Init
+// Set all fields to initial values.
+inline void lib_avro::FAvscalar_Init(lib_avro::FAvscalar& parent) {
+    parent.p_json = NULL;
+    parent.p_jsonform = NULL;
+    parent.read = NULL;
+    parent.encode = NULL;
+    parent.ind_avscalar_next = (lib_avro::FAvscalar*)-1; // (lib_avro.FDb.ind_avscalar) not-in-hash
+    parent.ind_avscalar_hashval = 0; // stored hash value
+}
+
+// --- lib_avro.FAvscalar..Ctor
+inline  lib_avro::FAvscalar::FAvscalar() {
+    lib_avro::FAvscalar_Init(*this);
+}
+
+// --- lib_avro.FAvscalar..Dtor
+inline  lib_avro::FAvscalar::~FAvscalar() {
+    lib_avro::FAvscalar_Uninit(*this);
+}
+
+// --- lib_avro.FAvwire.walk.Call
+// Invoke function by pointer
+inline void lib_avro::walk_Call(lib_avro::FAvwire& parent, lib_avro::Walk& arg) {
+    if (parent.walk) {
+        parent.walk(arg);
+    }
+}
+
+// --- lib_avro.FAvwire.encode.Call
+// Invoke function by pointer
+inline void lib_avro::encode_Call(lib_avro::FAvwire& parent, lib_avro::Walk& arg) {
+    if (parent.encode) {
+        parent.encode(arg);
+    }
+}
+
+// --- lib_avro.FAvwire..Init
+// Set all fields to initial values.
+inline void lib_avro::FAvwire_Init(lib_avro::FAvwire& parent) {
+    parent.walk = NULL;
+    parent.encode = NULL;
+    parent.ind_avwire_next = (lib_avro::FAvwire*)-1; // (lib_avro.FDb.ind_avwire) not-in-hash
+    parent.ind_avwire_hashval = 0; // stored hash value
+}
+
+// --- lib_avro.FAvwire..Ctor
+inline  lib_avro::FAvwire::FAvwire() {
+    lib_avro::FAvwire_Init(*this);
+}
+
+// --- lib_avro.FAvwire..Dtor
+inline  lib_avro::FAvwire::~FAvwire() {
+    lib_avro::FAvwire_Uninit(*this);
 }
 
 // --- lib_avro.trace..Ctor
@@ -54,188 +288,490 @@ inline i32 lib_avro::ind_schema_N() {
     return _db.ind_schema_n;
 }
 
-// --- lib_avro.FDb.frame.EmptyQ
+// --- lib_avro.FDb.avkind.EmptyQ
 // Return true if index is empty
-inline bool lib_avro::frame_EmptyQ() {
-    return _db.frame_n == 0;
+inline bool lib_avro::avkind_EmptyQ() {
+    return _db.avkind_n == 0;
 }
 
-// --- lib_avro.FDb.frame.Find
+// --- lib_avro.FDb.avkind.Find
 // Look up row by row id. Return NULL if out of range
-inline lib_avro::Frame* lib_avro::frame_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.frame_n;
-    if (idx >= lim) return NULL;
-    return _db.frame_elems + idx;
-}
-
-// --- lib_avro.FDb.frame.Getary
-// Return array pointer by value
-inline algo::aryptr<lib_avro::Frame> lib_avro::frame_Getary() {
-    return algo::aryptr<lib_avro::Frame>(_db.frame_elems, _db.frame_n);
-}
-
-// --- lib_avro.FDb.frame.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline lib_avro::Frame* lib_avro::frame_Last() {
-    return frame_Find(u64(_db.frame_n-1));
-}
-
-// --- lib_avro.FDb.frame.Max
-// Return max. number of items in the array
-inline i64 lib_avro::frame_Max() {
-    return _db.frame_max;
-}
-
-// --- lib_avro.FDb.frame.N
-// Return number of items in the array
-inline i64 lib_avro::frame_N() {
-    return _db.frame_n;
-}
-
-// --- lib_avro.FDb.frame.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void lib_avro::frame_Reserve(i64 n) {
-    u64 new_n = _db.frame_n + n;
-    if (UNLIKELY(new_n > _db.frame_max)) {
-        frame_AbsReserve(new_n);
+inline lib_avro::FAvkind* lib_avro::avkind_Find(u64 t) {
+    lib_avro::FAvkind *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.avkind_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.avkind_lary[bsr][index];
     }
+    return retval;
 }
 
-// --- lib_avro.FDb.frame.qFind
+// --- lib_avro.FDb.avkind.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_avro::FAvkind* lib_avro::avkind_Last() {
+    return avkind_Find(u64(_db.avkind_n-1));
+}
+
+// --- lib_avro.FDb.avkind.N
+// Return number of items in the pool
+inline i64 lib_avro::avkind_N() {
+    return _db.avkind_n;
+}
+
+// --- lib_avro.FDb.avkind.qFind
 // 'quick' Access row by row id. No bounds checking.
-inline lib_avro::Frame& lib_avro::frame_qFind(u64 t) {
-    return _db.frame_elems[t];
+inline lib_avro::FAvkind& lib_avro::avkind_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.avkind_lary[bsr][index];
 }
 
-// --- lib_avro.FDb.frame.qLast
-// Return reference to last element of array. No bounds checking
-inline lib_avro::Frame& lib_avro::frame_qLast() {
-    return frame_qFind(u64(_db.frame_n-1));
+// --- lib_avro.FDb.ind_avkind.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_avkind_EmptyQ() {
+    return _db.ind_avkind_n == 0;
 }
 
-// --- lib_avro.FDb.frame.rowid_Get
-// Return row id of specified element
-inline u64 lib_avro::frame_rowid_Get(lib_avro::Frame &elem) {
-    u64 id = &elem - _db.frame_elems;
-    return u64(id);
+// --- lib_avro.FDb.ind_avkind.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_avkind_N() {
+    return _db.ind_avkind_n;
 }
 
-// --- lib_avro.FDb.encframe.EmptyQ
+// --- lib_avro.FDb.avlogical.EmptyQ
 // Return true if index is empty
-inline bool lib_avro::encframe_EmptyQ() {
-    return _db.encframe_n == 0;
+inline bool lib_avro::avlogical_EmptyQ() {
+    return _db.avlogical_n == 0;
 }
 
-// --- lib_avro.FDb.encframe.Find
+// --- lib_avro.FDb.avlogical.Find
 // Look up row by row id. Return NULL if out of range
-inline lib_avro::Encframe* lib_avro::encframe_Find(u64 t) {
-    u64 idx = t;
-    u64 lim = _db.encframe_n;
-    if (idx >= lim) return NULL;
-    return _db.encframe_elems + idx;
-}
-
-// --- lib_avro.FDb.encframe.Getary
-// Return array pointer by value
-inline algo::aryptr<lib_avro::Encframe> lib_avro::encframe_Getary() {
-    return algo::aryptr<lib_avro::Encframe>(_db.encframe_elems, _db.encframe_n);
-}
-
-// --- lib_avro.FDb.encframe.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline lib_avro::Encframe* lib_avro::encframe_Last() {
-    return encframe_Find(u64(_db.encframe_n-1));
-}
-
-// --- lib_avro.FDb.encframe.Max
-// Return max. number of items in the array
-inline i64 lib_avro::encframe_Max() {
-    return _db.encframe_max;
-}
-
-// --- lib_avro.FDb.encframe.N
-// Return number of items in the array
-inline i64 lib_avro::encframe_N() {
-    return _db.encframe_n;
-}
-
-// --- lib_avro.FDb.encframe.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void lib_avro::encframe_Reserve(i64 n) {
-    u64 new_n = _db.encframe_n + n;
-    if (UNLIKELY(new_n > _db.encframe_max)) {
-        encframe_AbsReserve(new_n);
+inline lib_avro::FAvlogical* lib_avro::avlogical_Find(u64 t) {
+    lib_avro::FAvlogical *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.avlogical_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.avlogical_lary[bsr][index];
     }
+    return retval;
 }
 
-// --- lib_avro.FDb.encframe.qFind
+// --- lib_avro.FDb.avlogical.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_avro::FAvlogical* lib_avro::avlogical_Last() {
+    return avlogical_Find(u64(_db.avlogical_n-1));
+}
+
+// --- lib_avro.FDb.avlogical.N
+// Return number of items in the pool
+inline i64 lib_avro::avlogical_N() {
+    return _db.avlogical_n;
+}
+
+// --- lib_avro.FDb.avlogical.qFind
 // 'quick' Access row by row id. No bounds checking.
-inline lib_avro::Encframe& lib_avro::encframe_qFind(u64 t) {
-    return _db.encframe_elems[t];
+inline lib_avro::FAvlogical& lib_avro::avlogical_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.avlogical_lary[bsr][index];
 }
 
-// --- lib_avro.FDb.encframe.qLast
-// Return reference to last element of array. No bounds checking
-inline lib_avro::Encframe& lib_avro::encframe_qLast() {
-    return encframe_qFind(u64(_db.encframe_n-1));
+// --- lib_avro.FDb.ind_avlogical.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_avlogical_EmptyQ() {
+    return _db.ind_avlogical_n == 0;
 }
 
-// --- lib_avro.FDb.encframe.rowid_Get
-// Return row id of specified element
-inline u64 lib_avro::encframe_rowid_Get(lib_avro::Encframe &elem) {
-    u64 id = &elem - _db.encframe_elems;
-    return u64(id);
+// --- lib_avro.FDb.ind_avlogical.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_avlogical_N() {
+    return _db.ind_avlogical_n;
 }
 
-// --- lib_avro.FDb.frame_curs.Next
-// proceed to next item
-inline void lib_avro::_db_frame_curs_Next(_db_frame_curs &curs) {
-    curs.index++;
+// --- lib_avro.FDb.avwire.EmptyQ
+// Return true if index is empty
+inline bool lib_avro::avwire_EmptyQ() {
+    return _db.avwire_n == 0;
 }
 
-// --- lib_avro.FDb.frame_curs.Reset
-inline void lib_avro::_db_frame_curs_Reset(_db_frame_curs &curs, lib_avro::FDb &parent) {
-    curs.elems = parent.frame_elems;
-    curs.n_elems = parent.frame_n;
+// --- lib_avro.FDb.avwire.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_avro::FAvwire* lib_avro::avwire_Find(u64 t) {
+    lib_avro::FAvwire *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.avwire_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.avwire_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.avwire.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_avro::FAvwire* lib_avro::avwire_Last() {
+    return avwire_Find(u64(_db.avwire_n-1));
+}
+
+// --- lib_avro.FDb.avwire.N
+// Return number of items in the pool
+inline i64 lib_avro::avwire_N() {
+    return _db.avwire_n;
+}
+
+// --- lib_avro.FDb.avwire.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_avro::FAvwire& lib_avro::avwire_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.avwire_lary[bsr][index];
+}
+
+// --- lib_avro.FDb.ind_avwire.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_avwire_EmptyQ() {
+    return _db.ind_avwire_n == 0;
+}
+
+// --- lib_avro.FDb.ind_avwire.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_avwire_N() {
+    return _db.ind_avwire_n;
+}
+
+// --- lib_avro.FDb.avjson.EmptyQ
+// Return true if index is empty
+inline bool lib_avro::avjson_EmptyQ() {
+    return _db.avjson_n == 0;
+}
+
+// --- lib_avro.FDb.avjson.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_avro::FAvjson* lib_avro::avjson_Find(u64 t) {
+    lib_avro::FAvjson *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.avjson_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.avjson_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.avjson.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_avro::FAvjson* lib_avro::avjson_Last() {
+    return avjson_Find(u64(_db.avjson_n-1));
+}
+
+// --- lib_avro.FDb.avjson.N
+// Return number of items in the pool
+inline i64 lib_avro::avjson_N() {
+    return _db.avjson_n;
+}
+
+// --- lib_avro.FDb.avjson.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_avro::FAvjson& lib_avro::avjson_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.avjson_lary[bsr][index];
+}
+
+// --- lib_avro.FDb.ind_avjson.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_avjson_EmptyQ() {
+    return _db.ind_avjson_n == 0;
+}
+
+// --- lib_avro.FDb.ind_avjson.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_avjson_N() {
+    return _db.ind_avjson_n;
+}
+
+// --- lib_avro.FDb.avscalar.EmptyQ
+// Return true if index is empty
+inline bool lib_avro::avscalar_EmptyQ() {
+    return _db.avscalar_n == 0;
+}
+
+// --- lib_avro.FDb.avscalar.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_avro::FAvscalar* lib_avro::avscalar_Find(u64 t) {
+    lib_avro::FAvscalar *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.avscalar_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.avscalar_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.avscalar.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_avro::FAvscalar* lib_avro::avscalar_Last() {
+    return avscalar_Find(u64(_db.avscalar_n-1));
+}
+
+// --- lib_avro.FDb.avscalar.N
+// Return number of items in the pool
+inline i64 lib_avro::avscalar_N() {
+    return _db.avscalar_n;
+}
+
+// --- lib_avro.FDb.avscalar.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_avro::FAvscalar& lib_avro::avscalar_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.avscalar_lary[bsr][index];
+}
+
+// --- lib_avro.FDb.ind_avscalar.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_avscalar_EmptyQ() {
+    return _db.ind_avscalar_n == 0;
+}
+
+// --- lib_avro.FDb.ind_avscalar.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_avscalar_N() {
+    return _db.ind_avscalar_n;
+}
+
+// --- lib_avro.FDb.walkevent.EmptyQ
+// Return true if index is empty
+inline bool lib_avro::walkevent_EmptyQ() {
+    return _db.walkevent_n == 0;
+}
+
+// --- lib_avro.FDb.walkevent.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_avro::FWalkevent* lib_avro::walkevent_Find(u64 t) {
+    lib_avro::FWalkevent *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.walkevent_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.walkevent_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.walkevent.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_avro::FWalkevent* lib_avro::walkevent_Last() {
+    return walkevent_Find(u64(_db.walkevent_n-1));
+}
+
+// --- lib_avro.FDb.walkevent.N
+// Return number of items in the pool
+inline i64 lib_avro::walkevent_N() {
+    return _db.walkevent_n;
+}
+
+// --- lib_avro.FDb.walkevent.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_avro::FWalkevent& lib_avro::walkevent_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.walkevent_lary[bsr][index];
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_walkevent_id_EmptyQ() {
+    return _db.ind_walkevent_id_n == 0;
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_walkevent_id_N() {
+    return _db.ind_walkevent_id_n;
+}
+
+// --- lib_avro.FDb.avkind_curs.Reset
+// cursor points to valid item
+inline void lib_avro::_db_avkind_curs_Reset(_db_avkind_curs &curs, lib_avro::FDb &parent) {
+    curs.parent = &parent;
     curs.index = 0;
 }
 
-// --- lib_avro.FDb.frame_curs.ValidQ
+// --- lib_avro.FDb.avkind_curs.ValidQ
 // cursor points to valid item
-inline bool lib_avro::_db_frame_curs_ValidQ(_db_frame_curs &curs) {
-    return curs.index < curs.n_elems;
+inline bool lib_avro::_db_avkind_curs_ValidQ(_db_avkind_curs &curs) {
+    return curs.index < _db.avkind_n;
 }
 
-// --- lib_avro.FDb.frame_curs.Access
-// item access
-inline lib_avro::Frame& lib_avro::_db_frame_curs_Access(_db_frame_curs &curs) {
-    return curs.elems[curs.index];
-}
-
-// --- lib_avro.FDb.encframe_curs.Next
+// --- lib_avro.FDb.avkind_curs.Next
 // proceed to next item
-inline void lib_avro::_db_encframe_curs_Next(_db_encframe_curs &curs) {
+inline void lib_avro::_db_avkind_curs_Next(_db_avkind_curs &curs) {
     curs.index++;
 }
 
-// --- lib_avro.FDb.encframe_curs.Reset
-inline void lib_avro::_db_encframe_curs_Reset(_db_encframe_curs &curs, lib_avro::FDb &parent) {
-    curs.elems = parent.encframe_elems;
-    curs.n_elems = parent.encframe_n;
+// --- lib_avro.FDb.avkind_curs.Access
+// item access
+inline lib_avro::FAvkind& lib_avro::_db_avkind_curs_Access(_db_avkind_curs &curs) {
+    return avkind_qFind(u64(curs.index));
+}
+
+// --- lib_avro.FDb.avlogical_curs.Reset
+// cursor points to valid item
+inline void lib_avro::_db_avlogical_curs_Reset(_db_avlogical_curs &curs, lib_avro::FDb &parent) {
+    curs.parent = &parent;
     curs.index = 0;
 }
 
-// --- lib_avro.FDb.encframe_curs.ValidQ
+// --- lib_avro.FDb.avlogical_curs.ValidQ
 // cursor points to valid item
-inline bool lib_avro::_db_encframe_curs_ValidQ(_db_encframe_curs &curs) {
-    return curs.index < curs.n_elems;
+inline bool lib_avro::_db_avlogical_curs_ValidQ(_db_avlogical_curs &curs) {
+    return curs.index < _db.avlogical_n;
 }
 
-// --- lib_avro.FDb.encframe_curs.Access
+// --- lib_avro.FDb.avlogical_curs.Next
+// proceed to next item
+inline void lib_avro::_db_avlogical_curs_Next(_db_avlogical_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_avro.FDb.avlogical_curs.Access
 // item access
-inline lib_avro::Encframe& lib_avro::_db_encframe_curs_Access(_db_encframe_curs &curs) {
-    return curs.elems[curs.index];
+inline lib_avro::FAvlogical& lib_avro::_db_avlogical_curs_Access(_db_avlogical_curs &curs) {
+    return avlogical_qFind(u64(curs.index));
+}
+
+// --- lib_avro.FDb.avwire_curs.Reset
+// cursor points to valid item
+inline void lib_avro::_db_avwire_curs_Reset(_db_avwire_curs &curs, lib_avro::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_avro.FDb.avwire_curs.ValidQ
+// cursor points to valid item
+inline bool lib_avro::_db_avwire_curs_ValidQ(_db_avwire_curs &curs) {
+    return curs.index < _db.avwire_n;
+}
+
+// --- lib_avro.FDb.avwire_curs.Next
+// proceed to next item
+inline void lib_avro::_db_avwire_curs_Next(_db_avwire_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_avro.FDb.avwire_curs.Access
+// item access
+inline lib_avro::FAvwire& lib_avro::_db_avwire_curs_Access(_db_avwire_curs &curs) {
+    return avwire_qFind(u64(curs.index));
+}
+
+// --- lib_avro.FDb.avjson_curs.Reset
+// cursor points to valid item
+inline void lib_avro::_db_avjson_curs_Reset(_db_avjson_curs &curs, lib_avro::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_avro.FDb.avjson_curs.ValidQ
+// cursor points to valid item
+inline bool lib_avro::_db_avjson_curs_ValidQ(_db_avjson_curs &curs) {
+    return curs.index < _db.avjson_n;
+}
+
+// --- lib_avro.FDb.avjson_curs.Next
+// proceed to next item
+inline void lib_avro::_db_avjson_curs_Next(_db_avjson_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_avro.FDb.avjson_curs.Access
+// item access
+inline lib_avro::FAvjson& lib_avro::_db_avjson_curs_Access(_db_avjson_curs &curs) {
+    return avjson_qFind(u64(curs.index));
+}
+
+// --- lib_avro.FDb.avscalar_curs.Reset
+// cursor points to valid item
+inline void lib_avro::_db_avscalar_curs_Reset(_db_avscalar_curs &curs, lib_avro::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_avro.FDb.avscalar_curs.ValidQ
+// cursor points to valid item
+inline bool lib_avro::_db_avscalar_curs_ValidQ(_db_avscalar_curs &curs) {
+    return curs.index < _db.avscalar_n;
+}
+
+// --- lib_avro.FDb.avscalar_curs.Next
+// proceed to next item
+inline void lib_avro::_db_avscalar_curs_Next(_db_avscalar_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_avro.FDb.avscalar_curs.Access
+// item access
+inline lib_avro::FAvscalar& lib_avro::_db_avscalar_curs_Access(_db_avscalar_curs &curs) {
+    return avscalar_qFind(u64(curs.index));
+}
+
+// --- lib_avro.FDb.walkevent_curs.Reset
+// cursor points to valid item
+inline void lib_avro::_db_walkevent_curs_Reset(_db_walkevent_curs &curs, lib_avro::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_avro.FDb.walkevent_curs.ValidQ
+// cursor points to valid item
+inline bool lib_avro::_db_walkevent_curs_ValidQ(_db_walkevent_curs &curs) {
+    return curs.index < _db.walkevent_n;
+}
+
+// --- lib_avro.FDb.walkevent_curs.Next
+// proceed to next item
+inline void lib_avro::_db_walkevent_curs_Next(_db_walkevent_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_avro.FDb.walkevent_curs.Access
+// item access
+inline lib_avro::FWalkevent& lib_avro::_db_walkevent_curs_Access(_db_walkevent_curs &curs) {
+    return walkevent_qFind(u64(curs.index));
+}
+
+// --- lib_avro.FSchema.ind_named.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_named_EmptyQ(lib_avro::FSchema& parent) {
+    return parent.ind_named_n == 0;
+}
+
+// --- lib_avro.FSchema.ind_named.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_named_N(const lib_avro::FSchema& parent) {
+    return parent.ind_named_n;
 }
 
 // --- lib_avro.FSchema.zd_type.EmptyQ
@@ -294,18 +830,6 @@ inline lib_avro::FType& lib_avro::zd_type_qLast(lib_avro::FSchema& parent) {
     return *row;
 }
 
-// --- lib_avro.FSchema..Init
-// Set all fields to initial values.
-inline void lib_avro::FSchema_Init(lib_avro::FSchema& parent) {
-    parent.p_root = NULL;
-    parent.zd_type_head = NULL; // (lib_avro.FSchema.zd_type)
-    parent.zd_type_n = 0; // (lib_avro.FSchema.zd_type)
-    parent.zd_type_tail = NULL; // (lib_avro.FSchema.zd_type)
-    parent.schema_next = (lib_avro::FSchema*)-1; // (lib_avro.FDb.schema) not-in-tpool's freelist
-    parent.ind_schema_next = (lib_avro::FSchema*)-1; // (lib_avro.FDb.ind_schema) not-in-hash
-    parent.ind_schema_hashval = 0; // stored hash value
-}
-
 // --- lib_avro.FSchema.zd_type_curs.Reset
 // cursor points to valid item
 inline void lib_avro::schema_zd_type_curs_Reset(schema_zd_type_curs &curs, lib_avro::FSchema &parent) {
@@ -341,136 +865,25 @@ inline  lib_avro::FSchema::~FSchema() {
     lib_avro::FSchema_Uninit(*this);
 }
 
-// --- lib_avro.Kind.value.GetEnum
-// Get value of field as enum type
-inline lib_avro_KindEnum lib_avro::value_GetEnum(const lib_avro::Kind& parent) {
-    return lib_avro_KindEnum(parent.value);
-}
-
-// --- lib_avro.Kind.value.SetEnum
-// Set value of field from enum type.
-inline void lib_avro::value_SetEnum(lib_avro::Kind& parent, lib_avro_KindEnum rhs) {
-    parent.value = u8(rhs);
-}
-
-// --- lib_avro.Kind..EqOp
-inline bool lib_avro::Kind::operator ==(const lib_avro::Kind &rhs) const {
-    return lib_avro::Kind_Eq(const_cast<lib_avro::Kind&>(*this),const_cast<lib_avro::Kind&>(rhs));
-}
-
-// --- lib_avro.Kind..NeOp
-inline bool lib_avro::Kind::operator !=(const lib_avro::Kind &rhs) const {
-    return !lib_avro::Kind_Eq(const_cast<lib_avro::Kind&>(*this),const_cast<lib_avro::Kind&>(rhs));
-}
-
-// --- lib_avro.Kind..Cmp
-inline i32 lib_avro::Kind_Cmp(lib_avro::Kind lhs, lib_avro::Kind rhs) {
-    i32 retval = 0;
-    retval = u8_Cmp(lhs.value, rhs.value);
-    return retval;
-}
-
-// --- lib_avro.Kind..Init
+// --- lib_avro.FSymbol..Init
 // Set all fields to initial values.
-inline void lib_avro::Kind_Init(lib_avro::Kind& parent) {
-    parent.value = u8(0);
+inline void lib_avro::FSymbol_Init(lib_avro::FSymbol& parent) {
+    parent.p_type = NULL;
+    parent.idx = i32(0);
+    parent.type_c_symbol_in_ary = bool(false);
+    parent.symbol_next = (lib_avro::FSymbol*)-1; // (lib_avro.FDb.symbol) not-in-tpool's freelist
+    parent.type_ind_symbol_next = (lib_avro::FSymbol*)-1; // (lib_avro.FType.ind_symbol) not-in-hash
+    parent.type_ind_symbol_hashval = 0; // stored hash value
 }
 
-// --- lib_avro.Kind..Eq
-inline bool lib_avro::Kind_Eq(lib_avro::Kind lhs, lib_avro::Kind rhs) {
-    bool retval = true;
-    retval = u8_Eq(lhs.value, rhs.value);
-    return retval;
+// --- lib_avro.FSymbol..Ctor
+inline  lib_avro::FSymbol::FSymbol() {
+    lib_avro::FSymbol_Init(*this);
 }
 
-// --- lib_avro.Kind..EqEnum
-// define enum comparison operator to avoid ambiguity
-inline bool lib_avro::Kind::operator ==(lib_avro_KindEnum rhs) const {
-    return lib_avro_KindEnum(value) == rhs;
-}
-
-// --- lib_avro.Kind..Ctor
-inline  lib_avro::Kind::Kind() {
-    lib_avro::Kind_Init(*this);
-}
-
-// --- lib_avro.Kind..FieldwiseCtor
-inline  lib_avro::Kind::Kind(u8 in_value)
-    : value(in_value)
- {
-}
-
-// --- lib_avro.Kind..EnumCtor
-inline  lib_avro::Kind::Kind(lib_avro_KindEnum arg) {
-    this->value = u8(arg);
-}
-
-// --- lib_avro.FType.symbol.EmptyQ
-// Return true if index is empty
-inline bool lib_avro::symbol_EmptyQ(lib_avro::FType& parent) {
-    return parent.symbol_n == 0;
-}
-
-// --- lib_avro.FType.symbol.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* lib_avro::symbol_Find(lib_avro::FType& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.symbol_n;
-    if (idx >= lim) return NULL;
-    return parent.symbol_elems + idx;
-}
-
-// --- lib_avro.FType.symbol.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> lib_avro::symbol_Getary(const lib_avro::FType& parent) {
-    return algo::aryptr<algo::cstring>(parent.symbol_elems, parent.symbol_n);
-}
-
-// --- lib_avro.FType.symbol.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* lib_avro::symbol_Last(lib_avro::FType& parent) {
-    return symbol_Find(parent, u64(parent.symbol_n-1));
-}
-
-// --- lib_avro.FType.symbol.Max
-// Return max. number of items in the array
-inline i64 lib_avro::symbol_Max(lib_avro::FType& parent) {
-    (void)parent;
-    return parent.symbol_max;
-}
-
-// --- lib_avro.FType.symbol.N
-// Return number of items in the array
-inline i64 lib_avro::symbol_N(const lib_avro::FType& parent) {
-    return parent.symbol_n;
-}
-
-// --- lib_avro.FType.symbol.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void lib_avro::symbol_Reserve(lib_avro::FType& parent, i64 n) {
-    u64 new_n = parent.symbol_n + n;
-    if (UNLIKELY(new_n > parent.symbol_max)) {
-        symbol_AbsReserve(parent, new_n);
-    }
-}
-
-// --- lib_avro.FType.symbol.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& lib_avro::symbol_qFind(lib_avro::FType& parent, u64 t) {
-    return parent.symbol_elems[t];
-}
-
-// --- lib_avro.FType.symbol.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& lib_avro::symbol_qLast(lib_avro::FType& parent) {
-    return symbol_qFind(parent, u64(parent.symbol_n-1));
-}
-
-// --- lib_avro.FType.symbol.rowid_Get
-// Return row id of specified element
-inline u64 lib_avro::symbol_rowid_Get(lib_avro::FType& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.symbol_elems;
-    return u64(id);
+// --- lib_avro.FSymbol..Dtor
+inline  lib_avro::FSymbol::~FSymbol() {
+    lib_avro::FSymbol_Uninit(*this);
 }
 
 // --- lib_avro.FType.c_branch.EmptyQ
@@ -577,29 +990,86 @@ inline lib_avro::FType& lib_avro::zd_child_qLast(lib_avro::FType& parent) {
     return *row;
 }
 
-// --- lib_avro.FType.symbol_curs.Next
-// proceed to next item
-inline void lib_avro::type_symbol_curs_Next(type_symbol_curs &curs) {
-    curs.index++;
+// --- lib_avro.FType.c_symbol.EmptyQ
+// Return true if index is empty
+inline bool lib_avro::c_symbol_EmptyQ(lib_avro::FType& parent) {
+    return parent.c_symbol_n == 0;
 }
 
-// --- lib_avro.FType.symbol_curs.Reset
-inline void lib_avro::type_symbol_curs_Reset(type_symbol_curs &curs, lib_avro::FType &parent) {
-    curs.elems = parent.symbol_elems;
-    curs.n_elems = parent.symbol_n;
-    curs.index = 0;
+// --- lib_avro.FType.c_symbol.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_avro::FSymbol* lib_avro::c_symbol_Find(lib_avro::FType& parent, u64 t) {
+    lib_avro::FSymbol *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_symbol_n;
+    if (idx < lim) {
+        retval = parent.c_symbol_elems[idx];
+    }
+    return retval;
 }
 
-// --- lib_avro.FType.symbol_curs.ValidQ
-// cursor points to valid item
-inline bool lib_avro::type_symbol_curs_ValidQ(type_symbol_curs &curs) {
-    return curs.index < curs.n_elems;
+// --- lib_avro.FType.c_symbol.Getary
+// Return array of pointers
+inline algo::aryptr<lib_avro::FSymbol*> lib_avro::c_symbol_Getary(lib_avro::FType& parent) {
+    return algo::aryptr<lib_avro::FSymbol*>(parent.c_symbol_elems, parent.c_symbol_n);
 }
 
-// --- lib_avro.FType.symbol_curs.Access
-// item access
-inline algo::cstring& lib_avro::type_symbol_curs_Access(type_symbol_curs &curs) {
-    return curs.elems[curs.index];
+// --- lib_avro.FType.c_symbol.N
+// Return number of items in the pointer array
+inline i64 lib_avro::c_symbol_N(const lib_avro::FType& parent) {
+    return parent.c_symbol_n;
+}
+
+// --- lib_avro.FType.c_symbol.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void lib_avro::c_symbol_RemoveAll(lib_avro::FType& parent) {
+    for (u64 i = 0; i < parent.c_symbol_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_symbol_elems[i]->type_c_symbol_in_ary = false;
+    }
+    parent.c_symbol_n = 0;
+}
+
+// --- lib_avro.FType.c_symbol.qFind
+// Return reference without bounds checking
+inline lib_avro::FSymbol& lib_avro::c_symbol_qFind(lib_avro::FType& parent, u64 idx) {
+    return *parent.c_symbol_elems[idx];
+}
+
+// --- lib_avro.FType.c_symbol.InAryQ
+// True if row is in any ptrary instance
+inline bool lib_avro::type_c_symbol_InAryQ(lib_avro::FSymbol& row) {
+    return row.type_c_symbol_in_ary;
+}
+
+// --- lib_avro.FType.c_symbol.qLast
+// Reference to last element without bounds checking
+inline lib_avro::FSymbol& lib_avro::c_symbol_qLast(lib_avro::FType& parent) {
+    return *parent.c_symbol_elems[parent.c_symbol_n-1];
+}
+
+// --- lib_avro.FType.ind_symbol.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_symbol_EmptyQ(lib_avro::FType& parent) {
+    return parent.ind_symbol_n == 0;
+}
+
+// --- lib_avro.FType.ind_symbol.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_symbol_N(const lib_avro::FType& parent) {
+    return parent.ind_symbol_n;
+}
+
+// --- lib_avro.FType.ind_child.EmptyQ
+// Return true if hash is empty
+inline bool lib_avro::ind_child_EmptyQ(lib_avro::FType& parent) {
+    return parent.ind_child_n == 0;
+}
+
+// --- lib_avro.FType.ind_child.N
+// Return number of items in the hash
+inline i32 lib_avro::ind_child_N(const lib_avro::FType& parent) {
+    return parent.ind_child_n;
 }
 
 // --- lib_avro.FType.c_branch_curs.Reset
@@ -652,6 +1122,31 @@ inline lib_avro::FType& lib_avro::type_zd_child_curs_Access(type_zd_child_curs &
     return *curs.row;
 }
 
+// --- lib_avro.FType.c_symbol_curs.Reset
+inline void lib_avro::type_c_symbol_curs_Reset(type_c_symbol_curs &curs, lib_avro::FType &parent) {
+    curs.elems = parent.c_symbol_elems;
+    curs.n_elems = parent.c_symbol_n;
+    curs.index = 0;
+}
+
+// --- lib_avro.FType.c_symbol_curs.ValidQ
+// cursor points to valid item
+inline bool lib_avro::type_c_symbol_curs_ValidQ(type_c_symbol_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_avro.FType.c_symbol_curs.Next
+// proceed to next item
+inline void lib_avro::type_c_symbol_curs_Next(type_c_symbol_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_avro.FType.c_symbol_curs.Access
+// item access
+inline lib_avro::FSymbol& lib_avro::type_c_symbol_curs_Access(type_c_symbol_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
 // --- lib_avro.FType..Ctor
 inline  lib_avro::FType::FType() {
     lib_avro::FType_Init(*this);
@@ -660,6 +1155,33 @@ inline  lib_avro::FType::FType() {
 // --- lib_avro.FType..Dtor
 inline  lib_avro::FType::~FType() {
     lib_avro::FType_Uninit(*this);
+}
+
+// --- lib_avro.FWalkevent.print.Call
+// Invoke function by pointer
+inline void lib_avro::print_Call(lib_avro::FWalkevent& parent, lib_avro::Walk& arg) {
+    if (parent.print) {
+        parent.print(arg);
+    }
+}
+
+// --- lib_avro.FWalkevent..Init
+// Set all fields to initial values.
+inline void lib_avro::FWalkevent_Init(lib_avro::FWalkevent& parent) {
+    parent.id = u8(0);
+    parent.ind_walkevent_id_next = (lib_avro::FWalkevent*)-1; // (lib_avro.FDb.ind_walkevent_id) not-in-hash
+    parent.ind_walkevent_id_hashval = 0; // stored hash value
+    parent.print = NULL;
+}
+
+// --- lib_avro.FWalkevent..Ctor
+inline  lib_avro::FWalkevent::FWalkevent() {
+    lib_avro::FWalkevent_Init(*this);
+}
+
+// --- lib_avro.FWalkevent..Dtor
+inline  lib_avro::FWalkevent::~FWalkevent() {
+    lib_avro::FWalkevent_Uninit(*this);
 }
 
 // --- lib_avro.FieldId.value.GetEnum
@@ -765,18 +1287,97 @@ inline  lib_avro::Find::Find(lib_avro_FindEnum arg) {
     this->value = u8(arg);
 }
 
-// --- lib_avro.Frame..Init
+// --- lib_avro.Fitctx..Init
 // Set all fields to initial values.
-inline void lib_avro::Frame_Init(lib_avro::Frame& parent) {
+inline void lib_avro::Fitctx_Init(lib_avro::Fitctx& parent) {
     parent.p_type = NULL;
-    parent.p_field = NULL;
-    parent.next = i64(0);
-    parent.key = bool(false);
+    parent.p_node = NULL;
+    parent.fits = bool(false);
 }
 
-// --- lib_avro.Frame..Ctor
-inline  lib_avro::Frame::Frame() {
-    lib_avro::Frame_Init(*this);
+// --- lib_avro.Fitctx..Ctor
+inline  lib_avro::Fitctx::Fitctx() {
+    lib_avro::Fitctx_Init(*this);
+}
+
+// --- lib_avro.Kind.value.GetEnum
+// Get value of field as enum type
+inline lib_avro_KindEnum lib_avro::value_GetEnum(const lib_avro::Kind& parent) {
+    return lib_avro_KindEnum(parent.value);
+}
+
+// --- lib_avro.Kind.value.SetEnum
+// Set value of field from enum type.
+inline void lib_avro::value_SetEnum(lib_avro::Kind& parent, lib_avro_KindEnum rhs) {
+    parent.value = u8(rhs);
+}
+
+// --- lib_avro.Kind..EqOp
+inline bool lib_avro::Kind::operator ==(const lib_avro::Kind &rhs) const {
+    return lib_avro::Kind_Eq(const_cast<lib_avro::Kind&>(*this),const_cast<lib_avro::Kind&>(rhs));
+}
+
+// --- lib_avro.Kind..NeOp
+inline bool lib_avro::Kind::operator !=(const lib_avro::Kind &rhs) const {
+    return !lib_avro::Kind_Eq(const_cast<lib_avro::Kind&>(*this),const_cast<lib_avro::Kind&>(rhs));
+}
+
+// --- lib_avro.Kind..Cmp
+inline i32 lib_avro::Kind_Cmp(lib_avro::Kind lhs, lib_avro::Kind rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_avro.Kind..Init
+// Set all fields to initial values.
+inline void lib_avro::Kind_Init(lib_avro::Kind& parent) {
+    parent.value = u8(0);
+}
+
+// --- lib_avro.Kind..Eq
+inline bool lib_avro::Kind_Eq(lib_avro::Kind lhs, lib_avro::Kind rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- lib_avro.Kind..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool lib_avro::Kind::operator ==(lib_avro_KindEnum rhs) const {
+    return lib_avro_KindEnum(value) == rhs;
+}
+
+// --- lib_avro.Kind..Ctor
+inline  lib_avro::Kind::Kind() {
+    lib_avro::Kind_Init(*this);
+}
+
+// --- lib_avro.Kind..FieldwiseCtor
+inline  lib_avro::Kind::Kind(u8 in_value)
+    : value(in_value)
+ {
+}
+
+// --- lib_avro.Kind..EnumCtor
+inline  lib_avro::Kind::Kind(lib_avro_KindEnum arg) {
+    this->value = u8(arg);
+}
+
+// --- lib_avro.Parsectx..Init
+// Set all fields to initial values.
+inline void lib_avro::Parsectx_Init(lib_avro::Parsectx& parent) {
+    parent.p_schema = NULL;
+    parent.p_obj = NULL;
+    parent.p_kind = NULL;
+    parent.depth = i32(0);
+    parent.err = NULL;
+    parent.p_ret = NULL;
+}
+
+// --- lib_avro.Parsectx..Ctor
+inline  lib_avro::Parsectx::Parsectx() {
+    lib_avro::Parsectx_Init(*this);
 }
 
 // --- lib_avro.Value..Init
@@ -784,6 +1385,7 @@ inline  lib_avro::Frame::Frame() {
 inline void lib_avro::Value_Init(lib_avro::Value& parent) {
     parent.i = i64(0);
     parent.d = double(0.0);
+    parent.dec = u128(0);
 }
 
 // --- lib_avro.Value..Ctor
@@ -791,13 +1393,54 @@ inline  lib_avro::Value::Value() {
     lib_avro::Value_Init(*this);
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_avro::trace &row) {// cfmt:lib_avro.trace.String
-    lib_avro::trace_Print(const_cast<lib_avro::trace&>(row), str);
-    return str;
+// --- lib_avro.Walk.event.GetEnum
+// Get value of field as enum type
+inline lib_avro_Walk_event_Enum lib_avro::event_GetEnum(const lib_avro::Walk& parent) {
+    return lib_avro_Walk_event_Enum(parent.event);
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_avro::Kind &row) {// cfmt:lib_avro.Kind.String
-    lib_avro::Kind_Print(const_cast<lib_avro::Kind&>(row), str);
+// --- lib_avro.Walk.event.SetEnum
+// Set value of field from enum type.
+inline void lib_avro::event_SetEnum(lib_avro::Walk& parent, lib_avro_Walk_event_Enum rhs) {
+    parent.event = u8(rhs);
+}
+
+// --- lib_avro.Walk.h_event.Call
+// Invoke function by pointer
+inline void lib_avro::h_event_Call(lib_avro::Walk& parent, lib_avro::Walk& arg) {
+    if (parent.h_event) {
+        parent.h_event((void*)parent.h_event_ctx, arg);
+    }
+}
+
+// --- lib_avro.Walk.h_event.Set0
+// Assign 0-argument hook with no context pointer
+inline void lib_avro::h_event_Set0(lib_avro::Walk& parent, void (*fcn)() ) {
+    parent.h_event_ctx = 0;
+    parent.h_event = (lib_avro::walk_h_event_hook)fcn;
+}
+
+// --- lib_avro.Walk.h_event.Set1
+// Assign 1-argument hook with context pointer
+template<class T> inline void lib_avro::h_event_Set1(lib_avro::Walk& parent, T& ctx, void (*fcn)(T&) ) {
+    parent.h_event_ctx = (u64)&ctx;
+    parent.h_event = (lib_avro::walk_h_event_hook)fcn;
+}
+
+// --- lib_avro.Walk.h_event.Set2
+// Assign 2-argument hook with context pointer
+template<class T> inline void lib_avro::h_event_Set2(lib_avro::Walk& parent, T& ctx, void (*fcn)(T&, lib_avro::Walk& arg) ) {
+    parent.h_event_ctx = (u64)&ctx;
+    parent.h_event = (lib_avro::walk_h_event_hook)fcn;
+}
+
+// --- lib_avro.Walk..Ctor
+inline  lib_avro::Walk::Walk() {
+    lib_avro::Walk_Init(*this);
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_avro::trace &row) {// cfmt:lib_avro.trace.String
+    lib_avro::trace_Print(const_cast<lib_avro::trace&>(row), str);
     return str;
 }
 
@@ -808,6 +1451,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_avro::Fiel
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_avro::Find &row) {// cfmt:lib_avro.Find.String
     lib_avro::Find_Print(const_cast<lib_avro::Find&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_avro::Kind &row) {// cfmt:lib_avro.Kind.String
+    lib_avro::Kind_Print(const_cast<lib_avro::Kind&>(row), str);
     return str;
 }
 

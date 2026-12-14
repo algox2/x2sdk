@@ -24,6 +24,7 @@
 
 #include "include/algo.h"
 #include "include/apm.h"
+#include "include/lib_git.h"
 
 
 // TRUE when LINE carries a word REGX matches.  Test per word, not per line, because the
@@ -78,13 +79,14 @@ static void CollectShippedKeyword(apm::FPackage &package, bool forbid) {
 
 // -----------------------------------------------------------------------------
 
-// TRUE when the published file FNAME is read for words.  Skip generated code, data/
-// (checked as records), extern/, symlinks, and binary files (a NUL in the first 8K).
+// TRUE when the published file FNAME is read for words.  Skip generated files
+// (lib_git::FindGendir), data/ (checked as records), extern/, symlinks, and binary files
+// (a NUL in the first 8K).
 static bool ScanFileQ(strptr fname) {
     bool ret = false;
     StatStruct st;
     bool plain = lstat(Zeroterm(tempstr() << fname), &st) == 0 && S_ISREG(st.st_mode);
-    if (plain && FindStr(fname, "/gen/") == -1 && !StartsWithQ(fname, "data/") && !StartsWithQ(fname, "extern/")) {
+    if (plain && !lib_git::FindGendir(fname) && !StartsWithQ(fname, "data/") && !StartsWithQ(fname, "extern/")) {
         algo_lib::MmapFile file;
         MmapFile_Load(file, fname);
         ret = FindChar(FirstN(file.text, 8192), '\0') == -1;

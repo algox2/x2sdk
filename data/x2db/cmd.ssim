@@ -19,6 +19,7 @@ x2db.cmd  cmd:ls  at:x2mon-%  office:Y  mutate:N  hidden:N  cap:""  selfjudge:N 
 x2db.cmd  cmd:metric  at:x2mon-%  office:N  mutate:N  hidden:N  cap:""  selfjudge:N  editsec:0  sdk:Y  comment:"Show the counters and gauges every process publishes"
 x2db.cmd  cmd:msgschema  at:x2gw-%  office:N  mutate:N  hidden:Y  cap:""  selfjudge:N  editsec:0  sdk:Y  comment:"Message layout tables of this gateway's build"
 x2db.cmd  cmd:node  at:"x2mon-%|x2txn-%"  office:N  mutate:N  hidden:N  cap:/sys/cap/node  selfjudge:N  editsec:120  sdk:Y  comment:"Show the machines the cluster runs on, and take one out of service"
+x2db.cmd  cmd:oidc  at:x2txn-%-0  office:Y  mutate:N  hidden:N  cap:""  selfjudge:Y  editsec:0  sdk:Y  comment:"List, create, change and delete the OIDC issuers whose JWTs log users in"
 x2db.cmd  cmd:part  at:x2txn-%  office:Y  mutate:N  hidden:N  cap:/sys/cap/part  selfjudge:N  editsec:0  sdk:Y  comment:"Show each unit of ordering and storage: its appender and state"
 x2db.cmd  cmd:passwd  at:x2cli-0-0  office:N  mutate:Y  hidden:N  cap:""  selfjudge:Y  editsec:0  sdk:Y  comment:"Set a password, prompting for it locally and sending only its hash"
 x2db.cmd  cmd:path  at:x2txn-%-0  office:Y  mutate:N  hidden:N  cap:""  selfjudge:Y  editsec:0  sdk:Y  comment:"Create, remove and annotate entries in the cluster's tree"

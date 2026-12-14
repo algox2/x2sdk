@@ -63,6 +63,7 @@ from .error import CkptError
 from .events import msg_type as _type
 from .inputs import Queue
 from .loop import fetch_flags, frame as _frame, run as loop_run
+from .x2cli import metric_id_q
 from .x2cli import SEQ_NONE, log_of, stream_seq
 
 # The phases of the sequence (lib_x2cli.Ckptphase).
@@ -734,6 +735,10 @@ class Ckpt:
                           ('comment', 'another process writes this state stream; give each '
                                       'process one of its own' if state
                            else 'another process holds this stream')])
+        elif metric_id_q(e.rid):
+            # a refusal of a client metric's definition, live or retired, is no part of the
+            # checkpoint: it ends nothing
+            pass
         elif e.rid is not None and e.rid in self.cut_req:
             self.cut_req.discard(e.rid)
             self.n_refused += 1

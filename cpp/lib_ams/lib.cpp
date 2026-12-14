@@ -189,12 +189,72 @@ void lib_ams::EmitMsg(ams::MsgHeader &msg) {
 //   - If HOST_PID was a reader, clear that shmember's pid so the writer's budget
 //     no longer waits on it.
 //
+// The number of this process's cgroup members that the kernel's out-of-memory killer
+// ended, global OOMs included (oom_kill of the cgroup v2 memory.events), or -1 when
+// the host has no such file (the mac fabric, a cgroup v1 kernel).
+i64 lib_ams::OomKillCount() {
+    tempstr cgroup;
+    ind_beg(algo::FileLine_curs,line,"/proc/self/cgroup") {
+        cgroup << Pathcomp(line,":LR:LR");
+        break;
+    }ind_end;
+    i64 ret = -1;
+    ind_beg(algo::FileLine_curs,line,tempstr()<<"/sys/fs/cgroup"<<cgroup<<"/memory.events") {
+        if (StartsWithQ(line,"oom_kill ")) {
+            (void)i64_ReadStrptrMaybe(ret, Trimmed(ch_RestFrom(line,9)));
+        }
+    }ind_end;
+    return ret;
+}
+
+// Classify the wait STATUS of child PID into BY, the actor that ended it, and REASON, plus the
+// first line of INITDIR/<pid>.fatal that a fail-stop leaves; the read removes the file, so a
+// later pid of that number reads no stale cause.  A SIGKILL is the out-of-memory killer's
+// (by:oom) when COUNT (OomKillCount) exceeds BASE, the kills already given to deaths, and the
+// caller adds the kill it takes to BASE; -1 names none.  So N kills label at most N deaths, and
+// a kill that no death reports (a grandchild's) labels at most the next SIGKILL.
+void lib_ams::DeathCause(strptr initdir, int pid, int status, i64 count, i64 base, cstring &by, cstring &reason) {
+    if (WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL && base >= 0 && count > base) {
+        by << "oom";
+        reason << "killed by the kernel's out-of-memory killer";
+    } else if (WIFEXITED(status)) {
+        by << "exit";
+        reason << "exit code " << WEXITSTATUS(status);
+    } else if (WIFSIGNALED(status)) {
+        by << "signal";
+        reason << "signal " << strsignal(WTERMSIG(status));
+        if (WCOREDUMP(status)) {
+            reason << " (core dumped)";
+        }
+    } else {
+        // An unclassifiable wait status must not read as an operator action (empty by is the operator).
+        by << "unknown";
+    }
+    tempstr path;
+    path << initdir << "/" << pid << ".fatal";
+    if (FileQ(path)) {
+        tempstr cause;
+        algo::cstring text = algo::FileToString(path, algo::FileFlags());
+        ind_beg(algo::Line_curs, line, text) {
+            if (ch_N(cause) == 0 && ch_N(line) > 0 && line != "algo.fatal_error") {
+                cause << line;
+            }
+        }ind_end;
+        DeleteFile(path);
+        if (ch_N(cause) > 0) {
+            reason << ": " << cause;
+        }
+    }
+}
+
 // A segment's name belongs to the proc its grp id names, and only that proc's
 // death retires the name (ShmRetire, which leaves a tombstone for a late reader).
 // So the unlink is scoped to the segments the dead proc owns.  A writer of another proc's ring only clears writer_pid.  Unlinking every
 // segment the dead pid wrote would take the name from a bridged child that has not
 // yet opened its ring, and the child would report a startup failure from ENOENT.
 // A segment whose writer is gone and whose lock is free falls to the orphan sweep.
+// The dead proc leaves every ring it read (ReaderLeave), so a surviving writer
+// moves on, and a new incarnation rejoins at the write offset (ReaderJoin).
 lib_ams::FProc *lib_ams::ProcExit(int pid, int host_pid, int status) {
     lib_ams::FProc *ret=NULL;
     ind_beg(lib_ams::_db_zd_proc_curs,proc,lib_ams::_db) {
@@ -237,6 +297,10 @@ lib_ams::FProc *lib_ams::ProcExit(int pid, int host_pid, int status) {
                 shmember.pid = 0;
             }
         }ind_end;
+        // the dead reader stops holding each surviving ring's writer back
+        if (ret) {
+            lib_ams::ReaderLeave(shm, ret->proc_id);
+        }
     }ind_end;
     return ret;
 }

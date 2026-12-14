@@ -87,17 +87,20 @@ namespace x2bench { // update-hdr
 
     // Decide the pool barrier with whoever joined (zd_child_joined).  Proceed when at
     // least half the intended workers joined; below that fail and name the shortfall.
-    // Two events reach this decision.  The hello deadline fires 15s after the spawn,
-    // room for a joining worker to ride out a reset burst, and a fully accounted pool
-    // releases early.  A worker's death, reported on cmd_stream, also counts: once
-    // every intended worker has joined or died, no hello can arrive.  A short pool
+    // Two events reach this decision.  The hello deadline fires -hellosec after the
+    // spawn, room for the slowest worker start (a stock VMA worker in a host's network
+    // namespace dumps every link of the host per interface, and the workers of one
+    // host queue on its network lock), and a fully accounted pool releases early.  A
+    // worker's death, reported on cmd_stream, also counts: once every intended
+    // worker has joined or died, no hello can arrive.  A short pool
     // names each worker that did not join and what its process did: running with no
-    // hello, exited and how, or never started.
+    // hello, exited and how, or never started, with its node and how long it ran.
     void ReleasePool();
 
-    // Arm the pool's hello barrier: HelloTimeout fires 5s from now.  Arm it after the
-    // spawn, because on a remote gateway the spawn's per-worker userproc round trips
-    // can outlast the deadline.
+    // Arm the pool's hello barrier: HelloTimeout fires -hellosec from now.  Arm it after
+    // the spawn, because on a remote gateway the spawn's per-worker userproc round trips
+    // can outlast the deadline.  A pool whose every worker joins or dies releases
+    // before it, so the bound costs time only when a worker hangs.
     void ArmHelloDeadline();
 
     // Publish this run's claim on cmd_stream once the orchestrator's bus
@@ -217,6 +220,16 @@ namespace x2bench { // update-hdr
     // (PoolCoversQ; the spares idle) and respawns it otherwise (RebuildPool).
     void Main_Cmd();
 
+    // Print the current test's stream-assignment map: one row per participating
+    // worker (name, gateway, then one column per stream: W if the worker writes
+    // that stream, R if it reads it, '.' otherwise).  Streams are columns in
+    // cd_stream order, with a legend mapping each index to its name below.
+    // Node a worker runs on, for the roster and the missing-worker report.  A TCP
+    // worker runs on the worker host the orchestrator ssh'd it to (p_benchhost), or
+    // the local box when that is unset.  A worker on an shm twin runs as a uproc on
+    // its gateway's node, so name <topo>.x2-<nodeidx> of the assigned gwport.
+    tempstr WorkerNodeName(x2bench::FChild &child);
+
     // Assign each proc group's workers their streams and open directives.  The work,
     // the stream groups and the -nmsg budget, is fixed and whoever joined shares it.
     // Walking the resolved groups in order, each claims a block of the joined roster
@@ -227,18 +240,6 @@ namespace x2bench { // update-hdr
     // slots, or over a pure producer's write slots.  The per-batch quotas (rquota,
     // wquota) go on each begin.  Runs once per test.
     void AssignWork();
-
-    // -------------------------------------------------------------------
-    // cpp/x2bench/launch.cpp
-    //
-
-    // Run the worker that -worker names in the container the -benchhost row of this release
-    // describes (see the file header).  The rows come from -in: data/atfdb/benchhost.ssim and
-    // the x2db netstack tables the release ships.  With -dry_run, print the command as
-    // x2bench.launch and return; else replace this process with it, so the ssh session's
-    // stdin reaches the worker.  A row the release lacks, a row naming no image and a failed
-    // exec stop the run with a named error.
-    void LaunchWorker();
 
     // -------------------------------------------------------------------
     // cpp/x2bench/main.cpp
@@ -311,9 +312,8 @@ namespace x2bench { // update-hdr
 
     // Load FNAME's atfdb.benchhost rows into x2bench.FDb.benchhost, one per row.  The
     // orchestrator reads <initdir>/data/atfdb/benchhost.ssim of the instance x2cfg
-    // describes (GuessGw has read it), and a container worker's launcher the file under
-    // its -in.  A missing file leaves the table empty, and every socket worker runs on
-    // this host.  A line that is not an atfdb.benchhost row stops the run, naming the
+    // describes (GuessGw has read it).  A missing file leaves the table empty, and every
+    // socket worker runs on this host.  A line that is not an atfdb.benchhost row stops the run, naming the
     // file and the line.
     void LoadBenchhost(algo::strptr fname);
 
@@ -382,8 +382,11 @@ namespace x2bench { // update-hdr
     // and this process holds its stdin so it dies when the run ends.
     void SpawnPool();
 
-    // Run x2bench: with -benchhost, as the launcher of one container worker on a worker host
-    // (LaunchWorker); else in the role the command line names (MainRole).
+    // Refuse NETPROTO, the protocol of the command line or of a benchtest row, unless the data
+    // plane speaks it: x2 natively, or a facade x2bench has a client for (nats, otlp).
+    void CheckNetproto(algo::strptr netproto);
+
+    // Run x2bench in the role the command line names (MainRole).
     //     (user-implemented function, prototype is in amc-generated header)
     // void Main(); // dmmeta.main:x2bench
 
@@ -472,14 +475,15 @@ namespace x2bench { // update-hdr
     void CreateCmdStream();
 
     // Refuse TEST when the cluster's store volumes lack the room it writes.  The test writes
-    // nmsg records of msg_size bytes plus a 64-byte record header, once per commit copy (the
-    // largest ncmt of the part view).  Each volume keeps its reserve (reserve_mb of the storage
-    // view) free, below which x2cmt holds it and the test stalls, so a volume's room is its
-    // avail_gb less its reserve.  Volumes that share a filesystem share one room: a volume whose
-    // store directory stands on this host (the relative paths of an x2sup -temp cluster) is
-    // keyed by the device of that directory, and the volumes of one device hold the room of the
-    // tightest of them.  Every other volume is a filesystem of its own, as on a cluster whose
-    // nodes run on their own hosts.  The test's bytes are compared with the room summed over the
+    // its own nmsg records (the row's count, or -nmsg over it) of its own msgsize bytes plus a
+    // 64-byte record header, once per commit copy (the largest ncmt of the part view).  Each
+    // volume keeps its reserve (reserve_mb of the storage view) free, below which x2cmt holds it
+    // and the test stalls, so a volume's room is its avail_gb less its reserve.  Volumes that
+    // share a filesystem share one room: a volume whose store directory stands on this host (the
+    // relative paths of an x2sup -temp cluster) is keyed by the device of that directory, and
+    // the volumes of one device hold the room of the tightest of them.  Every other volume is
+    // keyed by its storage name (node and path), which each committer of the node lists once;
+    // so on a cluster whose nodes run on their own hosts each store directory counts once.  The test's bytes are compared with the room summed over the
     // filesystems.  A spread uneven enough to fill one volume first meets the reserve hold.  A
     // cluster with no store volume (every row RAM) holds nothing on disk and passes.
     void DiskRoomCheck(x2bench::FBenchtest &test);
@@ -623,7 +627,7 @@ namespace x2bench { // update-hdr
     // Make, for each stream of the test, the bench principal the OTLP route writes it as:
     // the user (a second run finds it made, and its refusal is ignored), a write grant on
     // the stream that leaves it open to the bench's readers (lib_otlp::AddSinkAcl), the
-    // x2db.otlpsink row (lib_otlp::GetSinkRow), written to /sys/req with x2write, and a
+    // sink rows (lib_otlp::GetSinkRows): the stream's dedup window and the x2db.otlpsink row, written to /sys/req with x2write, and a
     // write token that expires in a day, which the open directive hands the writers.  A
     // principal takes one token per run (FDb.otlptoken), which OtlpRevoke revokes as the run
     // ends, however the loop ends; only a run that a signal kills leaves its tokens to expire.  The first token user -create
@@ -637,52 +641,29 @@ namespace x2bench { // update-hdr
     // as the orchestrator's run ends; a refusal is reported, and the token expires within a day.
     void OtlpRevoke();
 
-    // Find the telemetrygen client of this worker: the release's own (usr/bin/telemetrygen,
-    // as x2rel stages an x2w package) when there is one, else the one on PATH.  A worker
-    // with neither stops, saying where the client comes from.
+    // Check this worker's otlp setup: its endpoint, and the otlptraf client beside x2bench
+    // (bin/otlptraf, which every release that holds x2bench stages).  The endpoint is -datagw,
+    // which a worker without -client_endpoint must have; otlptraf checks an -client_endpoint when it starts.
     void OtlpInit();
     void OtlpSpawnTraf(x2bench::FTraf &traf);
 
-    // Credit TRAF with the traces its telemetrygen run made: the traces of each "traces
-    // generated" line of its log.  Each "traces export:" line is a refused
-    // or failed export, and a nonzero exit is a reject with the log's last line.  The
-    // batch's time runs from its first run's spawn to now.  Return TRUE when the batch has
-    // traces left for another run and this one refused none.
+    // Credit TRAF with the items and bytes its otlptraf run sent and the gateway took: the
+    // units (report.otlptraf.n_unit: traces, log records or metrics) and the bytes of the
+    // report.otlptraf line of its log.  Each item the run was handed (FTraf.otlp_run) that the
+    // gateway did not take is a reject: under the reason of the first otlptraf.fail line when
+    // an export failed, with the log's last line when the run exited nonzero or wrote no
+    // report (one reject at least, even when every item landed), else with the two counts.  The batch's time runs from its first run's spawn to now.
+    // Return TRUE when the batch has items left for another run and this one lost none.
     bool OtlpCreditTraf(x2bench::FTraf &traf);
-
-    // The landing count.  x2otlp posts each span of a stream under the user id that is the
-    // stream's last component, with the start time telemetrygen gave it.  Every 250 ms the
-    // orchestrator asks Langfuse's ClickHouse how many distinct spans of the test's users
-    // each 10 ms bucket of start time holds (events_full keeps a resent span twice until a
-    // merge, so the count is uniqExact of span_id).  The spans a bucket gains since the last
-    // count landed at this count, measured from the bucket's middle.  After the last batch
-    // the next test waits until every sent span landed, or -lfdrain seconds.
-    //
-    // Start the landing count of the test that starts now, when -lfch names a ClickHouse
-    // and the run is an otlp one: the users are the last components of the test's
-    // streams.  The password is read from -lfchfile once per run.
-    void LfStart();
-
-    // Ask ClickHouse how many spans of the test each bucket holds, unless a count is in
-    // flight; its answer lands spans (LfCountDone).  Once the last batch ended, end the
-    // wait when every sent span landed or -lfdrain passed, and finish the test.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void lfcount_Step(); // dmmeta.fstep:x2bench.FDb.lfcount
-
-    // End the test's landing wait when it is over: every sent span landed, or -lfdrain seconds
-    // passed since the last batch.  Print the landing report then, set the exit code when spans
-    // were lost, and return true; else return false.
-    bool LfFinishMaybe();
-
-    // Mark the end of the last batch of the finished test; a second FinishTest of the test (a
-    // refused batch reported after its end) keeps the first mark.  The test waits
-    // then for its spans to land in Langfuse, and the count step goes to the next test when the
-    // wait ends (lfcount_Step).
-    void LfMarkEnd();
 
     // -------------------------------------------------------------------
     // cpp/x2bench/test.cpp
     //
+
+    // Copy each atfdb.benchcapopt row onto the benchcap it extends, as its client_endpoint and
+    // client_opts.  The table is sparse: a baseline captured with no such option has no row
+    // and keeps both empty.  A row whose key names no benchcap stops x2bench, naming the key.
+    void LoadBenchcapopt();
     void ResolveCapname();
 
     // The queue is empty: print the results table, stop the worker pool, and exit
@@ -708,10 +689,10 @@ namespace x2bench { // update-hdr
     // void cd_benchtest_start_Step(); // dmmeta.fstep:x2bench.FDb.cd_benchtest_start
 
     // Return the comment line that runs TEST alone from the command line, as
-    // `# x2bench -flow:... -nmsg:...`: TEST's flows in order, its message count, size
-    // and batch count, and this run's options that change what a test does (the input,
-    // the command stream, the acklevel, the publishing bounds, the cut, local workers
-    // and the principal).  Options that pick tests, drive a session or compare against
+    // `# x2bench -flow:... -nmsg:...`: TEST's flows in order, its message count, size,
+    // batch count, protocol, client endpoint and client options, and this run's options that
+    // change what a test does (the input, the command stream, the acklevel, the publishing
+    // bounds, the cut, local workers and the principal).  Options that pick tests, drive a session or compare against
     // a baseline are left out, and so is a token, which the line never prints.
     tempstr ReproCmdline(x2bench::FBenchtest &test);
 
@@ -739,9 +720,17 @@ namespace x2bench { // update-hdr
     // what it measures could not be read as evidence about either.
     void VerbDone(x2bench::FVerb &verb);
 
-    // End the current test: stop the run when the cluster refused a publish, then wait for
-    // the test's spans to land in Langfuse when -lfch counts them (LfMarkEnd; the count step
-    // calls NextTest when the wait ends), or go to the next test at once (NextTest).
+    // Make TEST's protocol, client endpoint and client options the run's: -netproto,
+    // -client_endpoint and -client_opts, which the roster, the workers, the stream setup and
+    // the checks of a test's flows read.  A benchtest row carries all three, and a run from
+    // the command line copies the flags into its synthesized test, so every test runs in its
+    // own protocol.  A native test spawns no client, so client options there are refused.  A
+    // client endpoint sends an otlp client past X2; a nats test creates its streams through
+    // the gateway, so an endpoint is refused there.
+    void LoadProto(x2bench::FBenchtest &test);
+
+    // End the current test: stop the run when the cluster refused a publish, then go to the
+    // next test (NextTest).
     void FinishTest();
 
     // Finalize the current test: clear the per-test assignment so the next test
@@ -922,6 +911,14 @@ namespace x2bench { // update-hdr
     // whose clock runs ahead; it is timed at zero and counted (FBatch.lat_nneg).  A
     // reader of a range reads what was written earlier and is not timed.
     void OnTrafRecord(x2::Txnmsg &msg);
+
+    // Append the words of -client_opts to OUT, the command line of a facade client.
+    // x2bench reads none of them, so a benchtest row names any option of its client, and
+    // the client refuses one it does not know.  The caller puts the words before the
+    // options x2bench sets, so a client that takes the last value of an option keeps
+    // x2bench's endpoint, count and rate; the nats client takes its endpoint (-s) before its
+    // subcommand and the words, so an -s word replaces it.
+    void ClientOptsAppend(algo::StringAry &out);
 
     // Act on one cmd_stream directive LINE addressed to this worker, by wname or "%".
     // A directive too large for one bus message arrives as several lines, every one but

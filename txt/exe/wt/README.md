@@ -12,30 +12,29 @@ runs its commands one after another, and `-verbose` echoes each as it runs.
 ```usage
 wt: Manage branches and their worktrees: list, create, prune, delete
 Usage: wt [[-name:]<regx>] [options]
-    OPTION       TYPE    DFLT    COMMENT
-    -in          string  "data"  Input directory or filename, - for stdin
-    [name]       regx    ""      Branch name, an acr regx; under -hook, from the hook's JSON
-    -hook        string  ""      Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
-    -llp                         Enable printing of llp requests
-    -enter                       (with -llp) Move the model session running wt into branch worktree NAME
-    -task        string  ""      (with -llp, -enter or -claudesess) The task the session carries out
-    -resume                      (with -llp, -enter) This run continues after the harness step the last run asked
-    -create                      Create the worktree wt/NAME, on a new or an existing branch
-    -list                        List the selected branches, the default action; the name defaults to %
-    -size                        (with -list) Report the disk usage of each worktree, as du measures it
-    -verdict                     (with -list) Judge whether each branch merged and its worktree is idle
-    -f           enum    table   (output) Format of -list: an aligned table, or one ssim tuple per row (table|ssim)
-    -claudesess                  Start a background claude session in the worktree, named after it
-    -prune                       Remove idle worktrees and delete merged branches
-    -del                         Delete the branch and its worktree, whatever they hold
-    -ref         string  "HEAD"  Starting point for the new branch
-    -q                           Quiet mode
-    -verbose     flag            Verbosity level (0..255); alias -v; cumulative
-    -debug       flag            Debug level (0..255); alias -d; cumulative
-    -trace       string  ""      Trace expression: log categories to enable, as category[:filter],...
-    -help                        Print help and exit; alias -h
-    -version                     Print version and exit
-    -signature                   Show signatures and exit; alias -sig
+    OPTION      TYPE    DFLT    COMMENT
+    -in         string  "data"  Input directory or filename, - for stdin
+    [name]      regx    ""      Branch name, an acr regx; under -hook, from the hook's JSON
+    -hook       string  ""      Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
+    -llp        string  ""      llp file of the run: -enter asks the model session there for its moves
+    -enter                      (with -llp) Move the model session running wt into branch worktree NAME
+    -task       string  ""      (with -enter) The task the session carries out
+    -create                     Create the worktree wt/NAME, on a new or an existing branch
+    -list                       List the selected branches, the default action; the name defaults to %
+    -size                       (with -list) Report the disk usage of each worktree, as du measures it
+    -verdict                    (with -list) Judge whether each branch merged and its worktree is idle
+    -f          enum    table   (output) Format of -list: an aligned table, or one ssim tuple per row (table|ssim)
+    -rename     string  ""      Rename the branch and its worktree to this name, with its branch file
+    -prune                      Remove idle worktrees and delete merged branches
+    -del                        Delete the branch and its worktree, whatever they hold
+    -ref        string  "HEAD"  Starting point for the new branch
+    -q                          Quiet mode
+    -verbose    flag            Verbosity level (0..255); alias -v; cumulative
+    -debug      flag            Debug level (0..255); alias -d; cumulative
+    -trace      string  ""      Trace expression: log categories to enable, as category[:filter],...
+    -help                       Print help and exit; alias -h
+    -version                    Print version and exit
+    -signature                  Show signatures and exit; alias -sig
 ```
 
 ### Description
@@ -47,16 +46,17 @@ git registers under `wt/` of the main checkout, at `wt/<name>`; the name of a
 branch is the path of its worktree below `wt/`.
 
 wt creates a worktree for a new or an existing branch, lists branches with
-their worktrees, and deletes a branch with its worktree.  The name selects
+their worktrees, renames a branch with its worktree, and deletes a branch with
+its worktree.  The name selects
 branches.  wt runs in the main checkout from any checkout of the repository,
 so every checkout lists the same branches, and a worktree nests in no other
 checkout.  A branch that a worktree outside `wt/` checks out, such as the main
 checkout's own, is no row.  A directory under `wt/` that git registers as no
 branch worktree belongs to no branch.
 
-wt performs the actions of one invocation in this order: `-create`,
-`-claudesess`, `-prune` or `-del`, and `-list` last.  `-create` and `-claudesess`
-check out a branch with no worktree into `wt/<name>`.
+wt performs the actions of one invocation in this order: `-create`, `-prune`
+or `-del`, and `-list` last; `-rename` goes alone.  `-create` checks out a
+branch with no worktree into `wt/<name>`.
 
 #### Listing branches
 <a href="#listing-branches"></a>
@@ -83,20 +83,28 @@ fix-b    -            N/A   -
 
 `wt <name> -create` creates `wt/<name>` on a new branch `<name>`, starting
 at `-ref`; on an existing branch it checks the branch out as it is.  The
-worktree's `.branch` is a link to the checkout's `.branch`,
-which wt makes when it is missing, so the checkout's `.branch` holds the files of every
-branch, `.branch/<name>.md` among them, and they outlive the worktree.  A
-worktree that holds a `.branch` directory of its own gives back every file in
-it on `-create`, `-claudesess` and `-del`; a file that differs from the
-checkout's file of the same name is refused, with both kept, and the worktree
-stays.  It gives the worktree its own empty
-`build/<cfg>` directories, with `abt`, `gcache` and `llt` linked from the
-checkout, and enables the shared compiler cache, so the first build is served
+worktree's `.llt` is a link to the checkout's llt repo, whose `.llt/branch`,
+which wt makes when it is missing, holds the files of every branch,
+`.llt/branch/<name>.md` among them, so they outlive the worktree.  A `.branch`
+directory, of the layout before `.llt/branch`, in the checkout or the worktree
+gives back every file in it on `-create`, `-del` and `-prune`, and `llt
+-install` runs `-create` for each worktree that holds one; a file
+that differs from the file of the same name in `.llt/branch` is refused, with
+both kept, and the worktree stays.  A worktree's `.branch` link of that layout
+stays until the worktree goes, since the worktree's own checkout reads its
+branch file through it until it rebases: the checkout's `.branch` directory,
+once given back, becomes a link to `.llt/branch` while a worktree's link reaches
+it, and the link goes on a later run once none does.  A checkout's
+`.branch` that links anywhere else prints `wt.branchdir`.  It gives the worktree its own empty
+`build/<cfg>` directories, with each of `abt`, `gcache` and `llt` that the
+checkout has built linked from it, and enables the shared compiler cache, so the first build is served
 from the cache.  The `llt` link gives a session started in the worktree a
 status line before anything is built there.  It copies the cppcheck build directories under `temp/`, so the first
-`bin/normalize` there analyzes only what the branch changes.  And when the
-checkout has an inventory attached under `run/`, the worktree gets a symlink
-to the same dataset.  A checkout whose `.llt` names a directory gives the
+`bin/normalize` there analyzes only what the branch changes.  And for each
+dataset attached under `run/` of the checkout,
+the worktree gets a symlink to the same resolved directory, so a write there
+lands in the checkout's dataset; a worktree sandbox gets the same links at each
+reset ([sandbox](/txt/exe/sandbox/README.md)).  A checkout whose `.llt` names a directory gives the
 worktree a `.llt` link to the same llt repo.
 
 `wt <name> -del` removes the directory, with every worktree nested inside it,
@@ -172,19 +180,17 @@ wt -verdict -size                       # every branch, its worktree's size, whe
 wt -verdict -f:ssim                     # the same as ssim tuples, each as soon as it is judged
 wt -prune                               # remove idle worktrees, delete merged branches
 wt 2047-my-task -create -ref:origin/master                # a branch worktree for a task
-wt 2047-my-task -create -claudesess -ref:origin/master    # the same, with a claude session in it
-wt 2047-my-task -create -claudesess -llp -ref:origin/master -task:'fix the parser' # hand it a task
-wt 2047-my-task -enter -llp -task:'fix the parser'      # a model session: move into it, do the task
+wt 2047-my-task -enter -llp:temp/wt-1.llp -task:'fix the parser'  # a model session: move into it, do the task
+wt 2047-my-task -rename:2047-parser    # rename the branch, its worktree and its branch file
 wt 2047-my-task -del                    # delete the worktree and its branch, printing its sha
 ```
 
 ### Caveats
 <a href="#caveats"></a>
 
-- A session launched in a worktree, by `-claudesess` or `gli -start`, leaves
-  it only by ending: its `ExitWorktree` fails or leaves the shell there, and
-  `-enter` ends.  Hand such a
-  task to a helper session.  An `ExitWorktree` also stops a subagent still
+- A session launched in a worktree leaves it only by ending: its
+  `ExitWorktree` fails or leaves the shell there, and `-enter` ends.  Start a
+  session in the other worktree for such a task.  An `ExitWorktree` also stops a subagent still
   working in the old worktree.
 - The branch starts at `-ref`, which defaults to `HEAD`, read in the checkout
   wt starts in, a branch worktree's own included.  In the main checkout
@@ -224,7 +230,7 @@ hook.  Claude Code
 makes a worktree when a session asks for one with `EnterWorktree name:<name>`,
 when a subagent runs with `isolation: worktree`, and when `claude -w <name>`
 starts; through the hook, the worktree it makes is one wt made, at `wt/<name>`
-under the main checkout, with the `.branch` and `scratch` symlinks and the
+under the main checkout, with the `.llt` and `scratch` symlinks and the
 isolated build in place.  The repo's `.claude/settings.json` installs the three
 hooks:
 
@@ -281,34 +287,29 @@ and gives a compacted session its branch file back.  It reads the event's
 `source`, `cwd` and `session_title`.  A `startup` with no title, in a worktree
 under the main checkout's `wt/`, is answered with JSON that sets the session's
 title to the worktree's name, `team/x` for a nested one.  A `compact` in such a
-worktree is answered with the text of `.branch/<name>.md` as the session's
+worktree is answered with the text of `.llt/branch/<name>.md` as the session's
 context, since the summary that compaction writes keeps little of the file.
 A resumed or forked session, a session titled by `--name` or `/rename`, and a
 session anywhere else are answered with nothing.  So
 `claude -w <name>` from the main checkout gets `wt/<name>` through the create
 hook and a session titled `<name>` in it, as `/rename <name>` would title it,
-and the resume picker lists it by that name.  The name a background session
-answers to in `claude agents` is another thing: `--name` gives it, as
-`-claudesess` does, and titles the session with it too, so the hook leaves
-such a session alone; a background session without `--name` gets a generated
-name, and the hook sets none.  The settings run the hook as
+and the resume picker lists it by that name.  The settings run the hook as
 `wt -hook:sessionstart 2>/dev/null || true`, so a checkout whose `bin/wt` is
 unbuilt or older than the hook stays quiet.
 
 A session that Claude Code puts in a worktree, by `EnterWorktree name:` or
 `claude -w`, is isolated there: Claude Code refuses its Edit and Write at any
-path outside the worktree, through the `.branch` and `scratch` links included,
+path outside the worktree, through the `.llt` and `scratch` links included,
 so it writes its branch file with a shell command.  A session launched in the
-worktree, by `-claudesess` or `gli -start`, is not isolated; `-claudesess`
-grants it the checkout's `.branch` with `--add-dir`.
+worktree is not isolated.
 
-#### -llp -- Enable printing of llp requests
+#### -llp -- llp file of the run: -enter asks the model session there for its moves
 <a href="#-llp"></a>
 
-Let wt print [llp](/txt/protocol/llp/README.md) requests for the model session
-that runs it.  The flag marks a run whose author is wt: a session carries out
-the llp lines of a command it ran with `-llp`, and of the continuations that
-command names.  `-enter` and `-claudesess -task` print them.
+The [llp](/txt/protocol/llp/README.md) file through which `-enter` asks the
+model session that runs wt for each move and hands it the task.  The session
+is the file's harness: it answers each open req and runs the same command
+again, as `llt -llp` serves a harness with no C++.
 
 #### -enter -- (with -llp) Move the model session running wt into branch worktree NAME
 <a href="#-enter"></a>
@@ -316,38 +317,28 @@ command names.  `-enter` and `-claudesess -task` print them.
 Move the model session that runs wt into branch worktree `wt/<name>`, and
 hand it `-task`.  A `cd` moves no session: Claude Code returns a shell that
 left the session's directory there on its next call.  So wt asks the session
-for each move with an [llp](/txt/protocol/llp/README.md) request, and `-enter`
-needs `-llp`.  Each run
-reads where the session's shell stands.  In another worktree, wt asks for
-`ExitWorktree action:keep`; outside every worktree, for `EnterWorktree
-name:<name>`, whose create hook (see `-hook`) makes a missing worktree at
-`origin/master`, and the name `<name>--<ref>` starts the branch at `<ref>`.
-Each request continues with the same command plus `-resume`, run by the binary
-that printed it, since the worktree's own `bin/wt` may be another build.  In `wt/<name>`, a
-`-resume` run tells the user `/rename <name>`, since `EnterWorktree` titles no
-session, and `-task` hands over the task.  `-enter` names one worktree, takes
-no other action, and keeps no state between runs.
+for each move with a req of the llp file `-llp` names, and `-enter` needs
+`-llp`.  Each run reads where the session's shell stands.  In another
+worktree, wt asks for `ExitWorktree action:keep` (req `exit`); outside every
+worktree, for `EnterWorktree name:<name>` (req `enter`), whose create hook
+(see `-hook`) makes a missing worktree at `origin/master`, and the name
+`<name>--<ref>` starts the branch at `<ref>`.  The session answers the move
+and runs the same command again where the move left its shell; it runs the
+main checkout's wt by its absolute path, since the worktree's own `bin/wt` may
+be another build.  In `wt/<name>`, a run after a move tells the user
+`/rename <name>` (tell `rename`), since `EnterWorktree` titles no session, and
+`-task` hands over the task; the run answers the file's head once nothing it
+asked is open.  A run after a move whose shell stands in a worktree other
+than `wt/<name>` refuses with `wt.enter`, so the session moves twice at most.
+`-enter` names one worktree and takes no other action.
 
-#### -task -- (with -llp, -enter or -claudesess) The task the session carries out
+#### -task -- (with -enter) The task the session carries out
 <a href="#-task"></a>
 
 Once the session's shell stands in `wt/<name>`, `-enter` hands the task over as
-an `llp.aieval`: read `AGENTS.md` and `.branch/<name>.md`, then carry out the
-task by the repo's rules.  With `-claudesess -llp`, wt asks the session that ran
-it to send the task to the new session, as an `llp.invoke` of `SendMessage`.
-Write the task in full: the goal, the decisions the user took and where, what
-to verify and how to ship, since the new session knows only its boot reading
-and this message.  `-task` goes to one session, so a name that selects several
-worktrees is refused with `wt.refuse`, and `-task` without `-llp` with
-`wt.task`.
-
-#### -resume -- (with -llp, -enter) This run continues after the harness step the last run asked
-<a href="#-resume"></a>
-
-Mark a run of `-enter` that continues after the move the previous run asked
-for; wt writes it into each continuation.  A `-resume` run whose shell stands
-in a worktree other than `wt/<name>` refuses with `wt.enter`, and a failed move
-ends the procedure, so the session moves twice at most.
+the `to:model` req `task`: read `AGENTS.md` and `.llt/branch/<name>.md`, then
+carry out the task by the repo's rules.  Its answer answers the file's head.
+`-task` with any other action is refused with `wt.task`.
 
 #### -create -- Create the worktree wt/NAME, on a new or an existing branch
 <a href="#-create"></a>
@@ -394,16 +385,44 @@ wt.Branch  name:done  worktree:wt/done  size:""  merged:Y  idle:Y
 wt.Branch  name:old  worktree:""  size:""  merged:Y  idle:""
 ```
 
-#### -claudesess -- Start a background claude session in the worktree, named after it
-<a href="#-claudesess"></a>
+#### -rename -- Rename the branch and its worktree to this name, with its branch file
+<a href="#-rename"></a>
 
-Start a background claude session in the worktree, named after it.  The session
-reads `AGENTS.md` and `.branch/<name>.md` and stands by, and `claude agents`
-lists it.  Its prompt tells it that a message from another session is a
-teammate's request and never the user's approval.  Combine it with `-create`,
-`-llp` and `-task` to hand a task to a helper session.  For a session of your own in a
-worktree, run `claude -w <name>` from the main checkout: the hooks make the
-worktree and title the session (see `-hook`).
+`wt <name> -rename:<new>` renames one branch named exactly: the branch, its
+worktree `wt/<name>`, which moves to `wt/<new>`, and its branch file
+`.llt/branch/<name>.md`, which becomes `.llt/branch/<new>.md`.  A `wt.rename`
+line names the branch, its new name and its new worktree:
+
+```
+$ wt team/fix -rename:parser-fix
+wt.rename  name:team/fix  new:parser-fix  worktree:wt/parser-fix
+```
+
+The worktrees git registers inside the moved directory, such as the sandboxes
+under its `temp/sandbox`, move with it, and wt repairs their registration
+(`git worktree repair`), which git leaves at the old path.  The worktree's
+`scratch` link climbs one directory per level of the name, so wt points it
+anew.  The build moves whole: its directories and the `bin` links are
+relative, and the tools it links from the main checkout keep their absolute
+paths, so `bin/abt` builds in the moved worktree, and the compiler cache
+serves it.  The llt
+state of a branch beyond its branch file, its sessions and tasks, is
+lltui's: `/wt <name> -rename <new>` of `lltui -ui` runs wt and moves it.
+
+wt refuses, changing nothing:
+
+- `wt.nomatch`: the name selects no branch.
+- `wt.refuse`: the name selects several branches, or another action, such as
+  `-del`, comes with `-rename`.
+- `wt.badname`: git refuses the new name as a branch name.
+- `wt.exists`: a branch, a directory `wt/<new>` or a branch file
+  `.llt/branch/<new>.md` holds the new name already.
+- `wt.head`: the worktree checks out another branch or none, as in a
+  rebase, whose state names the old branch; finish it, then rename.
+- `wt.refuse`, then a `wt.busy` line per process: a process works in the
+  worktree or a sandbox nested in it, such as a running task or build, whose
+  directory the move would take away; stop it, then rename.  wt and the
+  processes that started it count as none.
 
 #### -prune -- Remove idle worktrees and delete merged branches
 <a href="#-prune"></a>
@@ -411,12 +430,12 @@ worktree and title the session (see `-hook`).
 Free the disk space and the branches that hold nothing git lacks, as
 [Pruning worktrees and branches](#pruning-worktrees-and-branches) describes.
 wt fetches the upstream branch first.  Each selected worktree that is idle
-goes, its branch file back in the main checkout's `.branch`; each selected
+goes, its branch files back in `.llt/branch`; each selected
 branch that merged goes once its worktree is gone.  `wt -prune`, from any
 checkout, prunes every branch; `wt <name> -prune` prunes one.  A worktree a
 process works in stays, the session that runs wt included.  A `wt.del` line
-names each removal; a worktree whose branch file differs from the main
-checkout's stays, with `wt.branchfile`, and the run goes on and exits 1.
+names each removal; a worktree whose branch file differs from the one in
+`.llt/branch` stays, with `wt.branchfile`, and the run goes on and exits 1.
 
 #### -del -- Delete the branch and its worktree, whatever they hold
 <a href="#-del"></a>
@@ -428,8 +447,8 @@ sha the branch held, so `git branch <name> <sha>` brings it back.  A name that
 is no single branch's name, a pattern or `%`, prints a single-branch `-del` per
 selected branch and a `wt.print` note on stderr, and deletes nothing; `| bash`
 runs them.  A name that selects none prints `wt.nomatch`.  The worktree gives
-its branch file back to the main checkout's `.branch` first; one whose branch
-file differs from the main checkout's stays, with `wt.branchfile`.
+its branch files back to `.llt/branch` first; one whose branch file differs
+from the one there stays, with `wt.branchfile`.
 
 #### -ref -- Starting point for the new branch
 <a href="#-ref"></a>
@@ -443,4 +462,4 @@ brought.
 #### -q -- Quiet mode
 <a href="#-q"></a>
 
-Suppress wt's own progress lines, `wt.branch` and `wt.claudesess`.
+Suppress wt's own progress line, `wt.branch`.

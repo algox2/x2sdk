@@ -35,6 +35,11 @@ Usage: abt_ts [options]
 #### -install -- Install dependencies of every package
 <a href="#-install"></a>
 
+An `impl:ts` run of atf_comp or atf_x2, and an x2test step that runs a `ts/` tool
+(tsclient, ui.func), install the packages themselves.  Any other test that runs
+ts/x2cli's tsx or a ts/x2ui vitest suite needs `abt_ts -install` first; such a test
+that ran without it prints `# exit tsx code:127`.
+
 #### -normalize -- Install dependencies, typecheck, and lint ts/x2ui
 <a href="#-normalize"></a>
 

@@ -73,6 +73,13 @@ export interface Benchcap {
     comment: Comment;
 }
 
+export interface Benchcapopt {
+    benchcap: string;
+    client_endpoint: string; // URL the clients sent to past X2
+    client_opts: string; // Options appended unchecked to each client's command line
+    comment: Comment;
+}
+
 export interface Benchenv {
     benchenv: string;
     env: string; // Base x2 env to deploy (the pkey up to the first '.'); the dotted suffix names the topo_opts variant
@@ -111,7 +118,7 @@ export interface Benchhost {
     dir: string; // Directory a worker runs in; empty is the login directory
     imgtag: string; // Image a worker runs in under podman; empty runs it on the host
     runopt: string; // Podman options of the node's imgdb.rspec row, as x2rel renders them
-    netns: string; // Network namespace the worker container joins; empty is the host's
+    netns: string; // Network namespace the worker container joins; host: the host's network; a row with an image needs one
     vfpci: string; // PCI addresses, comma-separated, of the functions whose uverbs it gets
     slice: string; // Systemd slice the container runs under (--cgroup-parent)
     cpuset: string; // CPUs the container runs on (--cpuset-cpus), from the node's poolcpu
@@ -161,6 +168,9 @@ export interface Benchtest {
     msgsize: string; // Message size
     nbatch: number; // Number of batches
     gate: string; // What capture and cmp of this test measure
+    netproto: string; // Protocol the test's data plane speaks (x2|nats|otlp); x2bench loads it as -netproto
+    client_endpoint: string; // URL a facade test's clients send to past X2; empty = the dealt gateway
+    client_opts: string; // Options appended, unchecked, to the command line of each client a facade test spawns; x2bench loads it as -client_opts
     comment: Comment;
 }
 
@@ -184,6 +194,13 @@ export interface Citest {
     failfast: boolean; // A failure ends the run: remaining citests are skipped
     gcov: boolean; // Run with its own profile dir (GCC_PROFILE_DIR) for coverage
     genpath: string; // SQL pattern of the tracked files the citest writes; gli's regeneration after a rebase runs each citest that has one
+    comment: Comment;
+}
+
+export interface Citestdep {
+    citestdep: string; // Primary key - citest/target
+    citest: string; // The citest that runs the target
+    target: string; // A target the citest runs
     comment: Comment;
 }
 
@@ -358,7 +375,7 @@ export interface Var {
 
 export interface X2test {
     x2test: string;
-    cijob: string; // The cijob that runs this test outside the coverage build; none = by hand, -cijob:none
+    cijob: string; // The cijob that runs this test outside the coverage build, set by glci -balance from measured CI time; none = by hand, -cijob:none
     coverage: string; // The cijob that runs this test under the coverage build (-bindir); none = by hand, -cijob:none
     memcheck: string; // The cijob that runs this test under valgrind memcheck; none = by hand, -cijob:none
     timeout: number; // Seconds one run of the test may take, 3x its measured CI time; atf_x2 fails a run past it
@@ -431,6 +448,17 @@ export const AtfdbSsimfile = {
       { field: "npass", type: "number", dflt: "0", substr: null },
       { field: "pub_thresh", type: "number", dflt: "0", substr: null },
       { field: "sub_thresh", type: "number", dflt: "0", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // atfdb.Benchcapopt: The options a baseline was captured with; only a baseline with some has a row
+  "atfdb.benchcapopt": {
+    ssimfile: "atfdb.benchcapopt",
+    pkey: "benchcap",
+    fields: [
+      { field: "benchcap", type: "string", dflt: "", substr: null },
+      { field: "client_endpoint", type: "string", dflt: "", substr: null },
+      { field: "client_opts", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -558,6 +586,9 @@ export const AtfdbSsimfile = {
       { field: "msgsize", type: "string", dflt: "1K", substr: null },
       { field: "nbatch", type: "number", dflt: "10", substr: null },
       { field: "gate", type: "string", dflt: "throughput", substr: null },
+      { field: "netproto", type: "string", dflt: "x2", substr: null },
+      { field: "client_endpoint", type: "string", dflt: "", substr: null },
+      { field: "client_opts", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -593,6 +624,17 @@ export const AtfdbSsimfile = {
       { field: "failfast", type: "boolean", dflt: "false", substr: null },
       { field: "gcov", type: "boolean", dflt: "false", substr: null },
       { field: "genpath", type: "string", dflt: "", substr: null },
+      { field: "comment", type: "string", dflt: "", substr: null },
+    ],
+  },
+  // atfdb.Citestdep: A target that a citest runs, built before it runs
+  "atfdb.citestdep": {
+    ssimfile: "atfdb.citestdep",
+    pkey: "citestdep",
+    fields: [
+      { field: "citestdep", type: "string", dflt: "", substr: null },
+      { field: "citest", type: "string", dflt: "", substr: { srcfield: "citestdep", expr: "/RL" } },
+      { field: "target", type: "string", dflt: "", substr: { srcfield: "citestdep", expr: "/RR" } },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },

@@ -26,15 +26,15 @@ Process types are registered in table `amsdb.proctype`. The types that clients u
 
 ```ssim
 inline-command: acr 'proctype:ams_sendtest|ext|samp_meng|user|x2bench|x2cli|x2read|x2write' | ssimfilt ^ -t
-PROCTYPE      ID  NS            OVERHEADMB  HUGEMB  HBTIMEOUT  STOPRANK  DMAMB  REGIONMB  COMMENT
-ams_sendtest  5   ams_sendtest  0           4295    30         0         0      0
-ext           22                0           4295    30         0         0      0         External client connection
-samp_meng     23  samp_meng     0           4295    30         0         0      0
-user          21                0           4295    30         0         0      0         User process launched via userproc
-x2bench       24  x2bench       0           4295    30         0         0      0
-x2cli         15  x2cli         0           4295    30         0         0      0
-x2read        20  x2read        0           4295    30         0         0      0
-x2write       12  x2write       0           4295    30         0         0      0
+PROCTYPE      ID  NS            OVERHEADMB  HUGEMB  HBTIMEOUT  STOPRANK  DMAMB  REGIONMB  MAXRESTART  COMMENT
+ams_sendtest  5   ams_sendtest  0           4295    30         0         0      0         0
+ext           22                0           4295    30         0         0      0         0           External client connection
+samp_meng     23  samp_meng     0           4295    30         0         0      0         0
+user          21                0           4295    30         0         0      0         0           User process launched via userproc
+x2bench       24  x2bench       0           4295    30         0         0      0         0
+x2cli         15  x2cli         0           4295    30         0         0      0         0
+x2read        20  x2read        0           4295    30         0         0      0         0
+x2write       12  x2write       0           4295    30         0         0      0         0
 
 ```
 

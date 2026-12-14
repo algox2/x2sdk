@@ -142,18 +142,34 @@ static int PosixAclProbe(algo::strptr) {
     return 0;
 }
 // Return 1 when PATH, followed through a link as stat follows it, carries a macOS extended ACL
-// (chmod +a) with an entry, which may grant write whatever the mode says; 0 when it carries none;
-// -1 when the read failed otherwise (AclAbsentErrQ).
+// (chmod +a) entry that allows any account, the owner's included, to write it: to write or append
+// (add a file or a subdirectory), delete it or a child, change the ACL or take ownership; 0 when
+// it carries none, since a deny entry only narrows what the mode grants; -1 when the read failed
+// otherwise (AclAbsentErrQ).  An entry whose fields do not read counts as one that allows.  The
+// owner's entry is refused too, so every port judges alike: the Go port reads no principal.
 static int ForeignAclProbe(algo::strptr path) {
     errno = 0;
     acl_t acl = acl_get_file(Zeroterm(tempstr(path)), ACL_TYPE_EXTENDED);
-    bool read = acl || lib_x2cli::AclAbsentErrQ(errno);
+    int ret = acl || lib_x2cli::AclAbsentErrQ(errno) ? 0 : -1;
     acl_entry_t entry;
-    bool held = acl && acl_get_entry(acl, ACL_FIRST_ENTRY, &entry) == 0;
+    for (int id = ACL_FIRST_ENTRY; acl && ret == 0 && acl_get_entry(acl, id, &entry) == 0; id = ACL_NEXT_ENTRY) {
+        acl_tag_t tag;
+        acl_permset_t perms;
+        bool allow = acl_get_tag_type(entry, &tag) != 0 || tag != ACL_EXTENDED_DENY;
+        bool write = acl_get_permset(entry, &perms) != 0;
+        if (!write) {
+            write = acl_get_perm_np(perms, ACL_WRITE_DATA) == 1 || acl_get_perm_np(perms, ACL_APPEND_DATA) == 1
+                || acl_get_perm_np(perms, ACL_DELETE_CHILD) == 1 || acl_get_perm_np(perms, ACL_WRITE_SECURITY) == 1
+                || acl_get_perm_np(perms, ACL_CHANGE_OWNER) == 1 || acl_get_perm_np(perms, ACL_DELETE) == 1;
+        }
+        if (allow && write) {
+            ret = 1;
+        }
+    }
     if (acl) {
         acl_free(acl);
     }
-    return held ? 1 : read ? 0 : -1;
+    return ret;
 }
 // The access ACL is not read here, and every group write bit is refused with the chmod remedy.
 static const bool acl_read = false;
@@ -190,7 +206,7 @@ static tempstr PathRefusal(algo::strptr path) {
         }
         ret << "); name the instance with -initdir or X2INITDIR";
     } else if (ForeignAclProbe(path) == 1) {
-        ret << "an NFSv4 or extended ACL, which this judge reads no entry of, may let another account write it;"
+        ret << "an ACL lets another account write it, or is an NFSv4 or rich ACL, whose entries this judge does not read;"
             << " name the instance with -initdir or X2INITDIR";
     } else if (ForeignAclProbe(path) == -1 || ((st.st_mode & S_IWGRP) != 0 && PosixAclProbe(path) == -1)) {
         // an ACL the probe could not read may hold an entry granting write

@@ -1,0 +1,43 @@
+# start amc cmd:"$bindir/amc -in_dir:- -out_dir: -report:N zzz < <(cat test/amc/bootstrap.ssim -)"
+amc <- dmmeta.csize  ctype:u16  size:2  alignment:2  comment:''
+amc <- dmmeta.csize  ctype:u32  size:4  alignment:4  comment:''
+amc <- dmmeta.pack  ctype:u32  comment:''
+amc <- dmmeta.csize  ctype:u128  size:16  alignment:16  comment:''
+amc <- dmmeta.field  field:algo_lib.FDb.malloc  arg:u8  reftype:Malloc  dflt:''  comment:''
+amc <- dmmeta.ns  ns:pbt  nstype:protocol  license:GPL  comment:''
+amc <- dmmeta.nscpp  ns:pbt  comment:''
+amc <- dmmeta.ctype  ctype:pbt.Plain  comment:''
+amc <- dmmeta.field  field:pbt.Plain.v  arg:u32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.ctype  ctype:pbt.Orphan  comment:''
+amc <- dmmeta.field  field:pbt.Orphan.a  arg:i32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.fthrift  field:pbt.Orphan.a  id:1  thrifttype:i32  comment:''
+amc <- dmmeta.ctype  ctype:pbt.Msg  comment:''
+amc <- dmmeta.cthrift  ctype:pbt.Msg  comment:''
+amc <- dmmeta.field  field:pbt.Msg.a  arg:i32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:pbt.Msg.b  arg:i32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:pbt.Msg.c  arg:i32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:pbt.Msg.d  arg:pbt.Msg  reftype:Ptr  dflt:''  comment:''
+amc <- dmmeta.field  field:pbt.Msg.f  arg:u32  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:pbt.Msg.g  arg:pbt.Plain  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.field  field:pbt.Msg.h  arg:pbt.Plain  reftype:Val  dflt:''  comment:''
+amc <- dmmeta.fthrift  field:pbt.Msg.a  id:0  thrifttype:i32  comment:''
+amc <- dmmeta.fthrift  field:pbt.Msg.b  id:2  thrifttype:i32  comment:''
+amc <- dmmeta.fthrift  field:pbt.Msg.c  id:2  thrifttype:i32  comment:''
+amc <- dmmeta.fthrift  field:pbt.Msg.d  id:4  thrifttype:struct  comment:''
+amc <- dmmeta.fthrift  field:pbt.Msg.f  id:6  thrifttype:i32  comment:''
+amc <- dmmeta.fthrift  field:pbt.Msg.g  id:7  thrifttype:struct  comment:''
+amc <- dmmeta.fthrift  field:pbt.Msg.h  id:8  thrifttype:enum  comment:''
+amc <- dmmeta.ctype  ctype:pbt.Derived  comment:''
+amc <- dmmeta.cthrift  ctype:pbt.Derived  comment:''
+amc <- dmmeta.field  field:pbt.Derived.base  arg:pbt.Msg  reftype:Base  dflt:''  comment:''
+# eof amc
+amc -> amc.thrift_id  field:pbt.Msg.a  id:0  comment:"a Thrift field id must be in 1..32767"
+amc -> amc.thrift_ctype  field:pbt.Orphan.a  ctype:pbt.Orphan  comment:"fthrift requires a cthrift row on the field's ctype; without one no codec is generated"
+amc -> amc.thrift_id  field:pbt.Msg.c  id:2  dup:pbt.Msg.b  comment:"each fthrift field of a ctype needs its own Thrift field id"
+amc -> amc.thrift_reftype  field:pbt.Msg.d  reftype:Ptr  comment:"fthrift requires a Val, Tary or Bitfld field"
+amc -> amc.thrift_arg  field:pbt.Msg.f  arg:u32  thrifttype:i32  argtype:i32  comment:"the field's arg must be the argtype of its Thrift type"
+amc -> amc.thrift_arg  field:pbt.Msg.g  arg:pbt.Plain  thrifttype:struct  comment:"thrifttype struct requires an arg with a dmmeta.cthrift row"
+amc -> amc.thrift_arg  field:pbt.Msg.h  arg:pbt.Plain  thrifttype:enum  comment:"thrifttype enum requires an arg with an fconst-carrying i32 value field"
+amc -> amc.thrift_base  field:pbt.Derived.base  arg:pbt.Msg  comment:"a cthrift ctype cannot inherit wire fields; repeat them on this ctype"
+amc -> amc.no_output  comment:"no files were modified"
+# exit amc code:8

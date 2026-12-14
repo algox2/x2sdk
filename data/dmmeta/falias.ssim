@@ -2,6 +2,5 @@ dmmeta.falias  field:algo_lib.Cmdline.d  srcfield:algo_lib.Cmdline.debug  commen
 dmmeta.falias  field:algo_lib.Cmdline.h  srcfield:algo_lib.Cmdline.help  comment:""
 dmmeta.falias  field:algo_lib.Cmdline.sig  srcfield:algo_lib.Cmdline.signature  comment:""
 dmmeta.falias  field:algo_lib.Cmdline.v  srcfield:algo_lib.Cmdline.verbose  comment:""
-dmmeta.falias  field:llt.FDb.zd_call_data  srcfield:lib_curl.FDb.zd_call_data  comment:""
 dmmeta.falias  field:napix2.FDb.giveup_time  srcfield:algo_lib.FDb.giveup_time  comment:""
 dmmeta.falias  field:x2cmd.base.h  srcfield:x2cmd.base.help  comment:""

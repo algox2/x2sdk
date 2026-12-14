@@ -1,0 +1,3 @@
+atfdb.citestdep  citestdep:amc/acr  comment:"amc -fixpad pipes its rows into acr -merge -write"
+atfdb.citestdep  citestdep:amc/amc  comment:"amc -fixpad, then amc"
+atfdb.citestdep  citestdep:file_header/src_ed  comment:"src_ed -hdr -proto -write updates the headers"

@@ -94,45 +94,26 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_p999_usec
     ,report_FieldId_p9999_usec
     ,report_FieldId_max_usec
-    ,report_FieldId_stat
-    ,report_FieldId_n_request
-    ,report_FieldId_input
-    ,report_FieldId_output
-    ,report_FieldId_cache_read
-    ,report_FieldId_cache_write
-    ,report_FieldId_usd_input
-    ,report_FieldId_usd_output
-    ,report_FieldId_usd_cache_read
-    ,report_FieldId_usd_cache_write
-    ,report_FieldId_usd_tool
-    ,report_FieldId_usd
-    ,report_FieldId_dir
-    ,report_FieldId_ref
-    ,report_FieldId_segment
-    ,report_FieldId_parent
-    ,report_FieldId_expr
-    ,report_FieldId_model
-    ,report_FieldId_stop_reason
-    ,report_FieldId_input_tokens
-    ,report_FieldId_output_tokens
-    ,report_FieldId_ncall
-    ,report_FieldId_nskip
-    ,report_FieldId_nfail
-    ,report_FieldId_nfork
-    ,report_FieldId_from
-    ,report_FieldId_text
-    ,report_FieldId_priced
-    ,report_FieldId_session
-    ,report_FieldId_user
-    ,report_FieldId_reply
-    ,report_FieldId_n_step
-    ,report_FieldId_rc
-    ,report_FieldId_type
-    ,report_FieldId_task
-    ,report_FieldId_status
-    ,report_FieldId_owner
-    ,report_FieldId_blocked_by
-    ,report_FieldId_subject
+    ,report_FieldId_stream_id
+    ,report_FieldId_seq
+    ,report_FieldId_url
+    ,report_FieldId_dur_sec
+    ,report_FieldId_n_start
+    ,report_FieldId_n_ok
+    ,report_FieldId_n_fail
+    ,report_FieldId_n_reject
+    ,report_FieldId_n_defer
+    ,report_FieldId_n_span
+    ,report_FieldId_n_log
+    ,report_FieldId_n_metric
+    ,report_FieldId_n_unit
+    ,report_FieldId_n_record
+    ,report_FieldId_n_byte
+    ,report_FieldId_ok_sec
+    ,report_FieldId_span_sec
+    ,report_FieldId_lat_p50_ms
+    ,report_FieldId_lat_p99_ms
+    ,report_FieldId_lat_max_ms
     ,report_FieldId_n_line
     ,report_FieldId_n_static
     ,report_FieldId_n_inline
@@ -147,7 +128,6 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_pub_bytes
     ,report_FieldId_sub_msgs
     ,report_FieldId_sub_bytes
-    ,report_FieldId_n_reject
     ,report_FieldId_n_ack
     ,report_FieldId_reason
     ,report_FieldId_batch
@@ -162,7 +142,6 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_lat_p999_usec
     ,report_FieldId_lat_max_usec
     ,report_FieldId_lat_nneg
-    ,report_FieldId_dur_sec
     ,report_FieldId_pub_mb_sec
     ,report_FieldId_pub_msg_sec
     ,report_FieldId_sub_mb_sec
@@ -202,8 +181,7 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_load
     ,report_FieldId_elected
     ,report_FieldId_gone
-    ,report_FieldId_seq
-    ,report_FieldId_stream_id
+    ,report_FieldId_path
     ,report_FieldId_data
     ,report_FieldId_verb
     ,report_FieldId_delay_usec
@@ -213,7 +191,7 @@ enum report_FieldIdEnum {    // report.FieldId.value
     ,report_FieldId_value
 };
 
-enum { report_FieldIdEnum_N = 183 };
+enum { report_FieldIdEnum_N = 161 };
 
 namespace report { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -232,15 +210,8 @@ namespace report { struct atf_unit; }
 namespace report { struct gcache; }
 namespace report { struct gcache_hitrate; }
 namespace report { struct lathist; }
-namespace report { struct llt; }
-namespace report { struct llt_eval; }
-namespace report { struct llt_import; }
-namespace report { struct llt_log; }
-namespace report { struct llt_model; }
-namespace report { struct llt_ref; }
-namespace report { struct llt_run; }
-namespace report { struct llt_segment; }
-namespace report { struct llt_task; }
+namespace report { struct llt_seqmsgid; }
+namespace report { struct otlptraf; }
 namespace report { struct src_ed; }
 namespace report { struct x2bench; }
 namespace report { struct x2bench_batch; }
@@ -594,227 +565,83 @@ void                 lathist_Init(report::lathist& parent);
 // func:report.lathist..Print
 void                 lathist_Print(report::lathist& row, algo::cstring& str) __attribute__((nothrow));
 
-// --- report.llt
-struct llt { // report.llt: Cost of llm work in one worktree, by main or subagent
-    algo::cstring   stat;              // Worktree and qualifier, comma-separated
-    u32             n_request;         //   0  Requests counted into this row
-    u64             input;             //   0  Fresh input tokens
-    u64             output;            //   0  Output tokens
-    u64             cache_read;        //   0  Tokens read from cache
-    u64             cache_write;       //   0  Tokens written to cache, every duration together
-    algo::I64Dec4   usd_input;         // Dollars spent on fresh input
-    algo::I64Dec4   usd_output;        // Dollars spent on output
-    algo::I64Dec4   usd_cache_read;    // Dollars spent reading the cache
-    algo::I64Dec4   usd_cache_write;   // Dollars spent writing the cache
-    algo::I64Dec4   usd_tool;          // Dollars spent on server tools
-    algo::I64Dec4   usd;               // Dollars this row cost, every category together
-    // func:report.llt..Ctor
-    inline               llt() __attribute__((nothrow));
+// --- report.llt_seqmsgid
+struct llt_seqmsgid { // report.llt_seqmsgid: Address of a record of the llt store: a stream id and a seq, printed <stream_id>@<seq> as x2.SeqmsgId; empty for none
+    x2::StreamId   stream_id;   // Id of the stream (lltdb.stream), part.stream; the null id: no record
+    i64            seq;         //   0  Sequence number of the record within its stream
+    // func:report.llt_seqmsgid..EqOp
+    inline bool          operator ==(const report::llt_seqmsgid &rhs) const __attribute__((nothrow));
+    // func:report.llt_seqmsgid..NeOp
+    inline bool          operator !=(const report::llt_seqmsgid &rhs) const __attribute__((nothrow));
+    // func:report.llt_seqmsgid..LtOp
+    inline bool          operator <(const report::llt_seqmsgid &rhs) const __attribute__((nothrow));
+    // func:report.llt_seqmsgid..GtOp
+    inline bool          operator >(const report::llt_seqmsgid &rhs) const __attribute__((nothrow));
+    // func:report.llt_seqmsgid..LeOp
+    inline bool          operator <=(const report::llt_seqmsgid &rhs) const __attribute__((nothrow));
+    // func:report.llt_seqmsgid..GeOp
+    inline bool          operator >=(const report::llt_seqmsgid &rhs) const __attribute__((nothrow));
+    // func:report.llt_seqmsgid..Ctor
+    inline               llt_seqmsgid() __attribute__((nothrow));
 };
-// func:report.llt..ReadFieldMaybe
-bool                 llt_ReadFieldMaybe(report::llt& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt..ReadStrptrMaybe
-bool                 llt_ReadStrptrMaybe(report::llt &parent, algo::strptr in_str) __attribute__((nothrow));
+// Read fields of report::llt_seqmsgid from an ascii string.
+// func:report.llt_seqmsgid..ReadStrptrMaybe
+// this function is 'extrn' and implemented by user
+bool                 llt_seqmsgid_ReadStrptrMaybe(report::llt_seqmsgid &parent, algo::strptr in_str) __attribute__((nothrow));
+// func:report.llt_seqmsgid..Lt
+inline bool          llt_seqmsgid_Lt(report::llt_seqmsgid lhs, report::llt_seqmsgid rhs) __attribute__((nothrow));
+// func:report.llt_seqmsgid..Cmp
+inline i32           llt_seqmsgid_Cmp(report::llt_seqmsgid lhs, report::llt_seqmsgid rhs) __attribute__((nothrow));
 // Set all fields to initial values.
-// func:report.llt..Init
-void                 llt_Init(report::llt& parent);
+// func:report.llt_seqmsgid..Init
+inline void          llt_seqmsgid_Init(report::llt_seqmsgid& parent);
+// func:report.llt_seqmsgid..Eq
+inline bool          llt_seqmsgid_Eq(report::llt_seqmsgid lhs, report::llt_seqmsgid rhs) __attribute__((nothrow));
+// Set value. Return true if new value is different from old value.
+// func:report.llt_seqmsgid..Update
+inline bool          llt_seqmsgid_Update(report::llt_seqmsgid &lhs, report::llt_seqmsgid rhs) __attribute__((nothrow));
 // print string representation of ROW to string STR
-// cfmt:report.llt.String  printfmt:Tuple
-// func:report.llt..Print
-void                 llt_Print(report::llt& row, algo::cstring& str) __attribute__((nothrow));
+// cfmt:report.llt_seqmsgid.String  printfmt:Extern
+// func:report.llt_seqmsgid..Print
+// this function is 'extrn' and implemented by user
+void                 llt_seqmsgid_Print(report::llt_seqmsgid row, algo::cstring& str) __attribute__((nothrow));
 
-// --- report.llt_eval
-struct llt_eval { // report.llt_eval: The segment an -eval turn made, and what the turn cost
-    algo::UnTime    time;            // When the turn ended
-    algo::cstring   dir;             // Top of the worktree, or the directory, that ran the turn; empty = proxy
-    algo::cstring   ref;             // Refs the turn moved to the new segment, comma-separated
-    algo::cstring   segment;         // Id of the new segment; pass it to -head to continue
-    algo::cstring   parent;          // Parent of the new segment; empty = a new chain
-    algo::cstring   expr;            // Expression as typed; empty when the turn continues the one before
-    algo::cstring   model;           // Model that answered
-    algo::cstring   stop_reason;     // Why the reply ended
-    u64             input_tokens;    //   0  Input tokens read fresh
-    u64             cache_read;      //   0  Input tokens read from cache
-    u64             cache_write;     //   0  Input tokens written to cache
-    u64             output_tokens;   //   0  Output tokens, thinking included
-    double          usd;             //   0.0  What the call cost, priced from lltdb
-    // func:report.llt_eval..Ctor
-    inline               llt_eval() __attribute__((nothrow));
+// --- report.otlptraf
+struct otlptraf { // report.otlptraf: Summary of an otlptraf run, printed as it ends
+    algo::cstring   url;          // Endpoint the exports went to
+    double          dur_sec;      //   0.0  Seconds from th_send's first tick to the last answer
+    u64             n_start;      //   0  Exports started
+    u64             n_ok;         //   0  Exports the endpoint took whole (200, no rejected items)
+    u64             n_fail;       //   0  Exports refused, partly rejected, or lost in transport
+    u64             n_reject;     //   0  Items the endpoint's partialSuccess rejected
+    u64             n_defer;      //   0  Exports that came due while -inflight were in flight; never sent
+    u64             n_span;       //   0  Spans of the exports the endpoint took
+    u64             n_log;        //   0  Log records of the exports the endpoint took
+    u64             n_metric;     //   0  Metrics of the exports the endpoint took
+    u64             n_unit;       //   0  Units of -batch the endpoint took (traces, logs, metrics); replay: its items
+    u64             n_record;     //   0  Kafka records of the passed exports
+    u64             n_byte;       //   0  Body bytes, as sent (after gzip), of the exports the endpoint took
+    double          ok_sec;       //   0.0  Exports the endpoint took, a second
+    double          span_sec;     //   0.0  Spans the endpoint took, a second
+    double          lat_p50_ms;   //   0.0  Median ms from start to answer of an answered export
+    double          lat_p99_ms;   //   0.0  99th percentile ms from start to answer of an answered export
+    double          lat_max_ms;   //   0.0  Largest ms from start to answer of an answered export
+    // func:report.otlptraf..Ctor
+    inline               otlptraf() __attribute__((nothrow));
 };
-// func:report.llt_eval..ReadFieldMaybe
-bool                 llt_eval_ReadFieldMaybe(report::llt_eval& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_eval from an ascii string.
+// func:report.otlptraf..ReadFieldMaybe
+bool                 otlptraf_ReadFieldMaybe(report::otlptraf& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of report::otlptraf from an ascii string.
 // The format of the string is an ssim Tuple
-// func:report.llt_eval..ReadStrptrMaybe
-bool                 llt_eval_ReadStrptrMaybe(report::llt_eval &parent, algo::strptr in_str) __attribute__((nothrow));
+// func:report.otlptraf..ReadStrptrMaybe
+bool                 otlptraf_ReadStrptrMaybe(report::otlptraf &parent, algo::strptr in_str) __attribute__((nothrow));
 // Set all fields to initial values.
-// func:report.llt_eval..Init
-void                 llt_eval_Init(report::llt_eval& parent);
+// func:report.otlptraf..Init
+void                 otlptraf_Init(report::otlptraf& parent);
 // print string representation of ROW to string STR
-// cfmt:report.llt_eval.String  printfmt:Tuple
-// func:report.llt_eval..Print
-void                 llt_eval_Print(report::llt_eval& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- report.llt_import
-struct llt_import { // report.llt_import: Calls written as segments by -import or -proxy, and the calls passed over
-    u64   ncall;   //   0  Calls written as a segment
-    u64   nskip;   //   0  Calls of another path or status, or with a reply that does not parse
-    u64   nfail;   //   0  Calls whose segment, index entry or ref was not written
-    u64   nfork;   //   0  Written calls whose parent is not the segment their session ref held
-    // func:report.llt_import..Ctor
-    inline               llt_import() __attribute__((nothrow));
-};
-// func:report.llt_import..ReadFieldMaybe
-bool                 llt_import_ReadFieldMaybe(report::llt_import& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_import from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt_import..ReadStrptrMaybe
-bool                 llt_import_ReadStrptrMaybe(report::llt_import &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:report.llt_import..Init
-inline void          llt_import_Init(report::llt_import& parent);
-// print string representation of ROW to string STR
-// cfmt:report.llt_import.String  printfmt:Tuple
-// func:report.llt_import..Print
-void                 llt_import_Print(report::llt_import& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- report.llt_log
-struct llt_log { // report.llt_log: One segment the -log walk reached, newest first
-    algo::cstring   segment;   // Id of the segment
-    algo::cstring   parent;    // Parent, the next row of its chain; empty = a root or a text
-    algo::cstring   from;      // Segment a pick copied; empty when the segment is no copy
-    algo::cstring   model;     // Model that answered
-    algo::cstring   usd;       // Dollars the eval log records for the segment; empty = no row
-    algo::cstring   text;      // Text typed after > , then -> and the reply or its tool calls
-    // func:report.llt_log..Ctor
-    inline               llt_log() __attribute__((nothrow));
-};
-// func:report.llt_log..ReadFieldMaybe
-bool                 llt_log_ReadFieldMaybe(report::llt_log& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_log from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt_log..ReadStrptrMaybe
-bool                 llt_log_ReadStrptrMaybe(report::llt_log &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:report.llt_log.String  printfmt:Tuple
-// func:report.llt_log..Print
-void                 llt_log_Print(report::llt_log& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- report.llt_model
-struct llt_model { // report.llt_model: Cost of llm work charged to one model
-    algo::Smallstr50   model;         // Model id as the transcript spells it
-    u32                n_request;     //   0  Requests charged to this model
-    u64                input;         //   0  Fresh input tokens
-    u64                output;        //   0  Output tokens
-    u64                cache_read;    //   0  Tokens read from cache
-    u64                cache_write;   //   0  Tokens written to cache, every duration together
-    algo::I64Dec4      usd;           // Dollars charged to this model
-    bool               priced;        //   false  The price list has a row for this model; when N the dollars read zero
-    // func:report.llt_model..Ctor
-    inline               llt_model() __attribute__((nothrow));
-};
-// func:report.llt_model..ReadFieldMaybe
-bool                 llt_model_ReadFieldMaybe(report::llt_model& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_model from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt_model..ReadStrptrMaybe
-bool                 llt_model_ReadStrptrMaybe(report::llt_model &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:report.llt_model..Init
-inline void          llt_model_Init(report::llt_model& parent);
-// print string representation of ROW to string STR
-// cfmt:report.llt_model.String  printfmt:Tuple
-// func:report.llt_model..Print
-void                 llt_model_Print(report::llt_model& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- report.llt_ref
-struct llt_ref { // report.llt_ref: A ref of the repo, as -list and -dump print it
-    algo::cstring   ref;       // Ref name
-    algo::cstring   segment;   // Id of the segment the ref holds
-    algo::cstring   session;   // Name of the session the ref names: its title, else its directory
-    algo::UnTime    time;      // Time llt stored the segment the ref holds
-    algo::cstring   user;      // First line of the text a person typed last on the chain, cut to 60 characters
-    algo::cstring   reply;     // First line of the segment's reply text, cut to 60 characters
-    // func:report.llt_ref..Ctor
-    inline               llt_ref() __attribute__((nothrow));
-};
-// func:report.llt_ref..ReadFieldMaybe
-bool                 llt_ref_ReadFieldMaybe(report::llt_ref& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_ref from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt_ref..ReadStrptrMaybe
-bool                 llt_ref_ReadStrptrMaybe(report::llt_ref &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:report.llt_ref.String  printfmt:Tuple
-// func:report.llt_ref..Print
-void                 llt_ref_Print(report::llt_ref& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- report.llt_run
-struct llt_run { // report.llt_run: End of a -run: the requests answered and the exit code
-    u32             n_step;   //   0  Requests the run answered
-    i32             rc;       //   0  Exit code of the last run of a command, or 1 when a step failed
-    algo::cstring   ref;      // Ref of the chain the run's aievals continued; empty when none ran
-    double          usd;      //   0.0  What the run's model calls cost, priced from lltdb
-    // func:report.llt_run..Ctor
-    inline               llt_run() __attribute__((nothrow));
-};
-// func:report.llt_run..ReadFieldMaybe
-bool                 llt_run_ReadFieldMaybe(report::llt_run& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_run from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt_run..ReadStrptrMaybe
-bool                 llt_run_ReadStrptrMaybe(report::llt_run &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:report.llt_run..Init
-inline void          llt_run_Init(report::llt_run& parent);
-// print string representation of ROW to string STR
-// cfmt:report.llt_run.String  printfmt:Tuple
-// func:report.llt_run..Print
-void                 llt_run_Print(report::llt_run& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- report.llt_segment
-struct llt_segment { // report.llt_segment: A segment of the repo, as -dump prints it
-    algo::cstring   segment;   // Id of the segment
-    algo::cstring   type;      // Segment type: root, turn or text
-    algo::cstring   parent;    // Parent; empty = none
-    algo::cstring   from;      // Segment a pick copied; empty when the segment is no copy
-    algo::cstring   model;     // Model that answered; empty for a root
-    // func:report.llt_segment..Ctor
-    inline               llt_segment() __attribute__((nothrow));
-};
-// func:report.llt_segment..ReadFieldMaybe
-bool                 llt_segment_ReadFieldMaybe(report::llt_segment& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_segment from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt_segment..ReadStrptrMaybe
-bool                 llt_segment_ReadStrptrMaybe(report::llt_segment &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:report.llt_segment.String  printfmt:Tuple
-// func:report.llt_segment..Print
-void                 llt_segment_Print(report::llt_segment& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- report.llt_task
-struct llt_task { // report.llt_task: A task as the chain of -tasks left it
-    algo::cstring   task;         // Task id
-    algo::cstring   status;       // pending, in_progress or completed
-    algo::cstring   owner;        // Agent that claimed the task; empty = none
-    algo::cstring   blocked_by;   // Ids of the tasks that block it, comma-separated
-    algo::cstring   subject;      // Title of the task
-    // func:report.llt_task..Ctor
-    inline               llt_task() __attribute__((nothrow));
-};
-// func:report.llt_task..ReadFieldMaybe
-bool                 llt_task_ReadFieldMaybe(report::llt_task& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of report::llt_task from an ascii string.
-// The format of the string is an ssim Tuple
-// func:report.llt_task..ReadStrptrMaybe
-bool                 llt_task_ReadStrptrMaybe(report::llt_task &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:report.llt_task.String  printfmt:Tuple
-// func:report.llt_task..Print
-void                 llt_task_Print(report::llt_task& row, algo::cstring& str) __attribute__((nothrow));
+// cfmt:report.otlptraf.String  printfmt:Tuple
+// func:report.otlptraf..Print
+void                 otlptraf_Print(report::otlptraf& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- report.src_ed
 struct src_ed { // report.src_ed
@@ -1078,6 +905,7 @@ void                 x2read_member_Print(report::x2read_member& row, algo::cstri
 struct x2read_record { // report.x2read_record: One record with no ssim row that a key read or a partition read prints, its payload quoted
     u64             seq;         //   0  Position of the record on the stream the read names
     x2::StreamId    stream_id;   // The stream the record is on
+    algo::cstring   path;        // Path the read opened the record's stream by; empty through a partition
     algo::cstring   data;        // The record as x2read prints it without -hdr
     // func:report.x2read_record..Ctor
     inline               x2read_record() __attribute__((nothrow));
@@ -1100,6 +928,7 @@ void                 x2read_record_Print(report::x2read_record& row, algo::cstri
 struct x2read_ssim { // report.x2read_ssim: One row of an ssim table that a key read or key follow prints
     u64             seq;         //   0  Position of the row's record on the stream the read names
     x2::StreamId    stream_id;   // The stream the record is on
+    algo::cstring   path;        // Path the read opened the row's stream by; empty through a partition
     x2::SsimVerb    verb;        // insert, update or del
     algo::cstring   data;        // The row as an ssim tuple
     // func:report.x2read_ssim..Ctor
@@ -1191,15 +1020,8 @@ inline algo::cstring &operator <<(algo::cstring &str, const report::atf_unit &ro
 inline algo::cstring &operator <<(algo::cstring &str, const report::gcache &row);// cfmt:report.gcache.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::gcache_hitrate &row);// cfmt:report.gcache_hitrate.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::lathist &row);// cfmt:report.lathist.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt &row);// cfmt:report.llt.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_eval &row);// cfmt:report.llt_eval.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_import &row);// cfmt:report.llt_import.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_log &row);// cfmt:report.llt_log.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_model &row);// cfmt:report.llt_model.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_ref &row);// cfmt:report.llt_ref.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_run &row);// cfmt:report.llt_run.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_segment &row);// cfmt:report.llt_segment.String
-inline algo::cstring &operator <<(algo::cstring &str, const report::llt_task &row);// cfmt:report.llt_task.String
+inline algo::cstring &operator <<(algo::cstring &str, const report::llt_seqmsgid &row);// cfmt:report.llt_seqmsgid.String
+inline algo::cstring &operator <<(algo::cstring &str, const report::otlptraf &row);// cfmt:report.otlptraf.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::src_ed &row);// cfmt:report.src_ed.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2bench &row);// cfmt:report.x2bench.String
 inline algo::cstring &operator <<(algo::cstring &str, const report::x2bench_batch &row);// cfmt:report.x2bench_batch.String

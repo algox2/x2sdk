@@ -19,8 +19,32 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.h"
+#include "include/gen/lib_json_gen.h"
 //#pragma endinclude
 // gen:ns_enums
+
+// --- lib_pb_FPbkey_kind_Enum
+
+enum lib_pb_FPbkey_kind_Enum {                                                                    // lib_pb.FPbkey.kind
+     lib_pb_FPbkey_kind_string     // JSON string; wire bytes
+    ,lib_pb_FPbkey_kind_bytes      // JSON base64 text, or hex when the field is hex; wire bytes
+    ,lib_pb_FPbkey_kind_enum       // Enum number; varint
+    ,lib_pb_FPbkey_kind_bool       // true or false; varint
+    ,lib_pb_FPbkey_kind_int32      // int32; varint
+    ,lib_pb_FPbkey_kind_sint32     // zigzag varint
+    ,lib_pb_FPbkey_kind_uint32     // varint
+    ,lib_pb_FPbkey_kind_fixed32    // 4 bytes
+    ,lib_pb_FPbkey_kind_int64      // varint, from a number or its decimal string
+    ,lib_pb_FPbkey_kind_uint64     // varint, from a number or its decimal string
+    ,lib_pb_FPbkey_kind_fixed64    // 8 bytes, from a number or its decimal string
+    ,lib_pb_FPbkey_kind_sfixed64   // 8 bytes, from a number or its decimal string
+    ,lib_pb_FPbkey_kind_double     // 8 bytes; also NaN, Infinity, -Infinity
+    ,lib_pb_FPbkey_kind_message    // JSON object; length-delimited message
+};
+
+enum { lib_pb_FPbkey_kind_Enum_N = 14 };
+
 
 // --- lib_pb_FieldIdEnum
 
@@ -35,8 +59,13 @@ namespace lib_pb { // gen:ns_pkeytypedef
 namespace lib_pb { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
+namespace lib_pb { struct FPbmsg; }
+namespace lib_pb { struct _db_pbmsg_curs; }
+namespace lib_pb { struct _db_pbkey_curs; }
+namespace lib_pb { struct pbmsg_c_pbkey_curs; }
 namespace lib_pb { struct trace; }
 namespace lib_pb { struct FDb; }
+namespace lib_pb { struct FPbkey; }
 namespace lib_pb { struct FieldId; }
 namespace lib_pb { extern struct lib_pb::FDb _db; }
 namespace lib_pb { // gen:ns_print_struct
@@ -56,7 +85,20 @@ void                 trace_Print(lib_pb::trace& row, algo::cstring& str) __attri
 // --- lib_pb.FDb
 // create: lib_pb.FDb._db (Global)
 struct FDb { // lib_pb.FDb
-    lib_pb::trace   trace;   //
+    u64                tree_alloc;                //   0  lib_json node allocations when TreeBegin began the tree being built
+    i64                tree_max;                  //   0  Most lib_json nodes the tree TreeBegin began may make (TreeRoomQ)
+    lib_pb::FPbmsg*    pbmsg_lary[36];            // level array
+    i64                pbmsg_n;                   // number of elements in array
+    lib_pb::FPbmsg**   ind_pbmsg_buckets_elems;   // pointer to bucket array
+    i32                ind_pbmsg_buckets_n;       // number of elements in bucket array
+    i32                ind_pbmsg_n;               // number of elements in the hash table
+    lib_pb::FPbkey*    pbkey_lary[36];            // level array
+    i64                pbkey_n;                   // number of elements in array
+    algo::ByteAry      jsonbytes;                 // Bytes of the hex or base64 JSON value in hand (PutScalar)
+    algo::ByteAry*     jsonpb;                    // Caller's buffer the protobuf of the JSON in hand goes to (JsonToPbuf). optional pointer
+    lib_json::FScan    jsonscan;                  // Scan of the JSON text JsonToPbuf reads
+    i32                jsondepth_max;             //   100  Most levels of messages a JSON text nests, as lib_pb DepthMax
+    lib_pb::trace      trace;                     //
 };
 // Parse strptr into known type and add to database.
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
@@ -88,11 +130,317 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // func:lib_pb.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_pb.FDb.pbmsg.Alloc
+lib_pb::FPbmsg&      pbmsg_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_pb.FDb.pbmsg.AllocMaybe
+lib_pb::FPbmsg*      pbmsg_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_pb.FDb.pbmsg.AllocMem
+void*                pbmsg_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_pb.FDb.pbmsg.EmptyQ
+inline bool          pbmsg_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_pb.FDb.pbmsg.Find
+inline lib_pb::FPbmsg* pbmsg_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_pb.FDb.pbmsg.Last
+inline lib_pb::FPbmsg* pbmsg_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_pb.FDb.pbmsg.N
+inline i64           pbmsg_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_pb.FDb.pbmsg.RemoveAll
+void                 pbmsg_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_pb.FDb.pbmsg.RemoveLast
+void                 pbmsg_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_pb.FDb.pbmsg.qFind
+inline lib_pb::FPbmsg& pbmsg_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_pb.FDb.pbmsg.XrefMaybe
+bool                 pbmsg_XrefMaybe(lib_pb::FPbmsg &row);
+
+// Return true if hash is empty
+// func:lib_pb.FDb.ind_pbmsg.EmptyQ
+inline bool          ind_pbmsg_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_pb.FDb.ind_pbmsg.Find
+lib_pb::FPbmsg*      ind_pbmsg_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_pb.FDb.ind_pbmsg.FindX
+lib_pb::FPbmsg&      ind_pbmsg_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_pb.FDb.ind_pbmsg.GetOrCreate
+lib_pb::FPbmsg&      ind_pbmsg_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_pb.FDb.ind_pbmsg.N
+inline i32           ind_pbmsg_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_pb.FDb.ind_pbmsg.InsertMaybe
+bool                 ind_pbmsg_InsertMaybe(lib_pb::FPbmsg& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_pb.FDb.ind_pbmsg.Remove
+void                 ind_pbmsg_Remove(lib_pb::FPbmsg& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_pb.FDb.ind_pbmsg.Reserve
+void                 ind_pbmsg_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_pb.FDb.ind_pbmsg.AbsReserve
+void                 ind_pbmsg_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_pb.FDb.pbkey.Alloc
+lib_pb::FPbkey&      pbkey_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_pb.FDb.pbkey.AllocMaybe
+lib_pb::FPbkey*      pbkey_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_pb.FDb.pbkey.AllocMem
+void*                pbkey_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_pb.FDb.pbkey.EmptyQ
+inline bool          pbkey_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_pb.FDb.pbkey.Find
+inline lib_pb::FPbkey* pbkey_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_pb.FDb.pbkey.Last
+inline lib_pb::FPbkey* pbkey_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_pb.FDb.pbkey.N
+inline i64           pbkey_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_pb.FDb.pbkey.RemoveAll
+void                 pbkey_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_pb.FDb.pbkey.RemoveLast
+void                 pbkey_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_pb.FDb.pbkey.qFind
+inline lib_pb::FPbkey& pbkey_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_pb.FDb.pbkey.XrefMaybe
+bool                 pbkey_XrefMaybe(lib_pb::FPbkey &row);
+
+// cursor points to valid item
+// func:lib_pb.FDb.pbmsg_curs.Reset
+inline void          _db_pbmsg_curs_Reset(_db_pbmsg_curs &curs, lib_pb::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_pb.FDb.pbmsg_curs.ValidQ
+inline bool          _db_pbmsg_curs_ValidQ(_db_pbmsg_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_pb.FDb.pbmsg_curs.Next
+inline void          _db_pbmsg_curs_Next(_db_pbmsg_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_pb.FDb.pbmsg_curs.Access
+inline lib_pb::FPbmsg& _db_pbmsg_curs_Access(_db_pbmsg_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_pb.FDb.pbkey_curs.Reset
+inline void          _db_pbkey_curs_Reset(_db_pbkey_curs &curs, lib_pb::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_pb.FDb.pbkey_curs.ValidQ
+inline bool          _db_pbkey_curs_ValidQ(_db_pbkey_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_pb.FDb.pbkey_curs.Next
+inline void          _db_pbkey_curs_Next(_db_pbkey_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_pb.FDb.pbkey_curs.Access
+inline lib_pb::FPbkey& _db_pbkey_curs_Access(_db_pbkey_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_pb.FDb..Init
 void                 FDb_Init();
 // func:lib_pb.FDb..Uninit
-inline void          FDb_Uninit() __attribute__((nothrow));
+void                 FDb_Uninit() __attribute__((nothrow));
+
+// --- lib_pb.FPbkey
+// create: lib_pb.FDb.pbkey (Lary)
+// global access: pbkey (Lary, by rowid)
+// access: lib_pb.FPbmsg.ind_pbkey (Thash)
+// access: lib_pb.FPbmsg.c_pbkey (Ptrary)
+struct FPbkey { // lib_pb.FPbkey: A JSON key of a protobuf message: the field it names and how its value reads
+    lib_pb::FPbkey*   pbmsg_ind_pbkey_next;      // hash next
+    algo::cstring     pbkey;                     // JSON key, such as traceId
+    algo::cstring     parent;                    // Message whose field the key names, such as otlppb.Span
+    lib_pb::FPbmsg*   p_msg;                     // reference to parent row
+    algo::cstring     oneof;                     // The oneof of the field (PbkeyOneof); empty for none
+    u64               oneof_bit;                 //   0  Bit of the oneof among the oneofs of the message; 0 for none
+    u32               pbmsg_ind_pbkey_hashval;   // hash value
+    u32               number;                    //   0  Protobuf field number, which the field's tag carries
+    u8                kind;                      //   0  How the JSON value reads and the protobuf value writes
+    bool              rep;                       //   false  The field repeats: its JSON value is an array
+    bool              packed;                    //   false  A repeated scalar written as one length-delimited field
+    bool              hex;                       //   false  A bytes field that JSON writes as hex (PbkeyHex)
+    bool              present;                   //   false  The encoder writes the field at its zero (PbkeyPresent)
+    bool              pbmsg_c_pbkey_in_ary;      //   false  membership flag
+    // func:lib_pb.FPbkey..AssignOp
+    lib_pb::FPbkey&      operator =(const lib_pb::FPbkey &rhs) = delete;
+    // func:lib_pb.FPbkey..CopyCtor
+    FPbkey(const lib_pb::FPbkey &rhs) = delete;
+private:
+    // func:lib_pb.FPbkey..Ctor
+    inline               FPbkey() __attribute__((nothrow));
+    // func:lib_pb.FPbkey..Dtor
+    inline               ~FPbkey() __attribute__((nothrow));
+    friend lib_pb::FPbkey&      pbkey_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_pb::FPbkey*      pbkey_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 pbkey_RemoveAll() __attribute__((nothrow));
+    friend void                 pbkey_RemoveLast() __attribute__((nothrow));
+};
+// Get value of field as enum type
+// func:lib_pb.FPbkey.kind.GetEnum
+inline lib_pb_FPbkey_kind_Enum kind_GetEnum(const lib_pb::FPbkey& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:lib_pb.FPbkey.kind.SetEnum
+inline void          kind_SetEnum(lib_pb::FPbkey& parent, lib_pb_FPbkey_kind_Enum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:lib_pb.FPbkey.kind.ToCstr
+const char*          kind_ToCstr(const lib_pb::FPbkey& parent) __attribute__((nothrow));
+// Convert kind to a string. First, attempt conversion to a known string.
+// If no string matches, print kind as a numeric value.
+// func:lib_pb.FPbkey.kind.Print
+void                 kind_Print(const lib_pb::FPbkey& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:lib_pb.FPbkey.kind.SetStrptrMaybe
+bool                 kind_SetStrptrMaybe(lib_pb::FPbkey& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:lib_pb.FPbkey.kind.SetStrptr
+void                 kind_SetStrptr(lib_pb::FPbkey& parent, algo::strptr rhs, lib_pb_FPbkey_kind_Enum dflt) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_pb.FPbkey..Init
+void                 FPbkey_Init(lib_pb::FPbkey& parent);
+// func:lib_pb.FPbkey..Uninit
+void                 FPbkey_Uninit(lib_pb::FPbkey& parent) __attribute__((nothrow));
+
+// --- lib_pb.FPbmsg
+// create: lib_pb.FDb.pbmsg (Lary)
+// global access: pbmsg (Lary, by rowid)
+// global access: ind_pbmsg (Thash, hash field pbmsg)
+// access: lib_pb.FPbkey.p_msg (Upptr)
+struct FPbmsg { // lib_pb.FPbmsg: A protobuf message of the JSON read, with the JSON keys of its fields
+    lib_pb::FPbmsg*    ind_pbmsg_next;            // hash next
+    algo::cstring      pbmsg;                     // Message, such as otlppb.Span
+    lib_pb::FPbkey**   ind_pbkey_buckets_elems;   // pointer to bucket array
+    u32                ind_pbmsg_hashval;         // hash value
+    i32                ind_pbkey_buckets_n;       // number of elements in bucket array
+    i32                ind_pbkey_n;               // number of elements in the hash table
+    lib_pb::FPbkey**   c_pbkey_elems;             // array of pointers
+    u64                c_pbkey_n;                 // current size
+    u64                c_pbkey_max;               // capacity of allocated array
+    // reftype Thash of lib_pb.FPbmsg.ind_pbkey prohibits copy
+    // reftype Ptrary of lib_pb.FPbmsg.c_pbkey prohibits copy
+    // func:lib_pb.FPbmsg..AssignOp
+    inline lib_pb::FPbmsg& operator =(const lib_pb::FPbmsg &rhs) = delete;
+    // reftype Thash of lib_pb.FPbmsg.ind_pbkey prohibits copy
+    // reftype Ptrary of lib_pb.FPbmsg.c_pbkey prohibits copy
+    // func:lib_pb.FPbmsg..CopyCtor
+    inline               FPbmsg(const lib_pb::FPbmsg &rhs) = delete;
+private:
+    // func:lib_pb.FPbmsg..Ctor
+    inline               FPbmsg() __attribute__((nothrow));
+    // func:lib_pb.FPbmsg..Dtor
+    inline               ~FPbmsg() __attribute__((nothrow));
+    friend lib_pb::FPbmsg&      pbmsg_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_pb::FPbmsg*      pbmsg_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 pbmsg_RemoveAll() __attribute__((nothrow));
+    friend void                 pbmsg_RemoveLast() __attribute__((nothrow));
+};
+// Return true if hash is empty
+// func:lib_pb.FPbmsg.ind_pbkey.EmptyQ
+inline bool          ind_pbkey_EmptyQ(lib_pb::FPbmsg& parent) __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_pb.FPbmsg.ind_pbkey.Find
+lib_pb::FPbkey*      ind_pbkey_Find(lib_pb::FPbmsg& parent, const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_pb.FPbmsg.ind_pbkey.FindX
+lib_pb::FPbkey&      ind_pbkey_FindX(lib_pb::FPbmsg& parent, const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_pb.FPbmsg.ind_pbkey.GetOrCreate
+lib_pb::FPbkey*      ind_pbkey_GetOrCreate(lib_pb::FPbmsg& parent, const algo::strptr& key) __attribute__((nothrow));
+// Return number of items in the hash
+// func:lib_pb.FPbmsg.ind_pbkey.N
+inline i32           ind_pbkey_N(const lib_pb::FPbmsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_pb.FPbmsg.ind_pbkey.InsertMaybe
+bool                 ind_pbkey_InsertMaybe(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_pb.FPbmsg.ind_pbkey.Remove
+void                 ind_pbkey_Remove(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_pb.FPbmsg.ind_pbkey.Reserve
+void                 ind_pbkey_Reserve(lib_pb::FPbmsg& parent, int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_pb.FPbmsg.ind_pbkey.AbsReserve
+void                 ind_pbkey_AbsReserve(lib_pb::FPbmsg& parent, int n) __attribute__((nothrow));
+
+// Return true if index is empty
+// func:lib_pb.FPbmsg.c_pbkey.EmptyQ
+inline bool          c_pbkey_EmptyQ(lib_pb::FPbmsg& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:lib_pb.FPbmsg.c_pbkey.Find
+inline lib_pb::FPbkey* c_pbkey_Find(lib_pb::FPbmsg& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:lib_pb.FPbmsg.c_pbkey.Getary
+inline algo::aryptr<lib_pb::FPbkey*> c_pbkey_Getary(lib_pb::FPbmsg& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:lib_pb.FPbmsg.c_pbkey.Insert
+void                 c_pbkey_Insert(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:lib_pb.FPbmsg.c_pbkey.InsertMaybe
+bool                 c_pbkey_InsertMaybe(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:lib_pb.FPbmsg.c_pbkey.N
+inline i64           c_pbkey_N(const lib_pb::FPbmsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:lib_pb.FPbmsg.c_pbkey.Remove
+void                 c_pbkey_Remove(lib_pb::FPbmsg& parent, lib_pb::FPbkey& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:lib_pb.FPbmsg.c_pbkey.RemoveAll
+inline void          c_pbkey_RemoveAll(lib_pb::FPbmsg& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:lib_pb.FPbmsg.c_pbkey.Reserve
+void                 c_pbkey_Reserve(lib_pb::FPbmsg& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:lib_pb.FPbmsg.c_pbkey.qFind
+inline lib_pb::FPbkey& c_pbkey_qFind(lib_pb::FPbmsg& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:lib_pb.FPbmsg.c_pbkey.InAryQ
+inline bool          pbmsg_c_pbkey_InAryQ(lib_pb::FPbkey& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:lib_pb.FPbmsg.c_pbkey.qLast
+inline lib_pb::FPbkey& c_pbkey_qLast(lib_pb::FPbmsg& parent) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_pb.FPbmsg..Init
+void                 FPbmsg_Init(lib_pb::FPbmsg& parent);
+// func:lib_pb.FPbmsg.c_pbkey_curs.Reset
+inline void          pbmsg_c_pbkey_curs_Reset(pbmsg_c_pbkey_curs &curs, lib_pb::FPbmsg &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_pb.FPbmsg.c_pbkey_curs.ValidQ
+inline bool          pbmsg_c_pbkey_curs_ValidQ(pbmsg_c_pbkey_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_pb.FPbmsg.c_pbkey_curs.Next
+inline void          pbmsg_c_pbkey_curs_Next(pbmsg_c_pbkey_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_pb.FPbmsg.c_pbkey_curs.Access
+inline lib_pb::FPbkey& pbmsg_c_pbkey_curs_Access(pbmsg_c_pbkey_curs &curs) __attribute__((nothrow));
+// func:lib_pb.FPbmsg..Uninit
+void                 FPbmsg_Uninit(lib_pb::FPbmsg& parent) __attribute__((nothrow));
 
 // --- lib_pb.FieldId
 #pragma pack(push,1)
@@ -147,6 +495,33 @@ inline void          FieldId_Init(lib_pb::FieldId& parent);
 // func:lib_pb.FieldId..Print
 void                 FieldId_Print(lib_pb::FieldId row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
+namespace lib_pb { // gen:ns_curstext
+
+struct _db_pbmsg_curs {// cursor
+    typedef lib_pb::FPbmsg ChildType;
+    lib_pb::FDb *parent;
+    i64 index;
+    _db_pbmsg_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_pbkey_curs {// cursor
+    typedef lib_pb::FPbkey ChildType;
+    lib_pb::FDb *parent;
+    i64 index;
+    _db_pbkey_curs(){ parent=NULL; index=0; }
+};
+
+
+struct pbmsg_c_pbkey_curs {// fcurs:lib_pb.FPbmsg.c_pbkey/curs
+    typedef lib_pb::FPbkey ChildType;
+    lib_pb::FPbkey** elems;
+    u64 n_elems;
+    u64 index;
+    pbmsg_c_pbkey_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+} // gen:ns_curstext
 namespace lib_pb { // gen:ns_func
 // func:lib_pb...StaticCheck
 void                 StaticCheck();

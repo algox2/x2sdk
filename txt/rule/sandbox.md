@@ -25,10 +25,8 @@ change that gave it one would mix the two.
 
 **-create and -del edit the row, and the directory follows.**  A `dev.sandbox`
 row is a name that a tool reuses through a generated constant, as `atf_ci`
-names `dev_Sandbox_sandbox_atf_ci`.  `-create` inserts the row and resets the
-sandbox; `-del` deletes the row and the directory.  `-reset` brings a sandbox
-to the current tree, and `-clean` strips its build objects and `temp/` and
-keeps the rest.  The imperfection: a deleted row breaks its tool's build at the
+names `dev_Sandbox_sandbox_atf_ci`.  `sandbox.row` and `sandbox.sync` give the
+commands.  The imperfection: a deleted row breaks its tool's build at the
 next `amc`, so `-del` needs a name, and a pattern only prints the commands for
 a person to read before `| bash` runs them.
 
@@ -40,7 +38,8 @@ of the build directory, which is over ten seconds per reset.  An overlayfs
 mount would isolate writes with no preload, but mounting one needs privileges
 the development containers do not grant.  A full physical copy also isolates
 writes, and copying every data block takes over half a minute on a CI runner.
-A hardlink farm built by `rsync --link-dest` costs directory entries and no
+A hardlink farm shares the checkout's files, so an in-place write reaches
+the checkout (`sandbox.cowwrite`).  A farm built by `rsync --link-dest` costs directory entries and no
 data blocks, and resets in well under a second.  Its limit is the limit of
 `LD_PRELOAD`: only a dynamically linked program writing through libc is
 intercepted.  Every tool in the repo qualifies, and so do the compilers and
@@ -57,3 +56,12 @@ checkout through the links.
 such as `acr_ed -create -target`, which runs `git add`, then works on a private
 index and never touches the real one.  The farm therefore has no baseline
 commit, so `-diff` is refused on it and `-del` removes the farm.
+
+### Stdin, names and git identity
+<a href="#stdin-names-and-git-identity"></a>
+
+A read of stdin taken on a guess hangs a caller that forks sandbox holding a
+stdin that never closes, so only `-i` reads it (`sandbox.stdin`).  A fresh CI
+runner has no git identity, which is why `sandbox.identity` hides the global
+and system git config.  A name that no row or directory holds makes an
+unregistered sandbox for an action inside it (`sandbox.name`).

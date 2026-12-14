@@ -1,1 +1,1 @@
-x2db.netstack  netstack:kernel  preload:""  memmb:0  signalok:Y  spawnok:Y  zerocopy:N  comment:"kernel tcp/udp stack"
+x2db.netstack  netstack:kernel  preload:""  memmb:0  signalok:Y  spawnok:Y  zerocopy:N  threadcpuvar:""  comment:"kernel tcp/udp stack"

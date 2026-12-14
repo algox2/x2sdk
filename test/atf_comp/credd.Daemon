@@ -10,7 +10,7 @@ credd -> credd.add  cred:gl  kind:gitlab  linkto:""  perm:api
 # unsetenv CREDD_PASSWORD
 # start credd-3 cmd:"$bindir/credd -status"
 # eof credd-3
-credd-3 -> lib_cred.Status  dir:temp/atf_comp/credd.Daemon/home/.ssh/credd  agent:temp/atf_comp/credd.Daemon/home/.ssh/ssh_auth_sock  n_cred:1  build:***
+credd-3 -> lib_cred.Status  dir:temp/atf_comp/credd.Daemon/home/.ssh/credd  agent:""  n_cred:1  build:***
 # exit credd-3 code:0
 # start credd-4 cmd:"$bindir/credd -show:gl"
 # eof credd-4
@@ -26,7 +26,7 @@ bash -> peer left before the reply
 # exit bash code:0
 # start credd-6 cmd:"$bindir/credd -status"
 # eof credd-6
-credd-6 -> lib_cred.Status  dir:temp/atf_comp/credd.Daemon/home/.ssh/credd  agent:temp/atf_comp/credd.Daemon/home/.ssh/ssh_auth_sock  n_cred:1  build:***
+credd-6 -> lib_cred.Status  dir:temp/atf_comp/credd.Daemon/home/.ssh/credd  agent:""  n_cred:1  build:***
 # exit credd-6 code:0
 # start bash-2 cmd:"bash -c $$'cp $STORE/creddb/cred.ssim $tempdir/cred.ssim && sed -i \\'1i creddb.cred  cred:bad  kind:nosuchkind\\' $STORE/creddb/cred.ssim'"
 # eof bash-2
@@ -136,7 +136,7 @@ credd-20 -> credd.remove  name:gl
 credd-21 -> lib_cred.Done  req:lib_cred.StopReq
 # exit credd-21 code:0
 # eof credd-2
-credd-2 -> credd.listen  sock:temp/atf_comp/credd.Daemon/home/.ssh/credd/credd.sock  agent:temp/atf_comp/credd.Daemon/home/.ssh/ssh_auth_sock  n_cred:1
+credd-2 -> credd.listen  sock:temp/atf_comp/credd.Daemon/home/.ssh/credd/credd.sock  agent:""  n_cred:1
 credd-2 -> credd.exit  sock:temp/atf_comp/credd.Daemon/home/.ssh/credd/credd.sock
 # exit credd-2 code:0
 # start bash-9 cmd:"bash -c $$'test -e $AGENT || echo agent socket gone; test -e $STORE/credd.sock || echo daemon socket gone'"

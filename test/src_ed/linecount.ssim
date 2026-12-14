@@ -1,0 +1,17 @@
+dev.target  target:xx
+
+dev.ext  ext:cpp  cmtstring://  cmtbeg:/*  cmtend:*/  code:Y  comment:"C++ source"
+dev.ext  ext:h  cmtstring://  cmtbeg:/*  cmtend:*/  code:Y  comment:"C or C++ header"
+dev.ext  ext:py  cmtstring:"#"  cmtbeg:""  cmtend:""  code:Y  comment:"Python source"
+
+dev.gendir  gendir:gen  target:xx  comment:""
+
+dev.gitfile  gitfile:gen/z.cpp
+dev.gitfile  gitfile:src/x.cpp
+dev.gitfile  gitfile:src/x.h
+dev.gitfile  gitfile:src/y.py
+
+dev.targsrc  targsrc:xx/gen/z.cpp  comment:""
+dev.targsrc  targsrc:xx/src/x.cpp  comment:""
+dev.targsrc  targsrc:xx/src/x.h  comment:""
+dev.targsrc  targsrc:xx/src/y.py  comment:""

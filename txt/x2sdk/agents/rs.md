@@ -30,6 +30,13 @@ Hand the loop work from another thread through an `x2::Input::queue` and its
 `Feed`.  A local X2 prints its gateway's address with `x2cfg -gw`.  An `x2::Admin` creates streams and edits
 ACLs: hand it every event, and it returns the commands that ended.
 
+An `x2::Ckpt` is a checkpoint reader: it resumes from a cut, restores the
+snapshot, opens each output at the position the snapshot names, and hands the
+app each input record.  The app implements `x2::CkptApp`, and calls
+`checkpoint(self)` from its `input` method to take a checkpoint, which the
+reader makes at once by calling the app's `snap` method, as lib_x2cli's
+`CkptNow` does.
+
 ### Changing the client
 <a href="#changing-the-client"></a>
 

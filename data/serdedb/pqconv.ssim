@@ -1,0 +1,23 @@
+serdedb.pqconv  pqconv:BYTE_ARRAY/BSON  pqavtype:bytes/bson  precision:0  unsig:N  comment:""
+serdedb.pqconv  pqconv:BYTE_ARRAY/DECIMAL  pqavtype:bytes/decimal  precision:0  unsig:N  comment:"Big-endian two's complement in a BYTE_ARRAY, as parquet-avro writes a bytes decimal"
+serdedb.pqconv  pqconv:BYTE_ARRAY/ENUM  pqavtype:enum/  precision:0  unsig:N  comment:"The symbol"
+serdedb.pqconv  pqconv:BYTE_ARRAY/JSON  pqavtype:string/json  precision:0  unsig:N  comment:""
+serdedb.pqconv  pqconv:BYTE_ARRAY/UTF8  pqavtype:string/  precision:0  unsig:N  comment:"UTF-8 text"
+serdedb.pqconv  pqconv:FIXED_LEN_BYTE_ARRAY/DECIMAL  pqavtype:bytes/decimal  precision:0  unsig:N  comment:"Big-endian two's complement"
+serdedb.pqconv  pqconv:FIXED_LEN_BYTE_ARRAY/INTERVAL  pqavtype:fixed/duration  precision:0  unsig:N  comment:"Months, days and milliseconds, each a little-endian u32"
+serdedb.pqconv  pqconv:INT32/DATE  pqavtype:int/date  precision:0  unsig:N  comment:"Days from the Unix epoch"
+serdedb.pqconv  pqconv:INT32/DECIMAL  pqavtype:bytes/decimal  precision:0  unsig:N  comment:"The unscaled value, as Spark writes a decimal of up to 9 digits"
+serdedb.pqconv  pqconv:INT32/INT_16  pqavtype:int/  precision:0  unsig:N  comment:""
+serdedb.pqconv  pqconv:INT32/INT_32  pqavtype:int/  precision:0  unsig:N  comment:""
+serdedb.pqconv  pqconv:INT32/INT_8  pqavtype:int/  precision:0  unsig:N  comment:""
+serdedb.pqconv  pqconv:INT32/TIME_MILLIS  pqavtype:int/time-millis  precision:0  unsig:N  comment:UTC-adjusted
+serdedb.pqconv  pqconv:INT32/UINT_16  pqavtype:int/  precision:0  unsig:Y  comment:""
+serdedb.pqconv  pqconv:INT32/UINT_32  pqavtype:long/  precision:0  unsig:Y  comment:"A long, which holds every u32"
+serdedb.pqconv  pqconv:INT32/UINT_8  pqavtype:int/  precision:0  unsig:Y  comment:""
+serdedb.pqconv  pqconv:INT64/DECIMAL  pqavtype:bytes/decimal  precision:0  unsig:N  comment:"The unscaled value, as Spark writes a decimal of up to 18 digits"
+serdedb.pqconv  pqconv:INT64/INT_64  pqavtype:long/  precision:0  unsig:N  comment:""
+serdedb.pqconv  pqconv:INT64/TIMESTAMP_MICROS  pqavtype:long/timestamp-micros  precision:0  unsig:N  comment:UTC-adjusted
+serdedb.pqconv  pqconv:INT64/TIMESTAMP_MILLIS  pqavtype:long/timestamp-millis  precision:0  unsig:N  comment:UTC-adjusted
+serdedb.pqconv  pqconv:INT64/TIME_MICROS  pqavtype:long/time-micros  precision:0  unsig:N  comment:UTC-adjusted
+serdedb.pqconv  pqconv:INT64/UINT_64  pqavtype:bytes/decimal  precision:20  unsig:Y  comment:"A decimal of 20 digits and scale 0, which holds every u64; Avro has no unsigned long"
+serdedb.pqconv  pqconv:INT96/  pqavtype:long/local-timestamp-nanos  precision:0  unsig:N  comment:"The timestamp of old Spark and Impala writers, with no converted type"

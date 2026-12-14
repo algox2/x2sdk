@@ -44,8 +44,10 @@ message maps onto it directly.  Each field line is one pair, repeated names and
 their order survive, and the body is the wrapped payload.  The start line goes
 in leading pseudo-headers, as HTTP/2 writes it: `:method`, `:path`, `:status`.
 
-The OTLP/HTTP route writes one HeadersMsg per batch, holding only the headers
-`x2db.otlpheader` names, with no pseudo-headers ([OTLP](/txt/x2/otlp.md)).
+The OTLP route writes one HeadersMsg per record, holding `:path`, which names the
+signal, and the headers `x2db.otlpheader` names but `content-encoding`, since the record
+holds the inflated body ([OTLP](/txt/x2/otlp.md)).  A front end
+reads a HeadersMsg record as its body, with the block's pairs as the record's headers.
 
 ### Reading a field
 <a href="#reading-a-field"></a>

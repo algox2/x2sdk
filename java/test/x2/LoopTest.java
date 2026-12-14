@@ -51,6 +51,7 @@ public final class LoopTest {
         layering();
         rotation();
         budgetSpent();
+        unavailable();
         clusterMismatch();
         dialFails();
         dialLoopbackIpv4();
@@ -186,6 +187,39 @@ public final class LoopTest {
             boolean closed = h.join() && h.end instanceof X2Exception x && x.kind() == X2Exception.Kind.CLOSED
                 && x.getMessage().contains("no gateway of " + gw.addr());
             Check.ok(closed, "and Loop.run throws CLOSED, naming the gateways: " + h.end);
+        }
+    }
+
+    // Answer logins unavailable, as a cluster booting below multiuser answers a
+    // valid credential, and check that the loop takes each as a lost
+    // connection:
+    // 1. Answer the first two logins unavailable with connMaxRetry 2, and check
+    //    AuthOk on the third connection.
+    // 2. Answer every login unavailable with connMaxRetry 1, and check Ended
+    //    with Gateway_unreachable, not Unauthorized, after two connections.
+    static void unavailable() throws Exception {
+        try (FakeGw gw = new FakeGw()) {
+            synchronized (gw) {
+                gw.unavailLogins = 2;
+            }
+            Options o = opts(gw.addr());
+            o.connMaxRetry = 2;
+            try (Harness h = new Harness(o)) {
+                Check.ok(h.next(Event.AuthOk.class) != null && gw.nconn() == 3,
+                    "the loop logs in on the third connection after two unavailable logins (" + gw.nconn() + " connections)");
+            }
+        }
+        try (FakeGw gw = new FakeGw()) {
+            synchronized (gw) {
+                gw.unavailLogins = 100;
+            }
+            Options o = opts(gw.addr());
+            o.connMaxRetry = 1;
+            Harness h = new Harness(o);
+            Event.Ended e = h.next(Event.Ended.class);
+            Check.ok(e != null && e.reason() == x2.Reason.Gateway_unreachable && gw.nconn() == 2,
+                "Ended says Gateway_unreachable after unavailable logins spend the budget (" + gw.nconn() + " connections): " + e);
+            h.join();
         }
     }
 

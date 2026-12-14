@@ -19,13 +19,17 @@
 //
 // algo_lib::FProc spawns an external process from a fully formed argv (args[0] is
 // the executable, resolved against PATH) and owns the lifecycle: redirects, timeout,
-// pipes, wait, kill, status.  amc generates only the typed-command-to-argv builder.
+// pipes, process group, memory limit, CPU mask, wait, kill, status.
 // ReaperFork runs a command in a pid namespace of its own, so every descendant dies
 // with the namespace: when the command exits, the supervisor dies, or a kill is
-// requested.  The generated Exec of a command with the reaper field set calls it in
-// the child.
+// requested.  ProcStart of a proc with the reaper field set, and the generated Start
+// of a command with the reaper field set, call it in the child.
+// WatchGroupMaybe hands a process group to the watcher, a fork that kills it when the
+// starter ends, however it ends.
 
 #include "include/algo.h"
+#include <poll.h>
+#include <sys/socket.h>
 #ifdef __linux__
 #include <sys/prctl.h>
 #include <sched.h>
@@ -115,7 +119,7 @@ int algo_lib::SpawnRedirect(algo_lib::Spawn &spawn, strptr redirect, int dst_fd,
         // the child keeps the descriptor it inherits
     } else if (spec == "|") {
         int fd[2] = {-1, -1};
-        rc = pipe2(fd, O_CLOEXEC);
+        rc = algo::Pipe2(fd, O_CLOEXEC);
         src_fd = dst_fd == 0 ? fd[0] : fd[1];
         pipe_end.value = dst_fd == 0 ? fd[1] : fd[0];
         own = rc == 0;
@@ -433,7 +437,7 @@ int algo_lib::SpawnStart(algo_lib::Spawn &spawn) {
     spawn.ppid = getpid();
     int err = spawn.err;
     int report[2] = {-1, -1};
-    if (err == 0 && pipe2(report, O_CLOEXEC) != 0) {
+    if (err == 0 && algo::Pipe2(report, O_CLOEXEC) != 0) {
         // no pipe: the child starts without a report
         report[0] = -1;
         report[1] = -1;
@@ -500,11 +504,76 @@ static void KeepAcrossExec(algo::Fildes fd) {
     }
 }
 
-// Start the subprocess of PROC if it is not already running, through SpawnStart, and return 0,
-// or the errno when no child was made.  For each redirect set to "|", make a pipe and expose the
-// parent's end on PROC (to_stdin / from_stdout / from_stderr).  To merge stderr into the stdout
-// pipe, set fstdout="|" and fstderr=">&1".  A child that fails to exec is logged here, in the
-// parent, and exits with code 127.
+// Start the command of SPAWN for PROC under an init that kills every descendant with it.  The
+// forked child becomes the incarnation's relay, which never execs; the command that ReaperFork
+// forks below it runs SPAWN through SpawnExec.  Return the relay's pid, or -1 with spawn.err
+// set.  Set CMDPID to the pid the command reports once its signal dispositions are reset, so a
+// signal sent after the read reaches it, or 0 when none reported (namespaces refused, the
+// init or the command died first); to the relay's host pid when the report pipe failed.
+static int ProcStartReaper(algo_lib::FProc &proc, algo_lib::Spawn &spawn, i32 &cmdpid) {
+    int report_pipe[2] = {-1,-1}; // [0]=command pid (read), [1]=command (write)
+    if (pipe(report_pipe) != 0) {
+        report_pipe[0] = -1; // no report: the command pid reads as the relay's
+        report_pipe[1] = -1;
+    }
+    algo_lib::SpawnPrep(spawn);
+    int pid = spawn.err == 0 ? algo_lib::ForkChild() : -1;
+    if (pid == 0) {
+        algo_lib::DieWithParent();
+        if (proc.pgroup) {
+            (void)setpgid(0, 0);
+        }
+        if (report_pipe[0] >= 0) {
+            (void)close(report_pipe[0]);
+        }
+        // the relay and the init never exec, so they take the mask here or keep a pinned
+        // parent's core; the command's SpawnExec applies it again and fails on a refused CPU
+        if (ary_N(spawn.coreaffinity) > 0) {
+            (void)algo_lib::SetAffinityMaybe(spawn.coreaffinity);
+        }
+        algo_lib::ReaperFork(report_pipe[1]);
+        int err = algo_lib::SpawnExec(spawn);
+        prerr("algo_lib.proc_execv"
+              <<Keyval("errno",err)
+              <<Keyval("errstr",strerror(err))
+              <<Keyval("comment","Execv failed"));
+        _exit(127); // if failed to start, exit anyway
+    } else if (pid == -1 && spawn.err == 0) {
+        spawn.err = errno; // failed to fork
+    } else if (pid > 0 && proc.pgroup) {
+        // mirror the relay's setpgid, so a group kill racing the relay's first quantum finds
+        // the group; EACCES (the relay's own setpgid won) is the benign side of the race
+        (void)setpgid(pid, pid);
+    }
+    algo_lib::SpawnCloseFd(spawn);
+    cmdpid = pid > 0 ? algo_lib::GetChildHostPid(pid) : pid; // published pids are host pids
+    if (report_pipe[1] >= 0) {
+        (void)close(report_pipe[1]);
+    }
+    if (report_pipe[0] >= 0) {
+        i32 reported = 0;
+        ssize_t nread = -1;
+        do {
+            nread = pid > 0 ? read(report_pipe[0], &reported, sizeof(reported)) : 0;
+        } while (nread == -1 && errno == EINTR);
+        cmdpid = nread == ssize_t(sizeof(reported)) ? reported : 0;
+        (void)close(report_pipe[0]);
+    }
+    return pid;
+}
+
+// Start the subprocess of PROC if it is not already running and return 0, or the errno when
+// no child was made.  The parent describes the whole child (argv, descriptors, group, memory
+// limit, CPU mask) in an algo_lib::Spawn, and SpawnStart makes a child that runs it in the
+// parent's memory; with PROC.reaper the child runs under an init that kills every descendant
+// with it (ProcStartReaper).  PROC.cmdpid gets the host pid of the command.  For each
+// redirect set to "|", make a pipe and expose the parent's end on PROC (to_stdin /
+// from_stdout / from_stderr).  To merge stderr into the stdout pipe, set fstdout="|" and
+// fstderr=">&1".  A child that fails to exec is logged here, in the parent, and exits with
+// code 127.  Under _db.watch_pgroup, a child whose group no watcher took is killed
+// (WatchGroupMaybe) and reaped, and the return is EPIPE.  Nothing on this path throws: amc
+// declares each generated Start and Exec that calls ProcStart nothrow, so a throw here ends the
+// process in std::terminate.
 int algo_lib::ProcStart(algo_lib::FProc &proc) {
     int retval = 0;
     if (proc.pid == 0) {
@@ -525,12 +594,30 @@ int algo_lib::ProcStart(algo_lib::FProc &proc) {
             spawn.path = *exe;
         }
         spawn.args = proc.args;
-        spawn.pgid = proc.pgroup ? 0 : -1;
+        // own process group: a kill by the child's pid alone would orphan its descendants alive
+        spawn.pgid = proc.pgroup && !proc.reaper ? 0 : -1;
         spawn.timeout = proc.timeout;
+        spawn.memlimitmb = proc.memlimitmb;
+        spawn.coreaffinity = proc.coreaffinity;
+        spawn.closefd = proc.closefd;
+        // stdout is redirected before stderr, so fstderr=">&1" merges stderr into the stdout pipe
         (void)algo_lib::SpawnRedirect(spawn, proc.fstdin, 0, proc.to_stdin);
         (void)algo_lib::SpawnRedirect(spawn, proc.fstdout, 1, proc.from_stdout);
         (void)algo_lib::SpawnRedirect(spawn, proc.fstderr, 2, proc.from_stderr);
-        proc.pid = algo_lib::SpawnStart(spawn);
+        if (proc.reaper) {
+            proc.pid = ProcStartReaper(proc, spawn, proc.cmdpid);
+        } else {
+            // SpawnStart returns once the child has exec'd, so its process group already exists
+            proc.pid = algo_lib::SpawnStart(spawn);
+            proc.cmdpid = proc.pid > 0 ? algo_lib::GetChildHostPid(proc.pid) : proc.pid; // published pids are host pids
+        }
+        bool watched = true;
+        if (algo_lib::_db.watch_pgroup && spawn.pgid == 0 && proc.pid > 0) {
+            watched = algo_lib::WatchGroupMaybe(proc.pid, 0);
+        }
+        if (!watched) {
+            algo_lib::ProcWait(proc);
+        }
         if (!proc.cloexec) {
             KeepAcrossExec(proc.to_stdin);
             KeepAcrossExec(proc.from_stdout);
@@ -542,7 +629,7 @@ int algo_lib::ProcStart(algo_lib::FProc &proc) {
                   <<Keyval("errstr",strerror(spawn.err))
                   <<Keyval("comment","Execv failed"));
         }
-        retval = proc.pid == -1 ? spawn.err : 0;
+        retval = proc.pid == -1 ? spawn.err : watched ? 0 : EPIPE;
 #endif
     }
     proc.status = proc.pid > 0 ? 0 : -1; // if didn't start, set error status
@@ -593,12 +680,34 @@ bool algo_lib::ProcReapQ(algo_lib::FProc &proc) {
 }
 
 // Kill the subprocess with SIGKILL and reap it; no-op when not running.  A pgroup
-// child dies with its descendants.
+// child dies with its descendants; a reaper child's init kills every descendant.
 void algo_lib::ProcKill(algo_lib::FProc &proc) {
     if (proc.pid > 0) {
-        kill(proc.pgroup ? -proc.pid : proc.pid, 9);
+        if (proc.reaper) {
+            (void)algo_lib::ReaperSignal(proc.pid, 9, true);
+        } else {
+            kill(proc.pgroup ? -proc.pid : proc.pid, 9);
+        }
         algo_lib::ProcWait(proc);
     }
+}
+
+// Replace this process with the program of PROC.args, searching PATH for a relative args[0],
+// as a tool that hands its process over does.  Return -1 only when the exec fails; errno says why.
+// The process keeps its own descriptors, limits and process group.
+int algo_lib::ProcExecv(algo_lib::FProc &proc) {
+    char **argv = (char**)alloca((ary_N(proc.args)+1)*sizeof(*argv));
+    ind_beg(algo::StringAry_ary_curs,arg,proc.args) {
+        argv[ind_curs(arg).index] = Zeroterm(arg);
+    }ind_end;
+    argv[ary_N(proc.args)] = NULL;
+    algo::cstring path;
+    algo::cstring *exe = algo::ary_Find(proc.args, 0);
+    if (exe != NULL) {
+        path = *exe;
+    }
+    algo_lib::ResolveExecFname(path);
+    return execv(Zeroterm(path),argv);
 }
 
 // Start the subprocess and wait for it; return its wait() status.
@@ -796,11 +905,15 @@ bool algo_lib::ContainerQ() {
 // host whose AppArmor restricts unprivileged user namespaces refuses the namespace.
 // The sysctl for the second does nothing in a container, where seccomp applies first.
 // So in a container the remedy names a profile that allows only the one unshare an
-// incarnation makes.
+// incarnation makes.  A call lltui confines with Landlock cannot write
+// /proc/self/uid_map, and every process it starts inherits the confinement, so
+// either remedy says that only a person, from a terminal, runs the command there.
 algo::strptr algo_lib::GetReaperRemedy(bool container) {
     return container
-        ? algo::strptr("run the container under a seccomp profile that allows unshare(CLONE_NEWUSER|CLONE_NEWPID)")
-        : algo::strptr("allow unprivileged user namespaces, e.g. sysctl kernel.apparmor_restrict_unprivileged_userns=0");
+        ? algo::strptr("run the container under a seccomp profile that allows unshare(CLONE_NEWUSER|CLONE_NEWPID);"
+                       " a call lltui confines cannot map the ids, and nothing it starts leaves the confinement, so a person runs the command from a terminal, e.g. lltui -sh:<command> -confine:N")
+        : algo::strptr("allow unprivileged user namespaces, e.g. sysctl kernel.apparmor_restrict_unprivileged_userns=0;"
+                       " a call lltui confines cannot map the ids, and nothing it starts leaves the confinement, so a person runs the command from a terminal, e.g. lltui -sh:<command> -confine:N");
 }
 
 // Fork a child that creates an incarnation's user and pid namespaces, as ReaperFork's
@@ -1070,4 +1183,122 @@ tempstr algo_lib::GetHolder(strptr dir, bool skip_caller) {
         }
     }ind_end;
     return ret;
+}
+
+// Kill each group of _db.watchgroup that is due: every live one once EXITED (the starter is
+// gone), else each past its deadline.  Drop a killed group and one with no process left,
+// so a pgid the kernel hands out again is never signaled.
+static void SweepWatchgroup(bool exited) {
+    algo::SchedTime now = algo::CurrSchedTime();
+    for (i64 i = algo_lib::watchgroup_N() - 1; i >= 0; i--) {
+        algo_lib::Watchgroup &grp = algo_lib::watchgroup_qFind(i);
+        bool gone = kill(-grp.pgid, 0) != 0 && errno == ESRCH;
+        bool due = exited || (grp.deadline.value > 0 && now.value >= grp.deadline.value);
+        if (!gone && due) {
+            (void)kill(-grp.pgid, SIGKILL);
+        }
+        if (gone || due) {
+            algo_lib::watchgroup_Remove(i);
+        }
+    }
+}
+
+// Return the milliseconds the watcher may sleep: until the nearest deadline of
+// _db.watchgroup, and at most one second, the period of the check for gone groups.
+static int GetWatchWaitMsec() {
+    algo::SchedTime now = algo::CurrSchedTime();
+    double ret = 1000;
+    ind_beg(algo_lib::_db_watchgroup_curs, grp, algo_lib::_db) {
+        if (grp.deadline.value > 0) {
+            double left = grp.deadline.value > now.value ? algo::ToSecs(algo::SchedTime(grp.deadline.value - now.value)) * 1000 : 0;
+            ret = left < ret ? left : ret;
+        }
+    }ind_end;
+    return int(ret) + 1;
+}
+
+// The watcher: read Watchgroup records from socket FD into _db.watchgroup and kill each
+// group at its deadline; at EOF, which comes however the starter ends, a SIGKILL included,
+// kill every group left and exit.  It never returns.
+static void RunWatcher(int fd) {
+    algo_lib::Watchgroup rec;
+    u32 nbyte = 0;
+    bool exited = false;
+    while (!exited) {
+        struct pollfd pfd;
+        pfd.fd = fd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        int rc = poll(&pfd, 1, GetWatchWaitMsec());
+        ssize_t got = rc > 0 ? recv(fd, (u8*)&rec + nbyte, sizeof(rec) - nbyte, 0) : -1;
+        nbyte += got > 0 ? u32(got) : 0;
+        if (nbyte == sizeof(rec)) {
+            algo_lib::watchgroup_Alloc() = rec;
+            nbyte = 0;
+        }
+        exited = got == 0 || (rc > 0 && got < 0 && errno != EINTR && errno != EAGAIN);
+        SweepWatchgroup(exited);
+    }
+    _exit(0);
+}
+
+// Start the watcher, a fork of the calling process (the starter) in a session of its own,
+// so no signal to the starter's group or terminal reaches it, holding only its end of a
+// socket pair; keep the other end in _db.watcher_write, close-on-exec, so no child of the
+// starter holds it open.  A start that fails leaves the hand-over in WatchGroupMaybe to fail:
+// without a socket _db.watcher_write stays invalid, and without a fork the socket has no reader.
+static void StartWatcher() {
+    int fds[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, fds) == 0) {
+        // Darwin has no SOCK_CLOEXEC; fcntl marks both ends before anything forks.
+        (void)fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+        (void)fcntl(fds[1], F_SETFD, FD_CLOEXEC);
+        if (algo_lib::ForkChild() == 0) {
+            (void)setsid();
+            // a signal to every process (a CI cancel) leaves the watcher to kill the groups at its
+            // end of file; the starter's handlers (atf_x2's EnvTeardownSignal) are not the watcher's
+            (void)signal(SIGTERM, SIG_IGN);
+            (void)signal(SIGINT, SIG_IGN);
+            (void)signal(SIGHUP, SIG_IGN);
+            int nul = open("/dev/null", O_RDWR);
+            (void)dup2(nul, 0);
+            (void)dup2(nul, 1);
+            (void)dup2(nul, 2);
+            algo_lib::CloseInheritedFd(fds[0]);
+#ifdef __linux__
+            (void)prctl(PR_SET_NAME, "algo_lib.watch");
+#endif
+            RunWatcher(fds[0]);
+        }
+        (void)close(fds[0]);
+        algo_lib::_db.watcher_write = algo::Fildes(fds[1]);
+    }
+}
+
+// Have the watcher kill process group PGID BUDGET seconds from now, or, with a BUDGET of
+// 0, only once the calling process is gone, however it ends (_exit and SIGKILL included).
+// The group's own processes need no cooperation: a shell's background child, or a server
+// a shell forked, ends with its group.  A daemon that leaves the group (setsid) is the
+// caller's to end.  Return whether the watcher took the group.  When no watcher did (it failed
+// to start or is gone), kill the group now, so no started group runs unwatched, and drop the
+// socket, so the next call forks a fresh watcher; the process then exits nonzero, since a caller
+// may ignore the result.
+bool algo_lib::WatchGroupMaybe(i32 pgid, double budget) {
+    if (!ValidQ(algo_lib::_db.watcher_write)) {
+        StartWatcher();
+    }
+    algo_lib::Watchgroup rec;
+    rec.pgid = pgid;
+    rec.deadline = budget > 0 ? algo::SchedTime(algo::CurrSchedTime().value + algo::ToSchedTime(budget).value) : algo::SchedTime();
+    bool ok = send(algo_lib::_db.watcher_write.value, &rec, sizeof(rec), MSG_NOSIGNAL) == ssize_t(sizeof(rec));
+    if (!ok) {
+        prerr("algo_lib.watch_group" << Keyval("pgid", pgid) << Keyval("errtext", strerror(errno))
+              << Keyval("comment", "no watcher took the group, so it is killed now, and the groups the gone watcher held lost their backstop: find what ended the process algo_lib.watch (dmesg for the OOM killer, a kill by name) and rerun"));
+        (void)kill(-pgid, SIGKILL);
+        algo_lib::Close(algo_lib::_db.watcher_write);
+        if (algo_lib::_db.exit_code == 0) {
+            algo_lib::_db.exit_code = 1;
+        }
+    }
+    return ok;
 }

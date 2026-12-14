@@ -44,7 +44,7 @@ static void TsInstall() {
 // 3. Run their tests.
 // A failed step fails the test with the step's output.
 void atf_comp::comptest_x2_GoBuild() {
-    tempstr go = algo::NativeTool("GO", "go");
+    tempstr go = algo::GoCmd(algo::NativeTool("GO", "go"));
     if (ch_N(go)) {
         atf_comp::EvalUnlogged(tempstr() << go << " build -C go ./...");
         atf_comp::EvalUnlogged(tempstr() << go << " vet -C go ./...");
@@ -96,7 +96,7 @@ void atf_comp::comptest_x2_PyBuild() {
     atf_comp::CopyDir("py", "$tempdir/pysrc");
     algo::RemDirRecurse(atf_comp::Subst("$tempdir/pysrc/build"), true);
     algo::RemDirRecurse(atf_comp::Subst("$tempdir/pysrc/x2.egg-info"), true);
-    if (algo::SysCmd("python3 -c 'import pip, setuptools, sys; sys.exit(int(setuptools.__version__.split(\".\")[0]) < 64)' >/dev/null 2>&1", FailokQ(true)) == 0) {
+    if (atf_comp::SysCmd("python3 -c 'import pip, setuptools, sys; sys.exit(int(setuptools.__version__.split(\".\")[0]) < 64)' >/dev/null 2>&1", FailokQ(true)) == 0) {
         atf_comp::EvalUnlogged("python3 -m pip install -q --no-deps --no-build-isolation --target $tempdir/py $tempdir/pysrc");
         atf_comp::EvalUnlogged("python3 -c 'import x2, x2.x2cli, x2.aio, gen.x2_gen'");
     } else {

@@ -38,11 +38,11 @@ static void GenKafkaDecode(amc::FDispatch &disp) {
     bool req = name_Get(*disp.p_ctype_hdr) == "RequestHeader";
     // every decode of client bytes starts from here, so the frame's memory budget is set here,
     // before any read, so a frame too short for its header inherits no verdict of the last one
-    Ins(&R, func.body, "lib_kafka::DecodeBudgetReset(elems_N(buf));");
+    Ins(&R, func.body, "lib_kapicli::DecodeBudgetReset(elems_N(buf));");
     if (req) {
         Ins(&R, func.body , "algo::memptr peek(buf);");
         Ins(&R, func.body , "i16 request_api_key, request_api_version;");
-        Ins(&R, func.body , "bool ok = lib_kafka::DecodeI16(peek,request_api_key) && lib_kafka::DecodeI16(peek,request_api_version);");
+        Ins(&R, func.body , "bool ok = lib_kapicli::DecodeI16(peek,request_api_key) && lib_kapicli::DecodeI16(peek,request_api_version);");
         Ins(&R, func.body , "if (ok) {");
     } else {
         amc::AddProtoArg(func, "i16", "request_api_key");
@@ -64,7 +64,7 @@ static void GenKafkaDecode(amc::FDispatch &disp) {
         Ins(&R, func.body , "} else {");
         // the message names the failure in a bounded line: a refused frame is client input, and its
         // decoded portion can reach the whole budget
-        Ins(&R, func.body , "err << \"$Dname_KafkaDecode(): failed to decode $Msgname\" << Keyval(\"rest\", elems_N(buf)) << Keyval(\"budget_left\", lib_kafka::_db.decode_left) << eol;");
+        Ins(&R, func.body , "err << \"$Dname_KafkaDecode(): failed to decode $Msgname\" << Keyval(\"rest\", elems_N(buf)) << Keyval(\"budget_left\", lib_kapicli::_db.decode_left) << eol;");
         Ins(&R, func.body , "delete &msg;");
         Ins(&R, func.body , "}");
         Ins(&R, func.body , "} break;");

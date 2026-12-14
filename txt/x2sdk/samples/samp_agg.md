@@ -141,8 +141,8 @@ static void CkptInputCb(samp_agg::FDb &db, ams::MsgHeader &msg) {
     }ind_end;
     lib_agg::Settle(agg);
     u32 every = db.cmdline.ckpt_every;
-    u64 pos = lib_x2cli::_db.c_ckpt->c_cur->resume.value;
-    if (every > 0 && pos % every == 0) {
+    u64 nread = lib_x2cli::CkptInputSeq() + 1;
+    if (every > 0 && nread % every == 0) {
         lib_x2cli::CkptNow();
     }
 }

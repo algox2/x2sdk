@@ -29,11 +29,11 @@ dmmeta.main  ns:doc  ismodule:N
 dmmeta.main  ns:gcache  ismodule:N
 dmmeta.main  ns:jkv  ismodule:N
 dmmeta.main  ns:llrule  ismodule:N
-dmmeta.main  ns:llt  ismodule:N
 dmmeta.main  ns:mdbg  ismodule:N
 dmmeta.main  ns:mysql2ssim  ismodule:N
 dmmeta.main  ns:napix2  ismodule:N
 dmmeta.main  ns:orgfile  ismodule:N
+dmmeta.main  ns:otlptraf  ismodule:N
 dmmeta.main  ns:pyx2  ismodule:N
 dmmeta.main  ns:samp_agg  ismodule:N
 dmmeta.main  ns:samp_cat  ismodule:N
@@ -61,6 +61,7 @@ dmmeta.main  ns:strconv  ismodule:N
 dmmeta.main  ns:sv2ssim  ismodule:N
 dmmeta.main  ns:wt  ismodule:N
 dmmeta.main  ns:x2bench  ismodule:N
+dmmeta.main  ns:x2benchlaunch  ismodule:N
 dmmeta.main  ns:x2cdc  ismodule:N
 dmmeta.main  ns:x2cli  ismodule:N
 dmmeta.main  ns:x2read  ismodule:N

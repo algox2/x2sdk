@@ -18,7 +18,7 @@ wt-reclaim -> + here
 wt-reclaim ->   live
 wt-reclaim -> done's notes
 wt-reclaim -> CO: wt -prune
-wt-reclaim -> wt.branchfile  main:.branch/done.md  worktree:wt/clash/.branch/done.md  comment:"two branch files differ; merge them into the main checkout's, remove the worktree's, and rerun"
+wt-reclaim -> wt.branchfile  main:.llt/branch/done.md  old:wt/clash/.branch/done.md  comment:"two branch files differ; merge them into .llt/branch, remove the other, and rerun"
 wt-reclaim -> wt.del  name:here  worktree:wt/here  branch:here  was:SHA
 wt-reclaim -> exit:1
 wt-reclaim -> busy

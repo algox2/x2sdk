@@ -36,15 +36,16 @@ enum { x2_AttachEnum_N = 2 };
 
 // --- x2_AuthStatusEnum
 
-enum x2_AuthStatusEnum {                                                                // x2.AuthStatus.value
+enum x2_AuthStatusEnum {                                                                                             // x2.AuthStatus.value
      x2_AuthStatus_success           // Success
     ,x2_AuthStatus_bad_mechanism     // Failure - method is unsupported or disabled
     ,x2_AuthStatus_bad_data          // Failure - data format is invalid
     ,x2_AuthStatus_bad_credentials   // Failure - invalid credentials
     ,x2_AuthStatus_cont              // Continuation needed - mechanism is multi-phase
+    ,x2_AuthStatus_unavailable       // Failure - the credential is valid, but the cluster admits no such login now
 };
 
-enum { x2_AuthStatusEnum_N = 5 };
+enum { x2_AuthStatusEnum_N = 6 };
 
 
 // --- x2_ClosereasonEnum
@@ -266,6 +267,13 @@ enum x2_FieldIdEnum {    // x2.FieldId.value
     ,x2_FieldId_width
     ,x2_FieldId_aux
     ,x2_FieldId_id
+    ,x2_FieldId_nrec
+    ,x2_FieldId_createtime
+    ,x2_FieldId_maxts
+    ,x2_FieldId_keytab
+    ,x2_FieldId_batch
+    ,x2_FieldId_producer_id
+    ,x2_FieldId_commit
     ,x2_FieldId_del
     ,x2_FieldId_if_exists
     ,x2_FieldId_if_not_exists
@@ -295,6 +303,8 @@ enum x2_FieldIdEnum {    // x2.FieldId.value
     ,x2_FieldId_pass_time
     ,x2_FieldId_pass_part
     ,x2_FieldId_pass_create
+    ,x2_FieldId_applied
+    ,x2_FieldId_pin
     ,x2_FieldId_role
     ,x2_FieldId_vmin
     ,x2_FieldId_vmax
@@ -383,6 +393,7 @@ enum x2_FieldIdEnum {    // x2.FieldId.value
     ,x2_FieldId_entry
     ,x2_FieldId_owner
     ,x2_FieldId_comp
+    ,x2_FieldId_metric_index
     ,x2_FieldId_pref_proc_id
     ,x2_FieldId_suspend
     ,x2_FieldId_x2node
@@ -403,7 +414,7 @@ enum x2_FieldIdEnum {    // x2.FieldId.value
     ,x2_FieldId_catalog
 };
 
-enum { x2_FieldIdEnum_N = 235 };
+enum { x2_FieldIdEnum_N = 245 };
 
 
 // --- x2_ReasonEnum
@@ -433,6 +444,8 @@ enum x2_ReasonEnum {                          // x2.Reason.value
     ,x2_Reason_Storage_held            = 28   // the partition's storage is held: fewer copies than the settle quorum take records
     ,x2_Reason_Bound_reached           = 29   // the session or conn holds as many rows of this kind as its x2db.tblbound row allows
     ,x2_Reason_Unauthorized            = 3
+    ,x2_Reason_Ask_again               = 30   // a stream query's holder ended its hold unanswered (partition moved, hold expired, or too many); the asker asks again at its deadline
+    ,x2_Reason_Query_table_full        = 31   // a committer holds as many live queries as its max_cursor allows and refused this one; ask again later
     ,x2_Reason_Message_too_large       = 4
     ,x2_Reason_Bad_signature           = 5
     ,x2_Reason_Bad_filesystem          = 6
@@ -441,7 +454,7 @@ enum x2_ReasonEnum {                          // x2.Reason.value
     ,x2_Reason_Future_seqno            = 9    // sequenced publish: seq above expected; a gap
 };
 
-enum { x2_ReasonEnum_N = 30 };
+enum { x2_ReasonEnum_N = 32 };
 
 
 // --- x2_RunlevelEnum
@@ -844,6 +857,8 @@ namespace x2 { struct GUWatchMsg_path_curs; }
 namespace x2 { struct HeadersMsg_hdr_curs; }
 namespace x2 { struct HeadersMsg_payload_curs; }
 namespace x2 { struct JsonMsg_data_curs; }
+namespace x2 { struct KafkaBatchMsg_keytab_curs; }
+namespace x2 { struct KafkaBatchMsg_batch_curs; }
 namespace x2 { struct Key_key_curs; }
 namespace x2 { struct KeyedMsg_key_curs; }
 namespace x2 { struct KeyedMsg_payload_curs; }
@@ -881,6 +896,8 @@ namespace x2 { struct UGBoostMetricMsg_metric_id_curs; }
 namespace x2 { struct UGCmdMsg_payload_curs; }
 namespace x2 { struct UGCreateStreamMsg_name_curs; }
 namespace x2 { struct UGCutMsg_comp_curs; }
+namespace x2 { struct UGDefMetricMsg_metric_name_curs; }
+namespace x2 { struct UGDefMetricMsg_label_curs; }
 namespace x2 { struct UGEndRequestMsg_text_curs; }
 namespace x2 { struct UGFlushMetricMsg_metric_regx_curs; }
 namespace x2 { struct UGFollowKeyMsg_key_curs; }
@@ -935,7 +952,7 @@ namespace x2 { // gen:ns_nsversion
 
 // Version of namespace x2, from dmmeta.nsversion
 const u16 Nsversion_major = 1;
-const u16 Nsversion_minor = 2;
+const u16 Nsversion_minor = 3;
 } // gen:ns_nsversion
 namespace x2 { // gen:ns_print_struct
 
@@ -3531,10 +3548,12 @@ struct MemberHb { // x2.MemberHb: Stream heartbeat
     algo::UnTime      pass_time;     // Appender: every record from next_seq and from pass_part on is stamped above this
     u64               pass_part;     //   0  Partition next_seq at the instant pass_time was stamped
     u64               pass_create;   //   0  Appender: highest create_seq of the log's child streams at the stamp
+    u64               applied;       //   0  Reader: its applied position, set by its own process; 0 for a writing role
+    u64               pin;           //   0  Commit member of /sys/cmd: /sys/cmd position the newest snapshot its store pins ends at
     // func:x2.MemberHb..Ctor
     inline               MemberHb() __attribute__((nothrow));
     // func:x2.MemberHb..FieldwiseCtor
-    explicit inline               MemberHb(x2::MemberId in_member_id, x2::MemberFlags in_flags, u64 in_next_seq, u64 in_beg, u64 in_size_bytes, u16 in_load, u8 in_bpdemand, u32 in_epoch, u64 in_settle, algo::UnTime in_pass_time, u64 in_pass_part, u64 in_pass_create) __attribute__((nothrow));
+    explicit inline               MemberHb(x2::MemberId in_member_id, x2::MemberFlags in_flags, u64 in_next_seq, u64 in_beg, u64 in_size_bytes, u16 in_load, u8 in_bpdemand, u32 in_epoch, u64 in_settle, algo::UnTime in_pass_time, u64 in_pass_part, u64 in_pass_create, u64 in_applied, u64 in_pin) __attribute__((nothrow));
 };
 #pragma pack(pop)
 // func:x2.MemberHb..ReadFieldMaybe
@@ -4940,6 +4959,153 @@ inline void          JsonMsg_Init(x2::JsonMsg& parent);
 // cfmt:x2.JsonMsg.String  printfmt:Tuple
 // func:x2.JsonMsg..Print
 void                 JsonMsg_Print(x2::JsonMsg& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2.KafkaBatchMsg
+#pragma pack(push,1)
+struct KafkaBatchMsg { // x2.KafkaBatchMsg: A Kafka produce batch kept as sent, spanning a position per Kafka record
+    u32    type;         //   3306
+    u32    length;       //   ssizeof(parent)
+    u16    nrec;         //   0  Kafka records in the batch: the positions the record spans
+    bool   createtime;   //   false  Y: each record's own timestamp is its event time (CreateTime)
+    i64    maxts;        //   0  The batch's max_timestamp in ms, which the committer's time lookup reads
+    u32    keytab_end;   // end of keytab field
+    // var-length field x2.KafkaBatchMsg.keytab starts here. access it with keytab_Addr
+    // var-length field x2.KafkaBatchMsg.batch starts here. access it with batch_Addr
+    // func:x2.KafkaBatchMsg..Ctor
+    inline               KafkaBatchMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:x2.KafkaBatchMsg.base.CopyOut
+void                 kafka_batch_msg_CopyOut(x2::KafkaBatchMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
+// Check if ams::MsgHeader is an instance of KafkaBatchMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of KafkaBatchMsg.
+// A varlen end offset past the message, or behind the one before it, is refused too.
+// If not successful, quietly return NULL.
+// func:x2.KafkaBatchMsg.base.Castdown
+inline x2::KafkaBatchMsg* KafkaBatchMsg_Castdown(ams::MsgHeader &hdr);
+// func:x2.KafkaBatchMsg.base.Castbase
+inline ams::MsgHeader& Castbase(x2::KafkaBatchMsg& parent);
+
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+// func:x2.KafkaBatchMsg.keytab.Getary
+algo::aryptr<u8>     keytab_Getary(x2::KafkaBatchMsg& parent) __attribute__((nothrow));
+// func:x2.KafkaBatchMsg.keytab.Addr
+u8*                  keytab_Addr(x2::KafkaBatchMsg& parent);
+// Return number of elements in varlen field
+// func:x2.KafkaBatchMsg.keytab.N
+inline u32           keytab_N(const x2::KafkaBatchMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Convert string to field. Return success value
+// func:x2.KafkaBatchMsg.keytab.ReadStrptrMaybe
+bool                 keytab_ReadStrptrMaybe(x2::KafkaBatchMsg& parent, algo::strptr in_str) __attribute__((nothrow));
+// Convert keytab to a string.
+// Array is printed as a regular string.
+// func:x2.KafkaBatchMsg.keytab.Print
+void                 keytab_Print(x2::KafkaBatchMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
+
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+// func:x2.KafkaBatchMsg.batch.Getary
+algo::aryptr<u8>     batch_Getary(x2::KafkaBatchMsg& parent) __attribute__((nothrow));
+// func:x2.KafkaBatchMsg.batch.Addr
+u8*                  batch_Addr(x2::KafkaBatchMsg& parent);
+// Return number of elements in varlen field
+// func:x2.KafkaBatchMsg.batch.N
+inline u32           batch_N(const x2::KafkaBatchMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Convert string to field. Return success value
+// func:x2.KafkaBatchMsg.batch.ReadStrptrMaybe
+bool                 batch_ReadStrptrMaybe(x2::KafkaBatchMsg& parent, algo::strptr in_str) __attribute__((nothrow));
+// Convert batch to a string.
+// Array is printed as a regular string.
+// func:x2.KafkaBatchMsg.batch.Print
+void                 batch_Print(x2::KafkaBatchMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
+
+// func:x2.KafkaBatchMsg.keytab_curs.Reset
+inline void          KafkaBatchMsg_keytab_curs_Reset(KafkaBatchMsg_keytab_curs &curs, x2::KafkaBatchMsg &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2.KafkaBatchMsg.keytab_curs.ValidQ
+inline bool          KafkaBatchMsg_keytab_curs_ValidQ(KafkaBatchMsg_keytab_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:x2.KafkaBatchMsg.keytab_curs.Next
+inline void          KafkaBatchMsg_keytab_curs_Next(KafkaBatchMsg_keytab_curs &curs) __attribute__((nothrow));
+// item access
+// func:x2.KafkaBatchMsg.keytab_curs.Access
+inline u8&           KafkaBatchMsg_keytab_curs_Access(KafkaBatchMsg_keytab_curs &curs) __attribute__((nothrow));
+// func:x2.KafkaBatchMsg.batch_curs.Reset
+inline void          KafkaBatchMsg_batch_curs_Reset(KafkaBatchMsg_batch_curs &curs, x2::KafkaBatchMsg &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2.KafkaBatchMsg.batch_curs.ValidQ
+inline bool          KafkaBatchMsg_batch_curs_ValidQ(KafkaBatchMsg_batch_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:x2.KafkaBatchMsg.batch_curs.Next
+inline void          KafkaBatchMsg_batch_curs_Next(KafkaBatchMsg_batch_curs &curs) __attribute__((nothrow));
+// item access
+// func:x2.KafkaBatchMsg.batch_curs.Access
+inline u8&           KafkaBatchMsg_batch_curs_Access(KafkaBatchMsg_batch_curs &curs) __attribute__((nothrow));
+// func:x2.KafkaBatchMsg..ReadFieldMaybe
+bool                 KafkaBatchMsg_ReadFieldMaybe(x2::KafkaBatchMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
+// Read fields of x2::KafkaBatchMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2.KafkaBatchMsg..ReadStrptrMaybe
+bool                 KafkaBatchMsg_ReadStrptrMaybe(x2::KafkaBatchMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:x2.KafkaBatchMsg..GetMsgLength
+inline i32           GetMsgLength(const x2::KafkaBatchMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:x2.KafkaBatchMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const x2::KafkaBatchMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2.KafkaBatchMsg..Init
+inline void          KafkaBatchMsg_Init(x2::KafkaBatchMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:x2.KafkaBatchMsg.String  printfmt:Tuple
+// func:x2.KafkaBatchMsg..Print
+void                 KafkaBatchMsg_Print(x2::KafkaBatchMsg& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2.KafkaMarkerMsg
+#pragma pack(push,1)
+struct KafkaMarkerMsg { // x2.KafkaMarkerMsg: Outcome of a Kafka transaction on one partition, written by its coordinator; only a gateway's Kafka path writes one
+    u32    type;          //   3307
+    u32    length;        //   ssizeof(parent)
+    i64    producer_id;   //   0  Producer id of the transaction
+    i16    epoch;         //   0  Producer epoch the coordinator ended it at; it ends the producer's open transaction at this epoch or below
+    bool   commit;        //   false  Y: the transaction's records stand; N: aborted, read_committed readers skip them
+    // func:x2.KafkaMarkerMsg..Ctor
+    inline               KafkaMarkerMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:x2.KafkaMarkerMsg.base.CopyOut
+void                 kafka_marker_msg_CopyOut(x2::KafkaMarkerMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
+// Check if ams::MsgHeader is an instance of KafkaMarkerMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of KafkaMarkerMsg.
+// If not successful, quietly return NULL.
+// func:x2.KafkaMarkerMsg.base.Castdown
+inline x2::KafkaMarkerMsg* KafkaMarkerMsg_Castdown(ams::MsgHeader &hdr);
+// func:x2.KafkaMarkerMsg.base.Castbase
+inline ams::MsgHeader& Castbase(x2::KafkaMarkerMsg& parent);
+
+// func:x2.KafkaMarkerMsg..ReadFieldMaybe
+bool                 KafkaMarkerMsg_ReadFieldMaybe(x2::KafkaMarkerMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2::KafkaMarkerMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2.KafkaMarkerMsg..ReadStrptrMaybe
+bool                 KafkaMarkerMsg_ReadStrptrMaybe(x2::KafkaMarkerMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:x2.KafkaMarkerMsg..GetMsgLength
+inline i32           GetMsgLength(const x2::KafkaMarkerMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:x2.KafkaMarkerMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const x2::KafkaMarkerMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2.KafkaMarkerMsg..Init
+inline void          KafkaMarkerMsg_Init(x2::KafkaMarkerMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:x2.KafkaMarkerMsg.String  printfmt:Tuple
+// func:x2.KafkaMarkerMsg..Print
+void                 KafkaMarkerMsg_Print(x2::KafkaMarkerMsg& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2.Key
 #pragma pack(push,1)
@@ -8059,7 +8225,7 @@ struct Txnmsg { // x2.Txnmsg: The record: one transaction, positioned on each pr
     u32             epoch;        //   0  Sequencing epoch, full key; zero until sequenced
     algo::UnTime    event_time;   // Publish time: the publisher's clock at sending, or the gateway's at arrival
     algo::UnTime    seq_time;     // Sequencer clock at sequencing
-    u16             nmsg;         //   1  Positions the record spans on each axis: its messages, or a withheld run's messages its reader may not read
+    u16             nmsg;         //   1  Positions the record spans on each axis: one per message, nrec per x2.KafkaBatchMsg (MsgCount), or a withheld run's unread positions
     // var-length field x2.Txnmsg.payload starts here. access it with payload_Addr
     // func:x2.Txnmsg..Ctor
     inline               Txnmsg() __attribute__((nothrow));
@@ -9764,6 +9930,110 @@ inline void          UGCutMsg_Init(x2::UGCutMsg& parent);
 // func:x2.UGCutMsg..Print
 void                 UGCutMsg_Print(x2::UGCutMsg& row, algo::cstring& str) __attribute__((nothrow));
 
+// --- x2.UGDefMetricMsg
+#pragma pack(push,1)
+struct UGDefMetricMsg { // x2.UGDefMetricMsg: Define a metric the session publishes, under its principal
+    u32              type;              //   3140
+    u32              length;            //   ssizeof(parent)
+    x2::RequestId    request_id;        // Names the definition; a refusal comes back under it
+    u32              metric_index;      //   0  The session's id for the metric, which its pubs and its undef carry
+    x2::MetricType   metric_type;       //
+    x2::Unit         metric_unit;       //
+    u32              metric_name_end;   // end of metric_name field
+    // var-length field x2.UGDefMetricMsg.metric_name starts here. access it with metric_name_Addr
+    // var-length field x2.UGDefMetricMsg.label starts here. access it with label_Addr
+    // func:x2.UGDefMetricMsg..Ctor
+    inline               UGDefMetricMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:x2.UGDefMetricMsg.base.CopyOut
+void                 ugdef_metric_msg_CopyOut(x2::UGDefMetricMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
+// Check if ams::MsgHeader is an instance of UGDefMetricMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of UGDefMetricMsg.
+// A varlen end offset past the message, or behind the one before it, is refused too.
+// If not successful, quietly return NULL.
+// func:x2.UGDefMetricMsg.base.Castdown
+inline x2::UGDefMetricMsg* UGDefMetricMsg_Castdown(ams::MsgHeader &hdr);
+// func:x2.UGDefMetricMsg.base.Castbase
+inline ams::MsgHeader& Castbase(x2::UGDefMetricMsg& parent);
+
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+// func:x2.UGDefMetricMsg.metric_name.Getary
+algo::aryptr<char>   metric_name_Getary(x2::UGDefMetricMsg& parent) __attribute__((nothrow));
+// func:x2.UGDefMetricMsg.metric_name.Addr
+char*                metric_name_Addr(x2::UGDefMetricMsg& parent);
+// Return number of elements in varlen field
+// func:x2.UGDefMetricMsg.metric_name.N
+inline u32           metric_name_N(const x2::UGDefMetricMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Convert string to field. Return success value
+// func:x2.UGDefMetricMsg.metric_name.ReadStrptrMaybe
+bool                 metric_name_ReadStrptrMaybe(x2::UGDefMetricMsg& parent, algo::strptr in_str) __attribute__((nothrow));
+// Convert metric_name to a string.
+// Array is printed as a regular string.
+// func:x2.UGDefMetricMsg.metric_name.Print
+void                 metric_name_Print(x2::UGDefMetricMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
+
+// Access var-length portion as an aryptr. Length is determined from one of the fields.
+// func:x2.UGDefMetricMsg.label.Getary
+algo::aryptr<char>   label_Getary(x2::UGDefMetricMsg& parent) __attribute__((nothrow));
+// func:x2.UGDefMetricMsg.label.Addr
+char*                label_Addr(x2::UGDefMetricMsg& parent);
+// Return number of elements in varlen field
+// func:x2.UGDefMetricMsg.label.N
+inline u32           label_N(const x2::UGDefMetricMsg& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Convert string to field. Return success value
+// func:x2.UGDefMetricMsg.label.ReadStrptrMaybe
+bool                 label_ReadStrptrMaybe(x2::UGDefMetricMsg& parent, algo::strptr in_str) __attribute__((nothrow));
+// Convert label to a string.
+// Array is printed as a regular string.
+// func:x2.UGDefMetricMsg.label.Print
+void                 label_Print(x2::UGDefMetricMsg& parent, algo::cstring &rhs) __attribute__((nothrow));
+
+// func:x2.UGDefMetricMsg.metric_name_curs.Reset
+inline void          UGDefMetricMsg_metric_name_curs_Reset(UGDefMetricMsg_metric_name_curs &curs, x2::UGDefMetricMsg &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2.UGDefMetricMsg.metric_name_curs.ValidQ
+inline bool          UGDefMetricMsg_metric_name_curs_ValidQ(UGDefMetricMsg_metric_name_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:x2.UGDefMetricMsg.metric_name_curs.Next
+inline void          UGDefMetricMsg_metric_name_curs_Next(UGDefMetricMsg_metric_name_curs &curs) __attribute__((nothrow));
+// item access
+// func:x2.UGDefMetricMsg.metric_name_curs.Access
+inline char&         UGDefMetricMsg_metric_name_curs_Access(UGDefMetricMsg_metric_name_curs &curs) __attribute__((nothrow));
+// func:x2.UGDefMetricMsg.label_curs.Reset
+inline void          UGDefMetricMsg_label_curs_Reset(UGDefMetricMsg_label_curs &curs, x2::UGDefMetricMsg &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2.UGDefMetricMsg.label_curs.ValidQ
+inline bool          UGDefMetricMsg_label_curs_ValidQ(UGDefMetricMsg_label_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:x2.UGDefMetricMsg.label_curs.Next
+inline void          UGDefMetricMsg_label_curs_Next(UGDefMetricMsg_label_curs &curs) __attribute__((nothrow));
+// item access
+// func:x2.UGDefMetricMsg.label_curs.Access
+inline char&         UGDefMetricMsg_label_curs_Access(UGDefMetricMsg_label_curs &curs) __attribute__((nothrow));
+// func:x2.UGDefMetricMsg..ReadFieldMaybe
+bool                 UGDefMetricMsg_ReadFieldMaybe(x2::UGDefMetricMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Any varlen fields are returned in algo_lib::_db.varlenbuf if set
+// Read fields of x2::UGDefMetricMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2.UGDefMetricMsg..ReadStrptrMaybe
+bool                 UGDefMetricMsg_ReadStrptrMaybe(x2::UGDefMetricMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:x2.UGDefMetricMsg..GetMsgLength
+inline i32           GetMsgLength(const x2::UGDefMetricMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:x2.UGDefMetricMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const x2::UGDefMetricMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2.UGDefMetricMsg..Init
+inline void          UGDefMetricMsg_Init(x2::UGDefMetricMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:x2.UGDefMetricMsg.String  printfmt:Tuple
+// func:x2.UGDefMetricMsg..Print
+void                 UGDefMetricMsg_Print(x2::UGDefMetricMsg& row, algo::cstring& str) __attribute__((nothrow));
+
 // --- x2.UGEndRequestMsg
 #pragma pack(push,1)
 struct UGEndRequestMsg { // x2.UGEndRequestMsg: User aborts an in-flight request
@@ -10143,6 +10413,50 @@ inline void          UGOpenStreamMsg_Init(x2::UGOpenStreamMsg& parent);
 // cfmt:x2.UGOpenStreamMsg.String  printfmt:Tuple
 // func:x2.UGOpenStreamMsg..Print
 void                 UGOpenStreamMsg_Print(x2::UGOpenStreamMsg& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- x2.UGPubMetricMsg
+#pragma pack(push,1)
+struct UGPubMetricMsg { // x2.UGPubMetricMsg: Set the value of a metric the session defined
+    u32   type;           //   3141
+    u32   length;         //   ssizeof(parent)
+    u32   metric_index;   //   0  The metric, as its definition named it
+    u64   vlast;          //   0  The metric's value
+    u64   n;              //   0  The client's running count of updates to the value
+    // func:x2.UGPubMetricMsg..Ctor
+    inline               UGPubMetricMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:x2.UGPubMetricMsg.base.CopyOut
+void                 ugpub_metric_msg_CopyOut(x2::UGPubMetricMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
+// Check if ams::MsgHeader is an instance of UGPubMetricMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of UGPubMetricMsg.
+// If not successful, quietly return NULL.
+// func:x2.UGPubMetricMsg.base.Castdown
+inline x2::UGPubMetricMsg* UGPubMetricMsg_Castdown(ams::MsgHeader &hdr);
+// func:x2.UGPubMetricMsg.base.Castbase
+inline ams::MsgHeader& Castbase(x2::UGPubMetricMsg& parent);
+
+// func:x2.UGPubMetricMsg..ReadFieldMaybe
+bool                 UGPubMetricMsg_ReadFieldMaybe(x2::UGPubMetricMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2::UGPubMetricMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2.UGPubMetricMsg..ReadStrptrMaybe
+bool                 UGPubMetricMsg_ReadStrptrMaybe(x2::UGPubMetricMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:x2.UGPubMetricMsg..GetMsgLength
+inline i32           GetMsgLength(const x2::UGPubMetricMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:x2.UGPubMetricMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const x2::UGPubMetricMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2.UGPubMetricMsg..Init
+inline void          UGPubMetricMsg_Init(x2::UGPubMetricMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:x2.UGPubMetricMsg.String  printfmt:Tuple
+// func:x2.UGPubMetricMsg..Print
+void                 UGPubMetricMsg_Print(x2::UGPubMetricMsg& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- x2.UGPubMsg
 #pragma pack(push,1)
@@ -10868,6 +11182,48 @@ inline void          UGSyncMsg_Init(x2::UGSyncMsg& parent);
 // func:x2.UGSyncMsg..Print
 void                 UGSyncMsg_Print(x2::UGSyncMsg row, algo::cstring& str) __attribute__((nothrow));
 
+// --- x2.UGUndefMetricMsg
+#pragma pack(push,1)
+struct UGUndefMetricMsg { // x2.UGUndefMetricMsg: Retire a metric the session defined
+    u32   type;           //   3139
+    u32   length;         //   ssizeof(parent)
+    u32   metric_index;   //   0  The metric, as its definition named it
+    // func:x2.UGUndefMetricMsg..Ctor
+    inline               UGUndefMetricMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:x2.UGUndefMetricMsg.base.CopyOut
+void                 ugundef_metric_msg_CopyOut(x2::UGUndefMetricMsg &row, ams::MsgHeader &out) __attribute__((nothrow));
+// Check if ams::MsgHeader is an instance of UGUndefMetricMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of UGUndefMetricMsg.
+// If not successful, quietly return NULL.
+// func:x2.UGUndefMetricMsg.base.Castdown
+inline x2::UGUndefMetricMsg* UGUndefMetricMsg_Castdown(ams::MsgHeader &hdr);
+// func:x2.UGUndefMetricMsg.base.Castbase
+inline ams::MsgHeader& Castbase(x2::UGUndefMetricMsg& parent);
+
+// func:x2.UGUndefMetricMsg..ReadFieldMaybe
+bool                 UGUndefMetricMsg_ReadFieldMaybe(x2::UGUndefMetricMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of x2::UGUndefMetricMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:x2.UGUndefMetricMsg..ReadStrptrMaybe
+bool                 UGUndefMetricMsg_ReadStrptrMaybe(x2::UGUndefMetricMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:x2.UGUndefMetricMsg..GetMsgLength
+inline i32           GetMsgLength(const x2::UGUndefMetricMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:x2.UGUndefMetricMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const x2::UGUndefMetricMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:x2.UGUndefMetricMsg..Init
+inline void          UGUndefMetricMsg_Init(x2::UGUndefMetricMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:x2.UGUndefMetricMsg.String  printfmt:Tuple
+// func:x2.UGUndefMetricMsg..Print
+void                 UGUndefMetricMsg_Print(x2::UGUndefMetricMsg row, algo::cstring& str) __attribute__((nothrow));
+
 // --- x2.Watchverb
 #pragma pack(push,1)
 struct Watchverb { // x2.Watchverb: What a UGWatchMsg does to the watch: add a prefix, delete one, or clear them all
@@ -11309,6 +11665,24 @@ struct JsonMsg_data_curs {// cursor
 };
 
 
+struct KafkaBatchMsg_keytab_curs {// cursor
+    typedef u8 ChildType;
+    u8 *ptr;
+    int length;
+    int index;
+    KafkaBatchMsg_keytab_curs() { ptr=NULL; length=0; index=0; }
+};
+
+
+struct KafkaBatchMsg_batch_curs {// cursor
+    typedef u8 ChildType;
+    u8 *ptr;
+    int length;
+    int index;
+    KafkaBatchMsg_batch_curs() { ptr=NULL; length=0; index=0; }
+};
+
+
 struct Key_key_curs {// cursor
     typedef char ChildType;
     u8 *ptr;
@@ -11642,6 +12016,24 @@ struct UGCutMsg_comp_curs {// cursor
 };
 
 
+struct UGDefMetricMsg_metric_name_curs {// cursor
+    typedef char ChildType;
+    u8 *ptr;
+    int length;
+    int index;
+    UGDefMetricMsg_metric_name_curs() { ptr=NULL; length=0; index=0; }
+};
+
+
+struct UGDefMetricMsg_label_curs {// cursor
+    typedef char ChildType;
+    u8 *ptr;
+    int length;
+    int index;
+    UGDefMetricMsg_label_curs() { ptr=NULL; length=0; index=0; }
+};
+
+
 struct UGEndRequestMsg_text_curs {// cursor
     typedef char ChildType;
     u8 *ptr;
@@ -11851,6 +12243,15 @@ x2::GUWatchEndMsg *  GUWatchEndMsg_FmtAlloc(const algo::Alloc &alloc, x2::Reques
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
 // func:x2...GUWatchMsg_FmtAlloc
 x2::GUWatchMsg *     GUWatchMsg_FmtAlloc(const algo::Alloc &alloc, x2::RequestId request_id, x2::Watchtype watchtype, x2::StreamId stream_id, bool gone, algo::aryptr<char > path);
+// Construct a new x2::KafkaBatchMsg in the space provided by ALLOC.
+// If ALLOC cannot provide the space, construct nothing and return NULL.
+// A total beyond the i32 frame length domain constructs nothing and returns NULL.
+// func:x2...KafkaBatchMsg_FmtAlloc
+x2::KafkaBatchMsg *  KafkaBatchMsg_FmtAlloc(const algo::Alloc &alloc, u16 nrec, bool createtime, i64 maxts, algo::aryptr<u8 > keytab, algo::aryptr<u8 > batch);
+// Construct a new x2::KafkaMarkerMsg in the space provided by ALLOC.
+// If ALLOC cannot provide the space, construct nothing and return NULL.
+// func:x2...KafkaMarkerMsg_FmtAlloc
+x2::KafkaMarkerMsg * KafkaMarkerMsg_FmtAlloc(const algo::Alloc &alloc, i64 producer_id, i16 epoch, bool commit);
 // Construct a new x2::Key in the space provided by ALLOC.
 // If ALLOC cannot provide the space, construct nothing and return NULL.
 // A total beyond the i32 frame length domain constructs nothing and returns NULL.
@@ -12097,6 +12498,8 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2::IndexMsg &row);/
 inline algo::cstring &operator <<(algo::cstring &str, const x2::Indexfld &row);// cfmt:x2.Indexfld.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::Indexrec &row);// cfmt:x2.Indexrec.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::JsonMsg &row);// cfmt:x2.JsonMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2::KafkaBatchMsg &row);// cfmt:x2.KafkaBatchMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2::KafkaMarkerMsg &row);// cfmt:x2.KafkaMarkerMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::Key &row);// cfmt:x2.Key.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::KeyedFlags &row);// cfmt:x2.KeyedFlags.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::KeyedMsg &row);// cfmt:x2.KeyedMsg.String
@@ -12172,12 +12575,14 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2::UGCmdMsg &row);/
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGConnectMsg &row);// cfmt:x2.UGConnectMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGCreateStreamMsg &row);// cfmt:x2.UGCreateStreamMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGCutMsg &row);// cfmt:x2.UGCutMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2::UGDefMetricMsg &row);// cfmt:x2.UGDefMetricMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGEndRequestMsg &row);// cfmt:x2.UGEndRequestMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGFetchMsg &row);// cfmt:x2.UGFetchMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGFetchSuspendMsg &row);// cfmt:x2.UGFetchSuspendMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGFlushMetricMsg &row);// cfmt:x2.UGFlushMetricMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGFollowKeyMsg &row);// cfmt:x2.UGFollowKeyMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGOpenStreamMsg &row);// cfmt:x2.UGOpenStreamMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2::UGPubMetricMsg &row);// cfmt:x2.UGPubMetricMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGPubMsg &row);// cfmt:x2.UGPubMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGPubcreditMsg &row);// cfmt:x2.UGPubcreditMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGQueryIndexRecMsg &row);// cfmt:x2.UGQueryIndexRecMsg.String
@@ -12190,6 +12595,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const x2::UGStampMsg &row)
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGSubscribeMetricIdMsg &row);// cfmt:x2.UGSubscribeMetricIdMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGSubscribeMetricRegxMsg &row);// cfmt:x2.UGSubscribeMetricRegxMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGSyncMsg &row);// cfmt:x2.UGSyncMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const x2::UGUndefMetricMsg &row);// cfmt:x2.UGUndefMetricMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::Watchverb &row);// cfmt:x2.Watchverb.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UGWatchMsg &row);// cfmt:x2.UGWatchMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const x2::UndefMetricMsg &row);// cfmt:x2.UndefMetricMsg.String

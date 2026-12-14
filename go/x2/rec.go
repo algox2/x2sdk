@@ -52,8 +52,8 @@ type Rec struct {
 	// when the sequencer sequenced the record, in nanoseconds since the Unix
 	// epoch; the partition's order agrees with it
 	SeqTime int64
-	// the time the producer stamped on the record, in nanoseconds since the Unix
-	// epoch
+	// the message's event time, its x2.EventTimeMsg's, else the record's publish
+	// time, in nanoseconds since the Unix epoch
 	EventTime int64
 	// the data of an x2.RawMsg, or any other payload whole, header included
 	Data []byte
@@ -104,7 +104,7 @@ func EachMessage(ev Records, sid x2gen.StreamId, fn func(rec *Rec) bool) error {
 			StreamId:  msg.StreamId,
 			Epoch:     msg.Epoch,
 			SeqTime:   msg.SeqTime.Value,
-			EventTime: msg.EventTime.Value,
+			EventTime: eventTime(data, msg.EventTime.Value),
 			Data:      recordData(data),
 			Payload:   data,
 		}
@@ -146,6 +146,23 @@ func recordData(payload []byte) []byte {
 		return rec.Data
 	}
 	return payload
+}
+
+// eventTime returns the event time of the stored message PAYLOAD: the one its
+// x2.EventTimeMsg carries, under its key when it is keyed, else DFLT
+// (x2::GetEventTime).
+func eventTime(payload []byte, dflt int64) int64 {
+	var keyed x2gen.KeyedMsg
+	var dated x2gen.EventTimeMsg
+	body := payload
+	ret := dflt
+	if len(payload) >= 8 && frameType(payload) == x2gen.KeyedMsg_Type && keyed.Decode(payload) == nil {
+		body = keyed.Payload
+	}
+	if len(body) >= 8 && frameType(body) == x2gen.EventTimeMsg_Type && dated.Decode(body) == nil {
+		ret = dated.EventTime.Value
+	}
+	return ret
 }
 
 // RawRecord returns DATA as one x2.RawMsg frame, the record a Publish takes.

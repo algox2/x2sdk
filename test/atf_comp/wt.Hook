@@ -2,21 +2,20 @@
 # eof wt-hook
 wt-hook -> create: {"name":"team/x"}
 wt-hook -> CO/wt/team/x
-wt-hook -> ../../../.branch
-wt-hook -> .branch/team/x.md is a file
+wt-hook -> CO/.llt
 wt-hook -> the branch file of team/x
 wt-hook -> ../../../scratch
 wt-hook -> team/x
 wt-hook -> create: {"name":"team/x"}
 wt-hook -> CO/wt/team/x
 wt-hook -> create: {"name":"team/x"}
-wt-hook -> wt.branchfile  main:.branch/team/x.review.md  worktree:wt/team/x/.branch/team/x.review.md  comment:"two branch files differ; merge them into the main checkout's, remove the worktree's, and rerun"
+wt-hook -> wt.branchfile  main:.llt/branch/team/x.review.md  old:wt/team/x/.branch/team/x.review.md  comment:"two branch files differ; merge them into .llt/branch, remove the other, and rerun"
 wt-hook -> exit:1
 wt-hook -> a refused create keeps the worktree's .branch
 wt-hook -> create: {"name":"team/x"}
 wt-hook -> CO/wt/team/x
-wt-hook -> ../../../.branch
-wt-hook -> .branch/team/x.md is a file again
+wt-hook -> the worktree's .branch is gone
+wt-hook -> .llt/branch/team/x.md is a file again
 wt-hook -> the branch file of team/x, edited in the worktree
 wt-hook -> the review file of team/x
 wt-hook -> create: {"name":"team"}
@@ -36,7 +35,7 @@ wt-hook -> {"hookSpecificOutput":{"hookEventName":"SessionStart","sessionTitle":
 wt-hook -> sessionstart: {"source":"startup","cwd":"CO/wt/team/x","session_title":"mine"}
 wt-hook -> sessionstart: {"source":"resume","cwd":"CO/wt/team/x"}
 wt-hook -> sessionstart: {"source":"compact","cwd":"CO/wt/team/x","session_title":"mine"}
-wt-hook -> {"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"Compaction summarized this session.  The branch file .branch/team/x.md holds the branch's goal, decisions and verification.  It reads:\n\nthe branch file of team/x, edited in the worktree\n"}}
+wt-hook -> {"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"Compaction summarized this session.  The branch file .llt/branch/team/x.md holds the branch's goal, decisions and verification.  It reads:\n\nthe branch file of team/x, edited in the worktree\n"}}
 wt-hook -> sessionstart: {"source":"compact","cwd":"CO/wt/x"}
 wt-hook -> sessionstart: {"source":"compact","cwd":"CO"}
 wt-hook -> sessionstart: {"source":"startup","cwd":"CO"}
@@ -78,7 +77,7 @@ wt-hook -> exit:1
 wt-hook -> remove from inside: {"worktree_path":"CO/wt/team/x"}
 wt-hook -> wt.del  name:team/x  worktree:wt/team/x  branch:team/x  was:SHA
 wt-hook -> the branch file of team/x, edited in the worktree
-wt-hook -> ../../.branch
+wt-hook -> CO/.llt
 wt-hook -> create: {"name":"det"}
 wt-hook -> CO/wt/det
 wt-hook -> create: {"name":"det"}
@@ -113,6 +112,21 @@ wt-hook -> base
 wt-hook -> create: {"name":"bad--"}
 wt-hook -> wt.error  wt.badhook  hook:create  name:bad--  comment:"nothing follows the -- that names the ref"
 wt-hook -> exit:1
+wt-hook -> create: {"name":"old"}
+wt-hook -> CO/wt/old
+wt-hook -> create: {"name":"old"}
+wt-hook -> CO/wt/old
+wt-hook -> .llt/branch
+wt-hook -> the branch file of old, from the checkout
+wt-hook -> remove: {"worktree_path":"CO/wt/old"}
+wt-hook -> wt.del  name:old  worktree:wt/old  branch:old  was:SHA
+wt-hook -> create: {"name":"axb"}
+wt-hook -> CO/wt/axb
+wt-hook -> the checkout's .branch is gone
+wt-hook -> create: {"name":"axb"}
+wt-hook -> wt.branchdir  dir:.branch  link:scratch  comment:"branch files live in .llt/branch; move the branch files this link reaches there and remove it"
+wt-hook -> CO/wt/axb
+wt-hook -> scratch
 wt-hook -> wt.Branch  name:axb  worktree:wt/axb  merged:Y  idle:dirty
 wt-hook -> wt.Branch  name:loc  worktree:wt/loc  merged:Y  idle:Y
 wt-hook -> wt.Branch  name:x  worktree:wt/x  merged:Y  idle:dirty

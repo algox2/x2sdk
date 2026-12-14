@@ -83,7 +83,7 @@ void lib_x2cli::ReqIn_GUErrorMsg(x2::GUErrorMsg &msg) {
     }
     if (read) {
         read->refused = true;
-        lib_x2cli::ReadFail(*read, text);
+        lib_x2cli::ReadRefuse(*read, msg.reason, text);
     } else if (write) {
         lib_x2cli::WriteFail(*write, text);
     }
@@ -91,7 +91,8 @@ void lib_x2cli::ReqIn_GUErrorMsg(x2::GUErrorMsg &msg) {
 
 // Append to the batch of READSTREAM's read each message of record MSG, at the
 // position it holds in READSTREAM's stream and in its partition.  A message
-// below FROM_SEQ was delivered already and is skipped.
+// below FROM_SEQ was delivered already and is skipped.  A message's event time is
+// the one its x2.EventTimeMsg carries, else the record's publish time.
 static void AppendRecord(lib_x2cli::FReadstream &readstream, x2::Txnmsg &msg, u64 from_seq) {
     algo::SeqType first = lib_x2prot::StreamSeq(msg, readstream.stream_id);
     bool present = x2::SeqPresentQ(first);
@@ -100,7 +101,7 @@ static void AppendRecord(lib_x2cli::FReadstream &readstream, x2::Txnmsg &msg, u6
     u64 part_seq = part ? msg.part_seq.value : 0;
     ind_beg(x2::Txnmsg_payload_curs, payload, msg) {
         if (!present || seq >= from_seq) {
-            lib_x2cli::AppendMsg(*readstream.p_read, readstream.stream_id, seq, part_seq, msg.seq_time, msg.event_time, payload, lib_x2prot::TxnmsgSpan(msg));
+            lib_x2cli::AppendMsg(*readstream.p_read, readstream.stream_id, seq, part_seq, msg.seq_time, x2::GetEventTime(payload, msg.event_time), payload, lib_x2prot::TxnmsgSpan(msg));
         }
         seq++;
         part_seq += part;

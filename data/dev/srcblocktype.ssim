@@ -4,6 +4,6 @@ dev.srcblocktype  srcblocktype:license  comment:"License: line and license text 
 dev.srcblocktype  srcblocktype:loosecomment  comment:"Comment lines a blank line separates from the code below: they describe no code"
 dev.srcblocktype  srcblocktype:plaintext  comment:"Lines that src_ed reads as none of the other kinds, kept as they are"
 dev.srcblocktype  srcblocktype:protosect  comment:"An update-hdr namespace section, which src_ed -proto fills with prototypes"
-dev.srcblocktype  srcblocktype:shebang  comment:"The #! line of a script, and a Python coding line after it"
+dev.srcblocktype  srcblocktype:shebang  comment:"The #! line of a script, and a Python coding line or a #!/bin/sh launcher's exec line after it"
 dev.srcblocktype  srcblocktype:srccomment  comment:"Other lines of the file header: what the file does"
 dev.srcblocktype  srcblocktype:tag  comment:"Target:, Exceptions:, Source: and Header: lines of the file header"

@@ -182,9 +182,9 @@ static void CkptInputCb(samp_cdc::FDb &db, ams::MsgHeader &msg) {
     x2::SsimMsg *row = x2::SsimMsg_Castdown(msg);
     algo::strptr data = row ? x2::data_Getary(*row) : algo::strptr();
     x2::CdcSrcpos srcpos;
-    u64 pos = lib_x2cli::_db.c_ckpt->c_cur->resume.value;
+    u64 pos = lib_x2cli::CkptInputSeq();
     if (row && StartsWithQ(data, "x2.CdcSrcpos ") && x2::CdcSrcpos_ReadStrptrMaybe(srcpos, data)) {
-        EndTxn(srcpos, pos - 1);
+        EndTxn(srcpos, pos);
     } else if (row && algo::Pathcomp(data, " LL") == db.cmdline.table) {
         samp_cdc::FPending &pending = samp_cdc::pending_Alloc();
         pending.verb = row->verb;
@@ -192,7 +192,7 @@ static void CkptInputCb(samp_cdc::FDb &db, ams::MsgHeader &msg) {
         vrfy_(samp_cdc::pending_XrefMaybe(pending));
     }
     u32 every = db.cmdline.ckpt_every;
-    if (every > 0 && pos % every == 0) {
+    if (every > 0 && (pos + 1) % every == 0) {
         lib_x2cli::CkptNow();
     }
 }

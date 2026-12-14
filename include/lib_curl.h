@@ -44,6 +44,13 @@ namespace lib_curl { // update-hdr
     bool Curl(lib_curl::FRequest &req, lib_curl::FResponse &out_resp);
     tempstr PrintCurlResp(lib_curl::FResponse &resp, bool nodate = false);
 
+    // Take the easy handle of CALL, which a delete frees, off the multi handle that holds
+    // it, and release it with its lists and files: curl holds the call's response by
+    // address and would write into freed memory at the next byte of the exchange.  A call
+    // whose exchange ended holds no handle.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void easy_Cleanup(lib_curl::FCall &call); // dmmeta.ffunc:lib_curl.FCall.easy.Cleanup
+
     // Start CALL's exchange and return at once.  The done hook fires when the
     // response is complete or the transport gave up, reads resp and err, and
     // disposes of the row.  CALL must stay in place until then, because curl holds

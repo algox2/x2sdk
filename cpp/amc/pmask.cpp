@@ -194,17 +194,43 @@ void amc::tfunc_Pmask_SetPresent() {
     }ind_end;
 }
 
-// Create multiple functions, one for each pmask of which this field is a member
+// Create multiple functions, one for each pmask of which this field is a member, except
+// a minimal pmask (dmmeta.Pmaskfld.minimal), whose message code never asks a bit number
 void amc::tfunc_Pmask_GetBit() {
     algo_lib::Replscope &R = amc::_db.genctx.R;
     amc::FField &field = *amc::_db.genctx.p_field;
 
-    ind_beg(field_c_pmaskfld_member_curs,pmaskfld_member,field) {
+    ind_beg(field_c_pmaskfld_member_curs,pmaskfld_member,field) if (!pmaskfld_member.p_pmaskfld->minimal) {
         Set(R,"$Present",pmaskfld_member.p_pmaskfld->funcname);
         Set(R,"$bit",tempstr()<<pmaskfld_member.bit);
         amc::FFunc& func = amc::CreateCurFunc(true,Subst(R,"$Present_GetBit"));
         AddRetval(func,"int","retval",Subst(R,"$bit"));
     }ind_end;
+}
+
+// Create <pmask>_FindBit on a pmask field: the bit of the member a field name names, so
+// a row of data that names a member (serdedb.pqlogical.member) reaches its bit through
+// the generic bit accessors, with no hand-written function per member.
+void amc::tfunc_Pmask_FindBit() {
+    algo_lib::Replscope &R = amc::_db.genctx.R;
+    amc::FField &field = *amc::_db.genctx.p_field;
+    if (field.c_pmaskfld) {
+        amc::FFunc &func = amc::CreateCurFunc(true);
+        Ins(&R, func.comment, "Return the bit in $name of the member field NAME, or -1 for a name no member has.");
+        AddProtoArg(func, "algo::strptr", "name");
+        AddRetval(func, "i32", "retval", "-1");
+        Set(R, "$else", "");
+        ind_beg(pmaskfld_c_pmaskfld_member_curs, member, *field.c_pmaskfld) {
+            Set(R, "$member", name_Get(*member.p_field));
+            Set(R, "$bit", tempstr() << member.bit);
+            Ins(&R, func.body, "${else}if (name == \"$member\") {");
+            Ins(&R, func.body, "    retval = $bit;");
+            Set(R, "$else", "} else ");
+        }ind_end;
+        if (c_pmaskfld_member_N(*field.c_pmaskfld) > 0) {
+            Ins(&R, func.body, "}");
+        }
+    }
 }
 
 // Return the FPmaskfld that filters printing for CTYPE, or NULL.

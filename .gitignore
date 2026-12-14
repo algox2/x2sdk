@@ -29,6 +29,7 @@ compile_flags.txt
 .vscode/__pycache__
 node_modules
 .pnpm
+.pnpm-store/
 .pnp.*
 .yarn
 coverage
@@ -52,6 +53,7 @@ run/
 .claude/scheduled_tasks.lock
 .claude/worktrees/
 scratch
+# links of the branch-file layout before .llt/branch; wt removes them (txt/rule/wt.md)
 .branch
 /wt/
 /vault

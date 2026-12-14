@@ -51,12 +51,14 @@ static x2cli::FFldformat *FindFldformat(strptr fieldkey) {
 
 // Format one cell for the human table: comma-group integers, and show values at or
 // above the (1<<62) sequence sentinel as "inf" (as lib_x2::SeqToStr does).  A field
-// whose fldformat unit is `id` prints raw.
-static void FormatCell(strptr fieldkey, strptr value, cstring &out) {
+// whose fldformat unit is `id` prints raw, and one whose gate reads N in TUP prints "-".
+static void FormatCell(strptr fieldkey, strptr value, algo::Tuple &tup, cstring &out) {
     x2cli::FFldformat *fmt = FindFldformat(fieldkey);
     i64 ival = 0;
     bool isint = WholeI64Q(value, ival);
-    if (fmt && fmt->unit == x2cli::x2db_unit_id) {
+    if (fmt && ch_N(fmt->gate) > 0 && algo::attr_GetString(tup, fmt->gate) == "N") {
+        out << "-";
+    } else if (fmt && fmt->unit == x2cli::x2db_unit_id) {
         out << value;
     } else if (isint && ival >= (i64(1)<<62)) {
         out << "inf";
@@ -186,7 +188,7 @@ static void AddDataRow(algo_lib::FTxttbl &txttbl, algo::Tuple &tup, bool color) 
         tempstr fieldkey;
         fieldkey << ctype << "." << attr.name;
         tempstr text;
-        FormatCell(fieldkey, attr.value, text);
+        FormatCell(fieldkey, attr.value, tup, text);
         algo_TextJustEnum just = algo_TextJust_j_left;
         if (algo_lib::FTxtcell *hcell = algo_lib::FindCell(txttbl, 0, col)) {
             just = algo_TextJustEnum(hcell->justify.value);

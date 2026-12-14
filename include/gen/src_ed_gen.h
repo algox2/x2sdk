@@ -38,12 +38,17 @@ enum src_ed_FieldIdEnum {    // src_ed.FieldId.value
     ,src_ed_FieldId_target
     ,src_ed_FieldId_license
     ,src_ed_FieldId_nline
+    ,src_ed_FieldId_ncode
+    ,src_ed_FieldId_ncomment
+    ,src_ed_FieldId_nblank
+    ,src_ed_FieldId_ngen
     ,src_ed_FieldId_nblock
     ,src_ed_FieldId_nfunc
+    ,src_ed_FieldId_nfunc_nocmt
     ,src_ed_FieldId_value
 };
 
-enum { src_ed_FieldIdEnum_N = 9 };
+enum { src_ed_FieldIdEnum_N = 14 };
 
 
 // --- src_ed_TableIdEnum
@@ -203,12 +208,13 @@ struct FBlock { // src_ed.FBlock: A run of lines of a file, of one block type
     algo::Smallstr50    srcblocktype;            // Kind of block
     bool                select;                  //   false  Block matches the command line
     bool                dirty;                   //   false  An action wrote the block: the old file held no block of its type and text
+    bool                counted;                 //   false  With -select:gitfile, the block meets every block condition, so its file's counts cover it
     // x-reference on src_ed.FBlock.c_func prevents copy
     // func:src_ed.FBlock..AssignOp
-    inline src_ed::FBlock& operator =(const src_ed::FBlock &rhs) = delete;
+    src_ed::FBlock&      operator =(const src_ed::FBlock &rhs) = delete;
     // x-reference on src_ed.FBlock.c_func prevents copy
     // func:src_ed.FBlock..CopyCtor
-    inline               FBlock(const src_ed::FBlock &rhs) = delete;
+    FBlock(const src_ed::FBlock &rhs) = delete;
 private:
     // func:src_ed.FBlock..Ctor
     inline               FBlock() __attribute__((nothrow));
@@ -231,7 +237,7 @@ inline void          c_func_Remove(src_ed::FBlock& parent, src_ed::FFunc& row) _
 
 // Set all fields to initial values.
 // func:src_ed.FBlock..Init
-inline void          FBlock_Init(src_ed::FBlock& parent);
+void                 FBlock_Init(src_ed::FBlock& parent);
 // func:src_ed.FBlock..Uninit
 void                 FBlock_Uninit(src_ed::FBlock& parent) __attribute__((nothrow));
 
@@ -579,9 +585,10 @@ struct FDb { // src_ed.FDb: In-memory database for src_ed
     src_ed::FOldblock**    ind_oldblock_buckets_elems;    // pointer to bucket array
     i32                    ind_oldblock_buckets_n;        // number of elements in bucket array
     i32                    ind_oldblock_n;                // number of elements in the hash table
+    u64                    blockread;                     //   0  Bit n: a -where, -field or the default print reads field n of the block tuple
     i32                    cur_line;                      //   0
     bool                   printed_user_impl_notice;      //   false
-    bool                   fulltuple;                     //   false  -where or -field reads a body or text field
+    bool                   readok;                        //   false  Every selected source read, before any action ran
     src_ed::trace          trace;                         //
 };
 // Allocate memory for new default row.
@@ -2278,7 +2285,10 @@ struct FExt { // src_ed.FExt
     u32                ind_ext_hashval;   // hash value
     algo::Smallstr20   ext;               // The text after the file name's last dot; empty for a file with none
     algo::Smallstr10   cmtstring;         // What opens a line comment; empty when the file has no line comment
+    algo::Smallstr10   cmtbeg;            // What opens a block comment; empty when the language has none
+    algo::Smallstr10   cmtend;            // What closes a block comment that cmtbeg opens
     bool               code;              //   false  A file with this extension is code, which a target must own
+    algo::Smallstr20   lang;              //   ""  Language of the file, which src_stat groups by: one value for each language's extensions (cpp for cpp and h)
     algo::cstring      comment;           //
     // func:src_ed.FExt..AssignOp
     inline src_ed::FExt& operator =(const src_ed::FExt &rhs) = delete;
@@ -2398,6 +2408,7 @@ struct FGitfile { // src_ed.FGitfile
     algo::cstring          cmtstring;             // Line comment string, from dev.ext or the #! line
     algo::cstring          text;                  // Contents of the file
     algo::cstring          protoerr;              // Why -proto refuses the file: one error tuple per line
+    algo::Tuple            tuple;                 // The file as -select:gitfile prints it, computed where its blocks are selected
     src_ed::FBlock*        zd_block_head;         // zero-terminated doubly linked list
     src_ed::FBlock*        zd_block_tail;         // pointer to last element
     i32                    zd_block_n;            // zero-terminated doubly linked list
@@ -2872,6 +2883,7 @@ struct FTarget { // src_ed.FTarget
     algo::Smallstr16    target;               // Primary key - name of target
     src_ed::FTargsrc*   cd_targsrc_head;      // zero-terminated doubly linked list
     i32                 cd_targsrc_n;         // zero-terminated doubly linked list
+    i32                 n_checked;            //   0  (with -check:missing) Number of its files the check takes
     bool                select;               //   false  A selected file is a source of the target
     bool                linked;               //   false  Is the lib of the badline being set up, or links it
     // reftype Llist of src_ed.FTarget.cd_targsrc prohibits copy
@@ -3071,6 +3083,7 @@ void                 FTargsrc_Uninit(src_ed::FTargsrc& parent) __attribute__((no
 struct FWhere { // src_ed.FWhere: A -where condition
     algo::cstring    field;   // Name of the tuple field
     algo_lib::Regx   regx;    // Pattern the value must match
+    bool             block;   //   false  With -select:gitfile, the field is one only the block tuple holds: the condition picks the blocks the counts cover
 private:
     // func:src_ed.FWhere..Ctor
     inline               FWhere() __attribute__((nothrow));
@@ -3079,6 +3092,9 @@ private:
     friend void                 where_RemoveAll() __attribute__((nothrow));
     friend void                 where_RemoveLast() __attribute__((nothrow));
 };
+// Set all fields to initial values.
+// func:src_ed.FWhere..Init
+inline void          FWhere_Init(src_ed::FWhere& parent);
 
 // --- src_ed.FieldId
 #pragma pack(push,1)
@@ -3135,14 +3151,19 @@ void                 FieldId_Print(src_ed::FieldId row, algo::cstring& str) __at
 
 // --- src_ed.Gitfile
 struct Gitfile { // src_ed.Gitfile: A file as src_ed prints it, and as -where reads it
-    algo::cstring   gitfile;   //
-    algo::cstring   ext;       //
-    algo::cstring   origin;    // hand, gen or extern
-    algo::cstring   target;    // Target that builds the file
-    algo::cstring   license;   // License of the file's target or script
-    i32             nline;     //   0
-    i32             nblock;    //   0
-    i32             nfunc;     //   0
+    algo::cstring   gitfile;       //
+    algo::cstring   ext;           //
+    algo::cstring   origin;        // hand, gen or extern
+    algo::cstring   target;        // Target that builds the file
+    algo::cstring   license;       // License of the file's target or script
+    i32             nline;         //   0
+    i32             ncode;         //   0  Lines of code: a byte outside every comment
+    i32             ncomment;      //   0  Lines whose every nonblank byte lies in a comment
+    i32             nblank;        //   0  Lines holding only whitespace
+    i32             ngen;          //   0  Lines a tool wrote: every line of a gen file, the update-hdr sections of a hand file
+    i32             nblock;        //   0
+    i32             nfunc;         //   0
+    i32             nfunc_nocmt;   //   0  Functions with no comment above their first line
     // func:src_ed.Gitfile..Ctor
     inline               Gitfile() __attribute__((nothrow));
 };
@@ -3154,7 +3175,7 @@ bool                 Gitfile_ReadFieldMaybe(src_ed::Gitfile& parent, algo::strpt
 bool                 Gitfile_ReadStrptrMaybe(src_ed::Gitfile &parent, algo::strptr in_str) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:src_ed.Gitfile..Init
-inline void          Gitfile_Init(src_ed::Gitfile& parent);
+void                 Gitfile_Init(src_ed::Gitfile& parent);
 // print string representation of ROW to string STR
 // cfmt:src_ed.Gitfile.String  printfmt:Tuple
 // func:src_ed.Gitfile..Print

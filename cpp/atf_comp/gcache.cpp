@@ -23,6 +23,7 @@
 #include "include/algo.h"
 #include "include/atf_comp.h"
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -91,6 +92,19 @@ static void CheckFresh(strptr name, strptr file) {
     atf_comp::Check(name, state);
 }
 
+// Read PROC, a gcache run, to its end, wait for exit code EXPECTED, and fill
+// REPORT with the report.gcache line, blank when the run printed none.
+static void FinishGcache(atf_comp::FProc &proc, int expected, report::gcache &report) {
+    tempstr out = atf_comp::ProcRead(proc, "");
+    atf_comp::ProcWait(proc, expected);
+    report = report::gcache();
+    ind_beg(algo::Line_curs, line, out) {
+        (void)report::gcache_ReadStrptrMaybe(report, line);
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
 // Run gcache with ARGS from directory DIR under the tempdir (the tempdir itself when
 // empty) as test stage STAGE, and wait for exit code EXPECTED.
 // REPORT receives the report.gcache line, blank when the run printed none.
@@ -103,12 +117,7 @@ static void RunGcache(strptr stage, strptr dir, strptr args, report::gcache &rep
     }
     cmd << " && $topdir/$bindir/gcache " << args;
     atf_comp::FProc &proc = atf_comp::ProcStart(cmd);
-    tempstr out = atf_comp::ProcRead(proc, "");
-    atf_comp::ProcWait(proc, expected);
-    report = report::gcache();
-    ind_beg(algo::Line_curs, line, out) {
-        (void)report::gcache_ReadStrptrMaybe(report, line);
-    }ind_end;
+    FinishGcache(proc, expected, report);
 }
 
 // Return the gcache arguments compiling SOURCE to OBJECT with COMPILER under
@@ -444,6 +453,31 @@ void atf_comp::comptest_gcache_EmptyEntry() {
     atf_comp::CheckFile("control_o", "x.o");
 }
 
+// Run the cleanup on a cache with an entry and an empty hash directory, and check that
+// it deletes entries and keeps every directory, the one a compile in flight made included:
+// 1. Publish x.cpp, and make the empty hash directory cache/ef/01, as CachedFile does
+//    before a compile.
+// 2. CLEAN: run -clean, and check that the entry is gone and both directories stay.
+// 3. GC: run -gc, and check that the empty directories stay.
+// 4. REPUBLISH: compile x.cpp again, and check that the entry is back.
+void atf_comp::comptest_gcache_CleanKeepsDirs() {
+    InstallCache();
+    WriteTemp("x.cpp", "int f(){return 1;}\n");
+    report::gcache report;
+    tempstr entry = Publish("publish", "");
+    tempstr entry_dir(GetDirName(entry));
+    MkdirTemp("cache/ef/01");
+    RunGcache("clean", "", "-clean", report);
+    atf_comp::CheckFile("clean_entry", entry);
+    atf_comp::CheckFile("clean_entry_dir", entry_dir);
+    atf_comp::CheckFile("clean_empty_dir", "cache/ef/01");
+    RunGcache("gc", "", "-gc", report);
+    atf_comp::CheckFile("gc_entry_dir", entry_dir);
+    atf_comp::CheckFile("gc_empty_dir", "cache/ef/01");
+    entry = Publish("republish", "");
+    atf_comp::CheckFile("republish_entry", entry);
+}
+
 // Compile through test/gcache/cc under every spelling of the coverage flags that
 // gcache recognizes, and check which spellings select the coverage cache format:
 // 1. Compile each spelling twice, with the object and notes removed in between.
@@ -627,6 +661,78 @@ static tempstr TryPch(strptr stage, strptr unit, strptr extra) {
     return tempstr(report.pch_file);
 }
 
+// Start gcache on compiling UNIT.cpp to UNIT.o through the driver that runs no
+// compiler, and return the process.
+static atf_comp::FProc &StartPch(strptr unit) {
+    tempstr cmd;
+    cmd << "cd $tempdir && $topdir/$bindir/gcache "
+        << CompileArgs("$topdir/test/gcache/cc", "", tempstr() << unit << ".cpp", tempstr() << unit << ".o");
+    return atf_comp::ProcStart(cmd);
+}
+
+// True when a process waits for a flock on FILE: /proc/locks lists a blocked
+// request as a "-> FLOCK" line whose device field ends in the file's inode.  The
+// inode, and not a pid, names the waiter, since memcheck runs gcache under valgrind.
+// A platform with no /proc/locks (Darwin) shows no waiter, so there it is true
+// while another process holds FILE and the waiting compile has not written OUT.
+static bool FlockWaitQ(strptr file, strptr out) {
+    bool ret = false;
+    struct stat st;
+    if (algo::FileQ("/proc/locks") && stat(Zeroterm(tempstr(file)), &st) == 0) {
+        tempstr locks(algo::FileToString("/proc/locks"));
+        tempstr inode;
+        inode << ":" << u64(st.st_ino) << " ";
+        ind_beg(algo::Line_curs, line, locks) {
+            ret = ret || (ContainsBytesQ(line, "-> FLOCK") && ContainsBytesQ(line, inode));
+        }ind_end;
+    } else if (!algo::FileQ("/proc/locks")) {
+        algo::Fildes fd(open(Zeroterm(tempstr(file)), O_RDONLY | O_CLOEXEC));
+        bool held = ValidQ(fd) && flock(fd.value, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK;
+        if (ValidQ(fd)) {
+            (void)close(fd.value);
+        }
+        ret = held && !algo::FileQ(out);
+    }
+    return ret;
+}
+
+// The WAIT stage of gcache.Pch: one compile builds a new header, which the driver
+// holds while gch.hold exists, and a second compile of the same header starts
+// meanwhile.  Check that the second compile waits on the header's lock
+// (wait_blocked), and, once the hold ends, uses the header the first one built.
+static void TryPchWait() {
+    atf_comp::Stage("wait");
+    WriteTemp("w.h", "void __gcache_pragma_pch_preprocess();\ninline int w(){return 4;}\n");
+    WriteTemp("r.cpp", "#include <w.h>\nint r(){return 5;}\n");
+    WriteTemp("s.cpp", "#include <w.h>\nint s(){return 6;}\n");
+    WriteTemp("gch.hold", "");
+    atf_comp::FProc &builder = StartPch("r");
+    for (int i = 0; i < 200 && !algo::FileQ(atf_comp::TempPath("gch.building")); i++) {
+        algo::SleepMsec(100);
+    }
+    // the driver names the header it builds, <sha1>.tmp.gch, beside the lock <sha1>.lock
+    tempstr lock;
+    lock << Pathcomp(Trimmed(ReadTemp("gch.building")), ".RL.RL") << ".lock";
+    atf_comp::FProc &waiter = StartPch("s");
+    bool blocked = false;
+    for (int i = 0; i < 200 && !blocked; i++) {
+        blocked = FlockWaitQ(lock, atf_comp::TempPath("s.o"));
+        if (!blocked) {
+            algo::SleepMsec(100);
+        }
+    }
+    atf_comp::Check("wait_blocked", blocked ? "Y" : "N");
+    RemoveTemp("gch.hold");
+    report::gcache built;
+    FinishGcache(builder, 0, built);
+    report::gcache used;
+    FinishGcache(waiter, 0, used);
+    atf_comp::Check("wait_gch", used.pch_file == built.pch_file ? "same" : "other");
+    atf_comp::CheckFile("wait_o", "s.o");
+}
+
+// -----------------------------------------------------------------------------
+
 // Compile two units that include a header marked with __gcache_pragma_pch_preprocess
 // first, and check that gcache precompiles the header once and every such unit
 // reuses it:
@@ -639,6 +745,9 @@ static tempstr TryPch(strptr stage, strptr unit, strptr extra) {
 //    no header.
 // 4. FORCE: compile p.cpp under -force.  Check that gcache rebuilds the header into
 //    the same entry that BUILD wrote (force_entry).
+// 5. WAIT: compile r.cpp, whose new header the driver holds, and s.cpp, which
+//    includes the same header, meanwhile.  Check that s.cpp's compile waits on the
+//    header's lock and then uses the header r.cpp's compile built (pch_hit:Y).
 void atf_comp::comptest_gcache_Pch() {
     InstallCache();
     WriteTemp("h.h", "void __gcache_pragma_pch_preprocess();\ninline int g(){return 2;}\n");
@@ -649,6 +758,7 @@ void atf_comp::comptest_gcache_Pch() {
     TryPch("hit", "p", "");
     tempstr forced = TryPch("force", "p", "-force");
     atf_comp::Check("force_entry", forced == built ? "same" : "other");
+    TryPchWait();
 }
 
 // -----------------------------------------------------------------------------

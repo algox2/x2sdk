@@ -2,8 +2,8 @@
 <a href="#licensing"></a>
 
 The X2 SDK is open source under the Apache License 2.0.  The X2 server is
-licensed under the PolyForm Noncommercial License 1.0.0 for noncommercial use,
-and under a proprietary commercial license from AlgoX2 for commercial use.
+licensed under the AlgoX2 Evaluation License 1.0 for evaluation and testing,
+and under a proprietary commercial license from AlgoX2 for any other use.
 
 ### What each license covers
 <a href="#what-each-license-covers"></a>
@@ -12,9 +12,9 @@ and under a proprietary commercial license from AlgoX2 for commercial use.
 | ------------------------------------------ | ------- |
 | this repository: the SDK's source          | [Apache-2.0](/LICENSE), with [NOTICE](/NOTICE) |
 | the `x2sdk` tarball: the SDK, built        | Apache-2.0 |
-| the `x2-server` tarball and image          | [PolyForm-Noncommercial-1.0.0](/LICENSE-server.md) |
-| the `x2-ui` tarball and image              | the page is Apache-2.0; `x2ui` and `x2cfg`, which serve it, are PolyForm-Noncommercial-1.0.0 |
-| the `x2sdk-full` tarball and `x2sdk` image | the SDK is Apache-2.0; the server binaries in it are PolyForm-Noncommercial-1.0.0 |
+| the `x2-server` tarball and image          | [AlgoX2 Evaluation License 1.0](/LICENSE-server.md) |
+| the `x2-ui` tarball and image              | the page is Apache-2.0; `x2ui` and `x2cfg`, which serve it, are under the AlgoX2 Evaluation License 1.0 |
+| the `x2sdk-full` tarball and `x2sdk` image | the SDK is Apache-2.0; the server binaries in it are under the AlgoX2 Evaluation License 1.0 |
 
 Each tarball that holds server binaries carries `LICENSE-server.md` at its top,
 and each image says its licenses in the label `org.opencontainers.image.licenses`.
@@ -28,13 +28,13 @@ whatever license you choose.
 ### Running the server
 <a href="#running-the-server"></a>
 
-The PolyForm Noncommercial License lets you run the server for any
-noncommercial purpose: personal projects, study, research and hobby use, and
-use by a charity, school, public research organization or government body.
-[LICENSE-server.md](/LICENSE-server.md) gives its exact terms.
+The AlgoX2 Evaluation License lets anyone, a company included, run the server
+free of charge to evaluate and test it, and copy it as that needs.  It does not
+allow use on live data, and it does not let you change the server or
+distribute it.  [LICENSE-server.md](/LICENSE-server.md) gives its exact terms.
 
-Any other use of the server, such as running it in a company or in a product,
-needs a commercial license from AlgoX2.  Contact sales@algox2.com or
+Any other use of the server, such as running it in production or in a
+product, needs a commercial license from AlgoX2.  Contact sales@algox2.com or
 https://algox2.com/contact.
 
 ### What comes next

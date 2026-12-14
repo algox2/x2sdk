@@ -35,7 +35,9 @@ namespace x2sync { // update-hdr
     // Set up the receive direction into the local directory LOCAL, creating it if absent.
     void RecvInit(algo::strptr local);
 
-    // The row of the stream at RELPATH under the prefix, created in state wait_conn.
+    // The row of the stream at RELPATH under the prefix, created in state wait_conn.  A
+    // RELPATH that RelpathQ refuses fails its new row at once: only a forged gateway answer
+    // carries one, so the run reports it and exits nonzero, and its row keeps the verdict.
     x2sync::FFile &RecvAddFile(algo::strptr relpath);
 
     // The connection authenticated: list the streams under the prefix with one read open,
@@ -53,7 +55,7 @@ namespace x2sync { // update-hdr
     void RecvListEnd();
 
     // A row of the path table from the watch.  A stream under the prefix with no file
-    // gets one, opened by name once the listing has ended.
+    // gets one, opened by name once the listing has ended unless RecvAddFile failed it.
     void RecvWatchRow(x2::GUSsimMsg &msg);
 
     // Start reading FILE's stream from its first message into the local file, opened

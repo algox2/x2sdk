@@ -5,7 +5,9 @@
 takes a census of the host's sockets into `FDb.hostsock`.  Its rules are
 `dev.llrule` rows (`llrule lib_netio`) and the comments of its source:
 `cpp/lib_netio/hostsock.cpp` holds the census, and `Bind` in
-`cpp/lib_netio/socket.cpp` states which listener refuses a bind.
+`cpp/lib_netio/socket.cpp` states which listener refuses a bind.  `cpp/lib_netio/netstack.cpp`
+builds the environment of a process on a user-space network stack: its library in LD_PRELOAD,
+then its variables.
 
 ### Cost
 <a href="#cost"></a>

@@ -36,6 +36,11 @@ namespace napix2 { // update-hdr
     // cpp/napix2/admin.cpp
     //
 
+    // createKeyedStream(path, timeout): create the keyed stream PATH, which holds a keyed
+    // index from its first record.  A stream that exists is no error for a token that may
+    // create, and keeps the index it has.
+    napi_value JsCreateKeyedStream(napi_env env, napi_callback_info info);
+
     // createStream(path, timeout): create the stream PATH.  A stream that exists is
     // no error for a token that may create.
     napi_value JsCreateStream(napi_env env, napi_callback_info info);
@@ -278,8 +283,8 @@ namespace napix2 { // update-hdr
     //
 
     // Return message MSG, which ENTRY describes, as a JavaScript record: seq and
-    // partSeq, its positions on the stream and its partition; seqTime and eventTime,
-    // the sequencer's and the producer's clocks in nanoseconds; stream, STREAM, the
+    // partSeq, its positions on the stream and its partition; seqTime, the sequencer's
+    // clock, and eventTime, the message's event time, in nanoseconds; stream, STREAM, the
     // name of the stream it came from, or null for a metric (STREAM NULL); type, the
     // message's type number; and data, a Buffer holding the body a program reads
     // (lib_x2cli::GetMsgData), the one copy of the message.  The numbers that may pass
@@ -310,6 +315,11 @@ namespace napix2 { // update-hdr
     // forms x2read takes.  OPTS.acklevel is the acklevel the fetch asks for, 1 by
     // default, 0 for the live edge.  The open goes out on the next pass.
     napi_value JsRead(napi_env env, napi_callback_info info);
+
+    // keyEncode(key): the text a key address's bracket holds for KEY, as lib_x2prot::KeyEncode
+    // writes it, so a key that holds `%`, `]` or a control byte reads as itself and never as
+    // a prefix or a malformed address.  A caller builds `stream[${keyEncode(k)}]`.
+    napi_value JsKeyEncode(napi_env env, napi_callback_info info);
 
     // -------------------------------------------------------------------
     // cpp/napix2/write.cpp

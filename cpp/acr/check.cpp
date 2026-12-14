@@ -234,7 +234,10 @@ void acr::FillWildcardKey(acr::FSsimreq &ssimreq, algo_lib::Regx &regx_child) {
 // -----------------------------------------------------------------------------
 
 // Check the ssimreq table: scan the parent records of each row and check that the child
-// records it names are found.
+// records it names are found.  Then, for each bidirectional row, require each child record
+// whose primary key matches the row's pattern (variables replaced by %) to be one that some
+// row found: two rows' patterns may match one record, and a record any rule asks for has
+// its reason to exist.
 void acr::CheckSsimreq() {
     ind_beg(acr::_db_ssimreq_curs,ssimreq,acr::_db) {
         acr::FCtype *parent = ssimreq.p_ctype;
@@ -264,8 +267,9 @@ void acr::CheckSsimreq() {
                 }
             }ind_end;
         }
-        // For a bidirectional check, require each child record whose primary key matches the
-        // pattern (variables replaced by %) to be in the found list.
+    }ind_end;
+    ind_beg(acr::_db_ssimreq_curs,ssimreq,acr::_db) {
+        acr::FCtype *child = ssimreq.p_child_ssimfile->p_ctype;
         if (ssimreq.bidir && !acr::zd_selrec_EmptyQ(*child)) {
             algo_lib::Regx regx_child;
             FillWildcardKey(ssimreq,regx_child);
@@ -279,8 +283,8 @@ void acr::CheckSsimreq() {
                 }
             }ind_end;
         }
-        c_ssimreq_rec_RemoveAll();
     }ind_end;
+    c_ssimreq_rec_RemoveAll();
 }
 
 // -----------------------------------------------------------------------------

@@ -3063,10 +3063,13 @@ void ssim2mysql::in_buf_SkipMsg(ssim2mysql::FInput& parent) {
     if (parent.in_buf_msgvalid) {
         int skip = parent.in_buf_msglen;
         skip += ssizeof(char); // delimiter
-        i32 start = parent.in_buf_start;
-        skip = i32_Max(i32_Min(skip, parent.in_buf_end - start), 0); // a message never ends past the bytes held
-        start += skip;
-        parent.in_buf_start = start;
+        if (skip < 0 || skip > parent.in_buf_end - parent.in_buf_start) {
+            // a message ends within the bytes held; one that does not names no place to resume
+            parent.in_buf_eof = true;
+            parent.in_buf_err = algo::FromErrno(EBADMSG);
+            skip = 0;
+        }
+        parent.in_buf_start += skip;
         parent.in_buf_msgvalid = false;
         parent.in_buf_msglen   = 0; // reset message length -- important for delimited streams
     }
@@ -3081,12 +3084,13 @@ void ssim2mysql::in_buf_SkipMsg(ssim2mysql::FInput& parent) {
 bool ssim2mysql::in_buf_WriteAll(ssim2mysql::FInput& parent, u8 *in, i32 in_n) {
     int max = in_buf_Max(parent);
     // check if message doesn't fit. if so, shift bytes over.
-    if (parent.in_buf_end + in_n > max) {
+    // the sum is i64, since a cursor near INT32_MAX plus a block overflows an i32
+    if (i64(parent.in_buf_end) + in_n > max) {
         in_buf_Shift(parent);
     }
     // now try to write the message.
     i32 end = parent.in_buf_end;
-    bool fits = end + in_n <= max;
+    bool fits = i64(end) + in_n <= max;
     if (fits) {
         if (in_n > 0) {
             memcpy(parent.in_buf_elems + end, in, in_n);

@@ -17,8 +17,11 @@
 // Exceptions: yes
 // Source: cpp/abt_md/cmdpage.cpp
 //
-// Generated sections of a command's page: the REST endpoint and the output a comptest
-// last produced.  mdsection.cpp prints the syntax block.
+// Generated sections of a command namespace: a directory txt/protocol/<ns>/ whose README
+// indexes the commands and whose page <name>.md documents one.  x2cmd's commands are
+// x2db.cmd rows, which also give a page its REST endpoint and the output a comptest last
+// produced; lltcmd's are the lltui -ui verbs, lltdb.uiverb rows.  mdsection.cpp prints the
+// syntax block.
 
 #include "include/algo.h"
 #include "include/abt_md.h"
@@ -146,34 +149,85 @@ void abt_md::mdsection_Endpoint(abt_md::FFileSection &section) {
 
 // -----------------------------------------------------------------------------
 
-// Fill SECTION with the index of every command a cluster answers: its name, the
-// endpoints it is reachable at, and what it does.  A hidden command, one that `help`
-// lists only with -v, is indexed too.
-void abt_md::mdsection_Commands(abt_md::FFileSection &section) {
-    section.text = "";
-    algo_lib::FTxttbl tbl;
+// The command namespace of page ROW: the directory under txt/protocol/ that holds it.
+static algo::strptr CmdNs(abt_md::FReadmefile &row) {
+    return algo::Pathcomp(row.gitfile, "/RL/RR");
+}
+
+// The index entry naming command NAME of command namespace NS: a link to its page
+// txt/protocol/<ns>/<name>.md when that page is a readme, else the name in backticks.
+static tempstr CmdIndexName(algo::strptr ns, algo::strptr name) {
+    tempstr page;
+    page << "txt/protocol/" << ns << "/" << name << ".md";
+    tempstr ret;
+    if (abt_md::ind_readmefile_Find(page)) {
+        ret << abt_md::LinkToFileAbs(name, page);
+    } else {
+        ret << abt_md::Backticks(name);
+    }
+    return ret;
+}
+
+// TEXT for a markdown table cell: a `|` would end the cell, so it is escaped.
+static tempstr CellText(algo::strptr text) {
+    tempstr ret;
+    for (int i = 0; i < ch_N(text); i++) {
+        if (text.elems[i] == '|') {
+            ret << "\\";
+        }
+        ret << text.elems[i];
+    }
+    return ret;
+}
+
+// Fill TBL with every command a cluster answers: its name, the endpoints it is reachable
+// at, and what it does.  A hidden command, one that `help` lists only with -v, is indexed
+// too.
+static void X2cmdIndex(algo_lib::FTxttbl &tbl) {
     AddRow(tbl);
     AddCols(tbl,"Command,Endpoint,Comment");
-    ind_beg(_db_cmd_curs,cmd,_db) {
-        tempstr page;
-        page << "txt/protocol/x2cmd/" << cmd.cmd << ".md";
+    ind_beg(abt_md::_db_cmd_curs,cmd,abt_md::_db) {
         algo::ListSep ls("<br>");
         tempstr endpoint;
-        ind_beg(cmd_c_apimethod_curs,apimethod,cmd) {
+        ind_beg(abt_md::cmd_c_apimethod_curs,apimethod,cmd) {
             endpoint << ls << "`" << Pathcomp(apimethod.apimethod, ".RR") << " " << abt_md::EndpointPath(apimethod) << "`";
         }ind_end;
-        tempstr name;
-        if (ind_readmefile_Find(page)) {
-            name << LinkToFileAbs(cmd.cmd, page);
-        } else {
-            name << Backticks(cmd.cmd);
-        }
         AddRow(tbl);
-        AddCol(tbl, name);
+        AddCol(tbl, CmdIndexName("x2cmd", cmd.cmd));
         AddCol(tbl, endpoint);
         AddCol(tbl, cmd.comment);
     }ind_end;
-    if (cmd_N() > 0) {
+}
+
+// Fill TBL with every lltui -ui verb a person or the model types, the ones whose line the
+// session logs (log:Y): its name, the arguments it takes and what it does.
+static void LltcmdIndex(algo_lib::FTxttbl &tbl) {
+    AddRow(tbl);
+    AddCols(tbl,"Verb,Args,Comment");
+    ind_beg(abt_md::_db_uiverb_curs,uiverb,abt_md::_db) if (uiverb.log) {
+        tempstr args;
+        if (uiverb.args != "") {
+            args << abt_md::Backticks(CellText(uiverb.args));
+        }
+        AddRow(tbl);
+        AddCol(tbl, CmdIndexName("lltcmd", uiverb.uiverb));
+        AddCol(tbl, args);
+        AddCol(tbl, CellText(uiverb.comment));
+    }ind_end;
+}
+
+// Fill SECTION with the index of the commands of the README's command namespace (x2cmd
+// or lltcmd), each name linked to its page.
+void abt_md::mdsection_Commands(abt_md::FFileSection &section) {
+    algo::strptr ns = CmdNs(*_db.c_readmefile);
+    section.text = "";
+    algo_lib::FTxttbl tbl;
+    if (ns == "lltcmd") {
+        LltcmdIndex(tbl);
+    } else {
+        X2cmdIndex(tbl);
+    }
+    if (c_txtrow_N(tbl) > 1) {
         FTxttbl_Markdown(tbl, section.text);
     }
 }
@@ -294,16 +348,42 @@ void abt_md::mdsection_Sample(abt_md::FFileSection &section) {
 
 // -----------------------------------------------------------------------------
 
-// Link protocol page ROW to the cluster command its file name names, and give the page the
-// command's title and help text.  amc calls this as each page loads, after the command table.
-// The page publishes exactly when the SDK carries the command (x2db.cmd sdk), so the catalog
-// x2ui embeds holds the pages of the SDK's commands and no other.
+// The syntax block of verb VERB, as /help <verb> says it: the verb line and summary of
+// its lltdb.uiverb row, then the option table amc generated from ctype lltcmd.<verb>, less
+// its own two title lines and its positional rows, which the verb line names.
+static tempstr VerbSyntax(abt_md::FUiverb &verb) {
+    tempstr ret;
+    ret << "/" << verb.uiverb << " " << verb.args << eol;
+    ret << "    " << verb.comment << eol;
+    algo::strptr help = abt_md::GetHelp("lltcmd", verb.uiverb);
+    int idx = 0;
+    ind_beg(algo::Line_curs, line, help) {
+        if (idx >= 2 && !StartsWithQ(line, "    [")) {
+            ret << line << eol;
+        }
+        idx++;
+    }ind_end;
+    return ret;
+}
+
+// Link protocol page ROW to the command its directory and file name name, and give the
+// page the command's title and help text.  amc calls this as each page loads, after the
+// command tables.  An x2cmd page documents an x2db.cmd row, and publishes exactly when the
+// SDK carries the command (x2db.cmd sdk), so the catalog x2ui embeds holds the pages of the
+// SDK's commands and no other.  An lltcmd page documents an lltdb.uiverb row and keeps its
+// own publish.
 void abt_md::zd_cmdpage_OnXref(abt_md::FReadmefile &row) {
-    abt_md::FCmd *cmd = abt_md::ind_cmd_Find(algo::Pathcomp(row.gitfile, "/RR.RL"));
+    algo::strptr ns = CmdNs(row);
+    algo::strptr name = algo::Pathcomp(row.gitfile, "/RR.RL");
+    abt_md::FCmd *cmd = ns == "x2cmd" ? abt_md::ind_cmd_Find(name) : NULL;
+    abt_md::FUiverb *uiverb = ns == "lltcmd" ? abt_md::ind_uiverb_Find(name) : NULL;
     if (cmd) {
         row.p_cmd = cmd;
         row.title = tempstr() << cmd->cmd << " - " << cmd->comment;
         row.help = abt_md::GetHelp("x2cmd", cmd->cmd);
         row.publish = cmd->sdk;
+    } else if (uiverb) {
+        row.title = tempstr() << uiverb->uiverb << " - " << uiverb->comment;
+        row.help = VerbSyntax(*uiverb);
     }
 }

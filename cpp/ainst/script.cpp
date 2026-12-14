@@ -438,6 +438,16 @@ static void WriteExtpkg(ainst::FExtpkg &extpkg, algo::cstring &out) {
 
 // -----------------------------------------------------------------------------
 
+// Compose EXTPKG's stage and post text from scratch with its install function, at the
+// version its dev.extpkgver row holds now.  A second call replaces the text of the first.
+void ainst::BuildExtpkg(ainst::FExtpkg &extpkg) {
+    extpkg.stage = "";
+    extpkg.post = "";
+    step_Call(extpkg,extpkg);
+}
+
+// -----------------------------------------------------------------------------
+
 // Write the preamble and the functions of every selected installation.  The result is a
 // library of shell functions that calls none of them, and both the driver that runs an
 // install and the one that builds an rpm start from it, differing in what they call and
@@ -447,9 +457,7 @@ static void WriteExtpkg(ainst::FExtpkg &extpkg, algo::cstring &out) {
 void ainst::WriteFunc(algo::cstring &out, algo::strptr intro DFLTVAL("")) {
     ainst::WritePreamble(out, intro);
     ind_beg(ainst::_db_zd_sel_extpkg_curs,extpkg,ainst::_db) {
-        extpkg.stage = "";
-        extpkg.post = "";
-        step_Call(extpkg,extpkg);
+        ainst::BuildExtpkg(extpkg);
         WriteExtpkg(extpkg,out);
     }ind_end;
 }
@@ -666,15 +674,54 @@ static tempstr GetScriptHeader(algo::strptr path) {
 
 // -----------------------------------------------------------------------------
 
+// Return the files that the packages this tree installs ship, one per line: the output
+// of apm -installed -t -showfile.  apm runs only when a dev.pkgupstream row says
+// install:Y, so a tree that installs nothing gets an empty list.
+tempstr ainst::GetInstalledFiles() {
+    tempstr ret;
+    bool install = false;
+    ind_beg(ainst::_db_pkgupstream_curs, pkgupstream, ainst::_db) {
+        install = install || pkgupstream.install;
+    }ind_end;
+    if (install) {
+        command::apm_proc apm;
+        apm.cmd.in = ainst::_db.cmdline.in;
+        apm.cmd.installed = true;
+        apm.cmd.t = true;
+        apm.cmd.showfile = true;
+        apm.proc.fstdout = "|";
+        apm_Start(apm);
+        ind_beg(algo::FileLine_curs, line, apm.proc.from_stdout) {
+            dev::Gitfile gitfile;
+            if (dev::Gitfile_ReadStrptrMaybe(gitfile, line)) {
+                ret << gitfile.gitfile << eol;
+            }
+        }ind_end;
+        algo_lib::ProcWait(apm.proc);
+        vrfy(apm.proc.status == 0, tempstr() << "ainst.installed_fail" << Keyval("status", apm.proc.status)
+             << Keyval("comment", "apm -installed -t -showfile failed, so ainst cannot tell the installed files; build apm"));
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
 // Write bin/<package>-prereq for each open-source package, and print one ainst.prereq row
 // per file.  An open-source package is one that a developer clones on its own, without
 // this tree and so without ainst.  The package carries the file, and the developer runs
 // it to prepare a machine.  The package's dev.pkgextpkg rows add third-party packages to
 // its script.  The header of the file that the script replaces stays after the shebang.
+// A script that a package this tree installs ships stays as shipped: the tree from which
+// the package comes holds the installers it lists (GetInstalledFiles).
 void ainst::WritePrereq() {
+    tempstr installed(GetInstalledFiles());
     ind_beg(ainst::_db_package_curs, package, ainst::_db) {
-        if (package.opensource) {
-            tempstr path(tempstr() << "bin/" << package.package << "-prereq");
+        tempstr path(tempstr() << "bin/" << package.package << "-prereq");
+        bool shipped = false;
+        ind_beg(algo::Line_curs, line, installed) {
+            shipped = shipped || line == path;
+        }ind_end;
+        if (package.opensource && !shipped) {
             tempstr body(GetPrereqScript(package.package));
             i32 first = FindChar(body, '\n') + 1;
             tempstr script;

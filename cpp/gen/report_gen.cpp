@@ -105,45 +105,26 @@ const char* report::value_ToCstr(const report::FieldId& parent) {
         case report_FieldId_p999_usec      : ret = "p999_usec";  break;
         case report_FieldId_p9999_usec     : ret = "p9999_usec";  break;
         case report_FieldId_max_usec       : ret = "max_usec";  break;
-        case report_FieldId_stat           : ret = "stat";  break;
-        case report_FieldId_n_request      : ret = "n_request";  break;
-        case report_FieldId_input          : ret = "input";  break;
-        case report_FieldId_output         : ret = "output";  break;
-        case report_FieldId_cache_read     : ret = "cache_read";  break;
-        case report_FieldId_cache_write    : ret = "cache_write";  break;
-        case report_FieldId_usd_input      : ret = "usd_input";  break;
-        case report_FieldId_usd_output     : ret = "usd_output";  break;
-        case report_FieldId_usd_cache_read : ret = "usd_cache_read";  break;
-        case report_FieldId_usd_cache_write: ret = "usd_cache_write";  break;
-        case report_FieldId_usd_tool       : ret = "usd_tool";  break;
-        case report_FieldId_usd            : ret = "usd";  break;
-        case report_FieldId_dir            : ret = "dir";  break;
-        case report_FieldId_ref            : ret = "ref";  break;
-        case report_FieldId_segment        : ret = "segment";  break;
-        case report_FieldId_parent         : ret = "parent";  break;
-        case report_FieldId_expr           : ret = "expr";  break;
-        case report_FieldId_model          : ret = "model";  break;
-        case report_FieldId_stop_reason    : ret = "stop_reason";  break;
-        case report_FieldId_input_tokens   : ret = "input_tokens";  break;
-        case report_FieldId_output_tokens  : ret = "output_tokens";  break;
-        case report_FieldId_ncall          : ret = "ncall";  break;
-        case report_FieldId_nskip          : ret = "nskip";  break;
-        case report_FieldId_nfail          : ret = "nfail";  break;
-        case report_FieldId_nfork          : ret = "nfork";  break;
-        case report_FieldId_from           : ret = "from";  break;
-        case report_FieldId_text           : ret = "text";  break;
-        case report_FieldId_priced         : ret = "priced";  break;
-        case report_FieldId_session        : ret = "session";  break;
-        case report_FieldId_user           : ret = "user";  break;
-        case report_FieldId_reply          : ret = "reply";  break;
-        case report_FieldId_n_step         : ret = "n_step";  break;
-        case report_FieldId_rc             : ret = "rc";  break;
-        case report_FieldId_type           : ret = "type";  break;
-        case report_FieldId_task           : ret = "task";  break;
-        case report_FieldId_status         : ret = "status";  break;
-        case report_FieldId_owner          : ret = "owner";  break;
-        case report_FieldId_blocked_by     : ret = "blocked_by";  break;
-        case report_FieldId_subject        : ret = "subject";  break;
+        case report_FieldId_stream_id      : ret = "stream_id";  break;
+        case report_FieldId_seq            : ret = "seq";  break;
+        case report_FieldId_url            : ret = "url";  break;
+        case report_FieldId_dur_sec        : ret = "dur_sec";  break;
+        case report_FieldId_n_start        : ret = "n_start";  break;
+        case report_FieldId_n_ok           : ret = "n_ok";  break;
+        case report_FieldId_n_fail         : ret = "n_fail";  break;
+        case report_FieldId_n_reject       : ret = "n_reject";  break;
+        case report_FieldId_n_defer        : ret = "n_defer";  break;
+        case report_FieldId_n_span         : ret = "n_span";  break;
+        case report_FieldId_n_log          : ret = "n_log";  break;
+        case report_FieldId_n_metric       : ret = "n_metric";  break;
+        case report_FieldId_n_unit         : ret = "n_unit";  break;
+        case report_FieldId_n_record       : ret = "n_record";  break;
+        case report_FieldId_n_byte         : ret = "n_byte";  break;
+        case report_FieldId_ok_sec         : ret = "ok_sec";  break;
+        case report_FieldId_span_sec       : ret = "span_sec";  break;
+        case report_FieldId_lat_p50_ms     : ret = "lat_p50_ms";  break;
+        case report_FieldId_lat_p99_ms     : ret = "lat_p99_ms";  break;
+        case report_FieldId_lat_max_ms     : ret = "lat_max_ms";  break;
         case report_FieldId_n_line         : ret = "n_line";  break;
         case report_FieldId_n_static       : ret = "n_static";  break;
         case report_FieldId_n_inline       : ret = "n_inline";  break;
@@ -158,7 +139,6 @@ const char* report::value_ToCstr(const report::FieldId& parent) {
         case report_FieldId_pub_bytes      : ret = "pub_bytes";  break;
         case report_FieldId_sub_msgs       : ret = "sub_msgs";  break;
         case report_FieldId_sub_bytes      : ret = "sub_bytes";  break;
-        case report_FieldId_n_reject       : ret = "n_reject";  break;
         case report_FieldId_n_ack          : ret = "n_ack";  break;
         case report_FieldId_reason         : ret = "reason";  break;
         case report_FieldId_batch          : ret = "batch";  break;
@@ -173,7 +153,6 @@ const char* report::value_ToCstr(const report::FieldId& parent) {
         case report_FieldId_lat_p999_usec  : ret = "lat_p999_usec";  break;
         case report_FieldId_lat_max_usec   : ret = "lat_max_usec";  break;
         case report_FieldId_lat_nneg       : ret = "lat_nneg";  break;
-        case report_FieldId_dur_sec        : ret = "dur_sec";  break;
         case report_FieldId_pub_mb_sec     : ret = "pub_mb_sec";  break;
         case report_FieldId_pub_msg_sec    : ret = "pub_msg_sec";  break;
         case report_FieldId_sub_mb_sec     : ret = "sub_mb_sec";  break;
@@ -213,8 +192,7 @@ const char* report::value_ToCstr(const report::FieldId& parent) {
         case report_FieldId_load           : ret = "load";  break;
         case report_FieldId_elected        : ret = "elected";  break;
         case report_FieldId_gone           : ret = "gone";  break;
-        case report_FieldId_seq            : ret = "seq";  break;
-        case report_FieldId_stream_id      : ret = "stream_id";  break;
+        case report_FieldId_path           : ret = "path";  break;
         case report_FieldId_data           : ret = "data";  break;
         case report_FieldId_verb           : ret = "verb";  break;
         case report_FieldId_delay_usec     : ret = "delay_usec";  break;
@@ -253,9 +231,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR2('i','d'): {
                     value_SetEnum(parent,report_FieldId_id); ret = true; break;
                 }
-                case LE_STR2('r','c'): {
-                    value_SetEnum(parent,report_FieldId_rc); ret = true; break;
-                }
             }
             break;
         }
@@ -263,9 +238,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
             switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
                 case LE_STR3('b','e','g'): {
                     value_SetEnum(parent,report_FieldId_beg); ret = true; break;
-                }
-                case LE_STR3('d','i','r'): {
-                    value_SetEnum(parent,report_FieldId_dir); ret = true; break;
                 }
                 case LE_STR3('e','o','f'): {
                     value_SetEnum(parent,report_FieldId_eof); ret = true; break;
@@ -279,14 +251,11 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR3('l','o','c'): {
                     value_SetEnum(parent,report_FieldId_loc); ret = true; break;
                 }
-                case LE_STR3('r','e','f'): {
-                    value_SetEnum(parent,report_FieldId_ref); ret = true; break;
-                }
                 case LE_STR3('s','e','q'): {
                     value_SetEnum(parent,report_FieldId_seq); ret = true; break;
                 }
-                case LE_STR3('u','s','d'): {
-                    value_SetEnum(parent,report_FieldId_usd); ret = true; break;
+                case LE_STR3('u','r','l'): {
+                    value_SetEnum(parent,report_FieldId_url); ret = true; break;
                 }
             }
             break;
@@ -299,17 +268,14 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('d','a','t','a'): {
                     value_SetEnum(parent,report_FieldId_data); ret = true; break;
                 }
-                case LE_STR4('e','x','p','r'): {
-                    value_SetEnum(parent,report_FieldId_expr); ret = true; break;
-                }
-                case LE_STR4('f','r','o','m'): {
-                    value_SetEnum(parent,report_FieldId_from); ret = true; break;
-                }
                 case LE_STR4('g','o','n','e'): {
                     value_SetEnum(parent,report_FieldId_gone); ret = true; break;
                 }
                 case LE_STR4('l','o','a','d'): {
                     value_SetEnum(parent,report_FieldId_load); ret = true; break;
+                }
+                case LE_STR4('n','_','o','k'): {
+                    value_SetEnum(parent,report_FieldId_n_ok); ret = true; break;
                 }
                 case LE_STR4('n','a','m','e'): {
                     value_SetEnum(parent,report_FieldId_name); ret = true; break;
@@ -323,6 +289,9 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('n','s','u','b'): {
                     value_SetEnum(parent,report_FieldId_nsub); ret = true; break;
                 }
+                case LE_STR4('p','a','t','h'): {
+                    value_SetEnum(parent,report_FieldId_path); ret = true; break;
+                }
                 case LE_STR4('p','r','o','c'): {
                     value_SetEnum(parent,report_FieldId_proc); ret = true; break;
                 }
@@ -335,26 +304,11 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('r','o','l','e'): {
                     value_SetEnum(parent,report_FieldId_role); ret = true; break;
                 }
-                case LE_STR4('s','t','a','t'): {
-                    value_SetEnum(parent,report_FieldId_stat); ret = true; break;
-                }
-                case LE_STR4('t','a','s','k'): {
-                    value_SetEnum(parent,report_FieldId_task); ret = true; break;
-                }
                 case LE_STR4('t','b','e','g'): {
                     value_SetEnum(parent,report_FieldId_tbeg); ret = true; break;
                 }
-                case LE_STR4('t','e','x','t'): {
-                    value_SetEnum(parent,report_FieldId_text); ret = true; break;
-                }
                 case LE_STR4('t','i','m','e'): {
                     value_SetEnum(parent,report_FieldId_time); ret = true; break;
-                }
-                case LE_STR4('t','y','p','e'): {
-                    value_SetEnum(parent,report_FieldId_type); ret = true; break;
-                }
-                case LE_STR4('u','s','e','r'): {
-                    value_SetEnum(parent,report_FieldId_user); ret = true; break;
                 }
                 case LE_STR4('v','e','r','b'): {
                     value_SetEnum(parent,report_FieldId_verb); ret = true; break;
@@ -376,38 +330,17 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR5('f','l','a','g','s'): {
                     value_SetEnum(parent,report_FieldId_flags); ret = true; break;
                 }
-                case LE_STR5('i','n','p','u','t'): {
-                    value_SetEnum(parent,report_FieldId_input); ret = true; break;
-                }
-                case LE_STR5('m','o','d','e','l'): {
-                    value_SetEnum(parent,report_FieldId_model); ret = true; break;
-                }
                 case LE_STR5('n','_','a','c','k'): {
                     value_SetEnum(parent,report_FieldId_n_ack); ret = true; break;
                 }
                 case LE_STR5('n','_','e','r','r'): {
                     value_SetEnum(parent,report_FieldId_n_err); ret = true; break;
                 }
+                case LE_STR5('n','_','l','o','g'): {
+                    value_SetEnum(parent,report_FieldId_n_log); ret = true; break;
+                }
                 case LE_STR5('n','_','m','s','g'): {
                     value_SetEnum(parent,report_FieldId_n_msg); ret = true; break;
-                }
-                case LE_STR5('n','c','a','l','l'): {
-                    value_SetEnum(parent,report_FieldId_ncall); ret = true; break;
-                }
-                case LE_STR5('n','f','a','i','l'): {
-                    value_SetEnum(parent,report_FieldId_nfail); ret = true; break;
-                }
-                case LE_STR5('n','f','o','r','k'): {
-                    value_SetEnum(parent,report_FieldId_nfork); ret = true; break;
-                }
-                case LE_STR5('n','s','k','i','p'): {
-                    value_SetEnum(parent,report_FieldId_nskip); ret = true; break;
-                }
-                case LE_STR5('o','w','n','e','r'): {
-                    value_SetEnum(parent,report_FieldId_owner); ret = true; break;
-                }
-                case LE_STR5('r','e','p','l','y'): {
-                    value_SetEnum(parent,report_FieldId_reply); ret = true; break;
                 }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,report_FieldId_value); ret = true; break;
@@ -423,14 +356,23 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('m','b','_','s','e','c'): {
                     value_SetEnum(parent,report_FieldId_mb_sec); ret = true; break;
                 }
+                case LE_STR6('n','_','b','y','t','e'): {
+                    value_SetEnum(parent,report_FieldId_n_byte); ret = true; break;
+                }
+                case LE_STR6('n','_','f','a','i','l'): {
+                    value_SetEnum(parent,report_FieldId_n_fail); ret = true; break;
+                }
                 case LE_STR6('n','_','f','u','n','c'): {
                     value_SetEnum(parent,report_FieldId_n_func); ret = true; break;
                 }
                 case LE_STR6('n','_','l','i','n','e'): {
                     value_SetEnum(parent,report_FieldId_n_line); ret = true; break;
                 }
-                case LE_STR6('n','_','s','t','e','p'): {
-                    value_SetEnum(parent,report_FieldId_n_step); ret = true; break;
+                case LE_STR6('n','_','s','p','a','n'): {
+                    value_SetEnum(parent,report_FieldId_n_span); ret = true; break;
+                }
+                case LE_STR6('n','_','u','n','i','t'): {
+                    value_SetEnum(parent,report_FieldId_n_unit); ret = true; break;
                 }
                 case LE_STR6('n','_','w','a','r','n'): {
                     value_SetEnum(parent,report_FieldId_n_warn); ret = true; break;
@@ -438,20 +380,14 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('n','_','x','r','e','f'): {
                     value_SetEnum(parent,report_FieldId_n_xref); ret = true; break;
                 }
-                case LE_STR6('o','u','t','p','u','t'): {
-                    value_SetEnum(parent,report_FieldId_output); ret = true; break;
+                case LE_STR6('o','k','_','s','e','c'): {
+                    value_SetEnum(parent,report_FieldId_ok_sec); ret = true; break;
                 }
                 case LE_STR6('p','5','0','_','n','s'): {
                     value_SetEnum(parent,report_FieldId_p50_ns); ret = true; break;
                 }
                 case LE_STR6('p','9','9','_','n','s'): {
                     value_SetEnum(parent,report_FieldId_p99_ns); ret = true; break;
-                }
-                case LE_STR6('p','a','r','e','n','t'): {
-                    value_SetEnum(parent,report_FieldId_parent); ret = true; break;
-                }
-                case LE_STR6('p','r','i','c','e','d'): {
-                    value_SetEnum(parent,report_FieldId_priced); ret = true; break;
                 }
                 case LE_STR6('r','e','a','s','o','n'): {
                     value_SetEnum(parent,report_FieldId_reason); ret = true; break;
@@ -464,9 +400,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('s','o','u','r','c','e'): {
                     value_SetEnum(parent,report_FieldId_source); ret = true; break;
-                }
-                case LE_STR6('s','t','a','t','u','s'): {
-                    value_SetEnum(parent,report_FieldId_status); ret = true; break;
                 }
                 case LE_STR6('s','t','r','e','a','m'): {
                     value_SetEnum(parent,report_FieldId_stream); ret = true; break;
@@ -497,6 +430,12 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('n','_','c','t','y','p','e'): {
                     value_SetEnum(parent,report_FieldId_n_ctype); ret = true; break;
                 }
+                case LE_STR7('n','_','d','e','f','e','r'): {
+                    value_SetEnum(parent,report_FieldId_n_defer); ret = true; break;
+                }
+                case LE_STR7('n','_','s','t','a','r','t'): {
+                    value_SetEnum(parent,report_FieldId_n_start); ret = true; break;
+                }
                 case LE_STR7('n','w','o','r','k','e','r'): {
                     value_SetEnum(parent,report_FieldId_nworker); ret = true; break;
                 }
@@ -509,17 +448,8 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('r','e','c','o','r','d','s'): {
                     value_SetEnum(parent,report_FieldId_records); ret = true; break;
                 }
-                case LE_STR7('s','e','g','m','e','n','t'): {
-                    value_SetEnum(parent,report_FieldId_segment); ret = true; break;
-                }
-                case LE_STR7('s','e','s','s','i','o','n'): {
-                    value_SetEnum(parent,report_FieldId_session); ret = true; break;
-                }
                 case LE_STR7('s','u','b','_','s','e','c'): {
                     value_SetEnum(parent,report_FieldId_sub_sec); ret = true; break;
-                }
-                case LE_STR7('s','u','b','j','e','c','t'): {
-                    value_SetEnum(parent,report_FieldId_subject); ret = true; break;
                 }
                 case LE_STR7('s','u','c','c','e','s','s'): {
                     value_SetEnum(parent,report_FieldId_success); ret = true; break;
@@ -565,6 +495,12 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('n','_','i','n','s','e','r','t'): {
                     value_SetEnum(parent,report_FieldId_n_insert); ret = true; break;
                 }
+                case LE_STR8('n','_','m','e','t','r','i','c'): {
+                    value_SetEnum(parent,report_FieldId_n_metric); ret = true; break;
+                }
+                case LE_STR8('n','_','r','e','c','o','r','d'): {
+                    value_SetEnum(parent,report_FieldId_n_record); ret = true; break;
+                }
                 case LE_STR8('n','_','r','e','j','e','c','t'): {
                     value_SetEnum(parent,report_FieldId_n_reject); ret = true; break;
                 }
@@ -607,6 +543,9 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('p','u','b','_','s','k','e','w'): {
                     value_SetEnum(parent,report_FieldId_pub_skew); ret = true; break;
                 }
+                case LE_STR8('s','p','a','n','_','s','e','c'): {
+                    value_SetEnum(parent,report_FieldId_span_sec); ret = true; break;
+                }
                 case LE_STR8('s','u','b','_','m','s','g','s'): {
                     value_SetEnum(parent,report_FieldId_sub_msgs); ret = true; break;
                 }
@@ -615,9 +554,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('t','o','t','_','m','s','g','s'): {
                     value_SetEnum(parent,report_FieldId_tot_msgs); ret = true; break;
-                }
-                case LE_STR8('u','s','d','_','t','o','o','l'): {
-                    value_SetEnum(parent,report_FieldId_usd_tool); ret = true; break;
                 }
                 case LE_STR8('w','a','i','t','_','o','u','t'): {
                     value_SetEnum(parent,report_FieldId_wait_out); ret = true; break;
@@ -663,10 +599,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"l",1)==0) { value_SetEnum(parent,report_FieldId_n_install); ret = true; break; }
                     break;
                 }
-                case LE_STR8('n','_','r','e','q','u','e','s'): {
-                    if (memcmp(rhs.elems+8,"t",1)==0) { value_SetEnum(parent,report_FieldId_n_request); ret = true; break; }
-                    break;
-                }
                 case LE_STR8('p','9','9','9','_','u','s','e'): {
                     if (memcmp(rhs.elems+8,"c",1)==0) { value_SetEnum(parent,report_FieldId_p999_usec); ret = true; break; }
                     break;
@@ -707,25 +639,25 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"y",1)==0) { value_SetEnum(parent,report_FieldId_tot_delay); ret = true; break; }
                     break;
                 }
-                case LE_STR8('u','s','d','_','i','n','p','u'): {
-                    if (memcmp(rhs.elems+8,"t",1)==0) { value_SetEnum(parent,report_FieldId_usd_input); ret = true; break; }
-                    break;
-                }
             }
             break;
         }
         case 10: {
             switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('b','l','o','c','k','e','d','_'): {
-                    if (memcmp(rhs.elems+8,"by",2)==0) { value_SetEnum(parent,report_FieldId_blocked_by); ret = true; break; }
-                    break;
-                }
-                case LE_STR8('c','a','c','h','e','_','r','e'): {
-                    if (memcmp(rhs.elems+8,"ad",2)==0) { value_SetEnum(parent,report_FieldId_cache_read); ret = true; break; }
-                    break;
-                }
                 case LE_STR8('d','e','l','a','y','_','u','s'): {
                     if (memcmp(rhs.elems+8,"ec",2)==0) { value_SetEnum(parent,report_FieldId_delay_usec); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('l','a','t','_','m','a','x','_'): {
+                    if (memcmp(rhs.elems+8,"ms",2)==0) { value_SetEnum(parent,report_FieldId_lat_max_ms); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('l','a','t','_','p','5','0','_'): {
+                    if (memcmp(rhs.elems+8,"ms",2)==0) { value_SetEnum(parent,report_FieldId_lat_p50_ms); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('l','a','t','_','p','9','9','_'): {
+                    if (memcmp(rhs.elems+8,"ms",2)==0) { value_SetEnum(parent,report_FieldId_lat_p99_ms); ret = true; break; }
                     break;
                 }
                 case LE_STR8('l','a','t','e','n','c','y','_'): {
@@ -772,19 +704,11 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"ec",2)==0) { value_SetEnum(parent,report_FieldId_sub_mb_sec); ret = true; break; }
                     break;
                 }
-                case LE_STR8('u','s','d','_','o','u','t','p'): {
-                    if (memcmp(rhs.elems+8,"ut",2)==0) { value_SetEnum(parent,report_FieldId_usd_output); ret = true; break; }
-                    break;
-                }
             }
             break;
         }
         case 11: {
             switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('c','a','c','h','e','_','w','r'): {
-                    if (memcmp(rhs.elems+8,"ite",3)==0) { value_SetEnum(parent,report_FieldId_cache_write); ret = true; break; }
-                    break;
-                }
                 case LE_STR8('c','a','c','h','e','d','_','f'): {
                     if (memcmp(rhs.elems+8,"ile",3)==0) { value_SetEnum(parent,report_FieldId_cached_file); ret = true; break; }
                     break;
@@ -805,10 +729,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"sec",3)==0) { value_SetEnum(parent,report_FieldId_pub_msg_sec); ret = true; break; }
                     break;
                 }
-                case LE_STR8('s','t','o','p','_','r','e','a'): {
-                    if (memcmp(rhs.elems+8,"son",3)==0) { value_SetEnum(parent,report_FieldId_stop_reason); ret = true; break; }
-                    break;
-                }
                 case LE_STR8('s','u','b','_','m','s','g','_'): {
                     if (memcmp(rhs.elems+8,"sec",3)==0) { value_SetEnum(parent,report_FieldId_sub_msg_sec); ret = true; break; }
                     break;
@@ -822,10 +742,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
         }
         case 12: {
             switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('i','n','p','u','t','_','t','o'): {
-                    if (memcmp(rhs.elems+8,"kens",4)==0) { value_SetEnum(parent,report_FieldId_input_tokens); ret = true; break; }
-                    break;
-                }
                 case LE_STR8('l','a','t','_','m','a','x','_'): {
                     if (memcmp(rhs.elems+8,"usec",4)==0) { value_SetEnum(parent,report_FieldId_lat_max_usec); ret = true; break; }
                     break;
@@ -883,10 +799,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"_park",5)==0) { value_SetEnum(parent,report_FieldId_n_writer_park); ret = true; break; }
                     break;
                 }
-                case LE_STR8('o','u','t','p','u','t','_','t'): {
-                    if (memcmp(rhs.elems+8,"okens",5)==0) { value_SetEnum(parent,report_FieldId_output_tokens); ret = true; break; }
-                    break;
-                }
             }
             break;
         }
@@ -904,10 +816,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"_level",6)==0) { value_SetEnum(parent,report_FieldId_part_eof_level); ret = true; break; }
                     break;
                 }
-                case LE_STR8('u','s','d','_','c','a','c','h'): {
-                    if (memcmp(rhs.elems+8,"e_read",6)==0) { value_SetEnum(parent,report_FieldId_usd_cache_read); ret = true; break; }
-                    break;
-                }
             }
             break;
         }
@@ -920,10 +828,6 @@ bool report::value_SetStrptrMaybe(report::FieldId& parent, algo::strptr rhs) {
                 case LE_STR8('p','u','b','_','w','a','i','t'): {
                     if (memcmp(rhs.elems+8,"_credit",7)==0) { value_SetEnum(parent,report_FieldId_pub_wait_credit); ret = true; break; }
                     if (memcmp(rhs.elems+8,"_spread",7)==0) { value_SetEnum(parent,report_FieldId_pub_wait_spread); ret = true; break; }
-                    break;
-                }
-                case LE_STR8('u','s','d','_','c','a','c','h'): {
-                    if (memcmp(rhs.elems+8,"e_write",7)==0) { value_SetEnum(parent,report_FieldId_usd_cache_write); ret = true; break; }
                     break;
                 }
             }
@@ -1872,47 +1776,65 @@ void report::lathist_Print(report::lathist& row, algo::cstring& str) {
     PrintAttrSpaceReset(str,"max_usec", temp);
 }
 
-// --- report.llt..ReadFieldMaybe
-bool report::llt_ReadFieldMaybe(report::llt& parent, algo::strptr field, algo::strptr strval) {
+// --- report.otlptraf..ReadFieldMaybe
+bool report::otlptraf_ReadFieldMaybe(report::otlptraf& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
     report::FieldId field_id;
     (void)value_SetStrptrMaybe(field_id,field);
     switch(field_id) {
-        case report_FieldId_stat: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.stat, strval);
+        case report_FieldId_url: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.url, strval);
         } break;
-        case report_FieldId_n_request: {
-            retval = u32_ReadStrptrMaybe(parent.n_request, strval);
+        case report_FieldId_dur_sec: {
+            retval = double_ReadStrptrMaybe(parent.dur_sec, strval);
         } break;
-        case report_FieldId_input: {
-            retval = u64_ReadStrptrMaybe(parent.input, strval);
+        case report_FieldId_n_start: {
+            retval = u64_ReadStrptrMaybe(parent.n_start, strval);
         } break;
-        case report_FieldId_output: {
-            retval = u64_ReadStrptrMaybe(parent.output, strval);
+        case report_FieldId_n_ok: {
+            retval = u64_ReadStrptrMaybe(parent.n_ok, strval);
         } break;
-        case report_FieldId_cache_read: {
-            retval = u64_ReadStrptrMaybe(parent.cache_read, strval);
+        case report_FieldId_n_fail: {
+            retval = u64_ReadStrptrMaybe(parent.n_fail, strval);
         } break;
-        case report_FieldId_cache_write: {
-            retval = u64_ReadStrptrMaybe(parent.cache_write, strval);
+        case report_FieldId_n_reject: {
+            retval = u64_ReadStrptrMaybe(parent.n_reject, strval);
         } break;
-        case report_FieldId_usd_input: {
-            retval = algo::I64Dec4_ReadStrptrMaybe(parent.usd_input, strval);
+        case report_FieldId_n_defer: {
+            retval = u64_ReadStrptrMaybe(parent.n_defer, strval);
         } break;
-        case report_FieldId_usd_output: {
-            retval = algo::I64Dec4_ReadStrptrMaybe(parent.usd_output, strval);
+        case report_FieldId_n_span: {
+            retval = u64_ReadStrptrMaybe(parent.n_span, strval);
         } break;
-        case report_FieldId_usd_cache_read: {
-            retval = algo::I64Dec4_ReadStrptrMaybe(parent.usd_cache_read, strval);
+        case report_FieldId_n_log: {
+            retval = u64_ReadStrptrMaybe(parent.n_log, strval);
         } break;
-        case report_FieldId_usd_cache_write: {
-            retval = algo::I64Dec4_ReadStrptrMaybe(parent.usd_cache_write, strval);
+        case report_FieldId_n_metric: {
+            retval = u64_ReadStrptrMaybe(parent.n_metric, strval);
         } break;
-        case report_FieldId_usd_tool: {
-            retval = algo::I64Dec4_ReadStrptrMaybe(parent.usd_tool, strval);
+        case report_FieldId_n_unit: {
+            retval = u64_ReadStrptrMaybe(parent.n_unit, strval);
         } break;
-        case report_FieldId_usd: {
-            retval = algo::I64Dec4_ReadStrptrMaybe(parent.usd, strval);
+        case report_FieldId_n_record: {
+            retval = u64_ReadStrptrMaybe(parent.n_record, strval);
+        } break;
+        case report_FieldId_n_byte: {
+            retval = u64_ReadStrptrMaybe(parent.n_byte, strval);
+        } break;
+        case report_FieldId_ok_sec: {
+            retval = double_ReadStrptrMaybe(parent.ok_sec, strval);
+        } break;
+        case report_FieldId_span_sec: {
+            retval = double_ReadStrptrMaybe(parent.span_sec, strval);
+        } break;
+        case report_FieldId_lat_p50_ms: {
+            retval = double_ReadStrptrMaybe(parent.lat_p50_ms, strval);
+        } break;
+        case report_FieldId_lat_p99_ms: {
+            retval = double_ReadStrptrMaybe(parent.lat_p99_ms, strval);
+        } break;
+        case report_FieldId_lat_max_ms: {
+            retval = double_ReadStrptrMaybe(parent.lat_max_ms, strval);
         } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
@@ -1927,698 +1849,100 @@ bool report::llt_ReadFieldMaybe(report::llt& parent, algo::strptr field, algo::s
     return retval;
 }
 
-// --- report.llt..ReadStrptrMaybe
-// Read fields of report::llt from an ascii string.
+// --- report.otlptraf..ReadStrptrMaybe
+// Read fields of report::otlptraf from an ascii string.
 // The format of the string is an ssim Tuple
-bool report::llt_ReadStrptrMaybe(report::llt &parent, algo::strptr in_str) {
+bool report::otlptraf_ReadStrptrMaybe(report::otlptraf &parent, algo::strptr in_str) {
     bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt");
+    retval = algo::StripTypeTag(in_str, "report.otlptraf");
     ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_ReadFieldMaybe(parent, attr.name, attr.value);
+        retval = retval && otlptraf_ReadFieldMaybe(parent, attr.name, attr.value);
     }ind_end;
     return retval;
 }
 
-// --- report.llt..Init
+// --- report.otlptraf..Init
 // Set all fields to initial values.
-void report::llt_Init(report::llt& parent) {
-    parent.n_request = u32(0);
-    parent.input = u64(0);
-    parent.output = u64(0);
-    parent.cache_read = u64(0);
-    parent.cache_write = u64(0);
+void report::otlptraf_Init(report::otlptraf& parent) {
+    parent.dur_sec = double(0.0);
+    parent.n_start = u64(0);
+    parent.n_ok = u64(0);
+    parent.n_fail = u64(0);
+    parent.n_reject = u64(0);
+    parent.n_defer = u64(0);
+    parent.n_span = u64(0);
+    parent.n_log = u64(0);
+    parent.n_metric = u64(0);
+    parent.n_unit = u64(0);
+    parent.n_record = u64(0);
+    parent.n_byte = u64(0);
+    parent.ok_sec = double(0.0);
+    parent.span_sec = double(0.0);
+    parent.lat_p50_ms = double(0.0);
+    parent.lat_p99_ms = double(0.0);
+    parent.lat_max_ms = double(0.0);
 }
 
-// --- report.llt..Print
+// --- report.otlptraf..Print
 // print string representation of ROW to string STR
-// cfmt:report.llt.String  printfmt:Tuple
-void report::llt_Print(report::llt& row, algo::cstring& str) {
+// cfmt:report.otlptraf.String  printfmt:Tuple
+void report::otlptraf_Print(report::otlptraf& row, algo::cstring& str) {
     algo::tempstr temp;
-    str << "report.llt";
+    str << "report.otlptraf";
 
-    algo::cstring_Print(row.stat, temp);
-    PrintAttrSpaceReset(str,"stat", temp);
+    algo::cstring_Print(row.url, temp);
+    PrintAttrSpaceReset(str,"url", temp);
 
-    u32_Print(row.n_request, temp);
-    PrintAttrSpaceReset(str,"n_request", temp);
+    double_Print(row.dur_sec, temp);
+    PrintAttrSpaceReset(str,"dur_sec", temp);
 
-    u64_Print(row.input, temp);
-    PrintAttrSpaceReset(str,"input", temp);
+    u64_Print(row.n_start, temp);
+    PrintAttrSpaceReset(str,"n_start", temp);
 
-    u64_Print(row.output, temp);
-    PrintAttrSpaceReset(str,"output", temp);
+    u64_Print(row.n_ok, temp);
+    PrintAttrSpaceReset(str,"n_ok", temp);
 
-    u64_Print(row.cache_read, temp);
-    PrintAttrSpaceReset(str,"cache_read", temp);
+    u64_Print(row.n_fail, temp);
+    PrintAttrSpaceReset(str,"n_fail", temp);
 
-    u64_Print(row.cache_write, temp);
-    PrintAttrSpaceReset(str,"cache_write", temp);
+    u64_Print(row.n_reject, temp);
+    PrintAttrSpaceReset(str,"n_reject", temp);
 
-    algo::I64Dec4_Print(row.usd_input, temp);
-    PrintAttrSpaceReset(str,"usd_input", temp);
+    u64_Print(row.n_defer, temp);
+    PrintAttrSpaceReset(str,"n_defer", temp);
 
-    algo::I64Dec4_Print(row.usd_output, temp);
-    PrintAttrSpaceReset(str,"usd_output", temp);
+    u64_Print(row.n_span, temp);
+    PrintAttrSpaceReset(str,"n_span", temp);
 
-    algo::I64Dec4_Print(row.usd_cache_read, temp);
-    PrintAttrSpaceReset(str,"usd_cache_read", temp);
+    u64_Print(row.n_log, temp);
+    PrintAttrSpaceReset(str,"n_log", temp);
 
-    algo::I64Dec4_Print(row.usd_cache_write, temp);
-    PrintAttrSpaceReset(str,"usd_cache_write", temp);
+    u64_Print(row.n_metric, temp);
+    PrintAttrSpaceReset(str,"n_metric", temp);
 
-    algo::I64Dec4_Print(row.usd_tool, temp);
-    PrintAttrSpaceReset(str,"usd_tool", temp);
+    u64_Print(row.n_unit, temp);
+    PrintAttrSpaceReset(str,"n_unit", temp);
 
-    algo::I64Dec4_Print(row.usd, temp);
-    PrintAttrSpaceReset(str,"usd", temp);
-}
+    u64_Print(row.n_record, temp);
+    PrintAttrSpaceReset(str,"n_record", temp);
 
-// --- report.llt_eval..ReadFieldMaybe
-bool report::llt_eval_ReadFieldMaybe(report::llt_eval& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_time: {
-            retval = algo::UnTime_ReadStrptrMaybe(parent.time, strval);
-        } break;
-        case report_FieldId_dir: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.dir, strval);
-        } break;
-        case report_FieldId_ref: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.ref, strval);
-        } break;
-        case report_FieldId_segment: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.segment, strval);
-        } break;
-        case report_FieldId_parent: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.parent, strval);
-        } break;
-        case report_FieldId_expr: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.expr, strval);
-        } break;
-        case report_FieldId_model: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.model, strval);
-        } break;
-        case report_FieldId_stop_reason: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.stop_reason, strval);
-        } break;
-        case report_FieldId_input_tokens: {
-            retval = u64_ReadStrptrMaybe(parent.input_tokens, strval);
-        } break;
-        case report_FieldId_cache_read: {
-            retval = u64_ReadStrptrMaybe(parent.cache_read, strval);
-        } break;
-        case report_FieldId_cache_write: {
-            retval = u64_ReadStrptrMaybe(parent.cache_write, strval);
-        } break;
-        case report_FieldId_output_tokens: {
-            retval = u64_ReadStrptrMaybe(parent.output_tokens, strval);
-        } break;
-        case report_FieldId_usd: {
-            retval = double_ReadStrptrMaybe(parent.usd, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
+    u64_Print(row.n_byte, temp);
+    PrintAttrSpaceReset(str,"n_byte", temp);
 
-// --- report.llt_eval..ReadStrptrMaybe
-// Read fields of report::llt_eval from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_eval_ReadStrptrMaybe(report::llt_eval &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_eval");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_eval_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
+    double_Print(row.ok_sec, temp);
+    PrintAttrSpaceReset(str,"ok_sec", temp);
 
-// --- report.llt_eval..Init
-// Set all fields to initial values.
-void report::llt_eval_Init(report::llt_eval& parent) {
-    parent.input_tokens = u64(0);
-    parent.cache_read = u64(0);
-    parent.cache_write = u64(0);
-    parent.output_tokens = u64(0);
-    parent.usd = double(0.0);
-}
+    double_Print(row.span_sec, temp);
+    PrintAttrSpaceReset(str,"span_sec", temp);
 
-// --- report.llt_eval..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_eval.String  printfmt:Tuple
-void report::llt_eval_Print(report::llt_eval& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_eval";
+    double_Print(row.lat_p50_ms, temp);
+    PrintAttrSpaceReset(str,"lat_p50_ms", temp);
 
-    algo::UnTime_Print(row.time, temp);
-    PrintAttrSpaceReset(str,"time", temp);
+    double_Print(row.lat_p99_ms, temp);
+    PrintAttrSpaceReset(str,"lat_p99_ms", temp);
 
-    algo::cstring_Print(row.dir, temp);
-    PrintAttrSpaceReset(str,"dir", temp);
-
-    algo::cstring_Print(row.ref, temp);
-    PrintAttrSpaceReset(str,"ref", temp);
-
-    algo::cstring_Print(row.segment, temp);
-    PrintAttrSpaceReset(str,"segment", temp);
-
-    algo::cstring_Print(row.parent, temp);
-    PrintAttrSpaceReset(str,"parent", temp);
-
-    algo::cstring_Print(row.expr, temp);
-    PrintAttrSpaceReset(str,"expr", temp);
-
-    algo::cstring_Print(row.model, temp);
-    PrintAttrSpaceReset(str,"model", temp);
-
-    algo::cstring_Print(row.stop_reason, temp);
-    PrintAttrSpaceReset(str,"stop_reason", temp);
-
-    u64_Print(row.input_tokens, temp);
-    PrintAttrSpaceReset(str,"input_tokens", temp);
-
-    u64_Print(row.cache_read, temp);
-    PrintAttrSpaceReset(str,"cache_read", temp);
-
-    u64_Print(row.cache_write, temp);
-    PrintAttrSpaceReset(str,"cache_write", temp);
-
-    u64_Print(row.output_tokens, temp);
-    PrintAttrSpaceReset(str,"output_tokens", temp);
-
-    double_Print(row.usd, temp);
-    PrintAttrSpaceReset(str,"usd", temp);
-}
-
-// --- report.llt_import..ReadFieldMaybe
-bool report::llt_import_ReadFieldMaybe(report::llt_import& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_ncall: {
-            retval = u64_ReadStrptrMaybe(parent.ncall, strval);
-        } break;
-        case report_FieldId_nskip: {
-            retval = u64_ReadStrptrMaybe(parent.nskip, strval);
-        } break;
-        case report_FieldId_nfail: {
-            retval = u64_ReadStrptrMaybe(parent.nfail, strval);
-        } break;
-        case report_FieldId_nfork: {
-            retval = u64_ReadStrptrMaybe(parent.nfork, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- report.llt_import..ReadStrptrMaybe
-// Read fields of report::llt_import from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_import_ReadStrptrMaybe(report::llt_import &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_import");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_import_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- report.llt_import..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_import.String  printfmt:Tuple
-void report::llt_import_Print(report::llt_import& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_import";
-
-    u64_Print(row.ncall, temp);
-    PrintAttrSpaceReset(str,"ncall", temp);
-
-    u64_Print(row.nskip, temp);
-    PrintAttrSpaceReset(str,"nskip", temp);
-
-    u64_Print(row.nfail, temp);
-    PrintAttrSpaceReset(str,"nfail", temp);
-
-    u64_Print(row.nfork, temp);
-    PrintAttrSpaceReset(str,"nfork", temp);
-}
-
-// --- report.llt_log..ReadFieldMaybe
-bool report::llt_log_ReadFieldMaybe(report::llt_log& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_segment: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.segment, strval);
-        } break;
-        case report_FieldId_parent: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.parent, strval);
-        } break;
-        case report_FieldId_from: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.from, strval);
-        } break;
-        case report_FieldId_model: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.model, strval);
-        } break;
-        case report_FieldId_usd: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.usd, strval);
-        } break;
-        case report_FieldId_text: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.text, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- report.llt_log..ReadStrptrMaybe
-// Read fields of report::llt_log from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_log_ReadStrptrMaybe(report::llt_log &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_log");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_log_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- report.llt_log..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_log.String  printfmt:Tuple
-void report::llt_log_Print(report::llt_log& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_log";
-
-    algo::cstring_Print(row.segment, temp);
-    PrintAttrSpaceReset(str,"segment", temp);
-
-    algo::cstring_Print(row.parent, temp);
-    PrintAttrSpaceReset(str,"parent", temp);
-
-    algo::cstring_Print(row.from, temp);
-    PrintAttrSpaceReset(str,"from", temp);
-
-    algo::cstring_Print(row.model, temp);
-    PrintAttrSpaceReset(str,"model", temp);
-
-    algo::cstring_Print(row.usd, temp);
-    PrintAttrSpaceReset(str,"usd", temp);
-
-    algo::cstring_Print(row.text, temp);
-    PrintAttrSpaceReset(str,"text", temp);
-}
-
-// --- report.llt_model..ReadFieldMaybe
-bool report::llt_model_ReadFieldMaybe(report::llt_model& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_model: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.model, strval);
-        } break;
-        case report_FieldId_n_request: {
-            retval = u32_ReadStrptrMaybe(parent.n_request, strval);
-        } break;
-        case report_FieldId_input: {
-            retval = u64_ReadStrptrMaybe(parent.input, strval);
-        } break;
-        case report_FieldId_output: {
-            retval = u64_ReadStrptrMaybe(parent.output, strval);
-        } break;
-        case report_FieldId_cache_read: {
-            retval = u64_ReadStrptrMaybe(parent.cache_read, strval);
-        } break;
-        case report_FieldId_cache_write: {
-            retval = u64_ReadStrptrMaybe(parent.cache_write, strval);
-        } break;
-        case report_FieldId_usd: {
-            retval = algo::I64Dec4_ReadStrptrMaybe(parent.usd, strval);
-        } break;
-        case report_FieldId_priced: {
-            retval = bool_ReadStrptrMaybe(parent.priced, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- report.llt_model..ReadStrptrMaybe
-// Read fields of report::llt_model from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_model_ReadStrptrMaybe(report::llt_model &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_model");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_model_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- report.llt_model..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_model.String  printfmt:Tuple
-void report::llt_model_Print(report::llt_model& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_model";
-
-    algo::Smallstr50_Print(row.model, temp);
-    PrintAttrSpaceReset(str,"model", temp);
-
-    u32_Print(row.n_request, temp);
-    PrintAttrSpaceReset(str,"n_request", temp);
-
-    u64_Print(row.input, temp);
-    PrintAttrSpaceReset(str,"input", temp);
-
-    u64_Print(row.output, temp);
-    PrintAttrSpaceReset(str,"output", temp);
-
-    u64_Print(row.cache_read, temp);
-    PrintAttrSpaceReset(str,"cache_read", temp);
-
-    u64_Print(row.cache_write, temp);
-    PrintAttrSpaceReset(str,"cache_write", temp);
-
-    algo::I64Dec4_Print(row.usd, temp);
-    PrintAttrSpaceReset(str,"usd", temp);
-
-    bool_Print(row.priced, temp);
-    PrintAttrSpaceReset(str,"priced", temp);
-}
-
-// --- report.llt_ref..ReadFieldMaybe
-bool report::llt_ref_ReadFieldMaybe(report::llt_ref& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_ref: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.ref, strval);
-        } break;
-        case report_FieldId_segment: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.segment, strval);
-        } break;
-        case report_FieldId_session: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.session, strval);
-        } break;
-        case report_FieldId_time: {
-            retval = algo::UnTime_ReadStrptrMaybe(parent.time, strval);
-        } break;
-        case report_FieldId_user: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.user, strval);
-        } break;
-        case report_FieldId_reply: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.reply, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- report.llt_ref..ReadStrptrMaybe
-// Read fields of report::llt_ref from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_ref_ReadStrptrMaybe(report::llt_ref &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_ref");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_ref_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- report.llt_ref..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_ref.String  printfmt:Tuple
-void report::llt_ref_Print(report::llt_ref& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_ref";
-
-    algo::cstring_Print(row.ref, temp);
-    PrintAttrSpaceReset(str,"ref", temp);
-
-    algo::cstring_Print(row.segment, temp);
-    PrintAttrSpaceReset(str,"segment", temp);
-
-    algo::cstring_Print(row.session, temp);
-    PrintAttrSpaceReset(str,"session", temp);
-
-    algo::UnTime_Print(row.time, temp);
-    PrintAttrSpaceReset(str,"time", temp);
-
-    algo::cstring_Print(row.user, temp);
-    PrintAttrSpaceReset(str,"user", temp);
-
-    algo::cstring_Print(row.reply, temp);
-    PrintAttrSpaceReset(str,"reply", temp);
-}
-
-// --- report.llt_run..ReadFieldMaybe
-bool report::llt_run_ReadFieldMaybe(report::llt_run& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_n_step: {
-            retval = u32_ReadStrptrMaybe(parent.n_step, strval);
-        } break;
-        case report_FieldId_rc: {
-            retval = i32_ReadStrptrMaybe(parent.rc, strval);
-        } break;
-        case report_FieldId_ref: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.ref, strval);
-        } break;
-        case report_FieldId_usd: {
-            retval = double_ReadStrptrMaybe(parent.usd, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- report.llt_run..ReadStrptrMaybe
-// Read fields of report::llt_run from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_run_ReadStrptrMaybe(report::llt_run &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_run");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_run_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- report.llt_run..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_run.String  printfmt:Tuple
-void report::llt_run_Print(report::llt_run& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_run";
-
-    u32_Print(row.n_step, temp);
-    PrintAttrSpaceReset(str,"n_step", temp);
-
-    i32_Print(row.rc, temp);
-    PrintAttrSpaceReset(str,"rc", temp);
-
-    algo::cstring_Print(row.ref, temp);
-    PrintAttrSpaceReset(str,"ref", temp);
-
-    double_Print(row.usd, temp);
-    PrintAttrSpaceReset(str,"usd", temp);
-}
-
-// --- report.llt_segment..ReadFieldMaybe
-bool report::llt_segment_ReadFieldMaybe(report::llt_segment& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_segment: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.segment, strval);
-        } break;
-        case report_FieldId_type: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.type, strval);
-        } break;
-        case report_FieldId_parent: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.parent, strval);
-        } break;
-        case report_FieldId_from: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.from, strval);
-        } break;
-        case report_FieldId_model: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.model, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- report.llt_segment..ReadStrptrMaybe
-// Read fields of report::llt_segment from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_segment_ReadStrptrMaybe(report::llt_segment &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_segment");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_segment_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- report.llt_segment..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_segment.String  printfmt:Tuple
-void report::llt_segment_Print(report::llt_segment& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_segment";
-
-    algo::cstring_Print(row.segment, temp);
-    PrintAttrSpaceReset(str,"segment", temp);
-
-    algo::cstring_Print(row.type, temp);
-    PrintAttrSpaceReset(str,"type", temp);
-
-    algo::cstring_Print(row.parent, temp);
-    PrintAttrSpaceReset(str,"parent", temp);
-
-    algo::cstring_Print(row.from, temp);
-    PrintAttrSpaceReset(str,"from", temp);
-
-    algo::cstring_Print(row.model, temp);
-    PrintAttrSpaceReset(str,"model", temp);
-}
-
-// --- report.llt_task..ReadFieldMaybe
-bool report::llt_task_ReadFieldMaybe(report::llt_task& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    report::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case report_FieldId_task: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.task, strval);
-        } break;
-        case report_FieldId_status: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.status, strval);
-        } break;
-        case report_FieldId_owner: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.owner, strval);
-        } break;
-        case report_FieldId_blocked_by: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.blocked_by, strval);
-        } break;
-        case report_FieldId_subject: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.subject, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- report.llt_task..ReadStrptrMaybe
-// Read fields of report::llt_task from an ascii string.
-// The format of the string is an ssim Tuple
-bool report::llt_task_ReadStrptrMaybe(report::llt_task &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "report.llt_task");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && llt_task_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- report.llt_task..Print
-// print string representation of ROW to string STR
-// cfmt:report.llt_task.String  printfmt:Tuple
-void report::llt_task_Print(report::llt_task& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "report.llt_task";
-
-    algo::cstring_Print(row.task, temp);
-    PrintAttrSpaceReset(str,"task", temp);
-
-    algo::cstring_Print(row.status, temp);
-    PrintAttrSpaceReset(str,"status", temp);
-
-    algo::cstring_Print(row.owner, temp);
-    PrintAttrSpaceReset(str,"owner", temp);
-
-    algo::cstring_Print(row.blocked_by, temp);
-    PrintAttrSpaceReset(str,"blocked_by", temp);
-
-    algo::cstring_Print(row.subject, temp);
-    PrintAttrSpaceReset(str,"subject", temp);
+    double_Print(row.lat_max_ms, temp);
+    PrintAttrSpaceReset(str,"lat_max_ms", temp);
 }
 
 // --- report.src_ed..ReadFieldMaybe
@@ -3677,6 +3001,9 @@ bool report::x2read_record_ReadFieldMaybe(report::x2read_record& parent, algo::s
         case report_FieldId_stream_id: {
             retval = x2::StreamId_ReadStrptrMaybe(parent.stream_id, strval);
         } break;
+        case report_FieldId_path: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.path, strval);
+        } break;
         case report_FieldId_data: {
             retval = algo::cstring_ReadStrptrMaybe(parent.data, strval);
         } break;
@@ -3718,6 +3045,9 @@ void report::x2read_record_Print(report::x2read_record& row, algo::cstring& str)
     x2::StreamId_Print(row.stream_id, temp);
     PrintAttrSpaceReset(str,"stream_id", temp);
 
+    algo::cstring_Print(row.path, temp);
+    PrintAttrSpaceReset(str,"path", temp);
+
     algo::cstring_Print(row.data, temp);
     PrintAttrSpaceReset(str,"data", temp);
 }
@@ -3733,6 +3063,9 @@ bool report::x2read_ssim_ReadFieldMaybe(report::x2read_ssim& parent, algo::strpt
         } break;
         case report_FieldId_stream_id: {
             retval = x2::StreamId_ReadStrptrMaybe(parent.stream_id, strval);
+        } break;
+        case report_FieldId_path: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.path, strval);
         } break;
         case report_FieldId_verb: {
             retval = x2::SsimVerb_ReadStrptrMaybe(parent.verb, strval);
@@ -3777,6 +3110,9 @@ void report::x2read_ssim_Print(report::x2read_ssim& row, algo::cstring& str) {
 
     x2::StreamId_Print(row.stream_id, temp);
     PrintAttrSpaceReset(str,"stream_id", temp);
+
+    algo::cstring_Print(row.path, temp);
+    PrintAttrSpaceReset(str,"path", temp);
 
     x2::SsimVerb_Print(row.verb, temp);
     PrintAttrSpaceReset(str,"verb", temp);

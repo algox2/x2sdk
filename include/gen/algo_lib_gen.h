@@ -170,6 +170,7 @@ namespace algo_lib { struct regx_state_curs; }
 namespace algo_lib { struct _db_temp_strings_curs; }
 namespace algo_lib { struct _db_bh_timehook_curs; }
 namespace algo_lib { struct _db_imtable_curs; }
+namespace algo_lib { struct _db_watchgroup_curs; }
 namespace algo_lib { struct _db_dispsigcheck_curs; }
 namespace algo_lib { struct _db_exec_args_curs; }
 namespace algo_lib { struct _db_dirstack_curs; }
@@ -221,6 +222,7 @@ namespace algo_lib { struct Spawn; }
 namespace algo_lib { struct Srng; }
 namespace algo_lib { struct TableId; }
 namespace algo_lib { struct Tabulate; }
+namespace algo_lib { struct Watchgroup; }
 namespace algo_lib { extern struct algo_lib::FDb _db; }
 namespace algo_lib { // hook_fcn_typedef
     typedef void (*timehook_hook_hook)(void* userctx, algo_lib::FTimehook& arg); // hook:algo_lib.FTimehook.hook
@@ -260,13 +262,15 @@ namespace algo_lib { // gen:ns_gsymbol
     extern const char* dev_envvar_GIT_COMMITTER_NAME; // "GIT_COMMITTER_NAME"
     extern const char* dev_envvar_GIT_DIR; // "GIT_DIR"
     extern const char* dev_envvar_GIT_WORK_TREE; // "GIT_WORK_TREE"
+    extern const char* dev_envvar_GOCACHE; // "GOCACHE"
     extern const char* dev_envvar_HOME; // "HOME"
     extern const char* dev_envvar_HTTPS_PROXY; // "HTTPS_PROXY"
     extern const char* dev_envvar_HTTP_PROXY; // "HTTP_PROXY"
     extern const char* dev_envvar_LD_PRELOAD; // "LD_PRELOAD"
-    extern const char* dev_envvar_OTEL_BSP_MAX_EXPORT_BATCH_SIZE; // "OTEL_BSP_MAX_EXPORT_BATCH_SIZE"
-    extern const char* dev_envvar_OTEL_BSP_MAX_QUEUE_SIZE; // "OTEL_BSP_MAX_QUEUE_SIZE"
-    extern const char* dev_envvar_OTEL_EXPORTER_OTLP_TRACES_HEADERS; // "OTEL_EXPORTER_OTLP_TRACES_HEADERS"
+    extern const char* dev_envvar_OTEL_EXPORTER_OTLP_CERTIFICATE; // "OTEL_EXPORTER_OTLP_CERTIFICATE"
+    extern const char* dev_envvar_OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE; // "OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE"
+    extern const char* dev_envvar_OTEL_EXPORTER_OTLP_CLIENT_KEY; // "OTEL_EXPORTER_OTLP_CLIENT_KEY"
+    extern const char* dev_envvar_OTEL_EXPORTER_OTLP_HEADERS; // "OTEL_EXPORTER_OTLP_HEADERS"
     extern const char* dev_envvar_PATH; // "PATH"
     extern const char* dev_envvar_PORT; // "PORT"
     extern const char* dev_envvar_SHELL; // "SHELL"
@@ -1433,6 +1437,9 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     algo_lib::FImtable**              ind_imtable_buckets_elems;                     // pointer to bucket array
     i32                               ind_imtable_buckets_n;                         // number of elements in bucket array
     i32                               ind_imtable_n;                                 // number of elements in the hash table
+    algo_lib::Watchgroup*             watchgroup_elems;                              // pointer to elements
+    u64                               watchgroup_n;                                  // number of elements in array
+    u64                               watchgroup_max;                                // max. capacity of array before realloc
     algo_lib::RegxM                   regxm;                                         // Context for Regx matching
     algo::cstring                     log_str;                                       //
     algo_lib::FLockfile               lock_core;                                     //
@@ -1480,6 +1487,7 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     alignas(algo_lib::FLogcat) u8     logcat_data[sizeof(algo_lib::FLogcat) * 15];   // place for data
     i32                               logcat_n;                                      // number of elems current in existence
     enum { logcat_max = 15 };
+    algo::Fildes                      watcher_write;                                 // Socket to the watcher; its close at the process's end kills each group
     i32                               epoll_fd;                                      //   -1
     i32                               argc;                                          //   0  Argc from main
     u32                               stringtofile_nwrite;                           //   0  Global counter of # of files written
@@ -1492,12 +1500,15 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     u64                               step_armed;                                    //   0  Armed steps of the work band, a bit each, that want a call this pass
     algo::ImdbStepFcn                 step_call_elems[64];                           // fixed array
     algo::ImdbStepFcn                 step_call_idle_elems[64];                      // fixed array
+    i64                               wire_alloc;                                    //   0  Bytes of repeated elements the outermost wire decode has allocated
+    i64                               wire_alloc_max;                                //   (i64(1) << 28)  Most bytes of repeated elements one outermost wire decode may allocate
     u64                               step_armed_idle;                               //   0  Armed steps of the idle band, a bit each, that want a call
-    u32                               step_armed_idle_credit;                        // algo_lib.FDb.step_armed_idle                                                                          Calls the step's rate has earned and not spent
+    u32                               step_armed_idle_credit;                        // algo_lib.FDb.step_armed_idle                                                                                                            Calls the step's rate has earned and not spent
     i32                               exit_signal;                                   //   0  Signal that terminated the last exported child; 0 when it exited
     i32                               payload_lim;                                   //   1000000000  Max payload bytes a trace line prints; set with -trace:payload_lim:N
     i32                               die_with;                                      //   0  On macOS, the pid whose exit kills this process (DieWithParent); 0 for none
     i32                               max_regx_len;                                  //   0  Longest pattern a regx compiles to states, 0 for any; a server sets it
+    i32                               wire_depth;                                    //   0  Nesting level of the generated wire decode running now (Pbuf, Thrift); WireDecodeBegin refuses past 100
     bool                              escape_stdout;                                 //   false  Escape control bytes of each line to the stdout terminal
     bool                              escape_stderr;                                 //   false  Escape control bytes of each line to the stderr terminal
     bool                              use_epoll_pwait2;                              //   false  Use epoll_pwait2 system call
@@ -1508,6 +1519,7 @@ struct FDb { // algo_lib.FDb: In-memory database for algo_lib
     bool                              strict_attr;                                   //   false  Reading a tuple: an attribute naming no field is an error; default skips it
     bool                              hup;                                           //   false  SIGHUP arrived, when SetupHangupSignal installed its handler: leave at the next quiet point
     bool                              dotline;                                       //   false  A run of progress dots is open on the stdout log line
+    bool                              watch_pgroup;                                  //   false  ProcStart watches each process group it starts outside a pid namespace (WatchGroupMaybe), so the group dies with this process
     algo_lib::trace                   trace;                                         //
 };
 // Allocate a new piece of memory at least SIZE bytes long.
@@ -1763,6 +1775,82 @@ bool                 iohook_XrefMaybe(algo_lib::FIohook &row);
 // func:algo_lib.FDb.timehook.XrefMaybe
 bool                 timehook_XrefMaybe(algo_lib::FTimehook &row);
 
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:algo_lib.FDb.watchgroup.Addary
+algo::aryptr<algo_lib::Watchgroup> watchgroup_Addary(algo::aryptr<algo_lib::Watchgroup> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:algo_lib.FDb.watchgroup.Alloc
+algo_lib::Watchgroup& watchgroup_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:algo_lib.FDb.watchgroup.AllocAt
+algo_lib::Watchgroup& watchgroup_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:algo_lib.FDb.watchgroup.AllocN
+algo::aryptr<algo_lib::Watchgroup> watchgroup_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:algo_lib.FDb.watchgroup.AllocNAt
+algo::aryptr<algo_lib::Watchgroup> watchgroup_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:algo_lib.FDb.watchgroup.EmptyQ
+inline bool          watchgroup_EmptyQ() __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:algo_lib.FDb.watchgroup.Find
+inline algo_lib::Watchgroup* watchgroup_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:algo_lib.FDb.watchgroup.Getary
+inline algo::aryptr<algo_lib::Watchgroup> watchgroup_Getary() __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:algo_lib.FDb.watchgroup.Last
+inline algo_lib::Watchgroup* watchgroup_Last() __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:algo_lib.FDb.watchgroup.Max
+inline i64           watchgroup_Max() __attribute__((nothrow));
+// Return number of items in the array
+// func:algo_lib.FDb.watchgroup.N
+inline i64           watchgroup_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:algo_lib.FDb.watchgroup.Remove
+void                 watchgroup_Remove(u64 i) __attribute__((nothrow));
+// func:algo_lib.FDb.watchgroup.RemoveAll
+inline void          watchgroup_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:algo_lib.FDb.watchgroup.RemoveLast
+void                 watchgroup_RemoveLast() __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:algo_lib.FDb.watchgroup.Reserve
+inline void          watchgroup_Reserve(i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:algo_lib.FDb.watchgroup.AbsReserve
+void                 watchgroup_AbsReserve(i64 n) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:algo_lib.FDb.watchgroup.qFind
+inline algo_lib::Watchgroup& watchgroup_qFind(u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:algo_lib.FDb.watchgroup.qLast
+inline algo_lib::Watchgroup& watchgroup_qLast() __attribute__((nothrow));
+// Return row id of specified element
+// func:algo_lib.FDb.watchgroup.rowid_Get
+inline u64           watchgroup_rowid_Get(algo_lib::Watchgroup &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:algo_lib.FDb.watchgroup.AllocNVal
+algo::aryptr<algo_lib::Watchgroup> watchgroup_AllocNVal(i64 n_elems, const algo_lib::Watchgroup& val) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:algo_lib.FDb.watchgroup.Insary
+void                 watchgroup_Insary(algo::aryptr<algo_lib::Watchgroup> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:algo_lib.FDb.watchgroup.RemRegion
+void                 watchgroup_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
+
 // Insert row into all appropriate indices. If error occurs, store error
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
 // func:algo_lib.FDb.replscope.XrefMaybe
@@ -1772,21 +1860,6 @@ bool                 replscope_XrefMaybe(algo_lib::Replscope &row);
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
 // func:algo_lib.FDb.error.XrefMaybe
 bool                 error_XrefMaybe(algo_lib::ErrorX &row);
-
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:algo_lib.FDb.csvparse.XrefMaybe
-bool                 csvparse_XrefMaybe(algo_lib::CsvParse &row);
-
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:algo_lib.FDb.regxparse.XrefMaybe
-bool                 regxparse_XrefMaybe(algo_lib::RegxParse &row);
-
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:algo_lib.FDb.regx.XrefMaybe
-bool                 regx_XrefMaybe(algo_lib::Regx &row);
 
 // Insert row into all appropriate indices. If error occurs, store error
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
@@ -2308,6 +2381,21 @@ inline u64           logcat_rowid_Get(algo_lib::FLogcat &row) __attribute__((not
 // func:algo_lib.FDb.logcat.XrefMaybe
 bool                 logcat_XrefMaybe(algo_lib::FLogcat &row);
 
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:algo_lib.FDb.csvparse.XrefMaybe
+bool                 csvparse_XrefMaybe(algo_lib::CsvParse &row);
+
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:algo_lib.FDb.regxparse.XrefMaybe
+bool                 regxparse_XrefMaybe(algo_lib::RegxParse &row);
+
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:algo_lib.FDb.regx.XrefMaybe
+bool                 regx_XrefMaybe(algo_lib::Regx &row);
+
 // Declaration for user-defined init function
 // User-defined init function invoked for field errns of algo_lib::FDb
 // func:algo_lib.FDb.errns.Userinit
@@ -2483,6 +2571,17 @@ inline void          _db_imtable_curs_Next(_db_imtable_curs &curs) __attribute__
 // item access
 // func:algo_lib.FDb.imtable_curs.Access
 inline algo_lib::FImtable& _db_imtable_curs_Access(_db_imtable_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:algo_lib.FDb.watchgroup_curs.Next
+inline void          _db_watchgroup_curs_Next(_db_watchgroup_curs &curs) __attribute__((nothrow));
+// func:algo_lib.FDb.watchgroup_curs.Reset
+inline void          _db_watchgroup_curs_Reset(_db_watchgroup_curs &curs, algo_lib::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:algo_lib.FDb.watchgroup_curs.ValidQ
+inline bool          _db_watchgroup_curs_ValidQ(_db_watchgroup_curs &curs) __attribute__((nothrow));
+// item access
+// func:algo_lib.FDb.watchgroup_curs.Access
+inline algo_lib::Watchgroup& _db_watchgroup_curs_Access(_db_watchgroup_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:algo_lib.FDb.dispsigcheck_curs.Reset
 inline void          _db_dispsigcheck_curs_Reset(_db_dispsigcheck_curs &curs, algo_lib::FDb &parent) __attribute__((nothrow));
@@ -2720,18 +2819,23 @@ inline void          FIohook_Uninit(algo_lib::FIohook& parent) __attribute__((no
 
 // --- algo_lib.FProc
 struct FProc { // algo_lib.FProc
-    algo::StringAry   args;          // argv; args[0] is the executable path
-    algo::cstring     fstdin;        // stdin redirect (<file, <&fd, |)
-    algo::cstring     fstdout;       // stdout redirect (>file, >>file, >&fd, |)
-    algo::cstring     fstderr;       // stderr redirect (>file, >&fd, |; >&1 merges into stdout)
-    algo::Fildes      to_stdin;      // write end of stdin pipe when fstdin==|; closed by ProcWait
-    algo::Fildes      from_stdout;   // read end of stdout pipe when fstdout==|; closed by ProcWait
-    algo::Fildes      from_stderr;   // read end of stderr pipe when fstderr==|; closed by ProcWait
-    pid_t             pid;           //   0  pid of running child; 0 when not running
-    i32               timeout;       //   0  alarm seconds before SIGALRM; 0 = none
-    i32               status;        //   0  last wait() status
-    bool              cloexec;       //   true  set O_CLOEXEC on the pipe ends so they don't leak into later-spawned children
-    bool              pgroup;        //   false  run the child in its own process group; kills then target the whole group
+    algo::StringAry     args;           // argv; args[0] is the executable path
+    algo::cstring       fstdin;         // stdin redirect (<file, <&fd, |)
+    algo::cstring       fstdout;        // stdout redirect (>file, >>file, >&fd, |)
+    algo::cstring       fstderr;        // stderr redirect (>file, >&fd, |; >&1 merges into stdout)
+    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin==|; closed by ProcWait
+    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout==|; closed by ProcWait
+    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr==|; closed by ProcWait
+    pid_t               pid;            //   0  pid of running child; 0 when not running
+    i32                 timeout;        //   0  alarm seconds before SIGALRM; 0 = none
+    i32                 status;         //   0  last wait() status
+    bool                cloexec;        //   true  set O_CLOEXEC on the pipe ends so they don't leak into later-spawned children
+    bool                pgroup;         //   false  run the child in its own process group; kills then target the whole group
+    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
+    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
+    bool                reaper;         //   false  run child under an init that kills every descendant with it
+    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    bool                closefd;        //   false  close every descriptor above 2 in the child before exec
     // func:algo_lib.FProc..Ctor
     inline               FProc() __attribute__((nothrow));
     // func:algo_lib.FProc..Dtor
@@ -3836,6 +3940,18 @@ void                 Tabulate_Uninit(algo_lib::Tabulate& parent) __attribute__((
 // cfmt:algo_lib.Tabulate.String  printfmt:Tuple
 // func:algo_lib.Tabulate..Print
 void                 Tabulate_Print(algo_lib::Tabulate& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- algo_lib.Watchgroup
+// create: algo_lib.FDb.watchgroup (Tary)
+struct Watchgroup { // algo_lib.Watchgroup: A process group the watcher kills at its deadline, or when the process that started the watcher ends
+    i32               pgid;       //   0  Process group the watcher kills
+    algo::SchedTime   deadline;   // Time the watcher kills the group; 0 = only when the process that started the watcher ends
+    // func:algo_lib.Watchgroup..Ctor
+    inline               Watchgroup() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:algo_lib.Watchgroup..Init
+inline void          Watchgroup_Init(algo_lib::Watchgroup& parent);
 } // gen:ns_print_struct
 namespace algo_lib { // gen:ns_curstext
 
@@ -3909,6 +4025,15 @@ struct _db_imtable_curs {// cursor
     algo_lib::FDb *parent;
     i64 index;
     _db_imtable_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_watchgroup_curs {// cursor
+    typedef algo_lib::Watchgroup ChildType;
+    algo_lib::Watchgroup* elems;
+    i64 n_elems;
+    i64 index;
+    _db_watchgroup_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

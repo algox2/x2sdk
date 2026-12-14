@@ -202,7 +202,9 @@ void amc::tfunc_Field_Cascdel() {
 }
 
 // Provide a read function for the field if it already has a Set function or the underlying
-// type supports read.
+// type supports read.  The field reader reads text, so it calls the type's String read
+// (<Type>_ReadStrptrMaybe); a type with only a Json or Tuple read gives a reader that
+// reads nothing, and a JSON read of the field goes through <Type>_ReadJsonMaybe.
 void amc::tfunc_Field2_ReadStrptrMaybe() {
     algo_lib::Replscope &R = amc::_db.genctx.R;
     amc::FField &field = *amc::_db.genctx.p_field;
@@ -218,7 +220,8 @@ void amc::tfunc_Field2_ReadStrptrMaybe() {
     ok = ok && (ValQ(field) || field.reftype == dmmeta_Reftype_reftype_Bitfld);
     ok = ok && !amc::ind_func_Find(dmmeta::Func_Concat_field_name(field.field,"ReadStrptrMaybe"));
     bool has_set = amc::ind_func_Find(dmmeta::Func_Concat_field_name(field.field,"Set"));
-    bool has_ctyperead = HasReadQ(*field.p_arg) &&
+    bool arg_strread = HasStringReadQ(*field.p_arg);
+    bool has_ctyperead = arg_strread &&
         !(field.c_bitfld || field.c_fbigend || field.c_inlary || field.c_falias);
     vrfy(!(has_set && field.c_fflag && field.c_fflag->cumulative),
          tempstr()<<"amc.fflag"
@@ -243,14 +246,14 @@ void amc::tfunc_Field2_ReadStrptrMaybe() {
                 Ins(&R, doread.body , "    in_str = $emptyval; // fflag:$field - empty input string");
                 Ins(&R, doread.body , "}");
             }
-            if (has_set) {// set function
+            if (has_set && arg_strread) {// set function
                 Ins(&R, doread.body , "$Fldcpptype $name_tmp;");
                 Ins(&R, doread.body , "retval = $Cpptype_ReadStrptrMaybe($name_tmp, in_str);");
                 Ins(&R, doread.body , "if (retval) {");
                 Ins(&R, doread.body , tempstr()<<"    "<<AssignExpr(field,"$parname","$name_tmp",false)<<";");
                 Ins(&R, doread.body , "}");
                 // don't set present flag, the _Set function already does it
-            } else if (field.c_fflag && field.c_fflag->cumulative) {
+            } else if (field.c_fflag && field.c_fflag->cumulative && arg_strread) {
                 Ins(&R, doread.body , "$Fldcpptype $name_tmp;");
                 Ins(&R, doread.body , "retval = $Cpptype_ReadStrptrMaybe($name_tmp, in_str);");
                 Ins(&R, doread.body , "if (retval) {");

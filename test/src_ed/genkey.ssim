@@ -1,3 +1,4 @@
 dev.target  target:xx
+dev.gendir  gendir:src/gen  target:xx  comment:""
 dev.gitfile  gitfile:src/gen/xx_gen.cpp
 dev.targsrc  targsrc:xx/src/gen/xx_gen.cpp  comment:""

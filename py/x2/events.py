@@ -44,8 +44,8 @@ _NONE_SID = x2_gen.StreamId().value
 
 class Rec:
     """One message of a record: its position on the stream, partition or lane
-    that the fetch reads, its position on the partition, the times the
-    sequencer and the producer stamped on its record, the payload whole, and
+    that the fetch reads, its position on the partition, the time the
+    sequencer stamped on its record and its event time (event_time), the payload whole, and
     DATA, which is the data of an x2.RawMsg and any other payload whole.
     PART_SEQ is SEQ_NONE when the record has no position on the partition axis.
     STREAM_ID, SRC and EPOCH are the record's: the id naming its three axes,
@@ -100,6 +100,22 @@ def _seq_add(seq, k):
     return seq if seq == SEQ_NONE else seq + k
 
 
+def event_time(msg, dflt):
+    """The event time of the stored message MSG, a memoryview: the one its
+    x2.EventTimeMsg carries, under its key when it is keyed, else DFLT
+    (x2::GetEventTime)."""
+    body = msg
+    ret = dflt
+    try:
+        if len(msg) >= 8 and _HDR.unpack_from(msg)[0] == x2_gen.KeyedMsg.TYPE:
+            body = x2_gen.KeyedMsg.decode(msg).payload
+        if len(body) >= 8 and _HDR.unpack_from(body)[0] == x2_gen.EventTimeMsg.TYPE:
+            ret = x2_gen.EventTimeMsg.decode(body).event_time.value
+    except (ValueError, struct.error):
+        ret = dflt
+    return ret
+
+
 def _messages(txnmsg, skip, sid):
     """The messages [SKIP, nmsg) of the x2.Txnmsg frame TXNMSG as Rec values,
     with positions on the axis that stream id value SID names, or on the
@@ -122,8 +138,9 @@ def _messages(txnmsg, skip, sid):
             break
         if k >= skip:
             seq = SEQ_NONE if first == SEQ_NONE else first + k
-            out.append(Rec(seq, _seq_add(part, k), txn.seq_time.value, txn.event_time.value,
-                           bytes(view[pos:pos + length]), *rest))
+            msg = view[pos:pos + length]
+            out.append(Rec(seq, _seq_add(part, k), txn.seq_time.value, event_time(msg, txn.event_time.value),
+                           bytes(msg), *rest))
         pos += length
         k += 1
     return out

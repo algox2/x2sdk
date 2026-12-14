@@ -18,9 +18,9 @@
 //
 
 // The page: the fleet read from its two streams, the map that draws it, and
-// the sheet beside the map.  The sheet covers the map's left side in a wide
-// tile and its bottom in a narrow one, and the map keeps its view of the city
-// clear of it.
+// the two panels over the map.  In a wide tile the sheet covers the map's left
+// side and the counts its right side; in a narrow one the sheet covers the
+// bottom.  The map keeps its view of the city clear of them.
 //
 // window.fleet holds the fleet, so the headless check can read what the page
 // knows.
@@ -32,12 +32,13 @@ import './style.css'
 const fleet = new Fleet()
 const mapEl = document.getElementById('map')
 const sheetEl = document.getElementById('sheet')
+const sideEl = document.getElementById('stats')
 const map = new FleetMap(mapEl, fleet)
-new Sheet(sheetEl, fleet, map)
+new Sheet(sheetEl, sideEl, fleet, map)
 let fitted = false
 new ResizeObserver(() => {
   const wide = mapEl.clientWidth >= 720
-  map.inset = wide ? { left: sheetEl.offsetWidth + 24, bottom: 0 } : { left: 0, bottom: sheetEl.offsetHeight }
+  map.inset = wide ? { left: sheetEl.offsetWidth + 24, right: sideEl.offsetWidth + 24, bottom: 0 } : { left: 0, right: 0, bottom: sheetEl.offsetHeight }
   if (!fitted) {
     fitted = true
     map.fitCity()

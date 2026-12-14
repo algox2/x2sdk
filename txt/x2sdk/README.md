@@ -20,21 +20,59 @@ X2 is a modern, high-performance streaming platform built by the team who archit
 
 This repo is the open-source SDK for building on top of X2. It contains tools to get started with running X2, client libraries, and sample apps that will help you get a feel for X2 and build something incredible.
 
-### Quick Start
-<a href="#quick-start"></a>
-X2 takes a different approach to streaming. We call it an operating system because you can interact with it like one. You can poke around and get a feel for X2 locally:
+### Access
+<a href="#access"></a>
+
+The repository github.com/algox2/x2sdk is private, and so are its images on
+`ghcr.io/algox2`, `x2sdk`, `x2-server` and `x2-ui`, which take the
+repository's access: a GitHub user with read access to the repository can
+clone it, download its release tarballs and pull its images.  To get that
+access, write to [sales@algox2.com](mailto:sales@algox2.com) with your GitHub
+user name.
+
+The clone and the release downloads go through the GitHub CLI, `gh`, signed
+in to your account:
 
 ```bash
-gh auth refresh -s read:packages
-gh auth token | docker login ghcr.io -u <your GitHub user> --password-stdin
-bash <(curl -fsSL https://raw.githubusercontent.com/algox2/x2sdk/main/x2sdk/bin/x2sdk-start)
+gh auth login
+```
+
+The images take a separate login.  ghcr.io takes a personal access token
+(classic) alone, so create one at https://github.com/settings/tokens/new with
+the `read:packages` scope and no other.  When your organization requires SSO,
+authorize the token for it.  Log docker in, and paste the token at the
+password prompt, which keeps it off the command line:
+
+```bash
+docker login ghcr.io -u <your GitHub user>
+```
+
+podman takes the same line as `podman login`.  `x2sdk-deploy` and the deploy
+guide run the image as root, so log root's docker in too:
+
+```bash
+sudo docker login ghcr.io -u <your GitHub user>
+```
+
+A browser session on github.com is no login for docker: without one, ghcr.io
+refuses every pull of the images.
+
+### Quick Start
+<a href="#quick-start"></a>
+X2 takes a different approach to streaming. We call it an operating system because you can interact with it like one. You can poke around and get a feel for X2 locally, once you have [access](#access):
+
+```bash
+gh repo clone algox2/x2sdk -- --depth 1
+cd x2sdk
+x2sdk/bin/x2sdk-start
 ```
 
 `x2sdk-start` starts the SDK image in docker, or in podman when there is no
 docker, prints the `docker run` line it runs, and opens a shell in the SDK with
-the tools on `PATH`.  Run it with `bash <(...)`: a pipe into `bash` leaves the
-container no terminal.  [Running X2 on your machine](/txt/x2sdk/guides/local.md)
-runs X2 as a Kubernetes pod or on Linux without a container.
+the tools on `PATH`.  Under docker it gives the container the seccomp profile
+beside it in the clone, `x2sdk/conf/x2-seccomp.json`.
+[Running X2 on your machine](/txt/x2sdk/guides/local.md) runs X2 as a
+Kubernetes pod or on Linux without a container.
 
 Run `x2tour` first.  It starts a one-node X2 and walks you through tutorials 1
 and 2 in the shell: each step explains an idea, runs a command and explains what
@@ -123,7 +161,7 @@ Then try it out with 8 publishers and 8 subscribers over 16 streams:
 x2bench -flow:'8,B=/public/bench:16,attach:sock' -flow:'B,8,attach:sock' -msg_size:1K -nmsg:1M
 ```
 
-It prints a table of the rates and latencies it measured.  The run writes its messages to the streams `/public/bench-0` to `/public/bench-15`.  Once it ends, `stream` in `x2cli` shows how many messages and bytes each one holds:
+It prints a table of the rates and latencies it measured.  [Measuring a cluster's performance](/txt/x2sdk/guides/performance.md) lists the benchmarks the SDK carries and shows how to write your own, and [Tuning a cluster](/txt/x2sdk/guides/tuning.md) gives the settings that move the figures.  The run writes its messages to the streams `/public/bench-0` to `/public/bench-15`.  Once it ends, `stream` in `x2cli` shows how many messages and bytes each one holds:
 
 ```
 stream /public/bench-%
@@ -148,7 +186,9 @@ and dashboards with charts of what each process and gateway does over time:
 
 ![The UI's monitoring dashboard with process and gateway charts](/txt/x2sdk/img/ui-monitoring.png)
 
-For an instance that you started without `-ui`, run `x2ui`: it finds the instance the way `x2cli` does, and serves the same page until you stop it.  [Serving the UI](/txt/x2sdk/guides/ui.md) covers the other ways to run it.
+[Monitoring a cluster](/txt/x2sdk/guides/monitoring.md) lists every metric these charts draw, how `x2cli` and a Prometheus scraper read them, and where the alarms are.
+
+For an instance that you started without `-ui`, run `x2ui`: it finds the instance the way `x2cli` does, and serves the same page until you stop it.  [Serving and using the UI](/txt/x2sdk/guides/ui.md) covers the other ways to run it, each of its pages, and connecting an AI client.
 
 ### Verifying a release
 <a href="#verifying-a-release"></a>
@@ -174,36 +214,38 @@ the tarballs against the sums.
 | section                                          | what you'll find                                                                                               | key docs |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------- |
 | [Getting started](/txt/x2sdk/getting-started.md) | Tutorials that take you from a local X2 to a program of your own, then complete sample apps to copy from.      | [A local X2](/txt/x2sdk/tutorials/tut01.md), [Writing and reading a stream](/txt/x2sdk/tutorials/tut02.md), [A client in C++](/txt/x2sdk/tutorials/tut03.md), [the samples](/txt/x2sdk/getting-started.md#samples) |
-| [Guides](/txt/x2sdk/guides.md)                   | How to get one job done: bring a Kafka or NATS app, run a cluster, build on streams.                           | [Kafka on X2](#kafka-on-x2), [NATS on X2](#nats-on-x2), [Request and reply](/txt/x2sdk/samples/samp_rpc.md), [Indexes](/txt/x2/index.md) |
+| [Guides](/txt/x2sdk/guides.md)                   | How to get one job done: bring a Kafka or NATS app; try, evaluate, deploy and run a cluster; build on streams. | [Kafka on X2](#kafka-on-x2), [NATS on X2](#nats-on-x2), [Request and reply](/txt/x2sdk/samples/samp_rpc.md), [Indexes](/txt/x2/index.md) |
 | [Reference](/txt/x2sdk/reference.md)             | Facts to look up: every tool's options, every cluster command, every protocol message.                         | [x2cli](/txt/exe/x2cli/README.md), [x2read](/txt/exe/x2read/README.md), [x2write](/txt/exe/x2write/README.md), [The client protocol](/txt/protocol/x2/README.md) |
 | [How X2 works](/txt/x2sdk/how-x2-works.md)       | What X2 guarantees: how records get their order, how readers save their place, what happens when a node fails. | [How X2 thinks](/txt/x2/how-x2-thinks.md), [Architecture](/txt/x2/architecture.md), [Data safety](/txt/x2/data-safety.md), [Cut and checkpoint](/txt/x2/checkpoint.md), [Idempotency](/txt/x2/idempotency.md) |
 
 ### Deploying your first cluster
 <a href="#deploying-your-first-cluster"></a>
 Local is fun and all, but you probably want a cluster for the real fun. The SDK
-carries sample clusters in `x2sdk/conf/cluster`, and a Terraform module and
+carries sample clusters in `x2sdk/conf/cluster`, and an OpenTofu module and
 Ansible playbooks in `x2sdk/conf` that deploy one on AWS. To bring up
 `aws-amd64-4p`, four EC2 hosts, with AWS credentials in your shell:
 
 ```bash
-terraform -chdir=x2sdk/conf/terraform init
-terraform -chdir=x2sdk/conf/terraform apply -var cluster=aws-amd64-4p -var admin_cidr=<your range>
+tofu -chdir=x2sdk/conf/tofu init
+tofu -chdir=x2sdk/conf/tofu apply -var cluster=aws-amd64-4p -var admin_cidr=<your range>
 mkdir -p temp/deploy
-terraform -chdir=x2sdk/conf/terraform output -json > temp/deploy/aws-amd64-4p.tf.json
+tofu -chdir=x2sdk/conf/tofu output -json > temp/deploy/aws-amd64-4p.tf.json
 (cd x2sdk/conf/deploy && ansible-playbook deploy.yml -e cluster=aws-amd64-4p -e x2_image=<registry>/x2-server:<tag>)
 ```
 
-Terraform makes the machines, and gives each one a public address. Ansible
+OpenTofu makes the machines, and gives each one a public address. Ansible
 makes the instance directory `temp/deploy/aws-amd64-4p`, and runs each node in
 an x2-server container, as a static pod of the kubelet unless the cluster file
-names docker or podman. Connect with `x2cli` at a node's public address, on
+names docker or podman (coming soon: deploying X2 to a Kubernetes cluster with a Helm chart). Connect with `x2cli` at a node's public address, on
 the port of its x2-ctrl gateway, 21061 (`grep x2-ctrl temp/deploy/aws-amd64-4p/topo.ssim`). [Deploying a cluster on AWS](/txt/x2sdk/guides/deploy.md)
 explains each step, lists the other sample clusters, and shows how to remove
-the machines when you are done.
+the machines when you are done.  [Sizing a cluster](/txt/x2sdk/guides/sizing.md)
+picks the node count, the instance type and the drives for your own workload.
+[Reach the metrics and alarms](/txt/x2sdk/guides/deploy.md#reach-the-metrics-and-alarms) says where the deployed cluster serves them.
 
-(No AWS? We are working on a cloud service, and then you won't need any of this. For now, point your friendly agent at the Terraform and tell it what you want instead. It's a pretty simple setup.)
+(No AWS? We are working on a cloud service, and then you won't need any of this. For now, point your friendly agent at the OpenTofu and tell it what you want instead. It's a pretty simple setup.)
 
-This environment is real enough to give you a sense of how X2's clustered capabilities could look in production, but its operations and security are not. The cluster has no automatic recovery, and every machine is open to the range you give as `admin_cidr`. So even though we hope you will want to start shipping real apps on X2 right away, please don't use this cluster in production.
+This environment is real enough to give you a sense of how X2's clustered capabilities could look in production, but its operations and security are not. The cluster has no automatic recovery, and every machine is open to the range you give as `admin_cidr`. [Securing a cluster](/txt/x2sdk/guides/security.md) says what a client in that range may do, and how to fence directories and streams per user. So even though we hope you will want to start shipping real apps on X2 right away, please don't use this cluster in production.
 
 ### Building your first app
 <a href="#building-your-first-app"></a>
@@ -340,7 +382,7 @@ Every language gets the same message types, generated from one schema, so every 
 | lane publish                              | ✓                     | ✓                     | ✓                              | ✓                            | ✓                                | ✓                                        | ✓ |
 | append publish: exactly-once resubmission | ✓                     |                       |                                |                              | ✓                                |                                          |  |
 | key and key-range reads on an index       | ✓                     | range                 |                                | ✓                            | ✓                                |                                          |  |
-| checkpoint: cut, snapshot and resume      | ✓                     |                       |                                | ✓                            | ✓                                |                                          |  |
+| checkpoint: cut, snapshot and resume      | ✓                     |                       |                                | ✓                            | ✓                                | ✓                                        |  |
 | keyed state in RocksDB, in the checkpoint | ✓                     |                       |                                |                              |                                  |                                          |  |
 | shadow run against the stored output      | ✓                     |                       |                                |                              |                                  |                                          |  |
 | run as a native-api userproc over shm     | ✓                     |                       | ✓                              |                              | ✓                                | ✓                                        |  |
@@ -372,11 +414,11 @@ The SDK, everything in this repository, is released under the
 build on it, change it and ship it in your own products, commercial or not.
 
 The X2 server is licensed under the
-[PolyForm Noncommercial License 1.0.0](/LICENSE-server.md).  That covers the
+[AlgoX2 Evaluation License 1.0](/LICENSE-server.md).  That covers the
 server binaries in the `x2-server`, `x2-ui` and `x2sdk-full` release tarballs,
-and in the `x2-server`, `x2-ui` and `x2sdk` images.  Personal projects, research and noncommercial
-organizations can run the server under it.  Commercial users run it under a
-proprietary commercial license from AlgoX2: write to
+and in the `x2-server`, `x2-ui` and `x2sdk` images.  Anyone, including a
+company, can run the server under it to evaluate and test X2, but not on live
+data.  Any other use needs a commercial license from AlgoX2: write to
 [sales@algox2.com](mailto:sales@algox2.com) or use https://algox2.com/contact.
 
 We are still exploring how to license the server, and open-sourcing it, or a

@@ -19,7 +19,29 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.inl.h"
 //#pragma endinclude
+
+// --- lib_crypto.FHmac..Init
+// Set all fields to initial values.
+inline void lib_crypto::FHmac_Init(lib_crypto::FHmac& parent) {
+    parent.ctx = NULL;
+}
+
+// --- lib_crypto.FHmac..Uninit
+inline void lib_crypto::FHmac_Uninit(lib_crypto::FHmac& parent) {
+    ctx_Cleanup(parent); // dmmeta.ffunc:lib_crypto.FHmac.ctx/Cleanup
+}
+
+// --- lib_crypto.FHmac..Ctor
+inline  lib_crypto::FHmac::FHmac() {
+    lib_crypto::FHmac_Init(*this);
+}
+
+// --- lib_crypto.FHmac..Dtor
+inline  lib_crypto::FHmac::~FHmac() {
+    lib_crypto::FHmac_Uninit(*this);
+}
 
 // --- lib_crypto.trace..Ctor
 inline  lib_crypto::trace::trace() {

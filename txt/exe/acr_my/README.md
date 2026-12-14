@@ -34,7 +34,10 @@ Usage: acr_my [[-nsdb:]<regx>] [options]
 
 `acr_my` runs a private MariaDB server under `temp/mysql` in the current
 directory, with its log in `temp/mysql_log/mysqld.log`.  The server listens
-only on a socket in that directory, so it needs no network and no passwords.
+only on the socket `temp/mysql/mysql.sock`, so it needs no network and no passwords.
+The server and every client name the socket by a path relative to their
+working directory, since a socket path holds at most 107 bytes: a checkout at
+any depth runs the server.
 
 `-start` starts the server and loads the selected namespaces.  Each namespace
 becomes a database and each of its ssimfiles a table, loaded through

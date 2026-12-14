@@ -96,6 +96,16 @@ namespace ainst { // update-hdr
     // void extpkg_clickhouse(ainst::FExtpkg &extpkg); // dev.extpkg:clickhouse
 
     // -------------------------------------------------------------------
+    // cpp/ainst/confluent.cpp
+    //
+
+    // Install the Confluent Platform community release under /opt/confluent: Schema Registry
+    // and the Avro console clients that the Kafka tests run against the gateway.  Each release
+    // unpacks under its own versioned directory and a "current" symlink names the one in force.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_confluent(ainst::FExtpkg &extpkg); // dev.extpkg:confluent
+
+    // -------------------------------------------------------------------
     // cpp/ainst/cosign.cpp
     //
 
@@ -466,6 +476,15 @@ namespace ainst { // update-hdr
     // void extpkg_osv_scanner(ainst::FExtpkg &extpkg); // dev.extpkg:osv_scanner
 
     // -------------------------------------------------------------------
+    // cpp/ainst/otelcol_contrib.cpp
+    //
+
+    // Install the OpenTelemetry Collector's contrib build into $PREFIX/bin; the release
+    // tarball holds the one static binary, which a test starts with a config of its own.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_otelcol_contrib(ainst::FExtpkg &extpkg); // dev.extpkg:otelcol_contrib
+
+    // -------------------------------------------------------------------
     // cpp/ainst/pnpm.cpp
     //
 
@@ -518,6 +537,9 @@ namespace ainst { // update-hdr
     // Install the redpanda broker from the vendor's apt repository, which Google Artifact
     // Registry serves and signs.  The keyring and list keep the names of an earlier
     // repository, so staging over an older install replaces its source line.
+    // The package's postinst runs /opt/redpanda/bin/rpk as user redpanda, so user
+    // rdpusr, whose home is /opt/redpanda, is added after the install: useradd -m
+    // on a missing home creates it mode 0750, which denies user redpanda the exec.
     //     (user-implemented function, prototype is in amc-generated header)
     // void extpkg_redpanda(ainst::FExtpkg &extpkg); // dev.extpkg:redpanda
 
@@ -657,6 +679,10 @@ namespace ainst { // update-hdr
     // disagree.
     void WriteFetch(ainst::FExtpkg &extpkg, algo::cstring &out);
 
+    // Compose EXTPKG's stage and post text from scratch with its install function, at the
+    // version its dev.extpkgver row holds now.  A second call replaces the text of the first.
+    void BuildExtpkg(ainst::FExtpkg &extpkg);
+
     // Write the preamble and the functions of every selected installation.  The result is a
     // library of shell functions that calls none of them, and both the driver that runs an
     // install and the one that builds an rpm start from it, differing in what they call and
@@ -669,11 +695,18 @@ namespace ainst { // update-hdr
     // functions first and the calls last.
     void WriteScript(algo::cstring &out);
 
+    // Return the files that the packages this tree installs ship, one per line: the output
+    // of apm -installed -t -showfile.  apm runs only when a dev.pkgupstream row says
+    // install:Y, so a tree that installs nothing gets an empty list.
+    tempstr GetInstalledFiles();
+
     // Write bin/<package>-prereq for each open-source package, and print one ainst.prereq row
     // per file.  An open-source package is one that a developer clones on its own, without
     // this tree and so without ainst.  The package carries the file, and the developer runs
     // it to prepare a machine.  The package's dev.pkgextpkg rows add third-party packages to
     // its script.  The header of the file that the script replaces stays after the shebang.
+    // A script that a package this tree installs ships stays as shipped: the tree from which
+    // the package comes holds the installers it lists (GetInstalledFiles).
     void WritePrereq();
 
     // Assemble the script that stages every selected installation under a scratch root of its
@@ -769,6 +802,15 @@ namespace ainst { // update-hdr
     // void extpkg_tla(ainst::FExtpkg &extpkg); // dev.extpkg:tla
 
     // -------------------------------------------------------------------
+    // cpp/ainst/toxiproxy.cpp
+    //
+
+    // Install toxiproxy-server, the fault proxy, and toxiproxy-cli, which adds and removes its
+    // toxics, from the release tarball.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void extpkg_toxiproxy(ainst::FExtpkg &extpkg); // dev.extpkg:toxiproxy
+
+    // -------------------------------------------------------------------
     // cpp/ainst/tsc_freq_khz.cpp
     //
 
@@ -796,7 +838,8 @@ namespace ainst { // update-hdr
 
     // Look for a newer release of every selected package, and record what is found.  Write
     // each package as it goes, so an interrupted run leaves the packages it moved correctly
-    // pinned.
+    // pinned.  With -pin, ask no upstream: move the one package whose source names the local
+    // tarball (PinExtpkg).
     void UpdateExtpkg();
 
     // -------------------------------------------------------------------
@@ -820,6 +863,14 @@ namespace ainst { // update-hdr
     // Install mellanox libvma, built from the release tag that its artifact url names.  The
     // script this replaced fetched refs/heads/master.zip, which names a different tree every
     // day; 9.8.84 is the newest upstream release and is newer than the OFED beside it.
+    // conf/ainst/vma/scan-once.patch makes VMA's startup scan of the interfaces dump the
+    // links once: stock VMA dumped every link about ten times per interface
+    // (check_bond_device_exist, getifaddrs), and on a host with mlx5 representors each
+    // dump reads firmware counters under the rtnl lock, so one VMA startup on a bench host
+    // with 59 links took 5.7 s, and 0.6 s with the patch.  git applies it, since an image
+    // carries git and lacks patch; the ceiling stops git at the source tree, since inside
+    // a checkout (AINST_TMP under one) git apply skips every path outside the checkout's
+    // top and exits 0.
     //     (user-implemented function, prototype is in amc-generated header)
     // void extpkg_vma(ainst::FExtpkg &extpkg); // dev.extpkg:vma
 

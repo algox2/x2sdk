@@ -95,7 +95,7 @@ bytes without making a `Rec`.  A `Rec` has these attributes:
 | attribute                | value |
 | ------------------------ | ----- |
 | `seq`, `part_seq`        | position on the stream, and in its partition |
-| `seq_time`, `event_time` | sequencing and producer time, ns since the epoch |
+| `seq_time`, `event_time` | sequencing time, and the message's event time (its `x2.EventTimeMsg`'s, else the publish time), ns since the epoch |
 | `stream`, `stream_id`    | the stream's name and id |
 | `data`                   | the body of the message: what the writer published |
 | `msg`, `type`            | the framed x2 message, and its type |

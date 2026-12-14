@@ -21,8 +21,22 @@
 #include "include/algo.h"
 #include "include/atf_comp.h"
 
+// Run acr_in -r over a data directory the test writes, so the readers it lists are the
+// same in every tree that holds the openacr package:
+// 1. Write the -standalone inputs of abt and atf_cov, two openacr tools that read
+//    dev.targsrc, into $tempdir/d with acr -insert, keeping the rows out of the log.
+// 2. Run acr_in -r dev.targsrc over $tempdir/d, and check that it lists abt and atf_cov.
 void atf_comp::comptest_acr_in_Reverse() {
-    atf_comp::ProcStart("$bindir/acr_in -r dev.targsrc");
+    algo::CreateDirRecurse(atf_comp::TempPath("d"));
+    ind_beg(algo::Word_curs, ns, "abt atf_cov") {
+        tempstr rows(atf_comp::ProcEval(tempstr() << "$bindir/acr_in " << ns << " -data -standalone -sigcheck:N"));
+        atf_comp::FProc &acr = atf_comp::ProcStart("$bindir/acr -in:$tempdir/d -insert -write -print:N -report:N");
+        atf_comp::ProcQuiet(acr, true);
+        atf_comp::ProcWrite(acr, atf_comp::Literal(rows), "");
+        atf_comp::ProcWriteEof(acr);
+        atf_comp::ProcWait(acr);
+    }ind_end;
+    atf_comp::ProcStart("$bindir/acr_in -r dev.targsrc -data_dir:$tempdir/d -schema:$tempdir/d");
 }
 
 void atf_comp::comptest_acr_in_Simple() {

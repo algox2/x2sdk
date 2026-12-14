@@ -40,6 +40,44 @@ static bool Flock(Fildes fd, int flags) {
 
 // -----------------------------------------------------------------------------
 
+// SIGALRM action of FlockWait: the signal exists only to interrupt the blocking flock.
+static void FlockWaitAlarm(int) {
+}
+
+// Take lock FLAGS (LOCK_SH or LOCK_EX) on FD, blocking for up to TIMEOUT_SEC seconds,
+// and return true when the lock is held.  A one-shot timer interrupts the wait: its
+// SIGALRM action has no SA_RESTART, so flock returns EINTR.  The kernel releases a
+// flock when its holder exits, so a holder that is killed ends the wait at once.  The
+// previous SIGALRM action and timer are back in place at the return.
+static bool FlockWait(Fildes fd, int flags, int timeout_sec) {
+    struct sigaction act;
+    memset(&act,0,sizeof(act));
+    act.sa_handler = FlockWaitAlarm;
+    sigemptyset(&act.sa_mask);
+    struct sigaction oldact;
+    struct itimerval timer;
+    memset(&timer,0,sizeof(timer));
+    timer.it_value.tv_sec = timeout_sec;
+    struct itimerval oldtimer;
+    bool ok = ValidQ(fd);
+    if (ok) {
+        ok = sigaction(SIGALRM,&act,&oldact)==0;
+    }
+    if (ok) {
+        ok = setitimer(ITIMER_REAL,&timer,&oldtimer)==0;
+        if (ok) {
+            ok = flock(fd.value,flags)==0;
+            int err = errno;
+            (void)setitimer(ITIMER_REAL,&oldtimer,NULL);
+            errno = err;
+        }
+        (void)sigaction(SIGALRM,&oldact,NULL);
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
 static void ShowStats(algo::strptr dir) {
     prlog("cache directory: " <<dir);
     prlog("# files: "<<SysEval(tempstr()<<"find "<<dir<<" -type f | wc -l",FailokQ(true)));
@@ -195,12 +233,15 @@ void gcache::ManageCacheDir() {
 
 //------------------------------------------------------------------------------
 
-// recursively remove older files
+// Walk the cache under DIR: delete each entry older than DEL_THRESH (every entry when it is
+// zero), count entries newer than ACCESS_THRESH as recent, and enter the rest in bh_cachefile
+// for EvictToBudget.  SUBDIR is false at the cache's top, whose files (the log, gc.time)
+// are no entries.  A held precompiled header is kept.  No directory is deleted: a compile
+// makes its entry's directory (CachedFile) before it compiles and publishes into it after.
 void gcache::RemoveOldFilesRecurse(strptr dir, algo::UnTime del_thresh, algo::UnTime access_thresh, bool subdir DFLTVAL(false)) {
     ind_beg(algo::Dir_curs,E,DirFileJoin(dir,"*")) {
         if (E.is_dir) {
             RemoveOldFilesRecurse(E.pathname, del_thresh, access_thresh,true);
-            (void)RemDir(E.pathname); // kept if non-empty
         } else if (subdir) {
             strptr name = Pathcomp(E.pathname,".LL");
             cstring lock = tempstr() << name << ".lock";
@@ -309,6 +350,12 @@ void gcache::Clean() {
 static bool SourceQ(strptr fname) {
     strptr ext=GetFileExt(fname);
     return !StartsWithQ(fname,"-") && (ext==".h" || ext==".hpp" || ext==".cpp" || ext==".c" || ext==".c++"|| ext==".cc");
+}
+
+// Whether ARG is an option whose next argument names a header the preprocessor reads
+// before the source (-include <header>), an argument that is never the source.
+static bool HeaderOptQ(strptr arg) {
+    return arg == "-include" || arg == "-imacros";
 }
 
 //------------------------------------------------------------------------------
@@ -445,15 +492,19 @@ static bool CoverageQ() {
 // Process command line
 void gcache::ProcessCommandLine() {
     bool is_target(false);
+    bool is_header(false);
     if (ch_N(_db.dir) && cmd_N(_db.cmdline) >=1) {
         ind_beg(command::gcache_cmd_curs,arg,_db.cmdline) {
             if (bool_Update(is_target,false)) {
                 _db.target = arg;
+            } else if (bool_Update(is_header,false)) {
+                // the header of -include, which the source is not
             } else {
                 _db.do_not_compile  |= arg == "-E";
                 _db.do_not_assemble |= arg == "-S";
                 _db.do_not_link     |= arg == "-c";
                 is_target            = arg == "-o";
+                is_header            = HeaderOptQ(arg);
                 if (SourceQ(arg)) {
                     _db.report.source = arg;
                 }
@@ -485,12 +536,13 @@ static tempstr ConvertLang(strptr from, bool precomp, bool cppout) {
 
 // Transform the compilation command.  The target suffix gives the phase: .ii replaces
 // -c by -E, and .gch replaces -x lang by -x lang-header.  SOURCE, TARGET and FLAGS
-// replace the source and target and add flags.
+// replace the source and target and add flags; the header of -include stays as given.
 tempstr gcache::MakeCmd(strptr source DFLTVAL(""), strptr target DFLTVAL(""), strptr flags DFLTVAL("")) {
     tempstr cmd;
     algo::ListSep ls(" ");
     bool is_target(false);
     bool is_lang(false);
+    bool is_header(false);
     bool preproc = EndsWithQ(target,".ii");
     bool precomp = EndsWithQ(target,".gch");
     // A .ii source means the preprocessor has already run.
@@ -501,6 +553,8 @@ tempstr gcache::MakeCmd(strptr source DFLTVAL(""), strptr target DFLTVAL(""), st
             new_arg << (ch_N(target) ? target : arg);
         } else if (bool_Update(is_lang,false)) {
             new_arg << ConvertLang(arg,precomp,cppout);
+        } else if (bool_Update(is_header,false)) {
+            new_arg << arg;
         } else if (arg == "-c" && preproc) {
             new_arg << "-E";
         } else if (SourceQ(arg)) {
@@ -511,6 +565,8 @@ tempstr gcache::MakeCmd(strptr source DFLTVAL(""), strptr target DFLTVAL(""), st
                 is_target = true;// expect target name
             } else if (arg == "-x") {
                 is_lang = true;// expect lang
+            } else if (HeaderOptQ(arg)) {
+                is_header = true;// expect a header, kept as given
             }
         }
         cmd << ls << algo::strptr_ToBash(new_arg);
@@ -662,8 +718,8 @@ bool gcache::FdToFile(algo::Fildes from, algo::cstring &to_fname) {
             }
         }
         if (ret) {
-            // this may fail if target directory is deleted while the
-            // function is executing
+            // the cleanup deletes no directory, so a publish finds the one
+            // CachedFile made before the compile
             ret = rename(Zeroterm(temp),Zeroterm(to_fname))==0;
         }
     } else {
@@ -728,6 +784,10 @@ void gcache::Report() {
 // winning.  The marker is a prototype that no file defines, because it passes the
 // preprocessor as it is and may repeat, so any number of headers carry it.  It rewrites _db.preproc_file to read the precompiled header, which only
 // gcc supports.  A header that fails to build leaves the file as it was.
+// One compile builds a missing header under the exclusive lock of <sha1>.lock; a
+// compile that finds the lock taken waits up to 120 s for a shared lock, which the
+// builder's unlock or exit grants, then uses the header if the builder wrote it.
+// Under -force the compile builds the header itself or goes without it.
 void gcache::Pch() {
     FHeader &root = header_Alloc(); // entire preproc_file
     FHeader *cur = &root;
@@ -796,7 +856,18 @@ void gcache::Pch() {
         _db.lockfd.fd  = OpenWrite(lock);
         ShareFile(lock);
         // First try to acquire exclusive lock, build gch if does not exist.
-        bool build = (!FileQ(gch) || _db.cmdline.force) && Flock(_db.lockfd.fd,LOCK_EX|LOCK_NB);
+        bool missing = !FileQ(gch);
+        bool build = (missing || _db.cmdline.force) && Flock(_db.lockfd.fd,LOCK_EX|LOCK_NB);
+        if (!build && missing && !_db.cmdline.force && ValidQ(_db.lockfd.fd)) {
+            // Another compile holds the exclusive lock and builds the gch: wait for it to finish
+            // or exit.  120 s lies well above a header's build time (4-40 s).
+            if (!FlockWait(_db.lockfd.fd,LOCK_SH,120)) {
+                prerr("gcache.warning"
+                      <<Keyval("gch",gch)
+                      <<Keyval("comment",tempstr()<<"no lock on the precompiled header within 120 s ("
+                               <<strerror(errno)<<"); compiling without it"));
+            }
+        }
         if (build) {
             StringToFile(text,h);
             // The text is preprocessed, so gcc needs -fpreprocessed or -Wpedantic -Werror fails

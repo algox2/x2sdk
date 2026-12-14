@@ -175,19 +175,6 @@ inline  samp_fleet::FLandmark::FLandmark() {
     samp_fleet::FLandmark_Init(*this);
 }
 
-// --- samp_fleet.FVehicle..Init
-// Set all fields to initial values.
-inline void samp_fleet::FVehicle_Init(samp_fleet::FVehicle& parent) {
-    parent.id = u32(0);
-    parent.lat = double(0.0);
-    parent.lon = double(0.0);
-    parent.heading = double(0.0);
-    parent.speed = double(0.0);
-    parent.dest_east = double(0.0);
-    parent.dest_north = double(0.0);
-    parent.p_landmark = NULL;
-}
-
 // --- samp_fleet.FVehicle..Ctor
 inline  samp_fleet::FVehicle::FVehicle() {
     samp_fleet::FVehicle_Init(*this);

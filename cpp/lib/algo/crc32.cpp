@@ -129,6 +129,12 @@ u32 algo::CRC32IEEE(u32 old, const u8 *data, size_t len) {
     return old;
 }
 
+// Return the CRC-32 of BUF in the form zlib, gzip, PNG, S3 and Parquet store: CRC32IEEE
+// from all ones, inverted.
+u32 algo::CRC32IEEEOf(algo::memptr buf) {
+    return ~algo::CRC32IEEE(0xFFFFFFFF, buf.elems, buf.n_elems);
+}
+
 // Continue the CRC-32C of OLD over LEN bytes at DATA and return the new value, from a table.
 // It equals the CRC32 instruction's result, so builds without the instruction hash alike.
 u32 algo::CRC32StepSw(u32 old, const u8 *data, size_t len) {
@@ -145,6 +151,114 @@ u64 algo::Fnv1a64Step(u64 old, const u8 *x, size_t len) {
         old = (old ^ x[i]) * 1099511628211ULL;
     }
     return old;
+}
+
+// FNV-1a 32-bit over LEN bytes at X, continuing from OLD; pass the offset
+// basis 2166136261 to start a new hash.
+u32 algo::Fnv1a32Step(u32 old, const u8 *x, size_t len) {
+    rep_(i,i64(len)) {
+        old = (old ^ x[i]) * 16777619U;
+    }
+    return old;
+}
+
+// Return the MurmurHash2 (32-bit) of BUF with SEED, reading 4-byte blocks
+// little-endian; Kafka's default partitioner passes seed 0x9747b28c.
+u32 algo::Murmur2(algo::memptr buf, u32 seed) {
+    const u32 m = 0x5bd1e995;
+    const u8 *p = buf.elems;
+    int len = buf.n_elems;
+    u32 h = seed ^ u32(len);
+    while (len >= 4) {
+        u32 k = u32(p[0]) | u32(p[1]) << 8 | u32(p[2]) << 16 | u32(p[3]) << 24;
+        k *= m;
+        k ^= k >> 24;
+        k *= m;
+        h = h * m ^ k;
+        p += 4;
+        len -= 4;
+    }
+    if (len == 3) {
+        h ^= u32(p[2]) << 16;
+    }
+    if (len >= 2) {
+        h ^= u32(p[1]) << 8;
+    }
+    if (len >= 1) {
+        h ^= u32(p[0]);
+        h *= m;
+    }
+    h ^= h >> 13;
+    h *= m;
+    h ^= h >> 15;
+    return h;
+}
+
+// One XXH64 round: fold the 8 bytes LANE into the accumulator ACC.
+static u64 Xxh64Round(u64 acc, u64 lane) {
+    acc += lane * 0xC2B2AE3D27D4EB4FULL;
+    acc = (acc << 31) | (acc >> 33);
+    return acc * 0x9E3779B185EBCA87ULL;
+}
+
+// Return the little-endian u64 at P, which need not be aligned.
+static u64 Xxh64Read64(const u8 *p) {
+    u64 ret;
+    memcpy(&ret, p, 8);
+    return le64toh(ret);
+}
+
+// Return the XXH64 hash of BUF with SEED, as the reference xxHash and Go's
+// cespare/xxhash compute it, so a key hashed here matches one hashed there.
+u64 algo::Xxh64(algo::memptr buf, u64 seed) {
+    const u64 p1 = 0x9E3779B185EBCA87ULL;
+    const u64 p2 = 0xC2B2AE3D27D4EB4FULL;
+    const u64 p3 = 0x165667B19E3779F9ULL;
+    const u64 p4 = 0x85EBCA77C2B2AE63ULL;
+    const u64 p5 = 0x27D4EB2F165667C5ULL;
+    const u8 *p = buf.elems;
+    const u8 *end = buf.elems + buf.n_elems;
+    u64 h = 0;
+    if (buf.n_elems >= 32) {
+        u64 v[4] = {seed + p1 + p2, seed + p2, seed, seed - p1};
+        while (end - p >= 32) {
+            frep_(i, 4) {
+                v[i] = Xxh64Round(v[i], Xxh64Read64(p + 8 * i));
+            }
+            p += 32;
+        }
+        h = ((v[0] << 1) | (v[0] >> 63)) + ((v[1] << 7) | (v[1] >> 57))
+            + ((v[2] << 12) | (v[2] >> 52)) + ((v[3] << 18) | (v[3] >> 46));
+        frep_(i, 4) {
+            h = (h ^ Xxh64Round(0, v[i])) * p1 + p4;
+        }
+    } else {
+        h = seed + p5;
+    }
+    h += u64(buf.n_elems);
+    while (end - p >= 8) {
+        h ^= Xxh64Round(0, Xxh64Read64(p));
+        h = ((h << 27) | (h >> 37)) * p1 + p4;
+        p += 8;
+    }
+    if (end - p >= 4) {
+        u32 lane;
+        memcpy(&lane, p, 4);
+        h ^= u64(le32toh(lane)) * p1;
+        h = ((h << 23) | (h >> 41)) * p2 + p3;
+        p += 4;
+    }
+    while (p < end) {
+        h ^= u64(*p) * p5;
+        h = ((h << 11) | (h >> 53)) * p1;
+        p++;
+    }
+    h ^= h >> 33;
+    h *= p2;
+    h ^= h >> 29;
+    h *= p3;
+    h ^= h >> 32;
+    return h;
 }
 
 // This is a low-quality random number generator suitable for simple tasks...

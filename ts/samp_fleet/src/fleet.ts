@@ -22,15 +22,18 @@
 // The vehicles report their positions to /public/fleet/pos.  A position is an
 // x2 RawMsg whose text is the JSON {"id":<n>,"t":<ms>,"lat":<deg>,"lon":<deg>},
 // whichever language's samp_fleet or MQTT client wrote it.  samp_fleet adds
-// the speed "spd" and the landmark the vehicle drives to, "to".  The page reads the
-// newest POS_BACK positions and follows the tail, and keeps each vehicle's last
-// TRAIL positions as its trail.
+// the speed "spd" and the landmark the vehicle drives to, "to", and on a trip
+// to a delivery area the trip's key "trip" and the time its delivery is due,
+// "due".  The page reads the newest POS_BACK positions and follows the tail,
+// and keeps each vehicle's last TRAIL positions as its trail.
 //
 // samp_geo reads the same positions and writes its table to /public/imdb.  Each
 // row is an x2 SsimMsg, a verb and an ssim tuple: a public.zone row for each
 // geofence, a public.vehicle row with the zone the vehicle's last position fell
-// in, and a public.alert row each time a vehicle enters or leaves a zone.  The
-// page reads that stream from its first record, since the zones come first.
+// in, a public.alert row each time a vehicle enters or leaves a zone, and a
+// public.delivery row for each trip whose vehicle reached its delivery area.
+// The page reads that stream from its first record, since the zones come
+// first, so its delivery counts cover every delivery the stream holds.
 //
 // The fleet runs on the JavaScript event loop beside the page.  Its fields
 // change only in its listener on the Client, and the listener notifies the page
@@ -48,6 +51,8 @@ const POS_BACK = 2000n
 const TRAIL = 40
 // how many alerts the page keeps, newest first
 const NALERT = 50
+// how many deliveries the page keeps, newest first
+const NDELIVERY = 50
 // how far before the page opened an alert's event time may lie and still
 // flash, for the skew between the writer's clock and the browser's
 const FRESH_MS = 2000
@@ -64,9 +69,11 @@ export interface Zone {
 }
 
 // A vehicle: where it is, when it was there in ms since the epoch, its speed
-// in m/s, the landmark it drives to ('' when its positions do not say), its
-// heading in radians clockwise from north, the zone samp_geo placed it in (''
-// outside every zone), and its trail, oldest first.  The heading is the
+// in m/s, the landmark it drives to ('' when its positions do not say), the
+// trip it is on and when that trip's delivery is due ('' and 0 on the way to
+// the depot), its heading in radians clockwise from north, the zone samp_geo
+// placed it in ('' outside every zone), the text of its public.vehicle row as
+// samp_geo wrote it last, and its trail, oldest first.  The heading is the
 // direction of its last move.
 export interface Vehicle {
   id: number
@@ -75,8 +82,11 @@ export interface Vehicle {
   time_ms: number
   spd: number
   to: string
+  trip: string
+  due_ms: number
   heading: number
   zone: string
+  row: string
   trail: Array<[number, number]>
 }
 
@@ -90,6 +100,33 @@ export interface Alert {
   kind: string
   time_ms: number
   at: number
+}
+
+// One delivery row: on TRIP, VEHICLE reached delivery area ZONE at TIME_MS,
+// and was due at DUE_MS.
+export interface Delivery {
+  trip: string
+  vehicle: number
+  zone: string
+  time_ms: number
+  due_ms: number
+}
+
+// Whether delivery D reached its area by its due time.
+export function OnTime(d: Delivery): boolean {
+  return d.time_ms <= d.due_ms
+}
+
+// How delivery D met its due time, in a few words that start a label.  A late delivery
+// rounds up, so it never reads as zero seconds late.
+export function Punctual(d: Delivery): string {
+  return OnTime(d) ? 'On time' : `${Math.ceil((d.time_ms - d.due_ms) / 1000)} s late`
+}
+
+// The deliveries into one area: how many, and how many of them on time.
+export interface AreaCount {
+  n: number
+  ontime: number
 }
 
 export type FleetStatus = 'connecting' | 'waiting' | 'live' | 'offline' | 'failed'
@@ -141,6 +178,11 @@ export class Fleet {
   vehicles = new Map<number, Vehicle>()
   alerts: Alert[] = [] // newest first
   nalert = 0 // alerts read, from the table's first record on, beyond the kept ones
+  deliveries: Delivery[] = [] // newest first
+  ndelivery = 0 // deliveries read, from the table's first record on
+  nontime = 0 // those of them on time
+  areas = new Map<string, AreaCount>() // the deliveries into each area, by zone name
+  lastDelivery = new Map<number, Delivery>() // each vehicle's newest delivery, by vehicle id
   #opened_ms = Date.now() // when the page opened, in ms of the wall clock
   // when each of the last positions arrived, in ms of the page's clock, for the rate
   arrivals: number[] = []
@@ -213,11 +255,19 @@ export class Fleet {
   }
 
   // Read both streams.  An open the gateway refuses, for a stream that does not
-  // exist yet, asks again after RETRY_MS.
+  // exist yet, asks again after RETRY_MS.  The table is read from its first record
+  // each time, so what the page counts from it starts over.
   #read() {
     this.#pos?.stop()
     this.#table?.stop()
     clearTimeout(this.#retry)
+    this.alerts = []
+    this.nalert = 0
+    this.deliveries = []
+    this.ndelivery = 0
+    this.nontime = 0
+    this.areas.clear()
+    this.lastDelivery.clear()
     let refused = ''
     const onRefused = (path: string) => () => {
       refused = path
@@ -258,7 +308,7 @@ export class Fleet {
   // Take one position TEXT off the position stream.  Text that names no vehicle
   // is passed over.
   #position(text: string | null) {
-    let pos: { id?: unknown; t?: unknown; lat?: unknown; lon?: unknown; spd?: unknown; to?: unknown } | null = null
+    let pos: { id?: unknown; t?: unknown; lat?: unknown; lon?: unknown; spd?: unknown; to?: unknown; trip?: unknown; due?: unknown } | null = null
     try {
       pos = text ? JSON.parse(text) : null
     } catch {
@@ -278,6 +328,8 @@ export class Fleet {
       }
       v.spd = typeof pos.spd === 'number' ? pos.spd : v.spd
       v.to = typeof pos.to === 'string' ? pos.to : v.to
+      v.trip = typeof pos.trip === 'string' ? pos.trip : ''
+      v.due_ms = typeof pos.due === 'number' ? pos.due : 0
       v.lat = pos.lat
       v.lon = pos.lon
       v.time_ms = typeof pos.t === 'number' ? pos.t : v.time_ms
@@ -304,6 +356,7 @@ export class Fleet {
     } else if (type === 'public.vehicle') {
       const v = this.#vehicle(Number(row.get('id')))
       v.zone = row.get('zone') ?? ''
+      v.row = text ?? ''
       // the position stream moves the vehicle; the table places one whose
       // positions are older than the page's read of them
       if (v.trail.length === 0) {
@@ -326,6 +379,25 @@ export class Fleet {
       if (this.alerts.length > NALERT) {
         this.alerts.pop()
       }
+    } else if (type === 'public.delivery') {
+      const d: Delivery = {
+        trip: row.get('trip') ?? '',
+        vehicle: Number(row.get('vehicle')),
+        zone: row.get('zone') ?? '',
+        time_ms: Number(row.get('time_ms')),
+        due_ms: Number(row.get('due_ms')),
+      }
+      const area = this.areas.get(d.zone) ?? { n: 0, ontime: 0 }
+      area.n++
+      area.ontime += OnTime(d) ? 1 : 0
+      this.areas.set(d.zone, area)
+      this.ndelivery++
+      this.nontime += OnTime(d) ? 1 : 0
+      this.lastDelivery.set(d.vehicle, d)
+      this.deliveries.unshift(d)
+      if (this.deliveries.length > NDELIVERY) {
+        this.deliveries.pop()
+      }
     }
   }
 
@@ -333,7 +405,7 @@ export class Fleet {
   #vehicle(id: number): Vehicle {
     let ret = this.vehicles.get(id)
     if (!ret) {
-      ret = { id, lat: 0, lon: 0, time_ms: 0, spd: 0, to: '', heading: 0, zone: '', trail: [] }
+      ret = { id, lat: 0, lon: 0, time_ms: 0, spd: 0, to: '', trip: '', due_ms: 0, heading: 0, zone: '', row: '', trail: [] }
       this.vehicles.set(id, ret)
     }
     return ret

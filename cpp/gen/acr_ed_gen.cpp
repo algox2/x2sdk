@@ -27,10 +27,12 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/command_gen.h"
 #include "include/gen/command_gen.inl.h"
-#include "include/gen/dev_gen.h"
-#include "include/gen/dev_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/dev_gen.h"
+#include "include/gen/dev_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -40,6 +42,7 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
+lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
 acr_ed::FDb     acr_ed::_db;      // dependency found via dev.targdep
 
@@ -4325,168 +4328,54 @@ void acr_ed::ind_gstatic_AbsReserve(int n) {
 // --- acr_ed.FDb.abt.Start
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 int acr_ed::abt_Start() {
-    int retval = 0;
-    if (_db.abt_pid == 0) {
-        verblog(abt_ToCmdline()); // maybe print command
-#ifdef WIN32
-        algo_lib::ResolveExecFname(_db.abt_path);
-        tempstr cmdline(abt_ToCmdline());
-        _db.abt_pid = dospawn(Zeroterm(_db.abt_path),Zeroterm(cmdline),_db.abt_timeout,_db.abt_fstdin,_db.abt_fstdout,_db.abt_fstderr);
-#else
-        algo_lib::Spawn spawn;
-        spawn.path = _db.abt_path;
-        abt_ToArgv(spawn.args);
-        spawn.pgid = _db.abt_pgroup && !_db.abt_reaper ? 0 : -1; // own process group: a kill by the child's pid alone would orphan its descendants alive
-        spawn.timeout = _db.abt_timeout;
-        spawn.memlimitmb = _db.abt_memlimitmb;
-        spawn.coreaffinity = _db.abt_coreaffinity;
-        (void)algo_lib::SpawnRedirect(spawn, _db.abt_fstdin, 0, _db.abt_to_stdin);
-        (void)algo_lib::SpawnRedirect(spawn, _db.abt_fstdout, 1, _db.abt_from_stdout);
-        (void)algo_lib::SpawnRedirect(spawn, _db.abt_fstderr, 2, _db.abt_from_stderr);
-        int report_pipe[2] = {-1,-1}; // [0]=command pid (read), [1]=command (write)
-        if (_db.abt_reaper && pipe(report_pipe) != 0) {
-            report_pipe[0] = -1; // no report: the command pid reads as the relay's
-            report_pipe[1] = -1;
-        }
-        if (_db.abt_reaper) {
-            algo_lib::SpawnPrep(spawn);
-            _db.abt_pid = spawn.err == 0 ? algo_lib::ForkChild() : -1;
-            if (_db.abt_pid == 0) {
-                algo_lib::DieWithParent();
-                if (_db.abt_pgroup) {
-                    (void)setpgid(0, 0);
-                }
-                // the child becomes the relay of the incarnation, which forks its init; only the command returns
-                if (report_pipe[0] >= 0) (void)close(report_pipe[0]);
-                algo_lib::ReaperFork(report_pipe[1]);
-                int err = algo_lib::SpawnExec(spawn);
-                prerr("acr_ed.abt_execv"
-                <<Keyval("errno",err)
-                <<Keyval("errstr",strerror(err))
-                <<Keyval("comment","Execv failed"));
-                _exit(127); // if failed to start, exit anyway
-            } else if (_db.abt_pid == -1 && spawn.err == 0) {
-                spawn.err = errno; // failed to fork
-            } else if (_db.abt_pid > 0 && _db.abt_pgroup) {
-                // mirror the relay's setpgid: the group must exist the moment the fork
-                // returns, or a group kill racing the relay's first quantum finds no group.
-                // EACCES -- the relay's own setpgid won -- is the benign side of the race.
-                (void)setpgid(_db.abt_pid, _db.abt_pid);
-            }
-            algo_lib::SpawnCloseFd(spawn);
-        } else {
-            _db.abt_pid = algo_lib::SpawnStart(spawn);
-        }
-        if (spawn.err != 0) { // the child failed to start or to exec
-            prerr("acr_ed.abt_execv"
-            <<Keyval("errno",spawn.err)
-            <<Keyval("errstr",strerror(spawn.err))
-            <<Keyval("comment","Execv failed"));
-        }
-        if (_db.abt_pid == -1) {
-            retval = spawn.err; // no child was made
-        }
-        _db.abt_cmdpid = _db.abt_pid > 0 ? algo_lib::GetChildHostPid(_db.abt_pid) : _db.abt_pid; // published pids are host pids
-        if (report_pipe[1] >= 0) (void)close(report_pipe[1]);
-        if (report_pipe[0] >= 0) {
-            i32 cmdpid = 0;
-            ssize_t nread = -1;
-            do {
-                nread = _db.abt_pid > 0 ? read(report_pipe[0], &cmdpid, sizeof(cmdpid)) : 0;
-            } while (nread == -1 && errno == EINTR);
-            _db.abt_cmdpid = nread == ssize_t(sizeof(cmdpid)) ? cmdpid : 0;
-            (void)close(report_pipe[0]);
-        }
-#endif
+    if (_db.abt_proc.pid == 0) {
+        abt_ToArgv(_db.abt_proc.args);
     }
-    _db.abt_status = _db.abt_pid > 0 ? 0 : -1; // if didn't start, set error status
-    return retval;
-}
-
-// --- acr_ed.FDb.abt.Kill
-// Kill subprocess and wait
-void acr_ed::abt_Kill() {
-    if (_db.abt_pid > 0) {
-        if (_db.abt_reaper) {
-            (void)algo_lib::ReaperSignal(_db.abt_pid, 9, true); // the init kills every descendant
-        } else {
-            kill(_db.abt_pgroup ? -_db.abt_pid : _db.abt_pid,9); // pgroup child dies as a whole group
-        }
-        abt_Wait();
-    }
-}
-
-// --- acr_ed.FDb.abt.Wait
-// Wait for subprocess to return
-void acr_ed::abt_Wait() {
-    algo_lib::Close(_db.abt_to_stdin);
-    if (_db.abt_pid > 0) {
-        int wait_flags = 0;
-        int wait_status = 0;
-        int rc = -1;
-        do {
-            // really wait for subprocess to exit
-            rc = waitpid(_db.abt_pid,&wait_status,wait_flags);
-        } while (rc==-1 && errno==EINTR);
-        if (rc == _db.abt_pid) {
-            _db.abt_status = wait_status;
-            _db.abt_pid = 0;
-        }
-    }
-    algo_lib::Close(_db.abt_from_stdout);
-    algo_lib::Close(_db.abt_from_stderr);
+    return algo_lib::ProcStart(_db.abt_proc);
 }
 
 // --- acr_ed.FDb.abt.Exec
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 int acr_ed::abt_Exec() {
-    abt_Start();
-    abt_Wait();
-    return _db.abt_status;
+    abt_ToArgv(_db.abt_proc.args);
+    return algo_lib::ProcExec(_db.abt_proc);
 }
 
 // --- acr_ed.FDb.abt.ExecX
 // Start + Wait, throw exception on error
 // Execute subprocess; throw human-readable exception on error
 void acr_ed::abt_ExecX() {
-    int rc = abt_Exec();
-    vrfy(rc==0, tempstr() << "algo_lib.exec" << Keyval("cmd",abt_ToCmdline())
-    << Keyval("comment",algo::DescribeWaitStatus(_db.abt_status)));
+    abt_ToArgv(_db.abt_proc.args);
+    algo_lib::ProcExecX(_db.abt_proc);
 }
 
 // --- acr_ed.FDb.abt.Execv
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 int acr_ed::abt_Execv() {
     int ret = 0;
-    algo::StringAry args;
-    abt_ToArgv(args);
-    char **argv = (char**)alloca((ary_N(args)+1)*sizeof(*argv));
-    ind_beg(algo::StringAry_ary_curs,arg,args) {
-        argv[ind_curs(arg).index] = Zeroterm(arg);
-    }ind_end;
-    argv[ary_N(args)] = NULL;
-    // if _db.abt_path is relative, search for it in PATH
-    algo_lib::ResolveExecFname(_db.abt_path);
-    ret = execv(Zeroterm(_db.abt_path),argv);
+    abt_ToArgv(_db.abt_proc.args);
+    ret = algo_lib::ProcExecv(_db.abt_proc);
     return ret;
 }
 
 // --- acr_ed.FDb.abt.ToCmdline
+// Render the path, the command line and the file redirects as one shell line
 algo::tempstr acr_ed::abt_ToCmdline() {
     algo::tempstr retval;
     retval << _db.abt_path << " ";
     command::abt_PrintArgv(_db.abt_cmd,retval);
-    if (algo_lib::RedirectFileQ(_db.abt_fstdin)) {
-        retval << " " << _db.abt_fstdin;
+    if (algo_lib::RedirectFileQ(_db.abt_proc.fstdin)) {
+        retval << " " << _db.abt_proc.fstdin;
     }
-    if (algo_lib::RedirectFileQ(_db.abt_fstdout)) {
-        retval << " " << _db.abt_fstdout;
+    if (algo_lib::RedirectFileQ(_db.abt_proc.fstdout)) {
+        retval << " " << _db.abt_proc.fstdout;
     }
-    if (algo_lib::RedirectFileQ(_db.abt_fstderr)) {
-        retval << " 2" << _db.abt_fstderr;
+    if (algo_lib::RedirectFileQ(_db.abt_proc.fstderr)) {
+        retval << " 2" << _db.abt_proc.fstderr;
     }
     return retval;
 }
@@ -5088,14 +4977,8 @@ void acr_ed::FDb_Init() {
         FatalErrorExit("out of memory"); // (acr_ed.FDb.ind_gstatic)
     }
     memset(_db.ind_gstatic_buckets_elems, 0, sizeof(acr_ed::FGstatic*)*_db.ind_gstatic_buckets_n); // (acr_ed.FDb.ind_gstatic)
+    _db.abt_proc.closefd = true; // the child inherits no descriptor above 2
     _db.abt_path = algo::strptr("bin/abt");
-    _db.abt_pid = pid_t(0);
-    _db.abt_timeout = i32(0);
-    _db.abt_memlimitmb = u32(0);
-    _db.abt_status = i32(0);
-    _db.abt_pgroup = bool(false);
-    _db.abt_reaper = bool(false);
-    _db.abt_cmdpid = i32(0);
     _db.edaction_n = 0; // edaction: initialize count
     _db.need_amc = bool(false);
     _db.could_be_ptr = bool(false);
@@ -5109,9 +4992,6 @@ void acr_ed::FDb_Uninit() {
 
     // acr_ed.FDb.edaction.Uninit (Inlary)  //
     // skip destruction in global scope
-
-    // acr_ed.FDb.abt.Uninit (Exec)  //
-    abt_Kill(); // kill child, ensure forward progress
 
     // acr_ed.FDb.ind_gstatic.Uninit (Thash)  //
     // skip destruction of ind_gstatic in global scope
@@ -6072,6 +5952,7 @@ void acr_ed::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         acr_ed::FDb_Init();
         algo_lib::_db.argc = argc;
@@ -6090,6 +5971,7 @@ int main(int argc, char **argv) {
     try {
         acr_ed::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

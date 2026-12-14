@@ -10673,6 +10673,199 @@ inline  atf_amc::FieldId::FieldId(atf_amc_FieldIdEnum arg) {
     this->value = i32(arg);
 }
 
+// --- atf_amc.GetInner..Init
+// Set all fields to initial values.
+inline void atf_amc::GetInner_Init(atf_amc::GetInner& parent) {
+    parent.key = u32(0);
+}
+
+// --- atf_amc.GetInner..Ctor
+inline  atf_amc::GetInner::GetInner() {
+    atf_amc::GetInner_Init(*this);
+}
+
+// --- atf_amc.GetNestedMsg.base.Castdown
+// Check if atf_amc::MsgHeader is an instance of GetNestedMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetNestedMsg.
+// If not successful, quietly return NULL.
+inline atf_amc::GetNestedMsg* atf_amc::GetNestedMsg_Castdown(atf_amc::MsgHeader &hdr) {
+    bool cond = hdr.type == (0x100a);
+    cond &= i32(hdr.length) >= ssizeof(atf_amc::GetNestedMsg);
+    return cond ? reinterpret_cast<atf_amc::GetNestedMsg*>(&hdr) : NULL;
+}
+
+// --- atf_amc.GetNestedMsg.base.Castbase
+inline atf_amc::MsgHeader& atf_amc::Castbase(atf_amc::GetNestedMsg& parent) {
+    return reinterpret_cast<atf_amc::MsgHeader&>(parent);
+}
+
+// --- atf_amc.GetNestedMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 atf_amc::GetMsgLength(const atf_amc::GetNestedMsg& parent) {
+    return i32(const_cast<atf_amc::GetNestedMsg&>(parent).length);
+}
+
+// --- atf_amc.GetNestedMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr atf_amc::GetMsgMemptr(const atf_amc::GetNestedMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<atf_amc::GetNestedMsg&>(row).length));
+}
+
+// --- atf_amc.GetNestedMsg..Init
+// Set all fields to initial values.
+inline void atf_amc::GetNestedMsg_Init(atf_amc::GetNestedMsg& parent) {
+    parent.type = atf_amc_MsgTypeEnum(0x100a);
+    parent.length = atf_amc::MsgLength(ssizeof(parent));
+    parent.other = u32(0);
+}
+
+// --- atf_amc.GetNestedMsg..Ctor
+inline  atf_amc::GetNestedMsg::GetNestedMsg() {
+    atf_amc::GetNestedMsg_Init(*this);
+}
+
+// --- atf_amc.GetNoneMsg.base.Castdown
+// Check if atf_amc::MsgHeader is an instance of GetNoneMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetNoneMsg.
+// If not successful, quietly return NULL.
+inline atf_amc::GetNoneMsg* atf_amc::GetNoneMsg_Castdown(atf_amc::MsgHeader &hdr) {
+    bool cond = hdr.type == (0x100b);
+    cond &= i32(hdr.length) >= ssizeof(atf_amc::GetNoneMsg);
+    return cond ? reinterpret_cast<atf_amc::GetNoneMsg*>(&hdr) : NULL;
+}
+
+// --- atf_amc.GetNoneMsg.base.Castbase
+inline atf_amc::MsgHeader& atf_amc::Castbase(atf_amc::GetNoneMsg& parent) {
+    return reinterpret_cast<atf_amc::MsgHeader&>(parent);
+}
+
+// --- atf_amc.GetNoneMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 atf_amc::GetMsgLength(const atf_amc::GetNoneMsg& parent) {
+    return i32(const_cast<atf_amc::GetNoneMsg&>(parent).length);
+}
+
+// --- atf_amc.GetNoneMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr atf_amc::GetMsgMemptr(const atf_amc::GetNoneMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<atf_amc::GetNoneMsg&>(row).length));
+}
+
+// --- atf_amc.GetNoneMsg..Init
+// Set all fields to initial values.
+inline void atf_amc::GetNoneMsg_Init(atf_amc::GetNoneMsg& parent) {
+    parent.type = atf_amc_MsgTypeEnum(0x100b);
+    parent.length = atf_amc::MsgLength(ssizeof(parent));
+    parent.other = u32(0);
+}
+
+// --- atf_amc.GetNoneMsg..Ctor
+inline  atf_amc::GetNoneMsg::GetNoneMsg() {
+    atf_amc::GetNoneMsg_Init(*this);
+}
+
+// --- atf_amc.GetSkipMsg.base.Castdown
+// Check if atf_amc::MsgHeader is an instance of GetSkipMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetSkipMsg.
+// If not successful, quietly return NULL.
+inline atf_amc::GetSkipMsg* atf_amc::GetSkipMsg_Castdown(atf_amc::MsgHeader &hdr) {
+    bool cond = hdr.type == (0x100c);
+    cond &= i32(hdr.length) >= ssizeof(atf_amc::GetSkipMsg);
+    return cond ? reinterpret_cast<atf_amc::GetSkipMsg*>(&hdr) : NULL;
+}
+
+// --- atf_amc.GetSkipMsg.base.Castbase
+inline atf_amc::MsgHeader& atf_amc::Castbase(atf_amc::GetSkipMsg& parent) {
+    return reinterpret_cast<atf_amc::MsgHeader&>(parent);
+}
+
+// --- atf_amc.GetSkipMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 atf_amc::GetMsgLength(const atf_amc::GetSkipMsg& parent) {
+    return i32(const_cast<atf_amc::GetSkipMsg&>(parent).length);
+}
+
+// --- atf_amc.GetSkipMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr atf_amc::GetMsgMemptr(const atf_amc::GetSkipMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<atf_amc::GetSkipMsg&>(row).length));
+}
+
+// --- atf_amc.GetSkipMsg..Init
+// Set all fields to initial values.
+inline void atf_amc::GetSkipMsg_Init(atf_amc::GetSkipMsg& parent) {
+    parent.type = atf_amc_MsgTypeEnum(0x100c);
+    parent.length = atf_amc::MsgLength(ssizeof(parent));
+    parent.key = u32(0);
+}
+
+// --- atf_amc.GetSkipMsg..Ctor
+inline  atf_amc::GetSkipMsg::GetSkipMsg() {
+    atf_amc::GetSkipMsg_Init(*this);
+}
+
+// --- atf_amc.GetTopMsg.base.Castdown
+// Check if atf_amc::MsgHeader is an instance of GetTopMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetTopMsg.
+// If not successful, quietly return NULL.
+inline atf_amc::GetTopMsg* atf_amc::GetTopMsg_Castdown(atf_amc::MsgHeader &hdr) {
+    bool cond = hdr.type == (0x1009);
+    cond &= i32(hdr.length) >= ssizeof(atf_amc::GetTopMsg);
+    return cond ? reinterpret_cast<atf_amc::GetTopMsg*>(&hdr) : NULL;
+}
+
+// --- atf_amc.GetTopMsg.base.Castbase
+inline atf_amc::MsgHeader& atf_amc::Castbase(atf_amc::GetTopMsg& parent) {
+    return reinterpret_cast<atf_amc::MsgHeader&>(parent);
+}
+
+// --- atf_amc.GetTopMsg..GetMsgLength
+// Message length (uses length field)
+inline i32 atf_amc::GetMsgLength(const atf_amc::GetTopMsg& parent) {
+    return i32(const_cast<atf_amc::GetTopMsg&>(parent).length);
+}
+
+// --- atf_amc.GetTopMsg..GetMsgMemptr
+// Memptr encompassing the message (uses length field)
+inline algo::memptr atf_amc::GetMsgMemptr(const atf_amc::GetTopMsg& row) {
+    return algo::memptr((u8*)&row, i32(const_cast<atf_amc::GetTopMsg&>(row).length));
+}
+
+// --- atf_amc.GetTopMsg..Init
+// Set all fields to initial values.
+inline void atf_amc::GetTopMsg_Init(atf_amc::GetTopMsg& parent) {
+    parent.type = atf_amc_MsgTypeEnum(0x1009);
+    parent.length = atf_amc::MsgLength(ssizeof(parent));
+    parent.key = u32(0);
+}
+
+// --- atf_amc.GetTopMsg..Ctor
+inline  atf_amc::GetTopMsg::GetTopMsg() {
+    atf_amc::GetTopMsg_Init(*this);
+}
+
+// --- atf_amc.Getdisp..Init
+// Set all fields to initial values.
+inline void atf_amc::Getdisp_Init(atf_amc::Getdisp& parent) {
+    parent.ptr = NULL;
+}
+
+// --- atf_amc.Getdisp..Ctor
+inline  atf_amc::Getdisp::Getdisp() {
+    atf_amc::Getdisp_Init(*this);
+}
+
+// --- atf_amc.Getdisp..FieldwiseCtor
+inline  atf_amc::Getdisp::Getdisp(atf_amc::MsgType in_type, u8* in_ptr)
+    : type(in_type)
+    , ptr(in_ptr)
+ {
+}
+
 // --- atf_amc.Hashable..Init
 // Set all fields to initial values.
 inline void atf_amc::Hashable_Init(atf_amc::Hashable& parent) {
@@ -11061,6 +11254,880 @@ inline  atf_amc::InlaryPrint::InlaryPrint(const atf_amc::InlaryPrint &rhs) {
     fixary_Setary(*this, fixary_Getary(const_cast<atf_amc::InlaryPrint&>(rhs)));
     inlary_n = 0; // inlary: initialize count
     inlary_Setary(*this, inlary_Getary(const_cast<atf_amc::InlaryPrint&>(rhs)));
+}
+
+// --- atf_amc.JsonItem..Init
+// Set all fields to initial values.
+inline void atf_amc::JsonItem_Init(atf_amc::JsonItem& parent) {
+    parent.id = i32(0);
+}
+
+// --- atf_amc.JsonItem..Ctor
+inline  atf_amc::JsonItem::JsonItem() {
+    atf_amc::JsonItem_Init(*this);
+}
+
+// --- atf_amc.JsonOne..Init
+// Set all fields to initial values.
+inline void atf_amc::JsonOne_Init(atf_amc::JsonOne& parent) {
+    parent.id = i32(0);
+}
+
+// --- atf_amc.JsonOne..Ctor
+inline  atf_amc::JsonOne::JsonOne() {
+    atf_amc::JsonOne_Init(*this);
+}
+
+// --- atf_amc.JsonRecord.pmask.N
+// Return constant 1
+inline int atf_amc::pmask_N(atf_amc::JsonRecord& parent) {
+    (void)parent;
+    return 1;
+}
+
+// --- atf_amc.JsonRecord.pmask.qFind
+// Access value
+inline u32& atf_amc::pmask_qFind(atf_amc::JsonRecord& parent, int) {
+    return parent.pmask;
+}
+
+// --- atf_amc.JsonRecord.pmask.NBits
+// Get max # of bits in the bitset
+// Return max. number of bits supported by array
+inline int atf_amc::pmask_Nbits(atf_amc::JsonRecord& parent) {
+    return pmask_N(parent) * 32;
+}
+
+// --- atf_amc.JsonRecord.pmask.qGetBit
+// Retrieve value of bit #BIT_IDX in bit set. No bounds checking
+inline bool atf_amc::pmask_qGetBit(atf_amc::JsonRecord& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch element
+    return bool((elem >> shift) & 1); // extract bit
+}
+
+// --- atf_amc.JsonRecord.pmask.GetBit
+// Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.
+inline bool atf_amc::pmask_GetBit(atf_amc::JsonRecord& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    bool ret = false;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch element
+        ret = (elem >> shift) & 1;                 // extract bit
+    }
+    return ret;
+}
+
+// --- atf_amc.JsonRecord.pmask.BitsEmptyQ
+// Check if all the bits in the bitset are equal to zero
+inline bool atf_amc::pmask_BitsEmptyQ(atf_amc::JsonRecord& parent) {
+    bool retval = true;
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        if (pmask_qFind(parent,i) != 0) {
+            retval = false;
+            break;
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.pmask.Sum1s
+inline u64 atf_amc::pmask_Sum1s(atf_amc::JsonRecord& parent) {
+    u64 sum = 0;
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        sum += algo::u32_Count1s(pmask_qFind(parent, i));
+    }
+    return sum;
+}
+
+// --- atf_amc.JsonRecord.pmask.qClearBit
+// Clear bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qClearBit(atf_amc::JsonRecord& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem & ~(u32(1) << shift); // clear bit
+}
+
+// --- atf_amc.JsonRecord.pmask.ClearBit
+// Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing
+inline void atf_amc::pmask_ClearBit(atf_amc::JsonRecord& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+        elem = elem & ~(u32(1) << shift); // clear bit
+    }
+}
+
+// --- atf_amc.JsonRecord.pmask.qSetBit
+// Set bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qSetBit(atf_amc::JsonRecord& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem | (u32(1) << shift); // set bit
+}
+
+// --- atf_amc.JsonRecord.pmask.SetBit
+// Set bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing.
+inline void atf_amc::pmask_SetBit(atf_amc::JsonRecord& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+        elem = elem | (u32(1) << shift); // set bit
+    }
+}
+
+// --- atf_amc.JsonRecord.pmask.qSetBitVal
+// Set bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qSetBitVal(atf_amc::JsonRecord& parent, u32 bit_idx, bool val) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = (elem & ~(u32(1) << shift)) | (u32(val) << shift); // insert new value
+}
+
+// --- atf_amc.JsonRecord.pmask.qOrBitVal
+// Or bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qOrBitVal(atf_amc::JsonRecord& parent, u32 bit_idx, bool val) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem | (u32(val) << shift); // Or in val into elem
+}
+
+// --- atf_amc.JsonRecord.pmask.ClearBitsAll
+// Set all bits of array to zero.
+// Note: this does not change what NBits will return.
+inline void atf_amc::pmask_ClearBitsAll(atf_amc::JsonRecord& parent) {
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) = 0;
+    }
+}
+
+// --- atf_amc.JsonRecord.pmask.ClearBits
+// Zero in PARENT any bits that are set in RHS.
+inline void atf_amc::pmask_ClearBits(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) {
+    u64 n = u64_Min(pmask_N(parent), pmask_N(rhs));
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) &= ~pmask_qFind(rhs, i);
+    }
+}
+
+// --- atf_amc.JsonRecord.pmask.OrBits
+// Set PARENT to union of two bitsets.
+// (This function is not named Set.. to avoid triple entendre).
+inline void atf_amc::pmask_OrBits(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) {
+    u64 n = u64_Min(pmask_N(parent), pmask_N(rhs));
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) |= pmask_qFind(rhs, i);
+    }
+}
+
+// --- atf_amc.JsonRecord.pmask.Sup
+// Return smallest number N such that indexes of all 1 bits are below N
+inline i32 atf_amc::pmask_Sup(atf_amc::JsonRecord& parent) {
+    u64 lim = pmask_N(parent);
+    i32 ret = 0;
+    for (int i = lim-1; i >= 0; i--) {
+        u32 &val = pmask_qFind(parent, i);
+        if (val) {
+            u32 bitidx = algo::u64_BitScanReverse(val) + 1;
+            ret = i * 32 + bitidx;
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- atf_amc.JsonRecord.count.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::count_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 0);
+}
+
+// --- atf_amc.JsonRecord.count.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::count_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 0); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.count.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::count_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 0;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.count.Set
+inline void atf_amc::count_Set(atf_amc::JsonRecord& parent, u32 rhs) {
+    parent.count = rhs;
+    pmask_qSetBit(parent, 0); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.flag.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::flag_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 1);
+}
+
+// --- atf_amc.JsonRecord.flag.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::flag_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 1); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.flag.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::flag_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 1;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.flag.Set
+inline void atf_amc::flag_Set(atf_amc::JsonRecord& parent, bool rhs) {
+    parent.flag = rhs;
+    pmask_qSetBit(parent, 1); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.label.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::label_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 2);
+}
+
+// --- atf_amc.JsonRecord.label.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::label_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 2); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.label.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::label_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 2;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.label.Set
+inline void atf_amc::label_Set(atf_amc::JsonRecord& parent, const algo::strptr& rhs) {
+    parent.label = rhs;
+    pmask_qSetBit(parent, 2); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.item.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::item_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 3);
+}
+
+// --- atf_amc.JsonRecord.item.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::item_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 3); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.item.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::item_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 3;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.item.Set
+inline void atf_amc::item_Set(atf_amc::JsonRecord& parent, const atf_amc::JsonItem& rhs) {
+    parent.item = rhs;
+    pmask_qSetBit(parent, 3); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.num.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::num_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 4);
+}
+
+// --- atf_amc.JsonRecord.num.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::num_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 4); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.num.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::num_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 4;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.num.EmptyQ
+// Return true if index is empty
+inline bool atf_amc::num_EmptyQ(atf_amc::JsonRecord& parent) {
+    return parent.num_n == 0;
+}
+
+// --- atf_amc.JsonRecord.num.Find
+// Look up row by row id. Return NULL if out of range
+inline i32* atf_amc::num_Find(atf_amc::JsonRecord& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.num_n;
+    if (idx >= lim) return NULL;
+    return parent.num_elems + idx;
+}
+
+// --- atf_amc.JsonRecord.num.Getary
+// Return array pointer by value
+inline algo::aryptr<i32> atf_amc::num_Getary(const atf_amc::JsonRecord& parent) {
+    return algo::aryptr<i32>(parent.num_elems, parent.num_n);
+}
+
+// --- atf_amc.JsonRecord.num.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline i32* atf_amc::num_Last(atf_amc::JsonRecord& parent) {
+    return num_Find(parent, u64(parent.num_n-1));
+}
+
+// --- atf_amc.JsonRecord.num.Max
+// Return max. number of items in the array
+inline i64 atf_amc::num_Max(atf_amc::JsonRecord& parent) {
+    (void)parent;
+    return parent.num_max;
+}
+
+// --- atf_amc.JsonRecord.num.N
+// Return number of items in the array
+inline i64 atf_amc::num_N(const atf_amc::JsonRecord& parent) {
+    return parent.num_n;
+}
+
+// --- atf_amc.JsonRecord.num.RemoveAll
+inline void atf_amc::num_RemoveAll(atf_amc::JsonRecord& parent) {
+    parent.num_n = 0;
+}
+
+// --- atf_amc.JsonRecord.num.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void atf_amc::num_Reserve(atf_amc::JsonRecord& parent, i64 n) {
+    u64 new_n = parent.num_n + n;
+    if (UNLIKELY(new_n > parent.num_max)) {
+        num_AbsReserve(parent, new_n);
+    }
+}
+
+// --- atf_amc.JsonRecord.num.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline i32& atf_amc::num_qFind(atf_amc::JsonRecord& parent, u64 t) {
+    return parent.num_elems[t];
+}
+
+// --- atf_amc.JsonRecord.num.qLast
+// Return reference to last element of array. No bounds checking
+inline i32& atf_amc::num_qLast(atf_amc::JsonRecord& parent) {
+    return num_qFind(parent, u64(parent.num_n-1));
+}
+
+// --- atf_amc.JsonRecord.num.rowid_Get
+// Return row id of specified element
+inline u64 atf_amc::num_rowid_Get(atf_amc::JsonRecord& parent, i32 &elem) {
+    u64 id = &elem - parent.num_elems;
+    return u64(id);
+}
+
+// --- atf_amc.JsonRecord.items.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::items_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 5);
+}
+
+// --- atf_amc.JsonRecord.items.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::items_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 5); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.items.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::items_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 5;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.items.EmptyQ
+// Return true if index is empty
+inline bool atf_amc::items_EmptyQ(atf_amc::JsonRecord& parent) {
+    return parent.items_n == 0;
+}
+
+// --- atf_amc.JsonRecord.items.Find
+// Look up row by row id. Return NULL if out of range
+inline atf_amc::JsonItem* atf_amc::items_Find(atf_amc::JsonRecord& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.items_n;
+    if (idx >= lim) return NULL;
+    return parent.items_elems + idx;
+}
+
+// --- atf_amc.JsonRecord.items.Getary
+// Return array pointer by value
+inline algo::aryptr<atf_amc::JsonItem> atf_amc::items_Getary(const atf_amc::JsonRecord& parent) {
+    return algo::aryptr<atf_amc::JsonItem>(parent.items_elems, parent.items_n);
+}
+
+// --- atf_amc.JsonRecord.items.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline atf_amc::JsonItem* atf_amc::items_Last(atf_amc::JsonRecord& parent) {
+    return items_Find(parent, u64(parent.items_n-1));
+}
+
+// --- atf_amc.JsonRecord.items.Max
+// Return max. number of items in the array
+inline i64 atf_amc::items_Max(atf_amc::JsonRecord& parent) {
+    (void)parent;
+    return parent.items_max;
+}
+
+// --- atf_amc.JsonRecord.items.N
+// Return number of items in the array
+inline i64 atf_amc::items_N(const atf_amc::JsonRecord& parent) {
+    return parent.items_n;
+}
+
+// --- atf_amc.JsonRecord.items.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void atf_amc::items_Reserve(atf_amc::JsonRecord& parent, i64 n) {
+    u64 new_n = parent.items_n + n;
+    if (UNLIKELY(new_n > parent.items_max)) {
+        items_AbsReserve(parent, new_n);
+    }
+}
+
+// --- atf_amc.JsonRecord.items.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline atf_amc::JsonItem& atf_amc::items_qFind(atf_amc::JsonRecord& parent, u64 t) {
+    return parent.items_elems[t];
+}
+
+// --- atf_amc.JsonRecord.items.qLast
+// Return reference to last element of array. No bounds checking
+inline atf_amc::JsonItem& atf_amc::items_qLast(atf_amc::JsonRecord& parent) {
+    return items_qFind(parent, u64(parent.items_n-1));
+}
+
+// --- atf_amc.JsonRecord.items.rowid_Get
+// Return row id of specified element
+inline u64 atf_amc::items_rowid_Get(atf_amc::JsonRecord& parent, atf_amc::JsonItem &elem) {
+    u64 id = &elem - parent.items_elems;
+    return u64(id);
+}
+
+// --- atf_amc.JsonRecord.pair.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::pair_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 6);
+}
+
+// --- atf_amc.JsonRecord.pair.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::pair_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 6); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.pair.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::pair_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 6;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.pair.Fill
+// Set all elements of fixed array to value RHS
+inline void atf_amc::pair_Fill(atf_amc::JsonRecord& parent, const i32 &rhs) {
+    for (int i = 0; i < 2; i++) {
+        parent.pair_elems[i] = rhs;
+    }
+}
+
+// --- atf_amc.JsonRecord.pair.Find
+// Look up row by row id. Return NULL if out of range
+inline i32* atf_amc::pair_Find(atf_amc::JsonRecord& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = 2;
+    return idx < lim ? parent.pair_elems + idx : NULL; // unsigned comparison with limit
+}
+
+// --- atf_amc.JsonRecord.pair.Getary
+// Access fixed array pair as aryptr.
+inline algo::aryptr<i32> atf_amc::pair_Getary(atf_amc::JsonRecord& parent) {
+    return algo::aryptr<i32>(parent.pair_elems, 2);
+}
+
+// --- atf_amc.JsonRecord.pair.Max
+// Return max number of items in the array
+inline i32 atf_amc::pair_Max(atf_amc::JsonRecord& parent) {
+    (void)parent;
+    return 2;
+}
+
+// --- atf_amc.JsonRecord.pair.N
+// Return number of items in the array
+inline i32 atf_amc::pair_N(const atf_amc::JsonRecord& parent) {
+    (void)parent;//only to avoid -Wunused-parameter
+    return 2;
+}
+
+// --- atf_amc.JsonRecord.pair.Setary
+// Set contents of fixed array to RHS; Input length is trimmed as necessary
+inline void atf_amc::pair_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<i32> &rhs) {
+    int n = i32_Min(2, rhs.n_elems);
+    memcpy(parent.pair_elems, rhs.elems, sizeof(i32)*n);
+}
+
+// --- atf_amc.JsonRecord.pair.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline i32& atf_amc::pair_qFind(atf_amc::JsonRecord& parent, u64 t) {
+    return parent.pair_elems[u64(t)];
+}
+
+// --- atf_amc.JsonRecord.small.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::small_PresentQ(atf_amc::JsonRecord& parent) {
+    return pmask_qGetBit(parent, 7);
+}
+
+// --- atf_amc.JsonRecord.small.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::small_SetPresent(atf_amc::JsonRecord& parent) {
+    pmask_qSetBit(parent, 7); // mark presence in pmask
+}
+
+// --- atf_amc.JsonRecord.small.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::small_Present_GetBit(atf_amc::JsonRecord& parent) {
+    int retval = 7;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.JsonRecord.small.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+inline void* atf_amc::small_AllocMem(atf_amc::JsonRecord& parent) {
+    void *row = reinterpret_cast<i32*>(parent.small_data) + parent.small_n;
+    if (parent.small_n == 2) row = NULL;
+    if (row) parent.small_n++;
+    return row;
+}
+
+// --- atf_amc.JsonRecord.small.EmptyQ
+// Return true if index is empty
+inline bool atf_amc::small_EmptyQ(atf_amc::JsonRecord& parent) {
+    return parent.small_n == 0;
+}
+
+// --- atf_amc.JsonRecord.small.Find
+// Look up row by row id. Return NULL if out of range
+inline i32* atf_amc::small_Find(atf_amc::JsonRecord& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.small_n;
+    return idx < lim ? reinterpret_cast<i32*>(parent.small_data) + idx : NULL; // unsigned comparison with limit
+}
+
+// --- atf_amc.JsonRecord.small.Getary
+// Return array pointer by value
+inline algo::aryptr<i32> atf_amc::small_Getary(atf_amc::JsonRecord& parent) {
+    return algo::aryptr<i32>(reinterpret_cast<i32*>(parent.small_data), parent.small_n);
+}
+
+// --- atf_amc.JsonRecord.small.Max
+// Return constant 2 -- max. number of items in the pool
+inline i32 atf_amc::small_Max(atf_amc::JsonRecord& parent) {
+    (void)parent;
+    return 2;
+}
+
+// --- atf_amc.JsonRecord.small.N
+// Return number of items in the array
+inline i32 atf_amc::small_N(const atf_amc::JsonRecord& parent) {
+    (void)parent;//only to avoid -Wunused-parameter
+    return parent.small_n;
+}
+
+// --- atf_amc.JsonRecord.small.Setary
+// Set contents of fixed array to RHS; Input length is trimmed as necessary
+inline void atf_amc::small_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<i32> &rhs) {
+    int n = i32_Min(2, rhs.n_elems);
+    memcpy(reinterpret_cast<i32*>(parent.small_data), rhs.elems, sizeof(i32)*n);
+    parent.small_n = n;
+}
+
+// --- atf_amc.JsonRecord.small.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline i32& atf_amc::small_qFind(atf_amc::JsonRecord& parent, u64 t) {
+    return reinterpret_cast<i32*>(parent.small_data)[u64(t)];
+}
+
+// --- atf_amc.JsonRecord.small.rowid_Get
+// Compute row id of element given element's address
+inline u64 atf_amc::small_rowid_Get(atf_amc::JsonRecord& parent, i32 &row) {
+    u64 ret = u64(&row - reinterpret_cast<i32*>(parent.small_data));
+    return u64(ret);
+}
+
+// --- atf_amc.JsonRecord.num_curs.Next
+// proceed to next item
+inline void atf_amc::JsonRecord_num_curs_Next(JsonRecord_num_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.JsonRecord.num_curs.Reset
+inline void atf_amc::JsonRecord_num_curs_Reset(JsonRecord_num_curs &curs, atf_amc::JsonRecord &parent) {
+    curs.elems = parent.num_elems;
+    curs.n_elems = parent.num_n;
+    curs.index = 0;
+}
+
+// --- atf_amc.JsonRecord.num_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::JsonRecord_num_curs_ValidQ(JsonRecord_num_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- atf_amc.JsonRecord.num_curs.Access
+// item access
+inline i32& atf_amc::JsonRecord_num_curs_Access(JsonRecord_num_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- atf_amc.JsonRecord.items_curs.Next
+// proceed to next item
+inline void atf_amc::JsonRecord_items_curs_Next(JsonRecord_items_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.JsonRecord.items_curs.Reset
+inline void atf_amc::JsonRecord_items_curs_Reset(JsonRecord_items_curs &curs, atf_amc::JsonRecord &parent) {
+    curs.elems = parent.items_elems;
+    curs.n_elems = parent.items_n;
+    curs.index = 0;
+}
+
+// --- atf_amc.JsonRecord.items_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::JsonRecord_items_curs_ValidQ(JsonRecord_items_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- atf_amc.JsonRecord.items_curs.Access
+// item access
+inline atf_amc::JsonItem& atf_amc::JsonRecord_items_curs_Access(JsonRecord_items_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- atf_amc.JsonRecord.pair_curs.Reset
+// cursor points to valid item
+inline void atf_amc::JsonRecord_pair_curs_Reset(JsonRecord_pair_curs &curs, atf_amc::JsonRecord &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- atf_amc.JsonRecord.pair_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::JsonRecord_pair_curs_ValidQ(JsonRecord_pair_curs &curs) {
+    return u64(curs.index) < u64(2);
+}
+
+// --- atf_amc.JsonRecord.pair_curs.Next
+// proceed to next item
+inline void atf_amc::JsonRecord_pair_curs_Next(JsonRecord_pair_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.JsonRecord.pair_curs.Access
+// item access
+inline i32& atf_amc::JsonRecord_pair_curs_Access(JsonRecord_pair_curs &curs) {
+    return pair_qFind((*curs.parent), u64(curs.index));
+}
+
+// --- atf_amc.JsonRecord.small_curs.Reset
+// cursor points to valid item
+inline void atf_amc::JsonRecord_small_curs_Reset(JsonRecord_small_curs &curs, atf_amc::JsonRecord &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- atf_amc.JsonRecord.small_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::JsonRecord_small_curs_ValidQ(JsonRecord_small_curs &curs) {
+    return u64(curs.index) < u64(curs.parent->small_n);
+}
+
+// --- atf_amc.JsonRecord.small_curs.Next
+// proceed to next item
+inline void atf_amc::JsonRecord_small_curs_Next(JsonRecord_small_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.JsonRecord.small_curs.Access
+// item access
+inline i32& atf_amc::JsonRecord_small_curs_Access(JsonRecord_small_curs &curs) {
+    return small_qFind((*curs.parent), u64(curs.index));
+}
+
+// --- atf_amc.JsonRecord..Ctor
+inline  atf_amc::JsonRecord::JsonRecord() {
+    atf_amc::JsonRecord_Init(*this);
+    // added because atf_amc.JsonRecord.small (Inlary) does not need initialization
+    // coverity[uninit_member]
+}
+
+// --- atf_amc.JsonRecord..Dtor
+inline  atf_amc::JsonRecord::~JsonRecord() {
+    atf_amc::JsonRecord_Uninit(*this);
+}
+
+// --- atf_amc.JsonWrap.num.EmptyQ
+// Return true if index is empty
+inline bool atf_amc::num_EmptyQ(atf_amc::JsonWrap& parent) {
+    return parent.num_n == 0;
+}
+
+// --- atf_amc.JsonWrap.num.Find
+// Look up row by row id. Return NULL if out of range
+inline i32* atf_amc::num_Find(atf_amc::JsonWrap& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.num_n;
+    if (idx >= lim) return NULL;
+    return parent.num_elems + idx;
+}
+
+// --- atf_amc.JsonWrap.num.Getary
+// Return array pointer by value
+inline algo::aryptr<i32> atf_amc::num_Getary(const atf_amc::JsonWrap& parent) {
+    return algo::aryptr<i32>(parent.num_elems, parent.num_n);
+}
+
+// --- atf_amc.JsonWrap.num.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline i32* atf_amc::num_Last(atf_amc::JsonWrap& parent) {
+    return num_Find(parent, u64(parent.num_n-1));
+}
+
+// --- atf_amc.JsonWrap.num.AssignAryptr
+// Copy from aryptr (operator=)
+inline void atf_amc::JsonWrap::operator =(const algo::aryptr<i32> &rhs) {
+    num_Setary(*this, rhs);
+}
+
+// --- atf_amc.JsonWrap.num.CtorAryptr
+inline  atf_amc::JsonWrap::JsonWrap(const algo::aryptr<i32> &rhs) {
+    num_elems 	= 0; // (atf_amc.JsonWrap.num)
+    num_n     	= 0; // (atf_amc.JsonWrap.num)
+    num_max   	= 0; // (atf_amc.JsonWrap.num)
+    num_Addary(*this, rhs);
+}
+
+// --- atf_amc.JsonWrap.num.Max
+// Return max. number of items in the array
+inline i64 atf_amc::num_Max(atf_amc::JsonWrap& parent) {
+    (void)parent;
+    return parent.num_max;
+}
+
+// --- atf_amc.JsonWrap.num.N
+// Return number of items in the array
+inline i64 atf_amc::num_N(const atf_amc::JsonWrap& parent) {
+    return parent.num_n;
+}
+
+// --- atf_amc.JsonWrap.num.RemoveAll
+inline void atf_amc::num_RemoveAll(atf_amc::JsonWrap& parent) {
+    parent.num_n = 0;
+}
+
+// --- atf_amc.JsonWrap.num.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void atf_amc::num_Reserve(atf_amc::JsonWrap& parent, i64 n) {
+    u64 new_n = parent.num_n + n;
+    if (UNLIKELY(new_n > parent.num_max)) {
+        num_AbsReserve(parent, new_n);
+    }
+}
+
+// --- atf_amc.JsonWrap.num.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline i32& atf_amc::num_qFind(atf_amc::JsonWrap& parent, u64 t) {
+    return parent.num_elems[t];
+}
+
+// --- atf_amc.JsonWrap.num.qLast
+// Return reference to last element of array. No bounds checking
+inline i32& atf_amc::num_qLast(atf_amc::JsonWrap& parent) {
+    return num_qFind(parent, u64(parent.num_n-1));
+}
+
+// --- atf_amc.JsonWrap.num.rowid_Get
+// Return row id of specified element
+inline u64 atf_amc::num_rowid_Get(atf_amc::JsonWrap& parent, i32 &elem) {
+    u64 id = &elem - parent.num_elems;
+    return u64(id);
+}
+
+// --- atf_amc.JsonWrap.num_curs.Next
+// proceed to next item
+inline void atf_amc::JsonWrap_num_curs_Next(JsonWrap_num_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.JsonWrap.num_curs.Reset
+inline void atf_amc::JsonWrap_num_curs_Reset(JsonWrap_num_curs &curs, atf_amc::JsonWrap &parent) {
+    curs.elems = parent.num_elems;
+    curs.n_elems = parent.num_n;
+    curs.index = 0;
+}
+
+// --- atf_amc.JsonWrap.num_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::JsonWrap_num_curs_ValidQ(JsonWrap_num_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- atf_amc.JsonWrap.num_curs.Access
+// item access
+inline i32& atf_amc::JsonWrap_num_curs_Access(JsonWrap_num_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- atf_amc.JsonWrap..Init
+// Set all fields to initial values.
+inline void atf_amc::JsonWrap_Init(atf_amc::JsonWrap& parent) {
+    parent.num_elems 	= 0; // (atf_amc.JsonWrap.num)
+    parent.num_n     	= 0; // (atf_amc.JsonWrap.num)
+    parent.num_max   	= 0; // (atf_amc.JsonWrap.num)
+}
+
+// --- atf_amc.JsonWrap..Ctor
+inline  atf_amc::JsonWrap::JsonWrap() {
+    atf_amc::JsonWrap_Init(*this);
+}
+
+// --- atf_amc.JsonWrap..Dtor
+inline  atf_amc::JsonWrap::~JsonWrap() {
+    atf_amc::JsonWrap_Uninit(*this);
 }
 
 // --- atf_amc.Lary32.lary.EmptyQ
@@ -18075,6 +19142,794 @@ inline  atf_amc::Text::Text() {
     atf_amc::Text_Init(*this);
 }
 
+// --- atf_amc.ThriftEnum.value.GetEnum
+// Get value of field as enum type
+inline atf_amc_ThriftEnum_value_Enum atf_amc::value_GetEnum(const atf_amc::ThriftEnum& parent) {
+    return atf_amc_ThriftEnum_value_Enum(parent.value);
+}
+
+// --- atf_amc.ThriftEnum.value.SetEnum
+// Set value of field from enum type.
+inline void atf_amc::value_SetEnum(atf_amc::ThriftEnum& parent, atf_amc_ThriftEnum_value_Enum rhs) {
+    parent.value = i32(rhs);
+}
+
+// --- atf_amc.ThriftEnum..Init
+// Set all fields to initial values.
+inline void atf_amc::ThriftEnum_Init(atf_amc::ThriftEnum& parent) {
+    parent.value = i32(0);
+}
+
+// --- atf_amc.ThriftEnum..Ctor
+inline  atf_amc::ThriftEnum::ThriftEnum() {
+    atf_amc::ThriftEnum_Init(*this);
+}
+
+// --- atf_amc.ThriftEnum..EnumCtor
+inline  atf_amc::ThriftEnum::ThriftEnum(atf_amc_ThriftEnum_value_Enum arg) {
+    this->value = i32(arg);
+}
+
+// --- atf_amc.ThriftInner..Init
+// Set all fields to initial values.
+inline void atf_amc::ThriftInner_Init(atf_amc::ThriftInner& parent) {
+    parent.x = i32(0);
+}
+
+// --- atf_amc.ThriftInner..Ctor
+inline  atf_amc::ThriftInner::ThriftInner() {
+    atf_amc::ThriftInner_Init(*this);
+}
+
+// --- atf_amc.ThriftEmpty..Ctor
+inline  atf_amc::ThriftEmpty::ThriftEmpty() {
+}
+
+// --- atf_amc.ThriftUnion.pmask.N
+// Return constant 1
+inline int atf_amc::pmask_N(atf_amc::ThriftUnion& parent) {
+    (void)parent;
+    return 1;
+}
+
+// --- atf_amc.ThriftUnion.pmask.qFind
+// Access value
+inline u32& atf_amc::pmask_qFind(atf_amc::ThriftUnion& parent, int) {
+    return parent.pmask;
+}
+
+// --- atf_amc.ThriftUnion.pmask.NBits
+// Get max # of bits in the bitset
+// Return max. number of bits supported by array
+inline int atf_amc::pmask_Nbits(atf_amc::ThriftUnion& parent) {
+    return pmask_N(parent) * 32;
+}
+
+// --- atf_amc.ThriftUnion.pmask.qGetBit
+// Retrieve value of bit #BIT_IDX in bit set. No bounds checking
+inline bool atf_amc::pmask_qGetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch element
+    return bool((elem >> shift) & 1); // extract bit
+}
+
+// --- atf_amc.ThriftUnion.pmask.GetBit
+// Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.
+inline bool atf_amc::pmask_GetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    bool ret = false;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch element
+        ret = (elem >> shift) & 1;                 // extract bit
+    }
+    return ret;
+}
+
+// --- atf_amc.ThriftUnion.pmask.BitsEmptyQ
+// Check if all the bits in the bitset are equal to zero
+inline bool atf_amc::pmask_BitsEmptyQ(atf_amc::ThriftUnion& parent) {
+    bool retval = true;
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        if (pmask_qFind(parent,i) != 0) {
+            retval = false;
+            break;
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.ThriftUnion.pmask.Sum1s
+inline u64 atf_amc::pmask_Sum1s(atf_amc::ThriftUnion& parent) {
+    u64 sum = 0;
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        sum += algo::u32_Count1s(pmask_qFind(parent, i));
+    }
+    return sum;
+}
+
+// --- atf_amc.ThriftUnion.pmask.qClearBit
+// Clear bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qClearBit(atf_amc::ThriftUnion& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem & ~(u32(1) << shift); // clear bit
+}
+
+// --- atf_amc.ThriftUnion.pmask.ClearBit
+// Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing
+inline void atf_amc::pmask_ClearBit(atf_amc::ThriftUnion& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+        elem = elem & ~(u32(1) << shift); // clear bit
+    }
+}
+
+// --- atf_amc.ThriftUnion.pmask.qSetBit
+// Set bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qSetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem | (u32(1) << shift); // set bit
+}
+
+// --- atf_amc.ThriftUnion.pmask.SetBit
+// Set bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing.
+inline void atf_amc::pmask_SetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+        elem = elem | (u32(1) << shift); // set bit
+    }
+}
+
+// --- atf_amc.ThriftUnion.pmask.qSetBitVal
+// Set bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qSetBitVal(atf_amc::ThriftUnion& parent, u32 bit_idx, bool val) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = (elem & ~(u32(1) << shift)) | (u32(val) << shift); // insert new value
+}
+
+// --- atf_amc.ThriftUnion.pmask.qOrBitVal
+// Or bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qOrBitVal(atf_amc::ThriftUnion& parent, u32 bit_idx, bool val) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem | (u32(val) << shift); // Or in val into elem
+}
+
+// --- atf_amc.ThriftUnion.pmask.ClearBitsAll
+// Set all bits of array to zero.
+// Note: this does not change what NBits will return.
+inline void atf_amc::pmask_ClearBitsAll(atf_amc::ThriftUnion& parent) {
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) = 0;
+    }
+}
+
+// --- atf_amc.ThriftUnion.pmask.ClearBits
+// Zero in PARENT any bits that are set in RHS.
+inline void atf_amc::pmask_ClearBits(atf_amc::ThriftUnion& parent, atf_amc::ThriftUnion &rhs) {
+    u64 n = u64_Min(pmask_N(parent), pmask_N(rhs));
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) &= ~pmask_qFind(rhs, i);
+    }
+}
+
+// --- atf_amc.ThriftUnion.pmask.OrBits
+// Set PARENT to union of two bitsets.
+// (This function is not named Set.. to avoid triple entendre).
+inline void atf_amc::pmask_OrBits(atf_amc::ThriftUnion& parent, atf_amc::ThriftUnion &rhs) {
+    u64 n = u64_Min(pmask_N(parent), pmask_N(rhs));
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) |= pmask_qFind(rhs, i);
+    }
+}
+
+// --- atf_amc.ThriftUnion.pmask.Sup
+// Return smallest number N such that indexes of all 1 bits are below N
+inline i32 atf_amc::pmask_Sup(atf_amc::ThriftUnion& parent) {
+    u64 lim = pmask_N(parent);
+    i32 ret = 0;
+    for (int i = lim-1; i >= 0; i--) {
+        u32 &val = pmask_qFind(parent, i);
+        if (val) {
+            u32 bitidx = algo::u64_BitScanReverse(val) + 1;
+            ret = i * 32 + bitidx;
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- atf_amc.ThriftUnion.empty.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::empty_PresentQ(atf_amc::ThriftUnion& parent) {
+    return pmask_qGetBit(parent, 0);
+}
+
+// --- atf_amc.ThriftUnion.empty.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::empty_SetPresent(atf_amc::ThriftUnion& parent) {
+    pmask_qSetBit(parent, 0); // mark presence in pmask
+}
+
+// --- atf_amc.ThriftUnion.empty.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::empty_Present_GetBit(atf_amc::ThriftUnion& parent) {
+    int retval = 0;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.ThriftUnion.empty.Set
+inline void atf_amc::empty_Set(atf_amc::ThriftUnion& parent, const atf_amc::ThriftEmpty& rhs) {
+    parent.empty = rhs;
+    pmask_qSetBit(parent, 0); // mark presence in pmask
+}
+
+// --- atf_amc.ThriftUnion.num.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::num_PresentQ(atf_amc::ThriftUnion& parent) {
+    return pmask_qGetBit(parent, 1);
+}
+
+// --- atf_amc.ThriftUnion.num.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::num_SetPresent(atf_amc::ThriftUnion& parent) {
+    pmask_qSetBit(parent, 1); // mark presence in pmask
+}
+
+// --- atf_amc.ThriftUnion.num.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::num_Present_GetBit(atf_amc::ThriftUnion& parent) {
+    int retval = 1;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.ThriftUnion.num.Set
+inline void atf_amc::num_Set(atf_amc::ThriftUnion& parent, i64 rhs) {
+    parent.num = rhs;
+    pmask_qSetBit(parent, 1); // mark presence in pmask
+}
+
+// --- atf_amc.ThriftUnion..Init
+// Set all fields to initial values.
+inline void atf_amc::ThriftUnion_Init(atf_amc::ThriftUnion& parent) {
+    parent.pmask = u32(0);
+    parent.num = i64(0);
+}
+
+// --- atf_amc.ThriftUnion..Ctor
+inline  atf_amc::ThriftUnion::ThriftUnion() {
+    atf_amc::ThriftUnion_Init(*this);
+}
+
+// --- atf_amc.ThriftAll.pmask.N
+// Return constant 1
+inline int atf_amc::pmask_N(atf_amc::ThriftAll& parent) {
+    (void)parent;
+    return 1;
+}
+
+// --- atf_amc.ThriftAll.pmask.qFind
+// Access value
+inline u32& atf_amc::pmask_qFind(atf_amc::ThriftAll& parent, int) {
+    return parent.pmask;
+}
+
+// --- atf_amc.ThriftAll.pmask.NBits
+// Get max # of bits in the bitset
+// Return max. number of bits supported by array
+inline int atf_amc::pmask_Nbits(atf_amc::ThriftAll& parent) {
+    return pmask_N(parent) * 32;
+}
+
+// --- atf_amc.ThriftAll.pmask.qGetBit
+// Retrieve value of bit #BIT_IDX in bit set. No bounds checking
+inline bool atf_amc::pmask_qGetBit(atf_amc::ThriftAll& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch element
+    return bool((elem >> shift) & 1); // extract bit
+}
+
+// --- atf_amc.ThriftAll.pmask.GetBit
+// Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.
+inline bool atf_amc::pmask_GetBit(atf_amc::ThriftAll& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    bool ret = false;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch element
+        ret = (elem >> shift) & 1;                 // extract bit
+    }
+    return ret;
+}
+
+// --- atf_amc.ThriftAll.pmask.BitsEmptyQ
+// Check if all the bits in the bitset are equal to zero
+inline bool atf_amc::pmask_BitsEmptyQ(atf_amc::ThriftAll& parent) {
+    bool retval = true;
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        if (pmask_qFind(parent,i) != 0) {
+            retval = false;
+            break;
+        }
+    }
+    return retval;
+}
+
+// --- atf_amc.ThriftAll.pmask.Sum1s
+inline u64 atf_amc::pmask_Sum1s(atf_amc::ThriftAll& parent) {
+    u64 sum = 0;
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        sum += algo::u32_Count1s(pmask_qFind(parent, i));
+    }
+    return sum;
+}
+
+// --- atf_amc.ThriftAll.pmask.qClearBit
+// Clear bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qClearBit(atf_amc::ThriftAll& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem & ~(u32(1) << shift); // clear bit
+}
+
+// --- atf_amc.ThriftAll.pmask.ClearBit
+// Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing
+inline void atf_amc::pmask_ClearBit(atf_amc::ThriftAll& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+        elem = elem & ~(u32(1) << shift); // clear bit
+    }
+}
+
+// --- atf_amc.ThriftAll.pmask.qSetBit
+// Set bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qSetBit(atf_amc::ThriftAll& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem | (u32(1) << shift); // set bit
+}
+
+// --- atf_amc.ThriftAll.pmask.SetBit
+// Set bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing.
+inline void atf_amc::pmask_SetBit(atf_amc::ThriftAll& parent, u32 bit_idx) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u64 lim = pmask_N(parent);
+    if (elem_idx < lim) {
+        u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+        elem = elem | (u32(1) << shift); // set bit
+    }
+}
+
+// --- atf_amc.ThriftAll.pmask.qSetBitVal
+// Set bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qSetBitVal(atf_amc::ThriftAll& parent, u32 bit_idx, bool val) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = (elem & ~(u32(1) << shift)) | (u32(val) << shift); // insert new value
+}
+
+// --- atf_amc.ThriftAll.pmask.qOrBitVal
+// Or bit # BIT_IDX in bit set. No bounds checking
+inline void atf_amc::pmask_qOrBitVal(atf_amc::ThriftAll& parent, u32 bit_idx, bool val) {
+    u64 elem_idx = bit_idx >> 5;
+    u64 shift = bit_idx & 31;
+    u32 &elem = pmask_qFind(parent, elem_idx); // fetch
+    elem = elem | (u32(val) << shift); // Or in val into elem
+}
+
+// --- atf_amc.ThriftAll.pmask.ClearBitsAll
+// Set all bits of array to zero.
+// Note: this does not change what NBits will return.
+inline void atf_amc::pmask_ClearBitsAll(atf_amc::ThriftAll& parent) {
+    u64 n = pmask_N(parent);
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) = 0;
+    }
+}
+
+// --- atf_amc.ThriftAll.pmask.ClearBits
+// Zero in PARENT any bits that are set in RHS.
+inline void atf_amc::pmask_ClearBits(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) {
+    u64 n = u64_Min(pmask_N(parent), pmask_N(rhs));
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) &= ~pmask_qFind(rhs, i);
+    }
+}
+
+// --- atf_amc.ThriftAll.pmask.OrBits
+// Set PARENT to union of two bitsets.
+// (This function is not named Set.. to avoid triple entendre).
+inline void atf_amc::pmask_OrBits(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) {
+    u64 n = u64_Min(pmask_N(parent), pmask_N(rhs));
+    for (u64 i = 0; i < n; i++) {
+        pmask_qFind(parent, i) |= pmask_qFind(rhs, i);
+    }
+}
+
+// --- atf_amc.ThriftAll.pmask.Sup
+// Return smallest number N such that indexes of all 1 bits are below N
+inline i32 atf_amc::pmask_Sup(atf_amc::ThriftAll& parent) {
+    u64 lim = pmask_N(parent);
+    i32 ret = 0;
+    for (int i = lim-1; i >= 0; i--) {
+        u32 &val = pmask_qFind(parent, i);
+        if (val) {
+            u32 bitidx = algo::u64_BitScanReverse(val) + 1;
+            ret = i * 32 + bitidx;
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- atf_amc.ThriftAll.ints.EmptyQ
+// Return true if index is empty
+inline bool atf_amc::ints_EmptyQ(atf_amc::ThriftAll& parent) {
+    return parent.ints_n == 0;
+}
+
+// --- atf_amc.ThriftAll.ints.Find
+// Look up row by row id. Return NULL if out of range
+inline i32* atf_amc::ints_Find(atf_amc::ThriftAll& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.ints_n;
+    if (idx >= lim) return NULL;
+    return parent.ints_elems + idx;
+}
+
+// --- atf_amc.ThriftAll.ints.Getary
+// Return array pointer by value
+inline algo::aryptr<i32> atf_amc::ints_Getary(const atf_amc::ThriftAll& parent) {
+    return algo::aryptr<i32>(parent.ints_elems, parent.ints_n);
+}
+
+// --- atf_amc.ThriftAll.ints.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline i32* atf_amc::ints_Last(atf_amc::ThriftAll& parent) {
+    return ints_Find(parent, u64(parent.ints_n-1));
+}
+
+// --- atf_amc.ThriftAll.ints.Max
+// Return max. number of items in the array
+inline i64 atf_amc::ints_Max(atf_amc::ThriftAll& parent) {
+    (void)parent;
+    return parent.ints_max;
+}
+
+// --- atf_amc.ThriftAll.ints.N
+// Return number of items in the array
+inline i64 atf_amc::ints_N(const atf_amc::ThriftAll& parent) {
+    return parent.ints_n;
+}
+
+// --- atf_amc.ThriftAll.ints.RemoveAll
+inline void atf_amc::ints_RemoveAll(atf_amc::ThriftAll& parent) {
+    parent.ints_n = 0;
+}
+
+// --- atf_amc.ThriftAll.ints.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void atf_amc::ints_Reserve(atf_amc::ThriftAll& parent, i64 n) {
+    u64 new_n = parent.ints_n + n;
+    if (UNLIKELY(new_n > parent.ints_max)) {
+        ints_AbsReserve(parent, new_n);
+    }
+}
+
+// --- atf_amc.ThriftAll.ints.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline i32& atf_amc::ints_qFind(atf_amc::ThriftAll& parent, u64 t) {
+    return parent.ints_elems[t];
+}
+
+// --- atf_amc.ThriftAll.ints.qLast
+// Return reference to last element of array. No bounds checking
+inline i32& atf_amc::ints_qLast(atf_amc::ThriftAll& parent) {
+    return ints_qFind(parent, u64(parent.ints_n-1));
+}
+
+// --- atf_amc.ThriftAll.ints.rowid_Get
+// Return row id of specified element
+inline u64 atf_amc::ints_rowid_Get(atf_amc::ThriftAll& parent, i32 &elem) {
+    u64 id = &elem - parent.ints_elems;
+    return u64(id);
+}
+
+// --- atf_amc.ThriftAll.inners.EmptyQ
+// Return true if index is empty
+inline bool atf_amc::inners_EmptyQ(atf_amc::ThriftAll& parent) {
+    return parent.inners_n == 0;
+}
+
+// --- atf_amc.ThriftAll.inners.Find
+// Look up row by row id. Return NULL if out of range
+inline atf_amc::ThriftInner* atf_amc::inners_Find(atf_amc::ThriftAll& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.inners_n;
+    if (idx >= lim) return NULL;
+    return parent.inners_elems + idx;
+}
+
+// --- atf_amc.ThriftAll.inners.Getary
+// Return array pointer by value
+inline algo::aryptr<atf_amc::ThriftInner> atf_amc::inners_Getary(const atf_amc::ThriftAll& parent) {
+    return algo::aryptr<atf_amc::ThriftInner>(parent.inners_elems, parent.inners_n);
+}
+
+// --- atf_amc.ThriftAll.inners.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline atf_amc::ThriftInner* atf_amc::inners_Last(atf_amc::ThriftAll& parent) {
+    return inners_Find(parent, u64(parent.inners_n-1));
+}
+
+// --- atf_amc.ThriftAll.inners.Max
+// Return max. number of items in the array
+inline i64 atf_amc::inners_Max(atf_amc::ThriftAll& parent) {
+    (void)parent;
+    return parent.inners_max;
+}
+
+// --- atf_amc.ThriftAll.inners.N
+// Return number of items in the array
+inline i64 atf_amc::inners_N(const atf_amc::ThriftAll& parent) {
+    return parent.inners_n;
+}
+
+// --- atf_amc.ThriftAll.inners.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void atf_amc::inners_Reserve(atf_amc::ThriftAll& parent, i64 n) {
+    u64 new_n = parent.inners_n + n;
+    if (UNLIKELY(new_n > parent.inners_max)) {
+        inners_AbsReserve(parent, new_n);
+    }
+}
+
+// --- atf_amc.ThriftAll.inners.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline atf_amc::ThriftInner& atf_amc::inners_qFind(atf_amc::ThriftAll& parent, u64 t) {
+    return parent.inners_elems[t];
+}
+
+// --- atf_amc.ThriftAll.inners.qLast
+// Return reference to last element of array. No bounds checking
+inline atf_amc::ThriftInner& atf_amc::inners_qLast(atf_amc::ThriftAll& parent) {
+    return inners_qFind(parent, u64(parent.inners_n-1));
+}
+
+// --- atf_amc.ThriftAll.inners.rowid_Get
+// Return row id of specified element
+inline u64 atf_amc::inners_rowid_Get(atf_amc::ThriftAll& parent, atf_amc::ThriftInner &elem) {
+    u64 id = &elem - parent.inners_elems;
+    return u64(id);
+}
+
+// --- atf_amc.ThriftAll.flags.EmptyQ
+// Return true if index is empty
+inline bool atf_amc::flags_EmptyQ(atf_amc::ThriftAll& parent) {
+    return parent.flags_n == 0;
+}
+
+// --- atf_amc.ThriftAll.flags.Find
+// Look up row by row id. Return NULL if out of range
+inline bool* atf_amc::flags_Find(atf_amc::ThriftAll& parent, u64 t) {
+    u64 idx = t;
+    u64 lim = parent.flags_n;
+    if (idx >= lim) return NULL;
+    return parent.flags_elems + idx;
+}
+
+// --- atf_amc.ThriftAll.flags.Getary
+// Return array pointer by value
+inline algo::aryptr<bool> atf_amc::flags_Getary(const atf_amc::ThriftAll& parent) {
+    return algo::aryptr<bool>(parent.flags_elems, parent.flags_n);
+}
+
+// --- atf_amc.ThriftAll.flags.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline bool* atf_amc::flags_Last(atf_amc::ThriftAll& parent) {
+    return flags_Find(parent, u64(parent.flags_n-1));
+}
+
+// --- atf_amc.ThriftAll.flags.Max
+// Return max. number of items in the array
+inline i64 atf_amc::flags_Max(atf_amc::ThriftAll& parent) {
+    (void)parent;
+    return parent.flags_max;
+}
+
+// --- atf_amc.ThriftAll.flags.N
+// Return number of items in the array
+inline i64 atf_amc::flags_N(const atf_amc::ThriftAll& parent) {
+    return parent.flags_n;
+}
+
+// --- atf_amc.ThriftAll.flags.RemoveAll
+inline void atf_amc::flags_RemoveAll(atf_amc::ThriftAll& parent) {
+    parent.flags_n = 0;
+}
+
+// --- atf_amc.ThriftAll.flags.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void atf_amc::flags_Reserve(atf_amc::ThriftAll& parent, i64 n) {
+    u64 new_n = parent.flags_n + n;
+    if (UNLIKELY(new_n > parent.flags_max)) {
+        flags_AbsReserve(parent, new_n);
+    }
+}
+
+// --- atf_amc.ThriftAll.flags.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline bool& atf_amc::flags_qFind(atf_amc::ThriftAll& parent, u64 t) {
+    return parent.flags_elems[t];
+}
+
+// --- atf_amc.ThriftAll.flags.qLast
+// Return reference to last element of array. No bounds checking
+inline bool& atf_amc::flags_qLast(atf_amc::ThriftAll& parent) {
+    return flags_qFind(parent, u64(parent.flags_n-1));
+}
+
+// --- atf_amc.ThriftAll.flags.rowid_Get
+// Return row id of specified element
+inline u64 atf_amc::flags_rowid_Get(atf_amc::ThriftAll& parent, bool &elem) {
+    u64 id = &elem - parent.flags_elems;
+    return u64(id);
+}
+
+// --- atf_amc.ThriftAll.opt.PresentQ
+// Return true if the field is marked in the presence mask
+inline bool atf_amc::opt_PresentQ(atf_amc::ThriftAll& parent) {
+    return pmask_qGetBit(parent, 0);
+}
+
+// --- atf_amc.ThriftAll.opt.SetPresent
+// Set presence bit for this field in the pmask
+inline void atf_amc::opt_SetPresent(atf_amc::ThriftAll& parent) {
+    pmask_qSetBit(parent, 0); // mark presence in pmask
+}
+
+// --- atf_amc.ThriftAll.opt.Present_GetBit
+// Return field's bit number in the pmask
+inline int atf_amc::opt_Present_GetBit(atf_amc::ThriftAll& parent) {
+    int retval = 0;
+    (void)parent;//only to avoid -Wunused-parameter
+    return retval;
+}
+
+// --- atf_amc.ThriftAll.opt.Set
+inline void atf_amc::opt_Set(atf_amc::ThriftAll& parent, i32 rhs) {
+    parent.opt = rhs;
+    pmask_qSetBit(parent, 0); // mark presence in pmask
+}
+
+// --- atf_amc.ThriftAll.ints_curs.Next
+// proceed to next item
+inline void atf_amc::ThriftAll_ints_curs_Next(ThriftAll_ints_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.ThriftAll.ints_curs.Reset
+inline void atf_amc::ThriftAll_ints_curs_Reset(ThriftAll_ints_curs &curs, atf_amc::ThriftAll &parent) {
+    curs.elems = parent.ints_elems;
+    curs.n_elems = parent.ints_n;
+    curs.index = 0;
+}
+
+// --- atf_amc.ThriftAll.ints_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::ThriftAll_ints_curs_ValidQ(ThriftAll_ints_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- atf_amc.ThriftAll.ints_curs.Access
+// item access
+inline i32& atf_amc::ThriftAll_ints_curs_Access(ThriftAll_ints_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- atf_amc.ThriftAll.inners_curs.Next
+// proceed to next item
+inline void atf_amc::ThriftAll_inners_curs_Next(ThriftAll_inners_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.ThriftAll.inners_curs.Reset
+inline void atf_amc::ThriftAll_inners_curs_Reset(ThriftAll_inners_curs &curs, atf_amc::ThriftAll &parent) {
+    curs.elems = parent.inners_elems;
+    curs.n_elems = parent.inners_n;
+    curs.index = 0;
+}
+
+// --- atf_amc.ThriftAll.inners_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::ThriftAll_inners_curs_ValidQ(ThriftAll_inners_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- atf_amc.ThriftAll.inners_curs.Access
+// item access
+inline atf_amc::ThriftInner& atf_amc::ThriftAll_inners_curs_Access(ThriftAll_inners_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- atf_amc.ThriftAll.flags_curs.Next
+// proceed to next item
+inline void atf_amc::ThriftAll_flags_curs_Next(ThriftAll_flags_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_amc.ThriftAll.flags_curs.Reset
+inline void atf_amc::ThriftAll_flags_curs_Reset(ThriftAll_flags_curs &curs, atf_amc::ThriftAll &parent) {
+    curs.elems = parent.flags_elems;
+    curs.n_elems = parent.flags_n;
+    curs.index = 0;
+}
+
+// --- atf_amc.ThriftAll.flags_curs.ValidQ
+// cursor points to valid item
+inline bool atf_amc::ThriftAll_flags_curs_ValidQ(ThriftAll_flags_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- atf_amc.ThriftAll.flags_curs.Access
+// item access
+inline bool& atf_amc::ThriftAll_flags_curs_Access(ThriftAll_flags_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- atf_amc.ThriftAll..Ctor
+inline  atf_amc::ThriftAll::ThriftAll() {
+    atf_amc::ThriftAll_Init(*this);
+}
+
+// --- atf_amc.ThriftAll..Dtor
+inline  atf_amc::ThriftAll::~ThriftAll() {
+    atf_amc::ThriftAll_Uninit(*this);
+}
+
+// --- atf_amc.ThriftFew..Init
+// Set all fields to initial values.
+inline void atf_amc::ThriftFew_Init(atf_amc::ThriftFew& parent) {
+    parent.i = i32(0);
+    parent.big = i64(0);
+}
+
+// --- atf_amc.ThriftFew..Ctor
+inline  atf_amc::ThriftFew::ThriftFew() {
+    atf_amc::ThriftFew_Init(*this);
+}
+
 // --- atf_amc.TrieNarrow.trie.N
 // Return the number of values the trie holds
 inline i64 atf_amc::trie_N(const atf_amc::TrieNarrow& parent) {
@@ -21237,6 +23092,31 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const atf_amc::TypeG
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const atf_amc::FieldId &row) {// cfmt:atf_amc.FieldId.String
     atf_amc::FieldId_Print(const_cast<atf_amc::FieldId&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atf_amc::GetInner &row) {// cfmt:atf_amc.GetInner.String
+    atf_amc::GetInner_Print(const_cast<atf_amc::GetInner&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atf_amc::GetNestedMsg &row) {// cfmt:atf_amc.GetNestedMsg.String
+    atf_amc::GetNestedMsg_Print(const_cast<atf_amc::GetNestedMsg&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atf_amc::GetNoneMsg &row) {// cfmt:atf_amc.GetNoneMsg.String
+    atf_amc::GetNoneMsg_Print(const_cast<atf_amc::GetNoneMsg&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atf_amc::GetSkipMsg &row) {// cfmt:atf_amc.GetSkipMsg.String
+    atf_amc::GetSkipMsg_Print(const_cast<atf_amc::GetSkipMsg&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atf_amc::GetTopMsg &row) {// cfmt:atf_amc.GetTopMsg.String
+    atf_amc::GetTopMsg_Print(const_cast<atf_amc::GetTopMsg&>(row), str);
     return str;
 }
 

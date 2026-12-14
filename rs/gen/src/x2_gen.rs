@@ -79,6 +79,8 @@ impl AuthStatus {
     pub const bad_credentials: AuthStatus = AuthStatus { value: 3 };
     /// Continuation needed - mechanism is multi-phase
     pub const cont: AuthStatus = AuthStatus { value: 4 };
+    /// Failure - the credential is valid, but the cluster admits no such login now
+    pub const unavailable: AuthStatus = AuthStatus { value: 5 };
     /// Returns the name of the x2.AuthStatus.value constant, as the C++ code prints it, or
     /// the value in decimal when no constant has it.
     pub fn print(&self) -> String {
@@ -88,6 +90,7 @@ impl AuthStatus {
             2 => "bad_data".to_string(),
             3 => "bad_credentials".to_string(),
             4 => "cont".to_string(),
+            5 => "unavailable".to_string(),
             other => other.to_string(),
         }
     }
@@ -100,6 +103,7 @@ impl AuthStatus {
             "bad_data" => Some(AuthStatus { value: 2 }),
             "bad_credentials" => Some(AuthStatus { value: 3 }),
             "cont" => Some(AuthStatus { value: 4 }),
+            "unavailable" => Some(AuthStatus { value: 5 }),
             _ => None,
         }
     }
@@ -1449,6 +1453,10 @@ impl Reason {
     /// the session or conn holds as many rows of this kind as its x2db.tblbound row allows
     pub const Bound_reached: Reason = Reason { value: 29 };
     pub const Unauthorized: Reason = Reason { value: 3 };
+    /// a stream query's holder ended its hold unanswered (partition moved, hold expired, or too many); the asker asks again at its deadline
+    pub const Ask_again: Reason = Reason { value: 30 };
+    /// a committer holds as many live queries as its max_cursor allows and refused this one; ask again later
+    pub const Query_table_full: Reason = Reason { value: 31 };
     pub const Message_too_large: Reason = Reason { value: 4 };
     pub const Bad_signature: Reason = Reason { value: 5 };
     pub const Bad_filesystem: Reason = Reason { value: 6 };
@@ -1485,6 +1493,8 @@ impl Reason {
             28 => "Storage held".to_string(),
             29 => "Bound reached".to_string(),
             3 => "Unauthorized".to_string(),
+            30 => "Ask again".to_string(),
+            31 => "Query table full".to_string(),
             4 => "Message too large".to_string(),
             5 => "Bad signature".to_string(),
             6 => "Bad filesystem".to_string(),
@@ -1522,6 +1532,8 @@ impl Reason {
             "Storage held" => Some(Reason { value: 28 }),
             "Bound reached" => Some(Reason { value: 29 }),
             "Unauthorized" => Some(Reason { value: 3 }),
+            "Ask again" => Some(Reason { value: 30 }),
+            "Query table full" => Some(Reason { value: 31 }),
             "Message too large" => Some(Reason { value: 4 }),
             "Bad signature" => Some(Reason { value: 5 }),
             "Bad filesystem" => Some(Reason { value: 6 }),
@@ -2686,11 +2698,15 @@ pub struct MemberHb {
     pub pass_part: u64,
     /// Appender: highest create_seq of the log's child streams at the stamp
     pub pass_create: u64,
+    /// Reader: its applied position, set by its own process; 0 for a writing role
+    pub applied: u64,
+    /// Commit member of /sys/cmd: /sys/cmd position the newest snapshot its store pins ends at
+    pub pin: u64,
 }
 
 impl MemberHb {
     /// The bytes of the fixed region.
-    pub const SIZE: usize = 77;
+    pub const SIZE: usize = 93;
 
     /// Reads the fixed region at the head of BUF; panics when BUF is shorter
     /// than SIZE.
@@ -2708,24 +2724,26 @@ impl MemberHb {
             pass_time: crate::algo::UnTime::decode_fixed(&buf[53..]),
             pass_part: u64::from_le_bytes(wire::get(buf, 61)),
             pass_create: u64::from_le_bytes(wire::get(buf, 69)),
+            applied: u64::from_le_bytes(wire::get(buf, 77)),
+            pin: u64::from_le_bytes(wire::get(buf, 85)),
         }
     }
 
     /// Reads the wire form at the head of BUF, refused when BUF is short or the
     /// frame is inconsistent.
     pub fn decode(buf: &[u8]) -> Result<MemberHb, DecodeError> {
-        wire::check_size(buf, 77, "x2.MemberHb")?;
+        wire::check_size(buf, 93, "x2.MemberHb")?;
         Ok(MemberHb::decode_fixed(buf))
     }
 }
 
 impl Encode for MemberHb {
     fn size(&self) -> usize {
-        77
+        93
     }
 
     fn encode(&self, buf: &mut [u8]) -> usize {
-        let buf = &mut buf[..77];
+        let buf = &mut buf[..93];
         self.member_id.encode(&mut buf[0..]);
         self.flags.encode(&mut buf[13..]);
         buf[14..22].copy_from_slice(&self.next_seq.to_le_bytes());
@@ -2738,7 +2756,9 @@ impl Encode for MemberHb {
         self.pass_time.encode(&mut buf[53..]);
         buf[61..69].copy_from_slice(&self.pass_part.to_le_bytes());
         buf[69..77].copy_from_slice(&self.pass_create.to_le_bytes());
-        77
+        buf[77..85].copy_from_slice(&self.applied.to_le_bytes());
+        buf[85..93].copy_from_slice(&self.pin.to_le_bytes());
+        93
     }
 }
 
@@ -2757,12 +2777,12 @@ pub struct GUMemberMsg {
 
 impl GUMemberMsg {
     /// The bytes of the fixed region.
-    pub const SIZE: usize = 99;
+    pub const SIZE: usize = 115;
     /// The message type of x2.GUMemberMsg.
     pub const TYPE: u32 = 753;
     /// The canonical text of the openacr layout of x2.GUMemberMsg, whose hash is the
     /// layout's id on /sys/schema.
-    pub const OPENACR: &str = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:99  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:97  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:98  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
+    pub const OPENACR: &str = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:115  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:113  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:114  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.applied  fldtype:fixed  arg:u64  offset:97  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pin  fldtype:fixed  arg:u64  offset:105  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
 
     /// Reads the fixed region at the head of BUF; panics when BUF is shorter
     /// than SIZE.
@@ -2770,37 +2790,37 @@ impl GUMemberMsg {
         GUMemberMsg {
             request_id: RequestId::decode_fixed(&buf[8..]),
             hb: MemberHb::decode_fixed(&buf[20..]),
-            elected: buf[97] != 0,
-            gone: buf[98] != 0,
+            elected: buf[113] != 0,
+            gone: buf[114] != 0,
         }
     }
 
     /// Reads the wire form at the head of BUF, refused when BUF is short or the
     /// frame is inconsistent.
     pub fn decode(buf: &[u8]) -> Result<GUMemberMsg, DecodeError> {
-        wire::check_size(buf, 99, "x2.GUMemberMsg")?;
+        wire::check_size(buf, 115, "x2.GUMemberMsg")?;
         let typ = u32::from_le_bytes(wire::get(buf, 0));
         wire::check_type(typ as u64, 753, "x2.GUMemberMsg")?;
         let length = u32::from_le_bytes(wire::get(buf, 4)) as i64;
-        wire::check_length(buf, length, 99, "x2.GUMemberMsg")?;
+        wire::check_length(buf, length, 115, "x2.GUMemberMsg")?;
         Ok(GUMemberMsg::decode_fixed(buf))
     }
 }
 
 impl Encode for GUMemberMsg {
     fn size(&self) -> usize {
-        99
+        115
     }
 
     fn encode(&self, buf: &mut [u8]) -> usize {
-        let buf = &mut buf[..99];
+        let buf = &mut buf[..115];
         buf[0..4].copy_from_slice(&753u32.to_le_bytes());
-        buf[4..8].copy_from_slice(&99u32.to_le_bytes());
+        buf[4..8].copy_from_slice(&115u32.to_le_bytes());
         self.request_id.encode(&mut buf[8..]);
         self.hb.encode(&mut buf[20..]);
-        buf[97] = self.elected as u8;
-        buf[98] = self.gone as u8;
-        99
+        buf[113] = self.elected as u8;
+        buf[114] = self.gone as u8;
+        115
     }
 }
 
@@ -4014,6 +4034,132 @@ impl Encode for JsonMsg<'_> {
         }
         buf[4..8].copy_from_slice(&(length as u32).to_le_bytes());
         length
+    }
+}
+
+/// x2.KafkaBatchMsg: A Kafka produce batch kept as sent, spanning a position per Kafka record
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct KafkaBatchMsg<'a> {
+    /// Kafka records in the batch: the positions the record spans
+    pub nrec: u16,
+    /// Y: each record's own timestamp is its event time (CreateTime)
+    pub createtime: bool,
+    /// The batch's max_timestamp in ms, which the committer's time lookup reads
+    pub maxts: i64,
+    /// Per record a varint, 0 keyless, else key length*2+tombstone+1, then the key
+    pub keytab: &'a [u8],
+    /// The v2 record batch as produced, but for max_timestamp, which a CreateTime topic sets to its latest record time
+    pub batch: &'a [u8],
+}
+
+impl<'a> KafkaBatchMsg<'a> {
+    /// The bytes of the fixed region.
+    pub const SIZE: usize = 23;
+    /// The message type of x2.KafkaBatchMsg.
+    pub const TYPE: u32 = 3306;
+    /// The canonical text of the openacr layout of x2.KafkaBatchMsg, whose hash is the
+    /// layout's id on /sys/schema.
+    pub const OPENACR: &'static str = "gendb.msg  ctype:x2.KafkaBatchMsg  payloadhdr:ams.MsgHeader  type:3306  len:23  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/batch  fldtype:varlen  arg:u8  offset:23  width:19  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/createtime  fldtype:fixed  arg:bool  offset:10  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/keytab  fldtype:varlen2  arg:u8  offset:23  width:0  aux:19\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/maxts  fldtype:fixed  arg:i64  offset:11  width:8  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/nrec  fldtype:fixed  arg:u16  offset:8  width:2  aux:0\n";
+
+    /// Reads the wire form at the head of BUF, refused when BUF is short or the
+    /// frame is inconsistent.  A tail borrows from BUF.
+    pub fn decode(buf: &'a [u8]) -> Result<KafkaBatchMsg<'a>, DecodeError> {
+        wire::check_size(buf, 23, "x2.KafkaBatchMsg")?;
+        let typ = u32::from_le_bytes(wire::get(buf, 0));
+        wire::check_type(typ as u64, 3306, "x2.KafkaBatchMsg")?;
+        let length = u32::from_le_bytes(wire::get(buf, 4)) as i64;
+        let length = wire::check_length(buf, length, 23, "x2.KafkaBatchMsg")?;
+        let e_keytab = u32::from_le_bytes(wire::get(buf, 19)) as usize;
+        let e_keytab = wire::check_end(e_keytab, 0, length - 23, "x2.KafkaBatchMsg.keytab")?;
+        Ok(KafkaBatchMsg {
+            nrec: u16::from_le_bytes(wire::get(buf, 8)),
+            createtime: buf[10] != 0,
+            maxts: i64::from_le_bytes(wire::get(buf, 11)),
+            keytab: &buf[23..23 + e_keytab],
+            batch: &buf[23 + e_keytab..length],
+        })
+    }
+}
+
+impl Encode for KafkaBatchMsg<'_> {
+    fn size(&self) -> usize {
+        23 + self.keytab.len() + self.batch.len()
+    }
+
+    fn encode(&self, buf: &mut [u8]) -> usize {
+        let length = self.size();
+        let buf = &mut buf[..length];
+        let e_keytab = self.keytab.len();
+        buf[23..23 + e_keytab].copy_from_slice(self.keytab);
+        buf[23 + e_keytab..].copy_from_slice(self.batch);
+        buf[0..4].copy_from_slice(&3306u32.to_le_bytes());
+        if length > 2147483647 {
+            wire::unrepresentable("x2.KafkaBatchMsg", length);
+        }
+        buf[4..8].copy_from_slice(&(length as u32).to_le_bytes());
+        buf[8..10].copy_from_slice(&self.nrec.to_le_bytes());
+        buf[10] = self.createtime as u8;
+        buf[11..19].copy_from_slice(&self.maxts.to_le_bytes());
+        buf[19..23].copy_from_slice(&(e_keytab as u32).to_le_bytes());
+        length
+    }
+}
+
+/// x2.KafkaMarkerMsg: Outcome of a Kafka transaction on one partition, written by its coordinator; only a gateway's Kafka path writes one
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct KafkaMarkerMsg {
+    /// Producer id of the transaction
+    pub producer_id: i64,
+    /// Producer epoch the coordinator ended it at; it ends the producer's open transaction at this epoch or below
+    pub epoch: i16,
+    /// Y: the transaction's records stand; N: aborted, read_committed readers skip them
+    pub commit: bool,
+}
+
+impl KafkaMarkerMsg {
+    /// The bytes of the fixed region.
+    pub const SIZE: usize = 19;
+    /// The message type of x2.KafkaMarkerMsg.
+    pub const TYPE: u32 = 3307;
+    /// The canonical text of the openacr layout of x2.KafkaMarkerMsg, whose hash is the
+    /// layout's id on /sys/schema.
+    pub const OPENACR: &str = "gendb.msg  ctype:x2.KafkaMarkerMsg  payloadhdr:ams.MsgHeader  type:3307  len:19  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/commit  fldtype:fixed  arg:bool  offset:18  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/epoch  fldtype:fixed  arg:i16  offset:16  width:2  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/producer_id  fldtype:fixed  arg:i64  offset:8  width:8  aux:0\n";
+
+    /// Reads the fixed region at the head of BUF; panics when BUF is shorter
+    /// than SIZE.
+    pub fn decode_fixed(buf: &[u8]) -> KafkaMarkerMsg {
+        KafkaMarkerMsg {
+            producer_id: i64::from_le_bytes(wire::get(buf, 8)),
+            epoch: i16::from_le_bytes(wire::get(buf, 16)),
+            commit: buf[18] != 0,
+        }
+    }
+
+    /// Reads the wire form at the head of BUF, refused when BUF is short or the
+    /// frame is inconsistent.
+    pub fn decode(buf: &[u8]) -> Result<KafkaMarkerMsg, DecodeError> {
+        wire::check_size(buf, 19, "x2.KafkaMarkerMsg")?;
+        let typ = u32::from_le_bytes(wire::get(buf, 0));
+        wire::check_type(typ as u64, 3307, "x2.KafkaMarkerMsg")?;
+        let length = u32::from_le_bytes(wire::get(buf, 4)) as i64;
+        wire::check_length(buf, length, 19, "x2.KafkaMarkerMsg")?;
+        Ok(KafkaMarkerMsg::decode_fixed(buf))
+    }
+}
+
+impl Encode for KafkaMarkerMsg {
+    fn size(&self) -> usize {
+        19
+    }
+
+    fn encode(&self, buf: &mut [u8]) -> usize {
+        let buf = &mut buf[..19];
+        buf[0..4].copy_from_slice(&3307u32.to_le_bytes());
+        buf[4..8].copy_from_slice(&19u32.to_le_bytes());
+        buf[8..16].copy_from_slice(&self.producer_id.to_le_bytes());
+        buf[16..18].copy_from_slice(&self.epoch.to_le_bytes());
+        buf[18] = self.commit as u8;
+        19
     }
 }
 
@@ -7272,9 +7418,9 @@ pub struct Txnmsg<'a> {
     pub event_time: crate::algo::UnTime,
     /// Sequencer clock at sequencing
     pub seq_time: crate::algo::UnTime,
-    /// Positions the record spans on each axis: its messages, or a withheld run's messages its reader may not read
+    /// Positions the record spans on each axis: one per message, nrec per x2.KafkaBatchMsg (MsgCount), or a withheld run's unread positions
     pub nmsg: u16,
-    /// The messages, back to back: nmsg of them
+    /// The messages, back to back, spanning nmsg positions
     pub payload: &'a [u8],
 }
 
@@ -8893,6 +9039,81 @@ impl Encode for UGCutMsg<'_> {
     }
 }
 
+/// x2.UGDefMetricMsg: Define a metric the session publishes, under its principal
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UGDefMetricMsg<'a> {
+    /// Names the definition; a refusal comes back under it
+    pub request_id: RequestId,
+    /// The session's id for the metric, which its pubs and its undef carry
+    pub metric_index: u32,
+    pub metric_type: MetricType,
+    pub metric_unit: Unit,
+    /// <client>.<name>; the gateway keeps it under the session's principal
+    pub metric_name: &'a [u8],
+    /// Label tuple: head is the Prometheus family, each attr a label; empty means not exported
+    pub label: &'a [u8],
+}
+
+impl<'a> UGDefMetricMsg<'a> {
+    /// The bytes of the fixed region.
+    pub const SIZE: usize = 30;
+    /// The message type of x2.UGDefMetricMsg.
+    pub const TYPE: u32 = 3140;
+    /// The canonical text of the openacr layout of x2.UGDefMetricMsg, whose hash is the
+    /// layout's id on /sys/schema.
+    pub const OPENACR: &'static str = "gendb.msg  ctype:x2.UGDefMetricMsg  payloadhdr:ams.MsgHeader  type:3140  len:30  comment:\"\"\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/label  fldtype:varlen  arg:char  offset:30  width:26  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_name  fldtype:varlen2  arg:char  offset:30  width:0  aux:26\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_type  fldtype:fixed  arg:u8  offset:24  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_unit  fldtype:fixed  arg:u8  offset:25  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
+
+    /// Reads the wire form at the head of BUF, refused when BUF is short or the
+    /// frame is inconsistent.  A tail borrows from BUF.
+    pub fn decode(buf: &'a [u8]) -> Result<UGDefMetricMsg<'a>, DecodeError> {
+        wire::check_size(buf, 30, "x2.UGDefMetricMsg")?;
+        let typ = u32::from_le_bytes(wire::get(buf, 0));
+        wire::check_type(typ as u64, 3140, "x2.UGDefMetricMsg")?;
+        let length = u32::from_le_bytes(wire::get(buf, 4)) as i64;
+        let length = wire::check_length(buf, length, 30, "x2.UGDefMetricMsg")?;
+        let e_metric_name = u32::from_le_bytes(wire::get(buf, 26)) as usize;
+        let e_metric_name = wire::check_end(
+            e_metric_name,
+            0,
+            length - 30,
+            "x2.UGDefMetricMsg.metric_name",
+        )?;
+        Ok(UGDefMetricMsg {
+            request_id: RequestId::decode_fixed(&buf[8..]),
+            metric_index: u32::from_le_bytes(wire::get(buf, 20)),
+            metric_type: MetricType::decode_fixed(&buf[24..]),
+            metric_unit: Unit::decode_fixed(&buf[25..]),
+            metric_name: &buf[30..30 + e_metric_name],
+            label: &buf[30 + e_metric_name..length],
+        })
+    }
+}
+
+impl Encode for UGDefMetricMsg<'_> {
+    fn size(&self) -> usize {
+        30 + self.metric_name.len() + self.label.len()
+    }
+
+    fn encode(&self, buf: &mut [u8]) -> usize {
+        let length = self.size();
+        let buf = &mut buf[..length];
+        let e_metric_name = self.metric_name.len();
+        buf[30..30 + e_metric_name].copy_from_slice(self.metric_name);
+        buf[30 + e_metric_name..].copy_from_slice(self.label);
+        buf[0..4].copy_from_slice(&3140u32.to_le_bytes());
+        if length > 2147483647 {
+            wire::unrepresentable("x2.UGDefMetricMsg", length);
+        }
+        buf[4..8].copy_from_slice(&(length as u32).to_le_bytes());
+        self.request_id.encode(&mut buf[8..]);
+        buf[20..24].copy_from_slice(&self.metric_index.to_le_bytes());
+        self.metric_type.encode(&mut buf[24..]);
+        self.metric_unit.encode(&mut buf[25..]);
+        buf[26..30].copy_from_slice(&(e_metric_name as u32).to_le_bytes());
+        length
+    }
+}
+
 /// x2.UGEndRequestMsg: User aborts an in-flight request
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct UGEndRequestMsg<'a> {
@@ -9257,6 +9478,64 @@ impl Encode for UGOpenStreamMsg<'_> {
         self.mode.encode(&mut buf[20..]);
         buf[21] = self.replica;
         length
+    }
+}
+
+/// x2.UGPubMetricMsg: Set the value of a metric the session defined
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UGPubMetricMsg {
+    /// The metric, as its definition named it
+    pub metric_index: u32,
+    /// The metric's value
+    pub vlast: u64,
+    /// The client's running count of updates to the value
+    pub n: u64,
+}
+
+impl UGPubMetricMsg {
+    /// The bytes of the fixed region.
+    pub const SIZE: usize = 28;
+    /// The message type of x2.UGPubMetricMsg.
+    pub const TYPE: u32 = 3141;
+    /// The canonical text of the openacr layout of x2.UGPubMetricMsg, whose hash is the
+    /// layout's id on /sys/schema.
+    pub const OPENACR: &str = "gendb.msg  ctype:x2.UGPubMetricMsg  payloadhdr:ams.MsgHeader  type:3141  len:28  comment:\"\"\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/n  fldtype:fixed  arg:u64  offset:20  width:8  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/vlast  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
+
+    /// Reads the fixed region at the head of BUF; panics when BUF is shorter
+    /// than SIZE.
+    pub fn decode_fixed(buf: &[u8]) -> UGPubMetricMsg {
+        UGPubMetricMsg {
+            metric_index: u32::from_le_bytes(wire::get(buf, 8)),
+            vlast: u64::from_le_bytes(wire::get(buf, 12)),
+            n: u64::from_le_bytes(wire::get(buf, 20)),
+        }
+    }
+
+    /// Reads the wire form at the head of BUF, refused when BUF is short or the
+    /// frame is inconsistent.
+    pub fn decode(buf: &[u8]) -> Result<UGPubMetricMsg, DecodeError> {
+        wire::check_size(buf, 28, "x2.UGPubMetricMsg")?;
+        let typ = u32::from_le_bytes(wire::get(buf, 0));
+        wire::check_type(typ as u64, 3141, "x2.UGPubMetricMsg")?;
+        let length = u32::from_le_bytes(wire::get(buf, 4)) as i64;
+        wire::check_length(buf, length, 28, "x2.UGPubMetricMsg")?;
+        Ok(UGPubMetricMsg::decode_fixed(buf))
+    }
+}
+
+impl Encode for UGPubMetricMsg {
+    fn size(&self) -> usize {
+        28
+    }
+
+    fn encode(&self, buf: &mut [u8]) -> usize {
+        let buf = &mut buf[..28];
+        buf[0..4].copy_from_slice(&3141u32.to_le_bytes());
+        buf[4..8].copy_from_slice(&28u32.to_le_bytes());
+        buf[8..12].copy_from_slice(&self.metric_index.to_le_bytes());
+        buf[12..20].copy_from_slice(&self.vlast.to_le_bytes());
+        buf[20..28].copy_from_slice(&self.n.to_le_bytes());
+        28
     }
 }
 
@@ -9988,6 +10267,56 @@ impl Encode for UGSyncMsg {
     }
 }
 
+/// x2.UGUndefMetricMsg: Retire a metric the session defined
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UGUndefMetricMsg {
+    /// The metric, as its definition named it
+    pub metric_index: u32,
+}
+
+impl UGUndefMetricMsg {
+    /// The bytes of the fixed region.
+    pub const SIZE: usize = 12;
+    /// The message type of x2.UGUndefMetricMsg.
+    pub const TYPE: u32 = 3139;
+    /// The canonical text of the openacr layout of x2.UGUndefMetricMsg, whose hash is the
+    /// layout's id on /sys/schema.
+    pub const OPENACR: &str = "gendb.msg  ctype:x2.UGUndefMetricMsg  payloadhdr:ams.MsgHeader  type:3139  len:12  comment:\"\"\ngendb.msgfield  msgfield:x2.UGUndefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\n";
+
+    /// Reads the fixed region at the head of BUF; panics when BUF is shorter
+    /// than SIZE.
+    pub fn decode_fixed(buf: &[u8]) -> UGUndefMetricMsg {
+        UGUndefMetricMsg {
+            metric_index: u32::from_le_bytes(wire::get(buf, 8)),
+        }
+    }
+
+    /// Reads the wire form at the head of BUF, refused when BUF is short or the
+    /// frame is inconsistent.
+    pub fn decode(buf: &[u8]) -> Result<UGUndefMetricMsg, DecodeError> {
+        wire::check_size(buf, 12, "x2.UGUndefMetricMsg")?;
+        let typ = u32::from_le_bytes(wire::get(buf, 0));
+        wire::check_type(typ as u64, 3139, "x2.UGUndefMetricMsg")?;
+        let length = u32::from_le_bytes(wire::get(buf, 4)) as i64;
+        wire::check_length(buf, length, 12, "x2.UGUndefMetricMsg")?;
+        Ok(UGUndefMetricMsg::decode_fixed(buf))
+    }
+}
+
+impl Encode for UGUndefMetricMsg {
+    fn size(&self) -> usize {
+        12
+    }
+
+    fn encode(&self, buf: &mut [u8]) -> usize {
+        let buf = &mut buf[..12];
+        buf[0..4].copy_from_slice(&3139u32.to_le_bytes());
+        buf[4..8].copy_from_slice(&12u32.to_le_bytes());
+        buf[8..12].copy_from_slice(&self.metric_index.to_le_bytes());
+        12
+    }
+}
+
 /// x2.Watchverb: What a UGWatchMsg does to the watch: add a prefix, delete one, or clear them all
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Watchverb {
@@ -10240,7 +10569,7 @@ impl Encode for UpdateMetricMsg {
 #[allow(non_upper_case_globals)]
 pub const Nsversion_major: u16 = 1;
 #[allow(non_upper_case_globals)]
-pub const Nsversion_minor: u16 = 2;
+pub const Nsversion_minor: u16 = 3;
 
 #[cfg(test)]
 mod test {
@@ -10759,6 +11088,28 @@ mod test {
         assert_eq!(value.encode_into(&mut buf), value.size());
         assert_eq!(JsonMsg::decode(&buf), Ok(value));
         assert!(JsonMsg::decode(&buf[..buf.len() - 1]).is_err());
+
+        let value = KafkaBatchMsg::default();
+        let mut buf = Vec::new();
+        assert_eq!(value.encode_into(&mut buf), value.size());
+        assert_eq!(KafkaBatchMsg::decode(&buf), Ok(value));
+        assert!(KafkaBatchMsg::decode(&buf[..buf.len() - 1]).is_err());
+
+        let value = KafkaBatchMsg {
+            keytab: b"1",
+            batch: b"22",
+            ..Default::default()
+        };
+        let mut buf = Vec::new();
+        assert_eq!(value.encode_into(&mut buf), value.size());
+        assert_eq!(KafkaBatchMsg::decode(&buf), Ok(value));
+        assert!(KafkaBatchMsg::decode(&buf[..buf.len() - 1]).is_err());
+
+        let value = KafkaMarkerMsg::default();
+        let mut buf = Vec::new();
+        assert_eq!(value.encode_into(&mut buf), value.size());
+        assert_eq!(KafkaMarkerMsg::decode(&buf), Ok(value));
+        assert!(KafkaMarkerMsg::decode(&buf[..buf.len() - 1]).is_err());
 
         let value = Key::default();
         let mut buf = Vec::new();
@@ -11486,6 +11837,22 @@ mod test {
         assert_eq!(UGCutMsg::decode(&buf), Ok(value));
         assert!(UGCutMsg::decode(&buf[..buf.len() - 1]).is_err());
 
+        let value = UGDefMetricMsg::default();
+        let mut buf = Vec::new();
+        assert_eq!(value.encode_into(&mut buf), value.size());
+        assert_eq!(UGDefMetricMsg::decode(&buf), Ok(value));
+        assert!(UGDefMetricMsg::decode(&buf[..buf.len() - 1]).is_err());
+
+        let value = UGDefMetricMsg {
+            metric_name: b"1",
+            label: b"22",
+            ..Default::default()
+        };
+        let mut buf = Vec::new();
+        assert_eq!(value.encode_into(&mut buf), value.size());
+        assert_eq!(UGDefMetricMsg::decode(&buf), Ok(value));
+        assert!(UGDefMetricMsg::decode(&buf[..buf.len() - 1]).is_err());
+
         let value = UGEndRequestMsg::default();
         let mut buf = Vec::new();
         assert_eq!(value.encode_into(&mut buf), value.size());
@@ -11557,6 +11924,12 @@ mod test {
         assert_eq!(value.encode_into(&mut buf), value.size());
         assert_eq!(UGOpenStreamMsg::decode(&buf), Ok(value));
         assert!(UGOpenStreamMsg::decode(&buf[..buf.len() - 1]).is_err());
+
+        let value = UGPubMetricMsg::default();
+        let mut buf = Vec::new();
+        assert_eq!(value.encode_into(&mut buf), value.size());
+        assert_eq!(UGPubMetricMsg::decode(&buf), Ok(value));
+        assert!(UGPubMetricMsg::decode(&buf[..buf.len() - 1]).is_err());
 
         let value = UGPubMsg::default();
         let mut buf = Vec::new();
@@ -11692,6 +12065,12 @@ mod test {
         assert_eq!(value.encode_into(&mut buf), value.size());
         assert_eq!(UGSyncMsg::decode(&buf), Ok(value));
         assert!(UGSyncMsg::decode(&buf[..buf.len() - 1]).is_err());
+
+        let value = UGUndefMetricMsg::default();
+        let mut buf = Vec::new();
+        assert_eq!(value.encode_into(&mut buf), value.size());
+        assert_eq!(UGUndefMetricMsg::decode(&buf), Ok(value));
+        assert!(UGUndefMetricMsg::decode(&buf[..buf.len() - 1]).is_err());
 
         let value = Watchverb::default();
         let mut buf = Vec::new();

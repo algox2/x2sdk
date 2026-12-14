@@ -19,6 +19,8 @@
 
 
 #pragma once
+#include <openssl/evp.h>
+#include "include/gen/algo_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
@@ -35,11 +37,34 @@ namespace lib_crypto { // gen:ns_pkeytypedef
 namespace lib_crypto { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
+namespace lib_crypto { struct FHmac; }
 namespace lib_crypto { struct trace; }
 namespace lib_crypto { struct FDb; }
 namespace lib_crypto { struct FieldId; }
 namespace lib_crypto { extern struct lib_crypto::FDb _db; }
 namespace lib_crypto { // gen:ns_print_struct
+
+// --- lib_crypto.FHmac
+struct FHmac { // lib_crypto.FHmac: The HMAC context Hmac keeps, keyed with the last hash and key it was given
+    algo::cstring   hash;   // Hash the context computes, as OpenSSL names it (sha256)
+    algo::cstring   key;    // Key the context holds; wiped before it is replaced and at exit
+    EVP_MAC_CTX*    ctx;    // The keyed context; NULL until the first Hmac call. optional pointer
+    // func:lib_crypto.FHmac..Ctor
+    inline               FHmac() __attribute__((nothrow));
+    // func:lib_crypto.FHmac..Dtor
+    inline               ~FHmac() __attribute__((nothrow));
+};
+// Declaration for user-defined cleanup function
+// User-defined cleanup function invoked for field ctx of lib_crypto::FHmac
+// func:lib_crypto.FHmac.ctx.Cleanup
+// this function is 'extrn' and implemented by user
+void                 ctx_Cleanup(lib_crypto::FHmac& parent) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_crypto.FHmac..Init
+inline void          FHmac_Init(lib_crypto::FHmac& parent);
+// func:lib_crypto.FHmac..Uninit
+inline void          FHmac_Uninit(lib_crypto::FHmac& parent) __attribute__((nothrow));
 
 // --- lib_crypto.trace
 #pragma pack(push,1)
@@ -56,6 +81,7 @@ void                 trace_Print(lib_crypto::trace& row, algo::cstring& str) __a
 // --- lib_crypto.FDb
 // create: lib_crypto.FDb._db (Global)
 struct FDb { // lib_crypto.FDb
+    lib_crypto::FHmac   hmac;    // Keyed HMAC context: a call with the same hash and key skips the key setup
     lib_crypto::trace   trace;   //
 };
 // Parse strptr into known type and add to database.

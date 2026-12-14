@@ -18,8 +18,8 @@
 // Source: cpp/lib_x2prot/msgrange.cpp
 //
 // Parser, resolver, and stream-spec splitter for the @<range> syntax (`..`
-// separator).  Shared by clients (x2read, x2cli) and the userproc bridge in
-// lib_x2.  Grammar in txt/exe/x2read/README.md.
+// separator), and the path of a Kafka topic.  Shared by clients (x2read, x2cli) and the
+// userproc bridge in lib_x2.  Grammar in txt/exe/x2read/README.md.
 
 #include "include/algo.h"
 #include "include/lib_x2prot.h"
@@ -532,4 +532,24 @@ bool lib_x2prot::KeyTimeWindowMaybe(algo::strptr range, algo::UnTime &tbeg, algo
     ok = ok && KeyTimeMaybe(algo::ch_FirstN(range, u64(dots)), tbeg);
     ok = ok && KeyTimeMaybe(algo::ch_RestFrom(range, u64(dots + 2)), tend);
     return ok && (tend.value == 0 || tbeg.value < tend.value);
+}
+
+// Return the path of the Kafka topic NAME, the entry /topic/NAME that holds its stream or
+// its part-N streams.
+tempstr lib_x2prot::TopicPath(algo::strptr name) {
+    return tempstr() << "/topic/" << name;
+}
+
+// Return the name of the topic whose entry PATH is, exactly one component under /topic
+// ("/topic/blah" -> "blah"); empty for "/topic" and for a deeper path.
+tempstr lib_x2prot::TopicName(algo::strptr path) {
+    tempstr ret;
+    tempstr pfx(lib_x2prot::TopicPath(""));
+    if (ch_N(path) > ch_N(pfx) && algo::StartsWithQ(path, pfx)) {
+        algo::strptr rest = ch_RestFrom(path, ch_N(pfx));
+        if (algo::FindChar(rest, '/') < 0) {
+            ret = rest;
+        }
+    }
+    return ret;
 }

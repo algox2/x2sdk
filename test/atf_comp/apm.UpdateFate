@@ -8,7 +8,7 @@ apm.sandbox_create  sandbox:apm-theirs  baseref:HEAD  status:"exit code 1"  comm
 apm.update_fate  step:sandbox2  exit:1  delete:0  replace:0
 apm.pkgrec_read  dir:temp/sandbox/apm-theirs  recfile:temp/apm.theirs.ssim  status:"exit code 1"  comment:"package records could not be read from the directory"
 apm.update_fate  step:showrec2  exit:1  delete:0  replace:0
-apm.recmerge  recfile:temp/apm.merged.ssim  status:"exit code 1"  comment:"package records could not be merged"
+apm.recmerge  recfile:temp/apm.merged.ssim  status:"exit code 2"  comment:"package records could not be merged"
 apm.update_fate  step:merge  exit:1  delete:0  replace:0
 apm.pkgfile_read  dir:""  status:"exit code 1"  comment:"package file list could not be read from the directory"
 apm.update_fate  step:showfile1  exit:1  delete:0  replace:0

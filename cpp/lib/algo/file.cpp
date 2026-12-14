@@ -233,6 +233,56 @@ tempstr algo::GetFullPath(strptr path) NOTHROW {
 
 // -----------------------------------------------------------------------------
 
+// Return the real path of PATH, taken relative to the current directory unless
+// absolute, whether or not the file exists (realpath -m).  The walk goes one
+// component at a time, as the kernel's does: a link is followed to its target, a
+// dangling one included; .. takes the parent of the path resolved so far; a component
+// that does not exist is kept as named.  A check of a file about to be created (a
+// write's scope, the rules of its path) needs this, since GetFullPath answers empty
+// for it.  Return empty past 40 links, the kernel's bound, as a link loop has.
+tempstr algo::GetFullPathMissing(strptr path) NOTHROW {
+    algo::cstring rest(StartsWithQ(path, "/") ? tempstr(path) : DirFileJoin(GetCurDir(), path));
+    algo::cstring ret;
+    algo::cstring cand;
+    int nlink = 0;
+    while (ch_N(rest) > 0 && nlink <= 40) {
+        tempstr name(Pathcomp(rest, "/LL"));
+        tempstr tail(Pathcomp(rest, "/LR"));
+        ch_RemoveAll(rest);
+        rest << tail;
+        if (name == "" || name == ".") {
+        } else if (name == "..") {
+            tempstr up(Pathcomp(ret, "/RL"));
+            ch_RemoveAll(ret);
+            ret << up;
+        } else {
+            ch_RemoveAll(cand);
+            cand << ret << "/" << name;
+            tempstr link(ReadLink(cand));
+            if (link != "") {
+                nlink++;
+                tempstr next;
+                next << link << "/" << rest;
+                ch_RemoveAll(rest);
+                rest << next;
+                if (StartsWithQ(link, "/")) {
+                    ch_RemoveAll(ret);
+                }
+            } else {
+                ch_RemoveAll(ret);
+                ret << cand;
+            }
+        }
+    }
+    tempstr out;
+    if (nlink <= 40) {
+        out << (ch_N(ret) > 0 ? strptr(ret) : strptr("/"));
+    }
+    return out;
+}
+
+// -----------------------------------------------------------------------------
+
 // Delete file F.
 // Return success code.
 bool algo::DeleteFile(strptr f) NOTHROW {
@@ -449,6 +499,71 @@ algo::UnTime algo::ModTime(strptr filename) {
     if (stat(TOCSTR(filename), &S)==0) {
         ret = ToUnTime(UnixTime(S.st_mtime));
     }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the modification time of ST to the nanosecond.
+// Darwin names the field st_mtimespec, Linux st_mtim.
+algo::UnTime algo::StatModTime(struct stat &st) {
+#if defined(__MACH__)
+    struct timespec ts = st.st_mtimespec;
+#else
+    struct timespec ts = st.st_mtim;
+#endif
+    return algo::UnTime(i64(ts.tv_sec) * 1000000000 + ts.tv_nsec);
+}
+
+// -----------------------------------------------------------------------------
+
+// Set the access and modification times of file PATH to those of ST, to the
+// nanosecond; return false and leave errno when the call failed.
+// Darwin names the fields st_atimespec and st_mtimespec, Linux st_atim and st_mtim.
+bool algo::SetFileTimeMaybe(strptr path, struct stat &st) {
+#if defined(__MACH__)
+    struct timespec times[2] = {st.st_atimespec, st.st_mtimespec};
+#else
+    struct timespec times[2] = {st.st_atim, st.st_mtim};
+#endif
+    return utimensat(AT_FDCWD, Zeroterm(tempstr(path)), times, 0) == 0;
+}
+
+// -----------------------------------------------------------------------------
+
+// Rename FROM to TO only when TO does not exist, in one system call, so two
+// processes racing to create TO never overwrite each other; return false and
+// leave errno (EEXIST when TO exists).  Linux calls renameat2 with
+// RENAME_NOREPLACE, Darwin renamex_np with RENAME_EXCL; elsewhere a hard link
+// and an unlink of FROM give the same outcome, in two calls.
+bool algo::RenameNoReplaceMaybe(strptr from, strptr to) {
+    tempstr from_z(from);
+    tempstr to_z(to);
+#if defined(__linux__)
+    bool ret = renameat2(AT_FDCWD, Zeroterm(from_z), AT_FDCWD, Zeroterm(to_z), RENAME_NOREPLACE) == 0;
+#elif defined(__MACH__)
+    bool ret = renamex_np(Zeroterm(from_z), Zeroterm(to_z), RENAME_EXCL) == 0;
+#else
+    bool ret = link(Zeroterm(from_z), Zeroterm(to_z)) == 0;
+    ret = ret && unlink(Zeroterm(from_z)) == 0;
+#endif
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Flush to the device every file and folder written on the file system that
+// holds open file FD; return false and leave errno when it failed.  Linux
+// calls syncfs, one flush for the whole file system; elsewhere sync flushes
+// every file system.
+bool algo::SyncFsMaybe(algo::Fildes fd) {
+#if defined(__linux__)
+    bool ret = syncfs(fd.value) == 0;
+#else
+    (void)fd;
+    sync();
+    bool ret = true;
+#endif
     return ret;
 }
 
@@ -714,6 +829,70 @@ int algo::AllocateFileSpace(algo::Fildes fd, int mode, i64 offset, i64 len) {
 
 // -----------------------------------------------------------------------------
 
+// Append the bytes of FD to OUT until a read returns no bytes, and return 0.  A partial read
+// is no end of file (a /proc file returns one), and a read that a signal interrupts (EINTR)
+// is made again.  Return the error number of a failed read (EAGAIN for a drained non-blocking
+// FD), or EFBIG once OUT holds more than MAX_N bytes; OUT keeps the bytes read before.
+int algo::ReadToEnd(algo::Fildes fd, cstring &out, i64 max_n) {
+    char buf[4096];
+    int err = 0;
+    ssize_t nread = -1;
+    while (err == 0 && nread != 0) {
+        nread = read(fd.value, buf, sizeof(buf));
+        if (nread > 0) {
+            out << strptr(buf, i32(nread));
+        }
+        if (nread < 0 && errno != EINTR) {
+            err = errno;
+        } else if (ch_N(out) > max_n) {
+            err = EFBIG;
+        }
+    }
+    return err;
+}
+
+// -----------------------------------------------------------------------------
+
+// Create a pipe whose two ends already carry FLAGS, as Linux's pipe2 does.
+// FD receives the read end, then the write end.  Return 0, or -1 with errno set and
+// no descriptor left open.
+// Darwin's pipe2 exists only from macOS 27, and a build whose SDK declares it with a
+// lower deployment target refuses an unguarded call, so Darwin takes pipe then fcntl.
+// That leaves a window where a forking thread hands the child the write end, which
+// holds the reader open so a read never sees eof; the window shrinks to the two fcntl
+// calls below.  FLAGS takes O_CLOEXEC and O_NONBLOCK on both ends; any other bit fails
+// with EINVAL, because a dropped flag reopens the window.
+int algo::Pipe2(int fd[2], int flags) {
+#if defined(__MACH__)
+    int ret = -1;
+    int fdflags = (flags & O_CLOEXEC) != 0 ? FD_CLOEXEC : 0;
+    int stflags = flags & O_NONBLOCK;
+    if ((flags & ~(O_CLOEXEC | O_NONBLOCK)) != 0) {
+        errno = EINVAL;
+    } else if (pipe(fd) == 0) {
+        ret = 0;
+        for (int i = 0; i < 2 && ret == 0; i++) {
+            if (fcntl(fd[i], F_SETFD, fdflags) == -1) {
+                ret = -1;
+            } else if (stflags != 0 && fcntl(fd[i], F_SETFL, stflags) == -1) {
+                ret = -1;
+            }
+        }
+        if (ret == -1) {
+            int err = errno;
+            (void)close(fd[0]);
+            (void)close(fd[1]);
+            errno = err;
+        }
+    }
+    return ret;
+#else
+    return pipe2(fd, flags);
+#endif
+}
+
+// -----------------------------------------------------------------------------
+
 // Return every byte of file FNAME, zero bytes included, or an empty string when
 // the file cannot be opened (FLAGS with algo_FileFlags__throw throws instead).
 // Read until a read returns no bytes, so a pipe or /proc file reads whole.
@@ -722,17 +901,8 @@ const tempstr algo::FileToBytes(const strptr& fname, algo::FileFlags flags DFLTV
     tempstr ret;
     fd.fd = OpenRead(fname,flags);
     if (ValidQ(fd.fd)) {
-        u8 buf[4096];
-        bool more = true;
-        while (more) {
-            ssize_t nread = read(fd.fd.value,buf,sizeof(buf));
-            errno_vrfy(nread>=0 || !(flags & algo_FileFlags__throw),tempstr()<< "read "<<fname);
-            if (nread > 0) {
-                ch_Addary(ret, strptr((char*)buf, nread));
-            }
-            // #AL# partial read cannot be used as a condition for EOF, because of /proc
-            more = nread > 0;
-        }
+        errno = ReadToEnd(fd.fd, ret, INT_MAX);
+        errno_vrfy(errno == 0 || !(flags & algo_FileFlags__throw),tempstr()<< "read "<<fname);
     }
     return ret;
 }
@@ -754,17 +924,10 @@ const tempstr algo::FileToString(const strptr& fname, algo::FileFlags flags DFLT
 // A non-blocking IN_FD ends at the first EAGAIN, and an error returns the data read before it.
 // TODO: add option to sanitize string
 const tempstr algo::FdToString(Fildes in_fd) NOTHROW {
-    char buf[4096];
-    ssize_t nread;
     // ignore result, file may not support it
     (void)SeekFile(in_fd, 0);
     tempstr resp_body;
-    do {
-        nread = read(in_fd.value, buf, sizeof(buf));
-        if (nread > 0) {
-            resp_body << strptr(buf,(i32)nread);
-        }
-    } while (nread > 0);
+    (void)ReadToEnd(in_fd, resp_body, INT_MAX);
     resp_body << eol;
     return resp_body;
 }
@@ -1188,6 +1351,23 @@ i32 algo::GetNcore() {
 
 // -----------------------------------------------------------------------------
 
+// Return how many jobs a tool runs at once on a machine of NCPU CPUs that many users
+// share: 4 for each tier of CPUs NCPU fills completely, the tiers taking 8, 16, 32, ...
+// CPUs, each twice the last, and never fewer than 4.  8 CPUs give 4, 24 give 8, 56 give 12.
+i32 algo::GetSharedJobs(i32 ncpu) {
+    i32 ntier = 0;
+    i64 tier = 8;
+    i64 filled = tier;
+    while (filled <= ncpu) {
+        ntier++;
+        tier *= 2;
+        filled += tier;
+    }
+    return i32_Max(4, 4 * ntier);
+}
+
+// -----------------------------------------------------------------------------
+
 // Return the target of the /proc link PATH, such as /proc/<pid>/exe or /proc/<pid>/cwd,
 // or empty when it cannot be read.  A file or directory removed while a process holds it
 // makes the kernel read the link as "<path> (deleted)"; the answer is the path.
@@ -1197,6 +1377,21 @@ tempstr algo::ReadProcLink(strptr path) {
     if (EndsWithQ(ret, suffix)) {
         ret=tempstr(FirstN(strptr(ret), ch_N(ret) - ch_N(suffix)));
     }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the path of GNU timeout, for a process that narrows PATH to the system's directories:
+// /usr/bin/timeout on Linux, Homebrew coreutils' gtimeout on macOS, which has none; else
+// "timeout", which PATH resolves.
+tempstr algo::GnuTimeoutPath() {
+    tempstr ret("timeout");
+    ind_beg(algo::Word_curs, path, "/usr/bin/timeout /opt/homebrew/bin/gtimeout /usr/local/bin/gtimeout") {
+        if (ret == "timeout" && algo::FileQ(path)) {
+            ret = path;
+        }
+    }ind_end;
     return ret;
 }
 

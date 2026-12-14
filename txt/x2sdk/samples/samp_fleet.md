@@ -1,16 +1,26 @@
 ## samp_fleet: one stream, five protocols
 <a href="#samp_fleet-one-stream-five-protocols"></a>
-A company tracks its delivery vehicles.  Each vehicle reports its position over
-MQTT.  Three systems read them: an analytics team reads them from Kafka; the
-dispatch service asks Redis where a vehicle is; the billing system keeps the
-history in Postgres.  The usual stack puts an MQTT broker, a Kafka connector, a
-cache job and a database sink between them.  Each of those keeps its own offsets
-and restarts in its own way.
+A local courier runs a dozen vans.  Each van reports its position over MQTT,
+and four readers use the positions:
+
+- The customer's tracking page draws the van on a map.
+- Support asks "where is van 3 right now?", a lookup by key over Redis.
+- Postgres keeps the delivery records, one row per delivery.  The shop pays per
+  delivery and is charged from these records, so one delivery is one row.
+- A Kafka consumer writes the reports, such as the on-time rate.
+
+The usual stack puts an MQTT broker, a Kafka connector, a cache job and a
+database sink between them.  Each of those keeps its own offsets and restarts in
+its own way.
+
+The sample has zones, so a delivery record says a van entered its delivery
+area.  It writes the records, and charging the shop is the work of whatever
+reads them.
 
 In samp_fleet, one X2 cluster is the broker, the log, the cache and the
 replication source.  Every client reads or writes a stream with its own stock
 client library.  The only program in the middle is one reader, samp_geo, which
-works out which geofence each vehicle stands in.  The options are in the tool
+works out which geofence each vehicle stands in and writes each delivery's row.  The options are in the tool
 references of [samp_fleet](/txt/exe/samp_fleet/README.md) and
 [samp_geo](/txt/exe/samp_geo/README.md).
 
@@ -25,9 +35,14 @@ userproc, which in the Docker image needs a seccomp profile that allows it
 samp_fleet -start
 samp_fleet -sim | mosquitto_pub -l -h 127.0.0.1 -p <mqttport> -t public/fleet/pos
 kcat -b 127.0.0.1:<kafkaport> -C -t public.fleet.pos
+kcat -b 127.0.0.1:<kafkaport> -C -t public.imdb -o beginning -e -q | grep '^public.delivery '
 redis-cli -p <respport> GET public.vehicle:1
 samp_fleet -stop
 ```
+
+The second `kcat` prints the delivery records, each with the time the van
+entered its area, `time_ms`, and the time it was due, `due_ms`.  A van takes
+about a minute to reach an area, so let the simulator run that long first.
 
 Open `www/fleet.html?ws=127.0.0.1:<httpport>` in a browser to see the fleet on a
 map.  The page reads over NATS on the gateway's WebSocket.
@@ -38,12 +53,13 @@ Postgres).  First give user `fleet` a password: run the printed `x2cli` at a
 terminal with `X2INITDIR=run/public/fleet.dev1`, the cluster's directory, since
 without it `-r` does not log in as root.  Type `passwd fleet` there, and put the
 password in place of `<pw>` in the `psql` line.  The subscribing database needs
-the three tables before the `create subscription`:
+the four tables before the `create subscription`:
 
 ```bash
 psql -c 'create table vehicle(id int primary key, lat float8, lon float8, zone text, time_ms int8)'
 psql -c 'create table alert(id int8 primary key, vehicle int, zone text, kind text, time_ms int8)'
 psql -c 'create table zone(zone text primary key, lat float8, lon float8, radius_m float8)'
+psql -c 'create table delivery(trip text primary key, vehicle int, zone text, time_ms int8, due_ms int8)'
 ```
 
 ### -start is a cluster and a script
@@ -61,7 +77,9 @@ inline-command: src_ed -where:name:samp_fleet.SetupScript -text
 //                         public.fleet.pos
 //   /public/fleet/snap  - samp_geo's snapshot
 //   /public/imdb        - samp_geo's output, the keyed change stream; genesis
-//                         creates it with a keyed index, as the RESP store
+//                         creates it with a keyed index, as the RESP store, and
+//                         links /topic/public.imdb to it, so a Kafka consumer
+//                         reads the delivery rows as topic public.imdb
 //
 // samp_geo writes /public/imdb by position, and a position a Redis SET took would be the
 // one the reader's next row lands on, so every principal loses write there.  Root keeps it
@@ -104,8 +122,11 @@ gateway stores each publish as one record, an `x2.RawMsg` that carries the JSON
 the vehicle sent.  No broker sits in front of the stream
 ([protocols.md](/txt/x2/protocols.md#mqtt)).
 
-`-sim` stands in for the vehicles.  It prints one JSON line per position, and
-`mosquitto_pub -l` publishes each line.  The simulator's random sequence has a
+`-sim` stands in for the vans.  Each drives from the depot to one of six
+delivery areas and back.  It prints one JSON line per position, and
+`mosquitto_pub -l` publishes each line.  A position on the way to an area names
+the trip and the time its delivery is due:
+`{"id":3,"t":1010,"lat":40.719986,"lon":-74.01285,"spd":28.6,"to":"tribeca","trip":"v3-1000","due":21026}`.  The simulator's random sequence has a
 fixed seed.  The event time of its first position is `-t0_ms`.  So a test that
 fixes `-t0_ms` publishes the same positions on every run.
 
@@ -117,17 +138,21 @@ under `/topic`.  A Kafka client sees every stream under `/topic` as a topic, so
 ([protocols.md](/txt/x2/protocols.md#kafka)).  The browser subscribes to the
 same stream as NATS subject `public.fleet.pos`
 ([protocols.md](/txt/x2/protocols.md#nats)).  No data is copied for either.
+Genesis links `/topic/public.imdb` to samp_geo's output, so the reports read
+the delivery records as a topic too.
 
 ### samp_geo reads the positions with a checkpoint
 <a href="#samp_geo-reads-the-positions-with-a-checkpoint"></a>
 samp_geo is a native-api userproc built the same way as
 [samp_agg](/txt/x2sdk/samples/samp_agg.md).  Its `Main` names a cut entry, a snapshot
 stream, one input and one output, and sets three hooks.  Its state is one row
-per vehicle, holding the geofence that the vehicle last stood in.
+per vehicle, holding the geofence that the vehicle last stood in and the last
+trip it delivered.
 
 Each position becomes one source transaction on the output.  The transaction
 holds the vehicle's row, one alert row for each geofence the vehicle left or
-entered, and a source position row that ends it.  Every row is an `x2.SsimMsg`,
+entered, a delivery row when the position completes a trip, and a source
+position row that ends it.  Every row is an `x2.SsimMsg`,
 published through one helper:
 
 ```c++
@@ -152,6 +177,34 @@ The cluster also keys each row by its table and primary key, such as
 that key answers with the vehicle's latest row
 ([kvstream.md](/txt/x2/kvstream.md)).  So one stream serves both, under one
 checkpoint.
+
+### One delivery is one row
+<a href="#one-delivery-is-one-row"></a>
+The shop is charged from the delivery records, so a delivery that wrote two
+rows would be charged twice.  An alert row is the wrong record to charge from:
+a van whose positions jitter across an area's edge enters it twice, and a van
+crosses other areas on its way.  So the delivery's key is the trip, which every
+position of the trip names.  The first position of a trip inside the area the
+trip drives to writes the row, and samp_geo's checkpointed state then holds
+that trip as the van's last delivered one, so a later position of the trip
+writes none.
+
+```c++
+inline-command: src_ed -where:name:samp_geo.EmitDelivery -text
+// Publish the delivery row of TRIP: VEHICLE reached ZONE at TIME_MS, and was due at DUE_MS.
+static void EmitDelivery(algo::strptr trip, u32 vehicle, algo::strptr zone, i64 time_ms, i64 due_ms) {
+    tempstr data;
+    data << "public.delivery"
+         << Keyval("trip", trip)
+         << Keyval("vehicle", vehicle)
+         << Keyval("zone", zone)
+         << Keyval("time_ms", time_ms)
+         << Keyval("due_ms", due_ms);
+    EmitRow(x2::SsimVerb(x2_SsimVerb_insert), data);
+}
+```
+
+A replayed input changes none of this, for the reason the next section gives.
 
 ### The output position comes from the input position
 <a href="#the-output-position-comes-from-the-input-position"></a>

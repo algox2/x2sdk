@@ -487,6 +487,17 @@ pub struct ProcSpec {
     pub in_park: String,
     /// The FIFO this process parks on as the out ring's writer.
     pub out_park: String,
+    /// The name this process's metrics are stored under: the userproc name the
+    /// spec gives as `nick`, or the proc id as the spec spells it.
+    pub owner: String,
+    /// The process's metrics ring, `<prefix>-<id>.prmon-0.ams`, which x2sup
+    /// makes before the fork with x2mon as its reader.  None when the spec
+    /// names no prefix: lib_ams then keeps its segments in private memory, and
+    /// there is no ring to find.
+    pub prmon_path: Option<String>,
+    /// The path that a reader slot's number completes into the FIFO waking that
+    /// reader of the metrics ring.
+    pub prmon_wake: String,
 }
 
 /// Returns the proc id TEXT names, `[<cluster>.]<proctype>-<node>-<index>`, when
@@ -546,7 +557,10 @@ fn wake_path(prefix: &str, grp: &str, role: &str) -> String {
 /// comma-separated list of key:value tokens -- id, prefix, in, out, nick, gw and
 /// shadow -- and a token without a colon is the id, as lib_ams reads it.  This
 /// client attaches over the shm pair alone, so the spec must name the id and
-/// both rings; nick and gw are accepted and unused.  Refused when a key is
+/// both rings; nick names the metrics' owner, and gw is accepted and unused.
+/// The metrics ring's group is the id's, `<id>.prmon-0`, as lib_ams prints a
+/// group id, so it is spelled from the id's own text without the cluster prefix
+/// the text may lead with, which lib_ams prints none of.  Refused when a key is
 /// unknown, the id is named twice, one ring is named without the other, no ring
 /// is named, or shadow is set, since this client keeps no checkpoint to shadow.
 pub fn parse_proc_spec(spec: &str) -> Result<ProcSpec, String> {
@@ -554,6 +568,7 @@ pub fn parse_proc_spec(spec: &str) -> Result<ProcSpec, String> {
     let mut prefix = "";
     let mut in_grp = None;
     let mut out_grp = None;
+    let mut nick = "";
     for token in spec.split(',').filter(|t| !t.is_empty()) {
         let (key, value) = token.split_once(':').unwrap_or(("id", token));
         match key {
@@ -562,7 +577,8 @@ pub fn parse_proc_spec(spec: &str) -> Result<ProcSpec, String> {
             "prefix" => prefix = value,
             "in" => in_grp = Some(value),
             "out" => out_grp = Some(value),
-            "nick" | "gw" => {}
+            "nick" => nick = value,
+            "gw" => {}
             "shadow" if matches!(value, "N" | "false" | "0") => {}
             "shadow" => return Err(format!("-proc:{spec}: shadow is not supported")),
             _ => return Err(format!("-proc:{spec}: unknown key {key:?}")),
@@ -571,6 +587,9 @@ pub fn parse_proc_spec(spec: &str) -> Result<ProcSpec, String> {
     let id = id.ok_or_else(|| format!("-proc:{spec}: no proc id"))?;
     let proc_id = parse_proc_id(id, Proctype::user)
         .ok_or_else(|| format!("-proc:{spec}: bad proc id {id:?}"))?;
+    // C++ prints a process id without the cluster the id text may lead with, so the
+    // metrics ring and the owner are named from the bare id
+    let id = id.rsplit('.').next().unwrap_or(id);
     match (in_grp, out_grp) {
         (Some(in_grp), Some(out_grp)) => Ok(ProcSpec {
             proc_id,
@@ -580,6 +599,9 @@ pub fn parse_proc_spec(spec: &str) -> Result<ProcSpec, String> {
             out_wake: wake_path(prefix, out_grp, ""),
             in_park: wake_path(prefix, in_grp, ""),
             out_park: wake_path(prefix, out_grp, "w"),
+            owner: if nick.is_empty() { id } else { nick }.to_string(),
+            prmon_path: (!prefix.is_empty()).then(|| ring_path(prefix, &format!("{id}.prmon-0"))),
+            prmon_wake: wake_path(prefix, &format!("{id}.prmon-0"), ""),
         }),
         _ => Err(format!("-proc:{spec}: expected both rings, in and out")),
     }
@@ -729,11 +751,7 @@ impl ShmPair {
                 if self.closed.load(Ordering::SeqCst) {
                     return Err(io::Error::from(io::ErrorKind::BrokenPipe));
                 }
-                let woff = tx.u64_at(Shmhdr::Off_woff).load(Ordering::SeqCst);
-                if woff < tx.write_limit() {
-                    tx.write_msg(woff, &buf[pos..pos + len]);
-                    tx.u64_at(Shmhdr::Off_woff)
-                        .store(add_offset(woff, len), Ordering::SeqCst);
+                if try_put(&tx, &buf[pos..pos + len]) {
                     break;
                 }
                 // the reader that frees the room may be parked on what this
@@ -749,6 +767,69 @@ impl ShmPair {
         }
         wake_readers(&tx, &mut waker);
         Ok(())
+    }
+}
+
+/// Writes the message MSG at the ring's write offset and publishes it, and
+/// returns true; returns false, writing nothing, when the slowest reader leaves
+/// no room for it.
+fn try_put(tx: &Ring, msg: &[u8]) -> bool {
+    let woff = tx.u64_at(Shmhdr::Off_woff).load(Ordering::SeqCst);
+    let room = woff < tx.write_limit();
+    if room {
+        tx.write_msg(woff, msg);
+        tx.u64_at(Shmhdr::Off_woff)
+            .store(add_offset(woff, msg.len()), Ordering::SeqCst);
+    }
+    room
+}
+
+/// A ring this process writes and never waits on: a message the ring has no
+/// room for is refused, and the caller offers it again later.  This is how a
+/// process writes its metrics ring.  lib_ams's publish step never holds its
+/// loop for the monitor, since a monitor that stopped reading would otherwise
+/// stop every producer on the node, and a caller of this writer keeps the same
+/// rule.  The writer lock is taken at open, as lib_ams takes it, so a second
+/// writer of the ring is refused.
+pub struct RingWriter {
+    ring: Ring,
+    waker: Waker,
+}
+
+impl RingWriter {
+    /// Opens the ring file at PATH for writing: takes its writer lock and
+    /// records this process as its writer.  WAKE_PREFIX is the path that a
+    /// reader slot's number completes into the FIFO waking that reader.
+    pub fn open(path: &str, wake_prefix: &str) -> io::Result<RingWriter> {
+        let ring = Ring::open(path)?;
+        sys::lock_exclusive(&ring.file)?;
+        ring.u32_at(Shmhdr::Off_writer_pid)
+            .store(host_pid() as u32, Ordering::SeqCst);
+        Ok(RingWriter {
+            ring,
+            waker: Waker {
+                wake_prefix: wake_prefix.to_string(),
+                wake: Vec::new(),
+            },
+        })
+    }
+
+    /// Returns the longest message the ring carries.
+    pub fn max_msg(&self) -> usize {
+        self.ring.maxmsg
+    }
+
+    /// Writes MSG, one whole frame no longer than [`RingWriter::max_msg`], as one
+    /// message, and returns true; returns false, writing nothing, when the
+    /// ring has no room for it or MSG is no frame the ring can carry.
+    pub fn try_write(&mut self, msg: &[u8]) -> bool {
+        msg.len() >= 8 && msg.len() <= self.ring.maxmsg && try_put(&self.ring, msg)
+    }
+
+    /// Wakes every reader that parked on the ring waiting for a message.  A
+    /// caller wakes once after a batch of writes, not after each.
+    pub fn wake(&mut self) {
+        wake_readers(&self.ring, &mut self.waker);
     }
 }
 
@@ -953,6 +1034,27 @@ fn wake(fd: &mut Option<File>, path: &str) -> bool {
     fd.is_some()
 }
 
+/// Makes the file of a signaled ring at PATH whose body is MASK + 1 bytes and
+/// whose messages are at most MAXMSG, with one reader slot, held by this
+/// process, as a creator would make it for a test.
+#[cfg(test)]
+pub(crate) fn make_test_ring(path: &str, mask: u32, maxmsg: u32) {
+    let datastart = 4096u32;
+    let len = (datastart + mask + 1 + maxmsg) as usize;
+    let mut bytes = vec![0u8; len];
+    let mut put = |off: usize, v: u32| bytes[off..off + 4].copy_from_slice(&v.to_le_bytes());
+    put(Shmhdr::Off_magic, Shmhdr::default().magic);
+    put(Shmhdr::Off_max_msg_size, maxmsg);
+    put(Shmhdr::Off_offset_mask, mask);
+    put(Shmhdr::Off_n_shmember, 1);
+    put(Shmhdr::Off_max_shmember, 2);
+    put(Shmhdr::Off_datastart, datastart);
+    put(Shmhdr::Off_writer_pid, std::process::id());
+    put(Ring::member(0) + Shmember::Off_pid, std::process::id());
+    bytes[Shmhdr::Off_signaled] = 1;
+    std::fs::write(path, bytes).unwrap();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -975,6 +1077,15 @@ mod tests {
         assert_eq!(spec.out_wake, format!("{dir}/x2-7.wake/b."));
         assert_eq!(spec.in_park, format!("{dir}/x2-7.wake/a."));
         assert_eq!(spec.out_park, format!("{dir}/x2-7.wake/b.w"));
+        assert_eq!(spec.owner, "rd");
+        assert_eq!(
+            spec.prmon_path,
+            Some(format!("{dir}/x2-7-user-0-2.prmon-0.ams"))
+        );
+        assert_eq!(
+            spec.prmon_wake,
+            format!("{dir}/x2-7.wake/user-0-2.prmon-0.")
+        );
         assert!(parse_proc_spec("user-0-2,prefix:x2-7,in:a,out:b").is_ok());
         for bad in [
             "user-0-2,user-0-3,in:a,out:b",
@@ -999,20 +1110,7 @@ mod tests {
     /// Makes the file of a signaled ring at PATH with one reader slot, held by
     /// this process, and returns it mapped.
     fn make_ring(path: &str) -> Ring {
-        let (mask, maxmsg, datastart) = (65535u32, 1024u32, 4096u32);
-        let len = (datastart + mask + 1 + maxmsg) as usize;
-        let mut bytes = vec![0u8; len];
-        let mut put = |off: usize, v: u32| bytes[off..off + 4].copy_from_slice(&v.to_le_bytes());
-        put(Shmhdr::Off_magic, Shmhdr::default().magic);
-        put(Shmhdr::Off_max_msg_size, maxmsg);
-        put(Shmhdr::Off_offset_mask, mask);
-        put(Shmhdr::Off_n_shmember, 1);
-        put(Shmhdr::Off_max_shmember, 2);
-        put(Shmhdr::Off_datastart, datastart);
-        put(Shmhdr::Off_writer_pid, std::process::id());
-        put(Ring::member(0) + Shmember::Off_pid, std::process::id());
-        bytes[Shmhdr::Off_signaled] = 1;
-        std::fs::write(path, bytes).unwrap();
+        make_test_ring(path, 65535, 1024);
         Ring::open(path).unwrap()
     }
 

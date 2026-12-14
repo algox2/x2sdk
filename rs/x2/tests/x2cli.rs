@@ -430,6 +430,63 @@ fn the_dials_keep_the_retry_budget_and_the_backoff() {
     assert!(cli.x.ended());
 }
 
+// Answer the login unavailable, a valid credential the cluster admits no login
+// for now, and check that the x2cli library takes it as a lost connection:
+// 1. Start with one gateway, conn_max_retry 1 and a backoff of a second, and
+//    answer the login unavailable.  Check the hangup and UADisconnectedMsg, and
+//    no end.
+// 2. Tick past the backoff, and check the dial.
+// 3. Answer the login with success, and check UAAuthOkMsg.
+// 4. Do it again with a second unavailable, and check that the pass spent the
+//    budget: UAEndedMsg Gateway_unreachable, not Unauthorized.
+#[test]
+fn an_unavailable_login_is_a_lost_connection() {
+    for last in [AuthStatus::success, AuthStatus::unavailable] {
+        let mut cli = Cli::with(Config {
+            proc_id: ProcId { value: CLI_PROC },
+            ngw: 1,
+            conn_max_retry: 1,
+            conn_backoff: 1_000_000_000,
+            ..Config::default()
+        });
+        cli.tick(1);
+        let ret = cli.x.start();
+        cli.took(ret).unwrap();
+        assert!(cli.dial);
+        let answer = |cli: &mut Cli, status: AuthStatus| {
+            cli.dialed(true);
+            cli.gw(&GUConnectMsg {
+                signature: Signature {
+                    signature: Client_Signature,
+                },
+                fsid: Uuid { value: [1; 16] },
+                ..GUConnectMsg::default()
+            });
+            cli.gw(&GUAuthMsg {
+                status,
+                ..GUAuthMsg::default()
+            });
+        };
+        answer(&mut cli, AuthStatus::unavailable);
+        assert!(cli.hangup);
+        assert_eq!(cli.sent(UADisconnectedMsg::TYPE).len(), 1);
+        assert_eq!(cli.sent(UAEndedMsg::TYPE).len(), 0);
+        assert!(!cli.x.ended());
+        cli.tick(3);
+        assert!(cli.dial);
+        answer(&mut cli, last);
+        if last == AuthStatus::success {
+            assert_eq!(cli.sent(UAAuthOkMsg::TYPE).len(), 1);
+        } else {
+            let ended = cli.sent(UAEndedMsg::TYPE);
+            assert_eq!(
+                UAEndedMsg::decode(&ended[0]).unwrap().reason,
+                Reason::Gateway_unreachable
+            );
+        }
+    }
+}
+
 // Open a stream for read and for append, and check that each answer's
 // UAOpenedMsg says the role of its open:
 // 1. Open the stream for read, answer it and end it.

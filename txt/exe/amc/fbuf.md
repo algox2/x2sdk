@@ -72,14 +72,17 @@ to the message (which is contained in the buffer)
 
 ### Custom Framing
 <a href="#custom-framing"></a>
-To override the `ScanMsg` function, declare `ffunc:<field>.ScanMsg  extrn:Y` (on a `Bytebuf`) and implement the `ScanMsg` function
-The function may set the following variables in the parent record (assuming field name `in_buf`):
+To override the `ScanMsg` function, declare `ffunc:<field>.ScanMsg  extrn:Y` (on a `Bytebuf`) and implement the `ScanMsg` function.
+amc then emits `<field>_BindMsg(parent, msglen, minlen)`, through which the scanner reports the message it found
+(assuming field name `in_buf`):
 ```bash
-in_buf_msglen: length of detected message
-in_buf_msgvalid: true if message is found
-in_buf_eof: true if message cannot be read because it would exceed buffer size
-in_buf_err: if message too big, use E2BIG 
+in_buf_BindMsg(parent, msglen, minlen)
 ```
+`BindMsg` ends the buffer (`in_buf_eof`, `in_buf_err`) on a length below `minlen` (EBADMSG), sets `in_buf_msgvalid`
+and `in_buf_msglen` when the bytes held cover the length, and otherwise waits, while the scanner may grow the buffer
+toward the length; `Refill` ends a full buffer that holds no message with E2BIG.
+A scanner that reads a frame length from the wire passes its header size as `minlen`.  Badline `hand_msgvalid`
+refuses a hand-written assignment of `in_buf_msgvalid`.
 
 The user-specified `ScanMsg` function can choose to extend the buffer based on some user-defined strategy
 but watch out not to extend the buffer indefinitely because this might crash the process.
@@ -203,7 +206,9 @@ that ends it.  A hard error in `Outflow` closes the buffer the same way.
 
 An i32 addresses the allocation, so no buffer grows past INT32_MAX.  A buffer
 with a ceiling closes there, and one without exits, since its writer was
-promised that every block is written.
+promised that every block is written.  `WriteAll` and `BeginAlloc` add the
+write cursor and the block in i64, so a block that a cursor near INT32_MAX
+leaves no room for shifts the buffer to its front.
 
 A write buffer that drains completely, or that `RemoveAll` empties, returns to
 its reserve, so one burst does not cost the record its peak allocation for the

@@ -15,10 +15,16 @@ cmtpernode: 4
 txnpernode: 4
 gwpernode: 2
 npart: 16
+# Each partition store keeps retmb MB, and x2topo -check refuses a retmb its drives do not
+# hold: five stores on the 447G drive, each up to twice retmb with a cut, within 80% of the drive.
+retmb: 30000
 rxcachemb: 18000
 cmtcachemb: 4000
 boardmb: 1024
 sockbuf: 67108864
+# A record of up to 1 MiB: an OpenTelemetry Collector's Kafka exporter sends
+# records of about 70 KB at its default batch, which 65536 refuses.
+maxpayload: 1048576
 # The benchtests that run their workers as userprocs on a node, over shared
 # memory, need unconfined userprocs, as CI's clusters run them.
 confine: unconfined
@@ -33,6 +39,6 @@ hosts:
   - {name: h2, ctrl: 10.8.0.12, int: 10.8.2.12, ext: lease, drives: [{device: nvme1n1p1, size: 447G, mount: /mnt/data-1, label: x2.data1}, {device: nvme1n1p2, mount: /mnt/data-2, label: x2.data2}]}
   - {name: h3, ctrl: 10.8.0.13, int: 10.8.2.13, ext: lease, drives: [{device: nvme1n1p1, size: 447G, mount: /mnt/data-1, label: x2.data1}, {device: nvme1n1p2, mount: /mnt/data-2, label: x2.data2}]}
   - {name: h4, ctrl: 10.8.0.14, int: 10.8.2.14, ext: lease, drives: [{device: nvme1n1p1, size: 447G, mount: /mnt/data-1, label: x2.data1}, {device: nvme1n1p2, mount: /mnt/data-2, label: x2.data2}]}
-  - {name: ui1, ctrl: 10.8.0.30, ext: lease}
+  - {name: ui1, runtime: kubelet, ctrl: 10.8.0.30, ext: lease}
 nodes: [h1, h2, h3, h4]
 ui: [ui1]

@@ -449,9 +449,12 @@ public final class Loop {
         dialFailed = dial;
     }
 
-    // The socket's error text of E, as lib_x2cli prints a socket error.
+    // The socket's error text of E, as lib_x2cli prints a socket error: the
+    // system's text, without the detail " (connect failed)" that some JDKs add.
     private static String errText(Exception e) {
-        return e.getMessage() != null ? e.getMessage() : e.toString();
+        String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+        int detail = msg.indexOf(" (");
+        return detail > 0 ? msg.substring(0, detail) : msg;
     }
 
     // Hangup: close the connection, after writing what it takes now, or the

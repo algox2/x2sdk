@@ -1,0 +1,162 @@
+# Make the cluster's CA and each node's TLS key and certificate, when the
+# cluster file states tls.  deploy.yml imports this play; run it alone with:
+#
+#   ansible-playbook tls.yml -e cluster=aws-amd64-4p
+#
+# The files stay on the machine that runs Ansible, outside the instance
+# directory, which is copied to every host:
+# - {{ tlsca }}: the CA's key and certificate.  The CA is made once, and every
+#   certificate after it chains to the same ca.crt, so a client keeps trusting it.
+# - {{ tlsdir }}/<host>/: a node's x2.key and x2.crt, and ca.crt.  deploy.yml
+#   copies a node's directory to its own host alone, where the node reads it as
+#   /instance/tls (x2db.tlsconf rows instance and instanceanon).
+#
+# A node's certificate names the host's name, its ctrl, int and ext addresses, its
+# public address from the Terraform output, and each name of tls.san.  A run
+# issues a node's certificate again when it is missing, names other addresses,
+# or expires within 30 days, so running the deploy again renews it.
+
+- name: Make the cluster's CA and each node's TLS certificate
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: Read the deploy's files
+      ansible.builtin.include_tasks: inventory.yml
+      when: cfg is not defined
+
+    - name: Make the TLS files
+      when: cfg.tls is defined
+      block:
+        - name: Make the directories of the CA and the nodes' files
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: "0700"
+          loop: ["{{ tlsca }}", "{{ tlsdir }}"]
+
+        - name: Make the CA's key
+          community.crypto.openssl_privatekey:
+            path: "{{ tlsca }}/ca.key"
+            type: ECC
+            curve: secp256r1
+            mode: "0600"
+
+        - name: Make the CA's request
+          community.crypto.openssl_csr_pipe:
+            privatekey_path: "{{ tlsca }}/ca.key"
+            common_name: "X2 CA {{ cluster }}"
+            use_common_name_for_san: false
+            basic_constraints: ["CA:TRUE"]
+            basic_constraints_critical: true
+            key_usage: [keyCertSign, cRLSign]
+            key_usage_critical: true
+          register: ca_csr
+          changed_when: false
+
+        # The module keeps a certificate that matches its key and request, so the
+        # CA stays the same from one run to the next.
+        - name: Make the CA's certificate
+          community.crypto.x509_certificate:
+            path: "{{ tlsca }}/ca.crt"
+            csr_content: "{{ ca_csr.csr }}"
+            privatekey_path: "{{ tlsca }}/ca.key"
+            provider: selfsigned
+            selfsigned_not_after: "+3650d"
+            mode: "0644"
+
+        - name: Name each node's addresses for its certificate
+          ansible.builtin.set_fact:
+            tls_node: >-
+              {{ tls_node | default([]) + [{
+                   'name': item.name,
+                   'san': (['DNS:' ~ item.name]
+                           + (item | dict2items | selectattr('key', 'in', ['ctrl', 'int', 'ext'])
+                                   | map(attribute='value') | map('regex_replace', '^', 'IP:') | list)
+                           + (['IP:' ~ tf.machines.value[item.name].public_ip]
+                              if tf is defined and item.name in tf.machines.value else [])
+                           + (cfg.tls.san | default([])))
+                 }] }}
+          loop: "{{ cfg.hosts | selectattr('name', 'in', cfg.nodes) }}"
+          loop_control:
+            label: "{{ item.name }}"
+
+        - name: Make each node's directory
+          ansible.builtin.file:
+            path: "{{ tlsdir }}/{{ item.name }}"
+            state: directory
+            mode: "0700"
+          loop: "{{ tls_node }}"
+          loop_control:
+            label: "{{ item.name }}"
+
+        - name: Make each node's key
+          community.crypto.openssl_privatekey:
+            path: "{{ tlsdir }}/{{ item.name }}/x2.key"
+            type: ECC
+            curve: secp256r1
+            mode: "0600"
+          loop: "{{ tls_node }}"
+          loop_control:
+            label: "{{ item.name }}"
+
+        - name: Make each node's request
+          community.crypto.openssl_csr_pipe:
+            privatekey_path: "{{ tlsdir }}/{{ item.name }}/x2.key"
+            common_name: "{{ item.name }}"
+            subject_alt_name: "{{ item.san }}"
+            basic_constraints: ["CA:FALSE"]
+            basic_constraints_critical: true
+            key_usage: [digitalSignature]
+            key_usage_critical: true
+            extended_key_usage: [serverAuth, clientAuth]
+          loop: "{{ tls_node }}"
+          loop_control:
+            label: "{{ item.name }}"
+          register: node_csr
+          changed_when: false
+
+        - name: Look for each node's certificate
+          ansible.builtin.stat:
+            path: "{{ tlsdir }}/{{ item.name }}/x2.crt"
+          loop: "{{ tls_node }}"
+          loop_control:
+            label: "{{ item.name }}"
+          register: node_crt
+
+        - name: Read when each node's certificate expires
+          community.crypto.x509_certificate_info:
+            path: "{{ item.stat.path }}"
+            valid_at:
+              renew: "+30d"
+          loop: "{{ node_crt.results }}"
+          loop_control:
+            label: "{{ item.item.name }}"
+          when: item.stat.exists
+          register: node_crtinfo
+
+        # The module issues a certificate that is missing or names other addresses
+        # than the request; force issues one that expires within 30 days.
+        - name: Issue each node's certificate under the CA
+          community.crypto.x509_certificate:
+            path: "{{ tlsdir }}/{{ item.0.item.name }}/x2.crt"
+            csr_content: "{{ item.0.csr }}"
+            provider: ownca
+            ownca_path: "{{ tlsca }}/ca.crt"
+            ownca_privatekey_path: "{{ tlsca }}/ca.key"
+            ownca_not_after: "+825d"
+            force: "{{ item.1.valid_at is defined and not item.1.valid_at.renew }}"
+            mode: "0644"
+          loop: "{{ node_csr.results | zip(node_crtinfo.results) | list }}"
+          loop_control:
+            label: "{{ item.0.item.name }}"
+
+        - name: Put the CA's certificate beside each node's
+          ansible.builtin.copy:
+            src: "{{ tlsca }}/ca.crt"
+            dest: "{{ tlsdir }}/{{ item.name }}/ca.crt"
+            mode: "0644"
+          loop: "{{ tls_node }}"
+          loop_control:
+            label: "{{ item.name }}"

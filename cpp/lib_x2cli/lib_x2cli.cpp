@@ -69,28 +69,27 @@ void lib_x2cli::ssl_Cleanup(lib_x2cli::FConn &conn) {
 }
 
 // -----------------------------------------------------------------------------
-// Framing: locate one ams::MsgHeader at the head of conn.in.  Grow the buffer if
-// needed; mark EOF if the length goes wild.
+// Framing: locate one ams::MsgHeader at the head of conn.in.  A frame past 100 MB ends the
+// input with E2BIG; the buffer grows to hold a smaller one, and in_BindMsg ends the input
+// on a length below the header.
 void lib_x2cli::in_ScanMsg(lib_x2cli::FConn &conn) {
-    ams::MsgHeader *hdr = (ams::MsgHeader*)(conn.in_elems + conn.in_start);
-    i32 avail = in_N(conn);
-    i32 msglen = ssizeof(ams::MsgHeader);
-    if (avail >= msglen) {
-        msglen = i32((*hdr).length);
+    if (in_N(conn) >= ssizeof(ams::MsgHeader)) {
+        ams::MsgHeader *hdr = (ams::MsgHeader*)(conn.in_elems + conn.in_start);
+        i64 msglen = i64((*hdr).length);
+        i64 maxmsg = 1*100*1000*1000;
+        if (msglen > maxmsg) {
+            // a buffer grown to twice its size can hold a frame the cap refuses
+            conn.in_eof = true;
+            conn.in_err = algo::FromErrno(E2BIG);
+        } else {
+            if (msglen > in_Max(conn)) {
+                i32 newmax = i32(i64_Max(msglen, i64(in_Max(conn))*2));
+                verblog("lib_x2cli: reallocating input buffer to "<<newmax);
+                in_Realloc(conn, newmax);
+            }
+            in_BindMsg(conn, msglen, ssizeof(ams::MsgHeader));
+        }
     }
-    bool found = msglen >= ssizeof(ams::MsgHeader) && avail >= msglen;
-    int maxmsg = 1*100*1000*1000;
-    if (msglen < ssizeof(ams::MsgHeader) || msglen > maxmsg) {
-        conn.in_eof = true;
-        conn.in_err = algo::FromErrno(E2BIG);
-    }
-    if (u32(msglen) > conn.in_max) {
-        int newmax = i32_Max(msglen,conn.in_max*2);
-        verblog("lib_x2cli: reallocating input buffer to "<<newmax);
-        in_Realloc(conn, newmax);
-    }
-    conn.in_msglen = msglen;
-    conn.in_msgvalid = found;
 }
 
 // -----------------------------------------------------------------------------
@@ -1300,6 +1299,9 @@ static void GwReconcile(lib_x2cli::FGw &gw) {
         if (&gw == lib_x2cli::_db.c_main) {
             OpenSendDrain(*conn, gw);
         }
+        if (&gw == lib_x2cli::_db.c_main && !conn->metric) {
+            lib_x2cli::MetricRestate(*conn);
+        }
         if (all) {
             ind_beg(lib_x2cli::gw_zd_placement_curs, os, gw) {
                 if (os.p_gw != &gw) {
@@ -2085,19 +2087,28 @@ void lib_x2cli::CancelConnect() {
     }
 }
 
-// Stop or resume taking input, as PAUSED says: the gateway connection's reads, and the
-// credit of every direct read.  The connection's half is a value on the conn, and the
-// fcond rows on it queue the conn for the step that carries the decision down to the
-// descriptor.  A direct read's records arrive on a delivery lane while the read holds
-// credit, so a held read spends what it holds and gets no more (DirreadTopup), and the
-// release tops up every read that has spent half.
+// Pause or resume the app's input, as PAUSED says (FDb.read_paused), and apply the
+// input's hold (ReadHoldApply).
 void lib_x2cli::ReadPause(bool paused) {
-    _db.read_held = paused;
-    ReadState state(paused ? lib_x2cli_ReadState_value_held : lib_x2cli_ReadState_value_read);
+    _db.read_paused = paused;
+    ReadHoldApply();
+}
+
+// Hold the input while the app's pause or the checkpoint's out-buffer hold stands, else
+// resume it: the gateway connection's reads, and the credit and records of every direct
+// read.  The connection's half is a value on the conn, and the fcond rows on it queue the
+// conn for the step that carries the decision down to the descriptor.  A held read gets
+// no more credit (DirreadTopup), and the records it already holds stop at the next
+// record, with their lane on FDb.c_shm_held (DirreadHoldLane).  The release polls those
+// lanes again and tops up every read that has spent half.
+void lib_x2cli::ReadHoldApply() {
+    bool held = _db.read_paused || (_db.c_ckpt && _db.c_ckpt->out_held);
+    _db.read_held = held;
+    ReadState state(held ? lib_x2cli_ReadState_value_held : lib_x2cli_ReadState_value_read);
     ind_beg(lib_x2cli::_db_zd_conn_curs, conn, _db) {
         readstate_Set(conn, state);
     }ind_end;
-    if (paused) {
+    if (held) {
         ind_beg(lib_x2cli::_db_zd_dirread_curs, dirread, _db) {
             if (cd_dirread_send_InLlistQ(dirread) && dirread.op != x2_ReadreqOp_end) {
                 cd_dirread_send_Remove(dirread);
@@ -2108,6 +2119,12 @@ void lib_x2cli::ReadPause(bool paused) {
         while (lib_x2cli::FDirread *dirread = zd_dirread_held_RemoveFirst()) {
             cd_dirread_send_Insert(*dirread);
         }
+        ind_beg(lib_x2cli::_db_c_shm_held_curs, lane, _db) {
+            if (!lib_ams::zd_park_read_InLlistQ(lane)) {
+                lib_ams::cd_poll_read_Insert(lane);
+            }
+        }ind_end;
+        c_shm_held_RemoveAll();
     }
 }
 
@@ -2799,6 +2816,8 @@ void lib_x2cli::In_GUConnectMsg(x2::GUConnectMsg &msg) {
     // The gateway names the runlevel in this connect answer, so a client knows the cluster's
     // status before it runs a command: a cluster below multiuser admits only root.
     _db.cur_conn->runlevel = msg.runlevel;
+    // the gateway's idle-drop deadline, by which the client judges the gateway's silence too
+    _db.cur_conn->hbtimeout = msg.hbtimeout;
     // the acklevel the cluster promises, which a checkpointing reader reads at unless it
     // asks for another
     _db.cluster_acklevel = msg.acklevel;
@@ -2944,11 +2963,27 @@ void lib_x2cli::In_GUGatewayMsg(x2::GUGatewayMsg &msg) {
 
 void lib_x2cli::In_GUAuthMsg(x2::GUAuthMsg &msg) {
     if (msg.status != x2_AuthStatus_success) {
-        // under the error policy app the app reports the end itself, from the main loop's return
-        if (_db.cmdline.error_policy != lib_x2cli_ErrorPolicy_value_app) {
+        // unavailable: the credential is valid, but the cluster admits no such login now (a boot
+        // below multiuser).  The connection is lost, and ReconnectOrExit dials again as for any
+        // outage.  Its disconnect line names the refusal, so a daemon that waits out a boot logs
+        // no more per dial than any lost connection does.  A bridged child on its gateway's shm
+        // ring has nothing to dial again (BeginConnect arms no Reconnect for it), so it ends
+        // Unauthorized, whatever auth_optional says, since its gateway drained the ring.
+        bool shm = _db.cur_conn && _db.cur_conn->shm;
+        bool unavailable = msg.status == x2_AuthStatus_unavailable && !shm;
+        bool optional = _db.cmdline.auth_optional && !(shm && msg.status == x2_AuthStatus_unavailable);
+        if (unavailable) {
+            verblog(msg);
+        } else if (_db.cmdline.error_policy != lib_x2cli_ErrorPolicy_value_app) {
+            // under the error policy app the app reports the end itself, from the main loop's return
             prerr(msg);
         }
-        if (_db.cmdline.auth_optional) {
+        if (unavailable) {
+            if (_db.cur_conn) {
+                _db.cur_conn->endreason = tempstr() << "login unavailable: " << data_Getary(msg);
+                cd_conn_eof_Insert(*_db.cur_conn);
+            }
+        } else if (optional) {
             // the gateway keeps the conn open on auth failure; treat it as anonymous and let the app
             // continue
             if (_db.cur_conn) {
@@ -3064,6 +3099,10 @@ static void RefusalTell(lib_x2cli::FReopen &reopen, x2::Reason reason, algo::str
 // see it, and it costs the app only the fields of the schemas it settles unknown.  An
 // error answering a read the library aborted is that read's own end and is withheld, as
 // is an error under the id of an open the app released.  Any other error is the app's.
+// An error answering a metric's definition (MetricReqQ) reaches the app and is printed as
+// the policy says, but ends neither the client nor its checkpoint: a metric is auxiliary, and
+// the same refusal returns on every login, and one in flight when the app retires the metric
+// is such an error too, since MetricReqQ reads the id's range and no row of the metric.
 // The error policy says what the library does beside handing the error on
 // (PolicyReport): exit prints and ends; report prints and goes on; app prints nothing,
 // because the app reports it itself.
@@ -3098,6 +3137,7 @@ void lib_x2cli::In_GUErrorMsg(x2::GUErrorMsg &msg) {
     // released open's error is withheld as a stray's is
     _db.withhold = aborted || os || stray || released;
     bool schema = SchemaReqQ(msg.request_id);
+    bool metric = MetricReqQ(msg.request_id);
     if (stray) {
         verblog(_db.cmdline.procname<<".sync_stray_refused"
                 <<Keyval("reason",msg.reason)
@@ -3114,9 +3154,9 @@ void lib_x2cli::In_GUErrorMsg(x2::GUErrorMsg &msg) {
         // the client goes on past an error answering the schema loader
         PolicyReport(tempstr() << _db.cmdline.procname<<".gw_error"
                      <<Keyval("reason",msg.reason)
-                     <<Keyval("text",text_Getary(msg)), !schema, tempstr() << "gateway error: " << msg.reason);
+                     <<Keyval("text",text_Getary(msg)), !schema && !metric, tempstr() << "gateway error: " << msg.reason);
     }
-    if (_db.c_ckpt && !retry && !stray && !released) {
+    if (_db.c_ckpt && !retry && !stray && !released && !metric) {
         CkptError(msg);
     }
     if (schema) {
@@ -3451,7 +3491,7 @@ void lib_x2cli::In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg) {
     if (_db.c_schema_open && msg.request_id == _db.c_schema_open->request_id) {
         SchemaOpenAnswer(msg);
     }
-    if (_db.c_ckpt) {
+    if (_db.c_ckpt && CkptOwnOpenQ(msg)) {
         CkptOpenResponse(msg);
     }
 }
@@ -3475,6 +3515,8 @@ lib_x2cli::FOpenstream *lib_x2cli::FetchStreamFind(x2::RequestId request_id) {
 // stream opens next.  The end of a read the library aborted itself (FetchEnd) is withheld,
 // because the app has heard it.
 void lib_x2cli::In_GUEndRequestMsg(x2::GUEndRequestMsg &msg) {
+    // the answer to the app's settle request of its metrics reaches the app, which asked
+    lib_x2cli::MetricEnd(msg);
     // the end of the library's own appmsg command is the library's
     if (lib_x2cli::AppmsgEnd(msg)) {
         _db.withhold = true;
@@ -3561,7 +3603,7 @@ void lib_x2cli::In_GUEndRequestMsg(x2::GUEndRequestMsg &msg) {
         // the end of the schema loader's snapshot or key query: a key query that ends with its
         // schema still asked found nothing under its key
         _db.withhold = true;
-        SchemaAskEnd(msg.request_id);
+        SchemaAskEnd(msg.request_id, true);
     }
     if (reader && !_db.withhold) {
         SchemaReadEnd(reader->stream_id, msg);
@@ -3924,7 +3966,7 @@ void lib_x2cli::cd_conn_eof_Step() {
 // larger than the whole buffer is still delivered rather than stuck
 // forever behind a size it can never satisfy.
 //
-// A conn whose input the app holds (ReadPause) takes nothing from SHM.  The
+// A conn whose input is held (ReadHoldApply) takes nothing from SHM.  The
 // message stays in the ring, and the ring leaves lib_ams's poll list, since a
 // refused ring left there would be presented again on every pass and keep the
 // loop from sleeping for as long as the hold lasts.  The conn keeps the ring
@@ -4117,30 +4159,30 @@ int lib_x2cli::ChildRun(command::bash_proc &bash, algo::cstring *out DFLTVAL(NUL
         int fd = open(Zeroterm(outfile), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
         vrfy(fd >= 0 && fchmod(fd, 0600) == 0, tempstr() << "lib_x2cli.childout" << Keyval("file", outfile) << Keyval("errno", strerror(errno)));
         close(fd);
-        bash.fstdout = tempstr() << ">" << outfile;
+        bash.proc.fstdout = tempstr() << ">" << outfile;
     }
     bash_Start(bash); // ignore:x2cli_child
-    while (bash.pid > 0) {
+    while (bash.proc.pid > 0) {
         int status = 0;
-        int rc = waitpid(bash.pid, &status, WNOHANG);
-        if (rc == bash.pid) {
-            bash.status = status;
-            bash.pid = 0;
+        int rc = waitpid(bash.proc.pid, &status, WNOHANG);
+        if (rc == bash.proc.pid) {
+            bash.proc.status = status;
+            bash.proc.pid = 0;
         } else if (rc < 0 && errno != EINTR) {
-            // the child is gone and its status with it; bash_Wait below reads nothing more
-            bash.status = -1;
-            bash.pid = 0;
+            // the child is gone and its status with it; ProcWait below reads nothing more
+            bash.proc.status = -1;
+            bash.proc.pid = 0;
         } else {
             HeartbeatAll();
             algo::SleepMsec(100);
         }
     }
-    bash_Wait(bash);
+    algo_lib::ProcWait(bash.proc);
     if (out) {
         *out = algo::FileToString(outfile, algo::FileFlags());
         algo::DeleteFile(outfile);
     }
-    return bash.status;
+    return bash.proc.status;
 }
 
 // Run the shell command CMD to its end through ChildRun and return its wait status.
@@ -4150,8 +4192,24 @@ int lib_x2cli::ChildRun(strptr cmd) {
     return ChildRun(bash);
 }
 
+// Step lathist, InlineRecur once a second once LathistBegin sets FDb.lathist: close the window
+// of each latency histogram this client records (lib_ams::LathistSnapshotAll), so its
+// metrics publish one reading per window, as a module's main loop closes its own.
+// O(histograms), a handful.
+void lib_x2cli::lathist_Step() {
+    lib_ams::LathistSnapshotAll();
+}
+
+// Arm the lathist step, which closes the windows of the latency histograms this client
+// records once a second.  A client that creates a histogram (lib_ams::LathistCreate) calls
+// it once at setup; one with none leaves the step off.
+void lib_x2cli::LathistBegin() {
+    lib_x2cli::_db.lathist = true;
+    lib_x2cli::lathist_SetDelay(algo::ToSchedTime(1.0));
+}
+
 // Send the next connection's heartbeat, and end a TCP connection whose gateway has been
-// silent for ten seconds, so the rotation moves on and the retry budget decides whether
+// silent for the deadline it granted at connect (FConn.hbtimeout), so the rotation moves on and the retry budget decides whether
 // the client survives.  Only a TCP connection judges its gateway's silence.  A
 // native-api userproc reaches its one gateway over the shm bridge, and a gateway that
 // stalls for twelve seconds behind an I/O storm would otherwise exit a client that has
@@ -4159,7 +4217,7 @@ int lib_x2cli::ChildRun(strptr cmd) {
 // on this step's list only when the gateway's connect reply grants heartbeats: a socket
 // client's -hb asks for them, and a bridged child has them only when its userproc
 // definition sets -hbtimeout, since its supervisor, as its parent, sees it end.
-// The silence counts only once the client itself has run for those ten seconds.  A step
+// The silence counts only once the client itself has run for that deadline.  A step
 // or hook that stops the main loop stops the heartbeat with it, so a gap of more than
 // two seconds since this step's last run logs lib_x2cli.loop_stall to the slowness log
 // category, which atf_x2 turns on in its clusters, since a process under valgrind stops
@@ -4188,8 +4246,9 @@ void lib_x2cli::cd_conn_hb_Step() {
         _db.hb_resume = now;
     }
     _db.hb_seen = now;
-    if (!conn.shm && algo::ToSecs(now - conn.last_input) > 10 && algo::ToSecs(now - _db.hb_resume) > 10) {
-        amscat(x2hb, "gateway silent for 10 seconds; disconnecting");
+    double deadline = conn.hbtimeout;
+    if (!conn.shm && algo::ToSecs(now - conn.last_input) > deadline && algo::ToSecs(now - _db.hb_resume) > deadline) {
+        amscat(x2hb, "gateway silent for " << deadline << " seconds; disconnecting");
         cd_conn_eof_Insert(conn);
     }
 }

@@ -18,7 +18,7 @@ amc -> void ktst::Rec_KafkaEncode(algo::ByteAry& buf, ktst::Rec& parent, i16 ver
 amc ->     if (version>=0) {
 amc ->         bool flexible(false);
 amc ->         (void)flexible; // avoid unused variable
-amc ->         lib_kafka::EncodeU32(buf,val_Get(parent));
+amc ->         lib_kapicli::EncodeU32(buf,val_Get(parent));
 amc ->     }
 amc -> }
 amc -> // --- ktst.Rec..KafkaDecode
@@ -33,7 +33,7 @@ amc ->     if (ok) {
 amc ->         bool flexible(false);
 amc ->         (void)flexible; // avoid unused variable
 amc ->         u32 val_tmp = u32();
-amc ->         ok = ok && lib_kafka::DecodeU32(buf,val_tmp);
+amc ->         ok = ok && lib_kapicli::DecodeU32(buf,val_tmp);
 amc ->         val_Set(parent, val_tmp);
 amc ->     }
 amc ->     return ok;

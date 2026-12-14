@@ -1093,6 +1093,63 @@ void amc::tfunc_Ns_CmdNArgs() {
 
 // -----------------------------------------------------------------------------
 
+// Emit a by-name walk over the options of the namespace's commands: the IDX-th option of the
+// command named CMD, in field order, with the name of the value it takes and its comment.  A
+// program that reads a typed line (lltui's verbs) lists, completes and explains a command's
+// options from it, so its help and its parser come from the same ctype.  A positional
+// (anonfld), a Base field and an alias are no options.
+void amc::tfunc_Ns_CmdOpt() {
+    amc::FNs &ns = *amc::_db.genctx.p_ns;
+    int ncmd = 0;
+    ind_beg(amc::ns_c_ctype_curs, ctype, ns) if (CmdByNameQ(ctype)) {
+        ncmd++;
+    }ind_end;
+    if (ncmd > 0) {
+        algo_lib::Replscope R;
+        Set(R, "$ns", ns.ns);
+        amc::FFunc &func = amc::CreateCurFunc();
+        Ins(&R, func.comment, "Describe the IDX-th option of command CMD, in field order: OUT_FIELD names it, OUT_ARGVTYPE");
+        Ins(&R, func.comment, "names the value it takes (empty for a flag), OUT_COMMENT is its comment.");
+        Ins(&R, func.comment, "False past the last option, or if CMD is not a command of this namespace.");
+        Ins(&R, func.proto, "CmdOpt()", false);
+        AddRetval(func, "bool", "retval", "true");
+        AddProtoArg(func, "algo::strptr", "cmd");
+        AddProtoArg(func, "i32", "idx");
+        AddProtoArg(func, Subst(R,"$ns::FieldId&"), "out_field");
+        AddProtoArg(func, "algo::strptr&", "out_argvtype");
+        AddProtoArg(func, "algo::strptr&", "out_comment");
+        bool first = true;
+        ind_beg(amc::ns_c_ctype_curs, ctype, ns) if (CmdByNameQ(ctype)) {
+            Set(R, "$Name", name_Get(ctype));
+            Ins(&R, func.body, first ? "if (cmd == \"$Name\") {" : "} else if (cmd == \"$Name\") {");
+            Ins(&R, func.body, "    switch (idx) {");
+            int iopt = 0;
+            ind_beg(amc::ctype_c_field_curs, field, ctype) {
+                if (!field.c_anonfld && !field.c_falias && field.reftype != dmmeta_Reftype_reftype_Base) {
+                    tempstr argvtype;
+                    tempstr comment;
+                    strptr_PrintCppQuoted(amc::CmdArgValueRequiredQ(field) ? strptr(amc::GetCmdArgType(field)) : strptr(), argvtype, '"');
+                    strptr_PrintCppQuoted(field.comment, comment, '"');
+                    Set(R, "$iopt", tempstr() << iopt);
+                    Set(R, "$fieldname", name_Get(field));
+                    Set(R, "$argvtype", argvtype);
+                    Set(R, "$comment", comment);
+                    Ins(&R, func.body, "        case $iopt: out_field = $ns_FieldId_$fieldname; out_argvtype = $argvtype; out_comment = $comment; break;");
+                    iopt++;
+                }
+            }ind_end;
+            Ins(&R, func.body, "        default: retval = false; break;");
+            Ins(&R, func.body, "    }");
+            first = false;
+        }ind_end;
+        Ins(&R, func.body, "} else {");
+        Ins(&R, func.body, "    retval = false;");
+        Ins(&R, func.body, "}");
+    }
+}
+
+// -----------------------------------------------------------------------------
+
 void amc::tfunc_Global_ReadArgv() {
     algo_lib::Replscope &R = amc::_db.genctx.R;
     amc::FField &field = *amc::_db.genctx.p_field; // atf_amc_cmd.FDb._db

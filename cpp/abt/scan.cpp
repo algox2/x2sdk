@@ -152,6 +152,35 @@ static void ScanHeaders(abt::FSrcfile *srcfile) {
 
 // -----------------------------------------------------------------------------
 
+// Record each forced include, a dev.tool_opt option -include <header>, as an include of
+// every source the option reaches under the first selected builddir, as ComputeSysincl
+// does, so an object dates against the header and abt -listincl names the site.
+static void ScanForcedInclude() {
+    abt::FBuilddir *builddir = NULL;
+    ind_beg(abt::_db_builddir_curs,cur,abt::_db) if (cur.select) {
+        builddir = &cur;
+        break;
+    }ind_end;
+    ind_beg(abt::_db_tool_opt_curs, tool_opt, abt::_db) if (builddir && StartsWithQ(opt_Get(tool_opt),"-include ")) {
+        strptr incl = Trimmed(ch_RestFrom(opt_Get(tool_opt),ch_N(strptr("-include "))));
+        ind_beg(abt::_db_targsrc_curs, targsrc, abt::_db) if (abt::SourceQ(targsrc)) {
+            abt::FSrcfile *srcfile = abt::ind_srcfile_Find(src_Get(targsrc));
+            if (srcfile && abt::ToolOptAppliesQ(*builddir,*targsrc.p_target,*srcfile,tool_opt)) {
+                abt::FInclude *include = FindInclude(*srcfile,incl,false);
+                if (!include) {
+                    prerr("abt.forced_include"
+                          <<Keyval("tool_opt",tool_opt.tool_opt)
+                          <<Keyval("srcfile",srcfile->srcfile)
+                          <<Keyval("comment","the header of -include does not exist"));
+                    algo_lib::_db.exit_code++;
+                }
+            }
+        }ind_end;
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
 // This function always scans the entire graph of all sources
 void abt::ScanSrcfile() {
     if (abt::_db.cmdline.printcmd || abt::_db.cmdline.jcdb!="") {
@@ -172,6 +201,8 @@ void abt::ScanSrcfile() {
             c_srcfile_Insert(*targsrc.p_target, src_rec);
         }
     }ind_end;
+
+    ScanForcedInclude();
 
     // Read headers recursively for each srcfile; they become Srcfiles unconnected to the
     // target.  Compute the mod time of each srcfile.

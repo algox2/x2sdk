@@ -22,6 +22,7 @@ the gateway names, the token, the address of a read, and the lines a refusal
 prints; and what each tool's handler does against the scripted gateway of
 fakegw, at the moments the C++ tool's hooks act."""
 
+import errno
 import io
 import os
 import signal
@@ -268,15 +269,24 @@ class TestToken(unittest.TestCase):
             os.symlink(os.path.join(opendir, 'cur'), os.path.join(chained, 'data'))
             self.assertEqual(x2tool.instance_refused_path(chained), opendir)
             ff = os.fsencode(base) + b'/\xff'
-            os.symlink(os.fsencode(os.path.join(opendir, 'inst2')), ff)
-            bytelinked = os.path.join(base, 'bytelinked')
-            os.makedirs(bytelinked)
-            os.symlink(ff + b'/data', os.fsencode(os.path.join(bytelinked, 'data')))
-            self.assertEqual(x2tool.instance_refused_path(bytelinked), opendir)
+            try:
+                os.symlink(os.fsencode(os.path.join(opendir, 'inst2')), ff)
+            except OSError as e:
+                # macOS's APFS refuses a name that is no UTF-8 (EILSEQ), so there no link is named by the byte
+                if e.errno != errno.EILSEQ:
+                    raise
+                ff = None
+            if ff:
+                bytelinked = os.path.join(base, 'bytelinked')
+                os.makedirs(bytelinked)
+                os.symlink(ff + b'/data', os.fsencode(os.path.join(bytelinked, 'data')))
+                self.assertEqual(x2tool.instance_refused_path(bytelinked), opendir)
             # a link whose target this account may not read, as /proc/1/cwd is when another
             # account runs pid 1, is refused, as the link
             try:
                 os.readlink('/proc/1/cwd')
+            except FileNotFoundError:
+                pass  # macOS has no /proc
             except OSError:
                 self.assertEqual(x2tool.link_walk_refused_path('/proc/1/cwd/x'), '/proc/1/cwd')
             os.chmod(opendir, 0o755)
@@ -311,7 +321,7 @@ class TestToken(unittest.TestCase):
             os.chmod(acl, 0o775)
             try:
                 os.setxattr(acl, 'system.posix_acl_access', acl_bytes(65534))
-            except OSError as e:
+            except (OSError, AttributeError) as e:  # macOS's os has no setxattr
                 print('skip the ACL step: setxattr: %s' % e)
             else:
                 self.assertIn('POSIX ACL', x2tool.path_refusal(acl))

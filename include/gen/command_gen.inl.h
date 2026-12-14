@@ -90,19 +90,9 @@ inline  command::abt_md_proc::abt_md_proc() {
     command::abt_md_proc_Init(*this);
 }
 
-// --- command.abt_md_proc..Dtor
-inline  command::abt_md_proc::~abt_md_proc() {
-    command::abt_md_proc_Uninit(*this);
-}
-
 // --- command.abt_proc..Ctor
 inline  command::abt_proc::abt_proc() {
     command::abt_proc_Init(*this);
-}
-
-// --- command.abt_proc..Dtor
-inline  command::abt_proc::~abt_proc() {
-    command::abt_proc_Uninit(*this);
 }
 
 // --- command.abt_ts..Init
@@ -124,11 +114,6 @@ inline  command::abt_ts::abt_ts() {
 // --- command.abt_ts_proc..Ctor
 inline  command::abt_ts_proc::abt_ts_proc() {
     command::abt_ts_proc_Init(*this);
-}
-
-// --- command.abt_ts_proc..Dtor
-inline  command::abt_ts_proc::~abt_ts_proc() {
-    command::abt_ts_proc_Uninit(*this);
 }
 
 // --- command.acr.where.EmptyQ
@@ -351,11 +336,6 @@ inline  command::acr_compl_proc::acr_compl_proc() {
     command::acr_compl_proc_Init(*this);
 }
 
-// --- command.acr_compl_proc..Dtor
-inline  command::acr_compl_proc::~acr_compl_proc() {
-    command::acr_compl_proc_Uninit(*this);
-}
-
 // --- command.acr_dm.arg.EmptyQ
 // Return true if index is empty
 inline bool command::arg_EmptyQ(command::acr_dm& parent) {
@@ -478,11 +458,6 @@ inline  command::acr_dm_proc::acr_dm_proc() {
     command::acr_dm_proc_Init(*this);
 }
 
-// --- command.acr_dm_proc..Dtor
-inline  command::acr_dm_proc::~acr_dm_proc() {
-    command::acr_dm_proc_Uninit(*this);
-}
-
 // --- command.acr_ed..Ctor
 inline  command::acr_ed::acr_ed() {
     command::acr_ed_Init(*this);
@@ -491,11 +466,6 @@ inline  command::acr_ed::acr_ed() {
 // --- command.acr_ed_proc..Ctor
 inline  command::acr_ed_proc::acr_ed_proc() {
     command::acr_ed_proc_Init(*this);
-}
-
-// --- command.acr_ed_proc..Dtor
-inline  command::acr_ed_proc::~acr_ed_proc() {
-    command::acr_ed_proc_Uninit(*this);
 }
 
 // --- command.acr_in.data_dir.EmptyQ
@@ -606,11 +576,6 @@ inline  command::acr_in_proc::acr_in_proc() {
     command::acr_in_proc_Init(*this);
 }
 
-// --- command.acr_in_proc..Dtor
-inline  command::acr_in_proc::~acr_in_proc() {
-    command::acr_in_proc_Uninit(*this);
-}
-
 // --- command.acr_my..Ctor
 inline  command::acr_my::acr_my() {
     command::acr_my_Init(*this);
@@ -621,19 +586,9 @@ inline  command::acr_my_proc::acr_my_proc() {
     command::acr_my_proc_Init(*this);
 }
 
-// --- command.acr_my_proc..Dtor
-inline  command::acr_my_proc::~acr_my_proc() {
-    command::acr_my_proc_Uninit(*this);
-}
-
 // --- command.acr_proc..Ctor
 inline  command::acr_proc::acr_proc() {
     command::acr_proc_Init(*this);
-}
-
-// --- command.acr_proc..Dtor
-inline  command::acr_proc::~acr_proc() {
-    command::acr_proc_Uninit(*this);
 }
 
 // --- command.ainst..Ctor
@@ -644,11 +599,6 @@ inline  command::ainst::ainst() {
 // --- command.ainst_proc..Ctor
 inline  command::ainst_proc::ainst_proc() {
     command::ainst_proc_Init(*this);
-}
-
-// --- command.ainst_proc..Dtor
-inline  command::ainst_proc::~ainst_proc() {
-    command::ainst_proc_Uninit(*this);
 }
 
 // --- command.amc..Init
@@ -680,19 +630,9 @@ inline  command::amc_gc_proc::amc_gc_proc() {
     command::amc_gc_proc_Init(*this);
 }
 
-// --- command.amc_gc_proc..Dtor
-inline  command::amc_gc_proc::~amc_gc_proc() {
-    command::amc_gc_proc_Uninit(*this);
-}
-
 // --- command.amc_proc..Ctor
 inline  command::amc_proc::amc_proc() {
     command::amc_proc_Init(*this);
-}
-
-// --- command.amc_proc..Dtor
-inline  command::amc_proc::~amc_proc() {
-    command::amc_proc_Uninit(*this);
 }
 
 // --- command.amc_vis..Ctor
@@ -705,11 +645,6 @@ inline  command::amc_vis_proc::amc_vis_proc() {
     command::amc_vis_proc_Init(*this);
 }
 
-// --- command.amc_vis_proc..Dtor
-inline  command::amc_vis_proc::~amc_vis_proc() {
-    command::amc_vis_proc_Uninit(*this);
-}
-
 // --- command.ams_sendtest..Ctor
 inline  command::ams_sendtest::ams_sendtest() {
     command::ams_sendtest_Init(*this);
@@ -718,11 +653,6 @@ inline  command::ams_sendtest::ams_sendtest() {
 // --- command.ams_sendtest_proc..Ctor
 inline  command::ams_sendtest_proc::ams_sendtest_proc() {
     command::ams_sendtest_proc_Init(*this);
-}
-
-// --- command.ams_sendtest_proc..Dtor
-inline  command::ams_sendtest_proc::~ams_sendtest_proc() {
-    command::ams_sendtest_proc_Uninit(*this);
 }
 
 // --- command.amsspy.f.GetEnum
@@ -747,11 +677,6 @@ inline  command::amsspy_proc::amsspy_proc() {
     command::amsspy_proc_Init(*this);
 }
 
-// --- command.amsspy_proc..Dtor
-inline  command::amsspy_proc::~amsspy_proc() {
-    command::amsspy_proc_Uninit(*this);
-}
-
 // --- command.apm..Ctor
 inline  command::apm::apm() {
     command::apm_Init(*this);
@@ -760,11 +685,6 @@ inline  command::apm::apm() {
 // --- command.apm_proc..Ctor
 inline  command::apm_proc::apm_proc() {
     command::apm_proc_Init(*this);
-}
-
-// --- command.apm_proc..Dtor
-inline  command::apm_proc::~apm_proc() {
-    command::apm_proc_Uninit(*this);
 }
 
 // --- command.aqlite..Ctor
@@ -777,11 +697,6 @@ inline  command::aqlite_proc::aqlite_proc() {
     command::aqlite_proc_Init(*this);
 }
 
-// --- command.aqlite_proc..Dtor
-inline  command::aqlite_proc::~aqlite_proc() {
-    command::aqlite_proc_Uninit(*this);
-}
-
 // --- command.atf_amc..Ctor
 inline  command::atf_amc::atf_amc() {
     command::atf_amc_Init(*this);
@@ -792,11 +707,6 @@ inline  command::atf_amc_proc::atf_amc_proc() {
     command::atf_amc_proc_Init(*this);
 }
 
-// --- command.atf_amc_proc..Dtor
-inline  command::atf_amc_proc::~atf_amc_proc() {
-    command::atf_amc_proc_Uninit(*this);
-}
-
 // --- command.atf_ci..Ctor
 inline  command::atf_ci::atf_ci() {
     command::atf_ci_Init(*this);
@@ -805,11 +715,6 @@ inline  command::atf_ci::atf_ci() {
 // --- command.atf_ci_proc..Ctor
 inline  command::atf_ci_proc::atf_ci_proc() {
     command::atf_ci_proc_Init(*this);
-}
-
-// --- command.atf_ci_proc..Dtor
-inline  command::atf_ci_proc::~atf_ci_proc() {
-    command::atf_ci_proc_Uninit(*this);
 }
 
 // --- command.atf_cmdline.mstr.EmptyQ
@@ -1226,11 +1131,6 @@ inline  command::atf_cmdline_proc::atf_cmdline_proc() {
     command::atf_cmdline_proc_Init(*this);
 }
 
-// --- command.atf_cmdline_proc..Dtor
-inline  command::atf_cmdline_proc::~atf_cmdline_proc() {
-    command::atf_cmdline_proc_Uninit(*this);
-}
-
 // --- command.atf_comp.mode.GetEnum
 // Get value of field as enum type
 inline command_atf_comp_mode_Enum command::mode_GetEnum(const command::atf_comp& parent) {
@@ -1253,11 +1153,6 @@ inline  command::atf_comp_proc::atf_comp_proc() {
     command::atf_comp_proc_Init(*this);
 }
 
-// --- command.atf_comp_proc..Dtor
-inline  command::atf_comp_proc::~atf_comp_proc() {
-    command::atf_comp_proc_Uninit(*this);
-}
-
 // --- command.atf_cov..Ctor
 inline  command::atf_cov::atf_cov() {
     command::atf_cov_Init(*this);
@@ -1268,11 +1163,6 @@ inline  command::atf_cov_proc::atf_cov_proc() {
     command::atf_cov_proc_Init(*this);
 }
 
-// --- command.atf_cov_proc..Dtor
-inline  command::atf_cov_proc::~atf_cov_proc() {
-    command::atf_cov_proc_Uninit(*this);
-}
-
 // --- command.atf_fuzz..Ctor
 inline  command::atf_fuzz::atf_fuzz() {
     command::atf_fuzz_Init(*this);
@@ -1281,11 +1171,6 @@ inline  command::atf_fuzz::atf_fuzz() {
 // --- command.atf_fuzz_proc..Ctor
 inline  command::atf_fuzz_proc::atf_fuzz_proc() {
     command::atf_fuzz_proc_Init(*this);
-}
-
-// --- command.atf_fuzz_proc..Dtor
-inline  command::atf_fuzz_proc::~atf_fuzz_proc() {
-    command::atf_fuzz_proc_Uninit(*this);
 }
 
 // --- command.atf_nrun..Init
@@ -1306,11 +1191,6 @@ inline  command::atf_nrun_proc::atf_nrun_proc() {
     command::atf_nrun_proc_Init(*this);
 }
 
-// --- command.atf_nrun_proc..Dtor
-inline  command::atf_nrun_proc::~atf_nrun_proc() {
-    command::atf_nrun_proc_Uninit(*this);
-}
-
 // --- command.atf_unit..Ctor
 inline  command::atf_unit::atf_unit() {
     command::atf_unit_Init(*this);
@@ -1319,11 +1199,6 @@ inline  command::atf_unit::atf_unit() {
 // --- command.atf_unit_proc..Ctor
 inline  command::atf_unit_proc::atf_unit_proc() {
     command::atf_unit_proc_Init(*this);
-}
-
-// --- command.atf_unit_proc..Dtor
-inline  command::atf_unit_proc::~atf_unit_proc() {
-    command::atf_unit_proc_Uninit(*this);
 }
 
 // --- command.bash..Init
@@ -1354,19 +1229,9 @@ inline  command::bash2html_proc::bash2html_proc() {
     command::bash2html_proc_Init(*this);
 }
 
-// --- command.bash2html_proc..Dtor
-inline  command::bash2html_proc::~bash2html_proc() {
-    command::bash2html_proc_Uninit(*this);
-}
-
 // --- command.bash_proc..Ctor
 inline  command::bash_proc::bash_proc() {
     command::bash_proc_Init(*this);
-}
-
-// --- command.bash_proc..Dtor
-inline  command::bash_proc::~bash_proc() {
-    command::bash_proc_Uninit(*this);
 }
 
 // --- command.credd.format.GetEnum
@@ -1391,11 +1256,6 @@ inline  command::credd_proc::credd_proc() {
     command::credd_proc_Init(*this);
 }
 
-// --- command.credd_proc..Dtor
-inline  command::credd_proc::~credd_proc() {
-    command::credd_proc_Uninit(*this);
-}
-
 // --- command.doc..Ctor
 inline  command::doc::doc() {
     command::doc_Init(*this);
@@ -1404,11 +1264,6 @@ inline  command::doc::doc() {
 // --- command.doc_proc..Ctor
 inline  command::doc_proc::doc_proc() {
     command::doc_proc_Init(*this);
-}
-
-// --- command.doc_proc..Dtor
-inline  command::doc_proc::~doc_proc() {
-    command::doc_proc_Uninit(*this);
 }
 
 // --- command.gcache.cmd.EmptyQ
@@ -1519,11 +1374,6 @@ inline  command::gcache_proc::gcache_proc() {
     command::gcache_proc_Init(*this);
 }
 
-// --- command.gcache_proc..Dtor
-inline  command::gcache_proc::~gcache_proc() {
-    command::gcache_proc_Uninit(*this);
-}
-
 // --- command.generic..Ctor
 inline  command::generic::generic() {
 }
@@ -1531,11 +1381,6 @@ inline  command::generic::generic() {
 // --- command.generic_proc..Ctor
 inline  command::generic_proc::generic_proc() {
     command::generic_proc_Init(*this);
-}
-
-// --- command.generic_proc..Dtor
-inline  command::generic_proc::~generic_proc() {
-    command::generic_proc_Uninit(*this);
 }
 
 // --- command.jkv.kv.EmptyQ
@@ -1646,7 +1491,6 @@ inline algo::cstring& command::jkv_kv_curs_Access(jkv_kv_curs &curs) {
 // --- command.jkv..Init
 // Set all fields to initial values.
 inline void command::jkv_Init(command::jkv& parent) {
-    parent.in = algo::strptr("data");
     parent.kv_elems 	= 0; // (command.jkv.kv)
     parent.kv_n     	= 0; // (command.jkv.kv)
     parent.kv_max   	= 0; // (command.jkv.kv)
@@ -1671,11 +1515,6 @@ inline  command::jkv_proc::jkv_proc() {
     command::jkv_proc_Init(*this);
 }
 
-// --- command.jkv_proc..Dtor
-inline  command::jkv_proc::~jkv_proc() {
-    command::jkv_proc_Uninit(*this);
-}
-
 // --- command.llrule.f.GetEnum
 // Get value of field as enum type
 inline command_llrule_f_Enum command::f_GetEnum(const command::llrule& parent) {
@@ -1696,136 +1535,6 @@ inline  command::llrule::llrule() {
 // --- command.llrule_proc..Ctor
 inline  command::llrule_proc::llrule_proc() {
     command::llrule_proc_Init(*this);
-}
-
-// --- command.llrule_proc..Dtor
-inline  command::llrule_proc::~llrule_proc() {
-    command::llrule_proc_Uninit(*this);
-}
-
-// --- command.llt.expr.EmptyQ
-// Return true if index is empty
-inline bool command::expr_EmptyQ(command::llt& parent) {
-    return parent.expr_n == 0;
-}
-
-// --- command.llt.expr.Find
-// Look up row by row id. Return NULL if out of range
-inline algo::cstring* command::expr_Find(command::llt& parent, u64 t) {
-    u64 idx = t;
-    u64 lim = parent.expr_n;
-    if (idx >= lim) return NULL;
-    return parent.expr_elems + idx;
-}
-
-// --- command.llt.expr.Getary
-// Return array pointer by value
-inline algo::aryptr<algo::cstring> command::expr_Getary(const command::llt& parent) {
-    return algo::aryptr<algo::cstring>(parent.expr_elems, parent.expr_n);
-}
-
-// --- command.llt.expr.Last
-// Return pointer to last element of array, or NULL if array is empty
-inline algo::cstring* command::expr_Last(command::llt& parent) {
-    return expr_Find(parent, u64(parent.expr_n-1));
-}
-
-// --- command.llt.expr.Max
-// Return max. number of items in the array
-inline i64 command::expr_Max(command::llt& parent) {
-    (void)parent;
-    return parent.expr_max;
-}
-
-// --- command.llt.expr.N
-// Return number of items in the array
-inline i64 command::expr_N(const command::llt& parent) {
-    return parent.expr_n;
-}
-
-// --- command.llt.expr.Reserve
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-inline void command::expr_Reserve(command::llt& parent, i64 n) {
-    u64 new_n = parent.expr_n + n;
-    if (UNLIKELY(new_n > parent.expr_max)) {
-        expr_AbsReserve(parent, new_n);
-    }
-}
-
-// --- command.llt.expr.qFind
-// 'quick' Access row by row id. No bounds checking.
-inline algo::cstring& command::expr_qFind(command::llt& parent, u64 t) {
-    return parent.expr_elems[t];
-}
-
-// --- command.llt.expr.qLast
-// Return reference to last element of array. No bounds checking
-inline algo::cstring& command::expr_qLast(command::llt& parent) {
-    return expr_qFind(parent, u64(parent.expr_n-1));
-}
-
-// --- command.llt.expr.rowid_Get
-// Return row id of specified element
-inline u64 command::expr_rowid_Get(command::llt& parent, algo::cstring &elem) {
-    u64 id = &elem - parent.expr_elems;
-    return u64(id);
-}
-
-// --- command.llt.f.GetEnum
-// Get value of field as enum type
-inline command_llt_f_Enum command::f_GetEnum(const command::llt& parent) {
-    return command_llt_f_Enum(parent.f);
-}
-
-// --- command.llt.f.SetEnum
-// Set value of field from enum type.
-inline void command::f_SetEnum(command::llt& parent, command_llt_f_Enum rhs) {
-    parent.f = u8(rhs);
-}
-
-// --- command.llt.expr_curs.Next
-// proceed to next item
-inline void command::llt_expr_curs_Next(llt_expr_curs &curs) {
-    curs.index++;
-}
-
-// --- command.llt.expr_curs.Reset
-inline void command::llt_expr_curs_Reset(llt_expr_curs &curs, command::llt &parent) {
-    curs.elems = parent.expr_elems;
-    curs.n_elems = parent.expr_n;
-    curs.index = 0;
-}
-
-// --- command.llt.expr_curs.ValidQ
-// cursor points to valid item
-inline bool command::llt_expr_curs_ValidQ(llt_expr_curs &curs) {
-    return curs.index < curs.n_elems;
-}
-
-// --- command.llt.expr_curs.Access
-// item access
-inline algo::cstring& command::llt_expr_curs_Access(llt_expr_curs &curs) {
-    return curs.elems[curs.index];
-}
-
-// --- command.llt..Ctor
-inline  command::llt::llt() {
-    command::llt_Init(*this);
-}
-
-// --- command.llt..Dtor
-inline  command::llt::~llt() {
-    command::llt_Uninit(*this);
-}
-
-// --- command.llt_proc..Ctor
-inline  command::llt_proc::llt_proc() {
-    command::llt_proc_Init(*this);
-}
-
-// --- command.llt_proc..Dtor
-inline  command::llt_proc::~llt_proc() {
-    command::llt_proc_Uninit(*this);
 }
 
 // --- command.mdbg.args.EmptyQ
@@ -2029,11 +1738,6 @@ inline  command::mdbg_proc::mdbg_proc() {
     command::mdbg_proc_Init(*this);
 }
 
-// --- command.mdbg_proc..Dtor
-inline  command::mdbg_proc::~mdbg_proc() {
-    command::mdbg_proc_Uninit(*this);
-}
-
 // --- command.mysql2ssim..Init
 // Set all fields to initial values.
 inline void command::mysql2ssim_Init(command::mysql2ssim& parent) {
@@ -2056,11 +1760,6 @@ inline  command::mysql2ssim_proc::mysql2ssim_proc() {
     command::mysql2ssim_proc_Init(*this);
 }
 
-// --- command.mysql2ssim_proc..Dtor
-inline  command::mysql2ssim_proc::~mysql2ssim_proc() {
-    command::mysql2ssim_proc_Uninit(*this);
-}
-
 // --- command.orgfile..Ctor
 inline  command::orgfile::orgfile() {
     command::orgfile_Init(*this);
@@ -2071,9 +1770,14 @@ inline  command::orgfile_proc::orgfile_proc() {
     command::orgfile_proc_Init(*this);
 }
 
-// --- command.orgfile_proc..Dtor
-inline  command::orgfile_proc::~orgfile_proc() {
-    command::orgfile_proc_Uninit(*this);
+// --- command.otlptraf..Ctor
+inline  command::otlptraf::otlptraf() {
+    command::otlptraf_Init(*this);
+}
+
+// --- command.otlptraf_proc..Ctor
+inline  command::otlptraf_proc::otlptraf_proc() {
+    command::otlptraf_proc_Init(*this);
 }
 
 // --- command.samp_agg..Ctor
@@ -2084,11 +1788,6 @@ inline  command::samp_agg::samp_agg() {
 // --- command.samp_agg_proc..Ctor
 inline  command::samp_agg_proc::samp_agg_proc() {
     command::samp_agg_proc_Init(*this);
-}
-
-// --- command.samp_agg_proc..Dtor
-inline  command::samp_agg_proc::~samp_agg_proc() {
-    command::samp_agg_proc_Uninit(*this);
 }
 
 // --- command.samp_cat..Init
@@ -2114,11 +1813,6 @@ inline  command::samp_cat_proc::samp_cat_proc() {
     command::samp_cat_proc_Init(*this);
 }
 
-// --- command.samp_cat_proc..Dtor
-inline  command::samp_cat_proc::~samp_cat_proc() {
-    command::samp_cat_proc_Uninit(*this);
-}
-
 // --- command.samp_cdc..Init
 // Set all fields to initial values.
 inline void command::samp_cdc_Init(command::samp_cdc& parent) {
@@ -2141,11 +1835,6 @@ inline  command::samp_cdc_proc::samp_cdc_proc() {
     command::samp_cdc_proc_Init(*this);
 }
 
-// --- command.samp_cdc_proc..Dtor
-inline  command::samp_cdc_proc::~samp_cdc_proc() {
-    command::samp_cdc_proc_Uninit(*this);
-}
-
 // --- command.samp_ckpt..Ctor
 inline  command::samp_ckpt::samp_ckpt() {
     command::samp_ckpt_Init(*this);
@@ -2154,11 +1843,6 @@ inline  command::samp_ckpt::samp_ckpt() {
 // --- command.samp_ckpt_proc..Ctor
 inline  command::samp_ckpt_proc::samp_ckpt_proc() {
     command::samp_ckpt_proc_Init(*this);
-}
-
-// --- command.samp_ckpt_proc..Dtor
-inline  command::samp_ckpt_proc::~samp_ckpt_proc() {
-    command::samp_ckpt_proc_Uninit(*this);
 }
 
 // --- command.samp_exch.addorder.EmptyQ
@@ -2269,11 +1953,6 @@ inline  command::samp_exch_proc::samp_exch_proc() {
     command::samp_exch_proc_Init(*this);
 }
 
-// --- command.samp_exch_proc..Dtor
-inline  command::samp_exch_proc::~samp_exch_proc() {
-    command::samp_exch_proc_Uninit(*this);
-}
-
 // --- command.samp_fleet..Ctor
 inline  command::samp_fleet::samp_fleet() {
     command::samp_fleet_Init(*this);
@@ -2282,11 +1961,6 @@ inline  command::samp_fleet::samp_fleet() {
 // --- command.samp_fleet_proc..Ctor
 inline  command::samp_fleet_proc::samp_fleet_proc() {
     command::samp_fleet_proc_Init(*this);
-}
-
-// --- command.samp_fleet_proc..Dtor
-inline  command::samp_fleet_proc::~samp_fleet_proc() {
-    command::samp_fleet_proc_Uninit(*this);
 }
 
 // --- command.samp_geo.zone.EmptyQ
@@ -2411,11 +2085,6 @@ inline  command::samp_geo_proc::samp_geo_proc() {
     command::samp_geo_proc_Init(*this);
 }
 
-// --- command.samp_geo_proc..Dtor
-inline  command::samp_geo_proc::~samp_geo_proc() {
-    command::samp_geo_proc_Uninit(*this);
-}
-
 // --- command.samp_make..Ctor
 inline  command::samp_make::samp_make() {
     command::samp_make_Init(*this);
@@ -2424,11 +2093,6 @@ inline  command::samp_make::samp_make() {
 // --- command.samp_make_proc..Ctor
 inline  command::samp_make_proc::samp_make_proc() {
     command::samp_make_proc_Init(*this);
-}
-
-// --- command.samp_make_proc..Dtor
-inline  command::samp_make_proc::~samp_make_proc() {
-    command::samp_make_proc_Uninit(*this);
 }
 
 // --- command.samp_md..Init
@@ -2451,11 +2115,6 @@ inline  command::samp_md::samp_md() {
 // --- command.samp_md_proc..Ctor
 inline  command::samp_md_proc::samp_md_proc() {
     command::samp_md_proc_Init(*this);
-}
-
-// --- command.samp_md_proc..Dtor
-inline  command::samp_md_proc::~samp_md_proc() {
-    command::samp_md_proc_Uninit(*this);
 }
 
 // --- command.samp_meng..Init
@@ -2481,11 +2140,6 @@ inline  command::samp_meng_proc::samp_meng_proc() {
     command::samp_meng_proc_Init(*this);
 }
 
-// --- command.samp_meng_proc..Dtor
-inline  command::samp_meng_proc::~samp_meng_proc() {
-    command::samp_meng_proc_Uninit(*this);
-}
-
 // --- command.samp_pcapgen..Init
 // Set all fields to initial values.
 inline void command::samp_pcapgen_Init(command::samp_pcapgen& parent) {
@@ -2509,11 +2163,6 @@ inline  command::samp_pcapgen_proc::samp_pcapgen_proc() {
     command::samp_pcapgen_proc_Init(*this);
 }
 
-// --- command.samp_pcapgen_proc..Dtor
-inline  command::samp_pcapgen_proc::~samp_pcapgen_proc() {
-    command::samp_pcapgen_proc_Uninit(*this);
-}
-
 // --- command.samp_pcapjoin..Ctor
 inline  command::samp_pcapjoin::samp_pcapjoin() {
     command::samp_pcapjoin_Init(*this);
@@ -2522,11 +2171,6 @@ inline  command::samp_pcapjoin::samp_pcapjoin() {
 // --- command.samp_pcapjoin_proc..Ctor
 inline  command::samp_pcapjoin_proc::samp_pcapjoin_proc() {
     command::samp_pcapjoin_proc_Init(*this);
-}
-
-// --- command.samp_pcapjoin_proc..Dtor
-inline  command::samp_pcapjoin_proc::~samp_pcapjoin_proc() {
-    command::samp_pcapjoin_proc_Uninit(*this);
 }
 
 // --- command.samp_regx..Init
@@ -2552,11 +2196,6 @@ inline  command::samp_regx_proc::samp_regx_proc() {
     command::samp_regx_proc_Init(*this);
 }
 
-// --- command.samp_regx_proc..Dtor
-inline  command::samp_regx_proc::~samp_regx_proc() {
-    command::samp_regx_proc_Uninit(*this);
-}
-
 // --- command.samp_rpc..Ctor
 inline  command::samp_rpc::samp_rpc() {
     command::samp_rpc_Init(*this);
@@ -2565,11 +2204,6 @@ inline  command::samp_rpc::samp_rpc() {
 // --- command.samp_rpc_proc..Ctor
 inline  command::samp_rpc_proc::samp_rpc_proc() {
     command::samp_rpc_proc_Init(*this);
-}
-
-// --- command.samp_rpc_proc..Dtor
-inline  command::samp_rpc_proc::~samp_rpc_proc() {
-    command::samp_rpc_proc_Uninit(*this);
 }
 
 // --- command.samp_state..Ctor
@@ -2582,11 +2216,6 @@ inline  command::samp_state_proc::samp_state_proc() {
     command::samp_state_proc_Init(*this);
 }
 
-// --- command.samp_state_proc..Dtor
-inline  command::samp_state_proc::~samp_state_proc() {
-    command::samp_state_proc_Uninit(*this);
-}
-
 // --- command.samp_tsdb..Ctor
 inline  command::samp_tsdb::samp_tsdb() {
     command::samp_tsdb_Init(*this);
@@ -2597,11 +2226,6 @@ inline  command::samp_tsdb_proc::samp_tsdb_proc() {
     command::samp_tsdb_proc_Init(*this);
 }
 
-// --- command.samp_tsdb_proc..Dtor
-inline  command::samp_tsdb_proc::~samp_tsdb_proc() {
-    command::samp_tsdb_proc_Uninit(*this);
-}
-
 // --- command.samp_vod..Ctor
 inline  command::samp_vod::samp_vod() {
     command::samp_vod_Init(*this);
@@ -2610,11 +2234,6 @@ inline  command::samp_vod::samp_vod() {
 // --- command.samp_vod_proc..Ctor
 inline  command::samp_vod_proc::samp_vod_proc() {
     command::samp_vod_proc_Init(*this);
-}
-
-// --- command.samp_vod_proc..Dtor
-inline  command::samp_vod_proc::~samp_vod_proc() {
-    command::samp_vod_proc_Uninit(*this);
 }
 
 // --- command.sandbox.cmd.EmptyQ
@@ -2830,11 +2449,6 @@ inline  command::sandbox_proc::sandbox_proc() {
     command::sandbox_proc_Init(*this);
 }
 
-// --- command.sandbox_proc..Dtor
-inline  command::sandbox_proc::~sandbox_proc() {
-    command::sandbox_proc_Uninit(*this);
-}
-
 // --- command.src_ed.where.EmptyQ
 // Return true if index is empty
 inline bool command::where_EmptyQ(command::src_ed& parent) {
@@ -3048,11 +2662,6 @@ inline  command::src_ed_proc::src_ed_proc() {
     command::src_ed_proc_Init(*this);
 }
 
-// --- command.src_ed_proc..Dtor
-inline  command::src_ed_proc::~src_ed_proc() {
-    command::src_ed_proc_Uninit(*this);
-}
-
 // --- command.ssim2csv..Init
 // Set all fields to initial values.
 inline void command::ssim2csv_Init(command::ssim2csv& parent) {
@@ -3070,11 +2679,6 @@ inline  command::ssim2csv_proc::ssim2csv_proc() {
     command::ssim2csv_proc_Init(*this);
 }
 
-// --- command.ssim2csv_proc..Dtor
-inline  command::ssim2csv_proc::~ssim2csv_proc() {
-    command::ssim2csv_proc_Uninit(*this);
-}
-
 // --- command.ssim2mysql..Ctor
 inline  command::ssim2mysql::ssim2mysql() {
     command::ssim2mysql_Init(*this);
@@ -3083,11 +2687,6 @@ inline  command::ssim2mysql::ssim2mysql() {
 // --- command.ssim2mysql_proc..Ctor
 inline  command::ssim2mysql_proc::ssim2mysql_proc() {
     command::ssim2mysql_proc_Init(*this);
-}
-
-// --- command.ssim2mysql_proc..Dtor
-inline  command::ssim2mysql_proc::~ssim2mysql_proc() {
-    command::ssim2mysql_proc_Uninit(*this);
 }
 
 // --- command.ssimfilt.match.EmptyQ
@@ -3303,11 +2902,6 @@ inline  command::ssimfilt_proc::ssimfilt_proc() {
     command::ssimfilt_proc_Init(*this);
 }
 
-// --- command.ssimfilt_proc..Dtor
-inline  command::ssimfilt_proc::~ssimfilt_proc() {
-    command::ssimfilt_proc_Uninit(*this);
-}
-
 // --- command.strconv..Init
 // Set all fields to initial values.
 inline void command::strconv_Init(command::strconv& parent) {
@@ -3327,11 +2921,6 @@ inline  command::strconv_proc::strconv_proc() {
     command::strconv_proc_Init(*this);
 }
 
-// --- command.strconv_proc..Dtor
-inline  command::strconv_proc::~strconv_proc() {
-    command::strconv_proc_Uninit(*this);
-}
-
 // --- command.sv2ssim..Ctor
 inline  command::sv2ssim::sv2ssim() {
     command::sv2ssim_Init(*this);
@@ -3340,11 +2929,6 @@ inline  command::sv2ssim::sv2ssim() {
 // --- command.sv2ssim_proc..Ctor
 inline  command::sv2ssim_proc::sv2ssim_proc() {
     command::sv2ssim_proc_Init(*this);
-}
-
-// --- command.sv2ssim_proc..Dtor
-inline  command::sv2ssim_proc::~sv2ssim_proc() {
-    command::sv2ssim_proc_Uninit(*this);
 }
 
 // --- command.wt.f.GetEnum
@@ -3367,11 +2951,6 @@ inline  command::wt::wt() {
 // --- command.wt_proc..Ctor
 inline  command::wt_proc::wt_proc() {
     command::wt_proc_Init(*this);
-}
-
-// --- command.wt_proc..Dtor
-inline  command::wt_proc::~wt_proc() {
-    command::wt_proc_Uninit(*this);
 }
 
 // --- command.x2bench.mode.GetEnum
@@ -3494,9 +3073,24 @@ inline  command::x2bench_proc::x2bench_proc() {
     command::x2bench_proc_Init(*this);
 }
 
-// --- command.x2bench_proc..Dtor
-inline  command::x2bench_proc::~x2bench_proc() {
-    command::x2bench_proc_Uninit(*this);
+// --- command.x2benchlaunch..Init
+// Set all fields to initial values.
+inline void command::x2benchlaunch_Init(command::x2benchlaunch& parent) {
+    parent.in = algo::strptr("data");
+    parent.benchhost = algo::strptr("");
+    parent.wname = algo::strptr("");
+    parent.worker = algo::strptr("");
+    parent.dry_run = bool(false);
+}
+
+// --- command.x2benchlaunch..Ctor
+inline  command::x2benchlaunch::x2benchlaunch() {
+    command::x2benchlaunch_Init(*this);
+}
+
+// --- command.x2benchlaunch_proc..Ctor
+inline  command::x2benchlaunch_proc::x2benchlaunch_proc() {
+    command::x2benchlaunch_proc_Init(*this);
 }
 
 // --- command.x2cdc..Ctor
@@ -3507,11 +3101,6 @@ inline  command::x2cdc::x2cdc() {
 // --- command.x2cdc_proc..Ctor
 inline  command::x2cdc_proc::x2cdc_proc() {
     command::x2cdc_proc_Init(*this);
-}
-
-// --- command.x2cdc_proc..Dtor
-inline  command::x2cdc_proc::~x2cdc_proc() {
-    command::x2cdc_proc_Uninit(*this);
 }
 
 // --- command.x2cli.color.GetEnum
@@ -3534,11 +3123,6 @@ inline  command::x2cli::x2cli() {
 // --- command.x2cli_proc..Ctor
 inline  command::x2cli_proc::x2cli_proc() {
     command::x2cli_proc_Init(*this);
-}
-
-// --- command.x2cli_proc..Dtor
-inline  command::x2cli_proc::~x2cli_proc() {
-    command::x2cli_proc_Uninit(*this);
 }
 
 // --- command.x2read.stream.EmptyQ
@@ -3661,11 +3245,6 @@ inline  command::x2read_proc::x2read_proc() {
     command::x2read_proc_Init(*this);
 }
 
-// --- command.x2read_proc..Dtor
-inline  command::x2read_proc::~x2read_proc() {
-    command::x2read_proc_Uninit(*this);
-}
-
 // --- command.x2s3.stream.EmptyQ
 // Return true if index is empty
 inline bool command::stream_EmptyQ(command::x2s3& parent) {
@@ -3786,11 +3365,6 @@ inline  command::x2s3_proc::x2s3_proc() {
     command::x2s3_proc_Init(*this);
 }
 
-// --- command.x2s3_proc..Dtor
-inline  command::x2s3_proc::~x2s3_proc() {
-    command::x2s3_proc_Uninit(*this);
-}
-
 // --- command.x2sup..Ctor
 inline  command::x2sup::x2sup() {
     command::x2sup_Init(*this);
@@ -3801,11 +3375,6 @@ inline  command::x2sup_proc::x2sup_proc() {
     command::x2sup_proc_Init(*this);
 }
 
-// --- command.x2sup_proc..Dtor
-inline  command::x2sup_proc::~x2sup_proc() {
-    command::x2sup_proc_Uninit(*this);
-}
-
 // --- command.x2sync..Ctor
 inline  command::x2sync::x2sync() {
     command::x2sync_Init(*this);
@@ -3814,11 +3383,6 @@ inline  command::x2sync::x2sync() {
 // --- command.x2sync_proc..Ctor
 inline  command::x2sync_proc::x2sync_proc() {
     command::x2sync_proc_Init(*this);
-}
-
-// --- command.x2sync_proc..Dtor
-inline  command::x2sync_proc::~x2sync_proc() {
-    command::x2sync_proc_Uninit(*this);
 }
 
 // --- command.x2write.payload.GetEnum
@@ -3841,11 +3405,6 @@ inline  command::x2write::x2write() {
 // --- command.x2write_proc..Ctor
 inline  command::x2write_proc::x2write_proc() {
     command::x2write_proc_Init(*this);
-}
-
-// --- command.x2write_proc..Dtor
-inline  command::x2write_proc::~x2write_proc() {
-    command::x2write_proc_Uninit(*this);
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const command::FieldId &row) {// cfmt:command.FieldId.String

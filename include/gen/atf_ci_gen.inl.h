@@ -55,6 +55,89 @@ inline void atf_ci::step_Call(atf_ci::FCitest& parent) {
     }
 }
 
+// --- atf_ci.FCitest.c_citestdep.EmptyQ
+// Return true if index is empty
+inline bool atf_ci::c_citestdep_EmptyQ(atf_ci::FCitest& parent) {
+    return parent.c_citestdep_n == 0;
+}
+
+// --- atf_ci.FCitest.c_citestdep.Find
+// Look up row by row id. Return NULL if out of range
+inline atf_ci::FCitestdep* atf_ci::c_citestdep_Find(atf_ci::FCitest& parent, u64 t) {
+    atf_ci::FCitestdep *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_citestdep_n;
+    if (idx < lim) {
+        retval = parent.c_citestdep_elems[idx];
+    }
+    return retval;
+}
+
+// --- atf_ci.FCitest.c_citestdep.Getary
+// Return array of pointers
+inline algo::aryptr<atf_ci::FCitestdep*> atf_ci::c_citestdep_Getary(atf_ci::FCitest& parent) {
+    return algo::aryptr<atf_ci::FCitestdep*>(parent.c_citestdep_elems, parent.c_citestdep_n);
+}
+
+// --- atf_ci.FCitest.c_citestdep.N
+// Return number of items in the pointer array
+inline i64 atf_ci::c_citestdep_N(const atf_ci::FCitest& parent) {
+    return parent.c_citestdep_n;
+}
+
+// --- atf_ci.FCitest.c_citestdep.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void atf_ci::c_citestdep_RemoveAll(atf_ci::FCitest& parent) {
+    for (u64 i = 0; i < parent.c_citestdep_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_citestdep_elems[i]->citest_c_citestdep_in_ary = false;
+    }
+    parent.c_citestdep_n = 0;
+}
+
+// --- atf_ci.FCitest.c_citestdep.qFind
+// Return reference without bounds checking
+inline atf_ci::FCitestdep& atf_ci::c_citestdep_qFind(atf_ci::FCitest& parent, u64 idx) {
+    return *parent.c_citestdep_elems[idx];
+}
+
+// --- atf_ci.FCitest.c_citestdep.InAryQ
+// True if row is in any ptrary instance
+inline bool atf_ci::citest_c_citestdep_InAryQ(atf_ci::FCitestdep& row) {
+    return row.citest_c_citestdep_in_ary;
+}
+
+// --- atf_ci.FCitest.c_citestdep.qLast
+// Reference to last element without bounds checking
+inline atf_ci::FCitestdep& atf_ci::c_citestdep_qLast(atf_ci::FCitest& parent) {
+    return *parent.c_citestdep_elems[parent.c_citestdep_n-1];
+}
+
+// --- atf_ci.FCitest.c_citestdep_curs.Reset
+inline void atf_ci::citest_c_citestdep_curs_Reset(citest_c_citestdep_curs &curs, atf_ci::FCitest &parent) {
+    curs.elems = parent.c_citestdep_elems;
+    curs.n_elems = parent.c_citestdep_n;
+    curs.index = 0;
+}
+
+// --- atf_ci.FCitest.c_citestdep_curs.ValidQ
+// cursor points to valid item
+inline bool atf_ci::citest_c_citestdep_curs_ValidQ(citest_c_citestdep_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- atf_ci.FCitest.c_citestdep_curs.Next
+// proceed to next item
+inline void atf_ci::citest_c_citestdep_curs_Next(citest_c_citestdep_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_ci.FCitest.c_citestdep_curs.Access
+// item access
+inline atf_ci::FCitestdep& atf_ci::citest_c_citestdep_curs_Access(citest_c_citestdep_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
 // --- atf_ci.FCitest..Ctor
 inline  atf_ci::FCitest::FCitest() {
     atf_ci::FCitest_Init(*this);
@@ -63,6 +146,22 @@ inline  atf_ci::FCitest::FCitest() {
 // --- atf_ci.FCitest..Dtor
 inline  atf_ci::FCitest::~FCitest() {
     atf_ci::FCitest_Uninit(*this);
+}
+
+// --- atf_ci.FCitestdep..Init
+// Set all fields to initial values.
+inline void atf_ci::FCitestdep_Init(atf_ci::FCitestdep& parent) {
+    parent.citest_c_citestdep_in_ary = bool(false);
+}
+
+// --- atf_ci.FCitestdep..Ctor
+inline  atf_ci::FCitestdep::FCitestdep() {
+    atf_ci::FCitestdep_Init(*this);
+}
+
+// --- atf_ci.FCitestdep..Dtor
+inline  atf_ci::FCitestdep::~FCitestdep() {
+    atf_ci::FCitestdep_Uninit(*this);
 }
 
 // --- atf_ci.trace..Ctor
@@ -1107,6 +1206,48 @@ inline atf_ci::FLlrecipe& atf_ci::llrecipe_qFind(u64 t) {
     return _db.llrecipe_lary[bsr][index];
 }
 
+// --- atf_ci.FDb.citestdep.EmptyQ
+// Return true if index is empty
+inline bool atf_ci::citestdep_EmptyQ() {
+    return _db.citestdep_n == 0;
+}
+
+// --- atf_ci.FDb.citestdep.Find
+// Look up row by row id. Return NULL if out of range
+inline atf_ci::FCitestdep* atf_ci::citestdep_Find(u64 t) {
+    atf_ci::FCitestdep *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.citestdep_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.citestdep_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- atf_ci.FDb.citestdep.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline atf_ci::FCitestdep* atf_ci::citestdep_Last() {
+    return citestdep_Find(u64(_db.citestdep_n-1));
+}
+
+// --- atf_ci.FDb.citestdep.N
+// Return number of items in the pool
+inline i64 atf_ci::citestdep_N() {
+    return _db.citestdep_n;
+}
+
+// --- atf_ci.FDb.citestdep.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline atf_ci::FCitestdep& atf_ci::citestdep_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.citestdep_lary[bsr][index];
+}
+
 // --- atf_ci.FDb.citest_curs.Reset
 // cursor points to valid item
 inline void atf_ci::_db_citest_curs_Reset(_db_citest_curs &curs, atf_ci::FDb &parent) {
@@ -1630,6 +1771,31 @@ inline void atf_ci::_db_llrecipe_curs_Next(_db_llrecipe_curs &curs) {
 // item access
 inline atf_ci::FLlrecipe& atf_ci::_db_llrecipe_curs_Access(_db_llrecipe_curs &curs) {
     return llrecipe_qFind(u64(curs.index));
+}
+
+// --- atf_ci.FDb.citestdep_curs.Reset
+// cursor points to valid item
+inline void atf_ci::_db_citestdep_curs_Reset(_db_citestdep_curs &curs, atf_ci::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- atf_ci.FDb.citestdep_curs.ValidQ
+// cursor points to valid item
+inline bool atf_ci::_db_citestdep_curs_ValidQ(_db_citestdep_curs &curs) {
+    return curs.index < _db.citestdep_n;
+}
+
+// --- atf_ci.FDb.citestdep_curs.Next
+// proceed to next item
+inline void atf_ci::_db_citestdep_curs_Next(_db_citestdep_curs &curs) {
+    curs.index++;
+}
+
+// --- atf_ci.FDb.citestdep_curs.Access
+// item access
+inline atf_ci::FCitestdep& atf_ci::_db_citestdep_curs_Access(_db_citestdep_curs &curs) {
+    return citestdep_qFind(u64(curs.index));
 }
 
 // --- atf_ci.FExecLimit..Ctor

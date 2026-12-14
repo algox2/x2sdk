@@ -23,12 +23,36 @@
 #include "include/lib_git.h"
 #include "include/apm.h"
 
-// Initialize zd_sel_package from the command line regex; -update and -install also select
+// Mark each package this tree installs (FPackage.installed): one that a dev.pkgupstream row
+// with install:Y takes from its origin, and each package it needs (a pkgdep that is not
+// soft), since the origin ships those too.  The tree generates and checks none of their files.
+static void MarkInstalled() {
+    ind_beg(apm::_db_package_curs,package,apm::_db) {
+        ind_beg(apm::package_c_pkgupstream_curs,pkgupstream,package) {
+            package.installed = package.installed || pkgupstream.install;
+        }ind_end;
+    }ind_end;
+    // a pass marks the parents of the packages marked so far; a chain of N packages takes N passes
+    bool more = true;
+    while (more) {
+        more = false;
+        ind_beg(apm::_db_package_curs,package,apm::_db) if (package.installed) {
+            ind_beg(apm::package_c_pkgdep_curs,pkgdep,package) if (!pkgdep.soft && !pkgdep.p_parent->installed) {
+                pkgdep.p_parent->installed = true;
+                more = true;
+            }ind_end;
+        }ind_end;
+    }
+}
+
+// Initialize zd_sel_package from the command line regex, and with -installed also each
+// package this tree installs (MarkInstalled); -t, which -push turns on, also selects
 // parents.  Soft dependencies are not followed: they order file ownership but are not
 // installed.
 void apm::Main_SelectPackage() {
+    MarkInstalled();
     ind_beg(_db_package_curs,package,_db) {
-        if (Regx_Match(_db.cmdline.package,package.package)) {
+        if (Regx_Match(_db.cmdline.package,package.package) || (_db.cmdline.installed && package.installed)) {
             zd_sel_package_Insert(package);
         }
     }ind_end;
@@ -387,6 +411,9 @@ void apm::Main() {
     // An update deletes every base record and re-inserts the merged ones, so stop the script at the
     // first failing command (set -e), or apm reports an updated package whose rows are gone.
     _db.script << "set -e" << eol;
+    // the count of files the line merge left with conflict markers (MergeBoth)
+    _db.script << "apm_nconflict=0" << eol;
+    _db.script << "apm_conflict_files=()" << eol;
     if (algo_lib::_db.cmdline.verbose) {
         _db.script << "set -x" << eol;
     }
@@ -401,10 +428,6 @@ void apm::Main() {
         }ind_end;
     }
     int actions=0;
-    // -t evaluates the package recursively on the remote side for -install
-    if (_db.cmdline.install) {
-        _db.cmdline.t=true;
-    }
     if (_db.cmdline.install) {
         // after install no other operation works on the package without re-initializing the tool
         Main_Install();

@@ -21,6 +21,10 @@
 #include "include/algo.h"  // hard-coded include
 #include "include/gen/lib_git_gen.h"
 #include "include/gen/lib_git_gen.inl.h"
+#include "include/gen/dev_gen.h"
+#include "include/gen/dev_gen.inl.h"
+#include "include/gen/algo_gen.h"
+#include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
 //#pragma endinclude
@@ -28,6 +32,8 @@ namespace lib_git { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:lib_git.FDb._db.InitReflection
     static void          InitReflection();
+    // func:lib_git.FDb.gendir.InputMaybe
+    static bool          gendir_InputMaybe(dev::Gendir &elem) __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:lib_git.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -52,8 +58,8 @@ void lib_git::trace_Print(lib_git::trace& row, algo::cstring& str) {
 static void lib_git::InitReflection() {
     algo_lib::FImdb &row = algo_lib::imdb_Alloc();
     row.imdb               = "lib_git";
-    row.InsertStrptrMaybe  = NULL;
-    row.RemoveStrptrMaybe  = NULL;
+    row.InsertStrptrMaybe  = lib_git::InsertStrptrMaybe;
+    row.RemoveStrptrMaybe  = lib_git::RemoveStrptrMaybe;
     row.Step               = NULL;
     row.MainLoop           = NULL;
     algo_lib::imdb_XrefMaybe(row);
@@ -70,6 +76,7 @@ static void lib_git::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'lib_git.Input'  signature:'443632b659b9bb07ca89c66ef3520d0d6fecaf2e'");
 }
 
 // --- lib_git.FDb._db.InsertStrptrMaybe
@@ -77,7 +84,21 @@ static void lib_git::InitReflection() {
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
 bool lib_git::InsertStrptrMaybe(algo::strptr str) {
     bool retval = true;
-    (void)str;//only to avoid -Wunused-parameter
+    lib_git::TableId table_id(-1);
+    value_SetStrptrMaybe(table_id, algo::GetTypeTag(str));
+    switch (value_GetEnum(table_id)) {
+        case lib_git_TableId_dev_Gendir: { // finput:lib_git.FDb.gendir
+            dev::Gendir elem;
+            retval = dev::Gendir_ReadStrptrMaybe(elem, str);
+            retval = retval && gendir_InputMaybe(elem);
+            break;
+        }
+        default:
+        break;
+    } //switch
+    if (!retval) {
+        algo_lib::NoteInsertErr(str); // increment error counter
+    }
     return retval;
 }
 
@@ -91,6 +112,7 @@ bool lib_git::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = lib_git::LoadTuplesFd(algo::Fildes(0),"(stdin)",recursive);
     } else if (DirectoryQ(root)) {
         retval = retval && lib_git::LoadTuplesFile(algo::SsimFname(root,"dmmeta.dispsigcheck"),recursive);
+        retval = retval && lib_git::LoadTuplesFile(algo::SsimFname(root,"dev.gendir"),recursive);
     } else {
         algo_lib::AppendErrtext("path", root);
         algo_lib::AppendErrtext("comment", "Wrong working directory?");
@@ -125,6 +147,7 @@ bool lib_git::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) 
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
         }
+        retval = retval && lib_git::InsertStrptrMaybe(line);
         if (!retval) {
             algo_lib::_db.errtext << eol
             << fname << ":"
@@ -151,7 +174,19 @@ bool lib_git::LoadSsimfileMaybe(algo::strptr fname, bool recursive) {
 // Return value is true if the record was found and removed, false otherwise.
 bool lib_git::RemoveStrptrMaybe(algo::strptr str) {
     bool retval = true;
-    (void)str;//only to avoid -Wunused-parameter
+    lib_git::TableId table_id(-1);
+    value_SetStrptrMaybe(table_id, algo::GetTypeTag(str));
+    switch (value_GetEnum(table_id)) {
+        case lib_git_TableId_dev_Gendir: { // finput:lib_git.FDb.gendir
+            // finput lib_git.FDb.gendir: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        default:
+        retval = false;
+        break;
+    } //switch
     return retval;
 }
 
@@ -161,6 +196,240 @@ bool lib_git::RemoveStrptrMaybe(algo::strptr str) {
 bool lib_git::_db_XrefMaybe() {
     bool retval = true;
     return retval;
+}
+
+// --- lib_git.FDb.gendir.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_git::FGendir& lib_git::gendir_Alloc() {
+    lib_git::FGendir* row = gendir_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_git.out_of_mem  field:lib_git.FDb.gendir  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_git.FDb.gendir.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_git::FGendir* lib_git::gendir_AllocMaybe() {
+    lib_git::FGendir *row = (lib_git::FGendir*)gendir_AllocMem();
+    if (row) {
+        new (row) lib_git::FGendir; // call constructor
+    }
+    return row;
+}
+
+// --- lib_git.FDb.gendir.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_git::FGendir* lib_git::gendir_InsertMaybe(const dev::Gendir &value) {
+    lib_git::FGendir *row = &gendir_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    gendir_CopyIn(*row,const_cast<dev::Gendir&>(value));
+    bool ok = gendir_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        gendir_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_git.FDb.gendir.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_git::gendir_AllocMem() {
+    u64 new_nelems     = _db.gendir_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_git::FGendir*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.gendir_lary[bsr];
+        if (!lev) {
+            lev=(lib_git::FGendir*)algo_lib::malloc_AllocMem(sizeof(lib_git::FGendir) * (u64(1)<<bsr));
+            _db.gendir_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.gendir_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_git.FDb.gendir.RemoveAll
+// Remove all elements from Lary
+void lib_git::gendir_RemoveAll() {
+    for (u64 n = _db.gendir_n; n>0; ) {
+        n--;
+        gendir_qFind(u64(n)).~FGendir(); // destroy last element
+        _db.gendir_n = i64(n);
+    }
+}
+
+// --- lib_git.FDb.gendir.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_git::gendir_RemoveLast() {
+    u64 n = _db.gendir_n;
+    if (n > 0) {
+        n -= 1;
+        gendir_qFind(u64(n)).~FGendir();
+        _db.gendir_n = i64(n);
+    }
+}
+
+// --- lib_git.FDb.gendir.InputMaybe
+static bool lib_git::gendir_InputMaybe(dev::Gendir &elem) {
+    bool retval = true;
+    retval = gendir_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- lib_git.FDb.gendir.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_git::gendir_XrefMaybe(lib_git::FGendir &row) {
+    bool retval = true;
+    (void)row;
+    // insert gendir into index ind_gendir
+    if (true) { // user-defined insert condition
+        bool success = ind_gendir_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_git.duplicate_key  xref:lib_git.FDb.ind_gendir"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_git.FDb.ind_gendir.Find
+// Find row by key. Return NULL if not found.
+lib_git::FGendir* lib_git::ind_gendir_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 100) { // a row stores at most 100 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr100_Hash(0, key) & (_db.ind_gendir_buckets_n - 1);
+    lib_git::FGendir *ret = _db.ind_gendir_buckets_elems[index];
+    for (; ret && !((*ret).gendir == key); ret = ret->ind_gendir_next) {
+    }
+    return ret;
+}
+
+// --- lib_git.FDb.ind_gendir.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_git::FGendir& lib_git::ind_gendir_FindX(const algo::strptr& key) {
+    lib_git::FGendir* ret = ind_gendir_Find(key);
+    vrfy(ret, tempstr() << "lib_git.key_error  table:ind_gendir  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_git.FDb.ind_gendir.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_git::FGendir& lib_git::ind_gendir_GetOrCreate(const algo::strptr& key) {
+    lib_git::FGendir* ret = ind_gendir_Find(key);
+    if (!ret && algo::ch_N(key) <= 100) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &gendir_Alloc();
+        (*ret).gendir = key;
+        bool good = gendir_XrefMaybe(*ret);
+        if (!good) {
+            gendir_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_git.create_error  table:ind_gendir  key:'"<<key<<"'  comment:'bad xref or key over 100 chars'");
+    return *ret;
+}
+
+// --- lib_git.FDb.ind_gendir.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_git::ind_gendir_InsertMaybe(lib_git::FGendir& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_gendir_next == (lib_git::FGendir*)-1)) {// check if in hash already
+        row.ind_gendir_hashval = algo::Smallstr100_Hash(0, row.gendir);
+        ind_gendir_Reserve(1);
+        u32 index = row.ind_gendir_hashval & (_db.ind_gendir_buckets_n - 1);
+        lib_git::FGendir* *prev = &_db.ind_gendir_buckets_elems[index];
+        do {
+            lib_git::FGendir* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).gendir == row.gendir) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_gendir_next;
+        } while (true);
+        if (retval) {
+            row.ind_gendir_next = *prev;
+            _db.ind_gendir_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_git.FDb.ind_gendir.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_git::ind_gendir_Remove(lib_git::FGendir& row) {
+    if (LIKELY(row.ind_gendir_next != (lib_git::FGendir*)-1)) {// check if in hash already
+        u32 index = row.ind_gendir_hashval & (_db.ind_gendir_buckets_n - 1);
+        lib_git::FGendir* *prev = &_db.ind_gendir_buckets_elems[index]; // addr of pointer to current element
+        while (lib_git::FGendir *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_gendir_next; // unlink (singly linked list)
+                _db.ind_gendir_n--;
+                row.ind_gendir_next = (lib_git::FGendir*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_gendir_next;
+        }
+    }
+}
+
+// --- lib_git.FDb.ind_gendir.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_git::ind_gendir_Reserve(int n) {
+    ind_gendir_AbsReserve(_db.ind_gendir_n + n);
+}
+
+// --- lib_git.FDb.ind_gendir.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_git::ind_gendir_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_gendir_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_git::FGendir*);
+        u32 new_size = new_nbuckets * sizeof(lib_git::FGendir*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_git::FGendir* *new_buckets = (lib_git::FGendir**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_git.out_of_memory  field:lib_git.FDb.ind_gendir");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_gendir_buckets_n; i++) {
+            lib_git::FGendir* elem = _db.ind_gendir_buckets_elems[i];
+            while (elem) {
+                lib_git::FGendir &row        = *elem;
+                lib_git::FGendir* next       = row.ind_gendir_next;
+                u32 index          = row.ind_gendir_hashval & (new_nbuckets-1);
+                row.ind_gendir_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_gendir_buckets_elems, old_size);
+        _db.ind_gendir_buckets_elems = new_buckets;
+        _db.ind_gendir_buckets_n = new_nbuckets;
+    }
 }
 
 // --- lib_git.FDb.trace.RowidFind
@@ -178,8 +447,58 @@ inline static i32 lib_git::trace_N() {
 // --- lib_git.FDb..Init
 // Set all fields to initial values.
 void lib_git::FDb_Init() {
+    // initialize LAry gendir (lib_git.FDb.gendir)
+    _db.gendir_n = 0;
+    memset(_db.gendir_lary, 0, sizeof(_db.gendir_lary)); // zero out all level pointers
+    lib_git::FGendir* gendir_first = (lib_git::FGendir*)algo_lib::malloc_AllocMem(sizeof(lib_git::FGendir) * (u64(1)<<4));
+    if (!gendir_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.gendir_lary[i]  = gendir_first;
+        gendir_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_git::FGendir;
+    _db.ind_gendir_n             	= 0; // (lib_git.FDb.ind_gendir)
+    _db.ind_gendir_buckets_n     	= 4; // (lib_git.FDb.ind_gendir)
+    _db.ind_gendir_buckets_elems 	= (lib_git::FGendir**)algo_lib::malloc_AllocMem(sizeof(lib_git::FGendir*)*_db.ind_gendir_buckets_n); // initial buckets (lib_git.FDb.ind_gendir)
+    if (!_db.ind_gendir_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_git.FDb.ind_gendir)
+    }
+    memset(_db.ind_gendir_buckets_elems, 0, sizeof(lib_git::FGendir*)*_db.ind_gendir_buckets_n); // (lib_git.FDb.ind_gendir)
 
     lib_git::InitReflection();
+}
+
+// --- lib_git.FDb..Uninit
+void lib_git::FDb_Uninit() {
+
+    // lib_git.FDb.ind_gendir.Uninit (Thash)  //
+    // skip destruction of ind_gendir in global scope
+
+    // lib_git.FDb.gendir.Uninit (Lary)  //
+    // skip destruction in global scope
+}
+
+// --- lib_git.FGendir.base.CopyOut
+// Copy fields out of row
+void lib_git::gendir_CopyOut(lib_git::FGendir &row, dev::Gendir &out) {
+    out.gendir = row.gendir;
+    out.target = row.target;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_git.FGendir.base.CopyIn
+// Copy fields in to row
+void lib_git::gendir_CopyIn(lib_git::FGendir &row, dev::Gendir &in) {
+    row.gendir = in.gendir;
+    row.target = in.target;
+    row.comment = in.comment;
+}
+
+// --- lib_git.FGendir..Uninit
+void lib_git::FGendir_Uninit(lib_git::FGendir& parent) {
+    ind_gendir_Remove(parent); // remove gendir from index ind_gendir
 }
 
 // --- lib_git.FieldId.value.ToCstr
@@ -255,6 +574,87 @@ bool lib_git::FieldId_ReadStrptrMaybe(lib_git::FieldId &parent, algo::strptr in_
 // print string representation of ROW to string STR
 // cfmt:lib_git.FieldId.String  printfmt:Raw
 void lib_git::FieldId_Print(lib_git::FieldId row, algo::cstring& str) {
+    lib_git::value_Print(row, str);
+}
+
+// --- lib_git.TableId.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_git::value_ToCstr(const lib_git::TableId& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case lib_git_TableId_dev_Gendir    : ret = "dev.Gendir";  break;
+    }
+    return ret;
+}
+
+// --- lib_git.TableId.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void lib_git::value_Print(const lib_git::TableId& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- lib_git.TableId.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_git::value_SetStrptrMaybe(lib_git::TableId& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 10: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('d','e','v','.','G','e','n','d'): {
+                    if (memcmp(rhs.elems+8,"ir",2)==0) { value_SetEnum(parent,lib_git_TableId_dev_Gendir); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('d','e','v','.','g','e','n','d'): {
+                    if (memcmp(rhs.elems+8,"ir",2)==0) { value_SetEnum(parent,lib_git_TableId_dev_gendir); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_git.TableId.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_git::value_SetStrptr(lib_git::TableId& parent, algo::strptr rhs, lib_git_TableIdEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- lib_git.TableId.value.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool lib_git::value_ReadStrptrMaybe(lib_git::TableId& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = value_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = i32_ReadStrptrMaybe(parent.value,rhs);
+    }
+    return retval;
+}
+
+// --- lib_git.TableId..ReadStrptrMaybe
+// Read fields of lib_git::TableId from an ascii string.
+// The format of the string is the format of the lib_git::TableId's only field
+bool lib_git::TableId_ReadStrptrMaybe(lib_git::TableId &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = retval && value_ReadStrptrMaybe(parent, in_str);
+    return retval;
+}
+
+// --- lib_git.TableId..Print
+// print string representation of ROW to string STR
+// cfmt:lib_git.TableId.String  printfmt:Raw
+void lib_git::TableId_Print(lib_git::TableId row, algo::cstring& str) {
     lib_git::value_Print(row, str);
 }
 

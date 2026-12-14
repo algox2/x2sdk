@@ -672,6 +672,7 @@ inline-command: src_ed -where:name:algo.Pathcomp -text
 // Pathcomp("a.b.c.d", ".LR.LL") returns "b".
 // Pathcomp("abcxdefxghi", "x2L") returns "abcxdef".
 // Pathcomp("abcd", ".LL") returns "abcd"; Pathcomp("abcd", ".LR") returns "".
+// Chain the steps in one EXPR (Pathcomp(s, "|LR|LR")) rather than nesting calls.
 strptr algo::Pathcomp(strptr s, strptr expr) {
     int start = 0;
     int end = s.n_elems;

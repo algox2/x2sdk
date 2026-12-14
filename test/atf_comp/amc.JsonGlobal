@@ -21,7 +21,7 @@ amc <- dmmeta.field  field:algo_lib.FDb.ja  arg:u32  reftype:Tary  dflt:''  comm
 amc <- dmmeta.tary  field:algo_lib.FDb.ja  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.Elem  comment:''
 amc <- dmmeta.field  field:algo_lib.Elem.v  arg:u32  reftype:Val  dflt:''  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.Elem.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.Elem.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.field  field:algo_lib.FDb.jb  arg:algo_lib.Elem  reftype:Tary  dflt:''  comment:''
 amc <- dmmeta.tary  field:algo_lib.FDb.jb  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.GlobAry  comment:''
@@ -56,7 +56,7 @@ amc ->     (void)row;//only to avoid -Wunused-parameter
 amc -> }
 amc -> // --- algo_lib.Elem..FmtJson
 amc -> // Create JSON representation of algo_lib::Elem under PARENT node
-amc -> // cfmt:algo_lib.Elem.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.Elem.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::Elem_FmtJson(algo_lib::Elem row, lib_json::FNode *parent) {
 amc ->     lib_json::FNode& v_node = lib_json::NewStringNode(parent);
 amc ->     u32_Print(row.v, v_node.value);

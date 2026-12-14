@@ -18,14 +18,16 @@
 
 set -u
 
-# This is the SDK quick start in one command.  Run it as
+# This is the SDK quick start in one command.  Run it from a clone of the SDK
+# repository, which is private, so clone it with the GitHub CLI signed in to an
+# account that may read it:
 #
-#     bash <(curl -fsSL https://raw.githubusercontent.com/algox2/x2sdk/main/x2sdk/bin/x2sdk-start)
+#     gh repo clone algox2/x2sdk -- --depth 1
+#     cd x2sdk
+#     x2sdk/bin/x2sdk-start
 #
 # and it starts the x2sdk image and leaves you in a shell inside it, where
-# `x2sup -temp -daemon -ui` starts a one-node X2.  Run it with bash <(...), not
-# with a pipe into bash: a pipe gives bash the script on stdin, and the container
-# then has no terminal.
+# `x2sup -temp -daemon -ui` starts a one-node X2.
 #
 # It does four things, and prints the run line before it runs it:
 # - It picks docker, or podman when there is no docker.
@@ -39,16 +41,21 @@ set -u
 #   profile allows it already.
 # - It runs the image interactively, with the shared memory, the console port and
 #   the TSC rate.  The console port is published on the host's loopback alone.
+#   It asks the registry for the image on every start (--pull=always), so a tag
+#   such as :latest starts the newest release, not the copy cached by the first
+#   pull.  The check costs one registry request when the image is current.
 #
 # The environment chooses what it starts:
 #   X2SDK_IMAGE    the image (ghcr.io/algox2/x2sdk:latest)
-#   X2SDK_REF      the branch or tag of algox2/x2sdk that the profile is read from (main)
+#   X2SDK_REF      the branch or tag of algox2/x2sdk that gh reads the profile from,
+#                  when none sits beside the script (main)
 #   X2SDK_PROFILE  the seccomp profile file, read in place of the SDK's
 #   X2SDK_RUNTIME  docker or podman (whichever is installed, docker first)
 #   X2SDK_NAME     run the container detached under this name, with no shell
 # Arguments after the script's name go to the container as its command.
 #
-# The image is on ghcr.io, so log in to it first, as the SDK README says.
+# The image is on ghcr.io, which serves it to a reader of the repository alone,
+# so log docker or podman in first, as the Access section of the SDK README says.
 
 image="${X2SDK_IMAGE:-ghcr.io/algox2/x2sdk:latest}"
 ref="${X2SDK_REF:-main}"
@@ -79,13 +86,13 @@ fi
 # The console port is published on the host's loopback, so the host's own
 # processes alone reach it.  The container publishes no gateway port, so the
 # console's relay is the one way in, and a client with no token is anon there.
-opts=(--rm --shm-size=4g -p 127.0.0.1:3000:3000)
+opts=(--rm --pull=always --shm-size=4g -p 127.0.0.1:3000:3000)
 if [ -n "$tsc" ]; then
     opts+=(-e "X2TSCFREQKHZ=$tsc")
 fi
 if [ "$(basename "$runtime")" = docker ]; then
-    # the profile named, the one beside this script in an unpacked SDK, or the one
-    # of the same ref on GitHub
+    # the profile named, the one beside this script in a clone or an unpacked SDK,
+    # or the one of the same ref, which gh reads from the private repository
     here=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)
     profile="${X2SDK_PROFILE:-$here/../conf/x2-seccomp.json}"
     if [ -n "${X2SDK_PROFILE:-}" ] && [ ! -f "$profile" ]; then
@@ -94,8 +101,9 @@ if [ "$(basename "$runtime")" = docker ]; then
     elif [ ! -f "$profile" ]; then
         profile=$(mktemp "${TMPDIR:-/tmp}/x2-seccomp.XXXXXX")
         trap 'rm -f "$profile"' EXIT
-        if ! curl -fsSL "https://raw.githubusercontent.com/algox2/x2sdk/$ref/x2sdk/conf/x2-seccomp.json" -o "$profile"; then
-            echo "x2sdk-start: cannot fetch the seccomp profile of algox2/x2sdk $ref" >&2
+        if ! gh api -H "Accept: application/vnd.github.raw" "repos/algox2/x2sdk/contents/x2sdk/conf/x2-seccomp.json?ref=$ref" > "$profile"; then
+            echo "x2sdk-start: no seccomp profile beside the script, and gh cannot read the one of algox2/x2sdk $ref;" \
+                 "run x2sdk/bin/x2sdk-start from a clone (gh repo clone algox2/x2sdk), or name a profile with X2SDK_PROFILE" >&2
             exit 1
         fi
     fi

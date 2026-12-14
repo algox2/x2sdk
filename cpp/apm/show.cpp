@@ -21,6 +21,7 @@
 
 #include "include/algo.h"
 #include "include/apm.h"
+#include "include/lib_git.h"
 #include "include/sha.h"
 
 // -----------------------------------------------------------------------------
@@ -77,13 +78,15 @@ bool apm::EmptyOriginQ(algo::strptr dir) {
 
 // -----------------------------------------------------------------------------
 
-// Collect package records from directory DIR into RECFILE.  Return success.
+// Collect the records of the packages REGX_PACKAGE matches, and of every package
+// they depend on, from directory DIR into RECFILE: the base or theirs side of an
+// update's record merge, the set whose files CreateMergeFiles lists.  Return success.
 // The child runs inside DIR so results are predictable.  Its stdout redirect
 // truncates RECFILE, so a failed child leaves an empty file that reads like a
 // package with no records, and a merge would conclude every record was deleted.
 // The wait status tells the two apart, so this reports it.  The child is waited
 // for after the current directory is restored.
-bool apm::CollectPkgrecFromDir(algo::strptr package, algo::strptr recfile, algo::strptr dir) {
+bool apm::CollectPkgrecFromDir(algo::strptr regx_package, algo::strptr recfile, algo::strptr dir) {
     tempstr full_recfile=DirFileJoin(algo::GetCurDir(),recfile);
     bool ok = true;
     command::apm_proc apm;
@@ -92,20 +95,20 @@ bool apm::CollectPkgrecFromDir(algo::strptr package, algo::strptr recfile, algo:
         apm.cmd.pkgdata = DirFileJoin(algo::GetCurDir(),_db.pkgdata_recfile);
     }
     algo_lib::PushDir(dir);
-    apm.cmd.package.expr=package;
+    apm.cmd.package.expr=regx_package;
     apm.cmd.showrec=true;
-    apm.cmd.t=_db.cmdline.t;
+    apm.cmd.t=true;// include dependencies
     // make filename absolute because we're now in a different directory
-    apm.fstdout << ">"<<full_recfile;
+    apm.proc.fstdout << ">"<<full_recfile;
     apm_Start(apm);
     algo_lib::PopDir();
-    apm_Wait(apm);
-    ok = apm.status==0;
+    algo_lib::ProcWait(apm.proc);
+    ok = apm.proc.status==0;
     if (!ok) {
         prerr("apm.pkgrec_read"
               <<Keyval("dir",dir)
               <<Keyval("recfile",recfile)
-              <<Keyval("status",algo::DescribeWaitStatus(apm.status))
+              <<Keyval("status",algo::DescribeWaitStatus(apm.proc.status))
               <<Keyval("comment","package records could not be read from the directory"));
     }
     return ok;
@@ -113,14 +116,40 @@ bool apm::CollectPkgrecFromDir(algo::strptr package, algo::strptr recfile, algo:
 
 // -----------------------------------------------------------------------------
 
-// Collect package records (dev.gitfile and other keys) into file RECFILE
-// Return success code;
-bool apm::CollectPkgrecToFile(apm::FPackage &package, algo::strptr recfile) {
-    zd_selrec_RemoveAll();
-    SelectPkgRecs(package);
-    bool ok=SaveSelrecToFile(recfile);
-    zd_selrec_RemoveAll();
-    return ok;
+// Append NAME to regx OUT of style sql so that it matches NAME alone, escaping every
+// character the style reads as an operator.
+static void AppendSqlLiteral(cstring &out, algo::strptr name) {
+    frep_(i,ch_N(name)) {
+        if (strchr("\\%_()[]|", name[i])) {
+            out << '\\';
+        }
+        out << name[i];
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Return a regx of style sql that matches PACKAGE and each package of this tree whose
+// dev.package row THEIRS_RECFILE holds, each by its whole name: the packages whose
+// records and files this tree contributes to an update's merge.  The incoming version
+// decides which packages the merge covers, so a dependency it adds on a package this
+// tree holds merges this tree's copy with no base, and a package whose dependency it drops
+// leaves the merge with its records and files as they are here, since a row or file
+// on the base side alone is neither deleted nor merged.  The set is closed under the
+// incoming version's dependencies, so the ours side reads it with no walk of its own.
+tempstr apm::OriginPackageRegx(apm::FPackage &package, algo::strptr theirs_recfile) {
+    tempstr ret("(");
+    AppendSqlLiteral(ret,package.package);
+    ind_beg(algo::FileLine_curs,line,theirs_recfile) {
+        dev::Package row;
+        if (StartsWithQ(line,"dev.package ") && dev::Package_ReadStrptrMaybe(row,line)
+            && ind_package_Find(row.package) && row.package != package.package) {
+            ret << "|";
+            AppendSqlLiteral(ret,row.package);
+        }
+    }ind_end;
+    ret << ")";
+    return ret;
 }
 
 // -----------------------------------------------------------------------------
@@ -288,22 +317,11 @@ static tempstr ComputeSha1(strptr gitfile) {
     return out;
 }
 
-static bool GenFileQ(strptr gitfile) {
-    bool ret = false;
-    ret |= StartsWithQ(gitfile, "aws/gen/");
-    ret |= StartsWithQ(gitfile, "cpp/gen/");
-    ret |= StartsWithQ(gitfile, "include/gen/");
-    ret |= StartsWithQ(gitfile, "js/gen/");
-    ret |= StartsWithQ(gitfile, "ts/gen/");
-    ret |= StartsWithQ(gitfile, "txt/ssimdb/");
-    return ret;
-}
-
 static tempstr ComputeSha1NoteMaybe(apm::FRec& rec) {
     tempstr ret;
     if (rec.p_ssimfile->ssimfile == dmmeta_Ssimfile_ssimfile_dev_gitfile) {
         algo::Attr* attr = algo::attr_Find(rec.tuple, "gitfile");
-        if (attr && !GenFileQ(attr->value)) {
+        if (attr && !lib_git::FindGendir(attr->value)) {
             tempstr sha1 = ComputeSha1(attr->value);
             ret << "# SHA1 = " << sha1 << eol;
         }
@@ -363,4 +381,21 @@ void apm::Main_List() {
     cstring out;
     FTxttbl_Print(tbl,out);
     prlog(out);
+}
+
+// -----------------------------------------------------------------------------
+
+// Collect this tree's records of the packages OURS_REGX matches (OriginPackageRegx),
+// as this process loaded them, into file RECFILE: the ours side of an update, whose
+// package definitions (-pkgdata, exclusions) are this process's.  Return success.
+bool apm::CollectPkgrecToFile(algo::strptr ours_regx, algo::strptr recfile) {
+    algo_lib::Regx regx;
+    Regx_ReadSql(regx, ours_regx, true);
+    zd_selrec_RemoveAll();
+    ind_beg(_db_package_curs,package,_db) if (Regx_Match(regx,package.package)) {
+        SelectPkgRecs(package);
+    }ind_end;
+    bool ok=SaveSelrecToFile(recfile);
+    zd_selrec_RemoveAll();
+    return ok;
 }

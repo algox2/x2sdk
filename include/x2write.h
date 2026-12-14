@@ -78,6 +78,8 @@ namespace x2write { // update-hdr
     // True once input is exhausted and every stream this client opened is closed for writing.
     // The gateway acks a close only after all pubs from this connection reached the txn, so an
     // empty backlog is the safe point to tear down.  Durability still needs a read-back.
+    // With -payload:metric there is no stream: the client is done when the gateway has handled
+    // every metric line (lib_x2cli::MetricSettledQ), so a definition it refuses is heard first.
     bool DoneQ();
 
     // exit if needed
@@ -107,6 +109,13 @@ namespace x2write { // update-hdr
 
     // True when the payload frames its messages with a newline.
     bool DelimitedQ();
+
+    // Find the message at the read cursor of FDIN's input and report it through in_BindMsg,
+    // which bounds every length: a bin message is the bytes held, up to max_batch_size; a trafmsg
+    // message is a frame whose length its ams::MsgHeader names, refused below the header and
+    // above the buffer, with x2write.badframe saying why; a delimited message is a line with its
+    // newline, a line that fills the buffer ends it with EMSGSIZE, and a last line with no
+    // newline ends at end of input.
     //     (user-implemented function, prototype is in amc-generated header)
     // void in_ScanMsg(x2write::FFdin& fdin); // dmmeta.ffunc:x2write.FFdin.in.ScanMsg
     void PubMsg(strptr msg);
@@ -143,7 +152,8 @@ namespace x2write { // update-hdr
     // void In_GUOpenStreamResponseMsg(x2::GUOpenStreamResponseMsg &msg); // dmmeta.dispatch_msg:x2write.In/x2.GUOpenStreamResponseMsg
 
     // Open the input, once the streams are open and, with -payload:openacr, once every layout
-    // has its type number or a refusal.  The input is opened once.
+    // has its type number or a refusal.  -payload:metric opens no stream, so its
+    // input opens at the first login (AuthOkCb).  The input is opened once.
     void StartInput();
     //     (user-implemented function, prototype is in amc-generated header)
     // void In_GUEndRequestMsg(x2::GUEndRequestMsg&); // dmmeta.dispatch_msg:x2write.In/x2.GUEndRequestMsg

@@ -135,7 +135,10 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_ours
     ,dev_FieldId_ext
     ,dev_FieldId_cmtstring
+    ,dev_FieldId_cmtbeg
+    ,dev_FieldId_cmtend
     ,dev_FieldId_code
+    ,dev_FieldId_lang
     ,dev_FieldId_extpkg
     ,dev_FieldId_extpkgnoarch
     ,dev_FieldId_probe
@@ -144,6 +147,8 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_sha256
     ,dev_FieldId_version
     ,dev_FieldId_upstream
+    ,dev_FieldId_gendir
+    ,dev_FieldId_target
     ,dev_FieldId_gitfile
     ,dev_FieldId_gitinfo
     ,dev_FieldId_package
@@ -173,7 +178,6 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_llrulesetdep
     ,dev_FieldId_dep
     ,dev_FieldId_llruletarget
-    ,dev_FieldId_target
     ,dev_FieldId_mdsection
     ,dev_FieldId_match
     ,dev_FieldId_genlist
@@ -211,6 +215,7 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_origin
     ,dev_FieldId_baseref
     ,dev_FieldId_localref
+    ,dev_FieldId_install
     ,dev_FieldId_prototransport
     ,dev_FieldId_transport
     ,dev_FieldId_inl
@@ -249,7 +254,6 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_syslibuname
     ,dev_FieldId_pkgconfig
     ,dev_FieldId_pkgconfigdir
-    ,dev_FieldId_install
     ,dev_FieldId_targdep
     ,dev_FieldId_targsrc
     ,dev_FieldId_targsyslib
@@ -276,7 +280,7 @@ enum dev_FieldIdEnum {    // dev.FieldId.value
     ,dev_FieldId_value
 };
 
-enum { dev_FieldIdEnum_N = 195 };
+enum { dev_FieldIdEnum_N = 199 };
 
 extern const char *  dev_License_ARND;           // ARND            fconst:dev.License.license/ARND
 extern const char *  dev_License_Apache;         // Apache          fconst:dev.License.license/Apache
@@ -291,23 +295,25 @@ extern const char *  dev_License_PSF;            // PSF             fconst:dev.L
 extern const char *  dev_License_PostgreSQL;     // PostgreSQL      fconst:dev.License.license/PostgreSQL
 extern const char *  dev_License_PublicDomain;   // PublicDomain    fconst:dev.License.license/PublicDomain
 extern const char *  dev_License_Zlib;           // Zlib            fconst:dev.License.license/Zlib
-extern const char *  dev_Netproto_netproto_http;     // http      fconst:dev.Netproto.netproto/http
-extern const char *  dev_Netproto_netproto_https;    // https     fconst:dev.Netproto.netproto/https
-extern const char *  dev_Netproto_netproto_kafka;    // kafka     fconst:dev.Netproto.netproto/kafka
-extern const char *  dev_Netproto_netproto_kafkas;   // kafkas    fconst:dev.Netproto.netproto/kafkas
-extern const char *  dev_Netproto_netproto_mqtt;     // mqtt      fconst:dev.Netproto.netproto/mqtt
-extern const char *  dev_Netproto_netproto_mqtts;    // mqtts     fconst:dev.Netproto.netproto/mqtts
-extern const char *  dev_Netproto_netproto_nats;     // nats      fconst:dev.Netproto.netproto/nats
-extern const char *  dev_Netproto_netproto_natss;    // natss     fconst:dev.Netproto.netproto/natss
-extern const char *  dev_Netproto_netproto_otlp;     // otlp      fconst:dev.Netproto.netproto/otlp
-extern const char *  dev_Netproto_netproto_pg;       // pg        fconst:dev.Netproto.netproto/pg
-extern const char *  dev_Netproto_netproto_resp;     // resp      fconst:dev.Netproto.netproto/resp
-extern const char *  dev_Netproto_netproto_resps;    // resps     fconst:dev.Netproto.netproto/resps
-extern const char *  dev_Netproto_netproto_smtp;     // smtp      fconst:dev.Netproto.netproto/smtp
-extern const char *  dev_Netproto_netproto_ssh;      // ssh       fconst:dev.Netproto.netproto/ssh
-extern const char *  dev_Netproto_netproto_x2;       // x2        fconst:dev.Netproto.netproto/x2
-extern const char *  dev_Netproto_netproto_x2l;      // x2l       fconst:dev.Netproto.netproto/x2l
-extern const char *  dev_Netproto_netproto_x2s;      // x2s       fconst:dev.Netproto.netproto/x2s
+extern const char *  dev_Netproto_netproto_http;       // http        fconst:dev.Netproto.netproto/http
+extern const char *  dev_Netproto_netproto_https;      // https       fconst:dev.Netproto.netproto/https
+extern const char *  dev_Netproto_netproto_kafka;      // kafka       fconst:dev.Netproto.netproto/kafka
+extern const char *  dev_Netproto_netproto_kafkas;     // kafkas      fconst:dev.Netproto.netproto/kafkas
+extern const char *  dev_Netproto_netproto_mqtt;       // mqtt        fconst:dev.Netproto.netproto/mqtt
+extern const char *  dev_Netproto_netproto_mqtts;      // mqtts       fconst:dev.Netproto.netproto/mqtts
+extern const char *  dev_Netproto_netproto_nats;       // nats        fconst:dev.Netproto.netproto/nats
+extern const char *  dev_Netproto_netproto_natss;      // natss       fconst:dev.Netproto.netproto/natss
+extern const char *  dev_Netproto_netproto_otlp;       // otlp        fconst:dev.Netproto.netproto/otlp
+extern const char *  dev_Netproto_netproto_otlpgrpc;   // otlpgrpc    fconst:dev.Netproto.netproto/otlpgrpc
+extern const char *  dev_Netproto_netproto_otlps;      // otlps       fconst:dev.Netproto.netproto/otlps
+extern const char *  dev_Netproto_netproto_pg;         // pg          fconst:dev.Netproto.netproto/pg
+extern const char *  dev_Netproto_netproto_resp;       // resp        fconst:dev.Netproto.netproto/resp
+extern const char *  dev_Netproto_netproto_resps;      // resps       fconst:dev.Netproto.netproto/resps
+extern const char *  dev_Netproto_netproto_smtp;       // smtp        fconst:dev.Netproto.netproto/smtp
+extern const char *  dev_Netproto_netproto_ssh;        // ssh         fconst:dev.Netproto.netproto/ssh
+extern const char *  dev_Netproto_netproto_x2;         // x2          fconst:dev.Netproto.netproto/x2
+extern const char *  dev_Netproto_netproto_x2l;        // x2l         fconst:dev.Netproto.netproto/x2l
+extern const char *  dev_Netproto_netproto_x2s;        // x2s         fconst:dev.Netproto.netproto/x2s
 extern const char *  dev_Sandbox_sandbox_abt_md;       // abt_md        fconst:dev.Sandbox.sandbox/abt_md
 extern const char *  dev_Sandbox_sandbox_acr_ed;       // acr_ed        fconst:dev.Sandbox.sandbox/acr_ed
 extern const char *  dev_Sandbox_sandbox_amc;          // amc           fconst:dev.Sandbox.sandbox/amc
@@ -333,6 +339,7 @@ extern const char *  dev_Srccheck_srccheck_badperms;              // badperms   
 extern const char *  dev_Srccheck_srccheck_encoding;              // encoding               fconst:dev.Srccheck.srccheck/encoding
 extern const char *  dev_Srccheck_srccheck_iffy;                  // iffy                   fconst:dev.Srccheck.srccheck/iffy
 extern const char *  dev_Srccheck_srccheck_loosecomment;          // loosecomment           fconst:dev.Srccheck.srccheck/loosecomment
+extern const char *  dev_Srccheck_srccheck_missing;               // missing                fconst:dev.Srccheck.srccheck/missing
 extern const char *  dev_Srccheck_srccheck_roundtrip;             // roundtrip              fconst:dev.Srccheck.srccheck/roundtrip
 extern const char *  dev_Srccheck_srccheck_shebang;               // shebang                fconst:dev.Srccheck.srccheck/shebang
 extern const char *  dev_Srccheck_srccheck_stray_include;         // stray_include          fconst:dev.Srccheck.srccheck/stray_include
@@ -357,6 +364,7 @@ namespace dev { // gen:ns_pkeytypedef
     typedef algo::Smallstr50 ExtpkgPkey;
     typedef algo::Smallstr50 ExtpkgnoarchPkey;
     typedef algo::Smallstr50 ExtpkgsrcPkey;
+    typedef algo::Smallstr100 GendirPkey;
     typedef algo::Smallstr200 GitfilePkey;
     typedef algo::Smallstr40 GitinfoPkey;
     typedef algo::Smallstr100 GitpathPkey;
@@ -434,6 +442,7 @@ namespace dev { struct Extpkgprobe; }
 namespace dev { struct Extpkgsrc; }
 namespace dev { struct Extpkgver; }
 namespace dev { struct FieldId; }
+namespace dev { struct Gendir; }
 namespace dev { struct Gitfile; }
 namespace dev { struct Gitinfo; }
 namespace dev { struct Gitpath; }
@@ -953,7 +962,10 @@ void                 Envvar_Print(dev::Envvar& row, algo::cstring& str) __attrib
 struct Ext { // dev.Ext: A file extension: its comment string, and whether a file with it is code
     algo::Smallstr20   ext;         // The text after the file name's last dot; empty for a file with none
     algo::Smallstr10   cmtstring;   // What opens a line comment; empty when the file has no line comment
+    algo::Smallstr10   cmtbeg;      // What opens a block comment; empty when the language has none
+    algo::Smallstr10   cmtend;      // What closes a block comment that cmtbeg opens
     bool               code;        //   false  A file with this extension is code, which a target must own
+    algo::Smallstr20   lang;        //   ""  Language of the file, which src_stat groups by: one value for each language's extensions (cpp for cpp and h)
     algo::Comment      comment;     //
     // func:dev.Ext..Ctor
     inline               Ext() __attribute__((nothrow));
@@ -1148,6 +1160,25 @@ inline void          FieldId_Init(dev::FieldId& parent);
 // cfmt:dev.FieldId.String  printfmt:Raw
 // func:dev.FieldId..Print
 void                 FieldId_Print(dev::FieldId row, algo::cstring& str) __attribute__((nothrow));
+
+// --- dev.Gendir
+struct Gendir { // dev.Gendir: A directory a tool writes: every file beneath it is generated
+    algo::Smallstr100   gendir;    // Directory relative to the top, without a trailing slash
+    algo::Smallstr16    target;    // Tool that writes the directory
+    algo::Comment       comment;   //
+    // func:dev.Gendir..Ctor
+    inline               Gendir() __attribute__((nothrow));
+};
+// func:dev.Gendir..ReadFieldMaybe
+bool                 Gendir_ReadFieldMaybe(dev::Gendir& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of dev::Gendir from an ascii string.
+// The format of the string is an ssim Tuple
+// func:dev.Gendir..ReadStrptrMaybe
+bool                 Gendir_ReadStrptrMaybe(dev::Gendir &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:dev.Gendir.String  printfmt:Tuple
+// func:dev.Gendir..Print
+void                 Gendir_Print(dev::Gendir& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- dev.Gitfile
 struct Gitfile { // dev.Gitfile: A file git tracks, or a directory above one: its path ending in /, the root /
@@ -1847,6 +1878,7 @@ struct Pkgupstream { // dev.Pkgupstream: Where a package installed from another 
     algo::Smallstr50    cred;          // credd credential holding the push token; empty for none
     algo::Smallstr50    baseref;       // Commit of the origin that this tree last merged or published
     algo::Smallstr50    localref;      // Commit of this tree whose projection is the origin at baseref
+    bool                install;       //   false  This tree installs the package from the origin and generates none of its files
     algo::Comment       comment;       //
     // func:dev.Pkgupstream..Ctor
     inline               Pkgupstream() __attribute__((nothrow));
@@ -1869,6 +1901,9 @@ bool                 Pkgupstream_ReadFieldMaybe(dev::Pkgupstream& parent, algo::
 // The format of the string is an ssim Tuple
 // func:dev.Pkgupstream..ReadStrptrMaybe
 bool                 Pkgupstream_ReadStrptrMaybe(dev::Pkgupstream &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:dev.Pkgupstream..Init
+inline void          Pkgupstream_Init(dev::Pkgupstream& parent);
 // print string representation of ROW to string STR
 // cfmt:dev.Pkgupstream.String  printfmt:Tuple
 // func:dev.Pkgupstream..Print
@@ -2669,6 +2704,7 @@ inline algo::cstring &operator <<(algo::cstring &str, const dev::Extpkgprobe &ro
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Extpkgsrc &row);// cfmt:dev.Extpkgsrc.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Extpkgver &row);// cfmt:dev.Extpkgver.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::FieldId &row);// cfmt:dev.FieldId.String
+inline algo::cstring &operator <<(algo::cstring &str, const dev::Gendir &row);// cfmt:dev.Gendir.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Gitfile &row);// cfmt:dev.Gitfile.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Gitpath &row);// cfmt:dev.Gitpath.String
 inline algo::cstring &operator <<(algo::cstring &str, const dev::Hilite &row);// cfmt:dev.Hilite.String

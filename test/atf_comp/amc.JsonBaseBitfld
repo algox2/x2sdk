@@ -14,7 +14,7 @@ amc <- dmmeta.ctype  ctype:algo_lib.Flags  comment:''
 amc <- dmmeta.field  field:algo_lib.Flags.value  arg:u32  reftype:Val  dflt:''  comment:''
 amc <- dmmeta.field  field:algo_lib.Flags.bit0  arg:bool  reftype:Bitfld  dflt:''  comment:''
 amc <- dmmeta.bitfld  field:algo_lib.Flags.bit0  offset:0  width:1  srcfield:algo_lib.Flags.value  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.Flags.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.Flags.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 # eof amc
 amc -> // --- algo_lib.Derived..FmtJson
 amc -> // Create JSON representation of algo_lib::Derived under PARENT node
@@ -30,7 +30,7 @@ amc ->     return objnode;
 amc -> }
 amc -> // --- algo_lib.Flags..FmtJson
 amc -> // Create JSON representation of algo_lib::Flags under PARENT node
-amc -> // cfmt:algo_lib.Flags.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.Flags.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::Flags_FmtJson(algo_lib::Flags row, lib_json::FNode *parent) {
 amc ->     lib_json::FNode& value_node = lib_json::NewStringNode(parent);
 amc ->     u32_Print(row.value, value_node.value);

@@ -21,8 +21,14 @@
 #include "include/algo.h"  // hard-coded include
 #include "include/gen/lib_gzip_gen.h"
 #include "include/gen/lib_gzip_gen.inl.h"
+#include "include/gen/algo_gen.h"
+#include "include/gen/algo_gen.inl.h"
+#include "include/gen/serdedb_gen.h"
+#include "include/gen/serdedb_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -32,6 +38,8 @@ namespace lib_gzip { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:lib_gzip.FDb._db.InitReflection
     static void          InitReflection();
+    // func:lib_gzip.FDb.codec.LoadStatic
+    static void          codec_LoadStatic() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:lib_gzip.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -41,6 +49,25 @@ namespace lib_gzip { // gen:ns_print_proto
     // func:lib_gzip...SizeCheck
     inline static void   SizeCheck();
 } // gen:ns_print_proto
+
+// --- lib_gzip.FCodec.base.CopyOut
+// Copy fields out of row
+void lib_gzip::codec_CopyOut(lib_gzip::FCodec &row, serdedb::Codec &out) {
+    out.codec = row.codec;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_gzip.FCodec.base.CopyIn
+// Copy fields in to row
+void lib_gzip::codec_CopyIn(lib_gzip::FCodec &row, serdedb::Codec &in) {
+    row.codec = in.codec;
+    row.comment = in.comment;
+}
+
+// --- lib_gzip.FCodec..Uninit
+void lib_gzip::FCodec_Uninit(lib_gzip::FCodec& parent) {
+    ind_codec_Remove(parent); // remove codec from index ind_codec
+}
 
 // --- lib_gzip.trace..Print
 // print string representation of ROW to string STR
@@ -167,6 +194,262 @@ bool lib_gzip::_db_XrefMaybe() {
     return retval;
 }
 
+// --- lib_gzip.FDb.codec.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_gzip::FCodec& lib_gzip::codec_Alloc() {
+    lib_gzip::FCodec* row = codec_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_gzip.out_of_mem  field:lib_gzip.FDb.codec  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_gzip.FDb.codec.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_gzip::FCodec* lib_gzip::codec_AllocMaybe() {
+    lib_gzip::FCodec *row = (lib_gzip::FCodec*)codec_AllocMem();
+    if (row) {
+        new (row) lib_gzip::FCodec; // call constructor
+    }
+    return row;
+}
+
+// --- lib_gzip.FDb.codec.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_gzip::FCodec* lib_gzip::codec_InsertMaybe(const serdedb::Codec &value) {
+    lib_gzip::FCodec *row = &codec_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    codec_CopyIn(*row,const_cast<serdedb::Codec&>(value));
+    bool ok = codec_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        codec_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_gzip.FDb.codec.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_gzip::codec_AllocMem() {
+    u64 new_nelems     = _db.codec_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_gzip::FCodec*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.codec_lary[bsr];
+        if (!lev) {
+            lev=(lib_gzip::FCodec*)algo_lib::malloc_AllocMem(sizeof(lib_gzip::FCodec) * (u64(1)<<bsr));
+            _db.codec_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.codec_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_gzip.FDb.codec.RemoveAll
+// Remove all elements from Lary
+void lib_gzip::codec_RemoveAll() {
+    for (u64 n = _db.codec_n; n>0; ) {
+        n--;
+        codec_qFind(u64(n)).~FCodec(); // destroy last element
+        _db.codec_n = i64(n);
+    }
+}
+
+// --- lib_gzip.FDb.codec.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_gzip::codec_RemoveLast() {
+    u64 n = _db.codec_n;
+    if (n > 0) {
+        n -= 1;
+        codec_qFind(u64(n)).~FCodec();
+        _db.codec_n = i64(n);
+    }
+}
+
+// --- lib_gzip.FDb.codec.LoadStatic
+static void lib_gzip::codec_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*compress)(lib_gzip::Codecctx&);
+        void (*inflate)(lib_gzip::Codecctx&);
+    } data[] = {
+        { "serdedb.codec  codec:gzip  comment:\"One or more gzip members (RFC 1952)\"", lib_gzip::codec_gzip_compress, lib_gzip::codec_gzip_inflate }
+        ,{ "serdedb.codec  codec:lz4  comment:\"One LZ4 frame\"", lib_gzip::codec_lz4_compress, lib_gzip::codec_lz4_inflate }
+        ,{ "serdedb.codec  codec:lz4block  comment:\"One raw LZ4 block; the inflated size must be known\"", lib_gzip::codec_lz4block_compress, lib_gzip::codec_lz4block_inflate }
+        ,{ "serdedb.codec  codec:lz4hadoop  comment:\"Hadoop LZ4: each block after its big-endian inflated and stored sizes\"", lib_gzip::codec_lz4hadoop_compress, lib_gzip::codec_lz4hadoop_inflate }
+        ,{ "serdedb.codec  codec:none  comment:\"The bytes as they are\"", lib_gzip::codec_none_compress, lib_gzip::codec_none_inflate }
+        ,{ "serdedb.codec  codec:snappy  comment:\"One raw Snappy block\"", lib_gzip::codec_snappy_compress, lib_gzip::codec_snappy_inflate }
+        ,{ "serdedb.codec  codec:zstd  comment:\"One Zstandard frame\"", lib_gzip::codec_zstd_compress, lib_gzip::codec_zstd_inflate }
+        ,{NULL, NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        serdedb::Codec codec;
+        (void)serdedb::Codec_ReadStrptrMaybe(codec, algo::strptr(data[i].s));
+        lib_gzip::FCodec *elem = codec_InsertMaybe(codec);
+        vrfy(elem, tempstr("lib_gzip.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->compress = data[i].compress;
+        elem->inflate = data[i].inflate;
+    }
+}
+
+// --- lib_gzip.FDb.codec.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_gzip::codec_XrefMaybe(lib_gzip::FCodec &row) {
+    bool retval = true;
+    (void)row;
+    // insert codec into index ind_codec
+    if (true) { // user-defined insert condition
+        bool success = ind_codec_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_gzip.duplicate_key  xref:lib_gzip.FDb.ind_codec"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_gzip.FDb.ind_codec.Find
+// Find row by key. Return NULL if not found.
+lib_gzip::FCodec* lib_gzip::ind_codec_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_codec_buckets_n - 1);
+    lib_gzip::FCodec *ret = _db.ind_codec_buckets_elems[index];
+    for (; ret && !((*ret).codec == key); ret = ret->ind_codec_next) {
+    }
+    return ret;
+}
+
+// --- lib_gzip.FDb.ind_codec.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_gzip::FCodec& lib_gzip::ind_codec_FindX(const algo::strptr& key) {
+    lib_gzip::FCodec* ret = ind_codec_Find(key);
+    vrfy(ret, tempstr() << "lib_gzip.key_error  table:ind_codec  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_gzip.FDb.ind_codec.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_gzip::FCodec& lib_gzip::ind_codec_GetOrCreate(const algo::strptr& key) {
+    lib_gzip::FCodec* ret = ind_codec_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &codec_Alloc();
+        (*ret).codec = key;
+        bool good = codec_XrefMaybe(*ret);
+        if (!good) {
+            codec_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_gzip.create_error  table:ind_codec  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- lib_gzip.FDb.ind_codec.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_gzip::ind_codec_InsertMaybe(lib_gzip::FCodec& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_codec_next == (lib_gzip::FCodec*)-1)) {// check if in hash already
+        row.ind_codec_hashval = algo::Smallstr50_Hash(0, row.codec);
+        ind_codec_Reserve(1);
+        u32 index = row.ind_codec_hashval & (_db.ind_codec_buckets_n - 1);
+        lib_gzip::FCodec* *prev = &_db.ind_codec_buckets_elems[index];
+        do {
+            lib_gzip::FCodec* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).codec == row.codec) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_codec_next;
+        } while (true);
+        if (retval) {
+            row.ind_codec_next = *prev;
+            _db.ind_codec_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_gzip.FDb.ind_codec.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_gzip::ind_codec_Remove(lib_gzip::FCodec& row) {
+    if (LIKELY(row.ind_codec_next != (lib_gzip::FCodec*)-1)) {// check if in hash already
+        u32 index = row.ind_codec_hashval & (_db.ind_codec_buckets_n - 1);
+        lib_gzip::FCodec* *prev = &_db.ind_codec_buckets_elems[index]; // addr of pointer to current element
+        while (lib_gzip::FCodec *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_codec_next; // unlink (singly linked list)
+                _db.ind_codec_n--;
+                row.ind_codec_next = (lib_gzip::FCodec*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_codec_next;
+        }
+    }
+}
+
+// --- lib_gzip.FDb.ind_codec.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_gzip::ind_codec_Reserve(int n) {
+    ind_codec_AbsReserve(_db.ind_codec_n + n);
+}
+
+// --- lib_gzip.FDb.ind_codec.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_gzip::ind_codec_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_codec_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_gzip::FCodec*);
+        u32 new_size = new_nbuckets * sizeof(lib_gzip::FCodec*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_gzip::FCodec* *new_buckets = (lib_gzip::FCodec**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_gzip.out_of_memory  field:lib_gzip.FDb.ind_codec");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_codec_buckets_n; i++) {
+            lib_gzip::FCodec* elem = _db.ind_codec_buckets_elems[i];
+            while (elem) {
+                lib_gzip::FCodec &row        = *elem;
+                lib_gzip::FCodec* next       = row.ind_codec_next;
+                u32 index          = row.ind_codec_hashval & (new_nbuckets-1);
+                row.ind_codec_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_codec_buckets_elems, old_size);
+        _db.ind_codec_buckets_elems = new_buckets;
+        _db.ind_codec_buckets_n = new_nbuckets;
+    }
+}
+
 // --- lib_gzip.FDb.trace.RowidFind
 // find trace by row id (used to implement reflection)
 static algo::ImrowPtr lib_gzip::trace_RowidFind(int t) {
@@ -182,8 +465,38 @@ inline static i32 lib_gzip::trace_N() {
 // --- lib_gzip.FDb..Init
 // Set all fields to initial values.
 void lib_gzip::FDb_Init() {
+    // initialize LAry codec (lib_gzip.FDb.codec)
+    _db.codec_n = 0;
+    memset(_db.codec_lary, 0, sizeof(_db.codec_lary)); // zero out all level pointers
+    lib_gzip::FCodec* codec_first = (lib_gzip::FCodec*)algo_lib::malloc_AllocMem(sizeof(lib_gzip::FCodec) * (u64(1)<<4));
+    if (!codec_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.codec_lary[i]  = codec_first;
+        codec_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_gzip::FCodec;
+    _db.ind_codec_n             	= 0; // (lib_gzip.FDb.ind_codec)
+    _db.ind_codec_buckets_n     	= 4; // (lib_gzip.FDb.ind_codec)
+    _db.ind_codec_buckets_elems 	= (lib_gzip::FCodec**)algo_lib::malloc_AllocMem(sizeof(lib_gzip::FCodec*)*_db.ind_codec_buckets_n); // initial buckets (lib_gzip.FDb.ind_codec)
+    if (!_db.ind_codec_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_gzip.FDb.ind_codec)
+    }
+    memset(_db.ind_codec_buckets_elems, 0, sizeof(lib_gzip::FCodec*)*_db.ind_codec_buckets_n); // (lib_gzip.FDb.ind_codec)
 
     lib_gzip::InitReflection();
+    codec_LoadStatic(); // gen:ns_gstatic  gstatic:lib_gzip.FDb.codec  load lib_gzip.FCodec records
+}
+
+// --- lib_gzip.FDb..Uninit
+void lib_gzip::FDb_Uninit() {
+
+    // lib_gzip.FDb.ind_codec.Uninit (Thash)  //
+    // skip destruction of ind_codec in global scope
+
+    // lib_gzip.FDb.codec.Uninit (Lary)  //
+    // skip destruction in global scope
 }
 
 // --- lib_gzip.FieldId.value.ToCstr
@@ -268,5 +581,7 @@ inline static void lib_gzip::SizeCheck() {
 
 // --- lib_gzip...StaticCheck
 void lib_gzip::StaticCheck() {
+    algo_assert(sizeof(lib_gzip::codec_compress_hook) == 8); // csize:lib_gzip.codec_compress_hook
+    algo_assert(sizeof(lib_gzip::codec_inflate_hook) == 8); // csize:lib_gzip.codec_inflate_hook
     algo_assert(_offset_of(lib_gzip::FieldId, value) + sizeof(((lib_gzip::FieldId*)0)->value) == sizeof(lib_gzip::FieldId));
 }

@@ -182,6 +182,16 @@ function Headers(hdrs: [string, string][], payload: Uint8Array): Uint8Array {
   return ret
 }
 
+// A client whose type numbers are as many as a writer picks: a record of local
+// type T from 5000 on carries the cluster number 0x90000000 + T, so each names
+// a schema the loader has not met.
+class WideClient extends FakeClient {
+  appmsgClusterType(msg: Uint8Array): number {
+    const typ = new DataView(msg.buffer, msg.byteOffset).getUint32(0, true)
+    return typ >= 5000 ? 0x90000000 + typ : super.appmsgClusterType(msg)
+  }
+}
+
 // A client as the layout store calls it: the opens, publishes, fetches,
 // closes and registrations it was made to send.
 class StoreClient {
@@ -276,6 +286,96 @@ function SyncEnd(eof: bigint): ClientEvent {
 }
 
 describe('lib_x2cli schema', () => {
+  // Hand records that name more fresh schemas than max_schema_miss, and check
+  // that the loader holds at most that many queries and unknown entries, and
+  // delivers the records that waited for room in order:
+  // 1. With a cap of 2, hand four records of four fetches, each naming a new
+  //    type number, and check that the app hears none and two key queries go out.
+  // 2. Settle each query unknown, and check that after each settle at most 2
+  //    queries are out, and that the records reach the app in fetch order.
+  // 3. Check that two of the four unknown entries were deleted past the cap, and
+  //    that two records found no room.
+  it('caps the key queries out and the unknown entries held, and parks for room', () => {
+    const s = new Schema(2)
+    const c = new WideClient()
+    Login(s, c)
+    const recs = [10n, 11n, 12n, 13n].map((rid, i) => Records(rid, Txn(Order(33, 5000 + i))))
+    const heard: bigint[] = []
+    const out = new Set<bigint>()
+    const hear = (evs: ClientEvent[]) => {
+      for (const e of evs) {
+        heard.push(e.kind === 'records' ? e.rid : -1n)
+      }
+    }
+    const take = () => {
+      for (const [rid] of c.asks()) {
+        out.add(rid)
+      }
+      expect(out.size).toBeLessThanOrEqual(2)
+    }
+    for (const r of recs) {
+      hear(H(s, c, r))
+    }
+    take()
+    expect(heard).toEqual([])
+    expect(out.size).toBe(2)
+    expect(s.nSchemaAskFull).toBe(2)
+    for (let n = 0; n < 8 && heard.length < 4; n++) {
+      const rid = [...out][0]
+      out.delete(rid)
+      hear(H(s, c, End(rid)))
+      take()
+    }
+    expect(heard).toEqual([10n, 11n, 12n, 13n])
+    expect(out.size).toBe(0)
+    expect(s.nSchemaEvict).toBe(2)
+    expect(s.nSchemaAskFull).toBe(2)
+  })
+
+  // Hand the loader a record that names more unknown schemas than maxSchemaMiss,
+  // and check that it reaches the app, and that a cap of 0 keeps the entry it
+  // returns (lib_x2cli.SchemaWalkResume):
+  // 1. With a cap of 2, hand one record of 5 messages that each name another
+  //    fresh schema, and check that the app hears nothing.
+  // 2. End the key query first in line with no record, until none is out, at
+  //    most 20 times.
+  // 3. Check that 5 queries ended, that the record reached the app, and that 3
+  //    unknown entries were deleted past the cap.
+  // 4. Set the cap to 0 and hand a record of one new schema, and check that it
+  //    reaches the app at once, and that the loader deleted the 2 older unknown
+  //    entries and kept the new one.
+  it('delivers a record that names more unknown schemas than the cap', () => {
+    const s = new Schema(2)
+    const c = new WideClient()
+    Login(s, c)
+    const rec = Records(20n, Txn(...[0, 1, 2, 3, 4].map((i) => Order(33, 5000 + i))))
+    let heard = 0
+    const out: bigint[] = []
+    const hear = (evs: ClientEvent[]) => {
+      heard += evs.filter((e) => e.kind === 'records').length
+    }
+    const take = () => {
+      for (const [rid] of c.asks()) {
+        out.push(rid)
+      }
+    }
+    hear(H(s, c, rec))
+    take()
+    expect(heard).toBe(0)
+    let nend = 0
+    while (nend < 20 && out.length > 0) {
+      hear(H(s, c, End(out.shift()!)))
+      nend++
+      take()
+    }
+    expect(nend).toBe(5)
+    expect(heard).toBe(1)
+    expect(s.nSchemaEvict).toBe(3)
+    s.maxSchemaMiss = 0
+    expect(H(s, c, Records(21n, Txn(Order(33, 5005))))).toHaveLength(1)
+    expect(s.nSchemaEvict).toBe(5)
+  })
+
   // Fetch records of an app message whose layout the loader has not met, and
   // check that they wait for the layout and then reach the app in order:
   // 1. Log in, and check that the loader opens /sys/schema once.
@@ -529,6 +629,86 @@ describe('lib_x2cli schema', () => {
       expect(H(s, c, AppmsgAnswer(again[0][0], ROW))).toEqual([])
       expect(H(s, c, LayoutAnswer(c.asks()[0][0], ORDER_ID))).toEqual([late])
       expect(F(s, c, Order(), 'qty')).toBe('lib_x2cli.Fieldval  kind:int  absent:none  i:-5  d:0  str:""')
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  // Hand the loader a record of two type numbers, end the query of the first as
+  // unknown while the record waits, and check that the record does not ask for
+  // the first again, but a later record does (lib_x2cli.SchemaWalkResume, steps
+  // 5-7).  The test moves the clock, so the record's arrival is 3 seconds back
+  // and the first entry's unknown state 2 seconds back when the second query ends:
+  // 1. With a cap of 2 and the clock held still, hand a record of two fresh type
+  //    numbers, and check that the app hears nothing and two queries go out.
+  // 2. Move the clock a second on and end the query of the first.  Check that
+  //    the app hears nothing.
+  // 3. Move the clock two seconds on and end the query of the second.  Check
+  //    that the record reaches the app and that no query goes out.
+  // 4. Hand a record of the first number.  Check that the app hears nothing and
+  //    that one query asks for the first number again.
+  // 5. End that query, and check that the record reaches the app.
+  it('asks again for a schema only when it settled before the record came', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000000)
+    try {
+      const s = new Schema(2)
+      const c = new WideClient()
+      Login(s, c)
+      const rec = Records(30n, Txn(Order(33, 5100), Order(33, 5101)))
+      expect(H(s, c, rec)).toEqual([])
+      const asks = c.asks()
+      expect(asks).toHaveLength(2)
+      now.mockReturnValue(1001000)
+      expect(H(s, c, End(asks[0][0]))).toEqual([])
+      now.mockReturnValue(1003000)
+      expect(H(s, c, End(asks[1][0]))).toEqual([rec])
+      expect(c.asks()).toEqual([])
+      const next = Records(31n, Txn(Order(33, 5100)))
+      expect(H(s, c, next)).toEqual([])
+      const again = c.asks()
+      expect(again.map((a) => a[1])).toEqual([asks[0][1]])
+      expect(H(s, c, End(again[0][0]))).toEqual([next])
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  // Settle a layout unknown by a gateway error or by an end, hand a later record
+  // that names it, and check that the loader asks again only after the error
+  // (lib_x2cli.SchemaGet: the again rule, FSchema.answered).  Per case:
+  // 1. With the clock held still, hand a record of an order and answer its
+  //    appmsg query with the row of the order layout.  Check that the layout's
+  //    query goes out.
+  // 2. Fail that query with a gwerror, or end it with no record.  Check that
+  //    the record reaches the app.
+  // 3. Move the clock two seconds on and hand a record of an order.  Check
+  //    that, after the error, the app hears nothing and the layout's query
+  //    goes out again, and that, after the end, the record reaches the app at
+  //    once and no query goes out.
+  it.each([false, true])('asks again for a layout whose query failed, not one that ended (answered %s)', (answered) => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000000)
+    try {
+      const s = new Schema()
+      const c = new FakeClient()
+      Login(s, c)
+      const first = Records(40n, Txn(Order()))
+      expect(H(s, c, first)).toEqual([])
+      expect(H(s, c, AppmsgAnswer(c.asks()[0][0], ROW))).toEqual([])
+      const layoutAsk = c.asks()
+      expect(layoutAsk.map((a) => a[1])).toEqual([ORDER_ID])
+      const settle: ClientEvent = answered
+        ? End(layoutAsk[0][0])
+        : { kind: 'gwerror', rid: layoutAsk[0][0], sid: null, reason: 0, text: 'timeout' }
+      expect(H(s, c, settle)).toEqual([first])
+      now.mockReturnValue(1002000)
+      const next = Records(41n, Txn(Order()))
+      if (answered) {
+        expect(H(s, c, next)).toEqual([next])
+        expect(c.asks()).toEqual([])
+      } else {
+        expect(H(s, c, next)).toEqual([])
+        expect(c.asks().map((a) => a[1])).toEqual([ORDER_ID])
+      }
     } finally {
       now.mockRestore()
     }

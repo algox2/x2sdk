@@ -68,7 +68,7 @@ pub(crate) fn lane_of(id: StreamId) -> StreamId {
 /// Returns the container that sequences ID: its partition where it has one,
 /// and the stream itself otherwise, since a stream outside any partition is its
 /// own log.
-fn log_of(id: StreamId) -> StreamId {
+pub(crate) fn log_of(id: StreamId) -> StreamId {
     if part_present(id) {
         part_of(id)
     } else {

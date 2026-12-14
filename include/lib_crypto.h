@@ -51,8 +51,16 @@ namespace lib_crypto { // update-hdr
     // HASH, a file that does not open, or one that does not read to its end.
     bool DigestFile(strptr hash, strptr path, algo::cstring &out);
 
+    // Free the keyed context of HMAC and wipe the key it holds, so the key stays in memory
+    // only while the context is keyed with it.
+    //     (user-implemented function, prototype is in amc-generated header)
+    // void ctx_Cleanup(lib_crypto::FHmac &hmac); // dmmeta.ffunc:lib_crypto.FHmac.ctx.Cleanup
+
     // Append HMAC(KEY, DATA) under HASH to OUT.  Return false, appending nothing, for
-    // an unknown HASH or a libcrypto failure.
+    // an unknown HASH or a libcrypto failure.  The context stays keyed (FDb.hmac): a call
+    // with the hash and key of the last call restarts it from the key it holds, and skips
+    // the algorithm fetch and the key setup, which cost several times the MAC of a short
+    // DATA; another hash or key keys it again.
     bool Hmac(strptr hash, strptr key, strptr data, algo::cstring &out);
 
     // Fill OUT with PBKDF2-HMAC under HASH of PASSWORD and SALT, ITERATIONS rounds,
@@ -65,9 +73,30 @@ namespace lib_crypto { // update-hdr
     // OUT empty, when libcrypto refuses the parameters or fails.
     bool Scrypt(strptr password, strptr salt, u64 n, u64 r, u64 p, u64 maxmem, int len, algo::cstring &out);
 
+    // Whether KEY is an AES key: 16, 24 or 32 bytes.
+    bool AesKeyQ(strptr key);
+
+    // Encrypt PLAIN under KEY (16, 24 or 32 bytes) with AES-GCM, the 12-byte NONCE and the
+    // additional data AAD, and append the ciphertext and the 16-byte tag to OUT.  Return
+    // false, with OUT as it was, on a wrong KEY or NONCE length or a libcrypto failure.
+    // The caller gives each nonce once per key.
+    bool AesGcmEncrypt(strptr key, strptr nonce, strptr aad, strptr plain, algo::cstring &out);
+
+    // Decrypt SEALED, a ciphertext and its 16-byte tag, under KEY (16, 24 or 32 bytes) with
+    // AES-GCM, the 12-byte NONCE and the additional data AAD, and append the plaintext to
+    // OUT.  Return false, with OUT as it was, on a wrong KEY or NONCE length, a SEALED
+    // shorter than the tag, or a tag that fails, which is what a wrong key, a wrong AAD or
+    // damaged data looks like.
+    bool AesGcmDecrypt(strptr key, strptr nonce, strptr aad, strptr sealed, algo::cstring &out);
+
+    // Encrypt or decrypt IN under KEY (16, 24 or 32 bytes) with AES-CTR from the 16-byte
+    // counter block IV, and append the result to OUT; the two directions are one function.
+    // Return false, with OUT as it was, on a wrong KEY or IV length or a libcrypto failure.
+    bool AesCtr(strptr key, strptr iv, strptr in, algo::cstring &out);
+
     // Seal PLAIN under the 32-byte KEY with AES-256-GCM, and fill OUT with a fresh
-    // 12-byte nonce, the ciphertext and the 16-byte tag.  Return false, with OUT
-    // empty, on a wrong KEY length or a libcrypto failure.
+    // 12-byte nonce, the ciphertext and the 16-byte tag (AesGcmEncrypt, with no additional
+    // data).  Return false, with OUT empty, on a wrong KEY length or a libcrypto failure.
     bool AesGcmSeal(strptr key, strptr plain, algo::cstring &out);
 
     // Open SEALED, a value AesGcmSeal made, under the 32-byte KEY into OUT.  Return
@@ -95,4 +124,10 @@ namespace lib_crypto { // update-hdr
     // encrypted PEM reads as no key: the empty passphrase is given, so libcrypto never
     // prompts on the terminal.  No message carries the key.
     bool SignRs256(strptr pem, strptr data, algo::cstring &out, algo::cstring &err);
+
+    // True when SIG is the RS256 signature of DATA, the RSASSA-PKCS1-v1_5 signature of its
+    // SHA-256, under the RSA public key whose modulus is N and public exponent is E, each a
+    // big-endian unsigned integer as a JWK's `n` and `e` decode to.  False on a bad signature,
+    // a modulus under 2048 bits, an empty exponent, or a libcrypto failure.
+    bool Rs256SignatureQ(strptr n, strptr e, strptr data, strptr sig);
 }

@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# The WorktreeCreate hook of llt.Run: read the event JSON on stdin, make the directory
-# wt/<name> under CLAUDE_PROJECT_DIR, and print its path as the last line.
-json="$(cat)"
-name="$(printf '%s' "$json" | sed -n 's/.*"name":"\([^"]*\)".*/\1/p')"
-echo "hook name:$name"
-mkdir -p "$CLAUDE_PROJECT_DIR/wt/$name"
-echo "$CLAUDE_PROJECT_DIR/wt/$name"

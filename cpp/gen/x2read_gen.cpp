@@ -37,6 +37,8 @@
 #include "include/gen/lib_x2cli_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -45,29 +47,36 @@
 #include "include/gen/lib_ams_gen.inl.h"
 #include "include/gen/lib_netio_gen.h"
 #include "include/gen/lib_netio_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
-#include "include/gen/lib_avro_gen.h"
-#include "include/gen/lib_avro_gen.inl.h"
-#include "include/gen/lib_cred_gen.h"
-#include "include/gen/lib_cred_gen.inl.h"
+#include "include/gen/lib_gzip_gen.h"
+#include "include/gen/lib_gzip_gen.inl.h"
+#include "include/gen/lib_http_gen.h"
+#include "include/gen/lib_http_gen.inl.h"
 #include "include/gen/lib_crypto_gen.h"
 #include "include/gen/lib_crypto_gen.inl.h"
 #include "include/gen/lib_x2prot_gen.h"
 #include "include/gen/lib_x2prot_gen.inl.h"
+#include "include/gen/lib_otlp_gen.h"
+#include "include/gen/lib_otlp_gen.inl.h"
+#include "include/gen/lib_avro_gen.h"
+#include "include/gen/lib_avro_gen.inl.h"
+#include "include/gen/lib_cred_gen.h"
+#include "include/gen/lib_cred_gen.inl.h"
 //#pragma endinclude
 
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
+lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
 lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
 lib_netio::FDb    lib_netio::_db;     // dependency found via dev.targdep
-lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
-lib_avro::FDb     lib_avro::_db;      // dependency found via dev.targdep
-lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
+lib_gzip::FDb     lib_gzip::_db;      // dependency found via dev.targdep
+lib_http::FDb     lib_http::_db;      // dependency found via dev.targdep
 lib_crypto::FDb   lib_crypto::_db;    // dependency found via dev.targdep
 lib_x2prot::FDb   lib_x2prot::_db;    // dependency found via dev.targdep
+lib_otlp::FDb     lib_otlp::_db;      // dependency found via dev.targdep
+lib_avro::FDb     lib_avro::_db;      // dependency found via dev.targdep
+lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
 lib_x2cli::FDb    lib_x2cli::_db;     // dependency found via dev.targdep
 x2read::FDb       x2read::_db;        // dependency found via dev.targdep
 
@@ -413,7 +422,7 @@ static void x2read::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'x2read.In'  signature:'db9a7e36cdd203911d67130698ef7b37ba77ab43'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'x2read.In'  signature:'3113f489a7a1a1f10c2de1659e36896501603e3e'");
     algo_lib::step_call_qFind(62) = lib_ams::cd_fdin_eof_Call; // fstep:lib_ams.FDb.cd_fdin_eof
 }
 
@@ -512,7 +521,10 @@ void x2read::Steps() {
     lib_x2cli::cd_gw_reconcile_Call(); // fstep:lib_x2cli.FDb.cd_gw_reconcile  stepband:work
     lib_x2cli::cd_fetchend_Call(); // fstep:lib_x2cli.FDb.cd_fetchend  stepband:work
     lib_x2cli::cd_conn_ringfull_Call(); // fstep:lib_x2cli.FDb.cd_conn_ringfull  stepband:work
+    lib_x2cli::zd_metric_send_Call(); // fstep:lib_x2cli.FDb.zd_metric_send  stepband:work
     lib_x2cli::zd_read_end_Call(); // fstep:lib_x2cli.FDb.zd_read_end  stepband:work
+    lib_x2cli::lathist_Call(); // fstep:lib_x2cli.FDb.lathist  stepband:work
+    lib_x2cli::zd_schema_asked_Call(); // fstep:lib_x2cli.FDb.zd_schema_asked  stepband:work
     algo_lib::bh_timehook_Call(); // fstep:algo_lib.FDb.bh_timehook  stepband:work
     algo_lib::step_armed_Call(); // fstep:algo_lib.FDb.step_armed  stepband:work
     lib_x2cli::cd_conn_outflow_Call(); // fstep:lib_x2cli.FDb.cd_conn_outflow  stepband:output
@@ -2578,14 +2590,17 @@ x2::UGWatchMsg * x2read::UGWatchMsg_FmtByteAry(algo::ByteAry &buf, x2::RequestId
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_ams::FDb_Init();
         lib_netio::FDb_Init();
-        lib_json::FDb_Init();
-        lib_avro::FDb_Init();
-        lib_cred::FDb_Init();
+        lib_gzip::FDb_Init();
+        lib_http::FDb_Init();
         lib_crypto::FDb_Init();
         lib_x2prot::FDb_Init();
+        lib_otlp::FDb_Init();
+        lib_avro::FDb_Init();
+        lib_cred::FDb_Init();
         lib_x2cli::FDb_Init();
         x2read::FDb_Init();
         algo_lib::_db.argc = argc;
@@ -2604,14 +2619,17 @@ int main(int argc, char **argv) {
     try {
         x2read::FDb_Uninit();
         lib_x2cli::FDb_Uninit();
-        lib_x2prot::FDb_Uninit();
-        lib_crypto::FDb_Uninit();
         lib_cred::FDb_Uninit();
         lib_avro::FDb_Uninit();
-        lib_json::FDb_Uninit();
+        lib_otlp::FDb_Uninit();
+        lib_x2prot::FDb_Uninit();
+        lib_crypto::FDb_Uninit();
+        lib_http::FDb_Uninit();
+        lib_gzip::FDb_Uninit();
         lib_netio::FDb_Uninit();
         lib_ams::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

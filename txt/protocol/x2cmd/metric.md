@@ -27,7 +27,10 @@ Usage: metric [[-name:]<regx>]
 listing covers the whole cluster, and each row names the process it came from.
 
 `-step`, `-dispatch` and `-alloc` narrow the listing to a process's own run
-statistics, which `prometheus` leaves out.
+statistics.  A caller without `r` on `/sys/cap/metric` sees the totals alone: no
+metric a process reports per stream, and none a client publishes.
+[Monitoring a cluster](/txt/x2sdk/guides/monitoring.md) lists every catalog metric
+and its Prometheus series.
 
 `rate` is the counter's movement over the last completed second.  A total over a
 longer window is computed by the reader from two listings, since a counter's

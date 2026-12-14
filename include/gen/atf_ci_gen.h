@@ -43,41 +43,43 @@ enum atf_ci_TableIdEnum {                    // atf_ci.TableId.value
     ,atf_ci_TableId_dev_builddir      = 0    // dev.builddir -> atf_ci.FBuilddir
     ,atf_ci_TableId_dev_Cfg           = 1    // dev.Cfg -> atf_ci.FCfg
     ,atf_ci_TableId_dev_cfg           = 1    // dev.cfg -> atf_ci.FCfg
-    ,atf_ci_TableId_dev_Extpkg        = 2    // dev.Extpkg -> atf_ci.FExtpkg
-    ,atf_ci_TableId_dev_extpkg        = 2    // dev.extpkg -> atf_ci.FExtpkg
-    ,atf_ci_TableId_dev_Extpkgver     = 3    // dev.Extpkgver -> atf_ci.FExtpkgver
-    ,atf_ci_TableId_dev_extpkgver     = 3    // dev.extpkgver -> atf_ci.FExtpkgver
-    ,atf_ci_TableId_dev_Gitfile       = 4    // dev.Gitfile -> atf_ci.FGitfile
-    ,atf_ci_TableId_dev_gitfile       = 4    // dev.gitfile -> atf_ci.FGitfile
-    ,atf_ci_TableId_dev_Gitpath       = 5    // dev.Gitpath -> atf_ci.FGitpath
-    ,atf_ci_TableId_dev_gitpath       = 5    // dev.gitpath -> atf_ci.FGitpath
-    ,atf_ci_TableId_dev_Llrecipe      = 6    // dev.Llrecipe -> atf_ci.FLlrecipe
-    ,atf_ci_TableId_dev_llrecipe      = 6    // dev.llrecipe -> atf_ci.FLlrecipe
-    ,atf_ci_TableId_dev_Noindent      = 7    // dev.Noindent -> atf_ci.FNoindent
-    ,atf_ci_TableId_dev_noindent      = 7    // dev.noindent -> atf_ci.FNoindent
-    ,atf_ci_TableId_dmmeta_Ns         = 8    // dmmeta.Ns -> atf_ci.FNs
-    ,atf_ci_TableId_dmmeta_ns         = 8    // dmmeta.ns -> atf_ci.FNs
-    ,atf_ci_TableId_dev_Readmefile    = 9    // dev.Readmefile -> atf_ci.FReadmefile
-    ,atf_ci_TableId_dev_readmefile    = 9    // dev.readmefile -> atf_ci.FReadmefile
-    ,atf_ci_TableId_dev_Scriptfile    = 10   // dev.Scriptfile -> atf_ci.FScriptfile
-    ,atf_ci_TableId_dev_scriptfile    = 10   // dev.scriptfile -> atf_ci.FScriptfile
-    ,atf_ci_TableId_dmmeta_Ssimfile   = 11   // dmmeta.Ssimfile -> atf_ci.FSsimfile
-    ,atf_ci_TableId_dmmeta_ssimfile   = 11   // dmmeta.ssimfile -> atf_ci.FSsimfile
-    ,atf_ci_TableId_dev_Targsrc       = 12   // dev.Targsrc -> atf_ci.FTargsrc
-    ,atf_ci_TableId_dev_targsrc       = 12   // dev.targsrc -> atf_ci.FTargsrc
-    ,atf_ci_TableId_dev_Term          = 13   // dev.Term -> atf_ci.FTerm
-    ,atf_ci_TableId_dev_term          = 13   // dev.term -> atf_ci.FTerm
-    ,atf_ci_TableId_dev_Tuplefile     = 14   // dev.Tuplefile -> atf_ci.FTuplefile
-    ,atf_ci_TableId_dev_tuplefile     = 14   // dev.tuplefile -> atf_ci.FTuplefile
-    ,atf_ci_TableId_dev_Vendorlib     = 15   // dev.Vendorlib -> atf_ci.FVendorlib
-    ,atf_ci_TableId_dev_vendorlib     = 15   // dev.vendorlib -> atf_ci.FVendorlib
-    ,atf_ci_TableId_dev_Vulnaccept    = 16   // dev.Vulnaccept -> atf_ci.FVulnaccept
-    ,atf_ci_TableId_dev_vulnaccept    = 16   // dev.vulnaccept -> atf_ci.FVulnaccept
-    ,atf_ci_TableId_dev_Vulnsev       = 17   // dev.Vulnsev -> atf_ci.FVulnsev
-    ,atf_ci_TableId_dev_vulnsev       = 17   // dev.vulnsev -> atf_ci.FVulnsev
+    ,atf_ci_TableId_atfdb_Citestdep   = 2    // atfdb.Citestdep -> atf_ci.FCitestdep
+    ,atf_ci_TableId_atfdb_citestdep   = 2    // atfdb.citestdep -> atf_ci.FCitestdep
+    ,atf_ci_TableId_dev_Extpkg        = 3    // dev.Extpkg -> atf_ci.FExtpkg
+    ,atf_ci_TableId_dev_extpkg        = 3    // dev.extpkg -> atf_ci.FExtpkg
+    ,atf_ci_TableId_dev_Extpkgver     = 4    // dev.Extpkgver -> atf_ci.FExtpkgver
+    ,atf_ci_TableId_dev_extpkgver     = 4    // dev.extpkgver -> atf_ci.FExtpkgver
+    ,atf_ci_TableId_dev_Gitfile       = 5    // dev.Gitfile -> atf_ci.FGitfile
+    ,atf_ci_TableId_dev_gitfile       = 5    // dev.gitfile -> atf_ci.FGitfile
+    ,atf_ci_TableId_dev_Gitpath       = 6    // dev.Gitpath -> atf_ci.FGitpath
+    ,atf_ci_TableId_dev_gitpath       = 6    // dev.gitpath -> atf_ci.FGitpath
+    ,atf_ci_TableId_dev_Llrecipe      = 7    // dev.Llrecipe -> atf_ci.FLlrecipe
+    ,atf_ci_TableId_dev_llrecipe      = 7    // dev.llrecipe -> atf_ci.FLlrecipe
+    ,atf_ci_TableId_dev_Noindent      = 8    // dev.Noindent -> atf_ci.FNoindent
+    ,atf_ci_TableId_dev_noindent      = 8    // dev.noindent -> atf_ci.FNoindent
+    ,atf_ci_TableId_dmmeta_Ns         = 9    // dmmeta.Ns -> atf_ci.FNs
+    ,atf_ci_TableId_dmmeta_ns         = 9    // dmmeta.ns -> atf_ci.FNs
+    ,atf_ci_TableId_dev_Readmefile    = 10   // dev.Readmefile -> atf_ci.FReadmefile
+    ,atf_ci_TableId_dev_readmefile    = 10   // dev.readmefile -> atf_ci.FReadmefile
+    ,atf_ci_TableId_dev_Scriptfile    = 11   // dev.Scriptfile -> atf_ci.FScriptfile
+    ,atf_ci_TableId_dev_scriptfile    = 11   // dev.scriptfile -> atf_ci.FScriptfile
+    ,atf_ci_TableId_dmmeta_Ssimfile   = 12   // dmmeta.Ssimfile -> atf_ci.FSsimfile
+    ,atf_ci_TableId_dmmeta_ssimfile   = 12   // dmmeta.ssimfile -> atf_ci.FSsimfile
+    ,atf_ci_TableId_dev_Targsrc       = 13   // dev.Targsrc -> atf_ci.FTargsrc
+    ,atf_ci_TableId_dev_targsrc       = 13   // dev.targsrc -> atf_ci.FTargsrc
+    ,atf_ci_TableId_dev_Term          = 14   // dev.Term -> atf_ci.FTerm
+    ,atf_ci_TableId_dev_term          = 14   // dev.term -> atf_ci.FTerm
+    ,atf_ci_TableId_dev_Tuplefile     = 15   // dev.Tuplefile -> atf_ci.FTuplefile
+    ,atf_ci_TableId_dev_tuplefile     = 15   // dev.tuplefile -> atf_ci.FTuplefile
+    ,atf_ci_TableId_dev_Vendorlib     = 16   // dev.Vendorlib -> atf_ci.FVendorlib
+    ,atf_ci_TableId_dev_vendorlib     = 16   // dev.vendorlib -> atf_ci.FVendorlib
+    ,atf_ci_TableId_dev_Vulnaccept    = 17   // dev.Vulnaccept -> atf_ci.FVulnaccept
+    ,atf_ci_TableId_dev_vulnaccept    = 17   // dev.vulnaccept -> atf_ci.FVulnaccept
+    ,atf_ci_TableId_dev_Vulnsev       = 18   // dev.Vulnsev -> atf_ci.FVulnsev
+    ,atf_ci_TableId_dev_vulnsev       = 18   // dev.vulnsev -> atf_ci.FVulnsev
 };
 
-enum { atf_ci_TableIdEnum_N = 36 };
+enum { atf_ci_TableIdEnum_N = 38 };
 
 namespace atf_ci { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -87,6 +89,7 @@ namespace atf_ci { // gen:ns_tclass_field
 namespace dev { struct Builddir; }
 namespace dev { struct Cfg; }
 namespace atfdb { struct Citest; }
+namespace atfdb { struct Citestdep; }
 namespace dev { struct Extpkg; }
 namespace dev { struct Extpkgver; }
 namespace dev { struct Gitfile; }
@@ -103,6 +106,7 @@ namespace dev { struct Tuplefile; }
 namespace dev { struct Vendorlib; }
 namespace dev { struct Vulnaccept; }
 namespace dev { struct Vulnsev; }
+namespace atf_ci { struct citest_c_citestdep_curs; }
 namespace atf_ci { struct _db_citest_curs; }
 namespace atf_ci { struct _db_ssimfile_curs; }
 namespace atf_ci { struct _db_scriptfile_curs; }
@@ -124,9 +128,11 @@ namespace atf_ci { struct _db_psrow_curs; }
 namespace atf_ci { struct _db_tuplefile_curs; }
 namespace atf_ci { struct _db_term_curs; }
 namespace atf_ci { struct _db_llrecipe_curs; }
+namespace atf_ci { struct _db_citestdep_curs; }
 namespace atf_ci { struct FBuilddir; }
 namespace atf_ci { struct FCfg; }
 namespace atf_ci { struct FCitest; }
+namespace atf_ci { struct FCitestdep; }
 namespace atf_ci { struct trace; }
 namespace atf_ci { struct FDb; }
 namespace atf_ci { struct FExecLimit; }
@@ -278,11 +284,16 @@ struct FCitest { // atf_ci.FCitest
     algo::cstring              comment;              //
     atf_ci::citest_step_hook   step;                 //   NULL  Pointer to a function
     algo::cstring              srcfile;              //
+    atf_ci::FCitestdep**       c_citestdep_elems;    // array of pointers
+    u64                        c_citestdep_n;        // current size
+    u64                        c_citestdep_max;      // capacity of allocated array
     i32                        nerr;                 //   0
     // reftype Hook of atf_ci.FCitest.step prohibits copy
+    // reftype Ptrary of atf_ci.FCitest.c_citestdep prohibits copy
     // func:atf_ci.FCitest..AssignOp
     atf_ci::FCitest&     operator =(const atf_ci::FCitest &rhs) = delete;
     // reftype Hook of atf_ci.FCitest.step prohibits copy
+    // reftype Ptrary of atf_ci.FCitest.c_citestdep prohibits copy
     // func:atf_ci.FCitest..CopyCtor
     FCitest(const atf_ci::FCitest &rhs) = delete;
 private:
@@ -306,11 +317,103 @@ void                 citest_CopyIn(atf_ci::FCitest &row, atfdb::Citest &in) __at
 // func:atf_ci.FCitest.step.Call
 inline void          step_Call(atf_ci::FCitest& parent);
 
+// Return true if index is empty
+// func:atf_ci.FCitest.c_citestdep.EmptyQ
+inline bool          c_citestdep_EmptyQ(atf_ci::FCitest& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_ci.FCitest.c_citestdep.Find
+inline atf_ci::FCitestdep* c_citestdep_Find(atf_ci::FCitest& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:atf_ci.FCitest.c_citestdep.Getary
+inline algo::aryptr<atf_ci::FCitestdep*> c_citestdep_Getary(atf_ci::FCitest& parent) __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:atf_ci.FCitest.c_citestdep.Insert
+void                 c_citestdep_Insert(atf_ci::FCitest& parent, atf_ci::FCitestdep& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+// func:atf_ci.FCitest.c_citestdep.InsertMaybe
+bool                 c_citestdep_InsertMaybe(atf_ci::FCitest& parent, atf_ci::FCitestdep& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:atf_ci.FCitest.c_citestdep.N
+inline i64           c_citestdep_N(const atf_ci::FCitest& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:atf_ci.FCitest.c_citestdep.Remove
+void                 c_citestdep_Remove(atf_ci::FCitest& parent, atf_ci::FCitestdep& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:atf_ci.FCitest.c_citestdep.RemoveAll
+inline void          c_citestdep_RemoveAll(atf_ci::FCitest& parent) __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:atf_ci.FCitest.c_citestdep.Reserve
+void                 c_citestdep_Reserve(atf_ci::FCitest& parent, u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:atf_ci.FCitest.c_citestdep.qFind
+inline atf_ci::FCitestdep& c_citestdep_qFind(atf_ci::FCitest& parent, u64 idx) __attribute__((nothrow));
+// True if row is in any ptrary instance
+// func:atf_ci.FCitest.c_citestdep.InAryQ
+inline bool          citest_c_citestdep_InAryQ(atf_ci::FCitestdep& row) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:atf_ci.FCitest.c_citestdep.qLast
+inline atf_ci::FCitestdep& c_citestdep_qLast(atf_ci::FCitest& parent) __attribute__((nothrow));
+
 // Set all fields to initial values.
 // func:atf_ci.FCitest..Init
 void                 FCitest_Init(atf_ci::FCitest& parent);
+// func:atf_ci.FCitest.c_citestdep_curs.Reset
+inline void          citest_c_citestdep_curs_Reset(citest_c_citestdep_curs &curs, atf_ci::FCitest &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_ci.FCitest.c_citestdep_curs.ValidQ
+inline bool          citest_c_citestdep_curs_ValidQ(citest_c_citestdep_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:atf_ci.FCitest.c_citestdep_curs.Next
+inline void          citest_c_citestdep_curs_Next(citest_c_citestdep_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_ci.FCitest.c_citestdep_curs.Access
+inline atf_ci::FCitestdep& citest_c_citestdep_curs_Access(citest_c_citestdep_curs &curs) __attribute__((nothrow));
 // func:atf_ci.FCitest..Uninit
 void                 FCitest_Uninit(atf_ci::FCitest& parent) __attribute__((nothrow));
+
+// --- atf_ci.FCitestdep
+// create: atf_ci.FDb.citestdep (Lary)
+// global access: citestdep (Lary, by rowid)
+// access: atf_ci.FCitest.c_citestdep (Ptrary)
+struct FCitestdep { // atf_ci.FCitestdep
+    algo::Smallstr100   citestdep;                   // Primary key - citest/target
+    algo::cstring       comment;                     //
+    bool                citest_c_citestdep_in_ary;   //   false  membership flag
+    // func:atf_ci.FCitestdep..AssignOp
+    inline atf_ci::FCitestdep& operator =(const atf_ci::FCitestdep &rhs) = delete;
+    // func:atf_ci.FCitestdep..CopyCtor
+    inline               FCitestdep(const atf_ci::FCitestdep &rhs) = delete;
+private:
+    // func:atf_ci.FCitestdep..Ctor
+    inline               FCitestdep() __attribute__((nothrow));
+    // func:atf_ci.FCitestdep..Dtor
+    inline               ~FCitestdep() __attribute__((nothrow));
+    friend atf_ci::FCitestdep&  citestdep_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend atf_ci::FCitestdep*  citestdep_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 citestdep_RemoveAll() __attribute__((nothrow));
+    friend void                 citestdep_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:atf_ci.FCitestdep.base.CopyOut
+void                 citestdep_CopyOut(atf_ci::FCitestdep &row, atfdb::Citestdep &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:atf_ci.FCitestdep.base.CopyIn
+void                 citestdep_CopyIn(atf_ci::FCitestdep &row, atfdb::Citestdep &in) __attribute__((nothrow));
+
+// func:atf_ci.FCitestdep.citest.Get
+algo::strptr         citest_Get(atf_ci::FCitestdep& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// func:atf_ci.FCitestdep.target.Get
+algo::strptr         target_Get(atf_ci::FCitestdep& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Set all fields to initial values.
+// func:atf_ci.FCitestdep..Init
+inline void          FCitestdep_Init(atf_ci::FCitestdep& parent);
+// func:atf_ci.FCitestdep..Uninit
+void                 FCitestdep_Uninit(atf_ci::FCitestdep& parent) __attribute__((nothrow));
 
 // --- atf_ci.trace
 #pragma pack(push,1)
@@ -411,6 +514,8 @@ struct FDb { // atf_ci.FDb: In-memory database for atf_ci
     i32                     ind_term_squeezed_n;               // number of elements in the hash table
     atf_ci::FLlrecipe*      llrecipe_lary[36];                 // level array
     i64                     llrecipe_n;                        // number of elements in array
+    atf_ci::FCitestdep*     citestdep_lary[36];                // level array
+    i64                     citestdep_n;                       // number of elements in array
     bool                    called_npm_install;                //   false
     atf_ci::trace           trace;                             //
 };
@@ -1652,6 +1757,46 @@ inline atf_ci::FLlrecipe& llrecipe_qFind(u64 t) __attribute__((nothrow, pure));
 // func:atf_ci.FDb.llrecipe.XrefMaybe
 bool                 llrecipe_XrefMaybe(atf_ci::FLlrecipe &row);
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:atf_ci.FDb.citestdep.Alloc
+atf_ci::FCitestdep&  citestdep_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:atf_ci.FDb.citestdep.AllocMaybe
+atf_ci::FCitestdep*  citestdep_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:atf_ci.FDb.citestdep.InsertMaybe
+atf_ci::FCitestdep*  citestdep_InsertMaybe(const atfdb::Citestdep &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:atf_ci.FDb.citestdep.AllocMem
+void*                citestdep_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_ci.FDb.citestdep.EmptyQ
+inline bool          citestdep_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:atf_ci.FDb.citestdep.Find
+inline atf_ci::FCitestdep* citestdep_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:atf_ci.FDb.citestdep.Last
+inline atf_ci::FCitestdep* citestdep_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:atf_ci.FDb.citestdep.N
+inline i64           citestdep_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:atf_ci.FDb.citestdep.RemoveAll
+void                 citestdep_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_ci.FDb.citestdep.RemoveLast
+void                 citestdep_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_ci.FDb.citestdep.qFind
+inline atf_ci::FCitestdep& citestdep_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:atf_ci.FDb.citestdep.XrefMaybe
+bool                 citestdep_XrefMaybe(atf_ci::FCitestdep &row);
+
 // cursor points to valid item
 // func:atf_ci.FDb.citest_curs.Reset
 inline void          _db_citest_curs_Reset(_db_citest_curs &curs, atf_ci::FDb &parent) __attribute__((nothrow));
@@ -1904,6 +2049,18 @@ inline void          _db_llrecipe_curs_Next(_db_llrecipe_curs &curs) __attribute
 // item access
 // func:atf_ci.FDb.llrecipe_curs.Access
 inline atf_ci::FLlrecipe& _db_llrecipe_curs_Access(_db_llrecipe_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_ci.FDb.citestdep_curs.Reset
+inline void          _db_citestdep_curs_Reset(_db_citestdep_curs &curs, atf_ci::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_ci.FDb.citestdep_curs.ValidQ
+inline bool          _db_citestdep_curs_ValidQ(_db_citestdep_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:atf_ci.FDb.citestdep_curs.Next
+inline void          _db_citestdep_curs_Next(_db_citestdep_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_ci.FDb.citestdep_curs.Access
+inline atf_ci::FCitestdep& _db_citestdep_curs_Access(_db_citestdep_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:atf_ci.FDb..Init
 void                 FDb_Init();
@@ -2675,6 +2832,15 @@ void                 TableId_Print(atf_ci::TableId row, algo::cstring& str) __at
 } // gen:ns_print_struct
 namespace atf_ci { // gen:ns_curstext
 
+struct citest_c_citestdep_curs {// fcurs:atf_ci.FCitest.c_citestdep/curs
+    typedef atf_ci::FCitestdep ChildType;
+    atf_ci::FCitestdep** elems;
+    u64 n_elems;
+    u64 index;
+    citest_c_citestdep_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
 struct _db_citest_curs {// cursor
     typedef atf_ci::FCitest ChildType;
     atf_ci::FDb *parent;
@@ -2840,6 +3006,14 @@ struct _db_llrecipe_curs {// cursor
     atf_ci::FDb *parent;
     i64 index;
     _db_llrecipe_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_citestdep_curs {// cursor
+    typedef atf_ci::FCitestdep ChildType;
+    atf_ci::FDb *parent;
+    i64 index;
+    _db_citestdep_curs(){ parent=NULL; index=0; }
 };
 
 } // gen:ns_curstext

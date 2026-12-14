@@ -47,6 +47,10 @@ dmmeta.msgtype  ctype:ams.ShmHbMsg  type:3  strip:N  heartbeat:Y
 dmmeta.msgtype  ctype:ams.TerminateMsg  type:352  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.UdpFrame  type:2  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ams.UprocTextMsg  type:3000  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:atf_amc.GetNestedMsg  type:0x100a  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:atf_amc.GetNoneMsg  type:0x100b  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:atf_amc.GetSkipMsg  type:0x100c  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:atf_amc.GetTopMsg  type:0x1009  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:atf_amc.MsgLTA  type:"'A'"  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:atf_amc.MsgLTB  type:"'B'"  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:atf_amc.MsgLTO  type:"'O'"  strip:N  heartbeat:N
@@ -66,6 +70,12 @@ dmmeta.msgtype  ctype:atf_amc.VarlenMsg  type:0x1000  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:atf_amc.VarlenVMsg  type:0x1006  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:atf_amc.VarlenWMsg  type:0x1005  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:fm.AlarmMsg  type:17  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:kapicli.ApiVersionsRequest  type:18  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:kapicli.ApiVersionsResponse  type:18  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:kapicli.MetadataRequest  type:3  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:kapicli.MetadataResponse  type:3  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:kapicli.ProduceRequest  type:0  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:kapicli.ProduceResponse  type:0  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ws.CloseMsg  type:504  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ws.ConnectMsg  type:502  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:ws.DataMsg  type:503  strip:N  heartbeat:N
@@ -108,6 +118,8 @@ dmmeta.msgtype  ctype:x2.IndexFldMsg  type:746  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.IndexMsg  type:748  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.Indexrec  type:750  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.JsonMsg  type:667  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:x2.KafkaBatchMsg  type:3306  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:x2.KafkaMarkerMsg  type:3307  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.Key  type:640  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.KeyedMsg  type:639  strip:Decode  heartbeat:N
 dmmeta.msgtype  ctype:x2.MetricBlockMsg  type:3130  strip:N  heartbeat:N
@@ -164,12 +176,14 @@ dmmeta.msgtype  ctype:x2.UGCmdMsg  type:558  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGConnectMsg  type:559  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGCreateStreamMsg  type:603  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGCutMsg  type:743  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:x2.UGDefMetricMsg  type:3140  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGEndRequestMsg  type:723  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGFetchMsg  type:554  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGFetchSuspendMsg  type:555  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGFlushMetricMsg  type:3129  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGFollowKeyMsg  type:3303  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGOpenStreamMsg  type:551  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:x2.UGPubMetricMsg  type:3141  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGPubMsg  type:552  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGPubcreditMsg  type:3121  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGQueryIndexRecMsg  type:3003  strip:N  heartbeat:N
@@ -182,6 +196,7 @@ dmmeta.msgtype  ctype:x2.UGStampMsg  type:3118  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGSubscribeMetricIdMsg  type:760  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGSubscribeMetricRegxMsg  type:556  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGSyncMsg  type:701  strip:N  heartbeat:N
+dmmeta.msgtype  ctype:x2.UGUndefMetricMsg  type:3139  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UGWatchMsg  type:762  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UndefMetricMsg  type:3102  strip:N  heartbeat:N
 dmmeta.msgtype  ctype:x2.UpdateMetricMsg  type:650  strip:N  heartbeat:N

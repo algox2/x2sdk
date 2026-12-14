@@ -238,7 +238,7 @@ void lib_ams::zd_metric_pub_Step() {
             more = false;
         } else if (!lib_ams::_db.enable_metrics || !prmon) {
             zd_metric_pub_RemoveFirst();
-        } else if (!metric->def_sent && ssizeof(x2::DefMetricMsg) + ch_N(metric->metric) + ch_N(metric->label) > prmon->max_msg_size) {
+        } else if (!metric->def_sent && !lib_ams::DefMetricFitQ(*prmon, metric->metric, metric->label)) {
             zd_metric_pub_RemoveFirst();
         } else if (!metric->def_sent) {
             metric->def_sent = lib_ams::DefMetricMsg_FmtShm(*prmon,metric->id,metric->type,metric->unit,metric->source,metric->boost,metric->metric,metric->label) != NULL;
@@ -251,6 +251,14 @@ void lib_ams::zd_metric_pub_Step() {
             more = false;
         }
     }
+}
+
+// Return TRUE when the definition of a metric named NAME with the label tuple LABEL fits in a
+// message of SHM, the ring to the monitor.  The publish step drops a definition that does not
+// fit, and a gateway that publishes a client's metric (x2gw::UserIn_UGDefMetricMsg) refuses
+// one at once, both by this one test.
+bool lib_ams::DefMetricFitQ(lib_ams::FShm &shm, algo::strptr name, algo::strptr label) {
+    return ssizeof(x2::DefMetricMsg) + ch_N(name) + ch_N(label) <= shm.max_msg_size;
 }
 
 // Announce METRIC's retirement and delete its row.  A subscriber learns a metric
@@ -387,6 +395,29 @@ void lib_ams::TracefldToMetric(void *tracerec, algo::strptr str) {
                 src.arg = (u64)arg;
                 src.arg2 = (u64)arg2;
             }
+        }
+    }
+}
+
+// Define one metric of TYPE per field of a record of u64 fields, each named by its field
+// and read from it.  REC points at the record, SIZE is its size, and STR is the record
+// printed as a tuple, such as `atfunit.Rec  rec_first:0  rec_second:0`, whose
+// attributes name the fields in memory order.  The caller's schema makes every field a u64;
+// the size check catches a tuple that does not print one attribute per u64 of SIZE, not a
+// field of another type that padding hides.  A record that fails the check, or whose tuple
+// does not read, defines nothing and is refused by name (lib_ams.record_metric), since its
+// fields would read the wrong memory.  Each metric is <owner>.<field>, as MetricDef names it.
+void lib_ams::RecordToMetric(void *rec, u32 size, algo::strptr str, x2_MetricTypeEnum type) {
+    algo::Tuple tuple;
+    bool read = Tuple_ReadStrptrMaybe(tuple, str);
+    u64 *field = (u64*)rec;
+    if (!read || u32(attrs_N(tuple)) * sizeof(u64) != size) {
+        prerr("lib_ams.record_metric" << Keyval("record", tuple.head.value) << Keyval("n_attr", attrs_N(tuple))
+              << Keyval("size", size) << Keyval("comment", "a metric record is u64 fields only, each printed as one attribute"));
+        algo_lib::_db.exit_code++;
+    } else {
+        for (int i = 0; i < attrs_N(tuple); i++) {
+            lib_ams::SetSource(lib_ams::MetricDef(attrs_qFind(tuple, i).name, type, x2_Unit_), field[i]);
         }
     }
 }

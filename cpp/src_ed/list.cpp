@@ -176,59 +176,206 @@ static tempstr SrccommentText(src_ed::FBlock &block) {
 
 // -----------------------------------------------------------------------------
 
-// Fill TUPLE with REC as -where and -field read it: the printed fields, with gitfile and
-// line, the parts of the key, after the key.
-static void ReadBlockTuple(dev::Srcblock &rec, algo::Tuple &tuple) {
-    algo::Tuple printed;
-    (void)algo::Tuple_ReadStrptrMaybe(printed, tempstr() << rec);
-    tuple = algo::Tuple();
-    tuple.head = printed.head;
-    ind_beg(algo::Tuple_attrs_curs,attr,printed) {
-        attrs_Alloc(tuple) = attr;
-        if (attr.name == "srcblock") {
-            attrs_Alloc(tuple) = algo::Attr("gitfile", gitfile_Get(rec));
-            attrs_Alloc(tuple) = algo::Attr("line", tempstr() << line_Get(rec));
+// Name attr N of TUPLE NAME, empty its value and step N, reusing the attr TUPLE holds there
+// so that a tuple refilled block after block keeps its storage.  Return the value to fill
+// when BLOCK is given and something reads field N (_db.blockread), else NULL.
+static algo::cstring *NextBlockAttr(algo::Tuple &tuple, int &n, strptr name, src_ed::FBlock *block) {
+    algo::Attr &attr = n < attrs_N(tuple) ? attrs_qFind(tuple,n) : attrs_Alloc(tuple);
+    if (attr.name != name) {
+        attr.name = name;
+    }
+    ch_RemoveAll(attr.value);
+    bool read = block && (src_ed::_db.blockread >> n & 1);
+    n++;
+    return read ? &attr.value : NULL;
+}
+
+// -----------------------------------------------------------------------------
+
+// Fill TUPLE with BLOCK as -where and -field read it: the fields of dev.Srcblock in the
+// order dev::Srcblock_Print prints them, with gitfile and line, the parts of the key, after
+// the key.  A field nothing reads (_db.blockread) is left empty, and with BLOCK NULL every
+// field is, which gives ReadWhere the field names.  The tuple is built field by field,
+// since printing a dev::Srcblock and parsing it back made most of a -where's time.
+static void FillBlockTuple(src_ed::FBlock *block, algo::Tuple &tuple) {
+    src_ed::FGitfile *gitfile = block ? block->p_gitfile : NULL;
+    src_ed::FFunc *func = block ? block->c_func : NULL;
+    int n = 0;
+    tuple.head.name = "";
+    tuple.head.value = dmmeta_Ssimfile_ssimfile_dev_srcblock;
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "srcblock", block)) {
+        *value << dev::Srcblock_Concat_gitfile_line(gitfile->gitfile, block->line);
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "gitfile", block)) {
+        *value << gitfile->gitfile;
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "line", block)) {
+        *value << block->line;
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "protoline", block)) {
+        *value << (func ? func->line : 0);
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "srcblocktype", block)) {
+        *value << block->srcblocktype;
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "name", block)) {
+        *value << block->name;
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "target", block)) {
+        *value << (gitfile->c_targsrc ? strptr(target_Get(*gitfile->c_targsrc)) : strptr());
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "proto", block)) {
+        *value << (func ? FuncFirstline(*func) : strptr());
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "args", block)) {
+        *value << (func ? strptr(func->args) : strptr());
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "isstatic", block)) {
+        *value << (func && func->isstatic);
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "isinline", block)) {
+        *value << (func && func->isinline);
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "acrkey", block)) {
+        *value << (func && func->p_cppsym ? strptr(acrkey_Get(*func->p_cppsym)) : strptr());
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "genkey", block)) {
+        *value << (func ? strptr(func->genkey) : strptr());
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "comment", block)) {
+        if (block->srcblocktype == dev_Srcblocktype_srcblocktype_srccomment) {
+            *value << SrccommentText(*block);
+        } else if (func) {
+            *value << func->precomment;
         }
-    }ind_end;
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "head", block)) {
+        *value << (func ? FuncHead(*block) : tempstr());
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "body", block)) {
+        *value << (func ? strptr(func->body) : strptr());
+    }
+    if (algo::cstring *value = NextBlockAttr(tuple, n, "text", block)) {
+        *value << src_ed::GetBlockText(*block);
+    }
+    while (attrs_N(tuple) > n) {
+        attrs_RemoveLast(tuple);
+    }
 }
 
 // -----------------------------------------------------------------------------
 
-// Fill TUPLE with BLOCK as -where and -field read it.  The body and text fields copy the
-// file, so they are filled only when -where or -field reads one.
+// Fill TUPLE with BLOCK as -where and -field read it (FillBlockTuple).
 void src_ed::GetBlockTuple(src_ed::FBlock &block, algo::Tuple &tuple) {
-    src_ed::FGitfile &gitfile = *block.p_gitfile;
-    dev::Srcblock rec;
-    rec.srcblock = dev::Srcblock_Concat_gitfile_line(gitfile.gitfile, block.line);
-    rec.srcblocktype = block.srcblocktype;
-    rec.name = block.name;
-    rec.target = gitfile.c_targsrc ? strptr(target_Get(*gitfile.c_targsrc)) : strptr();
-    if (src_ed::FFunc *func = block.c_func) {
-        rec.proto = FuncFirstline(*func);
-        rec.protoline = func->line;
-        rec.args = func->args;
-        rec.isstatic = func->isstatic;
-        rec.isinline = func->isinline;
-        rec.acrkey = func->p_cppsym ? strptr(acrkey_Get(*func->p_cppsym)) : strptr();
-        rec.genkey = func->genkey;
-        rec.comment = func->precomment;
-    }
-    if (src_ed::_db.fulltuple && block.c_func) {
-        rec.body = block.c_func->body;
-        rec.head = FuncHead(block);
-    }
-    if (block.srcblocktype == dev_Srcblocktype_srcblocktype_srccomment) {
-        rec.comment = SrccommentText(block);
-    }
-    if (src_ed::_db.fulltuple) {
-        rec.text = src_ed::GetBlockText(block);
-    }
-    ReadBlockTuple(rec,tuple);
+    FillBlockTuple(&block,tuple);
 }
 
 // -----------------------------------------------------------------------------
 
-// Fill TUPLE with GITFILE as src_ed prints it.
+// Return the bytes of the double-quoted literal at the start of TEXT, both quotes counted,
+// or the rest of TEXT when the line ends first.  The literal ends on its line: a comment
+// opener inside it opens nothing, and a literal running on to the next line is not followed.
+static int QuotedN(strptr text) {
+    int i = 1;
+    while (i < elems_N(text) && text.elems[i] != '"') {
+        i += text.elems[i]=='\\' ? 2 : 1;
+    }
+    return i < elems_N(text) ? i+1 : elems_N(text);
+}
+
+// -----------------------------------------------------------------------------
+
+// Scan LINE of a file whose line comment opens with CMTSTRING and whose block comment
+// runs from CMTBEG to CMTEND, and set CODE when a byte of it that is no whitespace lies
+// outside every comment.  INCOMMENT carries an open block comment from line to line.
+// A marker is tested only where its first byte stands, since a test per byte of every
+// file makes this scan most of src_ed -select:gitfile's time.
+static void ScanCommentLine(strptr line, strptr cmtstring, strptr cmtbeg, strptr cmtend, bool &incomment, bool &code) {
+    code = false;
+    int i = 0;
+    while (i < elems_N(line)) {
+        strptr rest = RestFrom(line,i);
+        char c = line.elems[i];
+        int step = 1;
+        if (incomment) {
+            incomment = !(ch_N(cmtend) > 0 && c == cmtend.elems[0] && StartsWithQ(rest,cmtend));
+            step = incomment ? 1 : ch_N(cmtend);
+        } else if (ch_N(cmtstring) > 0 && c == cmtstring.elems[0] && StartsWithQ(rest,cmtstring)) {
+            step = elems_N(rest);// rest of the line is a comment
+        } else if (ch_N(cmtbeg) > 0 && c == cmtbeg.elems[0] && StartsWithQ(rest,cmtbeg)) {
+            incomment = true;
+            step = ch_N(cmtbeg);
+        } else if (!algo_lib::WhiteCharQ(c)) {
+            code = true;
+            step = c=='"' ? QuotedN(rest) : 1;
+        }
+        i += step;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Fill nline, ncode, ncomment, nblank and ngen of REC with the lines of the counted blocks
+// of GITFILE, each line counted once, so the four sum to nline.  A line is gen when REC's
+// origin is gen or the line lies in a protosect block (an update-hdr section); else blank
+// when it holds only whitespace; else comment when every other byte lies in a comment
+// (dev.ext of the file's extension names the block comment, gitfile.cmtstring the line
+// comment); else code.  The blocks are walked beside the lines, since joined they give
+// back the file; a line of an uncounted block is still scanned, since a block comment
+// may open there.
+static void CountLines(src_ed::FGitfile &gitfile, src_ed::Gitfile &rec) {
+    src_ed::FExt *ext = src_ed::ind_ext_Find(ext_Get(gitfile));
+    strptr cmtbeg = ext ? strptr(ext->cmtbeg) : strptr();
+    strptr cmtend = ext ? strptr(ext->cmtend) : strptr();
+    bool genfile = rec.origin == "gen";
+    bool incomment = false;
+    src_ed::FBlock *block = src_ed::zd_block_First(gitfile);
+    strptr text = gitfile.text;
+    int beg = 0;
+    while (beg < elems_N(text)) {
+        const char *eol = (const char*)memchr(text.elems+beg, '\n', elems_N(text)-beg);
+        int end = eol ? int(eol-text.elems)+1 : elems_N(text);
+        strptr line = TrimmedRight(ch_GetRegion(text, beg, end-beg));
+        while (block && block->end <= beg && src_ed::gitfile_zd_block_Next(*block)) {
+            block = src_ed::gitfile_zd_block_Next(*block);
+        }
+        bool gen = genfile || (block && block->srcblocktype == dev_Srcblocktype_srcblocktype_protosect);
+        bool code = false;
+        if (!genfile) {// every line of a gen file is gen, whatever its bytes
+            ScanCommentLine(line, gitfile.cmtstring, cmtbeg, cmtend, incomment, code);
+        }
+        bool blank = ch_N(Trimmed(line)) == 0;
+        bool counted = !block || block->counted;
+        rec.nline += counted;
+        rec.ngen += counted && gen;
+        rec.nblank += counted && !gen && blank;
+        rec.ncomment += counted && !gen && !blank && !code;
+        rec.ncode += counted && !gen && code;
+        beg = end;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// True when BLOCK meets every block condition (FWhere.block), each read from the block
+// tuple, which is built into TUPLE, scratch the caller reuses, only when such a condition exists.
+static bool BlockWhereQ(src_ed::FBlock &block, algo::Tuple &tuple) {
+    bool read = false;
+    bool ret = true;
+    ind_beg(src_ed::_db_where_curs,where,src_ed::_db) if (ret && where.block) {
+        if (!read) {
+            src_ed::GetBlockTuple(block,tuple);
+            read = true;
+        }
+        ret = Regx_Match(where.regx, attr_GetString(tuple, where.field));
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Fill TUPLE with GITFILE as src_ed prints it: its counts cover the blocks that meet every
+// block condition, which this marks counted.
 void src_ed::GetGitfileTuple(src_ed::FGitfile &gitfile, algo::Tuple &tuple) {
     src_ed::Gitfile rec;
     rec.gitfile = gitfile.gitfile;
@@ -237,24 +384,42 @@ void src_ed::GetGitfileTuple(src_ed::FGitfile &gitfile, algo::Tuple &tuple) {
     rec.target = gitfile.c_targsrc ? strptr(target_Get(*gitfile.c_targsrc)) : strptr();
     src_ed::FLicense *license = src_ed::GetLicense(gitfile);
     rec.license = license ? strptr(license->license) : strptr();
-    rec.nline = algo::NLine(gitfile.text);
-    rec.nblock = src_ed::zd_block_N(gitfile);
+    algo::Tuple blocktuple;
     ind_beg(src_ed::gitfile_zd_block_curs,block,gitfile) {
-        rec.nfunc += block.srcblocktype == dev_Srcblocktype_srcblocktype_func;
+        block.counted = BlockWhereQ(block,blocktuple);
+        rec.nblock += block.counted;
+        rec.nfunc += block.counted && block.srcblocktype == dev_Srcblocktype_srcblocktype_func;
+        rec.nfunc_nocmt += block.counted && block.c_func && block.c_func->precomment == "";
     }ind_end;
+    CountLines(gitfile,rec);
     tuple = algo::Tuple();
     (void)algo::Tuple_ReadStrptrMaybe(tuple, tempstr() << rec);
 }
 
 // -----------------------------------------------------------------------------
 
-// True when TUPLE meets every -where condition; a field TUPLE lacks reads as empty.
+// True when TUPLE meets every -where condition but the block conditions, which pick the
+// blocks a file's counts cover; a field TUPLE lacks reads as empty.
 bool src_ed::WhereQ(algo::Tuple &tuple) {
     bool ret = true;
-    ind_beg(src_ed::_db_where_curs,where,src_ed::_db) {
+    ind_beg(src_ed::_db_where_curs,where,src_ed::_db) if (!where.block) {
         ret = ret && Regx_Match(where.regx, attr_GetString(tuple, where.field));
     }ind_end;
     return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// True when GITFILE.tuple, the file as -select:gitfile prints it, meets -where and the
+// file holds a counted block: a file whose blocks all fail the block conditions has
+// nothing to count.  Every readable file holds a block, so with no block condition the
+// tuple alone decides.
+static bool GitfileWhereQ(src_ed::FGitfile &gitfile) {
+    bool counted = false;
+    ind_beg(src_ed::gitfile_zd_block_curs,block,gitfile) {
+        counted = counted || block.counted;
+    }ind_end;
+    return counted && src_ed::WhereQ(gitfile.tuple);
 }
 
 // -----------------------------------------------------------------------------
@@ -306,20 +471,21 @@ tempstr src_ed::GetBlockLoc(src_ed::FBlock &block) {
 // -----------------------------------------------------------------------------
 
 // Read GITFILE and mark its blocks that meet -where, and the target the file is a source
-// of.  With -select:gitfile, a block is selected when the tuple of its file meets -where.
-// SetText calls this on the blocks it makes, so an action sees the selection of the text
-// an earlier action wrote.
+// of.  With -select:gitfile, a block is selected when it is counted (it meets the block
+// conditions) and the tuple of its file, kept in gitfile.tuple for Main_Print, meets the
+// rest of -where.  SetText calls this on the blocks it makes,
+// so an action sees the selection and the tuple of the text an earlier action wrote.
 void src_ed::SelectGitfileBlocks(src_ed::FGitfile &gitfile) {
     algo::Tuple tuple;
     src_ed::ParseGitfile(gitfile);
     bool filesel = false;
     if (src_ed::_db.cmdline.select == command_src_ed_select_gitfile) {
-        src_ed::GetGitfileTuple(gitfile,tuple);
-        filesel = src_ed::WhereQ(tuple);
+        src_ed::GetGitfileTuple(gitfile,gitfile.tuple);
+        filesel = GitfileWhereQ(gitfile);
     }
     ind_beg(src_ed::gitfile_zd_block_curs,block,gitfile) {
         if (src_ed::_db.cmdline.select == command_src_ed_select_gitfile) {
-            block.select = filesel;
+            block.select = filesel && block.counted;
         } else {
             src_ed::GetBlockTuple(block,tuple);
             block.select = src_ed::WhereQ(tuple);
@@ -365,9 +531,11 @@ void src_ed::Main_Print() {
     }
     ind_beg(src_ed::_db_gitfile_curs,gitfile,src_ed::_db) if (gitfile.select) {
         if (src_ed::_db.cmdline.select == command_src_ed_select_gitfile) {
-            src_ed::GetGitfileTuple(gitfile,tuple);
-            if (src_ed::WhereQ(tuple)) {
-                PrintTuple(tuple,dflt);
+            if (attrs_N(gitfile.tuple) == 0) {// a file -write selected that -where never read
+                src_ed::GetGitfileTuple(gitfile,gitfile.tuple);
+            }
+            if (GitfileWhereQ(gitfile)) {
+                PrintTuple(gitfile.tuple,dflt);
             }
         } else {
             ind_beg(src_ed::gitfile_zd_block_curs,block,gitfile) if (block.select) {
@@ -406,29 +574,83 @@ static bool PrintfieldQ(strptr name) {
 
 // -----------------------------------------------------------------------------
 
+// Refuse when FillBlockTuple, which sets each field of dev.Srcblock by name, lacks a field
+// dev::Srcblock_Print prints or orders the fields otherwise, or when _db.blockread holds
+// too few bits for them: BLOCKFIELDS is its tuple.
+static void CheckBlockFields(algo::Tuple &blockfields) {
+    algo::Tuple printed;
+    (void)algo::Tuple_ReadStrptrMaybe(printed, tempstr() << dev::Srcblock());
+    tempstr printednames;
+    tempstr names;
+    ind_beg(algo::Tuple_attrs_curs,attr,printed) {
+        printednames << " " << attr.name;
+    }ind_end;
+    ind_beg(algo::Tuple_attrs_curs,attr,blockfields) if (attr.name != "gitfile" && attr.name != "line") {
+        names << " " << attr.name;
+    }ind_end;
+    vrfy(names == printednames && attrs_N(blockfields) <= i64(sizeof(src_ed::_db.blockread)*8)
+         , tempstr()<<"src_ed.block_fields"
+         <<Keyval("printed",printednames)
+         <<Keyval("built",names)
+         <<Keyval("comment","make FillBlockTuple in cpp/src_ed/list.cpp set every field of dev.Srcblock"));
+}
+
+// -----------------------------------------------------------------------------
+
+// True when a -where condition reads field NAME.
+static bool WherefieldQ(strptr name) {
+    bool ret = false;
+    ind_beg(src_ed::_db_where_curs,where,src_ed::_db) {
+        ret = ret || where.field == name;
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Set in _db.blockread the bit of each field of BLOCKFIELDS that something reads: a -where
+// condition, -field, or, when src_ed prints block tuples with no -field, the default
+// output, which leaves out the fields that copy code.
+static void SetBlockread(algo::Tuple &blockfields) {
+    bool printall = src_ed::_db.cmdline.select != command_src_ed_select_gitfile
+        && field_N(src_ed::_db.cmdline) == 0;
+    src_ed::_db.blockread = 0;
+    ind_beg(algo::Tuple_attrs_curs,attr,blockfields) {
+        bool read = (printall && !BigfieldQ(attr.name)) || WherefieldQ(attr.name) || PrintfieldQ(attr.name);
+        src_ed::_db.blockread |= u64(read) << ind_curs(attr).index;
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
 // Read each -where condition into _db.where, and each -field value, a comma-separated list
 // of sql regx, into _db.printfield: for each regx in turn, the fields it matches in tuple
-// order, each field once.  A condition naming no field, or a regx matching none, is refused,
-// since it would match only empty.  -where and -field reach the fields the key holds, which
-// the default output leaves out.  Note in _db.fulltuple that a field copying code is read.
+// order, each field once.  With -select:gitfile, a condition on a field only the block
+// tuple holds is a block condition (FWhere.block).  A condition naming no field, or a regx
+// matching none, is refused, since it would match only empty.  -where and -field reach the fields the key holds, which
+// the default output leaves out.  Note in _db.blockread the block fields read.
 void src_ed::ReadWhere() {
     algo::Tuple fields;
-    if (src_ed::_db.cmdline.select == command_src_ed_select_gitfile) {
+    algo::Tuple blockfields;
+    FillBlockTuple(NULL,blockfields);
+    CheckBlockFields(blockfields);
+    bool gitfilesel = src_ed::_db.cmdline.select == command_src_ed_select_gitfile;
+    if (gitfilesel) {
         (void)algo::Tuple_ReadStrptrMaybe(fields, tempstr() << src_ed::Gitfile());
     } else {
-        dev::Srcblock rec;
-        ReadBlockTuple(rec,fields);
+        fields = blockfields;
     }
     ind_beg(command::src_ed_where_curs,where,src_ed::_db.cmdline) {
         strptr name = Pathcomp(where,":LL");
-        vrfy(FindChar(where,':') != -1 && attr_Find(fields,name)
+        bool isblock = gitfilesel && !attr_Find(fields,name) && attr_Find(blockfields,name);
+        vrfy(FindChar(where,':') != -1 && (attr_Find(fields,name) || isblock)
              , tempstr()<<"src_ed.bad_where"
              <<Keyval("where",where)
-             <<Keyval("comment","write <field>:<value>, where field names a field of the printed tuple"));
+             <<Keyval("comment","write <field>:<value>, where field names a field of the printed tuple or of a block"));
         src_ed::FWhere &rec = src_ed::where_Alloc();
         rec.field = name;
+        rec.block = isblock;
         (void)Regx_ReadSql(rec.regx, Pathcomp(where,":LR"), true);
-        src_ed::_db.fulltuple = src_ed::_db.fulltuple || BigfieldQ(name);
     }ind_end;
     ind_beg(command::src_ed_field_curs,arg,src_ed::_db.cmdline) {
         ind_beg(algo::Sep_curs,item,arg,',') {
@@ -439,7 +661,6 @@ void src_ed::ReadWhere() {
                 found = true;
                 if (!PrintfieldQ(attr.name)) {
                     src_ed::printfield_Alloc() = attr.name;
-                    src_ed::_db.fulltuple = src_ed::_db.fulltuple || BigfieldQ(attr.name);
                 }
             }ind_end;
             vrfy(found
@@ -448,4 +669,5 @@ void src_ed::ReadWhere() {
                  <<Keyval("comment","name fields of the printed tuple: sql regx, comma-separated"));
         }ind_end;
     }ind_end;
+    SetBlockread(blockfields);
 }

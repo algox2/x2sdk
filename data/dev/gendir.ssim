@@ -1,0 +1,8 @@
+dev.gendir  gendir:bin/bootstrap  target:atf_ci  comment:"Bootstrap build scripts, one per release builddir (atf_ci bootstrap)"
+dev.gendir  gendir:cpp/gen  target:amc  comment:"C++ sources of each namespace"
+dev.gendir  gendir:go/gen  target:amc  comment:"Go projection, a package per namespace"
+dev.gendir  gendir:include/gen  target:amc  comment:"C++ headers of each namespace"
+dev.gendir  gendir:java/gen  target:amc  comment:"Java projection, a class per namespace"
+dev.gendir  gendir:py/gen  target:amc  comment:"Python projection, a module per namespace"
+dev.gendir  gendir:rs/gen  target:amc  comment:"Rust projection, a crate with a module per namespace"
+dev.gendir  gendir:ts/gen  target:amc  comment:"TypeScript projection, a module per namespace"

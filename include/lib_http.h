@@ -116,4 +116,11 @@ namespace lib_http { // update-hdr
     // Return the value of the extension header NAME of REQ, compared without case, or empty
     // when REQ has none.  A header the decoder knows by name has a field of its own instead.
     tempstr GetExtensionHeader(http::Request &req, strptr name);
+
+    // Return the value of the header NAME of REQ, compared without case, whether the decoder
+    // keeps it in a field of its own or as an extension header, or empty when REQ has none.
+    // An extension header the request repeats answers its values joined by commas in the
+    // order they came, as SigV4 signs it.  Content-Length prints as its number, 0 for a
+    // request that gave none.
+    tempstr GetRequestHeader(http::Request &req, strptr name);
 }

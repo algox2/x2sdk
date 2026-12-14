@@ -1,0 +1,140 @@
+# Check a deployed cluster's Kafka TLS port the way a client meets it: from the
+# first worker of a benchmark, a machine beside the cluster in its VPC.  The
+# check runs before bench.yml sets up the worker's int and ext interfaces, so
+# kcat dials node 0's ext address from the worker's ctrl address, across
+# subnets; machine.yml's source routing sends the node's replies back.
+#
+#   ansible-playbook kafka.yml -e cluster=aws-amd64-1p -e bench=aws-amd64-1p-pub
+#
+# A cluster file without tls and users skips the check.  kcat, Ubuntu's package on the
+# worker's host, logs in over SASL_SSL with SCRAM-SHA-512 with the token of the
+# file's first user: the token id as username and the rest as password.  It
+# trusts the cluster's CA, produces one marked record to node 0's kafkas port at
+# its ext address, and reads it back.  With tls.anon N, kcat without a login
+# gets no metadata.  The token reaches the worker in a kcat config file, mode
+# 0600, which the play removes; it never appears on a command line or in the log.
+#
+# 1. Locally: read node 0's kafkas port and address from topo.ssim, and the
+#    first user's token.
+# 2. On the first worker: install kcat, copy the CA certificate and the
+#    config, produce and consume the record, and try the port as anon.
+
+- name: Read the cluster's Kafka TLS port and a user's token
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: Read the deploy's files
+      ansible.builtin.include_tasks: inventory.yml
+
+    - name: Skip a cluster file without tls and users
+      when: cfg.tls is not defined or cfg.users | default([]) | length == 0
+      block:
+        - name: Say why the check is skipped
+          ansible.builtin.debug:
+            msg: "kafka.skip  cluster:{{ cluster }}  comment:'the cluster file states no tls or no users'"
+        - name: End the check
+          ansible.builtin.meta: end_play
+
+    - name: Check that the bench has a worker
+      ansible.builtin.assert:
+        that: benchcfg is defined and benchcfg.workers | length > 0
+        fail_msg: "kafka.no_worker  cluster:{{ cluster }}  comment:'the check runs kcat on the first worker of the bench file'"
+
+    - name: Read node 0's kafkas port
+      ansible.builtin.shell:
+        cmd: >-
+          grep -E '^x2db.gwport  gwport:{{ cluster }}.x2gw-0-0/kafkas-ext-0 ' {{ instdir }}/topo.ssim
+          | grep -oE ' (port|intf):[^ ]*' | tr '\n' ' '
+      register: kafkas
+      failed_when: "' port:' not in kafkas.stdout or ' intf:' not in kafkas.stdout"
+      changed_when: false
+
+    - name: Read the token of {{ cfg.users[0].name }}
+      ansible.builtin.set_fact:
+        kafka_broker: "{{ kafkas.stdout | regex_search('intf:([^ ]+)', '\\1') | first }}:{{ kafkas.stdout | regex_search(' port:([0-9]+)', '\\1') | first }}"
+        kafka_token: "{{ lookup('file', tokendir ~ '/' ~ cfg.users[0].name ~ '.token') }}"
+        kafka_topic: "x2sdk-deploy-{{ lookup('pipe', 'date +%s') }}"
+      no_log: true
+
+    - name: Pick the first worker as the client
+      ansible.builtin.add_host:
+        name: "{{ benchcfg.workers[0] }}"
+        groups: x2kafkaclient
+
+- name: Log in to the Kafka TLS port from the first worker
+  hosts: x2kafkaclient
+  become: true
+  vars_files: [vars.yml]
+  vars:
+    cfg: "{{ hostvars['localhost'].cfg }}"
+    broker: "{{ hostvars['localhost'].kafka_broker }}"
+    topic: "{{ hostvars['localhost'].kafka_topic }}"
+    token: "{{ hostvars['localhost'].kafka_token }}"
+    workdir: /root/x2sdk-kafka
+    kcat: "timeout 60 kcat -b {{ broker }} -X ssl.ca.location={{ workdir }}/ca.crt"
+  tasks:
+    - name: Install kcat
+      ansible.builtin.apt:
+        name: kcat
+        update_cache: true
+
+    - name: Make the directory of the CA certificate and the config
+      ansible.builtin.file:
+        path: "{{ workdir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Copy the cluster's CA certificate
+      ansible.builtin.copy:
+        src: "{{ tlsca }}/ca.crt"
+        dest: "{{ workdir }}/ca.crt"
+        mode: "0644"
+
+    - name: Write kcat's config, which holds the token
+      ansible.builtin.copy:
+        dest: "{{ workdir }}/sasl.conf"
+        mode: "0600"
+        content: |
+          security.protocol=SASL_SSL
+          sasl.mechanism=SCRAM-SHA-512
+          sasl.username={{ token.split('.', 1)[0] }}
+          sasl.password={{ token.split('.', 1)[1] }}
+      no_log: true
+
+    - name: Check the port and read it back, then remove the config
+      block:
+        - name: Produce a marked record over SASL_SSL
+          ansible.builtin.shell:
+            cmd: "echo {{ topic }} | {{ kcat }} -F {{ workdir }}/sasl.conf -P -t {{ topic }}"
+          changed_when: true
+
+        # the gateway makes the topic on the first produce, so a read may come before it lands
+        - name: Read the record back over SASL_SSL
+          ansible.builtin.command:
+            cmd: "{{ kcat }} -F {{ workdir }}/sasl.conf -C -t {{ topic }} -o beginning -e -q"
+          register: consumed
+          until: topic in consumed.stdout_lines
+          retries: 10
+          delay: 3
+          changed_when: false
+
+        - name: Ask for metadata without a login
+          ansible.builtin.command:
+            cmd: "{{ kcat }} -X security.protocol=SSL -L -m 5"
+          register: anon
+          failed_when: false
+          changed_when: false
+          when: not (cfg.tls.anon | default(false) | bool)
+
+        - name: Check that the port refuses anon
+          ansible.builtin.assert:
+            that: "'Failed to acquire metadata' in anon.stdout ~ anon.stderr"
+            fail_msg: "kafka.anon_admitted  broker:{{ broker }}  comment:'a client without a login read metadata from a port of tls.anon N'"
+          when: not (cfg.tls.anon | default(false) | bool)
+      always:
+        - name: Remove kcat's config
+          ansible.builtin.file:
+            path: "{{ workdir }}/sasl.conf"
+            state: absent

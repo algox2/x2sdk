@@ -16,4 +16,11 @@
 #
 
 command -v shfmt >/dev/null || sudo bin/install-shfmt >/dev/null 2>&1
-for f in "${@:-/dev/stdin}"; do shfmt -w "$f"; done
+# one shfmt process formats every file in place: a process per file costs seconds over
+# the hundreds of scripts a generator passes at once.  With no file, format stdin to
+# stdout: -w would write a temp file beside /dev/stdin, in /dev.
+if [ $# -eq 0 ]; then
+    shfmt
+else
+    shfmt -w "$@"
+fi

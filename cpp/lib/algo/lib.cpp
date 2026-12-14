@@ -75,21 +75,12 @@ tempstr algo::SysEval(strptr cmd, FailokQ fail_ok, int max_output DFLTVAL(1 << 2
              ,tempstr("algo_lib.exec_error")
              <<Keyval("code",start_code)
              <<Keyval("cmd",cmd));
-        // read from fd
-        if (ok) {
-            char buf[4096];
-            size_t nread;
-            while ((nread = read(proc.from_stdout.value, buf, sizeof(buf)))!=0) {
-                result << strptr(buf,(i32)nread);
-                if (ch_N(result) > max_output) {
-                    algo_lib::ProcKill(proc);// terminate subprocess
-                    vrfy(fail_ok,tempstr("algo_lib.max_output_exceeded")
-                         << Keyval("max_n",max_output)
-                         << Keyval("cmd",cmd));
-                    ok = false;
-                    break;
-                }
-            }
+        if (ok && algo::ReadToEnd(proc.from_stdout, result, max_output) == EFBIG) {
+            algo_lib::ProcKill(proc);// terminate subprocess
+            vrfy(fail_ok,tempstr("algo_lib.max_output_exceeded")
+                 << Keyval("max_n",max_output)
+                 << Keyval("cmd",cmd));
+            ok = false;
         }
         // wait for subprocess to finish
         algo_lib::ProcWait(proc);
@@ -150,6 +141,21 @@ tempstr algo::NativeTool(strptr envvar, strptr bin) {
     tempstr ret(value && *value ? strptr(value) : bin);
     if (algo::SysCmd(tempstr() << "command -v " << strptr_ToBash(ret) << " >/dev/null", FailokQ(true)) != 0) {
         ret = tempstr();
+    }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return GO, the command that runs the Go toolchain as algo::NativeTool finds it, with
+// Go's build cache set to build/gocache of the current directory, as cargo's target
+// dir is build/cargo: a test of the Go client writes inside the tree alone.  An empty
+// GO, a host with no Go toolchain, stays empty.
+tempstr algo::GoCmd(strptr go) {
+    tempstr ret;
+    if (ch_N(go)) {
+        ret << algo_lib::dev_envvar_GOCACHE << "="
+            << strptr_ToBash(DirFileJoin(GetCurDir(), "build/gocache")) << " " << go;
     }
     return ret;
 }
@@ -782,7 +788,8 @@ static int PidnsDepth() {
 // is a host pid (GetHostPid), and a process inside a pid namespace, such as a
 // supervisor in a container, signals it only by this pid.  A target in a sibling
 // namespace answers that namespace's pid, which no caller meets, since each one
-// addresses a process of its own host.  Off Linux, or with no NSpid, return HOST_PID.
+// addresses a process of its own host.  Off Linux, or with no NSpid, return HOST_PID while
+// it lives.
 // Test the answer before a kill: kill(0, sig) signals the caller's own process group.
 int algo_lib::GetLocalPid(int host_pid) {
     int ret = host_pid;
@@ -799,6 +806,10 @@ int algo_lib::GetLocalPid(int host_pid) {
     }ind_end;
     if (depth > 0) {
         ret = local;
+    }
+#else
+    if (HostPidGoneQ(host_pid)) {
+        ret = 0;
     }
 #endif
     return ret;
@@ -1091,36 +1102,70 @@ algo::strptr algo_lib::ShmDir() {
 
 // -----------------------------------------------------------------------------
 
+#if defined(__MACH__)
+// Run CMD under bash with its output discarded, and return whether it exited 0.
+static bool ShmCmdMaybe(algo::strptr cmd) {
+    int status = 0;
+    (void)algo::SysEval(cmd, algo::FailokQ(true), 1 << 16, false, &status);
+    return status == 0;
+}
+
+// Attach a RAM disk of BYTES, format it HFS+ under the name shm and mount
+// it nobrowse, so it appears at algo_lib::ShmDir, hidden from Finder, with mode 1777.
+// diskutil image attach prints the bare device (/dev/diskN).  A disk that did not become
+// the directory, as when a same-named volume sends the mount elsewhere, is ejected, so a
+// failure leaves no memory attached.
+static void ShmDiskMount(i64 bytes) {
+    int status = 0;
+    tempstr attach(algo::SysEval(tempstr() << "diskutil image attach --noMount ram://" << bytes / 512
+                                 , algo::FailokQ(true), 1 << 16, false, &status));
+    algo::strptr disk = algo::Trimmed(attach);
+    if (status == 0 && algo::StartsWithQ(disk, "/dev/disk")) {
+        tempstr dev(algo::strptr_ToBash(disk));
+        tempstr dir(algo_lib::ShmDir());
+        bool ok = ShmCmdMaybe(tempstr() << "newfs_hfs -v shm " << dev);
+        ok = ok && ShmCmdMaybe(tempstr() << "diskutil mount nobrowse " << dev);
+        ok = ok && DirectoryQ(dir);
+        ok = ok && chmod(Zeroterm(dir), 01777) == 0;
+        if (!ok) {
+            (void)ShmCmdMaybe(tempstr() << "diskutil eject " << dev);
+        }
+    }
+}
+#endif
+
+// -----------------------------------------------------------------------------
+
 // Make sure the segment directory exists, mounting it where this process can, and
-// return whether it exists.  A test runner calls it before starting a cluster.
+// return whether it exists.  The cluster supervisor and the test runners call it before
+// making segments.
 // Linux has the tmpfs already.  On macOS any account may create and mount a RAM
-// disk, so an 8 GiB one goes to /Volumes/shm, mode 1777.  It records no owners
-// because only root can turn ownership on; a managed host mounts one with owners at
-// boot, and atf_ci -reap sweeps only a disk that records them.
-// Runners start at once, so the check and the mount run under an exclusive lock on a
-// file in /tmp.  A same-named volume would make diskutil mount under another name,
-// so the answer is read back and a disk that did not become the directory is detached.
-bool algo_lib::ShmDirMount() {
+// disk, so one of BYTES (default 8 GiB, for a host that many test runs share) goes to
+// /Volumes/shm, mode 1777, hidden from Finder (ShmDiskMount).  The first caller after a
+// boot sets the size, and a later caller uses the disk it finds, whatever its size.  It
+// records no owners because only root can turn ownership on; a managed host mounts one
+// with owners at boot, and atf_ci -reap sweeps only a disk that records them.
+// Supervisors and runners start at once, so the check and the mount run under an
+// exclusive lock on a file in /tmp, and the check repeats under the lock.
+bool algo_lib::ShmDirMount(i64 bytes DFLTVAL(i64(8) << 30)) {
     bool ret = DirectoryQ(algo_lib::ShmDir());
 #if defined(__MACH__)
     if (!ret) {
-        // every account's runner shares this lock; it is opened read-only and through no link
+        // every account's supervisor and runner shares this lock; it is opened read-only and through no link
         int lock = open("/tmp/shmdir.lock", O_RDONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0644); // ignore:tmp_name shared lock
         if (lock >= 0) {
             (void)flock(lock, LOCK_EX);
         }
         if (!DirectoryQ(algo_lib::ShmDir())) {
-            (void)algo::SysCmd(tempstr()
-                               << "disk=$(hdiutil attach -nomount ram://16777216 | awk '{print $1}')"
-                               << " && { diskutil erasevolume HFS+ shm $disk >/dev/null"
-                               << " && chmod 1777 " << algo_lib::ShmDir()
-                               << " || hdiutil detach $disk >/dev/null; }");
+            ShmDiskMount(bytes);
         }
         ret = DirectoryQ(algo_lib::ShmDir());
         if (lock >= 0) {
             (void)close(lock);
         }
     }
+#else
+    (void)bytes; // the tmpfs has its size already
 #endif
     return ret;
 }
@@ -1184,6 +1229,57 @@ bool algo_lib::ProcKernelState(int pid, algo::cstring &state, algo::cstring &wch
     (void)pid;
 #endif
     return ch_N(state) > 0;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the name of the program process PID runs, as the kernel keeps it, or "" when
+// PID is gone.  Linux reads /proc/<pid>/comm; macOS uses libproc.
+tempstr algo_lib::GetProcName(i32 pid) {
+    tempstr ret;
+#ifdef __linux__
+    ret << algo::Trimmed(algo::FileToString(tempstr() << "/proc/" << pid << "/comm", algo::FileFlags()));
+#elif defined(__MACH__)
+    char name[2 * MAXCOMLEN + 1];
+    memset(name, 0, sizeof(name));
+    if (pid > 0 && proc_name(pid, name, sizeof(name)) > 0) {
+        ret << strptr(name);
+    }
+#else
+    (void)pid;
+#endif
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Return the start time of process PID, or "" when PID is gone.  A pid the kernel gave to
+// another process starts at another time, so pid and start time name one process.  Linux
+// reads field 22 of /proc/<pid>/stat in clock ticks: the fields after the last `)` start at
+// field 3, since the command name may hold spaces and parentheses.  macOS uses libproc.
+tempstr algo_lib::GetProcStart(i32 pid) {
+    tempstr ret;
+#ifdef __linux__
+    algo::cstring stat;
+    if (pid > 0) {
+        stat = algo::FileToString(tempstr()<<"/proc/"<<pid<<"/stat", algo::FileFlags());
+    }
+    int idx = 0;
+    ind_beg(algo::Word_curs, word, Pathcomp(stat, ")RR")) {
+        if (idx == 19) {
+            ret = word;
+        }
+        idx++;
+    }ind_end;
+#elif defined(__MACH__)
+    struct proc_bsdinfo info;
+    if (pid > 0 && proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) == int(sizeof(info))) {
+        ret << info.pbi_start_tvsec << "." << info.pbi_start_tvusec;
+    }
+#else
+    (void)pid;
+#endif
+    return ret;
 }
 
 // -----------------------------------------------------------------------------
@@ -1350,6 +1446,53 @@ void algo_lib::StripCheckout(strptr dir, strptr tool) {
     RemoveIdle(algo::DirFileJoin(dir,"temp"), procpath, tool);
     RemoveIdle(algo::DirFileJoin(dir,"wt"), procpath, tool);
     algo::SysCmd(tempstr()<<"git -C "<<algo::strptr_ToBash(dir)<<" worktree prune", algo::FailokQ(true));
+}
+
+// -----------------------------------------------------------------------------
+
+// Give the checkout at DIR, cut from the current directory (a branch worktree, a worktree
+// sandbox), a symlink to each dataset attached under run/ of the current directory, so a
+// tool there reads the same rows at its default -invdir.  Return false, with an
+// algo_lib.runlink line, when a link cannot be made; true when every one stands or none is
+// attached.  run/ is gitignored, so git gives DIR none of them.  The link names the
+// resolved path, whether the attachment is a symlink or a clone, since a relative target
+// would name another directory.  An entry DIR holds that resolves (a link made earlier, a
+// file git checked out) stays; a dangling one is replaced.  A dot entry (run/.empty) is git's.
+bool algo_lib::LinkRunMaybe(strptr dir) {
+    bool ok = true;
+    ind_beg(algo::Dir_curs, entry, "run/*") if (!algo::StartsWithQ(entry.filename, ".")) {
+        tempstr target(algo::GetFullPath(entry.pathname));
+        tempstr link(algo::DirFileJoin(algo::DirFileJoin(dir, "run"), entry.filename));
+        if (target != "" && algo::GetFullPath(link) == "") {
+            (void)algo::DeleteFile(link);
+            algo::CreateDirRecurse(algo::GetDirName(link), false);
+            if (symlink(Zeroterm(target), Zeroterm(link)) != 0) {
+                prlog("algo_lib.runlink"
+                      <<Keyval("link",link)
+                      <<Keyval("target",target)
+                      <<Keyval("comment",strerror(errno)));
+                ok = false;
+            }
+        }
+    }ind_end;
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Append to PATHS each lock file in ADMIN, the admin dir of a linked git worktree
+// (.git/worktrees/<name>), that a killed git command can leave there: every *.lock and
+// logs/*.lock.  A stale one fails the next git command that takes it (git commit takes
+// MERGE_RR.lock under rerere.enabled).  The common dir's locks, which every worktree takes,
+// lie outside ADMIN.  An ADMIN with no commondir file is no linked worktree's, and adds none.
+void algo_lib::ListGitLocks(strptr admin, algo::StringAry &paths) {
+    if (algo::FileQ(algo::DirFileJoin(admin, "commondir"))) {
+        ind_beg(algo::Word_curs, pattern, "*.lock logs/*.lock") {
+            ind_beg(algo::Dir_curs, entry, algo::DirFileJoin(admin, pattern)) if (!entry.is_dir) {
+                algo::ary_Alloc(paths) = entry.pathname;
+            }ind_end;
+        }ind_end;
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -1582,4 +1725,22 @@ tempstr algo_lib::KernelIntf(algo::strptr ip) {
     }
 #endif
     return ret;
+}
+
+// Return VALUE through the SplitMix64 finalizer: a bijection of u64 that spreads every
+// input bit over every output bit, so ids or seeds that come from a counter look random.
+// A caller that mixes a counter adds 0x9e3779b97f4a7c15 (the SplitMix64 step) first.
+u64 algo::Mix64(u64 value) {
+    value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    value = (value ^ (value >> 27)) * 0x94d049bb133111ebULL;
+    return value ^ (value >> 31);
+}
+
+// Return the NUM/DEN nearest-rank percentile of the sorted samples SORTED: the sample at
+// one-based rank ceil(num*n/den), in integer arithmetic, so p50 of two samples is the
+// first and p100 the last.  A float rank truncates and sits one high, degenerating to
+// the maximum for n <= 100.  Return 0 for no sample.
+u64 algo::Percentile(algo::aryptr<u64> sorted, i64 num, i64 den) {
+    i64 n = elems_N(sorted);
+    return n == 0 ? 0 : sorted[i64_Min(n - 1, i64_Max(0, (num * n + den - 1) / den - 1))];
 }

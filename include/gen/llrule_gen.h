@@ -29,16 +29,13 @@
 // --- llrule_FieldIdEnum
 
 enum llrule_FieldIdEnum {    // llrule.FieldId.value
-     llrule_FieldId_call
-    ,llrule_FieldId_rulesets
-    ,llrule_FieldId_llruleset
-    ,llrule_FieldId_pending
-    ,llrule_FieldId_sent
+     llrule_FieldId_llruleset
+    ,llrule_FieldId_skill
     ,llrule_FieldId_src
     ,llrule_FieldId_value
 };
 
-enum { llrule_FieldIdEnum_N = 7 };
+enum { llrule_FieldIdEnum_N = 4 };
 
 
 // --- llrule_TableIdEnum
@@ -72,7 +69,6 @@ namespace llrule { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
 namespace llrule { struct FLlruleset; }
-namespace llrule { struct Sesscall; }
 namespace llrule { struct Sesssrc; }
 namespace llrule { struct _db_llruleset_curs; }
 namespace llrule { struct _db_llrule_curs; }
@@ -87,7 +83,6 @@ namespace llrule { struct _db_c_want_curs; }
 namespace llrule { struct _db_target_curs; }
 namespace llrule { struct _db_sesssrc_curs; }
 namespace llrule { struct _db_llrecipe_curs; }
-namespace llrule { struct _db_sesscall_curs; }
 namespace llrule { struct _db_targdep_curs; }
 namespace llrule { struct link_c_llruleset_curs; }
 namespace llrule { struct link_c_target_curs; }
@@ -107,7 +102,6 @@ namespace llrule { struct FLlrulefile; }
 namespace llrule { struct FLlrulepath; }
 namespace llrule { struct FLlrulesetdep; }
 namespace llrule { struct FLlruletarget; }
-namespace llrule { struct FSesscall; }
 namespace llrule { struct FSessfile; }
 namespace llrule { struct FSesssrc; }
 namespace llrule { struct FTargdep; }
@@ -115,6 +109,7 @@ namespace llrule { struct FTarget; }
 namespace llrule { struct FTargsrc; }
 namespace llrule { struct FieldId; }
 namespace llrule { struct Sessruleset; }
+namespace llrule { struct Sessskill; }
 namespace llrule { struct TableId; }
 namespace llrule { extern struct llrule::FDb _db; }
 namespace llrule { // gen:ns_print_struct
@@ -135,6 +130,7 @@ void                 trace_Print(llrule::trace& row, algo::cstring& str) __attri
 // create: llrule.FDb._db (Global)
 struct FDb { // llrule.FDb
     command::llrule          cmdline;                       //
+    algo::cstring            srctop;                        // Checkout of the edited file: src is relative to it, and its header comment comes from it
     llrule::FLlruleset*      llruleset_lary[36];            // level array
     i64                      llruleset_n;                   // number of elements in array
     llrule::FLlruleset**     ind_llruleset_buckets_elems;   // pointer to bucket array
@@ -164,7 +160,7 @@ struct FDb { // llrule.FDb
     u64                      c_want_n;                      // current size
     u64                      c_want_max;                    // capacity of allocated array
     algo::cstring            top;                           // Checkout whose data/ the tables load from
-    algo::cstring            home;                          // Checkout whose tools and recipes run: the hook binary's, or the one -in names
+    algo::cstring            home;                          // Checkout whose tools and recipes run: the hook binary's, else -in's or the cwd's
     algo::cstring            src;                           // Checkout path of the edited file, whose header comment the output carries
     llrule::FTarget*         target_lary[36];               // level array
     i64                      target_n;                      // number of elements in array
@@ -178,14 +174,9 @@ struct FDb { // llrule.FDb
     i32                      ind_sesssrc_n;                 // number of elements in the hash table
     llrule::FLlrecipe*       llrecipe_lary[36];             // level array
     i64                      llrecipe_n;                    // number of elements in array
-    llrule::FSesscall*       sesscall_lary[36];             // level array
-    i64                      sesscall_n;                    // number of elements in array
-    llrule::FSesscall**      ind_sesscall_buckets_elems;    // pointer to bucket array
-    i32                      ind_sesscall_buckets_n;        // number of elements in bucket array
-    i32                      ind_sesscall_n;                // number of elements in the hash table
     llrule::FTargdep*        targdep_lary[36];              // level array
     i64                      targdep_n;                     // number of elements in array
-    i32                      cap;                           //   9500  Characters a start adds as context; Claude Code cuts it at 10,000
+    i32                      cap;                           //   9500  Bound on a start's context (past it: llrule.startcap) and on a rule file loaded whole; Claude Code cuts context at 10,000
     i32                      timeout;                       //   10  Seconds a tool or recipe that llrule runs may take before it is killed
     llrule::trace            trace;                         //
 };
@@ -860,74 +851,6 @@ bool                 llrecipe_XrefMaybe(llrule::FLlrecipe &row);
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
-// func:llrule.FDb.sesscall.Alloc
-llrule::FSesscall&   sesscall_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:llrule.FDb.sesscall.AllocMaybe
-llrule::FSesscall*   sesscall_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-// func:llrule.FDb.sesscall.InsertMaybe
-llrule::FSesscall*   sesscall_InsertMaybe(const llrule::Sesscall &value) __attribute__((nothrow));
-// Allocate space for one element. If no memory available, return NULL.
-// func:llrule.FDb.sesscall.AllocMem
-void*                sesscall_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:llrule.FDb.sesscall.EmptyQ
-inline bool          sesscall_EmptyQ() __attribute__((nothrow, pure));
-// Look up row by row id. Return NULL if out of range
-// func:llrule.FDb.sesscall.Find
-inline llrule::FSesscall* sesscall_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to last element of array, or NULL if array is empty
-// func:llrule.FDb.sesscall.Last
-inline llrule::FSesscall* sesscall_Last() __attribute__((nothrow, pure));
-// Return number of items in the pool
-// func:llrule.FDb.sesscall.N
-inline i64           sesscall_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove all elements from Lary
-// func:llrule.FDb.sesscall.RemoveAll
-void                 sesscall_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:llrule.FDb.sesscall.RemoveLast
-void                 sesscall_RemoveLast() __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:llrule.FDb.sesscall.qFind
-inline llrule::FSesscall& sesscall_qFind(u64 t) __attribute__((nothrow, pure));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:llrule.FDb.sesscall.XrefMaybe
-bool                 sesscall_XrefMaybe(llrule::FSesscall &row);
-
-// Return true if hash is empty
-// func:llrule.FDb.ind_sesscall.EmptyQ
-inline bool          ind_sesscall_EmptyQ() __attribute__((nothrow));
-// Find row by key. Return NULL if not found.
-// func:llrule.FDb.ind_sesscall.Find
-llrule::FSesscall*   ind_sesscall_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
-// Look up row by key and return reference. Throw exception if not found
-// func:llrule.FDb.ind_sesscall.FindX
-llrule::FSesscall&   ind_sesscall_FindX(const algo::strptr& key);
-// Find row by key. If not found, create and x-reference a new row with with this key.
-// func:llrule.FDb.ind_sesscall.GetOrCreate
-llrule::FSesscall&   ind_sesscall_GetOrCreate(const algo::strptr& key) __attribute__((nothrow));
-// Return number of items in the hash
-// func:llrule.FDb.ind_sesscall.N
-inline i32           ind_sesscall_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
-// func:llrule.FDb.ind_sesscall.InsertMaybe
-bool                 ind_sesscall_InsertMaybe(llrule::FSesscall& row) __attribute__((nothrow));
-// Remove reference to element from hash index. If element is not in hash, do nothing
-// func:llrule.FDb.ind_sesscall.Remove
-void                 ind_sesscall_Remove(llrule::FSesscall& row) __attribute__((nothrow));
-// Reserve enough room in the hash for N more elements. Return success code.
-// func:llrule.FDb.ind_sesscall.Reserve
-void                 ind_sesscall_Reserve(int n) __attribute__((nothrow));
-// Reserve enough room for exacty N elements. Return success code.
-// func:llrule.FDb.ind_sesscall.AbsReserve
-void                 ind_sesscall_AbsReserve(int n) __attribute__((nothrow));
-
-// Allocate memory for new default row.
-// If out of memory, process is killed.
 // func:llrule.FDb.targdep.Alloc
 llrule::FTargdep&    targdep_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Allocate memory for new element. If out of memory, return NULL.
@@ -1120,18 +1043,6 @@ inline void          _db_llrecipe_curs_Next(_db_llrecipe_curs &curs) __attribute
 // item access
 // func:llrule.FDb.llrecipe_curs.Access
 inline llrule::FLlrecipe& _db_llrecipe_curs_Access(_db_llrecipe_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
-// func:llrule.FDb.sesscall_curs.Reset
-inline void          _db_sesscall_curs_Reset(_db_sesscall_curs &curs, llrule::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:llrule.FDb.sesscall_curs.ValidQ
-inline bool          _db_sesscall_curs_ValidQ(_db_sesscall_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:llrule.FDb.sesscall_curs.Next
-inline void          _db_sesscall_curs_Next(_db_sesscall_curs &curs) __attribute__((nothrow));
-// item access
-// func:llrule.FDb.sesscall_curs.Access
-inline llrule::FSesscall& _db_sesscall_curs_Access(_db_sesscall_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:llrule.FDb.targdep_curs.Reset
 inline void          _db_targdep_curs_Reset(_db_targdep_curs &curs, llrule::FDb &parent) __attribute__((nothrow));
@@ -1476,8 +1387,6 @@ struct FLlruleset { // llrule.FLlruleset
     u64                       c_llrecipe_max;          // capacity of allocated array
     i32                       level;                   //   0  Length of the longest llrulesetdep chain below it
     bool                      loaded;                  //   false  The session file holds it as loaded
-    bool                      pending;                 //   false  The session file holds it as pending
-    bool                      sent;                    //   false  The session file holds it as sent: in a refusal, and no refused call came again
     bool                      c_sel_in_ary;            //   false  membership flag
     bool                      c_want_in_ary;           //   false  membership flag
     // reftype Ptrary of llrule.FLlruleset.c_llrule prohibits copy
@@ -1866,46 +1775,10 @@ inline void          FLlruletarget_Init(llrule::FLlruletarget& parent);
 // func:llrule.FLlruletarget..Uninit
 void                 FLlruletarget_Uninit(llrule::FLlruletarget& parent) __attribute__((nothrow));
 
-// --- llrule.FSesscall
-// create: llrule.FDb.sesscall (Lary)
-// global access: sesscall (Lary, by rowid)
-// global access: ind_sesscall (Thash, hash field call)
-struct FSesscall { // llrule.FSesscall: A tool call the hook refused while its rulesets are sent
-    llrule::FSesscall*   ind_sesscall_next;      // hash next
-    algo::cstring        call;                   // Hash of what the call does: its tool name and tool input
-    algo::cstring        rulesets;               // Rulesets this refusal sent or named unread, space-separated; a reissue of the call marks these loaded and empties the list
-    u32                  ind_sesscall_hashval;   // hash value
-    // func:llrule.FSesscall..AssignOp
-    inline llrule::FSesscall& operator =(const llrule::FSesscall &rhs) = delete;
-    // func:llrule.FSesscall..CopyCtor
-    inline               FSesscall(const llrule::FSesscall &rhs) = delete;
-private:
-    // func:llrule.FSesscall..Ctor
-    inline               FSesscall() __attribute__((nothrow));
-    // func:llrule.FSesscall..Dtor
-    inline               ~FSesscall() __attribute__((nothrow));
-    friend llrule::FSesscall&   sesscall_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend llrule::FSesscall*   sesscall_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 sesscall_RemoveAll() __attribute__((nothrow));
-    friend void                 sesscall_RemoveLast() __attribute__((nothrow));
-};
-// Copy fields out of row
-// func:llrule.FSesscall.base.CopyOut
-void                 sesscall_CopyOut(llrule::FSesscall &row, llrule::Sesscall &out) __attribute__((nothrow));
-// Copy fields in to row
-// func:llrule.FSesscall.base.CopyIn
-void                 sesscall_CopyIn(llrule::FSesscall &row, llrule::Sesscall &in) __attribute__((nothrow));
-
-// Set all fields to initial values.
-// func:llrule.FSesscall..Init
-inline void          FSesscall_Init(llrule::FSesscall& parent);
-// func:llrule.FSesscall..Uninit
-void                 FSesscall_Uninit(llrule::FSesscall& parent) __attribute__((nothrow));
-
 // --- llrule.FSessfile
 struct FSessfile { // llrule.FSessfile: The session file, open and locked while a run reads and rewrites it
     algo::cstring       path;    //
-    algo::cstring       other;   // Rows of the rulesets the loaded checkout lacks, written back as read
+    algo::cstring       other;   // Rows the loaded checkout cannot act on, written back as read: rulesets it lacks, skills (llrule.Sessskill) and intents (llrule.Sessintend)
     algo_lib::FFildes   fd;      // Holds an flock until the file closes
     // func:llrule.FSessfile..Ctor
     inline               FSessfile() __attribute__((nothrow));
@@ -2195,29 +2068,9 @@ inline void          FieldId_Init(llrule::FieldId& parent);
 // func:llrule.FieldId..Print
 void                 FieldId_Print(llrule::FieldId row, algo::cstring& str) __attribute__((nothrow));
 
-// --- llrule.Sesscall
-struct Sesscall { // llrule.Sesscall: A tool call the hook refused while its rulesets are sent, a row of its session file
-    algo::cstring   call;       // Hash of what the call does: its tool name and tool input
-    algo::cstring   rulesets;   // Rulesets this refusal sent or named unread, space-separated; a reissue of the call marks these loaded and empties the list
-    // func:llrule.Sesscall..Ctor
-    inline               Sesscall() __attribute__((nothrow));
-};
-// func:llrule.Sesscall..ReadFieldMaybe
-bool                 Sesscall_ReadFieldMaybe(llrule::Sesscall& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of llrule::Sesscall from an ascii string.
-// The format of the string is an ssim Tuple
-// func:llrule.Sesscall..ReadStrptrMaybe
-bool                 Sesscall_ReadStrptrMaybe(llrule::Sesscall &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:llrule.Sesscall.String  printfmt:Tuple
-// func:llrule.Sesscall..Print
-void                 Sesscall_Print(llrule::Sesscall& row, algo::cstring& str) __attribute__((nothrow));
-
 // --- llrule.Sessruleset
-struct Sessruleset { // llrule.Sessruleset: A ruleset a session loaded or holds pending, a row of its session file
+struct Sessruleset { // llrule.Sessruleset: A ruleset whose text reached a session, a row of its session file
     algo::Smallstr50   llruleset;   //
-    bool               pending;     //   false  Y: selected, to load at the next edit
-    bool               sent;        //   false  Y: sent in a refusal, loaded once a refused call comes again
     // func:llrule.Sessruleset..Ctor
     inline               Sessruleset() __attribute__((nothrow));
 };
@@ -2227,13 +2080,27 @@ bool                 Sessruleset_ReadFieldMaybe(llrule::Sessruleset& parent, alg
 // The format of the string is an ssim Tuple
 // func:llrule.Sessruleset..ReadStrptrMaybe
 bool                 Sessruleset_ReadStrptrMaybe(llrule::Sessruleset &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:llrule.Sessruleset..Init
-inline void          Sessruleset_Init(llrule::Sessruleset& parent);
 // print string representation of ROW to string STR
 // cfmt:llrule.Sessruleset.String  printfmt:Tuple
 // func:llrule.Sessruleset..Print
 void                 Sessruleset_Print(llrule::Sessruleset& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- llrule.Sessskill
+struct Sessskill { // llrule.Sessskill: A skill whose text reached a session, a row of its session file; lltui writes it
+    algo::cstring   skill;   // Name of the skill, its directory under .agents/skills
+    // func:llrule.Sessskill..Ctor
+    inline               Sessskill() __attribute__((nothrow));
+};
+// func:llrule.Sessskill..ReadFieldMaybe
+bool                 Sessskill_ReadFieldMaybe(llrule::Sessskill& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of llrule::Sessskill from an ascii string.
+// The format of the string is an ssim Tuple
+// func:llrule.Sessskill..ReadStrptrMaybe
+bool                 Sessskill_ReadStrptrMaybe(llrule::Sessskill &parent, algo::strptr in_str) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:llrule.Sessskill.String  printfmt:Tuple
+// func:llrule.Sessskill..Print
+void                 Sessskill_Print(llrule::Sessskill& row, algo::cstring& str) __attribute__((nothrow));
 
 // --- llrule.Sesssrc
 struct Sesssrc { // llrule.Sesssrc: A file whose header comment reached a session, a row of its session file
@@ -2411,14 +2278,6 @@ struct _db_llrecipe_curs {// cursor
 };
 
 
-struct _db_sesscall_curs {// cursor
-    typedef llrule::FSesscall ChildType;
-    llrule::FDb *parent;
-    i64 index;
-    _db_sesscall_curs(){ parent=NULL; index=0; }
-};
-
-
 struct _db_targdep_curs {// cursor
     typedef llrule::FTargdep ChildType;
     llrule::FDb *parent;
@@ -2522,8 +2381,8 @@ int WINAPI           WinMain(HINSTANCE,HINSTANCE,LPSTR,int);
 namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const llrule::trace &row);// cfmt:llrule.trace.String
 inline algo::cstring &operator <<(algo::cstring &str, const llrule::FieldId &row);// cfmt:llrule.FieldId.String
-inline algo::cstring &operator <<(algo::cstring &str, const llrule::Sesscall &row);// cfmt:llrule.Sesscall.String
 inline algo::cstring &operator <<(algo::cstring &str, const llrule::Sessruleset &row);// cfmt:llrule.Sessruleset.String
+inline algo::cstring &operator <<(algo::cstring &str, const llrule::Sessskill &row);// cfmt:llrule.Sessskill.String
 inline algo::cstring &operator <<(algo::cstring &str, const llrule::Sesssrc &row);// cfmt:llrule.Sesssrc.String
 inline algo::cstring &operator <<(algo::cstring &str, const llrule::TableId &row);// cfmt:llrule.TableId.String
 }

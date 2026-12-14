@@ -24,11 +24,6 @@
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
 //#pragma endinclude
-// compile-time string constants for llp.invoke.tool
-const char *llp_invoke_tool_EnterWorktree   = "EnterWorktree";
-const char *llp_invoke_tool_ExitWorktree    = "ExitWorktree";
-const char *llp_invoke_tool_SendMessage     = "SendMessage";
-
 namespace llp { // gen:ns_print_proto
     // func:llp...SizeCheck
     inline static void   SizeCheck();
@@ -40,13 +35,15 @@ namespace llp { // gen:ns_print_proto
 const char* llp::value_ToCstr(const llp::FieldId& parent) {
     const char *ret = NULL;
     switch(value_GetEnum(parent)) {
-        case llp_FieldId_brief             : ret = "brief";  break;
-        case llp_FieldId_schema            : ret = "schema";  break;
-        case llp_FieldId_continuation      : ret = "continuation";  break;
-        case llp_FieldId_question          : ret = "question";  break;
-        case llp_FieldId_tool              : ret = "tool";  break;
-        case llp_FieldId_args              : ret = "args";  break;
+        case llp_FieldId_req               : ret = "req";  break;
+        case llp_FieldId_to                : ret = "to";  break;
         case llp_FieldId_text              : ret = "text";  break;
+        case llp_FieldId_schema            : ret = "schema";  break;
+        case llp_FieldId_chain             : ret = "chain";  break;
+        case llp_FieldId_model             : ret = "model";  break;
+        case llp_FieldId_branch            : ret = "branch";  break;
+        case llp_FieldId_resp              : ret = "resp";  break;
+        case llp_FieldId_state             : ret = "state";  break;
         case llp_FieldId_value             : ret = "value";  break;
     }
     return ret;
@@ -71,24 +68,43 @@ void llp::value_Print(const llp::FieldId& parent, algo::cstring &lhs) {
 bool llp::value_SetStrptrMaybe(llp::FieldId& parent, algo::strptr rhs) {
     bool ret = false;
     switch (elems_N(rhs)) {
+        case 2: {
+            switch (u64(algo::ReadLE16(rhs.elems))) {
+                case LE_STR2('t','o'): {
+                    value_SetEnum(parent,llp_FieldId_to); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 3: {
+            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
+                case LE_STR3('r','e','q'): {
+                    value_SetEnum(parent,llp_FieldId_req); ret = true; break;
+                }
+            }
+            break;
+        }
         case 4: {
             switch (u64(algo::ReadLE32(rhs.elems))) {
-                case LE_STR4('a','r','g','s'): {
-                    value_SetEnum(parent,llp_FieldId_args); ret = true; break;
+                case LE_STR4('r','e','s','p'): {
+                    value_SetEnum(parent,llp_FieldId_resp); ret = true; break;
                 }
                 case LE_STR4('t','e','x','t'): {
                     value_SetEnum(parent,llp_FieldId_text); ret = true; break;
-                }
-                case LE_STR4('t','o','o','l'): {
-                    value_SetEnum(parent,llp_FieldId_tool); ret = true; break;
                 }
             }
             break;
         }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
-                case LE_STR5('b','r','i','e','f'): {
-                    value_SetEnum(parent,llp_FieldId_brief); ret = true; break;
+                case LE_STR5('c','h','a','i','n'): {
+                    value_SetEnum(parent,llp_FieldId_chain); ret = true; break;
+                }
+                case LE_STR5('m','o','d','e','l'): {
+                    value_SetEnum(parent,llp_FieldId_model); ret = true; break;
+                }
+                case LE_STR5('s','t','a','t','e'): {
+                    value_SetEnum(parent,llp_FieldId_state); ret = true; break;
                 }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,llp_FieldId_value); ret = true; break;
@@ -98,25 +114,11 @@ bool llp::value_SetStrptrMaybe(llp::FieldId& parent, algo::strptr rhs) {
         }
         case 6: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('b','r','a','n','c','h'): {
+                    value_SetEnum(parent,llp_FieldId_branch); ret = true; break;
+                }
                 case LE_STR6('s','c','h','e','m','a'): {
                     value_SetEnum(parent,llp_FieldId_schema); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 8: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('q','u','e','s','t','i','o','n'): {
-                    value_SetEnum(parent,llp_FieldId_question); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 12: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('c','o','n','t','i','n','u','a'): {
-                    if (memcmp(rhs.elems+8,"tion",4)==0) { value_SetEnum(parent,llp_FieldId_continuation); ret = true; break; }
-                    break;
                 }
             }
             break;
@@ -159,237 +161,133 @@ void llp::FieldId_Print(llp::FieldId row, algo::cstring& str) {
     llp::value_Print(row, str);
 }
 
-// --- llp.agent..ReadFieldMaybe
-bool llp::agent_ReadFieldMaybe(llp::agent& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    llp::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case llp_FieldId_brief: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.brief, strval);
-        } break;
-        case llp_FieldId_schema: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.schema, strval);
-        } break;
-        case llp_FieldId_continuation: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.continuation, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
+// --- llp.State.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* llp::value_ToCstr(const llp::State& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case llp_State_open                : ret = "open";  break;
+        case llp_State_ok                  : ret = "ok";  break;
+        case llp_State_err                 : ret = "err";  break;
+    }
+    return ret;
+}
+
+// --- llp.State.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void llp::value_Print(const llp::State& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- llp.State.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool llp::value_SetStrptrMaybe(llp::State& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 2: {
+            switch (u64(algo::ReadLE16(rhs.elems))) {
+                case LE_STR2('o','k'): {
+                    value_SetEnum(parent,llp_State_ok); ret = true; break;
+                }
             }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- llp.agent..ReadStrptrMaybe
-// Read fields of llp::agent from an ascii string.
-// The format of the string is an ssim Tuple
-bool llp::agent_ReadStrptrMaybe(llp::agent &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "llp.agent");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && agent_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- llp.agent..Print
-// print string representation of ROW to string STR
-// cfmt:llp.agent.String  printfmt:Tuple
-void llp::agent_Print(llp::agent& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "llp.agent";
-
-    algo::cstring_Print(row.brief, temp);
-    PrintAttrSpaceReset(str,"brief", temp);
-
-    algo::cstring_Print(row.schema, temp);
-    PrintAttrSpaceReset(str,"schema", temp);
-
-    algo::cstring_Print(row.continuation, temp);
-    PrintAttrSpaceReset(str,"continuation", temp);
-}
-
-// --- llp.aieval..ReadFieldMaybe
-bool llp::aieval_ReadFieldMaybe(llp::aieval& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    llp::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case llp_FieldId_question: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.question, strval);
-        } break;
-        case llp_FieldId_schema: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.schema, strval);
-        } break;
-        case llp_FieldId_continuation: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.continuation, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            break;
+        }
+        case 3: {
+            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
+                case LE_STR3('e','r','r'): {
+                    value_SetEnum(parent,llp_State_err); ret = true; break;
+                }
             }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- llp.aieval..ReadStrptrMaybe
-// Read fields of llp::aieval from an ascii string.
-// The format of the string is an ssim Tuple
-bool llp::aieval_ReadStrptrMaybe(llp::aieval &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "llp.aieval");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && aieval_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- llp.aieval..Print
-// print string representation of ROW to string STR
-// cfmt:llp.aieval.String  printfmt:Tuple
-void llp::aieval_Print(llp::aieval& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "llp.aieval";
-
-    algo::cstring_Print(row.question, temp);
-    PrintAttrSpaceReset(str,"question", temp);
-
-    algo::cstring_Print(row.schema, temp);
-    PrintAttrSpaceReset(str,"schema", temp);
-
-    algo::cstring_Print(row.continuation, temp);
-    PrintAttrSpaceReset(str,"continuation", temp);
-}
-
-// --- llp.ask..ReadFieldMaybe
-bool llp::ask_ReadFieldMaybe(llp::ask& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    llp::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case llp_FieldId_question: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.question, strval);
-        } break;
-        case llp_FieldId_continuation: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.continuation, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            break;
+        }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('o','p','e','n'): {
+                    value_SetEnum(parent,llp_State_open); ret = true; break;
+                }
             }
-        } break;
+            break;
+        }
     }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
+    return ret;
+}
+
+// --- llp.State.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void llp::value_SetStrptr(llp::State& parent, algo::strptr rhs, llp_StateEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- llp.State.value.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool llp::value_ReadStrptrMaybe(llp::State& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = value_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u8_ReadStrptrMaybe(parent.value,rhs);
     }
     return retval;
 }
 
-// --- llp.ask..ReadStrptrMaybe
-// Read fields of llp::ask from an ascii string.
-// The format of the string is an ssim Tuple
-bool llp::ask_ReadStrptrMaybe(llp::ask &parent, algo::strptr in_str) {
+// --- llp.State..ReadStrptrMaybe
+// Read fields of llp::State from an ascii string.
+// The format of the string is the format of the llp::State's only field
+bool llp::State_ReadStrptrMaybe(llp::State &parent, algo::strptr in_str) {
     bool retval = true;
-    retval = algo::StripTypeTag(in_str, "llp.ask");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && ask_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
+    retval = retval && value_ReadStrptrMaybe(parent, in_str);
     return retval;
 }
 
-// --- llp.ask..Print
+// --- llp.State..Print
 // print string representation of ROW to string STR
-// cfmt:llp.ask.String  printfmt:Tuple
-void llp::ask_Print(llp::ask& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "llp.ask";
-
-    algo::cstring_Print(row.question, temp);
-    PrintAttrSpaceReset(str,"question", temp);
-
-    algo::cstring_Print(row.continuation, temp);
-    PrintAttrSpaceReset(str,"continuation", temp);
+// cfmt:llp.State.String  printfmt:Raw
+void llp::State_Print(llp::State row, algo::cstring& str) {
+    llp::value_Print(row, str);
 }
 
-// --- llp.invoke..ReadFieldMaybe
-bool llp::invoke_ReadFieldMaybe(llp::invoke& parent, algo::strptr field, algo::strptr strval) {
+// --- llp.Req..ReadFieldMaybe
+bool llp::Req_ReadFieldMaybe(llp::Req& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
     llp::FieldId field_id;
     (void)value_SetStrptrMaybe(field_id,field);
     switch(field_id) {
-        case llp_FieldId_tool: {
-            retval = algo::Smallstr50_ReadStrptrMaybe(parent.tool, strval);
+        case llp_FieldId_req: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.req, strval);
         } break;
-        case llp_FieldId_args: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.args, strval);
+        case llp_FieldId_to: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.to, strval);
         } break;
-        case llp_FieldId_continuation: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.continuation, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- llp.invoke..ReadStrptrMaybe
-// Read fields of llp::invoke from an ascii string.
-// The format of the string is an ssim Tuple
-bool llp::invoke_ReadStrptrMaybe(llp::invoke &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "llp.invoke");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && invoke_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- llp.invoke..Print
-// print string representation of ROW to string STR
-// cfmt:llp.invoke.String  printfmt:Tuple
-void llp::invoke_Print(llp::invoke& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "llp.invoke";
-
-    algo::Smallstr50_Print(row.tool, temp);
-    PrintAttrSpaceReset(str,"tool", temp);
-
-    algo::cstring_Print(row.args, temp);
-    PrintAttrSpaceReset(str,"args", temp);
-
-    algo::cstring_Print(row.continuation, temp);
-    PrintAttrSpaceReset(str,"continuation", temp);
-}
-
-// --- llp.tell..ReadFieldMaybe
-bool llp::tell_ReadFieldMaybe(llp::tell& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    llp::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
         case llp_FieldId_text: {
             retval = algo::cstring_ReadStrptrMaybe(parent.text, strval);
         } break;
+        case llp_FieldId_schema: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.schema, strval);
+        } break;
+        case llp_FieldId_chain: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.chain, strval);
+        } break;
+        case llp_FieldId_model: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.model, strval);
+        } break;
+        case llp_FieldId_branch: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.branch, strval);
+        } break;
+        case llp_FieldId_resp: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.resp, strval);
+        } break;
+        case llp_FieldId_state: {
+            retval = llp::State_ReadStrptrMaybe(parent.state, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -403,27 +301,51 @@ bool llp::tell_ReadFieldMaybe(llp::tell& parent, algo::strptr field, algo::strpt
     return retval;
 }
 
-// --- llp.tell..ReadStrptrMaybe
-// Read fields of llp::tell from an ascii string.
+// --- llp.Req..ReadStrptrMaybe
+// Read fields of llp::Req from an ascii string.
 // The format of the string is an ssim Tuple
-bool llp::tell_ReadStrptrMaybe(llp::tell &parent, algo::strptr in_str) {
+bool llp::Req_ReadStrptrMaybe(llp::Req &parent, algo::strptr in_str) {
     bool retval = true;
-    retval = algo::StripTypeTag(in_str, "llp.tell");
+    retval = algo::StripTypeTag(in_str, "llp.Req");
     ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && tell_ReadFieldMaybe(parent, attr.name, attr.value);
+        retval = retval && Req_ReadFieldMaybe(parent, attr.name, attr.value);
     }ind_end;
     return retval;
 }
 
-// --- llp.tell..Print
+// --- llp.Req..Print
 // print string representation of ROW to string STR
-// cfmt:llp.tell.String  printfmt:Tuple
-void llp::tell_Print(llp::tell& row, algo::cstring& str) {
+// cfmt:llp.Req.String  printfmt:Tuple
+void llp::Req_Print(llp::Req& row, algo::cstring& str) {
     algo::tempstr temp;
-    str << "llp.tell";
+    str << "llp.Req";
+
+    algo::cstring_Print(row.req, temp);
+    PrintAttrSpaceReset(str,"req", temp);
+
+    algo::cstring_Print(row.to, temp);
+    PrintAttrSpaceReset(str,"to", temp);
 
     algo::cstring_Print(row.text, temp);
     PrintAttrSpaceReset(str,"text", temp);
+
+    algo::cstring_Print(row.schema, temp);
+    PrintAttrSpaceReset(str,"schema", temp);
+
+    algo::cstring_Print(row.chain, temp);
+    PrintAttrSpaceReset(str,"chain", temp);
+
+    algo::cstring_Print(row.model, temp);
+    PrintAttrSpaceReset(str,"model", temp);
+
+    algo::cstring_Print(row.branch, temp);
+    PrintAttrSpaceReset(str,"branch", temp);
+
+    algo::cstring_Print(row.resp, temp);
+    PrintAttrSpaceReset(str,"resp", temp);
+
+    llp::State_Print(row.state, temp);
+    PrintAttrSpaceReset(str,"state", temp);
 }
 
 // --- llp...SizeCheck

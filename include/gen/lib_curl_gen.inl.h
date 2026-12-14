@@ -206,18 +206,6 @@ template<class T> inline void lib_curl::done_Set2(lib_curl::FCall& parent, T& ct
     parent.done = (lib_curl::call_done_hook)fcn;
 }
 
-// --- lib_curl.FCall..Init
-// Set all fields to initial values.
-inline void lib_curl::FCall_Init(lib_curl::FCall& parent) {
-    parent.hdrs = u64(0);
-    parent.active = bool(false);
-    parent.done = NULL;
-    parent.done_ctx = 0;
-    parent.call_next = (lib_curl::FCall*)-1; // (lib_curl.FDb.call) not-in-tpool's freelist
-    parent.zd_call_data_next = (lib_curl::FCall*)-1; // (lib_curl.FDb.zd_call_data) not-in-list
-    parent.zd_call_data_prev = NULL; // (lib_curl.FDb.zd_call_data)
-}
-
 // --- lib_curl.FCall..Ctor
 inline  lib_curl::FCall::FCall() {
     lib_curl::FCall_Init(*this);

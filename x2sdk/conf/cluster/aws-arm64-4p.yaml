@@ -1,5 +1,5 @@
 # Four EC2 r8g.4xlarge hosts (Graviton) with three ENIs and two EBS volumes each, and one c8g.large host for x2ui,
-# as x2sdk/conf/terraform makes them.
+# as x2sdk/conf/tofu makes them.
 # Every address is private in the VPC.  Each host's public address, which AWS
 # translates to its ctrl address, is where ssh and x2cli reach it from home.
 # The p in the name marks a performance cluster: perf:Y makes
@@ -15,13 +15,21 @@ gwpernode: 4
 ncmt: 3
 portbase: 21000
 npart: 8
+# Each partition store keeps retmb MB, and x2topo -check refuses a retmb its drives do not
+# hold: four stores on each 100G drive, each up to twice retmb with a cut, within 80% of the drive.
+retmb: 8000
 perf: Y
 rxcachemb: 12256
 cmtcachemb: 4000
 boardmb: 12000
-cmtackus: 1000
-ucdelayus: 25
+# ucdelayus and cmtackus stay at their topology defaults, 0 and 100 us, which favor latency.
+# A ucdelayus above 0 holds each unicast send up to that many microseconds to coalesce it
+# with the next ones, trading latency for bandwidth.  cmtackus is the least interval between
+# a holder's quick heartbeats; a publish at acklevel 2 and above waits about one on the minting node.
 sockbuf: 8388608
+# A record of up to 1 MiB: an OpenTelemetry Collector's Kafka exporter sends
+# records of about 70 KB at its default batch, which 65536 refuses.
+maxpayload: 1048576
 # The benchtests that run their workers as userprocs on a node, over shared
 # memory, need unconfined userprocs, as CI's clusters run them.
 confine: unconfined
@@ -36,6 +44,6 @@ hosts:
   - {name: h2, ctrl: 10.21.1.12, int: 10.21.3.12, ext: 10.21.2.12, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
   - {name: h3, ctrl: 10.21.1.13, int: 10.21.3.13, ext: 10.21.2.13, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
   - {name: h4, ctrl: 10.21.1.14, int: 10.21.3.14, ext: 10.21.2.14, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
-  - {name: ui1, hostsize: c8g.large, ctrl: 10.21.1.30, ext: 10.21.2.30}
+  - {name: ui1, runtime: kubelet, hostsize: c8g.large, ctrl: 10.21.1.30, ext: 10.21.2.30}
 nodes: [h1, h2, h3, h4]
 ui: [ui1]

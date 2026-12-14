@@ -22,6 +22,7 @@
 #include "include/lib_json.h"
 #include <openssl/ssl.h>
 #include <openssl/err.h>
+#include "include/lib_thrift.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/atfdb_gen.h"
 #include "include/gen/lib_exec_gen.h"
@@ -53,21 +54,25 @@ enum { atf_amc_BitfldType2_value_Enum_N = 2 };
 
 // --- atf_amc_MsgTypeEnum
 
-enum atf_amc_MsgTypeEnum {                            // atf_amc.MsgType.value
-     atf_amc_MsgType_atf_amc_OptBMsg       = 0x1008   // Message whose optional trailing element has a scaled lenfld
-    ,atf_amc_MsgType_atf_amc_Seqmsg        = 0x0905   // Sequenced message for stream
-    ,atf_amc_MsgType_atf_amc_Text          = 0x0412
-    ,atf_amc_MsgType_atf_amc_Varlen2Msg    = 0x1001
-    ,atf_amc_MsgType_atf_amc_Varlen2aMsg   = 0x1002
-    ,atf_amc_MsgType_atf_amc_Varlen2mMsg   = 0x1004
-    ,atf_amc_MsgType_atf_amc_Varlen2vMsg   = 0x1003
-    ,atf_amc_MsgType_atf_amc_VarlenBMsg    = 0x1007   // Message whose Varlen element bytes may not land on a scale multiple
-    ,atf_amc_MsgType_atf_amc_VarlenMsg     = 0x1000
-    ,atf_amc_MsgType_atf_amc_VarlenVMsg    = 0x1006   // Message whose Varlen field has a one-letter name
-    ,atf_amc_MsgType_atf_amc_VarlenWMsg    = 0x1005   // Message whose Varlen elements carry a scaled lenfld
+enum atf_amc_MsgTypeEnum {                             // atf_amc.MsgType.value
+     atf_amc_MsgType_atf_amc_GetNestedMsg   = 0x100a   // dispget test: the key one level down
+    ,atf_amc_MsgType_atf_amc_GetNoneMsg     = 0x100b   // dispget test: no key
+    ,atf_amc_MsgType_atf_amc_GetSkipMsg     = 0x100c   // dispget test: a key the getter's skipmsg leaves out
+    ,atf_amc_MsgType_atf_amc_GetTopMsg      = 0x1009   // dispget test: the key at the top level, beside a nested one
+    ,atf_amc_MsgType_atf_amc_OptBMsg        = 0x1008   // Message whose optional trailing element has a scaled lenfld
+    ,atf_amc_MsgType_atf_amc_Seqmsg         = 0x0905   // Sequenced message for stream
+    ,atf_amc_MsgType_atf_amc_Text           = 0x0412
+    ,atf_amc_MsgType_atf_amc_Varlen2Msg     = 0x1001
+    ,atf_amc_MsgType_atf_amc_Varlen2aMsg    = 0x1002
+    ,atf_amc_MsgType_atf_amc_Varlen2mMsg    = 0x1004
+    ,atf_amc_MsgType_atf_amc_Varlen2vMsg    = 0x1003
+    ,atf_amc_MsgType_atf_amc_VarlenBMsg     = 0x1007   // Message whose Varlen element bytes may not land on a scale multiple
+    ,atf_amc_MsgType_atf_amc_VarlenMsg      = 0x1000
+    ,atf_amc_MsgType_atf_amc_VarlenVMsg     = 0x1006   // Message whose Varlen field has a one-letter name
+    ,atf_amc_MsgType_atf_amc_VarlenWMsg     = 0x1005   // Message whose Varlen elements carry a scaled lenfld
 };
 
-enum { atf_amc_MsgTypeEnum_N = 11 };
+enum { atf_amc_MsgTypeEnum_N = 15 };
 
 
 // --- atf_amc_DispEnum
@@ -163,12 +168,25 @@ enum atf_amc_FieldIdEnum {    // atf_amc.FieldId.value
     ,atf_amc_FieldId_prio
     ,atf_amc_FieldId_ready
     ,atf_amc_FieldId_heaped
+    ,atf_amc_FieldId_key
+    ,atf_amc_FieldId_base
+    ,atf_amc_FieldId_length
+    ,atf_amc_FieldId_other
+    ,atf_amc_FieldId_inner
     ,atf_amc_FieldId_ary
     ,atf_amc_FieldId_fixary
     ,atf_amc_FieldId_inlary
+    ,atf_amc_FieldId_name
+    ,atf_amc_FieldId_pmask
+    ,atf_amc_FieldId_count
+    ,atf_amc_FieldId_flag
+    ,atf_amc_FieldId_label
+    ,atf_amc_FieldId_item
+    ,atf_amc_FieldId_num
+    ,atf_amc_FieldId_items
+    ,atf_amc_FieldId_pair
+    ,atf_amc_FieldId_small
     ,atf_amc_FieldId_len
-    ,atf_amc_FieldId_length
-    ,atf_amc_FieldId_base
     ,atf_amc_FieldId_a
     ,atf_amc_FieldId_b
     ,atf_amc_FieldId_o
@@ -189,7 +207,6 @@ enum atf_amc_FieldIdEnum {    // atf_amc.FieldId.value
     ,atf_amc_FieldId_value5
     ,atf_amc_FieldId_value6
     ,atf_amc_FieldId_value7
-    ,atf_amc_FieldId_pmask
     ,atf_amc_FieldId_value21
     ,atf_amc_FieldId_value22
     ,atf_amc_FieldId_value23
@@ -293,7 +310,7 @@ enum atf_amc_FieldIdEnum {    // atf_amc.FieldId.value
     ,atf_amc_FieldId_end_intval
 };
 
-enum { atf_amc_FieldIdEnum_N = 149 };
+enum { atf_amc_FieldIdEnum_N = 161 };
 
 
 // --- atf_amc_MsgHdrLT_type_Enum
@@ -411,6 +428,17 @@ enum atf_amc_TableIdEnum {                                               // atf_
 };
 
 enum { atf_amc_TableIdEnum_N = 4 };
+
+
+// --- atf_amc_ThriftEnum_value_Enum
+
+enum atf_amc_ThriftEnum_value_Enum {       // atf_amc.ThriftEnum.value
+     atf_amc_ThriftEnum_value_red     = 0
+    ,atf_amc_ThriftEnum_value_green   = 1
+    ,atf_amc_ThriftEnum_value_blue    = 7
+};
+
+enum { atf_amc_ThriftEnum_value_Enum_N = 3 };
 
 
 // --- atf_amc_TypeBE32en_value_Enum
@@ -594,6 +622,10 @@ namespace atf_amc { struct DispType2; }
 namespace atf_amc { struct DispType3; }
 namespace atf_amc { struct FDispa; }
 namespace atf_amc { struct FDispb; }
+namespace atf_amc { struct GetNestedMsg; }
+namespace atf_amc { struct GetNoneMsg; }
+namespace atf_amc { struct GetSkipMsg; }
+namespace atf_amc { struct GetTopMsg; }
 namespace atf_amc { struct FReqA; }
 namespace atf_amc { struct FReqB; }
 namespace dmmeta { struct Ctype; }
@@ -713,6 +745,11 @@ namespace atf_amc { struct FUnitSort_fixary_curs; }
 namespace atf_amc { struct InlaryMin_ary_curs; }
 namespace atf_amc { struct InlaryPrint_fixary_curs; }
 namespace atf_amc { struct InlaryPrint_inlary_curs; }
+namespace atf_amc { struct JsonRecord_num_curs; }
+namespace atf_amc { struct JsonRecord_items_curs; }
+namespace atf_amc { struct JsonRecord_pair_curs; }
+namespace atf_amc { struct JsonRecord_small_curs; }
+namespace atf_amc { struct JsonWrap_num_curs; }
 namespace atf_amc { struct Lary32_lary_curs; }
 namespace atf_amc { struct MsgLTScaleV_v_curs; }
 namespace atf_amc { struct MsgLTV_v_curs; }
@@ -722,6 +759,9 @@ namespace atf_amc { struct PmaskU555_pmask_curs; }
 namespace atf_amc { struct TaryU32_tary_u32_curs; }
 namespace atf_amc { struct TaryU8_ary_curs; }
 namespace atf_amc { struct Text_text_curs; }
+namespace atf_amc { struct ThriftAll_ints_curs; }
+namespace atf_amc { struct ThriftAll_inners_curs; }
+namespace atf_amc { struct ThriftAll_flags_curs; }
 namespace atf_amc { struct TrieNarrow_trie_Leaf; }
 namespace atf_amc { struct TrieNarrow_trie_Node; }
 namespace atf_amc { struct TrieNarrow_trie_curs; }
@@ -811,9 +851,15 @@ namespace atf_amc { struct FTypeU; }
 namespace atf_amc { struct FTypeV; }
 namespace atf_amc { struct FUnitSort; }
 namespace atf_amc { struct FieldId; }
+namespace atf_amc { struct GetInner; }
+namespace atf_amc { struct Getdisp; }
 namespace atf_amc { struct Hashable; }
 namespace atf_amc { struct InlaryMin; }
 namespace atf_amc { struct InlaryPrint; }
+namespace atf_amc { struct JsonItem; }
+namespace atf_amc { struct JsonOne; }
+namespace atf_amc { struct JsonRecord; }
+namespace atf_amc { struct JsonWrap; }
 namespace atf_amc { struct Lary32; }
 namespace atf_amc { struct Linebuf; }
 namespace atf_amc { struct LnullStr4_U32_Base256; }
@@ -857,6 +903,12 @@ namespace atf_amc { struct TaryU32; }
 namespace atf_amc { struct TaryU8; }
 namespace atf_amc { struct TestRegx1; }
 namespace atf_amc { struct TestType; }
+namespace atf_amc { struct ThriftEnum; }
+namespace atf_amc { struct ThriftInner; }
+namespace atf_amc { struct ThriftEmpty; }
+namespace atf_amc { struct ThriftUnion; }
+namespace atf_amc { struct ThriftAll; }
+namespace atf_amc { struct ThriftFew; }
 namespace atf_amc { struct TrieNarrow; }
 namespace atf_amc { struct TrieStr; }
 namespace atf_amc { struct TrieU64; }
@@ -1678,7 +1730,7 @@ inline bool          Cstr_Eq(atf_amc::Cstr& lhs, atf_amc::Cstr& rhs) __attribute
 // func:atf_amc.Cstr..Update
 inline bool          Cstr_Update(atf_amc::Cstr &lhs, atf_amc::Cstr& rhs) __attribute__((nothrow));
 // Create JSON representation of atf_amc::Cstr under PARENT node
-// cfmt:atf_amc.Cstr.Json  printfmt:Auto
+// cfmt:atf_amc.Cstr.Json  printfmt:Raw
 // func:atf_amc.Cstr..FmtJson
 lib_json::FNode *    Cstr_FmtJson(atf_amc::Cstr& row, lib_json::FNode *parent) __attribute__((nothrow));
 
@@ -2222,6 +2274,10 @@ struct Disp2Filter { // atf_amc.Disp2Filter
     // func:atf_amc.Disp2Filter..Ctor
     inline               Disp2Filter() __attribute__((nothrow));
 };
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.Disp2Filter.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::Disp2Filter& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Get max # of bits in the bitset
 // Return max. number of bits supported by array
 // func:atf_amc.Disp2Filter.pmask.NBits
@@ -2454,6 +2510,10 @@ struct DispFilter { // atf_amc.DispFilter
     // func:atf_amc.DispFilter..Ctor
     inline               DispFilter() __attribute__((nothrow));
 };
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.DispFilter.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::DispFilter& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Get max # of bits in the bitset
 // Return max. number of bits supported by array
 // func:atf_amc.DispFilter.pmask.NBits
@@ -8039,6 +8099,10 @@ inline u32           flaglo_Get() __attribute__((__warn_unused_result__, nothrow
 // func:atf_amc.FDb.flaglo.Set
 inline void          flaglo_Set(u32 rhs) __attribute__((nothrow));
 
+// Return the bit of the member a field name names, or -1
+// Return the bit in gpmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.FDb.gpmask.FindBit
+i32                  gpmask_FindBit(algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Return constant 1
 // func:atf_amc.FDb.gpmask.N
 inline int           gpmask_N() __attribute__((__warn_unused_result__, nothrow, pure));
@@ -10764,7 +10828,7 @@ inline bool          TypeA_Eq(atf_amc::TypeA lhs, atf_amc::TypeA rhs) __attribut
 // func:atf_amc.TypeA..Update
 inline bool          TypeA_Update(atf_amc::TypeA &lhs, atf_amc::TypeA rhs) __attribute__((nothrow));
 // Create JSON representation of atf_amc::TypeA under PARENT node
-// cfmt:atf_amc.TypeA.Json  printfmt:Auto
+// cfmt:atf_amc.TypeA.Json  printfmt:Raw
 // func:atf_amc.TypeA..FmtJson
 lib_json::FNode *    TypeA_FmtJson(atf_amc::TypeA row, lib_json::FNode *parent) __attribute__((nothrow));
 // print string representation of ROW to string STR
@@ -11077,6 +11141,215 @@ inline void          FieldId_Init(atf_amc::FieldId& parent);
 // func:atf_amc.FieldId..Print
 void                 FieldId_Print(atf_amc::FieldId row, algo::cstring& str) __attribute__((nothrow));
 
+// --- atf_amc.GetInner
+#pragma pack(push,1)
+struct GetInner { // atf_amc.GetInner: dispget test: a struct holding the key, nested in a message
+    u32   key;   //   0
+    // func:atf_amc.GetInner..Ctor
+    inline               GetInner() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// func:atf_amc.GetInner..ReadFieldMaybe
+bool                 GetInner_ReadFieldMaybe(atf_amc::GetInner& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::GetInner from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atf_amc.GetInner..ReadStrptrMaybe
+bool                 GetInner_ReadStrptrMaybe(atf_amc::GetInner &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.GetInner..Init
+inline void          GetInner_Init(atf_amc::GetInner& parent);
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetInner.String  printfmt:Tuple
+// func:atf_amc.GetInner..Print
+void                 GetInner_Print(atf_amc::GetInner row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atf_amc.GetNestedMsg
+#pragma pack(push,1)
+struct GetNestedMsg { // atf_amc.GetNestedMsg: dispget test: the key one level down
+    atf_amc::MsgType     type;     //   0x100a  Message type
+    atf_amc::MsgLength   length;   //   ssizeof(parent)  Total message length, including this header
+    u32                  other;    //   0
+    atf_amc::GetInner    inner;    //
+    // func:atf_amc.GetNestedMsg..Ctor
+    inline               GetNestedMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:atf_amc.GetNestedMsg.base.CopyOut
+void                 get_nested_msg_CopyOut(atf_amc::GetNestedMsg &row, atf_amc::MsgHeader &out) __attribute__((nothrow));
+// Check if atf_amc::MsgHeader is an instance of GetNestedMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetNestedMsg.
+// If not successful, quietly return NULL.
+// func:atf_amc.GetNestedMsg.base.Castdown
+inline atf_amc::GetNestedMsg* GetNestedMsg_Castdown(atf_amc::MsgHeader &hdr);
+// func:atf_amc.GetNestedMsg.base.Castbase
+inline atf_amc::MsgHeader& Castbase(atf_amc::GetNestedMsg& parent);
+
+// func:atf_amc.GetNestedMsg..ReadFieldMaybe
+bool                 GetNestedMsg_ReadFieldMaybe(atf_amc::GetNestedMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::GetNestedMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atf_amc.GetNestedMsg..ReadStrptrMaybe
+bool                 GetNestedMsg_ReadStrptrMaybe(atf_amc::GetNestedMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:atf_amc.GetNestedMsg..GetMsgLength
+inline i32           GetMsgLength(const atf_amc::GetNestedMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:atf_amc.GetNestedMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const atf_amc::GetNestedMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.GetNestedMsg..Init
+inline void          GetNestedMsg_Init(atf_amc::GetNestedMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetNestedMsg.String  printfmt:Tuple
+// func:atf_amc.GetNestedMsg..Print
+void                 GetNestedMsg_Print(atf_amc::GetNestedMsg row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atf_amc.GetNoneMsg
+#pragma pack(push,1)
+struct GetNoneMsg { // atf_amc.GetNoneMsg: dispget test: no key
+    atf_amc::MsgType     type;     //   0x100b  Message type
+    atf_amc::MsgLength   length;   //   ssizeof(parent)  Total message length, including this header
+    u32                  other;    //   0
+    // func:atf_amc.GetNoneMsg..Ctor
+    inline               GetNoneMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:atf_amc.GetNoneMsg.base.CopyOut
+void                 get_none_msg_CopyOut(atf_amc::GetNoneMsg &row, atf_amc::MsgHeader &out) __attribute__((nothrow));
+// Check if atf_amc::MsgHeader is an instance of GetNoneMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetNoneMsg.
+// If not successful, quietly return NULL.
+// func:atf_amc.GetNoneMsg.base.Castdown
+inline atf_amc::GetNoneMsg* GetNoneMsg_Castdown(atf_amc::MsgHeader &hdr);
+// func:atf_amc.GetNoneMsg.base.Castbase
+inline atf_amc::MsgHeader& Castbase(atf_amc::GetNoneMsg& parent);
+
+// func:atf_amc.GetNoneMsg..ReadFieldMaybe
+bool                 GetNoneMsg_ReadFieldMaybe(atf_amc::GetNoneMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::GetNoneMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atf_amc.GetNoneMsg..ReadStrptrMaybe
+bool                 GetNoneMsg_ReadStrptrMaybe(atf_amc::GetNoneMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:atf_amc.GetNoneMsg..GetMsgLength
+inline i32           GetMsgLength(const atf_amc::GetNoneMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:atf_amc.GetNoneMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const atf_amc::GetNoneMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.GetNoneMsg..Init
+inline void          GetNoneMsg_Init(atf_amc::GetNoneMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetNoneMsg.String  printfmt:Tuple
+// func:atf_amc.GetNoneMsg..Print
+void                 GetNoneMsg_Print(atf_amc::GetNoneMsg row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atf_amc.GetSkipMsg
+#pragma pack(push,1)
+struct GetSkipMsg { // atf_amc.GetSkipMsg: dispget test: a key the getter's skipmsg leaves out
+    atf_amc::MsgType     type;     //   0x100c  Message type
+    atf_amc::MsgLength   length;   //   ssizeof(parent)  Total message length, including this header
+    u32                  key;      //   0
+    // func:atf_amc.GetSkipMsg..Ctor
+    inline               GetSkipMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:atf_amc.GetSkipMsg.base.CopyOut
+void                 get_skip_msg_CopyOut(atf_amc::GetSkipMsg &row, atf_amc::MsgHeader &out) __attribute__((nothrow));
+// Check if atf_amc::MsgHeader is an instance of GetSkipMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetSkipMsg.
+// If not successful, quietly return NULL.
+// func:atf_amc.GetSkipMsg.base.Castdown
+inline atf_amc::GetSkipMsg* GetSkipMsg_Castdown(atf_amc::MsgHeader &hdr);
+// func:atf_amc.GetSkipMsg.base.Castbase
+inline atf_amc::MsgHeader& Castbase(atf_amc::GetSkipMsg& parent);
+
+// func:atf_amc.GetSkipMsg..ReadFieldMaybe
+bool                 GetSkipMsg_ReadFieldMaybe(atf_amc::GetSkipMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::GetSkipMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atf_amc.GetSkipMsg..ReadStrptrMaybe
+bool                 GetSkipMsg_ReadStrptrMaybe(atf_amc::GetSkipMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:atf_amc.GetSkipMsg..GetMsgLength
+inline i32           GetMsgLength(const atf_amc::GetSkipMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:atf_amc.GetSkipMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const atf_amc::GetSkipMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.GetSkipMsg..Init
+inline void          GetSkipMsg_Init(atf_amc::GetSkipMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetSkipMsg.String  printfmt:Tuple
+// func:atf_amc.GetSkipMsg..Print
+void                 GetSkipMsg_Print(atf_amc::GetSkipMsg row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atf_amc.GetTopMsg
+#pragma pack(push,1)
+struct GetTopMsg { // atf_amc.GetTopMsg: dispget test: the key at the top level, beside a nested one
+    atf_amc::MsgType     type;     //   0x1009  Message type
+    atf_amc::MsgLength   length;   //   ssizeof(parent)  Total message length, including this header
+    atf_amc::GetInner    inner;    //
+    u32                  key;      //   0
+    // func:atf_amc.GetTopMsg..Ctor
+    inline               GetTopMsg() __attribute__((nothrow));
+};
+#pragma pack(pop)
+// Copy fields out of row
+// func:atf_amc.GetTopMsg.base.CopyOut
+void                 get_top_msg_CopyOut(atf_amc::GetTopMsg &row, atf_amc::MsgHeader &out) __attribute__((nothrow));
+// Check if atf_amc::MsgHeader is an instance of GetTopMsg by checking the type field
+// If it is, return the pointer of target type.
+// Additionally, check if the length field permits valid instance of GetTopMsg.
+// If not successful, quietly return NULL.
+// func:atf_amc.GetTopMsg.base.Castdown
+inline atf_amc::GetTopMsg* GetTopMsg_Castdown(atf_amc::MsgHeader &hdr);
+// func:atf_amc.GetTopMsg.base.Castbase
+inline atf_amc::MsgHeader& Castbase(atf_amc::GetTopMsg& parent);
+
+// func:atf_amc.GetTopMsg..ReadFieldMaybe
+bool                 GetTopMsg_ReadFieldMaybe(atf_amc::GetTopMsg& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::GetTopMsg from an ascii string.
+// The format of the string is an ssim Tuple
+// func:atf_amc.GetTopMsg..ReadStrptrMaybe
+bool                 GetTopMsg_ReadStrptrMaybe(atf_amc::GetTopMsg &parent, algo::strptr in_str) __attribute__((nothrow));
+// Message length (uses length field)
+// func:atf_amc.GetTopMsg..GetMsgLength
+inline i32           GetMsgLength(const atf_amc::GetTopMsg& parent) __attribute__((nothrow));
+// Memptr encompassing the message (uses length field)
+// func:atf_amc.GetTopMsg..GetMsgMemptr
+inline algo::memptr  GetMsgMemptr(const atf_amc::GetTopMsg& row) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.GetTopMsg..Init
+inline void          GetTopMsg_Init(atf_amc::GetTopMsg& parent);
+// print string representation of ROW to string STR
+// cfmt:atf_amc.GetTopMsg.String  printfmt:Tuple
+// func:atf_amc.GetTopMsg..Print
+void                 GetTopMsg_Print(atf_amc::GetTopMsg row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atf_amc.Getdisp
+struct Getdisp { // atf_amc.Getdisp: Dispatch atf_amc.Getdisp: one member, by its case and a pointer to it
+    atf_amc::MsgType   type;   // Discriminant
+    u8*                ptr;    // The member, or NULL. optional pointer
+    // func:atf_amc.Getdisp..Ctor
+    inline               Getdisp() __attribute__((nothrow));
+    // func:atf_amc.Getdisp..FieldwiseCtor
+    explicit inline               Getdisp(atf_amc::MsgType in_type, u8* in_ptr) __attribute__((nothrow));
+};
+// Return the key field of message MSG, or NULL when its type carries none.
+// func:atf_amc.Getdisp.type.Get_key
+u32 *                Getdisp_key_Get(atf_amc::MsgHeader& msg);
+
+// Set all fields to initial values.
+// func:atf_amc.Getdisp..Init
+inline void          Getdisp_Init(atf_amc::Getdisp& parent);
+
 // --- atf_amc.Hashable
 // create: atf_amc.FDb.hashable (Tpool)
 // global access: ind_hashable (Thash, hash field key)
@@ -11363,6 +11636,656 @@ void                 InlaryPrint_Uninit(atf_amc::InlaryPrint& parent) __attribut
 // cfmt:atf_amc.InlaryPrint.String  printfmt:Tuple
 // func:atf_amc.InlaryPrint..Print
 void                 InlaryPrint_Print(atf_amc::InlaryPrint& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atf_amc.JsonItem
+// create: atf_amc.JsonRecord.items (Tary)
+struct JsonItem { // atf_amc.JsonItem: Element and nested value of the JSON reader test
+    i32             id;     //   0
+    algo::cstring   name;   //
+    // func:atf_amc.JsonItem..Ctor
+    inline               JsonItem() __attribute__((nothrow));
+};
+// func:atf_amc.JsonItem..ReadFieldMaybe
+bool                 JsonItem_ReadFieldMaybe(atf_amc::JsonItem& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::JsonItem from the JSON node NODE, the inverse of JsonItem_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:atf_amc.JsonItem..ReadJsonMaybe
+bool                 JsonItem_ReadJsonMaybe(atf_amc::JsonItem &row, lib_json::FNode &node) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.JsonItem..Init
+inline void          JsonItem_Init(atf_amc::JsonItem& parent);
+// Create JSON representation of atf_amc::JsonItem under PARENT node
+// cfmt:atf_amc.JsonItem.Json  printfmt:Auto
+// func:atf_amc.JsonItem..FmtJson
+lib_json::FNode *    JsonItem_FmtJson(atf_amc::JsonItem& row, lib_json::FNode *parent) __attribute__((nothrow));
+
+// --- atf_amc.JsonOne
+struct JsonOne { // atf_amc.JsonOne: One-field ctype with printfmt:Auto: its JSON node is an object
+    i32   id;   //   0
+    // func:atf_amc.JsonOne..Ctor
+    inline               JsonOne() __attribute__((nothrow));
+};
+// func:atf_amc.JsonOne..ReadFieldMaybe
+bool                 JsonOne_ReadFieldMaybe(atf_amc::JsonOne& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::JsonOne from the JSON node NODE, the inverse of JsonOne_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:atf_amc.JsonOne..ReadJsonMaybe
+bool                 JsonOne_ReadJsonMaybe(atf_amc::JsonOne &row, lib_json::FNode &node) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.JsonOne..Init
+inline void          JsonOne_Init(atf_amc::JsonOne& parent);
+// Create JSON representation of atf_amc::JsonOne under PARENT node
+// cfmt:atf_amc.JsonOne.Json  printfmt:Auto
+// func:atf_amc.JsonOne..FmtJson
+lib_json::FNode *    JsonOne_FmtJson(atf_amc::JsonOne row, lib_json::FNode *parent) __attribute__((nothrow));
+
+// --- atf_amc.JsonRecord
+struct JsonRecord { // atf_amc.JsonRecord: Every field kind the generated JSON reader reads
+    u32                  pmask;                         //   0
+    u32                  count;                         //   7  Scalar with a default
+    bool                 flag;                          //   false  Scalar read from a JSON true or false
+    algo::cstring        label;                         // String scalar
+    atf_amc::JsonItem    item;                          // Nested ctype with its own JSON reader
+    i32*                 num_elems;                     // pointer to elements
+    u64                  num_n;                         // number of elements in array
+    u64                  num_max;                       // max. capacity of array before realloc
+    atf_amc::JsonItem*   items_elems;                   // pointer to elements
+    u64                  items_n;                       // number of elements in array
+    u64                  items_max;                     // max. capacity of array before realloc
+    i32                  pair_elems[2];                 //   0  fixed array
+    alignas(i32) u8      small_data[sizeof(i32) * 2];   // place for data
+    i32                  small_n;                       // number of elems current in existence
+    enum { small_max = 2 };
+    // func:atf_amc.JsonRecord..AssignOp
+    atf_amc::JsonRecord& operator =(const atf_amc::JsonRecord &rhs) __attribute__((nothrow));
+    // func:atf_amc.JsonRecord..Ctor
+    inline               JsonRecord() __attribute__((nothrow));
+    // func:atf_amc.JsonRecord..Dtor
+    inline               ~JsonRecord() __attribute__((nothrow));
+    // func:atf_amc.JsonRecord..CopyCtor
+    JsonRecord(const atf_amc::JsonRecord &rhs) __attribute__((nothrow));
+};
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.JsonRecord.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::JsonRecord& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
+// Return constant 1
+// func:atf_amc.JsonRecord.pmask.N
+inline int           pmask_N(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Access value
+// func:atf_amc.JsonRecord.pmask.qFind
+inline u32&          pmask_qFind(atf_amc::JsonRecord& parent, int) __attribute__((__warn_unused_result__, nothrow));
+// Get max # of bits in the bitset
+// Return max. number of bits supported by array
+// func:atf_amc.JsonRecord.pmask.NBits
+inline int           pmask_Nbits(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// Retrieve value of bit #BIT_IDX in bit set. No bounds checking
+// func:atf_amc.JsonRecord.pmask.qGetBit
+inline bool          pmask_qGetBit(atf_amc::JsonRecord& parent, u32 bit_idx) __attribute__((__warn_unused_result__, nothrow));
+// Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.
+// func:atf_amc.JsonRecord.pmask.GetBit
+inline bool          pmask_GetBit(atf_amc::JsonRecord& parent, u32 bit_idx) __attribute__((__warn_unused_result__, nothrow));
+// Check if all the bits in the bitset are equal to zero
+// func:atf_amc.JsonRecord.pmask.BitsEmptyQ
+inline bool          pmask_BitsEmptyQ(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:atf_amc.JsonRecord.pmask.Sum1s
+inline u64           pmask_Sum1s(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// Clear bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.JsonRecord.pmask.qClearBit
+inline void          pmask_qClearBit(atf_amc::JsonRecord& parent, u32 bit_idx) __attribute__((nothrow));
+// Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing
+// func:atf_amc.JsonRecord.pmask.ClearBit
+inline void          pmask_ClearBit(atf_amc::JsonRecord& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.JsonRecord.pmask.qSetBit
+inline void          pmask_qSetBit(atf_amc::JsonRecord& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing.
+// func:atf_amc.JsonRecord.pmask.SetBit
+inline void          pmask_SetBit(atf_amc::JsonRecord& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.JsonRecord.pmask.qSetBitVal
+inline void          pmask_qSetBitVal(atf_amc::JsonRecord& parent, u32 bit_idx, bool val) __attribute__((nothrow));
+// Or bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.JsonRecord.pmask.qOrBitVal
+inline void          pmask_qOrBitVal(atf_amc::JsonRecord& parent, u32 bit_idx, bool val) __attribute__((nothrow));
+// Set all bits of array to zero.
+// Note: this does not change what NBits will return.
+// func:atf_amc.JsonRecord.pmask.ClearBitsAll
+inline void          pmask_ClearBitsAll(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Zero in PARENT any bits that are set in RHS.
+// func:atf_amc.JsonRecord.pmask.ClearBits
+inline void          pmask_ClearBits(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) __attribute__((nothrow));
+// Set PARENT to union of two bitsets.
+// (This function is not named Set.. to avoid triple entendre).
+// func:atf_amc.JsonRecord.pmask.OrBits
+inline void          pmask_OrBits(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) __attribute__((nothrow));
+// Return smallest number N such that indexes of all 1 bits are below N
+// func:atf_amc.JsonRecord.pmask.Sup
+inline i32           pmask_Sup(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.count.PresentQ
+inline bool          count_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.count.SetPresent
+inline void          count_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.count.Present_GetBit
+inline int           count_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.count.Set
+inline void          count_Set(atf_amc::JsonRecord& parent, u32 rhs) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.flag.PresentQ
+inline bool          flag_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.flag.SetPresent
+inline void          flag_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.flag.Present_GetBit
+inline int           flag_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.flag.Set
+inline void          flag_Set(atf_amc::JsonRecord& parent, bool rhs) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.label.PresentQ
+inline bool          label_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.label.SetPresent
+inline void          label_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.label.Present_GetBit
+inline int           label_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.label.Set
+inline void          label_Set(atf_amc::JsonRecord& parent, const algo::strptr& rhs) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.item.PresentQ
+inline bool          item_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.item.SetPresent
+inline void          item_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.item.Present_GetBit
+inline int           item_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.item.Set
+inline void          item_Set(atf_amc::JsonRecord& parent, const atf_amc::JsonItem& rhs) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.num.PresentQ
+inline bool          num_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.num.SetPresent
+inline void          num_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.num.Present_GetBit
+inline int           num_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.JsonRecord.num.Addary
+algo::aryptr<i32>    num_Addary(atf_amc::JsonRecord& parent, algo::aryptr<i32> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:atf_amc.JsonRecord.num.Alloc
+i32&                 num_Alloc(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.JsonRecord.num.AllocAt
+i32&                 num_AllocAt(atf_amc::JsonRecord& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.JsonRecord.num.AllocN
+algo::aryptr<i32>    num_AllocN(atf_amc::JsonRecord& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.JsonRecord.num.AllocNAt
+algo::aryptr<i32>    num_AllocNAt(atf_amc::JsonRecord& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_amc.JsonRecord.num.EmptyQ
+inline bool          num_EmptyQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.JsonRecord.num.Find
+inline i32*          num_Find(atf_amc::JsonRecord& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:atf_amc.JsonRecord.num.Getary
+inline algo::aryptr<i32> num_Getary(const atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:atf_amc.JsonRecord.num.Last
+inline i32*          num_Last(atf_amc::JsonRecord& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:atf_amc.JsonRecord.num.Max
+inline i64           num_Max(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.JsonRecord.num.N
+inline i64           num_N(const atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:atf_amc.JsonRecord.num.Remove
+void                 num_Remove(atf_amc::JsonRecord& parent, u64 i) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.num.RemoveAll
+inline void          num_RemoveAll(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_amc.JsonRecord.num.RemoveLast
+void                 num_RemoveLast(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:atf_amc.JsonRecord.num.Reserve
+inline void          num_Reserve(atf_amc::JsonRecord& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:atf_amc.JsonRecord.num.AbsReserve
+void                 num_AbsReserve(atf_amc::JsonRecord& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:atf_amc.JsonRecord.num.Setary
+void                 num_Setary(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) __attribute__((nothrow));
+// Copy specified array into num, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:atf_amc.JsonRecord.num.Setary2
+void                 num_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<i32> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.JsonRecord.num.qFind
+inline i32&          num_qFind(atf_amc::JsonRecord& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:atf_amc.JsonRecord.num.qLast
+inline i32&          num_qLast(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:atf_amc.JsonRecord.num.rowid_Get
+inline u64           num_rowid_Get(atf_amc::JsonRecord& parent, i32 &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.JsonRecord.num.AllocNVal
+algo::aryptr<i32>    num_AllocNVal(atf_amc::JsonRecord& parent, i64 n_elems, const i32& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:atf_amc.JsonRecord.num.ReadStrptrMaybe
+bool                 num_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.JsonRecord.num.Insary
+void                 num_Insary(atf_amc::JsonRecord& parent, algo::aryptr<i32> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:atf_amc.JsonRecord.num.RemRegion
+void                 num_RemRegion(atf_amc::JsonRecord& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.items.PresentQ
+inline bool          items_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.items.SetPresent
+inline void          items_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.items.Present_GetBit
+inline int           items_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.JsonRecord.items.Addary
+algo::aryptr<atf_amc::JsonItem> items_Addary(atf_amc::JsonRecord& parent, algo::aryptr<atf_amc::JsonItem> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:atf_amc.JsonRecord.items.Alloc
+atf_amc::JsonItem&   items_Alloc(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.JsonRecord.items.AllocAt
+atf_amc::JsonItem&   items_AllocAt(atf_amc::JsonRecord& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.JsonRecord.items.AllocN
+algo::aryptr<atf_amc::JsonItem> items_AllocN(atf_amc::JsonRecord& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.JsonRecord.items.AllocNAt
+algo::aryptr<atf_amc::JsonItem> items_AllocNAt(atf_amc::JsonRecord& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_amc.JsonRecord.items.EmptyQ
+inline bool          items_EmptyQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.JsonRecord.items.Find
+inline atf_amc::JsonItem* items_Find(atf_amc::JsonRecord& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:atf_amc.JsonRecord.items.Getary
+inline algo::aryptr<atf_amc::JsonItem> items_Getary(const atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:atf_amc.JsonRecord.items.Last
+inline atf_amc::JsonItem* items_Last(atf_amc::JsonRecord& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:atf_amc.JsonRecord.items.Max
+inline i64           items_Max(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.JsonRecord.items.N
+inline i64           items_N(const atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:atf_amc.JsonRecord.items.Remove
+void                 items_Remove(atf_amc::JsonRecord& parent, u64 i) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.items.RemoveAll
+void                 items_RemoveAll(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_amc.JsonRecord.items.RemoveLast
+void                 items_RemoveLast(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:atf_amc.JsonRecord.items.Reserve
+inline void          items_Reserve(atf_amc::JsonRecord& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:atf_amc.JsonRecord.items.AbsReserve
+void                 items_AbsReserve(atf_amc::JsonRecord& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:atf_amc.JsonRecord.items.Setary
+void                 items_Setary(atf_amc::JsonRecord& parent, atf_amc::JsonRecord &rhs) __attribute__((nothrow));
+// Copy specified array into items, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:atf_amc.JsonRecord.items.Setary2
+void                 items_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<atf_amc::JsonItem> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.JsonRecord.items.qFind
+inline atf_amc::JsonItem& items_qFind(atf_amc::JsonRecord& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:atf_amc.JsonRecord.items.qLast
+inline atf_amc::JsonItem& items_qLast(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:atf_amc.JsonRecord.items.rowid_Get
+inline u64           items_rowid_Get(atf_amc::JsonRecord& parent, atf_amc::JsonItem &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.JsonRecord.items.AllocNVal
+algo::aryptr<atf_amc::JsonItem> items_AllocNVal(atf_amc::JsonRecord& parent, i64 n_elems, const atf_amc::JsonItem& val) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.JsonRecord.items.Insary
+void                 items_Insary(atf_amc::JsonRecord& parent, algo::aryptr<atf_amc::JsonItem> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:atf_amc.JsonRecord.items.RemRegion
+void                 items_RemRegion(atf_amc::JsonRecord& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.pair.PresentQ
+inline bool          pair_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.pair.SetPresent
+inline void          pair_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.pair.Present_GetBit
+inline int           pair_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set all elements of fixed array to value RHS
+// func:atf_amc.JsonRecord.pair.Fill
+inline void          pair_Fill(atf_amc::JsonRecord& parent, const i32 &rhs) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.JsonRecord.pair.Find
+inline i32*          pair_Find(atf_amc::JsonRecord& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Access fixed array pair as aryptr.
+// func:atf_amc.JsonRecord.pair.Getary
+inline algo::aryptr<i32> pair_Getary(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return max number of items in the array
+// func:atf_amc.JsonRecord.pair.Max
+inline i32           pair_Max(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.JsonRecord.pair.N
+inline i32           pair_N(const atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Set contents of fixed array to RHS; Input length is trimmed as necessary
+// func:atf_amc.JsonRecord.pair.Setary
+inline void          pair_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<i32> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.JsonRecord.pair.qFind
+inline i32&          pair_qFind(atf_amc::JsonRecord& parent, u64 t) __attribute__((nothrow));
+// Read array from string
+// Convert string to field. Return success value
+// func:atf_amc.JsonRecord.pair.ReadStrptrMaybe
+bool                 pair_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.JsonRecord.small.PresentQ
+inline bool          small_PresentQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.JsonRecord.small.SetPresent
+inline void          small_SetPresent(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.JsonRecord.small.Present_GetBit
+inline int           small_Present_GetBit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:atf_amc.JsonRecord.small.Alloc
+i32&                 small_Alloc(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:atf_amc.JsonRecord.small.AllocMaybe
+i32*                 small_AllocMaybe(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:atf_amc.JsonRecord.small.AllocMem
+inline void*         small_AllocMem(atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_amc.JsonRecord.small.EmptyQ
+inline bool          small_EmptyQ(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.JsonRecord.small.Find
+inline i32*          small_Find(atf_amc::JsonRecord& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:atf_amc.JsonRecord.small.Getary
+inline algo::aryptr<i32> small_Getary(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return constant 2 -- max. number of items in the pool
+// func:atf_amc.JsonRecord.small.Max
+inline i32           small_Max(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.JsonRecord.small.N
+inline i32           small_N(const atf_amc::JsonRecord& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Destroy all elements of Inlary
+// func:atf_amc.JsonRecord.small.RemoveAll
+void                 small_RemoveAll(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_amc.JsonRecord.small.RemoveLast
+void                 small_RemoveLast(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Set contents of fixed array to RHS; Input length is trimmed as necessary
+// func:atf_amc.JsonRecord.small.Setary
+inline void          small_Setary(atf_amc::JsonRecord& parent, const algo::aryptr<i32> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.JsonRecord.small.qFind
+inline i32&          small_qFind(atf_amc::JsonRecord& parent, u64 t) __attribute__((nothrow));
+// Compute row id of element given element's address
+// func:atf_amc.JsonRecord.small.rowid_Get
+inline u64           small_rowid_Get(atf_amc::JsonRecord& parent, i32 &row) __attribute__((nothrow));
+// Read array from string
+// Convert string to field. Return success value
+// func:atf_amc.JsonRecord.small.ReadStrptrMaybe
+bool                 small_ReadStrptrMaybe(atf_amc::JsonRecord& parent, algo::strptr in_str) __attribute__((nothrow));
+
+// proceed to next item
+// func:atf_amc.JsonRecord.num_curs.Next
+inline void          JsonRecord_num_curs_Next(JsonRecord_num_curs &curs) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.num_curs.Reset
+inline void          JsonRecord_num_curs_Reset(JsonRecord_num_curs &curs, atf_amc::JsonRecord &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.JsonRecord.num_curs.ValidQ
+inline bool          JsonRecord_num_curs_ValidQ(JsonRecord_num_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.JsonRecord.num_curs.Access
+inline i32&          JsonRecord_num_curs_Access(JsonRecord_num_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:atf_amc.JsonRecord.items_curs.Next
+inline void          JsonRecord_items_curs_Next(JsonRecord_items_curs &curs) __attribute__((nothrow));
+// func:atf_amc.JsonRecord.items_curs.Reset
+inline void          JsonRecord_items_curs_Reset(JsonRecord_items_curs &curs, atf_amc::JsonRecord &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.JsonRecord.items_curs.ValidQ
+inline bool          JsonRecord_items_curs_ValidQ(JsonRecord_items_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.JsonRecord.items_curs.Access
+inline atf_amc::JsonItem& JsonRecord_items_curs_Access(JsonRecord_items_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.JsonRecord.pair_curs.Reset
+inline void          JsonRecord_pair_curs_Reset(JsonRecord_pair_curs &curs, atf_amc::JsonRecord &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.JsonRecord.pair_curs.ValidQ
+inline bool          JsonRecord_pair_curs_ValidQ(JsonRecord_pair_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:atf_amc.JsonRecord.pair_curs.Next
+inline void          JsonRecord_pair_curs_Next(JsonRecord_pair_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.JsonRecord.pair_curs.Access
+inline i32&          JsonRecord_pair_curs_Access(JsonRecord_pair_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.JsonRecord.small_curs.Reset
+inline void          JsonRecord_small_curs_Reset(JsonRecord_small_curs &curs, atf_amc::JsonRecord &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.JsonRecord.small_curs.ValidQ
+inline bool          JsonRecord_small_curs_ValidQ(JsonRecord_small_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:atf_amc.JsonRecord.small_curs.Next
+inline void          JsonRecord_small_curs_Next(JsonRecord_small_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.JsonRecord.small_curs.Access
+inline i32&          JsonRecord_small_curs_Access(JsonRecord_small_curs &curs) __attribute__((nothrow));
+// func:atf_amc.JsonRecord..ReadFieldMaybe
+bool                 JsonRecord_ReadFieldMaybe(atf_amc::JsonRecord& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of atf_amc::JsonRecord from the JSON node NODE, the inverse of JsonRecord_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:atf_amc.JsonRecord..ReadJsonMaybe
+bool                 JsonRecord_ReadJsonMaybe(atf_amc::JsonRecord &row, lib_json::FNode &node) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.JsonRecord..Init
+void                 JsonRecord_Init(atf_amc::JsonRecord& parent);
+// func:atf_amc.JsonRecord..Uninit
+void                 JsonRecord_Uninit(atf_amc::JsonRecord& parent) __attribute__((nothrow));
+// Create JSON representation of atf_amc::JsonRecord under PARENT node
+// cfmt:atf_amc.JsonRecord.Json  printfmt:Auto
+// func:atf_amc.JsonRecord..FmtJson
+lib_json::FNode *    JsonRecord_FmtJson(atf_amc::JsonRecord& row, lib_json::FNode *parent) __attribute__((nothrow));
+
+// --- atf_amc.JsonWrap
+struct JsonWrap { // atf_amc.JsonWrap: One-field ctype: its JSON node is the field's array
+    i32*   num_elems;   // pointer to elements
+    u64    num_n;       // number of elements in array
+    u64    num_max;     // max. capacity of array before realloc
+    // Copy from aryptr (operator=)
+    // func:atf_amc.JsonWrap.num.AssignAryptr
+    inline void          operator =(const algo::aryptr<i32> &rhs) __attribute__((nothrow));
+    // func:atf_amc.JsonWrap.num.CtorAryptr
+    explicit inline               JsonWrap(const algo::aryptr<i32> &rhs) __attribute__((nothrow));
+    // func:atf_amc.JsonWrap..AssignOp
+    atf_amc::JsonWrap&   operator =(const atf_amc::JsonWrap &rhs) __attribute__((nothrow));
+    // func:atf_amc.JsonWrap..Ctor
+    inline               JsonWrap() __attribute__((nothrow));
+    // func:atf_amc.JsonWrap..Dtor
+    inline               ~JsonWrap() __attribute__((nothrow));
+    // func:atf_amc.JsonWrap..CopyCtor
+    JsonWrap(const atf_amc::JsonWrap &rhs) __attribute__((nothrow));
+};
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.JsonWrap.num.Addary
+algo::aryptr<i32>    num_Addary(atf_amc::JsonWrap& parent, algo::aryptr<i32> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:atf_amc.JsonWrap.num.Alloc
+i32&                 num_Alloc(atf_amc::JsonWrap& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.JsonWrap.num.AllocAt
+i32&                 num_AllocAt(atf_amc::JsonWrap& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.JsonWrap.num.AllocN
+algo::aryptr<i32>    num_AllocN(atf_amc::JsonWrap& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.JsonWrap.num.AllocNAt
+algo::aryptr<i32>    num_AllocNAt(atf_amc::JsonWrap& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_amc.JsonWrap.num.EmptyQ
+inline bool          num_EmptyQ(atf_amc::JsonWrap& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.JsonWrap.num.Find
+inline i32*          num_Find(atf_amc::JsonWrap& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:atf_amc.JsonWrap.num.Getary
+inline algo::aryptr<i32> num_Getary(const atf_amc::JsonWrap& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:atf_amc.JsonWrap.num.Last
+inline i32*          num_Last(atf_amc::JsonWrap& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:atf_amc.JsonWrap.num.Max
+inline i64           num_Max(atf_amc::JsonWrap& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.JsonWrap.num.N
+inline i64           num_N(const atf_amc::JsonWrap& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:atf_amc.JsonWrap.num.Remove
+void                 num_Remove(atf_amc::JsonWrap& parent, u64 i) __attribute__((nothrow));
+// func:atf_amc.JsonWrap.num.RemoveAll
+inline void          num_RemoveAll(atf_amc::JsonWrap& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_amc.JsonWrap.num.RemoveLast
+void                 num_RemoveLast(atf_amc::JsonWrap& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:atf_amc.JsonWrap.num.Reserve
+inline void          num_Reserve(atf_amc::JsonWrap& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:atf_amc.JsonWrap.num.AbsReserve
+void                 num_AbsReserve(atf_amc::JsonWrap& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:atf_amc.JsonWrap.num.Setary
+void                 num_Setary(atf_amc::JsonWrap& parent, atf_amc::JsonWrap &rhs) __attribute__((nothrow));
+// Copy specified array into num, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:atf_amc.JsonWrap.num.Setary2
+void                 num_Setary(atf_amc::JsonWrap& parent, const algo::aryptr<i32> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.JsonWrap.num.qFind
+inline i32&          num_qFind(atf_amc::JsonWrap& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:atf_amc.JsonWrap.num.qLast
+inline i32&          num_qLast(atf_amc::JsonWrap& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:atf_amc.JsonWrap.num.rowid_Get
+inline u64           num_rowid_Get(atf_amc::JsonWrap& parent, i32 &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.JsonWrap.num.AllocNVal
+algo::aryptr<i32>    num_AllocNVal(atf_amc::JsonWrap& parent, i64 n_elems, const i32& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:atf_amc.JsonWrap.num.ReadStrptrMaybe
+bool                 num_ReadStrptrMaybe(atf_amc::JsonWrap& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.JsonWrap.num.Insary
+void                 num_Insary(atf_amc::JsonWrap& parent, algo::aryptr<i32> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:atf_amc.JsonWrap.num.RemRegion
+void                 num_RemRegion(atf_amc::JsonWrap& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// proceed to next item
+// func:atf_amc.JsonWrap.num_curs.Next
+inline void          JsonWrap_num_curs_Next(JsonWrap_num_curs &curs) __attribute__((nothrow));
+// func:atf_amc.JsonWrap.num_curs.Reset
+inline void          JsonWrap_num_curs_Reset(JsonWrap_num_curs &curs, atf_amc::JsonWrap &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.JsonWrap.num_curs.ValidQ
+inline bool          JsonWrap_num_curs_ValidQ(JsonWrap_num_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.JsonWrap.num_curs.Access
+inline i32&          JsonWrap_num_curs_Access(JsonWrap_num_curs &curs) __attribute__((nothrow));
+// Read fields of atf_amc::JsonWrap from the JSON node NODE, the inverse of JsonWrap_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+// func:atf_amc.JsonWrap..ReadJsonMaybe
+bool                 JsonWrap_ReadJsonMaybe(atf_amc::JsonWrap &row, lib_json::FNode &node) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.JsonWrap..Init
+inline void          JsonWrap_Init(atf_amc::JsonWrap& parent);
+// func:atf_amc.JsonWrap..Uninit
+void                 JsonWrap_Uninit(atf_amc::JsonWrap& parent) __attribute__((nothrow));
+// Create JSON representation of atf_amc::JsonWrap under PARENT node
+// cfmt:atf_amc.JsonWrap.Json  printfmt:Raw
+// func:atf_amc.JsonWrap..FmtJson
+lib_json::FNode *    JsonWrap_FmtJson(atf_amc::JsonWrap& row, lib_json::FNode *parent) __attribute__((nothrow));
 
 // --- atf_amc.Lary32
 struct Lary32 { // atf_amc.Lary32
@@ -12651,6 +13574,12 @@ void                 in_custom_Trim(atf_amc::Msgbuf& parent) __attribute__((noth
 // Return the bytes a buffer allocates at init and returns to
 // func:atf_amc.Msgbuf.in_custom.Reserve
 inline i32           in_custom_Reserve(atf_amc::Msgbuf& parent) __attribute__((nothrow));
+// Report the length a hand scanner read, refused below its minimum
+// Report MSGLEN, the length a hand scanner read for the message at the read cursor.
+// A length below MINLEN ends the buffer with EBADMSG; a length the bytes held cover
+// is the current message; a longer one waits for bytes.
+// func:atf_amc.Msgbuf.in_custom.BindMsg
+void                 in_custom_BindMsg(atf_amc::Msgbuf& parent, i64 msglen, i64 minlen) __attribute__((nothrow));
 
 // Set buffer size.
 // Unconditionally reallocate buffer to have size NEW_MAX
@@ -13685,6 +14614,10 @@ struct PmaskMultiple { // atf_amc.PmaskMultiple: Ctype with 3 pmasks. One has an
     inline               PmaskMultiple() __attribute__((nothrow));
 };
 #pragma pack(pop)
+// Return the bit of the member a field name names, or -1
+// Return the bit in present of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.PmaskMultiple.present.FindBit
+i32                  present_FindBit(atf_amc::PmaskMultiple& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Return constant 1
 // func:atf_amc.PmaskMultiple.present.N
 inline int           present_N(atf_amc::PmaskMultiple& parent) __attribute__((__warn_unused_result__, nothrow, pure));
@@ -13739,6 +14672,10 @@ inline void          present_OrBits(atf_amc::PmaskMultiple& parent, atf_amc::Pma
 // func:atf_amc.PmaskMultiple.present.Sup
 inline i32           present_Sup(atf_amc::PmaskMultiple& parent) __attribute__((__warn_unused_result__, nothrow));
 
+// Return the bit of the member a field name names, or -1
+// Return the bit in assigned of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.PmaskMultiple.assigned.FindBit
+i32                  assigned_FindBit(atf_amc::PmaskMultiple& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Return constant 1
 // func:atf_amc.PmaskMultiple.assigned.N
 inline int           assigned_N(atf_amc::PmaskMultiple& parent) __attribute__((__warn_unused_result__, nothrow, pure));
@@ -13793,6 +14730,10 @@ inline void          assigned_OrBits(atf_amc::PmaskMultiple& parent, atf_amc::Pm
 // func:atf_amc.PmaskMultiple.assigned.Sup
 inline i32           assigned_Sup(atf_amc::PmaskMultiple& parent) __attribute__((__warn_unused_result__, nothrow));
 
+// Return the bit of the member a field name names, or -1
+// Return the bit in nullable of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.PmaskMultiple.nullable.FindBit
+i32                  nullable_FindBit(atf_amc::PmaskMultiple& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Return constant 1
 // func:atf_amc.PmaskMultiple.nullable.N
 inline int           nullable_N(atf_amc::PmaskMultiple& parent) __attribute__((__warn_unused_result__, nothrow, pure));
@@ -14114,6 +15055,10 @@ struct PmaskU128 { // atf_amc.PmaskU128: A field controlled by a bitmask.
     inline               PmaskU128() __attribute__((nothrow));
 };
 #pragma pack(pop)
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.PmaskU128.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::PmaskU128& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Return constant 1
 // func:atf_amc.PmaskU128.pmask.N
 inline int           pmask_N(atf_amc::PmaskU128& parent) __attribute__((__warn_unused_result__, nothrow, pure));
@@ -15047,6 +15992,10 @@ struct PmaskU32 { // atf_amc.PmaskU32: A field controlled by a bitmask.
     inline               PmaskU32() __attribute__((nothrow));
 };
 #pragma pack(pop)
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.PmaskU32.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::PmaskU32& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Return constant 1
 // func:atf_amc.PmaskU32.pmask.N
 inline int           pmask_N(atf_amc::PmaskU32& parent) __attribute__((__warn_unused_result__, nothrow, pure));
@@ -15196,6 +16145,10 @@ inline int           value_Present_GetBit(atf_amc::PmaskU555& parent) __attribut
 // func:atf_amc.PmaskU555.value.Set
 inline void          value_Set(atf_amc::PmaskU555& parent, u32 rhs) __attribute__((nothrow));
 
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.PmaskU555.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::PmaskU555& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
 // Get max # of bits in the bitset
 // Return max. number of bits supported by array
 // func:atf_amc.PmaskU555.pmask.NBits
@@ -16476,6 +17429,597 @@ inline void          Text_Init(atf_amc::Text& parent);
 // cfmt:atf_amc.Text.String  printfmt:Tuple
 // func:atf_amc.Text..Print
 void                 Text_Print(atf_amc::Text& row, algo::cstring& str) __attribute__((nothrow));
+
+// --- atf_amc.ThriftEnum
+struct ThriftEnum { // atf_amc.ThriftEnum: Test Thrift enum, an i32 with fconsts
+    i32   value;   //   0
+    // func:atf_amc.ThriftEnum..Ctor
+    inline               ThriftEnum() __attribute__((nothrow));
+    // func:atf_amc.ThriftEnum..EnumCtor
+    inline               ThriftEnum(atf_amc_ThriftEnum_value_Enum arg) __attribute__((nothrow));
+};
+// Get value of field as enum type
+// func:atf_amc.ThriftEnum.value.GetEnum
+inline atf_amc_ThriftEnum_value_Enum value_GetEnum(const atf_amc::ThriftEnum& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:atf_amc.ThriftEnum.value.SetEnum
+inline void          value_SetEnum(atf_amc::ThriftEnum& parent, atf_amc_ThriftEnum_value_Enum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:atf_amc.ThriftEnum.value.ToCstr
+const char*          value_ToCstr(const atf_amc::ThriftEnum& parent) __attribute__((nothrow));
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+// func:atf_amc.ThriftEnum.value.Print
+void                 value_Print(const atf_amc::ThriftEnum& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:atf_amc.ThriftEnum.value.SetStrptrMaybe
+bool                 value_SetStrptrMaybe(atf_amc::ThriftEnum& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:atf_amc.ThriftEnum.value.SetStrptr
+void                 value_SetStrptr(atf_amc::ThriftEnum& parent, algo::strptr rhs, atf_amc_ThriftEnum_value_Enum dflt) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:atf_amc.ThriftEnum..Init
+inline void          ThriftEnum_Init(atf_amc::ThriftEnum& parent);
+
+// --- atf_amc.ThriftInner
+// create: atf_amc.ThriftAll.inners (Tary)
+struct ThriftInner { // atf_amc.ThriftInner: Test Thrift struct nested in ThriftAll
+    i32             x;   //   0
+    algo::cstring   s;   //
+    // func:atf_amc.ThriftInner..Ctor
+    inline               ThriftInner() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:atf_amc.ThriftInner..Init
+inline void          ThriftInner_Init(atf_amc::ThriftInner& parent);
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+// func:atf_amc.ThriftInner..ThriftEncode
+void                 ThriftInner_ThriftEncode(atf_amc::ThriftInner& parent, algo::ByteAry& buf) __attribute__((nothrow));
+// Read a cthrift struct from bytes in the Thrift compact protocol
+// func:atf_amc.ThriftInner..ThriftDecode
+bool                 ThriftInner_ThriftDecode(atf_amc::ThriftInner& parent, algo::memptr& buf) __attribute__((nothrow));
+
+// --- atf_amc.ThriftEmpty
+struct ThriftEmpty { // atf_amc.ThriftEmpty: Test Thrift struct with no fields
+    // func:atf_amc.ThriftEmpty..Ctor
+    inline               ThriftEmpty() __attribute__((nothrow));
+};
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+// func:atf_amc.ThriftEmpty..ThriftEncode
+void                 ThriftEmpty_ThriftEncode(atf_amc::ThriftEmpty& parent, algo::ByteAry& buf) __attribute__((nothrow));
+// Read a cthrift struct from bytes in the Thrift compact protocol
+// func:atf_amc.ThriftEmpty..ThriftDecode
+bool                 ThriftEmpty_ThriftDecode(atf_amc::ThriftEmpty& parent, algo::memptr& buf) __attribute__((nothrow));
+
+// --- atf_amc.ThriftUnion
+struct ThriftUnion { // atf_amc.ThriftUnion: Test Thrift union: every field is in the presence mask
+    u32                    pmask;   //   0
+    atf_amc::ThriftEmpty   empty;   //
+    i64                    num;     //   0
+    // func:atf_amc.ThriftUnion..Ctor
+    inline               ThriftUnion() __attribute__((nothrow));
+};
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.ThriftUnion.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::ThriftUnion& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
+// Return constant 1
+// func:atf_amc.ThriftUnion.pmask.N
+inline int           pmask_N(atf_amc::ThriftUnion& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Access value
+// func:atf_amc.ThriftUnion.pmask.qFind
+inline u32&          pmask_qFind(atf_amc::ThriftUnion& parent, int) __attribute__((__warn_unused_result__, nothrow));
+// Get max # of bits in the bitset
+// Return max. number of bits supported by array
+// func:atf_amc.ThriftUnion.pmask.NBits
+inline int           pmask_Nbits(atf_amc::ThriftUnion& parent) __attribute__((__warn_unused_result__, nothrow));
+// Retrieve value of bit #BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftUnion.pmask.qGetBit
+inline bool          pmask_qGetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) __attribute__((__warn_unused_result__, nothrow));
+// Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.
+// func:atf_amc.ThriftUnion.pmask.GetBit
+inline bool          pmask_GetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) __attribute__((__warn_unused_result__, nothrow));
+// Check if all the bits in the bitset are equal to zero
+// func:atf_amc.ThriftUnion.pmask.BitsEmptyQ
+inline bool          pmask_BitsEmptyQ(atf_amc::ThriftUnion& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:atf_amc.ThriftUnion.pmask.Sum1s
+inline u64           pmask_Sum1s(atf_amc::ThriftUnion& parent) __attribute__((__warn_unused_result__, nothrow));
+// Clear bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftUnion.pmask.qClearBit
+inline void          pmask_qClearBit(atf_amc::ThriftUnion& parent, u32 bit_idx) __attribute__((nothrow));
+// Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing
+// func:atf_amc.ThriftUnion.pmask.ClearBit
+inline void          pmask_ClearBit(atf_amc::ThriftUnion& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftUnion.pmask.qSetBit
+inline void          pmask_qSetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing.
+// func:atf_amc.ThriftUnion.pmask.SetBit
+inline void          pmask_SetBit(atf_amc::ThriftUnion& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftUnion.pmask.qSetBitVal
+inline void          pmask_qSetBitVal(atf_amc::ThriftUnion& parent, u32 bit_idx, bool val) __attribute__((nothrow));
+// Or bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftUnion.pmask.qOrBitVal
+inline void          pmask_qOrBitVal(atf_amc::ThriftUnion& parent, u32 bit_idx, bool val) __attribute__((nothrow));
+// Set all bits of array to zero.
+// Note: this does not change what NBits will return.
+// func:atf_amc.ThriftUnion.pmask.ClearBitsAll
+inline void          pmask_ClearBitsAll(atf_amc::ThriftUnion& parent) __attribute__((nothrow));
+// Zero in PARENT any bits that are set in RHS.
+// func:atf_amc.ThriftUnion.pmask.ClearBits
+inline void          pmask_ClearBits(atf_amc::ThriftUnion& parent, atf_amc::ThriftUnion &rhs) __attribute__((nothrow));
+// Set PARENT to union of two bitsets.
+// (This function is not named Set.. to avoid triple entendre).
+// func:atf_amc.ThriftUnion.pmask.OrBits
+inline void          pmask_OrBits(atf_amc::ThriftUnion& parent, atf_amc::ThriftUnion &rhs) __attribute__((nothrow));
+// Return smallest number N such that indexes of all 1 bits are below N
+// func:atf_amc.ThriftUnion.pmask.Sup
+inline i32           pmask_Sup(atf_amc::ThriftUnion& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.ThriftUnion.empty.PresentQ
+inline bool          empty_PresentQ(atf_amc::ThriftUnion& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.ThriftUnion.empty.SetPresent
+inline void          empty_SetPresent(atf_amc::ThriftUnion& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.ThriftUnion.empty.Present_GetBit
+inline int           empty_Present_GetBit(atf_amc::ThriftUnion& parent) __attribute__((nothrow));
+// func:atf_amc.ThriftUnion.empty.Set
+inline void          empty_Set(atf_amc::ThriftUnion& parent, const atf_amc::ThriftEmpty& rhs) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.ThriftUnion.num.PresentQ
+inline bool          num_PresentQ(atf_amc::ThriftUnion& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.ThriftUnion.num.SetPresent
+inline void          num_SetPresent(atf_amc::ThriftUnion& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.ThriftUnion.num.Present_GetBit
+inline int           num_Present_GetBit(atf_amc::ThriftUnion& parent) __attribute__((nothrow));
+// func:atf_amc.ThriftUnion.num.Set
+inline void          num_Set(atf_amc::ThriftUnion& parent, i64 rhs) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:atf_amc.ThriftUnion..Init
+inline void          ThriftUnion_Init(atf_amc::ThriftUnion& parent);
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+// func:atf_amc.ThriftUnion..ThriftEncode
+void                 ThriftUnion_ThriftEncode(atf_amc::ThriftUnion& parent, algo::ByteAry& buf) __attribute__((nothrow));
+// Read a cthrift struct from bytes in the Thrift compact protocol
+// func:atf_amc.ThriftUnion..ThriftDecode
+bool                 ThriftUnion_ThriftDecode(atf_amc::ThriftUnion& parent, algo::memptr& buf) __attribute__((nothrow));
+
+// --- atf_amc.ThriftAll
+struct ThriftAll { // atf_amc.ThriftAll: Test Thrift struct with a field of every Thrift type
+    u32                     pmask;          //   0
+    bool                    flag;           //   false
+    i8                      b;              //   0
+    i16                     h;              //   0
+    i32                     i;              //   0
+    i64                     l;              //   0
+    double                  d;              //   0.0
+    algo::cstring           s;              //
+    algo::ByteAry           bin;            //
+    atf_amc::ThriftEnum     e;              //
+    atf_amc::ThriftInner    inner;          //
+    i32*                    ints_elems;     // pointer to elements
+    u64                     ints_n;         // number of elements in array
+    u64                     ints_max;       // max. capacity of array before realloc
+    atf_amc::ThriftInner*   inners_elems;   // pointer to elements
+    u64                     inners_n;       // number of elements in array
+    u64                     inners_max;     // max. capacity of array before realloc
+    bool*                   flags_elems;    // pointer to elements
+    u64                     flags_n;        // number of elements in array
+    u64                     flags_max;      // max. capacity of array before realloc
+    atf_amc::ThriftUnion    u;              //
+    i32                     opt;            //   0  Optional: written only when present
+    i64                     big;            //   0  Id step above 15: a long field header
+    // func:atf_amc.ThriftAll..AssignOp
+    atf_amc::ThriftAll&  operator =(const atf_amc::ThriftAll &rhs) __attribute__((nothrow));
+    // func:atf_amc.ThriftAll..Ctor
+    inline               ThriftAll() __attribute__((nothrow));
+    // func:atf_amc.ThriftAll..Dtor
+    inline               ~ThriftAll() __attribute__((nothrow));
+    // func:atf_amc.ThriftAll..CopyCtor
+    ThriftAll(const atf_amc::ThriftAll &rhs) __attribute__((nothrow));
+};
+// Return the bit of the member a field name names, or -1
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.ThriftAll.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::ThriftAll& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
+// Return constant 1
+// func:atf_amc.ThriftAll.pmask.N
+inline int           pmask_N(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Access value
+// func:atf_amc.ThriftAll.pmask.qFind
+inline u32&          pmask_qFind(atf_amc::ThriftAll& parent, int) __attribute__((__warn_unused_result__, nothrow));
+// Get max # of bits in the bitset
+// Return max. number of bits supported by array
+// func:atf_amc.ThriftAll.pmask.NBits
+inline int           pmask_Nbits(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow));
+// Retrieve value of bit #BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftAll.pmask.qGetBit
+inline bool          pmask_qGetBit(atf_amc::ThriftAll& parent, u32 bit_idx) __attribute__((__warn_unused_result__, nothrow));
+// Retrieve value of bit #BIT_IDX in bit set. If bit index is out of bounds, return 0.
+// func:atf_amc.ThriftAll.pmask.GetBit
+inline bool          pmask_GetBit(atf_amc::ThriftAll& parent, u32 bit_idx) __attribute__((__warn_unused_result__, nothrow));
+// Check if all the bits in the bitset are equal to zero
+// func:atf_amc.ThriftAll.pmask.BitsEmptyQ
+inline bool          pmask_BitsEmptyQ(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow));
+// func:atf_amc.ThriftAll.pmask.Sum1s
+inline u64           pmask_Sum1s(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow));
+// Clear bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftAll.pmask.qClearBit
+inline void          pmask_qClearBit(atf_amc::ThriftAll& parent, u32 bit_idx) __attribute__((nothrow));
+// Clear bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing
+// func:atf_amc.ThriftAll.pmask.ClearBit
+inline void          pmask_ClearBit(atf_amc::ThriftAll& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftAll.pmask.qSetBit
+inline void          pmask_qSetBit(atf_amc::ThriftAll& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. If bit index is out of bounds, do nothing.
+// func:atf_amc.ThriftAll.pmask.SetBit
+inline void          pmask_SetBit(atf_amc::ThriftAll& parent, u32 bit_idx) __attribute__((nothrow));
+// Set bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftAll.pmask.qSetBitVal
+inline void          pmask_qSetBitVal(atf_amc::ThriftAll& parent, u32 bit_idx, bool val) __attribute__((nothrow));
+// Or bit # BIT_IDX in bit set. No bounds checking
+// func:atf_amc.ThriftAll.pmask.qOrBitVal
+inline void          pmask_qOrBitVal(atf_amc::ThriftAll& parent, u32 bit_idx, bool val) __attribute__((nothrow));
+// Set all bits of array to zero.
+// Note: this does not change what NBits will return.
+// func:atf_amc.ThriftAll.pmask.ClearBitsAll
+inline void          pmask_ClearBitsAll(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Zero in PARENT any bits that are set in RHS.
+// func:atf_amc.ThriftAll.pmask.ClearBits
+inline void          pmask_ClearBits(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) __attribute__((nothrow));
+// Set PARENT to union of two bitsets.
+// (This function is not named Set.. to avoid triple entendre).
+// func:atf_amc.ThriftAll.pmask.OrBits
+inline void          pmask_OrBits(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) __attribute__((nothrow));
+// Return smallest number N such that indexes of all 1 bits are below N
+// func:atf_amc.ThriftAll.pmask.Sup
+inline i32           pmask_Sup(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow));
+
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.ThriftAll.ints.Addary
+algo::aryptr<i32>    ints_Addary(atf_amc::ThriftAll& parent, algo::aryptr<i32> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:atf_amc.ThriftAll.ints.Alloc
+i32&                 ints_Alloc(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.ThriftAll.ints.AllocAt
+i32&                 ints_AllocAt(atf_amc::ThriftAll& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.ThriftAll.ints.AllocN
+algo::aryptr<i32>    ints_AllocN(atf_amc::ThriftAll& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.ThriftAll.ints.AllocNAt
+algo::aryptr<i32>    ints_AllocNAt(atf_amc::ThriftAll& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_amc.ThriftAll.ints.EmptyQ
+inline bool          ints_EmptyQ(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.ThriftAll.ints.Find
+inline i32*          ints_Find(atf_amc::ThriftAll& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:atf_amc.ThriftAll.ints.Getary
+inline algo::aryptr<i32> ints_Getary(const atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:atf_amc.ThriftAll.ints.Last
+inline i32*          ints_Last(atf_amc::ThriftAll& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:atf_amc.ThriftAll.ints.Max
+inline i64           ints_Max(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.ThriftAll.ints.N
+inline i64           ints_N(const atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:atf_amc.ThriftAll.ints.Remove
+void                 ints_Remove(atf_amc::ThriftAll& parent, u64 i) __attribute__((nothrow));
+// func:atf_amc.ThriftAll.ints.RemoveAll
+inline void          ints_RemoveAll(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_amc.ThriftAll.ints.RemoveLast
+void                 ints_RemoveLast(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:atf_amc.ThriftAll.ints.Reserve
+inline void          ints_Reserve(atf_amc::ThriftAll& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:atf_amc.ThriftAll.ints.AbsReserve
+void                 ints_AbsReserve(atf_amc::ThriftAll& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:atf_amc.ThriftAll.ints.Setary
+void                 ints_Setary(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) __attribute__((nothrow));
+// Copy specified array into ints, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:atf_amc.ThriftAll.ints.Setary2
+void                 ints_Setary(atf_amc::ThriftAll& parent, const algo::aryptr<i32> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.ThriftAll.ints.qFind
+inline i32&          ints_qFind(atf_amc::ThriftAll& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:atf_amc.ThriftAll.ints.qLast
+inline i32&          ints_qLast(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:atf_amc.ThriftAll.ints.rowid_Get
+inline u64           ints_rowid_Get(atf_amc::ThriftAll& parent, i32 &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.ThriftAll.ints.AllocNVal
+algo::aryptr<i32>    ints_AllocNVal(atf_amc::ThriftAll& parent, i64 n_elems, const i32& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:atf_amc.ThriftAll.ints.ReadStrptrMaybe
+bool                 ints_ReadStrptrMaybe(atf_amc::ThriftAll& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.ThriftAll.ints.Insary
+void                 ints_Insary(atf_amc::ThriftAll& parent, algo::aryptr<i32> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:atf_amc.ThriftAll.ints.RemRegion
+void                 ints_RemRegion(atf_amc::ThriftAll& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.ThriftAll.inners.Addary
+algo::aryptr<atf_amc::ThriftInner> inners_Addary(atf_amc::ThriftAll& parent, algo::aryptr<atf_amc::ThriftInner> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:atf_amc.ThriftAll.inners.Alloc
+atf_amc::ThriftInner& inners_Alloc(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.ThriftAll.inners.AllocAt
+atf_amc::ThriftInner& inners_AllocAt(atf_amc::ThriftAll& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.ThriftAll.inners.AllocN
+algo::aryptr<atf_amc::ThriftInner> inners_AllocN(atf_amc::ThriftAll& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.ThriftAll.inners.AllocNAt
+algo::aryptr<atf_amc::ThriftInner> inners_AllocNAt(atf_amc::ThriftAll& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_amc.ThriftAll.inners.EmptyQ
+inline bool          inners_EmptyQ(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.ThriftAll.inners.Find
+inline atf_amc::ThriftInner* inners_Find(atf_amc::ThriftAll& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:atf_amc.ThriftAll.inners.Getary
+inline algo::aryptr<atf_amc::ThriftInner> inners_Getary(const atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:atf_amc.ThriftAll.inners.Last
+inline atf_amc::ThriftInner* inners_Last(atf_amc::ThriftAll& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:atf_amc.ThriftAll.inners.Max
+inline i64           inners_Max(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.ThriftAll.inners.N
+inline i64           inners_N(const atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:atf_amc.ThriftAll.inners.Remove
+void                 inners_Remove(atf_amc::ThriftAll& parent, u64 i) __attribute__((nothrow));
+// func:atf_amc.ThriftAll.inners.RemoveAll
+void                 inners_RemoveAll(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_amc.ThriftAll.inners.RemoveLast
+void                 inners_RemoveLast(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:atf_amc.ThriftAll.inners.Reserve
+inline void          inners_Reserve(atf_amc::ThriftAll& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:atf_amc.ThriftAll.inners.AbsReserve
+void                 inners_AbsReserve(atf_amc::ThriftAll& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:atf_amc.ThriftAll.inners.Setary
+void                 inners_Setary(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) __attribute__((nothrow));
+// Copy specified array into inners, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:atf_amc.ThriftAll.inners.Setary2
+void                 inners_Setary(atf_amc::ThriftAll& parent, const algo::aryptr<atf_amc::ThriftInner> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.ThriftAll.inners.qFind
+inline atf_amc::ThriftInner& inners_qFind(atf_amc::ThriftAll& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:atf_amc.ThriftAll.inners.qLast
+inline atf_amc::ThriftInner& inners_qLast(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:atf_amc.ThriftAll.inners.rowid_Get
+inline u64           inners_rowid_Get(atf_amc::ThriftAll& parent, atf_amc::ThriftInner &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.ThriftAll.inners.AllocNVal
+algo::aryptr<atf_amc::ThriftInner> inners_AllocNVal(atf_amc::ThriftAll& parent, i64 n_elems, const atf_amc::ThriftInner& val) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.ThriftAll.inners.Insary
+void                 inners_Insary(atf_amc::ThriftAll& parent, algo::aryptr<atf_amc::ThriftInner> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:atf_amc.ThriftAll.inners.RemRegion
+void                 inners_RemRegion(atf_amc::ThriftAll& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.ThriftAll.flags.Addary
+algo::aryptr<bool>   flags_Addary(atf_amc::ThriftAll& parent, algo::aryptr<bool> rhs) __attribute__((nothrow));
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+// func:atf_amc.ThriftAll.flags.Alloc
+bool&                flags_Alloc(atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.ThriftAll.flags.AllocAt
+bool&                flags_AllocAt(atf_amc::ThriftAll& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.ThriftAll.flags.AllocN
+algo::aryptr<bool>   flags_AllocN(atf_amc::ThriftAll& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+// func:atf_amc.ThriftAll.flags.AllocNAt
+algo::aryptr<bool>   flags_AllocNAt(atf_amc::ThriftAll& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:atf_amc.ThriftAll.flags.EmptyQ
+inline bool          flags_EmptyQ(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:atf_amc.ThriftAll.flags.Find
+inline bool*         flags_Find(atf_amc::ThriftAll& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array pointer by value
+// func:atf_amc.ThriftAll.flags.Getary
+inline algo::aryptr<bool> flags_Getary(const atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return pointer to last element of array, or NULL if array is empty
+// func:atf_amc.ThriftAll.flags.Last
+inline bool*         flags_Last(atf_amc::ThriftAll& parent) __attribute__((nothrow, pure));
+// Return max. number of items in the array
+// func:atf_amc.ThriftAll.flags.Max
+inline i64           flags_Max(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return number of items in the array
+// func:atf_amc.ThriftAll.flags.N
+inline i64           flags_N(const atf_amc::ThriftAll& parent) __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove item by index. If index outside of range, do nothing.
+// func:atf_amc.ThriftAll.flags.Remove
+void                 flags_Remove(atf_amc::ThriftAll& parent, u64 i) __attribute__((nothrow));
+// func:atf_amc.ThriftAll.flags.RemoveAll
+inline void          flags_RemoveAll(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:atf_amc.ThriftAll.flags.RemoveLast
+void                 flags_RemoveLast(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+// func:atf_amc.ThriftAll.flags.Reserve
+inline void          flags_Reserve(atf_amc::ThriftAll& parent, i64 n) __attribute__((nothrow));
+// Make sure N elements fit in array. Process dies if out of memory
+// func:atf_amc.ThriftAll.flags.AbsReserve
+void                 flags_AbsReserve(atf_amc::ThriftAll& parent, i64 n) __attribute__((nothrow));
+// Copy contents of RHS to PARENT.
+// func:atf_amc.ThriftAll.flags.Setary
+void                 flags_Setary(atf_amc::ThriftAll& parent, atf_amc::ThriftAll &rhs) __attribute__((nothrow));
+// Copy specified array into flags, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+// func:atf_amc.ThriftAll.flags.Setary2
+void                 flags_Setary(atf_amc::ThriftAll& parent, const algo::aryptr<bool> &rhs) __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:atf_amc.ThriftAll.flags.qFind
+inline bool&         flags_qFind(atf_amc::ThriftAll& parent, u64 t) __attribute__((nothrow));
+// Return reference to last element of array. No bounds checking
+// func:atf_amc.ThriftAll.flags.qLast
+inline bool&         flags_qLast(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return row id of specified element
+// func:atf_amc.ThriftAll.flags.rowid_Get
+inline u64           flags_rowid_Get(atf_amc::ThriftAll& parent, bool &elem) __attribute__((nothrow));
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+// func:atf_amc.ThriftAll.flags.AllocNVal
+algo::aryptr<bool>   flags_AllocNVal(atf_amc::ThriftAll& parent, i64 n_elems, const bool& val) __attribute__((nothrow));
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+// func:atf_amc.ThriftAll.flags.ReadStrptrMaybe
+bool                 flags_ReadStrptrMaybe(atf_amc::ThriftAll& parent, algo::strptr in_str) __attribute__((nothrow));
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+// func:atf_amc.ThriftAll.flags.Insary
+void                 flags_Insary(atf_amc::ThriftAll& parent, algo::aryptr<bool> rhs, i64 at) __attribute__((nothrow));
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+// func:atf_amc.ThriftAll.flags.RemRegion
+void                 flags_RemRegion(atf_amc::ThriftAll& parent, i64 beg, i64 n) __attribute__((nothrow));
+
+// Return true if the field is marked in the presence mask
+// func:atf_amc.ThriftAll.opt.PresentQ
+inline bool          opt_PresentQ(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Set presence bit for this field in the pmask
+// func:atf_amc.ThriftAll.opt.SetPresent
+inline void          opt_SetPresent(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Return field's bit number in the pmask
+// func:atf_amc.ThriftAll.opt.Present_GetBit
+inline int           opt_Present_GetBit(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// func:atf_amc.ThriftAll.opt.Set
+inline void          opt_Set(atf_amc::ThriftAll& parent, i32 rhs) __attribute__((nothrow));
+
+// proceed to next item
+// func:atf_amc.ThriftAll.ints_curs.Next
+inline void          ThriftAll_ints_curs_Next(ThriftAll_ints_curs &curs) __attribute__((nothrow));
+// func:atf_amc.ThriftAll.ints_curs.Reset
+inline void          ThriftAll_ints_curs_Reset(ThriftAll_ints_curs &curs, atf_amc::ThriftAll &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.ThriftAll.ints_curs.ValidQ
+inline bool          ThriftAll_ints_curs_ValidQ(ThriftAll_ints_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.ThriftAll.ints_curs.Access
+inline i32&          ThriftAll_ints_curs_Access(ThriftAll_ints_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:atf_amc.ThriftAll.inners_curs.Next
+inline void          ThriftAll_inners_curs_Next(ThriftAll_inners_curs &curs) __attribute__((nothrow));
+// func:atf_amc.ThriftAll.inners_curs.Reset
+inline void          ThriftAll_inners_curs_Reset(ThriftAll_inners_curs &curs, atf_amc::ThriftAll &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.ThriftAll.inners_curs.ValidQ
+inline bool          ThriftAll_inners_curs_ValidQ(ThriftAll_inners_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.ThriftAll.inners_curs.Access
+inline atf_amc::ThriftInner& ThriftAll_inners_curs_Access(ThriftAll_inners_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:atf_amc.ThriftAll.flags_curs.Next
+inline void          ThriftAll_flags_curs_Next(ThriftAll_flags_curs &curs) __attribute__((nothrow));
+// func:atf_amc.ThriftAll.flags_curs.Reset
+inline void          ThriftAll_flags_curs_Reset(ThriftAll_flags_curs &curs, atf_amc::ThriftAll &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:atf_amc.ThriftAll.flags_curs.ValidQ
+inline bool          ThriftAll_flags_curs_ValidQ(ThriftAll_flags_curs &curs) __attribute__((nothrow));
+// item access
+// func:atf_amc.ThriftAll.flags_curs.Access
+inline bool&         ThriftAll_flags_curs_Access(ThriftAll_flags_curs &curs) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:atf_amc.ThriftAll..Init
+void                 ThriftAll_Init(atf_amc::ThriftAll& parent);
+// func:atf_amc.ThriftAll..Uninit
+void                 ThriftAll_Uninit(atf_amc::ThriftAll& parent) __attribute__((nothrow));
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+// func:atf_amc.ThriftAll..ThriftEncode
+void                 ThriftAll_ThriftEncode(atf_amc::ThriftAll& parent, algo::ByteAry& buf) __attribute__((nothrow));
+// Read a cthrift struct from bytes in the Thrift compact protocol
+// func:atf_amc.ThriftAll..ThriftDecode
+bool                 ThriftAll_ThriftDecode(atf_amc::ThriftAll& parent, algo::memptr& buf) __attribute__((nothrow));
+
+// --- atf_amc.ThriftFew
+struct ThriftFew { // atf_amc.ThriftFew: Test Thrift struct with two fields of ThriftAll; it skips the others
+    i32   i;     //   0
+    i64   big;   //   0
+    // func:atf_amc.ThriftFew..Ctor
+    inline               ThriftFew() __attribute__((nothrow));
+};
+// Set all fields to initial values.
+// func:atf_amc.ThriftFew..Init
+inline void          ThriftFew_Init(atf_amc::ThriftFew& parent);
+// Append a cthrift struct to a byte array in the Thrift compact protocol
+// func:atf_amc.ThriftFew..ThriftEncode
+void                 ThriftFew_ThriftEncode(atf_amc::ThriftFew& parent, algo::ByteAry& buf) __attribute__((nothrow));
+// Read a cthrift struct from bytes in the Thrift compact protocol
+// func:atf_amc.ThriftFew..ThriftDecode
+bool                 ThriftFew_ThriftDecode(atf_amc::ThriftFew& parent, algo::memptr& buf) __attribute__((nothrow));
 
 // --- atf_amc.TrieNarrow
 struct TrieNarrow { // atf_amc.TrieNarrow: Trie of u64 values, 4-way, so a few keys reach many levels
@@ -19707,6 +21251,49 @@ struct InlaryPrint_inlary_curs {// cursor
 };
 
 
+struct JsonRecord_num_curs {// cursor
+    typedef i32 ChildType;
+    i32* elems;
+    i64 n_elems;
+    i64 index;
+    JsonRecord_num_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct JsonRecord_items_curs {// cursor
+    typedef atf_amc::JsonItem ChildType;
+    atf_amc::JsonItem* elems;
+    i64 n_elems;
+    i64 index;
+    JsonRecord_items_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct JsonRecord_pair_curs {// cursor
+    typedef i32 ChildType;
+    int index;
+    atf_amc::JsonRecord *parent;
+    JsonRecord_pair_curs() { parent=NULL; index=0; }
+};
+
+
+struct JsonRecord_small_curs {// cursor
+    typedef i32 ChildType;
+    int index;
+    atf_amc::JsonRecord *parent;
+    JsonRecord_small_curs() { parent=NULL; index=0; }
+};
+
+
+struct JsonWrap_num_curs {// cursor
+    typedef i32 ChildType;
+    i32* elems;
+    i64 n_elems;
+    i64 index;
+    JsonWrap_num_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
 struct Lary32_lary_curs {// cursor
     typedef u32 ChildType;
     atf_amc::Lary32 *parent;
@@ -19783,6 +21370,33 @@ struct Text_text_curs {// cursor
     int length;
     int index;
     Text_text_curs() { ptr=NULL; length=0; index=0; }
+};
+
+
+struct ThriftAll_ints_curs {// cursor
+    typedef i32 ChildType;
+    i32* elems;
+    i64 n_elems;
+    i64 index;
+    ThriftAll_ints_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct ThriftAll_inners_curs {// cursor
+    typedef atf_amc::ThriftInner ChildType;
+    atf_amc::ThriftInner* elems;
+    i64 n_elems;
+    i64 index;
+    ThriftAll_inners_curs() { elems=NULL; n_elems=0; index=0; }
+};
+
+
+struct ThriftAll_flags_curs {// cursor
+    typedef bool ChildType;
+    bool* elems;
+    i64 n_elems;
+    i64 index;
+    ThriftAll_flags_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 
@@ -20447,6 +22061,10 @@ void                 amctest_DecTwoFields();
 // this function is 'extrn' and implemented by user
 void                 amctest_Delptr();
 // User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_DispGet
+// this function is 'extrn' and implemented by user
+void                 amctest_DispGet();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
 // func:atf_amc...amctest_DispRead1
 // this function is 'extrn' and implemented by user
 void                 amctest_DispRead1();
@@ -20534,6 +22152,10 @@ void                 amctest_FbufGlobalWrite();
 // func:atf_amc...amctest_FbufHugeRelease
 // this function is 'extrn' and implemented by user
 void                 amctest_FbufHugeRelease();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_FbufOffsetOverflow
+// this function is 'extrn' and implemented by user
+void                 amctest_FbufOffsetOverflow();
 // User-implemented function from gstatic:atf_amc.FDb.amctest
 // func:atf_amc...amctest_FbufReleaseRss
 // this function is 'extrn' and implemented by user
@@ -20630,6 +22252,30 @@ void                 amctest_InlaryMinRead();
 // func:atf_amc...amctest_Inlary_ReadPrint
 // this function is 'extrn' and implemented by user
 void                 amctest_Inlary_ReadPrint();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_JsonReadAbsent
+// this function is 'extrn' and implemented by user
+void                 amctest_JsonReadAbsent();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_JsonReadOne
+// this function is 'extrn' and implemented by user
+void                 amctest_JsonReadOne();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_JsonReadReplace
+// this function is 'extrn' and implemented by user
+void                 amctest_JsonReadReplace();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_JsonReadRoundTrip
+// this function is 'extrn' and implemented by user
+void                 amctest_JsonReadRoundTrip();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_JsonReadWrap
+// this function is 'extrn' and implemented by user
+void                 amctest_JsonReadWrap();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_JsonReadWrongType
+// this function is 'extrn' and implemented by user
+void                 amctest_JsonReadWrongType();
 // User-implemented function from gstatic:atf_amc.FDb.amctest
 // func:atf_amc...amctest_LaryFind
 // this function is 'extrn' and implemented by user
@@ -21138,6 +22784,30 @@ void                 amctest_ThashStrkey();
 // func:atf_amc...amctest_ThashXref
 // this function is 'extrn' and implemented by user
 void                 amctest_ThashXref();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_ThriftDecode
+// this function is 'extrn' and implemented by user
+void                 amctest_ThriftDecode();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_ThriftEncode
+// this function is 'extrn' and implemented by user
+void                 amctest_ThriftEncode();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_ThriftMalformed
+// this function is 'extrn' and implemented by user
+void                 amctest_ThriftMalformed();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_ThriftOptional
+// this function is 'extrn' and implemented by user
+void                 amctest_ThriftOptional();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_ThriftSkip
+// this function is 'extrn' and implemented by user
+void                 amctest_ThriftSkip();
+// User-implemented function from gstatic:atf_amc.FDb.amctest
+// func:atf_amc...amctest_ThriftTruncated
+// this function is 'extrn' and implemented by user
+void                 amctest_ThriftTruncated();
 // User-implemented function from gstatic:atf_amc.FDb.amctest
 // func:atf_amc...amctest_TrieBench
 // this function is 'extrn' and implemented by user
@@ -21662,6 +23332,11 @@ inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::MsgHeader &
 inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::trace &row);// cfmt:atf_amc.trace.String
 inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::TypeG &row);// cfmt:atf_amc.TypeG.String
 inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::FieldId &row);// cfmt:atf_amc.FieldId.String
+inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::GetInner &row);// cfmt:atf_amc.GetInner.String
+inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::GetNestedMsg &row);// cfmt:atf_amc.GetNestedMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::GetNoneMsg &row);// cfmt:atf_amc.GetNoneMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::GetSkipMsg &row);// cfmt:atf_amc.GetSkipMsg.String
+inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::GetTopMsg &row);// cfmt:atf_amc.GetTopMsg.String
 inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::MsgHdrLT &row);// cfmt:atf_amc.MsgHdrLT.String
 inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::MsgHdrLTScale &row);// cfmt:atf_amc.MsgHdrLTScale.String
 inline algo::cstring &operator <<(algo::cstring &str, const atf_amc::MsgLTA &row);// cfmt:atf_amc.MsgLTA.String

@@ -691,9 +691,15 @@ public final class ToolTest {
         Path bytelinked = base.resolve("bytelinked");
         java.nio.file.Files.createDirectories(bytelinked);
         mode(bytelinked, 0755);
-        String ln = "ff=\"$2/$(printf '\\377')\"; ln -s \"$1/inst2\" \"$ff\" && ln -s \"$ff/data\" \"$3/data\"";
-        new ProcessBuilder("sh", "-c", ln, "sh", open.toString(), base.toString(), bytelinked.toString()).inheritIO().start().waitFor();
-        Check.ok(X2tool.instanceRefusedPath(bytelinked.toString()).equals(bytelinked.resolve("data").toString()), "a data link through a link named by a byte is refused: " + X2tool.instanceRefusedPath(bytelinked.toString()));
+        // macOS's APFS refuses such a name, so there no link can be named by the byte
+        String probe = "f=\"$1/$(printf '\\377')\"; touch \"$f\" 2>/dev/null && rm \"$f\"";
+        if (new ProcessBuilder("sh", "-c", probe, "sh", base.toString()).start().waitFor() != 0) {
+            Check.ok(true, "the filesystem refuses a name that is no UTF-8, so no data link is named by a byte");
+        } else {
+            String ln = "ff=\"$2/$(printf '\\377')\"; ln -s \"$1/inst2\" \"$ff\" && ln -s \"$ff/data\" \"$3/data\"";
+            new ProcessBuilder("sh", "-c", ln, "sh", open.toString(), base.toString(), bytelinked.toString()).inheritIO().start().waitFor();
+            Check.ok(X2tool.instanceRefusedPath(bytelinked.toString()).equals(bytelinked.resolve("data").toString()), "a data link through a link named by a byte is refused: " + X2tool.instanceRefusedPath(bytelinked.toString()));
+        }
         new ProcessBuilder("sh", "-c", "rm -f \"$1/$(printf '\\377')\"", "sh", base.toString()).inheritIO().start().waitFor();
         // a link target that ends in a slash, or holds two slashes in a row, as a
         // shell's tab completion writes one, names the directory the kernel

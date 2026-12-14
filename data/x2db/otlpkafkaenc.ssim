@@ -1,0 +1,2 @@
+x2db.otlpkafkaenc  otlpkafkaenc:otlp_json  text:Y  comment:"The OTLP JSON of the records' part, as the pdata JSON marshaler writes it"
+x2db.otlpkafkaenc  otlpkafkaenc:otlp_proto  text:N  comment:"The TracesData, LogsData or MetricsData protobuf of the records' part"

@@ -140,3 +140,8 @@ A capture of `src_ed`'s answer would go stale on every edit to the sources it
 read.  What the function-view tests pin is the `src_ed` line the page is answered
 by, which is doc's own decision -- the subjects it read off the records and how
 it spelled them.  The answer belongs to src_ed and is src_ed's to test.
+
+A utf-8 character takes more bytes than columns, which is why layout counts
+cells (`doc.cell`).  GitLab follows a link to a file or to nothing, so a
+`txt/ssimdb/<ns>/` directory keeps its README (`doc.ssimdb`).  A bare fence
+reaches the shell lexer, so every fence names its language (`doc.fence`).

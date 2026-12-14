@@ -550,6 +550,20 @@ algo::UnTime algo::ToUnTime(WTime s) {
     return UnTime(result);
 }
 
+// Set OUT to the instant at NANOS nanoseconds into Julian day JULIAN, the form of an INT96
+// timestamp of Parquet (old Spark and Impala writers).  Return false, OUT unchanged, for
+// NANOS outside one day or a day past the roughly 292 years an i64 of ns spans.
+bool algo::JulianToUnTime(i64 julian, i64 nanos, algo::UnTime &out) {
+    // 2440588 is the Julian day of the Unix epoch; i64 nanoseconds span 106751 days
+    i64 day = julian - 2440588;
+    i64 dayns = i64(86400) * algo::UNTIME_PER_SEC;
+    bool ok = day > -106751 && day < 106751 && nanos >= 0 && nanos < dayns;
+    if (ok) {
+        out = algo::UnTime(day * dayns + nanos);
+    }
+    return ok;
+}
+
 // -----------------------------------------------------------------------------
 
 algo::UnTime algo::ParseUnTime(StringIter &s, const algo::strptr spec) {

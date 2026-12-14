@@ -19,7 +19,7 @@
 // Source: cpp/src_ed/hdr.cpp -- Read the file header into shebang, copyright, license, tag and srccomment blocks
 //
 // The file header is the leading block of comment lines, after a #! line and a Python
-// coding line, up to the first blank line.  Each header line is a copyright, license, tag
+// coding line or a #!/bin/sh launcher's exec line, up to the first blank line.  Each header line is a copyright, license, tag
 // or srccomment line; a run of lines of one kind is one block, a blank comment line joins
 // the run above it, and the blank lines after the header join the last header block.  A
 // leading comment that runs straight into code with no copyright, License: or Target:
@@ -140,14 +140,19 @@ static bool HeaderLineQ(src_ed::FGitfile &gitfile, strptr line) {
 
 // -----------------------------------------------------------------------------
 
-// True when LINE, line LINENO from 0, declares the file's encoding to Python, which reads
-// it only on the first two lines (the second after a #! line), so it stays before the header.
-static bool CodingLineQ(src_ed::FGitfile &gitfile, strptr line, int lineno, bool shebang) {
+// True when LINE, line LINENO from 0, belongs to the shebang block, which the header follows:
+// a Python encoding line, which Python reads only on the first two lines, or the code line after
+// #!/bin/sh in a file of another language, which sh runs to exec that language's interpreter.
+static bool ShebangLineQ(src_ed::FGitfile &gitfile, strptr line, int lineno, strptr firstline) {
     strptr text = Trimmed(line);
-    return gitfile.cmtstring == "#"
+    bool shebang = StartsWithQ(firstline,"#!");
+    bool coding = gitfile.cmtstring == "#"
         && (lineno == 0 || (lineno == 1 && shebang))
         && StartsWithQ(text,"#")
         && (FindStr(text,"coding:") != -1 || FindStr(text,"coding=") != -1);
+    bool launcher = lineno == 1 && gitfile.cmtstring != "#" && Trimmed(firstline) == "#!/bin/sh"
+        && !StartsWithQ(text,gitfile.cmtstring);
+    return coding || launcher;
 }
 
 // -----------------------------------------------------------------------------
@@ -170,7 +175,7 @@ int src_ed::ParseHeader(src_ed::FGitfile &gitfile) {
     int n = src_ed::linebeg_N()-1;
     bool shebang = n > 0 && StartsWithQ(src_ed::LineText(gitfile,0),"#!");
     int k = shebang ? 1 : 0;
-    if (k < n && CodingLineQ(gitfile,src_ed::LineText(gitfile,k),k,shebang)) {
+    if (k < n && ShebangLineQ(gitfile,src_ed::LineText(gitfile,k),k,src_ed::LineText(gitfile,0))) {
         k++;
     }
     src_ed::AddBlock(gitfile,dev_Srcblocktype_srcblocktype_shebang,0,k);

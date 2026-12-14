@@ -101,7 +101,10 @@ either syntax.
 ### Repeated & packed fields
 <a href="#repeated-packed-fields"></a>
 
-A `repeated` proto field maps to a `Tary` on the amc side;
+A `repeated` proto field maps to a `Tary` on the amc side.
+A message may reach itself through a `Tary`, as OTLP's
+`AnyValue` does through `ArrayValue`; a cycle of `Val` fields
+alone is an error;
 `fpbuf.packed:Y` controls whether the wire encoding is the
 packed form (one length prefix + all elements concatenated) or
 the unpacked form (one tag per element).  proto3 defaults
@@ -228,14 +231,44 @@ with two nonzero members writes both of them.
 
 Source: `cpp/amc/pbuf.cpp`.
 
-| Tfunc              | Generated function                                     | Effect |
-| ------------------ | ------------------------------------------------------ | ------ |
-| `Ctype.PbufEncode` | `void <T>_PbufEncode(algo::ByteAry& buf, <T>& parent)` | Append `parent` to `buf` in protobuf wire format. |
-| `Ctype.PbufDecode` | `bool <T>_PbufDecode(algo::memptr& buf, <T>& parent)`  | Read `parent` from `buf`, advancing it past the bytes consumed; returns false on truncation or malformed wire.  An unknown tag is skipped, not an error. |
+| Tfunc              | Generated function                                            | Effect |
+| ------------------ | ------------------------------------------------------------- | ------ |
+| `Ctype.PbufEncode` | `void <T>_PbufEncode(algo::ByteAry& buf, <T>& parent)`        | Append `parent` to `buf` in protobuf wire format. |
+| `Ctype.PbufDecode` | `bool <T>_PbufDecode(algo::memptr& buf, <T>& parent)`         | Read `parent` from `buf`, advancing it past the bytes consumed; returns false on truncation or malformed wire.  An unknown tag is skipped, not an error. |
+| `Ctype.PbufJson`   | `bool <T>_PbufJson(<T>& parent, algo::cstring& out, i64 max)` | Append `parent` to `out` as proto3 JSON; returns false once `out` passes `max` bytes. |
+| `Ctype.JsonDecode` | `bool <T>_JsonDecode(lib_json::FNode& obj, <T>& parent)`      | Read `parent` from a parsed proto3 JSON object; returns false on a value of the wrong JSON type. |
 
 Each pb-typed field is encoded with `(tag << 3) | wire_type`
-+ the field bytes.  Decode reads tags one at a time and
++ the field bytes.  A message field encodes in place in `buf`
+behind a one-byte length, which `lib_pb::EndSubmsg` widens, moving
+the body, only for a body of 128 bytes or more; the bytes match a
+body encoded apart.  Decode reads tags one at a time and
 dispatches on (`field_number`, `wire_type`).
+
+Every decode is bounded, whatever the input.  A decode nests at most
+100 messages (protobuf's own limit), since a message that reaches
+itself through a `Tary` is otherwise as deep as its input.  One
+outermost decode reserves at most `algo_lib`'s `wire_alloc_max` bytes of
+array capacity for repeated elements (256 MiB), since an empty submessage
+of 2 bytes decodes into a record of 100 or more.  The count is the
+capacity an array reserves, which starts at four elements and doubles,
+so a one-element array counts four.
+
+The JSON functions name each field by its proto3 JSON name, the field
+name in lowerCamelCase.  A singular field prints when the encoder
+would write it, a repeated one as an array when it has an element.
+Each value takes the JSON form its `amcdb.pbtype` row names (`json`), a
+row of `dmmeta.jsonform`: `quoted` writes a 64-bit integer as a decimal
+string, `real` writes NaN and the infinities as strings, `base64` writes
+bytes.  A `dmmeta.fpbufjson` row overrides the form of one field, as
+`hex` does for OTLP's trace and span ids.  The function
+`lib_json::JsonForm<Form>` prints a form, the same function that prints
+an Avro value, and `lib_pb::JsonRead<Form>` reads it back, so
+the one table drives both directions.  JsonDecode reads a number or its string spelling,
+skips an unknown key or a null, and reads an enum as a number only:
+pbapi strips the common prefix of an enum's names, so the proto
+spelling of a name is gone.  A map prints as an array of its entries,
+the repeated message pbapi makes of it.
 
 ### Pitfalls
 <a href="#pitfalls"></a>
@@ -293,8 +326,9 @@ dispatches on (`field_number`, `wire_type`).
 <a href="#see-also"></a>
 
 - [Kafka](/txt/exe/amc/kafka.md) — sibling codec (Kafka wire)
+- [Thrift](/txt/exe/amc/thrift.md) — sibling codec (Thrift compact)
 - [FAST](/txt/exe/amc/fast.md) — sibling codec (FAST)
 - [Protocols](/txt/exe/amc/proto.md) — overview of amc-driven protocol codecs
 - [Dispatch](/txt/exe/amc/dispatch.md) — at-the-router message switching
 - Source: `cpp/amc/pbuf.cpp`
-- Spec tables: `acr 'dmmeta.cpbuf:%'`, `acr 'dmmeta.fpbuf:%'`, `acr 'dmmeta.fpbufcase:%'`
+- Spec tables: `acr 'dmmeta.cpbuf:%'`, `acr 'dmmeta.fpbuf:%'`, `acr 'dmmeta.fpbufcase:%'`, `acr 'dmmeta.fpbufjson:%'`

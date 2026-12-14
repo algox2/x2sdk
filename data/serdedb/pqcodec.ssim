@@ -1,0 +1,6 @@
+serdedb.pqcodec  pqcodec:GZIP  id:2  codec:gzip  comment:"A gzip stream"
+serdedb.pqcodec  pqcodec:LZ4  id:5  codec:lz4hadoop  comment:"Hadoop LZ4 frames: big-endian sizes, then raw LZ4 blocks"
+serdedb.pqcodec  pqcodec:LZ4_RAW  id:7  codec:lz4block  comment:"One raw LZ4 block, with no framing"
+serdedb.pqcodec  pqcodec:SNAPPY  id:1  codec:snappy  comment:"Raw Snappy, with no framing"
+serdedb.pqcodec  pqcodec:UNCOMPRESSED  id:0  codec:none  comment:"The page as it is"
+serdedb.pqcodec  pqcodec:ZSTD  id:6  codec:zstd  comment:"A Zstandard frame"

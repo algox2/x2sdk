@@ -361,6 +361,9 @@ static void Connect(URL &url, strptr db) {
 
 void mysql2ssim::Main() {
     lib_mysql::_db.mysql = mysql_init(NULL);
+    // the connection speaks the tables' charset (latin1, as ssim2mysql creates them), so a
+    // column's bytes come back unconverted and a UTF-8 value round-trips whole
+    mysql_options(lib_mysql::_db.mysql, MYSQL_SET_CHARSET_NAME, "latin1");
 
     if (mysql2ssim::_db.cmdline.writessimfile) {
         TempfileInitX(mysql2ssim::_db.tempfile,"mysql2ssim");

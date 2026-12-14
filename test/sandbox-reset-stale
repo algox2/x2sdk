@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Plant the git state a killed command leaves in a sandbox's admin dir, reset the sandbox, and
+# check that the reset clears it and keeps the sandbox's directory.
+# Usage: test/sandbox-reset-stale <sandbox-binary>
+#
+# 1. Turn on rerere in the scratch checkout, so git commit takes MERGE_RR.lock, as it does in a
+#    checkout that enables rerere; make unregistered sandbox s and put a marker in its build/,
+#    which a reset keeps and a re-made sandbox lacks.
+# 2. Plant MERGE_RR.lock and rebase-merge/ in its admin dir (.git/worktrees/s) and reset s; check
+#    that it exits 0, prints one sandbox.clean line per planted path, and both paths are gone.
+# 3. Plant index.lock, which fails git reset, and reset s; check that it exits 0, the lock is
+#    gone and the directory is the same one (cleaned, never made again).
+# 4. Check that the sandbox's HEAD is the baseline commit.
+set -e
+sandbox="$1"
+case "$sandbox" in
+    /*) ;;
+    *) sandbox="$PWD/$sandbox" ;;
+esac
+exec test/scratch-checkout bash -c '
+set -e
+sandbox="$0"
+git config rerere.enabled true
+"$sandbox" s -reset -q
+mkdir -p temp/sandbox/s/build
+touch temp/sandbox/s/build/marker
+admin=$(git -C temp/sandbox/s rev-parse --absolute-git-dir)
+touch "$admin/MERGE_RR.lock"
+mkdir "$admin/rebase-merge"
+"$sandbox" s -reset 2>&1 | sed "s|$admin/|<admin>/|"
+echo "exit ${PIPESTATUS[0]}"
+touch "$admin/index.lock"
+"$sandbox" s -reset 2>&1 | sed "s|$admin/|<admin>/|"
+echo "exit ${PIPESTATUS[0]}"
+for path in MERGE_RR.lock rebase-merge index.lock; do
+    if [ -e "$admin/$path" ]; then echo "left $path"; else echo "gone $path"; fi
+done
+echo "same directory: $([ -e temp/sandbox/s/build/marker ] && echo Y || echo N)"
+echo "head: $(git -C temp/sandbox/s log -1 --format=%s)"
+' "$sandbox"

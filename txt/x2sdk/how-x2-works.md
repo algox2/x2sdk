@@ -48,6 +48,8 @@ them.
   credential is kept.
 - [Authentication](/txt/x2/auth.md): how a client becomes a user.
 - [Access control](/txt/x2/acl.md): what each user may do on each path.
+- [Securing a cluster](/txt/x2sdk/guides/security.md): the steps that fence a
+  cluster's directories and streams per user and role.
 
 ### Clients and this repository
 <a href="#clients-and-this-repository"></a>

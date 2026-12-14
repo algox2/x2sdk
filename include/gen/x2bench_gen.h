@@ -99,36 +99,32 @@ enum { x2bench_InEnum_N = 9 };
 
 // --- x2bench_TableIdEnum
 
-enum x2bench_TableIdEnum {                         // x2bench.TableId.value
-     x2bench_TableId_atfdb_Benchbasis       = 0    // atfdb.Benchbasis -> x2bench.FBenchbasis
-    ,x2bench_TableId_atfdb_benchbasis       = 0    // atfdb.benchbasis -> x2bench.FBenchbasis
-    ,x2bench_TableId_atfdb_Benchcap         = 1    // atfdb.Benchcap -> x2bench.FBenchcap
-    ,x2bench_TableId_atfdb_benchcap         = 1    // atfdb.benchcap -> x2bench.FBenchcap
-    ,x2bench_TableId_atfdb_Benchenv         = 2    // atfdb.Benchenv -> x2bench.FBenchenv
-    ,x2bench_TableId_atfdb_benchenv         = 2    // atfdb.benchenv -> x2bench.FBenchenv
-    ,x2bench_TableId_atfdb_Benchflow        = 3    // atfdb.Benchflow -> x2bench.FBenchflow
-    ,x2bench_TableId_atfdb_benchflow        = 3    // atfdb.benchflow -> x2bench.FBenchflow
-    ,x2bench_TableId_atfdb_Benchprofile     = 4    // atfdb.Benchprofile -> x2bench.FBenchprofile
-    ,x2bench_TableId_atfdb_benchprofile     = 4    // atfdb.benchprofile -> x2bench.FBenchprofile
-    ,x2bench_TableId_atfdb_Benchratio       = 5    // atfdb.Benchratio -> x2bench.FBenchratio
-    ,x2bench_TableId_atfdb_benchratio       = 5    // atfdb.benchratio -> x2bench.FBenchratio
-    ,x2bench_TableId_atfdb_Benchrun         = 6    // atfdb.Benchrun -> x2bench.FBenchrun
-    ,x2bench_TableId_atfdb_benchrun         = 6    // atfdb.benchrun -> x2bench.FBenchrun
-    ,x2bench_TableId_atfdb_Benchtest        = 7    // atfdb.Benchtest -> x2bench.FBenchtest
-    ,x2bench_TableId_atfdb_benchtest        = 7    // atfdb.benchtest -> x2bench.FBenchtest
-    ,x2bench_TableId_atfdb_Benchtopo        = 8    // atfdb.Benchtopo -> x2bench.FBenchtopo
-    ,x2bench_TableId_atfdb_benchtopo        = 8    // atfdb.benchtopo -> x2bench.FBenchtopo
-    ,x2bench_TableId_dev_Netprotocarrier    = 9    // dev.Netprotocarrier -> x2bench.FNetprotocarrier
-    ,x2bench_TableId_dev_netprotocarrier    = 9    // dev.netprotocarrier -> x2bench.FNetprotocarrier
-    ,x2bench_TableId_x2db_Netstack          = 10   // x2db.Netstack -> x2bench.FNetstack
-    ,x2bench_TableId_x2db_netstack          = 10   // x2db.netstack -> x2bench.FNetstack
-    ,x2bench_TableId_x2db_Netstackvar       = 11   // x2db.Netstackvar -> x2bench.FNetstackvar
-    ,x2bench_TableId_x2db_netstackvar       = 11   // x2db.netstackvar -> x2bench.FNetstackvar
-    ,x2bench_TableId_x2db_Toponetstackvar   = 12   // x2db.Toponetstackvar -> x2bench.FToponetstackvar
-    ,x2bench_TableId_x2db_toponetstackvar   = 12   // x2db.toponetstackvar -> x2bench.FToponetstackvar
+enum x2bench_TableIdEnum {                        // x2bench.TableId.value
+     x2bench_TableId_atfdb_Benchbasis      = 0    // atfdb.Benchbasis -> x2bench.FBenchbasis
+    ,x2bench_TableId_atfdb_benchbasis      = 0    // atfdb.benchbasis -> x2bench.FBenchbasis
+    ,x2bench_TableId_atfdb_Benchcap        = 1    // atfdb.Benchcap -> x2bench.FBenchcap
+    ,x2bench_TableId_atfdb_benchcap        = 1    // atfdb.benchcap -> x2bench.FBenchcap
+    ,x2bench_TableId_atfdb_Benchcapopt     = 2    // atfdb.Benchcapopt -> x2bench.FBenchcapopt
+    ,x2bench_TableId_atfdb_benchcapopt     = 2    // atfdb.benchcapopt -> x2bench.FBenchcapopt
+    ,x2bench_TableId_atfdb_Benchenv        = 3    // atfdb.Benchenv -> x2bench.FBenchenv
+    ,x2bench_TableId_atfdb_benchenv        = 3    // atfdb.benchenv -> x2bench.FBenchenv
+    ,x2bench_TableId_atfdb_Benchflow       = 4    // atfdb.Benchflow -> x2bench.FBenchflow
+    ,x2bench_TableId_atfdb_benchflow       = 4    // atfdb.benchflow -> x2bench.FBenchflow
+    ,x2bench_TableId_atfdb_Benchprofile    = 5    // atfdb.Benchprofile -> x2bench.FBenchprofile
+    ,x2bench_TableId_atfdb_benchprofile    = 5    // atfdb.benchprofile -> x2bench.FBenchprofile
+    ,x2bench_TableId_atfdb_Benchratio      = 6    // atfdb.Benchratio -> x2bench.FBenchratio
+    ,x2bench_TableId_atfdb_benchratio      = 6    // atfdb.benchratio -> x2bench.FBenchratio
+    ,x2bench_TableId_atfdb_Benchrun        = 7    // atfdb.Benchrun -> x2bench.FBenchrun
+    ,x2bench_TableId_atfdb_benchrun        = 7    // atfdb.benchrun -> x2bench.FBenchrun
+    ,x2bench_TableId_atfdb_Benchtest       = 8    // atfdb.Benchtest -> x2bench.FBenchtest
+    ,x2bench_TableId_atfdb_benchtest       = 8    // atfdb.benchtest -> x2bench.FBenchtest
+    ,x2bench_TableId_atfdb_Benchtopo       = 9    // atfdb.Benchtopo -> x2bench.FBenchtopo
+    ,x2bench_TableId_atfdb_benchtopo       = 9    // atfdb.benchtopo -> x2bench.FBenchtopo
+    ,x2bench_TableId_dev_Netprotocarrier   = 10   // dev.Netprotocarrier -> x2bench.FNetprotocarrier
+    ,x2bench_TableId_dev_netprotocarrier   = 10   // dev.netprotocarrier -> x2bench.FNetprotocarrier
 };
 
-enum { x2bench_TableIdEnum_N = 26 };
+enum { x2bench_TableIdEnum_N = 22 };
 
 namespace x2bench { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -141,11 +137,8 @@ namespace x2bench { struct FGwport; }
 namespace x2bench { struct FStage; }
 namespace x2db { struct Gwport; }
 namespace x2db { struct Gwproto; }
-namespace x2db { struct Netstack; }
-namespace x2db { struct Netstackvar; }
 namespace x2db { struct Proc; }
 namespace x2bench { struct FStreamgrp; }
-namespace x2db { struct Toponetstackvar; }
 namespace x2bench { struct FTrafwait; }
 namespace x2bench { struct benchtest_c_benchflow_curs; }
 namespace x2bench { struct benchtest_pass_run_curs; }
@@ -178,13 +171,9 @@ namespace x2bench { struct _db_median_val_curs; }
 namespace x2bench { struct _db_benchhost_curs; }
 namespace x2bench { struct _db_benchrun_curs; }
 namespace x2bench { struct _db_baserun_curs; }
-namespace x2bench { struct _db_netstack_curs; }
-namespace x2bench { struct _db_netstackvar_curs; }
-namespace x2bench { struct _db_toponetstackvar_curs; }
 namespace x2bench { struct _db_netprotocarrier_curs; }
-namespace x2bench { struct _db_lfbucket_curs; }
-namespace x2bench { struct _db_lflandlat_curs; }
 namespace x2bench { struct _db_otlptoken_curs; }
+namespace x2bench { struct _db_benchcapopt_curs; }
 namespace x2bench { struct _db_cd_stream_curs; }
 namespace x2bench { struct _db_cd_gwport_http_curs; }
 namespace x2bench { struct _db_zd_traf_active_curs; }
@@ -199,8 +188,6 @@ namespace x2bench { struct _db_cd_traf_reap_curs; }
 namespace x2bench { struct _db_zd_traf_curs; }
 namespace x2bench { struct _db_zd_traf_open_curs; }
 namespace x2bench { struct home_c_stream_curs; }
-namespace x2bench { struct netstack_c_netstackvar_curs; }
-namespace x2bench { struct netstack_c_toponetstackvar_curs; }
 namespace x2bench { struct proc_c_gwport_curs; }
 namespace x2bench { struct streamgrp_c_stream_curs; }
 namespace x2bench { struct trafwait_zd_traf_curs; }
@@ -208,6 +195,7 @@ namespace x2bench { struct Claimstate; }
 namespace x2bench { struct FBatch; }
 namespace x2bench { struct FBenchbasis; }
 namespace x2bench { struct FBenchcap; }
+namespace x2bench { struct FBenchcapopt; }
 namespace x2bench { struct FBenchflow; }
 namespace x2bench { struct FBenchhost; }
 namespace x2bench { struct FBenchprofile; }
@@ -221,16 +209,12 @@ namespace x2bench { struct trace; }
 namespace x2bench { struct FDb; }
 namespace x2bench { struct FGwproto; }
 namespace x2bench { struct FHome; }
-namespace x2bench { struct FLfbucket; }
 namespace x2bench { struct FNetprotocarrier; }
-namespace x2bench { struct FNetstack; }
-namespace x2bench { struct FNetstackvar; }
 namespace x2bench { struct FOtlptoken; }
 namespace x2bench { struct FPart; }
 namespace x2bench { struct FPlace; }
 namespace x2bench { struct FProc; }
 namespace x2bench { struct FStream; }
-namespace x2bench { struct FToponetstackvar; }
 namespace x2bench { struct FTraf; }
 namespace x2bench { struct Trafwaitkey; }
 namespace x2bench { struct Purpose; }
@@ -427,6 +411,8 @@ struct FBenchcap { // x2bench.FBenchcap
     algo::cstring          comment;                //
     x2bench::FBenchtest*   p_benchtest;            // reference to parent row
     x2bench::FBenchenv*    p_benchenv;             // reference to parent row
+    algo::cstring          client_endpoint;        // From the benchcapopt row of this benchcap; empty without one
+    algo::cstring          client_opts;            // From the benchcapopt row of this benchcap; empty without one
     // x-reference on x2bench.FBenchcap.p_benchtest prevents copy
     // x-reference on x2bench.FBenchcap.p_benchenv prevents copy
     // func:x2bench.FBenchcap..AssignOp
@@ -466,6 +452,30 @@ algo::strptr         benchenv_Get(x2bench::FBenchcap& parent) __attribute__((__w
 void                 FBenchcap_Init(x2bench::FBenchcap& parent);
 // func:x2bench.FBenchcap..Uninit
 void                 FBenchcap_Uninit(x2bench::FBenchcap& parent) __attribute__((nothrow));
+
+// --- x2bench.FBenchcapopt
+// create: x2bench.FDb.benchcapopt (Lary)
+// global access: benchcapopt (Lary, by rowid)
+struct FBenchcapopt { // x2bench.FBenchcapopt
+    algo::Smallstr50   benchcap;          //
+    algo::cstring      client_endpoint;   // URL the clients sent to past X2
+    algo::cstring      client_opts;       // Options appended unchecked to each client's command line
+    algo::cstring      comment;           //
+private:
+    // func:x2bench.FBenchcapopt..Ctor
+    inline               FBenchcapopt() __attribute__((nothrow));
+    friend x2bench::FBenchcapopt& benchcapopt_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend x2bench::FBenchcapopt* benchcapopt_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 benchcapopt_RemoveAll() __attribute__((nothrow));
+    friend void                 benchcapopt_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:x2bench.FBenchcapopt.base.CopyOut
+void                 benchcapopt_CopyOut(x2bench::FBenchcapopt &row, atfdb::Benchcapopt &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:x2bench.FBenchcapopt.base.CopyIn
+void                 benchcapopt_CopyIn(x2bench::FBenchcapopt &row, atfdb::Benchcapopt &in) __attribute__((nothrow));
+
 
 // --- x2bench.FBenchenv
 // create: x2bench.FDb.benchenv (Lary)
@@ -575,7 +585,7 @@ struct FBenchhost { // x2bench.FBenchhost: A host the orchestrator spawns socket
     algo::cstring          dir;                     // Directory a worker runs in; empty is the login directory
     algo::cstring          imgtag;                  // Image a worker runs in under podman; empty runs it on the host
     algo::cstring          runopt;                  // Podman options of the node's imgdb.rspec row, as x2rel renders them
-    algo::Smallstr50       netns;                   // Network namespace the worker container joins; empty is the host's
+    algo::Smallstr50       netns;                   // Network namespace the worker container joins; host: the host's network; a row with an image needs one
     algo::cstring          vfpci;                   // PCI addresses, comma-separated, of the functions whose uverbs it gets
     algo::Smallstr50       slice;                   // Systemd slice the container runs under (--cgroup-parent)
     algo::cstring          cpuset;                  // CPUs the container runs on (--cpuset-cpus), from the node's poolcpu
@@ -748,6 +758,9 @@ struct FBenchtest { // x2bench.FBenchtest
     algo::cstring           msgsize;                    //   "1K"  Message size
     u32                     nbatch;                     //   10  Number of batches
     algo::Smallstr50        gate;                       //   "throughput"  What capture and cmp of this test measure
+    algo::Smallstr50        netproto;                   //   "x2"  Protocol the test's data plane speaks (x2|nats|otlp); x2bench loads it as -netproto
+    algo::cstring           client_endpoint;            //   ""  URL a facade test's clients send to past X2; empty = the dealt gateway
+    algo::cstring           client_opts;                //   ""  Options appended, unchecked, to the command line of each client a facade test spawns; x2bench loads it as -client_opts
     algo::cstring           comment;                    //   ""
     report::x2bench_run     run;                        //
     double                  cap_sub_mbsec;              //   0  Captured delivered MB/s for this env; cmp floors against it; 0 = ungated
@@ -1042,6 +1055,7 @@ struct FChild { // x2bench.FChild
     bool                   dead;                   //   false  This worker is gone: its uproc reported offline, or its local process reaped
     bool                   quit;                   //   false  The orchestrator asked this worker to stop; its departure is expected
     algo::Smallstr50       incarnation;            //   ""  Proc key of the incarnation now under uproc; a report naming another is stale
+    algo::UnTime           spawn_time;             // When the orchestrator spawned this worker; a missing worker reports how long it ran
     bool                   c_roster_in_ary;        //   false  membership flag
     // reftype Ptrary of x2bench.FChild.c_stream prohibits copy
     // reftype Ptrary of x2bench.FChild.c_istream prohibits copy
@@ -1266,8 +1280,6 @@ struct trace { // x2bench.trace
     u64   step_cd_traf_send_cycles;                     //   0  Publish a bounded chunk per active pub traf; park at the out-buffer cap
     u64   step_cd_traf_reap;                            //   0  Reap a finished nats client and credit what its measurement reports
     u64   step_cd_traf_reap_cycles;                     //   0  Reap a finished nats client and credit what its measurement reports
-    u64   step_lfcount;                                 //   0  Count how many spans of the test each 10 ms bucket holds in ClickHouse, every 250 ms
-    u64   step_lfcount_cycles;                          //   0  Count how many spans of the test each 10 ms bucket holds in ClickHouse, every 250 ms
     u64   dispatch_In_GUAckMsg;                         //   0  Total number of GUAckMsg processed by x2bench
     u64   dispatch_In_GUAckMsg_cycles;                  //   0
     u64   dispatch_In_GUCmdOutputMsg;                   //   0  Total number of GUCmdOutputMsg processed by x2bench
@@ -1459,15 +1471,6 @@ struct FDb { // x2bench.FDb
     algo::cstring*                baserun_elems;                       // pointer to elements
     u64                           baserun_n;                           // number of elements in array
     u64                           baserun_max;                         // max. capacity of array before realloc
-    x2bench::FNetstack*           netstack_lary[36];                   // level array
-    i64                           netstack_n;                          // number of elements in array
-    x2bench::FNetstack**          ind_netstack_buckets_elems;          // pointer to bucket array
-    i32                           ind_netstack_buckets_n;              // number of elements in bucket array
-    i32                           ind_netstack_n;                      // number of elements in the hash table
-    x2bench::FNetstackvar*        netstackvar_lary[36];                // level array
-    i64                           netstackvar_n;                       // number of elements in array
-    x2bench::FToponetstackvar*    toponetstackvar_lary[36];            // level array
-    i64                           toponetstackvar_n;                   // number of elements in array
     x2bench::FBenchhost**         ind_benchhost_buckets_elems;         // pointer to bucket array
     i32                           ind_benchhost_buckets_n;             // number of elements in bucket array
     i32                           ind_benchhost_n;                     // number of elements in the hash table
@@ -1476,23 +1479,14 @@ struct FDb { // x2bench.FDb
     x2bench::FNetprotocarrier**   ind_netprotocarrier_buckets_elems;   // pointer to bucket array
     i32                           ind_netprotocarrier_buckets_n;       // number of elements in bucket array
     i32                           ind_netprotocarrier_n;               // number of elements in the hash table
-    algo::cstring                 telemetrygen;                        // (otlp worker) The telemetrygen client that moves this worker's OTLP traffic
-    x2bench::FLfbucket*           lfbucket_lary[36];                   // level array
-    i64                           lfbucket_n;                          // number of elements in array
-    x2bench::FLfbucket**          ind_lfbucket_buckets_elems;          // pointer to bucket array
-    i32                           ind_lfbucket_buckets_n;              // number of elements in bucket array
-    i32                           ind_lfbucket_n;                      // number of elements in the hash table
-    double*                       lflandlat_elems;                     // pointer to elements
-    u64                           lflandlat_n;                         // number of elements in array
-    u64                           lflandlat_max;                       // max. capacity of array before realloc
-    algo::cstring                 lfchauth;                            // Authorization header of the landing counts: Basic, of ClickHouse's user default
-    algo::cstring                 lfusers;                             // The test's Langfuse user ids, the last components of its otlp streams, as a ClickHouse list
-    u64                           lflanded;                            //   0  Distinct spans of the test in ClickHouse at the last count
+    algo::cstring                 otlp_tokens;                         // Write token of each otlp bench principal this run made, a user and token per line
     x2bench::FOtlptoken*          otlptoken_lary[36];                  // level array
     i64                           otlptoken_n;                         // number of elements in array
     x2bench::FOtlptoken**         ind_otlptoken_buckets_elems;         // pointer to bucket array
     i32                           ind_otlptoken_buckets_n;             // number of elements in bucket array
     i32                           ind_otlptoken_n;                     // number of elements in the hash table
+    x2bench::FBenchcapopt*        benchcapopt_lary[36];                // level array
+    i64                           benchcapopt_n;                       // number of elements in array
     x2bench::FStream*             cd_stream_head;                      // zero-terminated doubly linked list
     i32                           cd_stream_n;                         // zero-terminated doubly linked list
     x2bench::FGwport*             cd_gwport_http_head;                 // zero-terminated doubly linked list
@@ -1550,14 +1544,6 @@ struct FDb { // x2bench.FDb
     x2bench::Claimstate           claim_state;                         // Single-run claim lifecycle (x2bench.Claimstate); bus subscribe/echo/deadline advance it
     algo::UnTime                  batch_stall_time;                    // When the batch's last stall record was printed; paces the record
     x2::RequestId                 bus_rid;                             // Request id of the cmd_stream open, which tells its answers from a traf's
-    algo::UnTime                  lfstart;                             // When the test's landing count started
-    algo::UnTime                  lfend;                               // When the test's last batch ended; zero while it runs
-    bool                          lfinflight;                          //   false  A landing count is in flight to ClickHouse
-    bool                          lfcount;                             //   false  Step field: count the test's landed spans in ClickHouse
-    algo::SchedTime               lfcount_next;                        // x2bench.FDb.lfcount                                                                                                                Next invocation time
-    algo::SchedTime               lfcount_delay;                       // x2bench.FDb.lfcount                                                                                                                Delay between invocations
-    bool                          lfstale;                             //   false  The count in flight began in the test before; its answer counts nothing
-    bool                          lfbased;                             //   false  The test's first count took the buckets before its start as its base
     x2bench::trace                trace;                               //
 };
 // Read argc,argv into the fields of x2bench.FDb.cmdline (and any base command line)
@@ -3455,154 +3441,6 @@ void                 baserun_Insary(algo::aryptr<algo::cstring> rhs, i64 at) __a
 // func:x2bench.FDb.baserun.RemRegion
 void                 baserun_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
 
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-// func:x2bench.FDb.netstack.Alloc
-x2bench::FNetstack&  netstack_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:x2bench.FDb.netstack.AllocMaybe
-x2bench::FNetstack*  netstack_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-// func:x2bench.FDb.netstack.InsertMaybe
-x2bench::FNetstack*  netstack_InsertMaybe(const x2db::Netstack &value) __attribute__((nothrow));
-// Allocate space for one element. If no memory available, return NULL.
-// func:x2bench.FDb.netstack.AllocMem
-void*                netstack_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:x2bench.FDb.netstack.EmptyQ
-inline bool          netstack_EmptyQ() __attribute__((nothrow, pure));
-// Look up row by row id. Return NULL if out of range
-// func:x2bench.FDb.netstack.Find
-inline x2bench::FNetstack* netstack_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to last element of array, or NULL if array is empty
-// func:x2bench.FDb.netstack.Last
-inline x2bench::FNetstack* netstack_Last() __attribute__((nothrow, pure));
-// Return number of items in the pool
-// func:x2bench.FDb.netstack.N
-inline i64           netstack_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove all elements from Lary
-// func:x2bench.FDb.netstack.RemoveAll
-void                 netstack_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:x2bench.FDb.netstack.RemoveLast
-void                 netstack_RemoveLast() __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:x2bench.FDb.netstack.qFind
-inline x2bench::FNetstack& netstack_qFind(u64 t) __attribute__((nothrow, pure));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:x2bench.FDb.netstack.XrefMaybe
-bool                 netstack_XrefMaybe(x2bench::FNetstack &row);
-
-// Return true if hash is empty
-// func:x2bench.FDb.ind_netstack.EmptyQ
-inline bool          ind_netstack_EmptyQ() __attribute__((nothrow));
-// Find row by key. Return NULL if not found.
-// func:x2bench.FDb.ind_netstack.Find
-x2bench::FNetstack*  ind_netstack_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
-// Look up row by key and return reference. Throw exception if not found
-// func:x2bench.FDb.ind_netstack.FindX
-x2bench::FNetstack&  ind_netstack_FindX(const algo::strptr& key);
-// Find row by key. If not found, create and x-reference a new row with with this key.
-// func:x2bench.FDb.ind_netstack.GetOrCreate
-x2bench::FNetstack&  ind_netstack_GetOrCreate(const algo::strptr& key);
-// Return number of items in the hash
-// func:x2bench.FDb.ind_netstack.N
-inline i32           ind_netstack_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
-// func:x2bench.FDb.ind_netstack.InsertMaybe
-bool                 ind_netstack_InsertMaybe(x2bench::FNetstack& row) __attribute__((nothrow));
-// Remove reference to element from hash index. If element is not in hash, do nothing
-// func:x2bench.FDb.ind_netstack.Remove
-void                 ind_netstack_Remove(x2bench::FNetstack& row) __attribute__((nothrow));
-// Reserve enough room in the hash for N more elements. Return success code.
-// func:x2bench.FDb.ind_netstack.Reserve
-void                 ind_netstack_Reserve(int n) __attribute__((nothrow));
-// Reserve enough room for exacty N elements. Return success code.
-// func:x2bench.FDb.ind_netstack.AbsReserve
-void                 ind_netstack_AbsReserve(int n) __attribute__((nothrow));
-
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-// func:x2bench.FDb.netstackvar.Alloc
-x2bench::FNetstackvar& netstackvar_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:x2bench.FDb.netstackvar.AllocMaybe
-x2bench::FNetstackvar* netstackvar_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-// func:x2bench.FDb.netstackvar.InsertMaybe
-x2bench::FNetstackvar* netstackvar_InsertMaybe(const x2db::Netstackvar &value) __attribute__((nothrow));
-// Allocate space for one element. If no memory available, return NULL.
-// func:x2bench.FDb.netstackvar.AllocMem
-void*                netstackvar_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:x2bench.FDb.netstackvar.EmptyQ
-inline bool          netstackvar_EmptyQ() __attribute__((nothrow, pure));
-// Look up row by row id. Return NULL if out of range
-// func:x2bench.FDb.netstackvar.Find
-inline x2bench::FNetstackvar* netstackvar_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to last element of array, or NULL if array is empty
-// func:x2bench.FDb.netstackvar.Last
-inline x2bench::FNetstackvar* netstackvar_Last() __attribute__((nothrow, pure));
-// Return number of items in the pool
-// func:x2bench.FDb.netstackvar.N
-inline i64           netstackvar_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove all elements from Lary
-// func:x2bench.FDb.netstackvar.RemoveAll
-void                 netstackvar_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:x2bench.FDb.netstackvar.RemoveLast
-void                 netstackvar_RemoveLast() __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:x2bench.FDb.netstackvar.qFind
-inline x2bench::FNetstackvar& netstackvar_qFind(u64 t) __attribute__((nothrow, pure));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:x2bench.FDb.netstackvar.XrefMaybe
-bool                 netstackvar_XrefMaybe(x2bench::FNetstackvar &row);
-
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-// func:x2bench.FDb.toponetstackvar.Alloc
-x2bench::FToponetstackvar& toponetstackvar_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:x2bench.FDb.toponetstackvar.AllocMaybe
-x2bench::FToponetstackvar* toponetstackvar_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-// func:x2bench.FDb.toponetstackvar.InsertMaybe
-x2bench::FToponetstackvar* toponetstackvar_InsertMaybe(const x2db::Toponetstackvar &value) __attribute__((nothrow));
-// Allocate space for one element. If no memory available, return NULL.
-// func:x2bench.FDb.toponetstackvar.AllocMem
-void*                toponetstackvar_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:x2bench.FDb.toponetstackvar.EmptyQ
-inline bool          toponetstackvar_EmptyQ() __attribute__((nothrow, pure));
-// Look up row by row id. Return NULL if out of range
-// func:x2bench.FDb.toponetstackvar.Find
-inline x2bench::FToponetstackvar* toponetstackvar_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to last element of array, or NULL if array is empty
-// func:x2bench.FDb.toponetstackvar.Last
-inline x2bench::FToponetstackvar* toponetstackvar_Last() __attribute__((nothrow, pure));
-// Return number of items in the pool
-// func:x2bench.FDb.toponetstackvar.N
-inline i64           toponetstackvar_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove all elements from Lary
-// func:x2bench.FDb.toponetstackvar.RemoveAll
-void                 toponetstackvar_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:x2bench.FDb.toponetstackvar.RemoveLast
-void                 toponetstackvar_RemoveLast() __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:x2bench.FDb.toponetstackvar.qFind
-inline x2bench::FToponetstackvar& toponetstackvar_qFind(u64 t) __attribute__((nothrow, pure));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:x2bench.FDb.toponetstackvar.XrefMaybe
-bool                 toponetstackvar_XrefMaybe(x2bench::FToponetstackvar &row);
-
 // Return true if hash is empty
 // func:x2bench.FDb.ind_benchhost.EmptyQ
 inline bool          ind_benchhost_EmptyQ() __attribute__((nothrow));
@@ -3701,151 +3539,6 @@ void                 ind_netprotocarrier_AbsReserve(int n) __attribute__((nothro
 
 // Allocate memory for new default row.
 // If out of memory, process is killed.
-// func:x2bench.FDb.lfbucket.Alloc
-x2bench::FLfbucket&  lfbucket_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Allocate memory for new element. If out of memory, return NULL.
-// func:x2bench.FDb.lfbucket.AllocMaybe
-x2bench::FLfbucket*  lfbucket_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-// Allocate space for one element. If no memory available, return NULL.
-// func:x2bench.FDb.lfbucket.AllocMem
-void*                lfbucket_AllocMem() __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:x2bench.FDb.lfbucket.EmptyQ
-inline bool          lfbucket_EmptyQ() __attribute__((nothrow, pure));
-// Look up row by row id. Return NULL if out of range
-// func:x2bench.FDb.lfbucket.Find
-inline x2bench::FLfbucket* lfbucket_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
-// Return pointer to last element of array, or NULL if array is empty
-// func:x2bench.FDb.lfbucket.Last
-inline x2bench::FLfbucket* lfbucket_Last() __attribute__((nothrow, pure));
-// Return number of items in the pool
-// func:x2bench.FDb.lfbucket.N
-inline i64           lfbucket_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove all elements from Lary
-// func:x2bench.FDb.lfbucket.RemoveAll
-void                 lfbucket_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:x2bench.FDb.lfbucket.RemoveLast
-void                 lfbucket_RemoveLast() __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:x2bench.FDb.lfbucket.qFind
-inline x2bench::FLfbucket& lfbucket_qFind(u64 t) __attribute__((nothrow, pure));
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-// func:x2bench.FDb.lfbucket.XrefMaybe
-bool                 lfbucket_XrefMaybe(x2bench::FLfbucket &row);
-
-// Return true if hash is empty
-// func:x2bench.FDb.ind_lfbucket.EmptyQ
-inline bool          ind_lfbucket_EmptyQ() __attribute__((nothrow));
-// Find row by key. Return NULL if not found.
-// func:x2bench.FDb.ind_lfbucket.Find
-x2bench::FLfbucket*  ind_lfbucket_Find(i64 key) __attribute__((__warn_unused_result__, nothrow));
-// Look up row by key and return reference. Throw exception if not found
-// func:x2bench.FDb.ind_lfbucket.FindX
-x2bench::FLfbucket&  ind_lfbucket_FindX(i64 key);
-// Find row by key. If not found, create and x-reference a new row with with this key.
-// func:x2bench.FDb.ind_lfbucket.GetOrCreate
-x2bench::FLfbucket&  ind_lfbucket_GetOrCreate(i64 key) __attribute__((nothrow));
-// Return number of items in the hash
-// func:x2bench.FDb.ind_lfbucket.N
-inline i32           ind_lfbucket_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
-// func:x2bench.FDb.ind_lfbucket.InsertMaybe
-bool                 ind_lfbucket_InsertMaybe(x2bench::FLfbucket& row) __attribute__((nothrow));
-// Remove reference to element from hash index. If element is not in hash, do nothing
-// func:x2bench.FDb.ind_lfbucket.Remove
-void                 ind_lfbucket_Remove(x2bench::FLfbucket& row) __attribute__((nothrow));
-// Reserve enough room in the hash for N more elements. Return success code.
-// func:x2bench.FDb.ind_lfbucket.Reserve
-void                 ind_lfbucket_Reserve(int n) __attribute__((nothrow));
-// Reserve enough room for exacty N elements. Return success code.
-// func:x2bench.FDb.ind_lfbucket.AbsReserve
-void                 ind_lfbucket_AbsReserve(int n) __attribute__((nothrow));
-
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:x2bench.FDb.lflandlat.Addary
-algo::aryptr<double> lflandlat_Addary(algo::aryptr<double> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:x2bench.FDb.lflandlat.Alloc
-double&              lflandlat_Alloc() __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:x2bench.FDb.lflandlat.AllocAt
-double&              lflandlat_AllocAt(i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:x2bench.FDb.lflandlat.AllocN
-algo::aryptr<double> lflandlat_AllocN(i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:x2bench.FDb.lflandlat.AllocNAt
-algo::aryptr<double> lflandlat_AllocNAt(i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:x2bench.FDb.lflandlat.EmptyQ
-inline bool          lflandlat_EmptyQ() __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:x2bench.FDb.lflandlat.Find
-inline double*       lflandlat_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:x2bench.FDb.lflandlat.Getary
-inline algo::aryptr<double> lflandlat_Getary() __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:x2bench.FDb.lflandlat.Last
-inline double*       lflandlat_Last() __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:x2bench.FDb.lflandlat.Max
-inline i64           lflandlat_Max() __attribute__((nothrow));
-// Return number of items in the array
-// func:x2bench.FDb.lflandlat.N
-inline i64           lflandlat_N() __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:x2bench.FDb.lflandlat.Remove
-void                 lflandlat_Remove(u64 i) __attribute__((nothrow));
-// func:x2bench.FDb.lflandlat.RemoveAll
-inline void          lflandlat_RemoveAll() __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:x2bench.FDb.lflandlat.RemoveLast
-void                 lflandlat_RemoveLast() __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:x2bench.FDb.lflandlat.Reserve
-inline void          lflandlat_Reserve(i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:x2bench.FDb.lflandlat.AbsReserve
-void                 lflandlat_AbsReserve(i64 n) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:x2bench.FDb.lflandlat.qFind
-inline double&       lflandlat_qFind(u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:x2bench.FDb.lflandlat.qLast
-inline double&       lflandlat_qLast() __attribute__((nothrow));
-// Return row id of specified element
-// func:x2bench.FDb.lflandlat.rowid_Get
-inline u64           lflandlat_rowid_Get(double &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:x2bench.FDb.lflandlat.AllocNVal
-algo::aryptr<double> lflandlat_AllocNVal(i64 n_elems, const double& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:x2bench.FDb.lflandlat.ReadStrptrMaybe
-bool                 lflandlat_ReadStrptrMaybe(algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:x2bench.FDb.lflandlat.Insary
-void                 lflandlat_Insary(algo::aryptr<double> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:x2bench.FDb.lflandlat.RemRegion
-void                 lflandlat_RemRegion(i64 beg, i64 n) __attribute__((nothrow));
-
-// Allocate memory for new default row.
-// If out of memory, process is killed.
 // func:x2bench.FDb.otlptoken.Alloc
 x2bench::FOtlptoken& otlptoken_Alloc() __attribute__((__warn_unused_result__, nothrow));
 // Allocate memory for new element. If out of memory, return NULL.
@@ -3907,6 +3600,46 @@ void                 ind_otlptoken_Reserve(int n) __attribute__((nothrow));
 // Reserve enough room for exacty N elements. Return success code.
 // func:x2bench.FDb.ind_otlptoken.AbsReserve
 void                 ind_otlptoken_AbsReserve(int n) __attribute__((nothrow));
+
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:x2bench.FDb.benchcapopt.Alloc
+x2bench::FBenchcapopt& benchcapopt_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:x2bench.FDb.benchcapopt.AllocMaybe
+x2bench::FBenchcapopt* benchcapopt_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:x2bench.FDb.benchcapopt.InsertMaybe
+x2bench::FBenchcapopt* benchcapopt_InsertMaybe(const atfdb::Benchcapopt &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:x2bench.FDb.benchcapopt.AllocMem
+void*                benchcapopt_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:x2bench.FDb.benchcapopt.EmptyQ
+inline bool          benchcapopt_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:x2bench.FDb.benchcapopt.Find
+inline x2bench::FBenchcapopt* benchcapopt_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:x2bench.FDb.benchcapopt.Last
+inline x2bench::FBenchcapopt* benchcapopt_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:x2bench.FDb.benchcapopt.N
+inline i64           benchcapopt_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:x2bench.FDb.benchcapopt.RemoveAll
+void                 benchcapopt_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:x2bench.FDb.benchcapopt.RemoveLast
+void                 benchcapopt_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:x2bench.FDb.benchcapopt.qFind
+inline x2bench::FBenchcapopt& benchcapopt_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:x2bench.FDb.benchcapopt.XrefMaybe
+bool                 benchcapopt_XrefMaybe(x2bench::FBenchcapopt &row);
 
 // Return true if index is empty
 // func:x2bench.FDb.cd_stream.EmptyQ
@@ -4453,14 +4186,6 @@ inline x2bench::FTraf& zd_traf_open_qLast() __attribute__((__warn_unused_result_
 // func:x2bench.FDb.zd_traf_open.InsertBefore
 void                 zd_traf_open_InsertBefore(x2bench::FTraf& row, x2bench::FTraf* before) __attribute__((nothrow));
 
-// func:x2bench.FDb.lfcount.Step
-// this function is 'extrn' and implemented by user
-void                 lfcount_Step();
-// Set inter-step delay to specified value.
-// The difference between new delay and current delay is added to the next scheduled time.
-// func:x2bench.FDb.lfcount.SetDelay
-void                 lfcount_SetDelay(algo::SchedTime delay) __attribute__((nothrow));
-
 // cursor points to valid item
 // func:x2bench.FDb.stream_curs.Reset
 inline void          _db_stream_curs_Reset(_db_stream_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
@@ -4779,42 +4504,6 @@ inline bool          _db_baserun_curs_ValidQ(_db_baserun_curs &curs) __attribute
 // func:x2bench.FDb.baserun_curs.Access
 inline algo::cstring& _db_baserun_curs_Access(_db_baserun_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
-// func:x2bench.FDb.netstack_curs.Reset
-inline void          _db_netstack_curs_Reset(_db_netstack_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FDb.netstack_curs.ValidQ
-inline bool          _db_netstack_curs_ValidQ(_db_netstack_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2bench.FDb.netstack_curs.Next
-inline void          _db_netstack_curs_Next(_db_netstack_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2bench.FDb.netstack_curs.Access
-inline x2bench::FNetstack& _db_netstack_curs_Access(_db_netstack_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FDb.netstackvar_curs.Reset
-inline void          _db_netstackvar_curs_Reset(_db_netstackvar_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FDb.netstackvar_curs.ValidQ
-inline bool          _db_netstackvar_curs_ValidQ(_db_netstackvar_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2bench.FDb.netstackvar_curs.Next
-inline void          _db_netstackvar_curs_Next(_db_netstackvar_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2bench.FDb.netstackvar_curs.Access
-inline x2bench::FNetstackvar& _db_netstackvar_curs_Access(_db_netstackvar_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FDb.toponetstackvar_curs.Reset
-inline void          _db_toponetstackvar_curs_Reset(_db_toponetstackvar_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FDb.toponetstackvar_curs.ValidQ
-inline bool          _db_toponetstackvar_curs_ValidQ(_db_toponetstackvar_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2bench.FDb.toponetstackvar_curs.Next
-inline void          _db_toponetstackvar_curs_Next(_db_toponetstackvar_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2bench.FDb.toponetstackvar_curs.Access
-inline x2bench::FToponetstackvar& _db_toponetstackvar_curs_Access(_db_toponetstackvar_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
 // func:x2bench.FDb.netprotocarrier_curs.Reset
 inline void          _db_netprotocarrier_curs_Reset(_db_netprotocarrier_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -4827,29 +4516,6 @@ inline void          _db_netprotocarrier_curs_Next(_db_netprotocarrier_curs &cur
 // func:x2bench.FDb.netprotocarrier_curs.Access
 inline x2bench::FNetprotocarrier& _db_netprotocarrier_curs_Access(_db_netprotocarrier_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
-// func:x2bench.FDb.lfbucket_curs.Reset
-inline void          _db_lfbucket_curs_Reset(_db_lfbucket_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FDb.lfbucket_curs.ValidQ
-inline bool          _db_lfbucket_curs_ValidQ(_db_lfbucket_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2bench.FDb.lfbucket_curs.Next
-inline void          _db_lfbucket_curs_Next(_db_lfbucket_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2bench.FDb.lfbucket_curs.Access
-inline x2bench::FLfbucket& _db_lfbucket_curs_Access(_db_lfbucket_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2bench.FDb.lflandlat_curs.Next
-inline void          _db_lflandlat_curs_Next(_db_lflandlat_curs &curs) __attribute__((nothrow));
-// func:x2bench.FDb.lflandlat_curs.Reset
-inline void          _db_lflandlat_curs_Reset(_db_lflandlat_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FDb.lflandlat_curs.ValidQ
-inline bool          _db_lflandlat_curs_ValidQ(_db_lflandlat_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2bench.FDb.lflandlat_curs.Access
-inline double&       _db_lflandlat_curs_Access(_db_lflandlat_curs &curs) __attribute__((nothrow));
-// cursor points to valid item
 // func:x2bench.FDb.otlptoken_curs.Reset
 inline void          _db_otlptoken_curs_Reset(_db_otlptoken_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
 // cursor points to valid item
@@ -4861,6 +4527,18 @@ inline void          _db_otlptoken_curs_Next(_db_otlptoken_curs &curs) __attribu
 // item access
 // func:x2bench.FDb.otlptoken_curs.Access
 inline x2bench::FOtlptoken& _db_otlptoken_curs_Access(_db_otlptoken_curs &curs) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2bench.FDb.benchcapopt_curs.Reset
+inline void          _db_benchcapopt_curs_Reset(_db_benchcapopt_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:x2bench.FDb.benchcapopt_curs.ValidQ
+inline bool          _db_benchcapopt_curs_ValidQ(_db_benchcapopt_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:x2bench.FDb.benchcapopt_curs.Next
+inline void          _db_benchcapopt_curs_Next(_db_benchcapopt_curs &curs) __attribute__((nothrow));
+// item access
+// func:x2bench.FDb.benchcapopt_curs.Access
+inline x2bench::FBenchcapopt& _db_benchcapopt_curs_Access(_db_benchcapopt_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:x2bench.FDb.cd_stream_curs.Reset
 inline void          _db_cd_stream_curs_Reset(_db_cd_stream_curs &curs, x2bench::FDb &parent) __attribute__((nothrow));
@@ -5219,36 +4897,6 @@ inline x2bench::FStream& home_c_stream_curs_Access(home_c_stream_curs &curs) __a
 // func:x2bench.FHome..Uninit
 void                 FHome_Uninit(x2bench::FHome& parent) __attribute__((nothrow));
 
-// --- x2bench.FLfbucket
-// create: x2bench.FDb.lfbucket (Lary)
-// global access: lfbucket (Lary, by rowid)
-// global access: ind_lfbucket (Thash, hash field bucket)
-struct FLfbucket { // x2bench.FLfbucket: Spans of the test that start in one 10 ms bucket, as the last landing count saw them
-    x2bench::FLfbucket*   ind_lfbucket_next;      // hash next
-    i64                   bucket;                 //   0  Start time of the bucket's spans, in 10 ms units of Unix time
-    u64                   nspan;                  //   0  Distinct spans of the bucket in ClickHouse at the last count
-    u64                   nbase;                  //   0  Spans the bucket held at the test's first count, when it starts before the test: another test's
-    u32                   ind_lfbucket_hashval;   // hash value
-    // func:x2bench.FLfbucket..AssignOp
-    inline x2bench::FLfbucket& operator =(const x2bench::FLfbucket &rhs) = delete;
-    // func:x2bench.FLfbucket..CopyCtor
-    inline               FLfbucket(const x2bench::FLfbucket &rhs) = delete;
-private:
-    // func:x2bench.FLfbucket..Ctor
-    inline               FLfbucket() __attribute__((nothrow));
-    // func:x2bench.FLfbucket..Dtor
-    inline               ~FLfbucket() __attribute__((nothrow));
-    friend x2bench::FLfbucket&  lfbucket_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend x2bench::FLfbucket*  lfbucket_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 lfbucket_RemoveAll() __attribute__((nothrow));
-    friend void                 lfbucket_RemoveLast() __attribute__((nothrow));
-};
-// Set all fields to initial values.
-// func:x2bench.FLfbucket..Init
-inline void          FLfbucket_Init(x2bench::FLfbucket& parent);
-// func:x2bench.FLfbucket..Uninit
-void                 FLfbucket_Uninit(x2bench::FLfbucket& parent) __attribute__((nothrow));
-
 // --- x2bench.FNetprotocarrier
 // create: x2bench.FDb.netprotocarrier (Lary)
 // global access: netprotocarrier (Lary, by rowid)
@@ -5285,201 +4933,6 @@ void                 netprotocarrier_CopyIn(x2bench::FNetprotocarrier &row, dev:
 inline void          FNetprotocarrier_Init(x2bench::FNetprotocarrier& parent);
 // func:x2bench.FNetprotocarrier..Uninit
 void                 FNetprotocarrier_Uninit(x2bench::FNetprotocarrier& parent) __attribute__((nothrow));
-
-// --- x2bench.FNetstack
-// create: x2bench.FDb.netstack (Lary)
-// global access: netstack (Lary, by rowid)
-// global access: ind_netstack (Thash, hash field netstack)
-struct FNetstack { // x2bench.FNetstack
-    x2bench::FNetstack*           ind_netstack_next;         // hash next
-    u32                           ind_netstack_hashval;      // hash value
-    algo::Smallstr50              netstack;                  //
-    algo::Smallstr50              preload;                   //   ""  Library to LD_PRELOAD; a stack with none is either the kernel itself or one a program links against
-    u32                           memmb;                     //   0  MB of buffer pool the stack adds to a process footprint
-    bool                          signalok;                  //   false  Stack supports epoll_pwait2, which signaled mode requires
-    bool                          spawnok;                   //   false  x2sup can launch a process on this stack
-    bool                          zerocopy;                  //   false  Write a reply to the socket at once when nothing is queued; pays where a write costs no syscall
-    algo::cstring                 comment;                   //
-    x2bench::FNetstackvar**       c_netstackvar_elems;       // array of pointers
-    u64                           c_netstackvar_n;           // current size
-    u64                           c_netstackvar_max;         // capacity of allocated array
-    x2bench::FToponetstackvar**   c_toponetstackvar_elems;   // array of pointers
-    u64                           c_toponetstackvar_n;       // current size
-    u64                           c_toponetstackvar_max;     // capacity of allocated array
-    // reftype Ptrary of x2bench.FNetstack.c_netstackvar prohibits copy
-    // reftype Ptrary of x2bench.FNetstack.c_toponetstackvar prohibits copy
-    // func:x2bench.FNetstack..AssignOp
-    x2bench::FNetstack&  operator =(const x2bench::FNetstack &rhs) = delete;
-    // reftype Ptrary of x2bench.FNetstack.c_netstackvar prohibits copy
-    // reftype Ptrary of x2bench.FNetstack.c_toponetstackvar prohibits copy
-    // func:x2bench.FNetstack..CopyCtor
-    FNetstack(const x2bench::FNetstack &rhs) = delete;
-private:
-    // func:x2bench.FNetstack..Ctor
-    inline               FNetstack() __attribute__((nothrow));
-    // func:x2bench.FNetstack..Dtor
-    inline               ~FNetstack() __attribute__((nothrow));
-    friend x2bench::FNetstack&  netstack_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend x2bench::FNetstack*  netstack_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 netstack_RemoveAll() __attribute__((nothrow));
-    friend void                 netstack_RemoveLast() __attribute__((nothrow));
-};
-// Copy fields out of row
-// func:x2bench.FNetstack.base.CopyOut
-void                 netstack_CopyOut(x2bench::FNetstack &row, x2db::Netstack &out) __attribute__((nothrow));
-// Copy fields in to row
-// func:x2bench.FNetstack.base.CopyIn
-void                 netstack_CopyIn(x2bench::FNetstack &row, x2db::Netstack &in) __attribute__((nothrow));
-
-// Return true if index is empty
-// func:x2bench.FNetstack.c_netstackvar.EmptyQ
-inline bool          c_netstackvar_EmptyQ(x2bench::FNetstack& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:x2bench.FNetstack.c_netstackvar.Find
-inline x2bench::FNetstackvar* c_netstackvar_Find(x2bench::FNetstack& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array of pointers
-// func:x2bench.FNetstack.c_netstackvar.Getary
-inline algo::aryptr<x2bench::FNetstackvar*> c_netstackvar_Getary(x2bench::FNetstack& parent) __attribute__((nothrow));
-// Insert pointer to row into array. Row must not already be in array;
-// no duplicate check is performed, so a duplicate insert silently appears twice.
-// func:x2bench.FNetstack.c_netstackvar.Insert
-void                 c_netstackvar_Insert(x2bench::FNetstack& parent, x2bench::FNetstackvar& row) __attribute__((nothrow));
-// Insert pointer to row in array.
-// If row is already in the array, do nothing.
-// Return value: whether element was inserted into array.
-// func:x2bench.FNetstack.c_netstackvar.InsertMaybe
-bool                 c_netstackvar_InsertMaybe(x2bench::FNetstack& parent, x2bench::FNetstackvar& row) __attribute__((nothrow));
-// Return number of items in the pointer array
-// func:x2bench.FNetstack.c_netstackvar.N
-inline i64           c_netstackvar_N(const x2bench::FNetstack& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Find element using linear scan. If element is in array, remove, otherwise do nothing
-// func:x2bench.FNetstack.c_netstackvar.Remove
-void                 c_netstackvar_Remove(x2bench::FNetstack& parent, x2bench::FNetstackvar& row) __attribute__((nothrow));
-// Empty the index. (The rows are not deleted)
-// func:x2bench.FNetstack.c_netstackvar.RemoveAll
-inline void          c_netstackvar_RemoveAll(x2bench::FNetstack& parent) __attribute__((nothrow));
-// Reserve space in index for N more elements;
-// func:x2bench.FNetstack.c_netstackvar.Reserve
-void                 c_netstackvar_Reserve(x2bench::FNetstack& parent, u64 n) __attribute__((nothrow));
-// Return reference without bounds checking
-// func:x2bench.FNetstack.c_netstackvar.qFind
-inline x2bench::FNetstackvar& c_netstackvar_qFind(x2bench::FNetstack& parent, u64 idx) __attribute__((nothrow));
-// True if row is in any ptrary instance
-// func:x2bench.FNetstack.c_netstackvar.InAryQ
-inline bool          netstack_c_netstackvar_InAryQ(x2bench::FNetstackvar& row) __attribute__((nothrow));
-// Reference to last element without bounds checking
-// func:x2bench.FNetstack.c_netstackvar.qLast
-inline x2bench::FNetstackvar& c_netstackvar_qLast(x2bench::FNetstack& parent) __attribute__((nothrow));
-
-// Return true if index is empty
-// func:x2bench.FNetstack.c_toponetstackvar.EmptyQ
-inline bool          c_toponetstackvar_EmptyQ(x2bench::FNetstack& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:x2bench.FNetstack.c_toponetstackvar.Find
-inline x2bench::FToponetstackvar* c_toponetstackvar_Find(x2bench::FNetstack& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array of pointers
-// func:x2bench.FNetstack.c_toponetstackvar.Getary
-inline algo::aryptr<x2bench::FToponetstackvar*> c_toponetstackvar_Getary(x2bench::FNetstack& parent) __attribute__((nothrow));
-// Insert pointer to row into array. Row must not already be in array;
-// no duplicate check is performed, so a duplicate insert silently appears twice.
-// func:x2bench.FNetstack.c_toponetstackvar.Insert
-void                 c_toponetstackvar_Insert(x2bench::FNetstack& parent, x2bench::FToponetstackvar& row) __attribute__((nothrow));
-// Insert pointer to row in array.
-// If row is already in the array, do nothing.
-// Return value: whether element was inserted into array.
-// func:x2bench.FNetstack.c_toponetstackvar.InsertMaybe
-bool                 c_toponetstackvar_InsertMaybe(x2bench::FNetstack& parent, x2bench::FToponetstackvar& row) __attribute__((nothrow));
-// Return number of items in the pointer array
-// func:x2bench.FNetstack.c_toponetstackvar.N
-inline i64           c_toponetstackvar_N(const x2bench::FNetstack& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Find element using linear scan. If element is in array, remove, otherwise do nothing
-// func:x2bench.FNetstack.c_toponetstackvar.Remove
-void                 c_toponetstackvar_Remove(x2bench::FNetstack& parent, x2bench::FToponetstackvar& row) __attribute__((nothrow));
-// Empty the index. (The rows are not deleted)
-// func:x2bench.FNetstack.c_toponetstackvar.RemoveAll
-inline void          c_toponetstackvar_RemoveAll(x2bench::FNetstack& parent) __attribute__((nothrow));
-// Reserve space in index for N more elements;
-// func:x2bench.FNetstack.c_toponetstackvar.Reserve
-void                 c_toponetstackvar_Reserve(x2bench::FNetstack& parent, u64 n) __attribute__((nothrow));
-// Return reference without bounds checking
-// func:x2bench.FNetstack.c_toponetstackvar.qFind
-inline x2bench::FToponetstackvar& c_toponetstackvar_qFind(x2bench::FNetstack& parent, u64 idx) __attribute__((nothrow));
-// True if row is in any ptrary instance
-// func:x2bench.FNetstack.c_toponetstackvar.InAryQ
-inline bool          netstack_c_toponetstackvar_InAryQ(x2bench::FToponetstackvar& row) __attribute__((nothrow));
-// Reference to last element without bounds checking
-// func:x2bench.FNetstack.c_toponetstackvar.qLast
-inline x2bench::FToponetstackvar& c_toponetstackvar_qLast(x2bench::FNetstack& parent) __attribute__((nothrow));
-
-// Set all fields to initial values.
-// func:x2bench.FNetstack..Init
-inline void          FNetstack_Init(x2bench::FNetstack& parent);
-// func:x2bench.FNetstack.c_netstackvar_curs.Reset
-inline void          netstack_c_netstackvar_curs_Reset(netstack_c_netstackvar_curs &curs, x2bench::FNetstack &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FNetstack.c_netstackvar_curs.ValidQ
-inline bool          netstack_c_netstackvar_curs_ValidQ(netstack_c_netstackvar_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2bench.FNetstack.c_netstackvar_curs.Next
-inline void          netstack_c_netstackvar_curs_Next(netstack_c_netstackvar_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2bench.FNetstack.c_netstackvar_curs.Access
-inline x2bench::FNetstackvar& netstack_c_netstackvar_curs_Access(netstack_c_netstackvar_curs &curs) __attribute__((nothrow));
-// func:x2bench.FNetstack.c_toponetstackvar_curs.Reset
-inline void          netstack_c_toponetstackvar_curs_Reset(netstack_c_toponetstackvar_curs &curs, x2bench::FNetstack &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:x2bench.FNetstack.c_toponetstackvar_curs.ValidQ
-inline bool          netstack_c_toponetstackvar_curs_ValidQ(netstack_c_toponetstackvar_curs &curs) __attribute__((nothrow));
-// proceed to next item
-// func:x2bench.FNetstack.c_toponetstackvar_curs.Next
-inline void          netstack_c_toponetstackvar_curs_Next(netstack_c_toponetstackvar_curs &curs) __attribute__((nothrow));
-// item access
-// func:x2bench.FNetstack.c_toponetstackvar_curs.Access
-inline x2bench::FToponetstackvar& netstack_c_toponetstackvar_curs_Access(netstack_c_toponetstackvar_curs &curs) __attribute__((nothrow));
-// func:x2bench.FNetstack..Uninit
-void                 FNetstack_Uninit(x2bench::FNetstack& parent) __attribute__((nothrow));
-
-// --- x2bench.FNetstackvar
-// create: x2bench.FDb.netstackvar (Lary)
-// global access: netstackvar (Lary, by rowid)
-// access: x2bench.FNetstack.c_netstackvar (Ptrary)
-struct FNetstackvar { // x2bench.FNetstackvar
-    algo::Smallstr50   netstackvar;                     //
-    algo::Smallstr50   value;                           //   ""  Value to set the variable to
-    algo::cstring      comment;                         //
-    bool               netstack_c_netstackvar_in_ary;   //   false  membership flag
-    // func:x2bench.FNetstackvar..AssignOp
-    inline x2bench::FNetstackvar& operator =(const x2bench::FNetstackvar &rhs) = delete;
-    // func:x2bench.FNetstackvar..CopyCtor
-    inline               FNetstackvar(const x2bench::FNetstackvar &rhs) = delete;
-private:
-    // func:x2bench.FNetstackvar..Ctor
-    inline               FNetstackvar() __attribute__((nothrow));
-    // func:x2bench.FNetstackvar..Dtor
-    inline               ~FNetstackvar() __attribute__((nothrow));
-    friend x2bench::FNetstackvar& netstackvar_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend x2bench::FNetstackvar* netstackvar_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 netstackvar_RemoveAll() __attribute__((nothrow));
-    friend void                 netstackvar_RemoveLast() __attribute__((nothrow));
-};
-// Copy fields out of row
-// func:x2bench.FNetstackvar.base.CopyOut
-void                 netstackvar_CopyOut(x2bench::FNetstackvar &row, x2db::Netstackvar &out) __attribute__((nothrow));
-// Copy fields in to row
-// func:x2bench.FNetstackvar.base.CopyIn
-void                 netstackvar_CopyIn(x2bench::FNetstackvar &row, x2db::Netstackvar &in) __attribute__((nothrow));
-
-// func:x2bench.FNetstackvar.netstack.Get
-algo::strptr         netstack_Get(x2bench::FNetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
-
-// func:x2bench.FNetstackvar.name.Get
-algo::strptr         name_Get(x2bench::FNetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
-
-// Set all fields to initial values.
-// func:x2bench.FNetstackvar..Init
-inline void          FNetstackvar_Init(x2bench::FNetstackvar& parent);
-// func:x2bench.FNetstackvar..Uninit
-void                 FNetstackvar_Uninit(x2bench::FNetstackvar& parent) __attribute__((nothrow));
 
 // --- x2bench.FOtlptoken
 // create: x2bench.FDb.otlptoken (Lary)
@@ -5750,6 +5203,7 @@ struct FStream { // x2bench.FStream
     u64                 base_eof;                    //   0  Stream eof observed at reconcile (workers report open eofs on ready); base of the per-batch range function
     u64                 batch_write;                 //   0  Messages the producer stage writes to this stream per batch (sum of its slot quotas); range function step
     x2bench::FPart*     p_part;                      // Partition the stream lives on, when the test asked (StreamHomeLoad). optional pointer
+    algo::cstring       otlp_token;                  // (otlp) The write token of otlp_user, which the open directive hands its writers
     u32                 ind_stream_hashval;          // hash value
     bool                eof_known;                   //   false  base_eof has been reported by a worker this test
     algo::Smallstr50    writer;                      // wname of the stream's writer, whose ready sets base_eof; empty for a source stream
@@ -5859,51 +5313,6 @@ inline void          FStreamgrp_Init(x2bench::FStreamgrp& parent);
 // func:x2bench.FStreamgrp..Uninit
 void                 FStreamgrp_Uninit(x2bench::FStreamgrp& parent) __attribute__((nothrow));
 
-// --- x2bench.FToponetstackvar
-// create: x2bench.FDb.toponetstackvar (Lary)
-// global access: toponetstackvar (Lary, by rowid)
-// access: x2bench.FNetstack.c_toponetstackvar (Ptrary)
-struct FToponetstackvar { // x2bench.FToponetstackvar
-    algo::Smallstr100   toponetstackvar;                     //
-    algo::Smallstr50    value;                               //   ""  Value to set the variable to
-    algo::cstring       comment;                             //
-    bool                netstack_c_toponetstackvar_in_ary;   //   false  membership flag
-    // func:x2bench.FToponetstackvar..AssignOp
-    inline x2bench::FToponetstackvar& operator =(const x2bench::FToponetstackvar &rhs) = delete;
-    // func:x2bench.FToponetstackvar..CopyCtor
-    inline               FToponetstackvar(const x2bench::FToponetstackvar &rhs) = delete;
-private:
-    // func:x2bench.FToponetstackvar..Ctor
-    inline               FToponetstackvar() __attribute__((nothrow));
-    // func:x2bench.FToponetstackvar..Dtor
-    inline               ~FToponetstackvar() __attribute__((nothrow));
-    friend x2bench::FToponetstackvar& toponetstackvar_Alloc() __attribute__((__warn_unused_result__, nothrow));
-    friend x2bench::FToponetstackvar* toponetstackvar_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
-    friend void                 toponetstackvar_RemoveAll() __attribute__((nothrow));
-    friend void                 toponetstackvar_RemoveLast() __attribute__((nothrow));
-};
-// Copy fields out of row
-// func:x2bench.FToponetstackvar.base.CopyOut
-void                 toponetstackvar_CopyOut(x2bench::FToponetstackvar &row, x2db::Toponetstackvar &out) __attribute__((nothrow));
-// Copy fields in to row
-// func:x2bench.FToponetstackvar.base.CopyIn
-void                 toponetstackvar_CopyIn(x2bench::FToponetstackvar &row, x2db::Toponetstackvar &in) __attribute__((nothrow));
-
-// func:x2bench.FToponetstackvar.topo.Get
-algo::strptr         topo_Get(x2bench::FToponetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
-
-// func:x2bench.FToponetstackvar.netstack.Get
-algo::strptr         netstack_Get(x2bench::FToponetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
-
-// func:x2bench.FToponetstackvar.name.Get
-algo::strptr         name_Get(x2bench::FToponetstackvar& parent) __attribute__((__warn_unused_result__, nothrow));
-
-// Set all fields to initial values.
-// func:x2bench.FToponetstackvar..Init
-inline void          FToponetstackvar_Init(x2bench::FToponetstackvar& parent);
-// func:x2bench.FToponetstackvar..Uninit
-void                 FToponetstackvar_Uninit(x2bench::FToponetstackvar& parent) __attribute__((nothrow));
-
 // --- x2bench.FTraf
 // create: x2bench.FDb.traf (Tpool)
 // global access: ind_traf (Thash, hash field traf)
@@ -5951,8 +5360,9 @@ struct FTraf { // x2bench.FTraf: Per-stream publication controller (in-process r
     u64                   nfetch;                   //   0  Messages of this batch the reader has fetched; a paced reader grows it as its pace allows
     u64                   nsend;                    //   0  Writes of this batch released so far: the quota, or one per relayed read
     x2bench::FTrafwait*   p_trafwait;               // reference to parent row
-    algo::cstring         otlp_token;               // (otlp) Bearer token telemetrygen signs this traf's exports with
-    u64                   otlp_sent;                //   0  (otlp) Traces of the batch handed to telemetrygen runs so far, two spans each
+    algo::cstring         otlp_token;               // (otlp) Bearer token otlptraf signs this traf's exports with
+    u64                   otlp_sent;                //   0  (otlp) Items of the batch handed to otlptraf runs so far
+    u64                   otlp_run;                 //   0  (otlp) Items of the batch handed to the otlptraf run in flight
     u32                   ind_traf_hashval;         // hash value
     u32                   ind_traf_fetch_hashval;   // hash value
     u32                   ind_traf_open_hashval;    // hash value
@@ -5967,7 +5377,7 @@ struct FTraf { // x2bench.FTraf: Per-stream publication controller (in-process r
     bool                  write;                    //   false  The stream is in the open's write set; N = read set
     x2::StreamId          sid;                      // Real stream id, from the open's answer
     bool                  live;                     //   false  This batch reads at the live edge, so each read is timed
-    algo::UnTime          spawn_time;               // (otlp) When this traf's telemetrygen started, which times its batch
+    algo::UnTime          spawn_time;               // (otlp) When this traf's first otlptraf run started, which times its batch
     bool                  c_otraf_in_ary;           //   false  membership flag
     // value field x2bench.FTraf.th_pace is not copiable
     // func:x2bench.FTraf..AssignOp
@@ -6668,30 +6078,6 @@ struct _db_baserun_curs {// cursor
 };
 
 
-struct _db_netstack_curs {// cursor
-    typedef x2bench::FNetstack ChildType;
-    x2bench::FDb *parent;
-    i64 index;
-    _db_netstack_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_netstackvar_curs {// cursor
-    typedef x2bench::FNetstackvar ChildType;
-    x2bench::FDb *parent;
-    i64 index;
-    _db_netstackvar_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_toponetstackvar_curs {// cursor
-    typedef x2bench::FToponetstackvar ChildType;
-    x2bench::FDb *parent;
-    i64 index;
-    _db_toponetstackvar_curs(){ parent=NULL; index=0; }
-};
-
-
 struct _db_netprotocarrier_curs {// cursor
     typedef x2bench::FNetprotocarrier ChildType;
     x2bench::FDb *parent;
@@ -6700,28 +6086,19 @@ struct _db_netprotocarrier_curs {// cursor
 };
 
 
-struct _db_lfbucket_curs {// cursor
-    typedef x2bench::FLfbucket ChildType;
-    x2bench::FDb *parent;
-    i64 index;
-    _db_lfbucket_curs(){ parent=NULL; index=0; }
-};
-
-
-struct _db_lflandlat_curs {// cursor
-    typedef double ChildType;
-    double* elems;
-    i64 n_elems;
-    i64 index;
-    _db_lflandlat_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
 struct _db_otlptoken_curs {// cursor
     typedef x2bench::FOtlptoken ChildType;
     x2bench::FDb *parent;
     i64 index;
     _db_otlptoken_curs(){ parent=NULL; index=0; }
+};
+
+
+struct _db_benchcapopt_curs {// cursor
+    typedef x2bench::FBenchcapopt ChildType;
+    x2bench::FDb *parent;
+    i64 index;
+    _db_benchcapopt_curs(){ parent=NULL; index=0; }
 };
 
 
@@ -6860,24 +6237,6 @@ struct home_c_stream_curs {// fcurs:x2bench.FHome.c_stream/curs
     u64 n_elems;
     u64 index;
     home_c_stream_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct netstack_c_netstackvar_curs {// fcurs:x2bench.FNetstack.c_netstackvar/curs
-    typedef x2bench::FNetstackvar ChildType;
-    x2bench::FNetstackvar** elems;
-    u64 n_elems;
-    u64 index;
-    netstack_c_netstackvar_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct netstack_c_toponetstackvar_curs {// fcurs:x2bench.FNetstack.c_toponetstackvar/curs
-    typedef x2bench::FToponetstackvar ChildType;
-    x2bench::FToponetstackvar** elems;
-    u64 n_elems;
-    u64 index;
-    netstack_c_toponetstackvar_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

@@ -80,11 +80,24 @@ object from the source itself on a miss, still keyed by the preprocessed text,
 because clang's warnings depend on where a name came from, which preprocessed
 text no longer says.
 
+One compile builds a missing precompiled header, under an exclusive lock on
+the header's `.lock` file in the cache.  A compile that needs the header while
+another builds it waits for that lock, for up to 120 seconds, then uses the
+header.  The kernel releases the lock when the builder exits, so a builder that
+is killed ends the wait, and the waiting compile goes on from the header's text.
+After 120 seconds it prints a `gcache.warning` naming the header and compiles
+from the text.  Under `-force` a compile never waits: it builds the header
+itself or goes without it.
+
 A marked header qualifies only when no code comes before it, in the source file
 and in every header on the way to it.  Preprocessor lines and comments are
 allowed, so include the header first.  A source file uses at most one
-precompiled header, the last marked header that qualifies.  In this tree
-`include/algo.h` carries the marker.
+precompiled header, the last marked header that qualifies.  `include/algo.h`
+carries the marker.  A `dev.tool_opt` row of type `PCH` puts `-include <header>`
+on every g++ compile line that gcache runs, so the compiler reads that header
+before the source, so a marked header given so qualifies.  The tree has no such row
+([/txt/rule/gcache.md](/txt/rule/gcache.md)), so every compile precompiles
+`include/algo.h`.
 
 #### The cache directory
 <a href="#the-cache-directory"></a>
@@ -106,7 +119,9 @@ gcache cleans the cache on its own once a day, during the first gcache command
 that runs after the day is up.  The cleanup drops log lines older than two days,
 keeps every entry a remaining log line names, and deletes other entries older
 than a week.  Then it deletes the least recently used entries until the cache
-fits in `-maxmb`.
+fits in `-maxmb`.  The cleanup deletes files and keeps every directory: a compile
+makes its entry's `ab/cd/` directory before it compiles and moves the entry
+into it afterward, so a cleanup during a build leaves that directory in place.
 
 ### Examples
 <a href="#examples"></a>
@@ -210,7 +225,7 @@ one gcache otherwise runs once a day.
 <a href="#-clean"></a>
 
 Delete every entry in the cache and print the report.  A precompiled header
-that a running compile holds is kept.
+that a running compile holds is kept, and so is every directory.
 
 #### -dir -- (With -install,-enable) cache directory
 <a href="#-dir"></a>

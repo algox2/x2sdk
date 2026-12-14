@@ -1,6 +1,6 @@
 /* The map fills the page.  The sheet floats over its left side in a wide tile,
    and over its bottom in a narrow one.  The map draws in the colors of a street
-   map, and the controls are black and white, as a ride-hailing app's are. */
+   map, and the controls are black and white, as a courier's tracking page's are. */
 :root {
   --ink: #000;
   --ink2: #5e5e5e;
@@ -186,7 +186,7 @@ button {
   text-shadow: none;
 }
 
-/* a geofence's callout: the count of cars inside, then its name */
+/* a geofence's callout: the count of vans inside, then its name */
 .callout {
   position: absolute;
   left: 0;
@@ -256,8 +256,8 @@ button {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
-/* a car: the image turned to its heading, over a halo when it is picked or
-   inside a geofence, with its number at higher zooms */
+/* a van: the image turned to its heading, over a halo when it is picked or
+   inside a geofence */
 .vehicle {
   position: absolute;
   left: 0;
@@ -308,27 +308,55 @@ button {
       0 0 0 16px rgba(0, 0, 0, 0);
   }
 }
-.vehicle .tag {
+
+/* the dot on the area the picked van drives to: the area's name and about
+   when the van enters it */
+.dest {
   position: absolute;
-  left: calc(var(--len) * 0.45);
-  top: calc(var(--len) * -0.75);
-  background: #fff;
-  color: #000;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  padding: 3px 5px;
-  border-radius: 3px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-  display: none;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
-.vehicle.picked .tag {
-  display: block;
+.dest .dot {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #000;
+  border: 4px solid #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+.dest .card {
+  position: absolute;
+  left: 0;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 10px;
   background: #000;
   color: #fff;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
 }
-.mapview.close .vehicle .tag {
-  display: block;
+.dest .card b {
+  font-size: 14px;
+}
+.dest .card span {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* the tracking page as a customer sees it: the picked van alone */
+.mapview.customer .vehicle:not(.picked),
+.mapview.customer .callouts {
+  display: none;
 }
 
 /* the map's buttons, on its right */
@@ -393,81 +421,25 @@ button {
   display: none;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px 8px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: #000;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.word {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.sub {
-  font-size: 22px;
-  font-weight: 400;
-  color: var(--ink3);
-  letter-spacing: -0.02em;
-}
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--ink2);
-  text-transform: capitalize;
-}
-.live::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ink3);
-}
-.live[data-status='live'] {
-  background: #e6f6ee;
-  color: #047a41;
-}
-.live[data-status='live']::before {
-  background: var(--green);
-  animation: blink 1.6s ease-in-out infinite;
-}
-.live[data-status='waiting']::before,
-.live[data-status='offline']::before {
-  background: var(--orange);
-}
-@keyframes blink {
-  50% {
-    opacity: 0.35;
-  }
-}
 
+/* the panel on the right: the counts of the fleet, then a bar per delivery area */
+.stats {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 248px;
+  padding: 4px 16px 12px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+}
 .summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin: 8px 20px 4px;
+}
+.report:not(:empty) {
+  padding-top: 10px;
   border-top: 1px solid var(--hair);
-  border-bottom: 1px solid var(--hair);
 }
 .stat {
   padding: 12px 0;
@@ -490,15 +462,31 @@ button {
 .body {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 20px 12px;
+  padding: 16px 20px 12px;
+}
+.body > section {
+  margin-bottom: 18px;
+}
+[hidden] {
+  display: none !important;
 }
 .body h2 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  margin: 18px 0 6px;
+  margin: 0 0 4px;
+}
+/* as a customer sees it, the sheet shows the tracking page alone */
+.sheet.customer .dispatch,
+.stats.customer {
+  display: none;
+}
+@media (min-width: 720px) {
+  .sheet.customer {
+    bottom: auto;
+  }
 }
 .note {
-  margin: 12px 0 0;
+  margin: 0 0 14px;
   padding: 12px 14px;
   border-radius: 10px;
   background: #fff4e5;
@@ -510,7 +498,6 @@ button {
   display: flex;
   gap: 14px;
   align-items: center;
-  margin-top: 14px;
   padding: 14px;
   border: 3px solid #000;
   border-radius: 14px;
@@ -555,12 +542,103 @@ button {
 .badge.in::before {
   content: '⚑';
 }
+.badge.late,
+.chip.late {
+  background: #fdebdd;
+  color: #a34a06;
+}
 
-.carlist {
+/* the lookup by key: the van number, the key, and the row under it */
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.vannum {
+  width: 72px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #d6d6d6;
+  border-radius: 8px;
+  font: inherit;
+}
+.kv code {
+  display: block;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.kv .row {
+  white-space: pre;
+  padding: 8px 10px;
+  margin-top: 8px;
+  border-radius: 8px;
+  background: var(--fill);
+}
+
+/* the delivery records, newest first */
+.records {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.records li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+  cursor: pointer;
+}
+.records li.empty {
+  color: var(--ink2);
+  font-size: 13px;
+  cursor: default;
+}
+.records .what {
+  flex: 1;
+  font-weight: 500;
+}
+.records .time {
+  font-size: 12px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* a bar per delivery area: its deliveries, the on-time part filled */
+.bar {
+  display: grid;
+  grid-template-columns: 72px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.bar .track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--fill);
+}
+.bar .all {
+  height: 100%;
+  border-radius: 5px;
+  background: #f3c9a5;
+  overflow: hidden;
+}
+.bar .ontime {
+  height: 100%;
+  background: var(--green);
+}
+.bar .n {
+  text-align: right;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+
+.vanlist {
   display: flex;
   flex-direction: column;
 }
-.car {
+.van {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -572,25 +650,25 @@ button {
   text-align: left;
   cursor: pointer;
 }
-.car:hover {
+.van:hover {
   background: var(--fill);
 }
-.car.picked {
+.van.picked {
   background: #ececec;
 }
-.car .thumb {
+.van .thumb {
   width: 46px;
   flex: none;
 }
-.car .text {
+.van .text {
   flex: 1;
   display: flex;
   flex-direction: column;
 }
-.car .text b {
+.van .text b {
   font-weight: 600;
 }
-.car .text span {
+.van .text span {
   font-size: 12px;
   color: var(--ink2);
 }
@@ -651,18 +729,15 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.foot {
-  padding: 12px 20px 14px;
-  border-top: 1px solid var(--hair);
-}
 .primary {
   width: 100%;
-  height: 52px;
+  height: 44px;
+  margin-top: 10px;
   border: 0;
   border-radius: 10px;
   background: #000;
   color: #fff;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -681,6 +756,16 @@ button {
     height: 46%;
     border-radius: 18px 18px 0 0;
   }
+  .stats {
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    width: auto;
+    padding-bottom: 4px;
+  }
+  .stats .report {
+    display: none;
+  }
   .grab {
     display: block;
     width: 44px;
@@ -688,9 +773,6 @@ button {
     border-radius: 3px;
     background: #d6d6d6;
     margin: 8px auto 0;
-  }
-  .head {
-    padding-top: 8px;
   }
   .mapctl {
     --ctl-bottom: calc(46% + 16px);

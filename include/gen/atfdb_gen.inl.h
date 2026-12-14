@@ -50,6 +50,10 @@ inline  atfdb::Benchcap::Benchcap() {
     atfdb::Benchcap_Init(*this);
 }
 
+// --- atfdb.Benchcapopt..Ctor
+inline  atfdb::Benchcapopt::Benchcapopt() {
+}
+
 // --- atfdb.Benchenv..Init
 // Set all fields to initial values.
 inline void atfdb::Benchenv_Init(atfdb::Benchenv& parent) {
@@ -139,6 +143,9 @@ inline void atfdb::Benchtest_Init(atfdb::Benchtest& parent) {
     parent.msgsize = algo::strptr("1K");
     parent.nbatch = u32(10);
     parent.gate = algo::strptr("throughput");
+    parent.netproto = algo::strptr("x2");
+    parent.client_endpoint = algo::strptr("");
+    parent.client_opts = algo::strptr("");
     parent.comment = algo::Comment("");
 }
 
@@ -176,6 +183,10 @@ inline void atfdb::Citest_Init(atfdb::Citest& parent) {
 // --- atfdb.Citest..Ctor
 inline  atfdb::Citest::Citest() {
     atfdb::Citest_Init(*this);
+}
+
+// --- atfdb.Citestdep..Ctor
+inline  atfdb::Citestdep::Citestdep() {
 }
 
 // --- atfdb.Comptest..Init
@@ -392,6 +403,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Benchca
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Benchcapopt &row) {// cfmt:atfdb.Benchcapopt.String
+    atfdb::Benchcapopt_Print(const_cast<atfdb::Benchcapopt&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Benchenv &row) {// cfmt:atfdb.Benchenv.String
     atfdb::Benchenv_Print(const_cast<atfdb::Benchenv&>(row), str);
     return str;
@@ -449,6 +465,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Cijob &
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Citest &row) {// cfmt:atfdb.Citest.String
     atfdb::Citest_Print(const_cast<atfdb::Citest&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const atfdb::Citestdep &row) {// cfmt:atfdb.Citestdep.String
+    atfdb::Citestdep_Print(const_cast<atfdb::Citestdep&>(row), str);
     return str;
 }
 

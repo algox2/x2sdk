@@ -27,6 +27,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -295,6 +297,7 @@ static void lib_http::status_LoadStatic() {
         ,{ "httpdb.status  status:\"504 Gateway Time-out\"" }
         ,{ "httpdb.status  status:\"505 HTTP Version not supported\"" }
         ,{ "httpdb.status  status:\"429 Too Many Requests\"" }
+        ,{ "httpdb.status  status:\"507 Insufficient Storage\"" }
         ,{NULL}
     };
     (void)data;

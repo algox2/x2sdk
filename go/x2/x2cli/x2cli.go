@@ -79,7 +79,7 @@ import (
 
 // Contract is the revision of the x2cli contract, txt/x2/x2cli.md, that this
 // x2cli library keeps.
-const Contract = 9
+const Contract = 10
 
 // Check makes every x2cli library made after it is set check, after each
 // call, that no stream its tidy or its settle skipped was due one, and panic
@@ -112,7 +112,7 @@ const (
 // The heartbeat timing, fixed by the contract.
 const (
 	hbBeatNs    = uint64(1e9)  // a heartbeat goes out once a second
-	hbSilenceNs = uint64(10e9) // a connection silent this long is hung up
+	hbSilenceNs = uint64(10e9) // a connection silent this long is hung up until the gateway grants a deadline
 	tickGapNs   = uint64(2e9)  // a tick this long after the last one restarts the silence count
 )
 
@@ -376,11 +376,12 @@ type X2cli struct {
 	nretry   uint32   // passes spent in this outage
 
 	// The heartbeat.
-	hbon     bool   // the x2cli library asked for heartbeats and the gateway granted them
-	lastin   uint64 // the start of the silence the x2cli library counts
-	lastout  uint64 // the time of the last heartbeat sent
-	lastTick uint64
-	paused   bool // the app holds the gateway's input (ReadPause)
+	hbon      bool   // the x2cli library asked for heartbeats and the gateway granted them
+	hbtimeout uint32 // the silence deadline the gateway granted at connect, in seconds; 0 until it answers
+	lastin    uint64 // the start of the silence the x2cli library counts
+	lastout   uint64 // the time of the last heartbeat sent
+	lastTick  uint64
+	paused    bool // the app holds the gateway's input (ReadPause)
 
 	// What the connect answer said, for UAAuthOkMsg.
 	connect x2.GUConnectMsg
@@ -428,6 +429,20 @@ type X2cli struct {
 	appmsgType  map[uint32]*appmsg
 	appmsgReq   map[x2.RequestId]*appmsg
 
+	// The app's metrics (MetricDef), in the order it defined them, by name, the
+	// ones owed to the session, and whether the main connection's session holds
+	// the table (metricRestate).
+	metrics          []*Metric
+	metricBy         map[string]*Metric
+	metricSend       []*Metric
+	metricTop        uint32
+	metricUp         bool
+	metricSettleOwed bool // the app asked to settle (MetricSettleAsk)
+	metricSettleOut  bool // the settle request went out on this session
+	metricSettleDone bool // the gateway answered it
+	// the app asked again while the request was in flight, so another one follows its answer
+	metricSettleAgain bool
+
 	outs []Out  // the outputs since the last Take
 	fbuf []byte // the bytes of the gateway frames among outs
 }
@@ -445,6 +460,7 @@ func New(cfg Config) *X2cli {
 	c.appmsgLocal = map[uint32]*appmsg{}
 	c.appmsgType = map[uint32]*appmsg{}
 	c.appmsgReq = map[x2.RequestId]*appmsg{}
+	c.metricBy = map[string]*Metric{}
 	c.check = Check
 	c.fsid = cfg.Fsid
 	c.ngw = max(cfg.Ngw, 1)
@@ -459,6 +475,7 @@ func New(cfg Config) *X2cli {
 // of the x2cli library, so the loop copies each frame out before it calls
 // again.
 func (c *X2cli) Take() []Out {
+	c.metricFlush()
 	ret := c.outs
 	for i := range ret {
 		if ret[i].Kind == OutSend {
@@ -753,6 +770,7 @@ func (c *X2cli) dialed(ok bool) {
 	c.lastin = c.now
 	c.lastout = c.now
 	c.hbon = false
+	c.hbtimeout = 0
 	var msg x2.UGConnectMsg
 	msg.Init()
 	if c.cfg.Hb {
@@ -782,6 +800,7 @@ func (c *X2cli) dialed(ok bool) {
 // library dials again.
 func (c *X2cli) lose() {
 	c.tell(&x2.UADisconnectedMsg{})
+	c.metricLost()
 	if c.phase != phUp {
 		c.gwFailed(x2.UAUnreachableMsg_why_lost)
 	}
@@ -849,7 +868,8 @@ func (c *X2cli) forgottenQ(s *stream) bool {
 // tick takes the time NOW.  A dial that has not answered within conn_timeout is
 // hung up and counts as failed.  A dial that waits for its backoff goes out
 // once the backoff passes.  On a connection that heartbeats, a heartbeat goes
-// out once a second, and a connection silent for 10 seconds is hung up.  The
+// out once a second, and a connection silent longer than its deadline
+// (silenceNs) is hung up.  The
 // silence counts only time the x2cli library watched: a tick long after the one
 // before restarts the count, and so does every tick while the app holds the
 // input.
@@ -873,7 +893,7 @@ func (c *X2cli) tick(now uint64) {
 	case c.phase == phWait:
 		c.dial()
 	case c.connectedQ() && c.hbon:
-		if now-c.lastin >= hbSilenceNs {
+		if now-c.lastin > c.silenceNs() {
 			c.order(OutHangup)
 			c.lose()
 			return
@@ -883,6 +903,17 @@ func (c *X2cli) tick(now uint64) {
 			c.send(&x2.HbMsg{})
 		}
 	}
+}
+
+// silenceNs returns the gateway silence, in ns, after which the x2cli library
+// hangs the connection up: the deadline the gateway granted at connect
+// (GUConnectMsg.hbtimeout), and before the connect answer, or when it grants 0,
+// the native framing's 10 seconds.
+func (c *X2cli) silenceNs() uint64 {
+	if c.hbtimeout != 0 {
+		return uint64(c.hbtimeout) * 1e9
+	}
+	return hbSilenceNs
 }
 
 // startClock takes NOW, the first tick the x2cli library sees, as the start of
@@ -1016,6 +1047,7 @@ func (c *X2cli) cConnect(msg *x2.GUConnectMsg) {
 			c.fsid = msg.Fsid
 		}
 		c.connect = *msg
+		c.hbtimeout = msg.Hbtimeout
 		c.connect.Clustername = append([]byte(nil), msg.Clustername...)
 		c.hbon = c.cfg.Hb && msg.Heartbeat != 0
 		var auth x2.UGAuthMsg
@@ -1040,8 +1072,10 @@ func (c *X2cli) Mismatch() (intended, announced string) {
 	return
 }
 
-// cAuth implements CAuth: the login answer.  A refused login ends the x2cli
-// library (reason Unauthorized).  An accepted one clears the retry budget and
+// cAuth implements CAuth: the login answer.  A login answered unavailable, a
+// valid credential the cluster admits no login for now, is a lost connection:
+// the x2cli library hangs up and dials again within its retry budget.  Any other
+// refused login ends the x2cli library (reason Unauthorized).  An accepted one clears the retry budget and
 // tells the app (UAAuthOkMsg), with what the connect answer said.  Then the
 // x2cli library restates what the last connection took with it, in order: every
 // open the gateway has not ended goes out under the app's id, in the order the
@@ -1053,6 +1087,11 @@ func (c *X2cli) Mismatch() (intended, announced string) {
 func (c *X2cli) cAuth(msg *x2.GUAuthMsg) {
 	if c.phase != phAuth {
 		c.end(x2.Reason_Protocol_error)
+		return
+	}
+	if msg.Status.Value == x2.AuthStatus_unavailable {
+		c.order(OutHangup)
+		c.lose()
 		return
 	}
 	if msg.Status.Value != x2.AuthStatus_success {
@@ -1095,6 +1134,7 @@ func (c *X2cli) cAuth(msg *x2.GUAuthMsg) {
 	// the layouts the app registered are asked for now, again when an ask
 	// went with a lost connection
 	c.appmsgLogin()
+	c.metricRestate()
 }
 
 // sendOpen sends the app's open R under its own id.  A replica tag of zero goes
@@ -1374,6 +1414,9 @@ func (c *X2cli) cEnd(msg *x2.GUEndRequestMsg, frame []byte) {
 	}
 	if c.appmsgEnd(msg) {
 		// the end of an appmsg ask is the x2cli library's
+	} else if c.metricEnd(msg) {
+		// the answer to the metric settle request reaches the app as every end does
+		c.tell(&x2.UAGwMsg{Msg: frame})
 	} else if r := c.openFind(msg.RequestId); r != nil {
 		c.openEnd(r, msg)
 	} else if o := c.reopenFind(msg.RequestId); o != nil {
@@ -1841,6 +1884,12 @@ func (c *X2cli) tellRefusal(o *reopenReq, reason x2.Reason, text []byte) {
 // ends.  Any other error the x2cli library reports and goes on.
 func (c *X2cli) cError(msg *x2.GUErrorMsg) {
 	gwerr := x2.UAGwErrorMsg{RequestId: msg.RequestId, StreamId: nullStream(), Reason: msg.Reason, Text: msg.Text}
+	if MetricIdQ(msg.RequestId) && msg.RequestId.ProcId == c.cfg.ProcId {
+		// a refusal of a metric definition, live or retired: the app hears it under the
+		// definition's id, and it ends neither the client nor a checkpoint
+		c.tell(&gwerr)
+		return
+	}
 	if c.phase == phConnect && msg.RequestId.ProcId.Value == 0 {
 		switch msg.Reason.Value {
 		case x2.Reason_Bad_signature, x2.Reason_Bad_filesystem:

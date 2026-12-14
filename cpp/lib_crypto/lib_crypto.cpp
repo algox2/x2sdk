@@ -18,7 +18,7 @@
 // Source: cpp/lib_crypto/lib_crypto.cpp
 //
 // The libcrypto calls that tools share: random bytes, digests, HMAC, PBKDF2,
-// scrypt, AES-256-GCM, a constant-time compare, raw RSA and RS256 signatures.  A
+// scrypt, AES-GCM and AES-CTR, a constant-time compare, raw RSA and RS256 signatures.  A
 // new hand-written use of libcrypto goes here; TLS (libssl) stays with its users.  A hash is named as OpenSSL names it (sha1, sha256,
 // sha512, md5); an unknown name is an answer of false or nothing, never a default.
 // A function reports failure in its return value and prints nothing, so a caller
@@ -33,6 +33,9 @@
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
+#include <openssl/core_names.h>
+#include <openssl/param_build.h>
+#include <openssl/params.h>
 #include <openssl/pem.h>
 #include <openssl/rand.h>
 
@@ -141,16 +144,62 @@ bool lib_crypto::DigestFile(strptr hash, strptr path, algo::cstring &out) {
 
 // -----------------------------------------------------------------------------
 
-// Append HMAC(KEY, DATA) under HASH to OUT.  Return false, appending nothing, for
-// an unknown HASH or a libcrypto failure.
-bool lib_crypto::Hmac(strptr hash, strptr key, strptr data, algo::cstring &out) {
-    const EVP_MD *md = FindDigest(hash);
-    u8 mac[EVP_MAX_MD_SIZE];
-    unsigned int n = 0;
-    bool ok = md != NULL;
-    if (ok) {
-        ok = HMAC(md, key.elems, key.n_elems, (const u8*)data.elems, data.n_elems, mac, &n) != NULL;
+// Free the keyed context of HMAC and wipe the key it holds, so the key stays in memory
+// only while the context is keyed with it.
+void lib_crypto::ctx_Cleanup(lib_crypto::FHmac &hmac) {
+    if (hmac.ctx) {
+        EVP_MAC_CTX_free(hmac.ctx);
+        hmac.ctx = NULL;
     }
+    OPENSSL_cleanse(hmac.key.ch_elems, ch_N(hmac.key));
+    hmac.key = "";
+    hmac.hash = "";
+}
+
+// Key a new context of HMAC for HASH and KEY, in place of the one it holds.  Return false
+// on a libcrypto failure, leaving HMAC with no context.
+static bool HmacRekey(lib_crypto::FHmac &hmac, strptr hash, strptr key) {
+    ctx_Cleanup(hmac);
+    EVP_MAC *mac = EVP_MAC_fetch(NULL, "HMAC", NULL);
+    hmac.ctx = mac ? EVP_MAC_CTX_new(mac) : NULL;
+    if (mac) {
+        EVP_MAC_free(mac);
+    }
+    tempstr name(hash);
+    OSSL_PARAM params[2];
+    params[0] = OSSL_PARAM_construct_utf8_string("digest", Zeroterm(name), 0);
+    params[1] = OSSL_PARAM_construct_end();
+    // a NULL key would mean the key already set, so an empty key points at a byte
+    u8 empty = 0;
+    bool ok = hmac.ctx != NULL;
+    ok = ok && EVP_MAC_init(hmac.ctx, key.n_elems > 0 ? (const u8*)key.elems : &empty, size_t(key.n_elems), params) == 1;
+    if (ok) {
+        hmac.hash = hash;
+        hmac.key = key;
+    } else {
+        ctx_Cleanup(hmac);
+    }
+    return ok;
+}
+
+// Append HMAC(KEY, DATA) under HASH to OUT.  Return false, appending nothing, for
+// an unknown HASH or a libcrypto failure.  The context stays keyed (FDb.hmac): a call
+// with the hash and key of the last call restarts it from the key it holds, and skips
+// the algorithm fetch and the key setup, which cost several times the MAC of a short
+// DATA; another hash or key keys it again.
+bool lib_crypto::Hmac(strptr hash, strptr key, strptr data, algo::cstring &out) {
+    lib_crypto::FHmac &hmac = lib_crypto::_db.hmac;
+    bool ok = FindDigest(hash) != NULL;
+    bool keyed = ok && hmac.ctx != NULL && hmac.hash == hash && lib_crypto::SameQ(hmac.key, key);
+    if (keyed) {
+        ok = EVP_MAC_init(hmac.ctx, NULL, 0, NULL) == 1;
+    } else if (ok) {
+        ok = HmacRekey(hmac, hash, key);
+    }
+    u8 mac[EVP_MAX_MD_SIZE];
+    size_t n = 0;
+    ok = ok && EVP_MAC_update(hmac.ctx, (const u8*)data.elems, size_t(data.n_elems)) == 1;
+    ok = ok && EVP_MAC_final(hmac.ctx, mac, &n, sizeof(mac)) == 1;
     if (ok) {
         out << strptr((char*)mac, int(n));
     }
@@ -198,41 +247,107 @@ bool lib_crypto::Scrypt(strptr password, strptr salt, u64 n, u64 r, u64 p, u64 m
 
 // -----------------------------------------------------------------------------
 
-// Seal PLAIN under the 32-byte KEY with AES-256-GCM, and fill OUT with a fresh
-// 12-byte nonce, the ciphertext and the 16-byte tag.  Return false, with OUT
-// empty, on a wrong KEY length or a libcrypto failure.
-bool lib_crypto::AesGcmSeal(strptr key, strptr plain, algo::cstring &out) {
-    out = "";
-    algo::cstring nonce;
-    bool ok = elems_N(key) == 32;
-    if (ok) {
-        ok = lib_crypto::RandomBytes(12, nonce);
+// Return the AES cipher of MODE ("gcm" or "ctr") for a key of N bytes (16, 24 or
+// 32), or NULL for another length.
+static const EVP_CIPHER *AesCipher(strptr mode, int n) {
+    const EVP_CIPHER *ret = NULL;
+    bool gcm = mode == "gcm";
+    if (n == 16) {
+        ret = gcm ? EVP_aes_128_gcm() : EVP_aes_128_ctr();
+    } else if (n == 24) {
+        ret = gcm ? EVP_aes_192_gcm() : EVP_aes_192_ctr();
+    } else if (n == 32) {
+        ret = gcm ? EVP_aes_256_gcm() : EVP_aes_256_ctr();
     }
-    EVP_CIPHER_CTX *ctx = ok ? EVP_CIPHER_CTX_new() : NULL;
-    ok = ok && ctx != NULL;
-    if (ok) {
-        ok = EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, (const u8*)key.elems, (const u8*)nonce.ch_elems) == 1;
-    }
-    out << nonce;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Whether KEY is an AES key: 16, 24 or 32 bytes.
+bool lib_crypto::AesKeyQ(strptr key) {
+    return AesCipher("gcm", elems_N(key)) != NULL;
+}
+
+// -----------------------------------------------------------------------------
+
+// Run CIPHER (AesCipher) over IN under KEY and the nonce or counter block IV, encrypting
+// when ENC is set and decrypting when not, with the additional data AAD of a GCM cipher,
+// and append the result to OUT.  A decryption checks the 16-byte TAG it is given; an
+// encryption with GETTAG set appends the 16-byte tag after the result.  Return false,
+// with OUT as it was, on a NULL CIPHER, a libcrypto failure or a tag that fails.
+static bool AesRun(const EVP_CIPHER *cipher, bool enc, strptr key, strptr iv, strptr aad, strptr in, strptr tag, bool gettag, algo::cstring &out) {
+    i32 n0 = ch_N(out);
+    EVP_CIPHER_CTX *ctx = cipher ? EVP_CIPHER_CTX_new() : NULL;
     int nout = 0;
+    bool ok = ctx && EVP_CipherInit_ex(ctx, cipher, NULL, (const u8*)key.elems, (const u8*)iv.elems, enc ? 1 : 0) == 1;
+    ok = ok && (elems_N(aad) == 0 || EVP_CipherUpdate(ctx, NULL, &nout, (const u8*)aad.elems, elems_N(aad)) == 1);
     if (ok) {
-        algo::aryptr<char> ct = ch_AllocN(out, elems_N(plain));
-        ok = EVP_EncryptUpdate(ctx, (u8*)ct.elems, &nout, (const u8*)plain.elems, elems_N(plain)) == 1;
-        ok = ok && nout == elems_N(plain);
+        algo::aryptr<char> res = ch_AllocN(out, elems_N(in));
+        ok = EVP_CipherUpdate(ctx, (u8*)res.elems, &nout, (const u8*)in.elems, elems_N(in)) == 1 && nout == elems_N(in);
     }
+    ok = ok && (elems_N(tag) == 0 || EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, 16, (void*)tag.elems) == 1);
     u8 tail[16];
-    if (ok) {
-        ok = EVP_EncryptFinal_ex(ctx, tail, &nout) == 1 && nout == 0;
-    }
-    if (ok) {
-        ok = EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, 16, tail) == 1;
-    }
+    ok = ok && EVP_CipherFinal_ex(ctx, tail, &nout) == 1 && nout == 0;
+    ok = ok && (!gettag || EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, 16, tail) == 1);
     if (ctx) {
         EVP_CIPHER_CTX_free(ctx);
     }
-    if (ok) {
+    if (ok && gettag) {
         out << strptr((char*)tail, 16);
-    } else {
+    }
+    if (!ok) {
+        out.ch_n = n0;
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Encrypt PLAIN under KEY (16, 24 or 32 bytes) with AES-GCM, the 12-byte NONCE and the
+// additional data AAD, and append the ciphertext and the 16-byte tag to OUT.  Return
+// false, with OUT as it was, on a wrong KEY or NONCE length or a libcrypto failure.
+// The caller gives each nonce once per key.
+bool lib_crypto::AesGcmEncrypt(strptr key, strptr nonce, strptr aad, strptr plain, algo::cstring &out) {
+    return elems_N(nonce) == 12 && AesRun(AesCipher("gcm", elems_N(key)), true, key, nonce, aad, plain, strptr(), true, out);
+}
+
+// -----------------------------------------------------------------------------
+
+// Decrypt SEALED, a ciphertext and its 16-byte tag, under KEY (16, 24 or 32 bytes) with
+// AES-GCM, the 12-byte NONCE and the additional data AAD, and append the plaintext to
+// OUT.  Return false, with OUT as it was, on a wrong KEY or NONCE length, a SEALED
+// shorter than the tag, or a tag that fails, which is what a wrong key, a wrong AAD or
+// damaged data looks like.
+bool lib_crypto::AesGcmDecrypt(strptr key, strptr nonce, strptr aad, strptr sealed, algo::cstring &out) {
+    int nct = elems_N(sealed) - 16;
+    return elems_N(nonce) == 12 && nct >= 0
+        && AesRun(AesCipher("gcm", elems_N(key)), false, key, nonce, aad, algo::FirstN(sealed, nct), algo::RestFrom(sealed, nct), false, out);
+}
+
+// -----------------------------------------------------------------------------
+
+// Encrypt or decrypt IN under KEY (16, 24 or 32 bytes) with AES-CTR from the 16-byte
+// counter block IV, and append the result to OUT; the two directions are one function.
+// Return false, with OUT as it was, on a wrong KEY or IV length or a libcrypto failure.
+bool lib_crypto::AesCtr(strptr key, strptr iv, strptr in, algo::cstring &out) {
+    return elems_N(iv) == 16 && AesRun(AesCipher("ctr", elems_N(key)), true, key, iv, strptr(), in, strptr(), false, out);
+}
+
+// -----------------------------------------------------------------------------
+
+// Seal PLAIN under the 32-byte KEY with AES-256-GCM, and fill OUT with a fresh
+// 12-byte nonce, the ciphertext and the 16-byte tag (AesGcmEncrypt, with no additional
+// data).  Return false, with OUT empty, on a wrong KEY length or a libcrypto failure.
+bool lib_crypto::AesGcmSeal(strptr key, strptr plain, algo::cstring &out) {
+    algo::cstring nonce;
+    out = "";
+    bool ok = elems_N(key) == 32 && lib_crypto::RandomBytes(12, nonce);
+    if (ok) {
+        out << nonce;
+    }
+    ok = ok && lib_crypto::AesGcmEncrypt(key, nonce, strptr(), plain, out);
+    if (!ok) {
         out = "";
     }
     return ok;
@@ -246,31 +361,7 @@ bool lib_crypto::AesGcmSeal(strptr key, strptr plain, algo::cstring &out) {
 bool lib_crypto::AesGcmOpen(strptr key, strptr sealed, algo::cstring &out) {
     out = "";
     bool ok = elems_N(key) == 32 && elems_N(sealed) >= 28;
-    EVP_CIPHER_CTX *ctx = ok ? EVP_CIPHER_CTX_new() : NULL;
-    ok = ok && ctx != NULL;
-    if (ok) {
-        ok = EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, (const u8*)key.elems, (const u8*)sealed.elems) == 1;
-    }
-    int nct = ok ? elems_N(sealed) - 28 : 0;
-    int nout = 0;
-    if (ok) {
-        algo::aryptr<char> plain = ch_AllocN(out, nct);
-        ok = EVP_DecryptUpdate(ctx, (u8*)plain.elems, &nout, (const u8*)sealed.elems + 12, nct) == 1;
-        ok = ok && nout == nct;
-    }
-    if (ok) {
-        ok = EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, 16, (void*)(sealed.elems + 12 + nct)) == 1;
-    }
-    u8 tail[16];
-    if (ok) {
-        ok = EVP_DecryptFinal_ex(ctx, tail, &nout) == 1;
-    }
-    if (ctx) {
-        EVP_CIPHER_CTX_free(ctx);
-    }
-    if (!ok) {
-        out = "";
-    }
+    ok = ok && lib_crypto::AesGcmDecrypt(key, strptr(sealed.elems, 12), strptr(), algo::RestFrom(sealed, 12), out);
     return ok;
 }
 
@@ -379,5 +470,39 @@ bool lib_crypto::SignRs256(strptr pem, strptr data, algo::cstring &out, algo::cs
     EVP_MD_CTX_free(ctx);
     EVP_PKEY_free(pkey);
     BIO_free(bio);
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// True when SIG is the RS256 signature of DATA, the RSASSA-PKCS1-v1_5 signature of its
+// SHA-256, under the RSA public key whose modulus is N and public exponent is E, each a
+// big-endian unsigned integer as a JWK's `n` and `e` decode to.  False on a bad signature,
+// a modulus under 2048 bits, an empty exponent, or a libcrypto failure.
+bool lib_crypto::Rs256SignatureQ(strptr n, strptr e, strptr data, strptr sig) {
+    BIGNUM *bn_n = BN_bin2bn((const u8*)n.elems, n.n_elems, NULL);
+    BIGNUM *bn_e = BN_bin2bn((const u8*)e.elems, e.n_elems, NULL);
+    bool ok = bn_n && bn_e && BN_num_bits(bn_n) >= 2048 && !BN_is_zero(bn_e);
+    OSSL_PARAM_BLD *bld = ok ? OSSL_PARAM_BLD_new() : NULL;
+    ok = bld != NULL;
+    ok = ok && OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_N, bn_n) == 1;
+    ok = ok && OSSL_PARAM_BLD_push_BN(bld, OSSL_PKEY_PARAM_RSA_E, bn_e) == 1;
+    OSSL_PARAM *params = ok ? OSSL_PARAM_BLD_to_param(bld) : NULL;
+    EVP_PKEY_CTX *kctx = params ? EVP_PKEY_CTX_new_from_name(NULL, "RSA", NULL) : NULL;
+    EVP_PKEY *pkey = NULL;
+    ok = kctx != NULL;
+    ok = ok && EVP_PKEY_fromdata_init(kctx) == 1;
+    ok = ok && EVP_PKEY_fromdata(kctx, &pkey, EVP_PKEY_PUBLIC_KEY, params) == 1;
+    EVP_MD_CTX *ctx = ok ? EVP_MD_CTX_new() : NULL;
+    ok = ctx != NULL;
+    ok = ok && EVP_DigestVerifyInit(ctx, NULL, EVP_sha256(), NULL, pkey) == 1;
+    ok = ok && EVP_DigestVerify(ctx, (const u8*)sig.elems, size_t(sig.n_elems), (const u8*)data.elems, size_t(data.n_elems)) == 1;
+    EVP_MD_CTX_free(ctx);
+    EVP_PKEY_free(pkey);
+    EVP_PKEY_CTX_free(kctx);
+    OSSL_PARAM_free(params);
+    OSSL_PARAM_BLD_free(bld);
+    BN_free(bn_e);
+    BN_free(bn_n);
     return ok;
 }

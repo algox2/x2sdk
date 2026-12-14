@@ -60,7 +60,9 @@ use x2gen::x2::{
     UGPubcreditMsg, UGSyncMsg,
 };
 use x2gen::x2::{EventTimeMsg, GUCmdOutputMsg, GUQueryRecMsg, HeadersMsg, KeyedMsg, UGCmdMsg};
-use x2gen::x2::{SchemaId, UAAppmsgMsg};
+use x2gen::x2::{
+    MetricType, SchemaId, UAAppmsgMsg, UGDefMetricMsg, UGPubMetricMsg, UGUndefMetricMsg, Unit,
+};
 use x2gen::x2::{
     UAAckedMsg, UAAuthOkMsg, UAClosedMsg, UADisconnectedMsg, UAEndedMsg, UAFetchEndMsg, UAGapMsg,
     UAGwErrorMsg, UAGwMsg, UAOpenEndMsg, UAOpenedMsg, UAPubRoomMsg, UARecordsMsg, UARejectedMsg,
@@ -75,7 +77,7 @@ use std::collections::{BTreeMap, HashMap};
 
 /// The revision of the x2cli library contract (txt/x2/x2cli.md) that this x2cli
 /// library keeps.
-pub const CONTRACT: u32 = 9;
+pub const CONTRACT: u32 = 10;
 
 /// A request the x2cli library would not carry, as a call returns it: the
 /// generated x2.Refusal.  Its `why` is one of the `Refusal::why_*` constants,
@@ -86,7 +88,59 @@ pub use x2gen::x2::Refusal;
 /// NextLibRequestId).  The app keeps its ids below it.
 const CLI_ID_BASE: u64 = 1 << 40;
 
-/// The heartbeat period, the silence that drops a connection, and the gap
+/// The first request id value of a metric definition, 2 * 2^40: a metric's
+/// definition goes out under this plus the metric's index, in the range
+/// [2 * 2^40, 3 * 2^40) that the x2cli library's own ids never reach.
+pub const METRIC_ID_BASE: u64 = 2 << 40;
+
+/// The request id value of the metric settle request, far above any metric's
+/// index.
+const METRIC_SETTLE_ID: u64 = METRIC_ID_BASE + (1 << 39);
+
+/// Says whether ID names a metric definition, live or retired: its value lies
+/// in [2 * 2^40, 3 * 2^40).  A gateway that refuses a definition answers
+/// UAGwErrorMsg under such an id, which ends neither the client nor its
+/// checkpoint, and which the app tells from its own errors by this.
+pub fn metric_id_q(id: RequestId) -> bool {
+    id.value >= METRIC_ID_BASE && id.value < METRIC_ID_BASE + (1 << 40)
+}
+
+/// The handle of a metric the app defined (`X2cli::metric_def`): the index the
+/// session knows it by, which is never given to a second metric.  The request id
+/// of its definition is [`MetricId::request_id`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct MetricId(pub u32);
+
+impl MetricId {
+    /// Returns the request id the metric's definition goes out under, and a
+    /// refusal of it comes back under, for the x2cli library whose requests
+    /// carry PROC_ID.
+    pub fn request_id(self, proc_id: ProcId) -> RequestId {
+        RequestId {
+            proc_id,
+            value: METRIC_ID_BASE + u64::from(self.0),
+        }
+    }
+}
+
+/// One metric of the app (lib_x2cli's FMetric).
+#[derive(Debug, Clone)]
+struct MetricReg {
+    index: u32,
+    name: Vec<u8>,
+    typ: MetricType,
+    unit: Unit,
+    label: Vec<u8>,
+    value: u64,
+    n: u64,
+    /// The main connection's session holds the definition.
+    def_sent: bool,
+    /// The metric is on the send list.
+    queued: bool,
+}
+
+/// The heartbeat period, the silence that drops a connection before the
+/// gateway grants a deadline (the native framing's default), and the gap
 /// between two ticks past which the x2cli library stops counting silence, in
 /// ns.
 const HB_EVERY: u64 = 1_000_000_000;
@@ -388,6 +442,9 @@ pub struct X2cli {
     announced: Option<Vec<u8>>,
     /// The gateway agreed to heartbeats on the current connection.
     hb_on: bool,
+    /// The silence deadline the gateway granted the current connection
+    /// (GUConnectMsg.hbtimeout), in seconds; 0 before the connect answer.
+    hbtimeout: u32,
     /// Watched silence of the current connection, ns.
     silent: u64,
     /// When the x2cli library last sent a heartbeat, ns.
@@ -441,6 +498,20 @@ pub struct X2cli {
     withheld: Vec<RequestId>,
     /// The layouts the app registered, in the order it registered them.
     appmsgs: Vec<AppmsgReg>,
+    /// The app's metrics in the order it defined them, the index the next one
+    /// takes, the ones owed to the session in the order they became owed, and
+    /// whether the main connection's session holds the table.
+    metrics: Vec<MetricReg>,
+    metric_top: u32,
+    metric_send: Vec<u32>,
+    metric_up: bool,
+    /// The app asked to settle, the request went out on this session, and the
+    /// gateway answered it; the app asked again while the request was in
+    /// flight, so another one follows its answer.
+    metric_settle_owed: bool,
+    metric_settle_out: bool,
+    metric_settle_done: bool,
+    metric_settle_again: bool,
 }
 
 /// A layout the app registered (lib_x2cli's FAppmsg): its id, the app's own type
@@ -611,6 +682,7 @@ impl X2cli {
             },
             announced: None,
             hb_on: false,
+            hbtimeout: 0,
             silent: 0,
             last_hb: 0,
             paused: false,
@@ -634,6 +706,14 @@ impl X2cli {
             dead: Vec::new(),
             withheld: Vec::new(),
             appmsgs: Vec::new(),
+            metrics: Vec::new(),
+            metric_top: 0,
+            metric_send: Vec::new(),
+            metric_up: false,
+            metric_settle_owed: false,
+            metric_settle_out: false,
+            metric_settle_done: false,
+            metric_settle_again: false,
         }
     }
 
@@ -642,6 +722,7 @@ impl X2cli {
     /// on the hangup and the dial, and hands the events to the app, emptying
     /// each as it goes.
     pub fn output(&mut self) -> &mut Output {
+        self.metric_flush();
         &mut self.out
     }
 
@@ -797,6 +878,220 @@ impl X2cli {
         self.appmsg_local(typ)
             .map(|a| self.appmsgs[a].typ)
             .unwrap_or(0)
+    }
+
+    /// Returns the proc id the x2cli library's own request ids carry, which
+    /// the request ids of the metric definitions carry too.
+    pub fn proc_id(&self) -> ProcId {
+        self.cfg.proc_id
+    }
+
+    /// MetricDef: defines the metric NAME, `<client>.<name>`, of TYPE in UNIT,
+    /// which the app publishes through its session at the gateway, and returns
+    /// its handle; a NAME already defined returns the metric it names.  The
+    /// gateway keeps it as `client.<principal>.<client>.<name>`.  LABEL is the
+    /// metric's label tuple, printed: its head is the Prometheus family and each
+    /// attribute a label, and empty leaves the metric off the /metrics page.  The
+    /// call records the metric and returns; the definition is owed to the session
+    /// and goes out once the connection is logged in, and again on every login.
+    /// A gateway that refuses it answers UAGwErrorMsg under
+    /// [`MetricId::request_id`], which ends neither the client nor its
+    /// checkpoint.
+    pub fn metric_def(
+        &mut self,
+        name: &[u8],
+        typ: MetricType,
+        unit: Unit,
+        label: &[u8],
+    ) -> MetricId {
+        let at = self.metrics.iter().position(|m| m.name == name);
+        let index = match at {
+            Some(i) => self.metrics[i].index,
+            None => {
+                let index = self.metric_top;
+                self.metric_top += 1;
+                self.metrics.push(MetricReg {
+                    index,
+                    name: name.to_vec(),
+                    typ,
+                    unit,
+                    label: label.to_vec(),
+                    value: 0,
+                    n: 0,
+                    def_sent: false,
+                    queued: false,
+                });
+                self.metric_queue(index);
+                index
+            }
+        };
+        MetricId(index)
+    }
+
+    /// MetricSetN: sets M to VALUE with N updates in all, and owes the new value
+    /// to the session, when either differs from what M holds.  A value set again
+    /// before the loop takes the output replaces the one owed.
+    pub fn metric_set_n(&mut self, m: MetricId, value: u64, n: u64) {
+        let Some(at) = self.metrics.iter().position(|r| r.index == m.0) else {
+            return;
+        };
+        if value != self.metrics[at].value || n != self.metrics[at].n {
+            self.metrics[at].value = value;
+            self.metrics[at].n = n;
+            self.metric_queue(m.0);
+        }
+    }
+
+    /// MetricSet: sets M to VALUE, counting one update, when VALUE differs from
+    /// the value M holds, since a reader learns only from a change.
+    pub fn metric_set(&mut self, m: MetricId, value: u64) {
+        if let Some(r) = self.metrics.iter().find(|r| r.index == m.0)
+            && value != r.value
+        {
+            let n = r.n + 1;
+            self.metric_set_n(m, value, n);
+        }
+    }
+
+    /// MetricUndef: retires M and forgets it.  When the session holds its
+    /// definition, the retirement goes out now; otherwise no session holds the
+    /// metric, and the row alone goes.  A refusal of the definition still in
+    /// flight comes back under the definition's id, which [`metric_id_q`] still
+    /// tells from an error of the app's own.
+    pub fn metric_undef(&mut self, m: MetricId) {
+        if let Some(at) = self.metrics.iter().position(|r| r.index == m.0) {
+            let sent = self.metrics[at].def_sent;
+            if self.metric_up && self.phase == Phase::Up && sent {
+                send(&mut self.out, &UGUndefMetricMsg { metric_index: m.0 });
+            }
+            self.metrics.remove(at);
+            self.metric_send.retain(|&i| i != m.0);
+        }
+    }
+
+    /// MetricSettleAsk: asks to hear that the gateway has handled every
+    /// definition, value and retirement the app sent so far.  The request goes
+    /// out behind them once the session holds the table, and
+    /// [`X2cli::metric_settled`] turns true when the gateway answers it; the app
+    /// also hears the answer as UAGwMsg.  A refusal of a definition comes back
+    /// before the answer, since the gateway handles a connection's messages in
+    /// order.  An app that ends right after its last set waits for this.  Each
+    /// ask covers what the app sent before it: an ask after an answer starts a
+    /// new settle, and an ask while the request is in flight has another request
+    /// follow its answer.
+    pub fn metric_settle_ask(&mut self) {
+        let inflight = self.metric_settle_out && !self.metric_settle_done;
+        self.metric_settle_owed = true;
+        self.metric_settle_out = inflight;
+        self.metric_settle_done = false;
+        self.metric_settle_again = inflight;
+    }
+
+    /// Says whether the app asked to settle, nothing is owed to the session, and
+    /// the gateway answered the request.
+    pub fn metric_settled(&self) -> bool {
+        self.metric_settle_owed && self.metric_settle_done && self.metric_send.is_empty()
+    }
+
+    /// Puts metric INDEX on the send list, at the end, once.
+    fn metric_queue(&mut self, index: u32) {
+        if let Some(r) = self.metrics.iter_mut().find(|r| r.index == index)
+            && !r.queued
+        {
+            r.queued = true;
+            self.metric_send.push(index);
+        }
+    }
+
+    /// MetricRestate: owes the whole table to the session that just logged in and
+    /// holds none of it: every definition and value goes out again, in the order
+    /// the app defined them, so the gateway's metrics resume where the last
+    /// session left them, and a gateway that refuses the metrics past its bound
+    /// refuses the same ones on each login.  A settle answer that came on the
+    /// session that is gone is forgotten, and the request goes out again.
+    fn metric_restate(&mut self) {
+        self.metric_send.clear();
+        for r in &mut self.metrics {
+            r.def_sent = false;
+            r.queued = true;
+            self.metric_send.push(r.index);
+        }
+        self.metric_up = true;
+        self.metric_settle_out = false;
+        self.metric_settle_done = false;
+        self.metric_settle_again = false;
+    }
+
+    /// Sends the session what the app owes it: each metric's definition, when its
+    /// session does not hold it yet, then the metric's value when it has one,
+    /// then the settle request the app asked for.  The loop takes the output after
+    /// each call, so the values set in one call go out once.
+    fn metric_flush(&mut self) {
+        if self.metric_up && self.phase == Phase::Up {
+            for index in std::mem::take(&mut self.metric_send) {
+                let Some(r) = self.metrics.iter_mut().find(|r| r.index == index) else {
+                    continue;
+                };
+                r.queued = false;
+                if !r.def_sent {
+                    send(
+                        &mut self.out,
+                        &UGDefMetricMsg {
+                            request_id: RequestId {
+                                proc_id: self.cfg.proc_id,
+                                value: METRIC_ID_BASE + u64::from(index),
+                            },
+                            metric_index: index,
+                            metric_type: r.typ,
+                            metric_unit: r.unit,
+                            metric_name: &r.name,
+                            label: &r.label,
+                        },
+                    );
+                    r.def_sent = true;
+                }
+                if r.n > 0 {
+                    send(
+                        &mut self.out,
+                        &UGPubMetricMsg {
+                            metric_index: index,
+                            vlast: r.value,
+                            n: r.n,
+                        },
+                    );
+                }
+            }
+            if self.metric_settle_owed && !self.metric_settle_out {
+                send(
+                    &mut self.out,
+                    &UGEndRequestMsg {
+                        request_id: RequestId {
+                            proc_id: self.cfg.proc_id,
+                            value: METRIC_SETTLE_ID,
+                        },
+                        text: b"",
+                    },
+                );
+                self.metric_settle_out = true;
+            }
+        }
+    }
+
+    /// Takes the end MSG of a request: the answer to the settle request completes
+    /// the settle, unless the app asked again while it was in flight: then
+    /// another request goes out on the next flush, behind what the app sent
+    /// since.  Returns whether MSG answers the settle request.
+    fn metric_end(&mut self, msg: &GUEndRequestMsg) -> bool {
+        let ret = msg.request_id.proc_id == self.cfg.proc_id
+            && msg.request_id.value == METRIC_SETTLE_ID
+            && self.metric_settle_out;
+        if ret {
+            let again = self.metric_settle_again;
+            self.metric_settle_done = !again;
+            self.metric_settle_out = !again;
+            self.metric_settle_again = false;
+        }
+        ret
     }
 
     /// Sync: asks where held writer SID's stream ends once every publish sent
@@ -1663,7 +1958,7 @@ impl X2cli {
                 } else {
                     self.silent += dt;
                 }
-                if self.silent >= SILENCE {
+                if self.silent >= self.silence() {
                     self.drop_conn(true, out);
                     return;
                 }
@@ -1686,6 +1981,17 @@ impl X2cli {
         self.nspent = 0;
         self.phase = Phase::Waiting;
         self.try_dial(out);
+    }
+
+    /// Returns the silence after which the x2cli library drops the current
+    /// connection, in ns: the deadline the gateway granted at connect, or
+    /// 10 s before the answer or when it granted 0.
+    fn silence(&self) -> u64 {
+        if self.hbtimeout != 0 {
+            u64::from(self.hbtimeout) * 1_000_000_000
+        } else {
+            SILENCE
+        }
     }
 
     /// Dials the next gateway when its backoff allows, and otherwise waits for
@@ -1737,6 +2043,7 @@ impl X2cli {
         self.silent = 0;
         self.last_hb = self.now;
         self.hb_on = false;
+        self.hbtimeout = 0;
         send(
             out,
             &UGConnectMsg {
@@ -1781,6 +2088,7 @@ impl X2cli {
             clustername: msg.clustername.to_vec(),
         };
         self.hb_on = self.cfg.hb && msg.heartbeat != 0;
+        self.hbtimeout = msg.hbtimeout;
         self.phase = Phase::Authing;
         let mut data = Vec::new();
         let mechanism: &[u8] = if self.cfg.token.is_empty() {
@@ -1801,13 +2109,19 @@ impl X2cli {
         );
     }
 
-    /// The gateway answered the login.  A refusal ends the x2cli library.  A
-    /// success clears the retry counts, tells the app (h_auth_ok), and
+    /// The gateway answered the login.  Unavailable, a valid credential the
+    /// cluster admits no login for now, is a lost connection: the x2cli library
+    /// hangs up and dials again within its retry budget.  Any other refusal
+    /// ends the x2cli library.  A success clears the retry counts, tells the app (h_auth_ok), and
     /// restates what the last connection took with it: every open the gateway
     /// had not ended, in the order the app made them (OpenSendDrain), then a
     /// reopen of each role of each held stream that none of them restores, in
     /// the order the streams were first answered (SendReopen).
     fn login(&mut self, msg: &GUAuthMsg, out: &mut Output) {
+        if msg.status == AuthStatus::unavailable {
+            self.drop_conn(true, out);
+            return;
+        }
         if msg.status != AuthStatus::success {
             self.end(Reason::Unauthorized, out);
             return;
@@ -1862,6 +2176,7 @@ impl X2cli {
         // the layouts the app registered are asked for now, again when an ask
         // went with a lost connection
         self.appmsg_login(out);
+        self.metric_restate();
     }
 
     /// Settle, the GwReconcile and ReopenHold of lib_x2cli, run at the end of
@@ -2037,7 +2352,7 @@ impl X2cli {
     }
 
     /// The connection ended: with Lost or BadFrame, or, with HANGUP set, with
-    /// the x2cli library's own hangup for silence.  The app hears
+    /// the x2cli library's own hangup for silence or an unavailable login.  The app hears
     /// UADisconnectedMsg, and the next gateway is dialed when the budget
     /// allows.
     fn drop_conn(&mut self, hangup: bool, out: &mut Output) {
@@ -2561,7 +2876,11 @@ impl X2cli {
         let sid = StreamId::default();
         let mut told = true;
         let timeout = msg.reason == Reason::Request_timeout;
-        if let Some(r) = self.reopen_key(msg.request_id).filter(|_| timeout) {
+        if metric_id_q(rid) && rid.proc_id == self.cfg.proc_id {
+            // a refusal of a metric definition, live or retired: the app hears it
+            // under the definition's id, and it ends neither the client nor a
+            // checkpoint
+        } else if let Some(r) = self.reopen_key(msg.request_id).filter(|_| timeout) {
             // the reopen timed out, as one does while a restarted cluster's
             // partitions are still opening: the role stays, the app hears
             // nothing, and the reopen's end reopens the role again
@@ -2891,6 +3210,9 @@ impl X2cli {
         let rid = msg.request_id;
         if self.appmsg_end(msg, out) {
             // the end of an appmsg ask is the x2cli library's
+        } else if self.metric_end(msg) {
+            // the answer to the metric settle request reaches the app as every end does
+            tell(out, &UAGwMsg { msg: frame });
         } else if let Some(w) = self.withheld.iter().position(|&w| w == rid) {
             self.withheld.remove(w);
         } else if let Some(d) = self.dead.iter().position(|d| d.id == rid) {
@@ -3381,6 +3703,7 @@ impl X2cli {
     /// marks die, and so does everything else the connection carried.
     fn lose(&mut self, out: &mut Output) {
         tell(out, &UADisconnectedMsg {});
+        self.metric_up = false;
         self.phase = Phase::Waiting;
         for s in &mut self.streams {
             s.live = false;

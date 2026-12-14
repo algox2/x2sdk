@@ -11,24 +11,24 @@ tree, so running a tool loads none.
 ```usage
 llrule: Select the agent rulesets of a path or target, print them, and load them into a session
 Usage: llrule [[-llruleset:]<regx>] [options]
-    OPTION        TYPE    DFLT    COMMENT
-    -in           string  "data"  A path in the checkout to read; llrule finds the checkout at or above it
-    [llruleset]   regx    ""      Select rulesets by name
-    -path         string  ""      Select the rulesets an edit of this path loads
-    -target       regx    ""      Select the rulesets linked to these targets
-    -event                        Select by the Claude Code hook event json on stdin
-    -hook                         Answer the hook event on stdin, keeping the session file
-    -sess         string  ""      Print only rulesets missing from this ssim file; add them
-    -f            enum    auto    Output format (auto|pc|ssim|md|name|json)
-    -color                Y       Style the output when stdout is a terminal
-    -force_color                  Style the output even when stdout is not a terminal
-    -lockwait     int     30      Seconds -hook and -sess wait for the session file lock, then fail
-    -verbose      flag            Verbosity level (0..255); alias -v; cumulative
-    -debug        flag            Debug level (0..255); alias -d; cumulative
-    -trace        string  ""      Trace expression: log categories to enable, as category[:filter],...
-    -help                         Print help and exit; alias -h
-    -version                      Print version and exit
-    -signature                    Show signatures and exit; alias -sig
+    OPTION        TYPE    DFLT  COMMENT
+    -in           string  ""    A path in the checkout whose rules load; empty: the cwd's, or the hook event's
+    [llruleset]   regx    ""    Select rulesets by name
+    -path         string  ""    Select the rulesets an edit of this path loads
+    -target       regx    ""    Select the rulesets linked to these targets
+    -event                      Select by the Claude Code hook event json on stdin
+    -hook                       Answer the hook event on stdin, keeping the session file
+    -sess         string  ""    Session file: print only rulesets it lacks, and add them; -hook keeps it
+    -f            enum    auto  Output format (auto|pc|ssim|md|name|json)
+    -color                Y     Style the output when stdout is a terminal
+    -force_color                Style the output even when stdout is not a terminal
+    -lockwait     int     30    Seconds -hook and -sess wait for the session file lock, then fail
+    -verbose      flag          Verbosity level (0..255); alias -v; cumulative
+    -debug        flag          Debug level (0..255); alias -d; cumulative
+    -trace        string  ""    Trace expression: log categories to enable, as category[:filter],...
+    -help                       Print help and exit; alias -h
+    -version                    Print version and exit
+    -signature                  Show signatures and exit; alias -sig
 ```
 
 ### Description
@@ -39,14 +39,19 @@ Usage: llrule [[-llruleset:]<regx>] [options]
 
 A ruleset is a row of `dev.llruleset`: its key, a display name (`title`) and what
 it governs.  Its rules are rows of `dev.llrule`, keyed `<ruleset>.<rule>`, each with
-its text; a rule that applies only to some files says so in its text.  A
+its text; a rule that applies only to some files says so in its text.  llrule
+drops a row whose reference names no row, such as a rule of a ruleset that
+`dev.llruleset` lacks, and loads the rest, so a dangling row costs only itself
+and the hook still sends every other ruleset; `acr -check` finds the row.  A
 `dev.llrulefile` row names the markdown file that explains a ruleset, such as
 `txt/rule/<ns>.md`.  Ruleset `agents` is rows too: abt_md prints it into the
 `AGENTS.md` at the top of a checkout with `llrule agents -f:pc`, and Claude Code loads
 that file in every session, so `agents` has no links and the hook never sends it.
-Ruleset `commit` is the same: abt_md prints it into the commit skill,
-`.agents/skills/commit/SKILL.md`, which a session loads to write a commit message;
-`gli -squash -llp` puts it in the question that asks for one.
+Ruleset `commit` has no links either: `gli -squash -llp` puts it in the question
+that asks for a commit message, and `txt/rule/commit.md` explains it.  Ruleset `claudecode` holds
+the rules of a Claude Code session alone, such as how it makes worktrees and helper
+sessions; it has no links either, and the hook sends it at each start, which only Claude
+Code sends, so a harness such as lltui never gets it.
 
 A ruleset also offers recipes, rows of `dev.llrecipe` keyed `<ruleset>.<recipe>`:
 each holds one command line a model can run or adapt, and what it shows or does.
@@ -64,7 +69,8 @@ Three tables link a ruleset to the tree.
 
 - A row of `dev.llruletarget`, keyed `<ruleset>/<target>`, links a ruleset to a
   target: an edit of a file that `dev.targsrc` lists for the target selects it.  A
-  generated file, one below a `gen/` directory, selects no target.  A file that no
+  generated file, under a directory that a row of ssimfile:dev.gendir names, selects no
+  target.  A file that no
   target lists yet, such as a new source, selects the rulesets that every target
   with a file in its directory links.  A new file in `cpp/amc/`, which amc, amc_gc
   and amc_vis share, selects the rulesets all three link; one in `include/`, which
@@ -100,7 +106,7 @@ every ruleset.
 | `-f`   | Output |
 | ------ | ------ |
 | `auto` | a paragraph per ruleset, the same at a terminal and in a pipe; rule names bold at a terminal |
-| `pc`   | the text a session gets |
+| `pc`   | the text a session gets; with `-hook`, the decision line, then that text |
 | `md`   | a markdown section per ruleset |
 | `ssim` | the rows of each ruleset |
 | `name` | the keys; with `-hook`, the decision line |
@@ -126,11 +132,13 @@ rulesets and the header comment that the ssim file lacks, then records them in i
 
 `-hook` reads a Claude Code hook event on stdin and answers it.
 `.claude/settings.json` runs `$CLAUDE_PROJECT_DIR/bin/llrule -hook`, the llrule of the
-checkout the session started in, at session start, at a subagent's start, and before
-each tool call that its matcher names.  A start selects the rulesets of `/`; an edit
-(Edit, Write, MultiEdit, NotebookEdit) selects those of `/` and of the file it names;
-any other call, such as Bash or Read, selects nothing and passes at once, and leaves
-the session file as it was.  The llrule of
+checkout the session started in, at session start, at a subagent's start, and after
+each edit (`PostToolUse` of Edit, Write, MultiEdit and NotebookEdit, which Claude Code
+sends only after a call that succeeded).  A start selects ruleset `claudecode` and the
+rulesets of `/`, which govern deciding a change and every text, before any edit; an edit
+that has run selects those of `/` and of the file it names.  Any other call, such as
+Bash or Read, and an edit's `PreToolUse`, which comes before the permission prompt and
+the edit, select nothing and pass at once, leaving the session file as it was.  The llrule of
 the session's current directory stays unrun, so a session standing in another checkout
 runs no binary of that checkout.  A session start first builds `acr`, `abt`,
 `src_ed` and `llrule` with `ai` when the checkout lacks any of them, so a
@@ -141,7 +149,9 @@ fresh worktree gets its rules and header comments too.
 - An edit selects the rulesets of the checkout that holds the edited file, so an edit
   in another worktree reads that worktree's rules.  A session
   that stands outside every checkout reads the rules of the checkout that holds
-  `bin/llrule`.
+  `bin/llrule`.  `-in` names the checkout whose rules load in place of these, as a
+  harness that keeps its rules in one checkout does (lltui); the edited file still
+  selects by its path in its own checkout, whose header comment it carries.
 - The hook runs the tools and recipes of its own checkout alone: for an edit in
   another checkout, its own `src_ed` reads the header comment, and the other
   checkout's recipes stay unrun.  Its own checkout holds the binary's real path, or
@@ -150,37 +160,48 @@ fresh worktree gets its rules and header comments too.
 
 The session file, `<session>/llrule.ssim` or
 `<session>/subagents/agent-<id>.llrule.ssim` beside the session's transcript, holds
-a `llrule.Sessruleset` row per ruleset the session loaded or holds pending or sent, in
-any checkout, a `llrule.Sesscall` row per refused call not yet issued again, by its hash,
-with the rulesets its refusal sent or named, and a
+a `llrule.Sessruleset` row per ruleset the session loaded, in any checkout, and a
 `llrule.Sesssrc` row per file whose header comment the session got,
 by its absolute path.  Claude Code
 deletes it with the transcript, and a start after `/clear` or a compaction forgets
 it.
 
-An edit that selects a new ruleset is refused, with the rules as the reason, so the
-model issues it again with them in view.  The refusal marks the rulesets sent and
-records a hash of the call, its tool name and input, with the rulesets it sent or
-named.  The model reads a refusal
-only when its turn ends, so each other call that selects a sent ruleset, such as the next
-call of the same turn, is refused too, naming the rulesets (`unread` on the `-f:name`
-line).  A refused call issued again shows the model read its refusal and those of its
-turn: it marks the rulesets of its record loaded, passes unless it selects another sent
-ruleset, and empties its record, so a repeat of it later marks nothing.  The other calls
-of the turn then pass.  The hook cannot tell a call the model changed after reading the
-rules from another call of the turn, so a changed call is refused once, `unread`, and
-passes when issued again.  An edit of a file whose
-header comment the session lacks is refused once too, the header comment after the
-rulesets; `-f:name` adds `header <path>` to the decision line.  A start adds the rulesets
-as context, which Claude Code cuts at 10,000 characters: llrule adds whole rulesets
-up to its cap, and the next edit is refused with the rest.  A hook that fails
-says so to the model and the user, and the session goes on.
+The hook never refuses a call.  After an edit that selects a new ruleset, the hook
+attaches the rules as context (`additionalContext` of `PostToolUse`): they say the edit
+has run, and the model checks it against them and patches the file where it breaks one.
+An edit the user declines or that fails gets no rules, so they stay unloaded.  A refusal would make the model
+write the whole edit again; with context it writes only the fix.  The rulesets count as
+loaded at once, so a later call of the same turn gets only rulesets new to the session.
+An edit of a file whose header comment the session lacks carries it once, after the
+rulesets; `-f:name` prints `context` and the rulesets, and adds `header <path>`.  A start
+adds its rulesets as context, which Claude Code cuts at 10,000 characters: a start whose
+context passes llrule's cap (`llrule.FDb.cap`) fails as `llrule.startcap`, naming the
+size, the cap and the rulesets, and marks nothing loaded; comptest
+`llrule.StartFitsCap` fails first, in CI.  A hook that fails says so to the model and
+the user, and the session goes on.
+
+A session file that an older llrule wrote still reads: a ruleset it holds `sent:Y`, whose
+text went to the model in a refusal, counts as loaded, one it holds `pending:Y` as not
+loaded, and its `llrule.Sesscall` rows, one per turn of refused calls, drop.
+
+A harness that runs the tool calls itself, as lltui does, keeps its chain's session file
+and answers each call: `-hook -sess:<file>` reads and writes that file in place of the
+one beside a transcript, and `-f:pc` prints the `-f:name` line, then the rules and the
+header comment with no lead-in, for the harness to word its own, or nothing when the
+session holds every ruleset the call selects (`error`, then the message, when llrule
+fails).  A harness sends an edit as `PostToolUse`, the one edit event the hook answers.  An event
+whose `tool_input` holds `target` in place of `file_path` asks for the rulesets of a
+run of that target (lltui's `intend` of a tool): llrule answers it as an edit, against
+the same file, so a ruleset an edit sent prints nothing, and a
+name that no target has fails with `llrule.nomatch`.  The harness may add
+`llrule.Sessskill` rows, one per skill whose text reached the chain; llrule keeps them
+as read, and a start after `/clear` drops them with the rest.
 
 ### Tests
 <a href="#tests"></a>
 
-`llrule.Hook` checks which rulesets and header comments each event loads and runs
-in CI.  The other
+`llrule.Hook` checks which rulesets and header comments each event loads, and
+`llrule.StartFitsCap` that a start of this tree fits the cap; both run in CI.  The other
 `llrule.%` comptests ask a model a set of cases about a ruleset in one prompt and
 compare each answer with the rule keys its author meant; run them with
 `atf_comp 'llrule.%' -cijob:none`.
@@ -199,12 +220,15 @@ llrule -target:amc -f:md                   # the Rules section of a doc page
 
 ### Options
 <a href="#options"></a>
-#### -in -- A path in the checkout to read; llrule finds the checkout at or above it
+#### -in -- A path in the checkout whose rules load; empty: the cwd's, or the hook event's
 <a href="#-in"></a>
 
 The checkout is the nearest directory at or above `-in` that holds
-`data/dev/llruleset.ssim`, so the default `data` reaches the checkout from any of its
-subdirectories, and `-in:data/dev/llruleset.ssim` reads the same checkout.
+`data/dev/llruleset.ssim`, so `-in:data` reaches the checkout from any of its
+subdirectories, and `-in:data/dev/llruleset.ssim` reads the same checkout.  With no
+`-in`, the checkout is the current directory's, or, with `-event` or `-hook`, the
+event's (see [The Claude Code hook](#the-claude-code-hook)).  `-path` selects by the
+path in its own checkout, whichever checkout's rules load.
 
 #### -llruleset -- Select rulesets by name
 <a href="#-llruleset"></a>
@@ -229,7 +253,7 @@ target links, which an edit of the target's files adds.
 #### -hook -- Answer the hook event on stdin, keeping the session file
 <a href="#-hook"></a>
 
-#### -sess -- Print only rulesets missing from this ssim file; add them
+#### -sess -- Session file: print only rulesets it lacks, and add them; -hook keeps it
 <a href="#-sess"></a>
 
 #### -f -- Output format

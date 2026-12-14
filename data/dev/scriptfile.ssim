@@ -23,4 +23,4 @@ dev.scriptfile  gitfile:bin/x2tour  license:Apache  comment:"Walk a newcomer thr
 dev.scriptfile  gitfile:x2sdk/bin/x2sdk-deploy  license:Apache  comment:"Deploy a cluster file from the x2sdk image on a host, bench it, destroy it"
 dev.scriptfile  gitfile:x2sdk/bin/x2sdk-selftest  license:Apache  comment:"Check each gateway protocol of an X2 with its stock client"
 dev.scriptfile  gitfile:x2sdk/bin/x2sdk-start  license:Apache  comment:"Start the x2sdk image in docker or podman with the settings X2 needs"
-dev.scriptfile  gitfile:x2sdk/conf/terraform/capacity.sh  license:Apache  comment:"Measure the capacity of a deployed sample cluster"
+dev.scriptfile  gitfile:x2sdk/conf/tofu/capacity.sh  license:Apache  comment:"Check that AWS can start every machine of a sample cluster, before OpenTofu makes them"

@@ -29,6 +29,21 @@ makes the newer record the key's value, and a delete unbinds the key.  A
 stream with no keyed index stores its keyed records unindexed, and the gateway
 refuses a key read or a snapshot of it.
 
+A directory takes the keyed index too, for every stream below it, those there
+now and those created later, so the partitions of a Kafka topic or the sender
+streams of an OTLP route are keyed with one command, and a key address on the
+directory reads each stream in it:
+
+```
+index /public/orders:kv -create -history
+x2read '/public/orders[o-17]@'
+```
+
+A key ends as a delete ends it once the `expires` of its `x2.KeyedMsg` passes,
+as Redis `SET` with `EX` sets: a read answers it as absent, and the cleaner frees
+it once its record has retired and its expiry has passed, where it keeps every
+other live key's value (index.md).
+
 ### The snapshot
 <a href="#the-snapshot"></a>
 Read the stream's whole key range and you get the current value of every key,
@@ -177,4 +192,5 @@ seen a write's ack can return the value from before the write.
 <a href="#costs"></a>
 A keyed index costs storage in proportion to the live key set, plus, when it is
 declared `-history`, one history entry per keyed record in the retention window.
+A key that expires leaves the live key set when retention retires its record.
 [index.md](/txt/x2/index.md#costs) has the detail.

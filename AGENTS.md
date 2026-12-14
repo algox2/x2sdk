@@ -23,6 +23,21 @@ and `bin/` links to the binaries.  `ai` exits 0 after a failed compile, so read
 `n_err` on the last `report.abt` line.  A tool reported as not found is a target
 that has not been built yet.
 
+### Rules
+<a href="#rules"></a>
+Each tool, library and sample has a ruleset: rules to obey when you change it,
+and recipes, one command per task.  A rule is a `dev.llrule` row of
+`data/dev/llrule.ssim`, keyed `<ruleset>.<rule>`, and a recipe is a
+`dev.llrecipe` row of `data/dev/llrecipe.ssim`; a ruleset takes the name of its
+namespace (`x2cli`, `lib_x2cli`), and ruleset `sdk` covers the clients of every
+language.  Before you edit a file, read the rulesets its edit loads:
+`bin/llrule -path:<file>` prints them, and `bin/llrule <ruleset>` prints one.
+Before the first build, read the rows of the ruleset in the two files.
+
+Every session obeys ruleset `agents`: `bin/llrule agents` prints it in pc
+([/txt/protocol/pc/README.md](/txt/protocol/pc/README.md)), and before the
+first build its rules are the rows of `data/dev/llrule.ssim` keyed `agents.`.
+
 ### Where each client lives
 <a href="#where-each-client-lives"></a>
 

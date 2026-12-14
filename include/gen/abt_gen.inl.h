@@ -692,6 +692,54 @@ inline i32 abt::bh_syscmd_N() {
     return _db.bh_syscmd_n;
 }
 
+// --- abt.FDb.c_rankwalk.EmptyQ
+// Return true if index is empty
+inline bool abt::c_rankwalk_EmptyQ() {
+    return _db.c_rankwalk_n == 0;
+}
+
+// --- abt.FDb.c_rankwalk.Find
+// Look up row by row id. Return NULL if out of range
+inline abt::FSyscmd* abt::c_rankwalk_Find(u64 t) {
+    abt::FSyscmd *retval = NULL;
+    u64 idx = t;
+    u64 lim = _db.c_rankwalk_n;
+    if (idx < lim) {
+        retval = _db.c_rankwalk_elems[idx];
+    }
+    return retval;
+}
+
+// --- abt.FDb.c_rankwalk.Getary
+// Return array of pointers
+inline algo::aryptr<abt::FSyscmd*> abt::c_rankwalk_Getary() {
+    return algo::aryptr<abt::FSyscmd*>(_db.c_rankwalk_elems, _db.c_rankwalk_n);
+}
+
+// --- abt.FDb.c_rankwalk.N
+// Return number of items in the pointer array
+inline i64 abt::c_rankwalk_N() {
+    return _db.c_rankwalk_n;
+}
+
+// --- abt.FDb.c_rankwalk.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void abt::c_rankwalk_RemoveAll() {
+    _db.c_rankwalk_n = 0;
+}
+
+// --- abt.FDb.c_rankwalk.qFind
+// Return reference without bounds checking
+inline abt::FSyscmd& abt::c_rankwalk_qFind(u64 idx) {
+    return *_db.c_rankwalk_elems[idx];
+}
+
+// --- abt.FDb.c_rankwalk.qLast
+// Reference to last element without bounds checking
+inline abt::FSyscmd& abt::c_rankwalk_qLast() {
+    return *_db.c_rankwalk_elems[_db.c_rankwalk_n-1];
+}
+
 // --- abt.FDb.zs_srcfile_read.EmptyQ
 // Return true if index is empty
 inline bool abt::zs_srcfile_read_EmptyQ() {
@@ -1606,6 +1654,31 @@ inline bool abt::_db_bh_syscmd_curs_ValidQ(_db_bh_syscmd_curs &curs) {
     return curs.temp_n > 0;
 }
 
+// --- abt.FDb.c_rankwalk_curs.Reset
+inline void abt::_db_c_rankwalk_curs_Reset(_db_c_rankwalk_curs &curs, abt::FDb &parent) {
+    curs.elems = parent.c_rankwalk_elems;
+    curs.n_elems = parent.c_rankwalk_n;
+    curs.index = 0;
+}
+
+// --- abt.FDb.c_rankwalk_curs.ValidQ
+// cursor points to valid item
+inline bool abt::_db_c_rankwalk_curs_ValidQ(_db_c_rankwalk_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- abt.FDb.c_rankwalk_curs.Next
+// proceed to next item
+inline void abt::_db_c_rankwalk_curs_Next(_db_c_rankwalk_curs &curs) {
+    curs.index++;
+}
+
+// --- abt.FDb.c_rankwalk_curs.Access
+// item access
+inline abt::FSyscmd& abt::_db_c_rankwalk_curs_Access(_db_c_rankwalk_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
 // --- abt.FDb.zs_srcfile_read_curs.Reset
 // cursor points to valid item
 inline void abt::_db_zs_srcfile_read_curs_Reset(_db_zs_srcfile_read_curs &curs, abt::FDb &parent) {
@@ -2056,6 +2129,94 @@ inline  abt::FSrcfile::~FSrcfile() {
     abt::FSrcfile_Uninit(*this);
 }
 
+// --- abt.Schedkey..EqOp
+inline bool abt::Schedkey::operator ==(const abt::Schedkey &rhs) const {
+    return abt::Schedkey_Eq(const_cast<abt::Schedkey&>(*this),const_cast<abt::Schedkey&>(rhs));
+}
+
+// --- abt.Schedkey..NeOp
+inline bool abt::Schedkey::operator !=(const abt::Schedkey &rhs) const {
+    return !abt::Schedkey_Eq(const_cast<abt::Schedkey&>(*this),const_cast<abt::Schedkey&>(rhs));
+}
+
+// --- abt.Schedkey..LtOp
+inline bool abt::Schedkey::operator <(const abt::Schedkey &rhs) const {
+    return abt::Schedkey_Lt(const_cast<abt::Schedkey&>(*this),const_cast<abt::Schedkey&>(rhs));
+}
+
+// --- abt.Schedkey..GtOp
+inline bool abt::Schedkey::operator >(const abt::Schedkey &rhs) const {
+    return abt::Schedkey_Lt(const_cast<abt::Schedkey&>(rhs),const_cast<abt::Schedkey&>(*this));
+}
+
+// --- abt.Schedkey..LeOp
+inline bool abt::Schedkey::operator <=(const abt::Schedkey &rhs) const {
+    return !abt::Schedkey_Lt(const_cast<abt::Schedkey&>(rhs),const_cast<abt::Schedkey&>(*this));
+}
+
+// --- abt.Schedkey..GeOp
+inline bool abt::Schedkey::operator >=(const abt::Schedkey &rhs) const {
+    return !abt::Schedkey_Lt(const_cast<abt::Schedkey&>(*this),const_cast<abt::Schedkey&>(rhs));
+}
+
+// --- abt.Schedkey..Lt
+inline bool abt::Schedkey_Lt(abt::Schedkey& lhs, abt::Schedkey& rhs) {
+    return Schedkey_Cmp(lhs,rhs) < 0;
+}
+
+// --- abt.Schedkey..Cmp
+inline i32 abt::Schedkey_Cmp(abt::Schedkey& lhs, abt::Schedkey& rhs) {
+    i32 retval = 0;
+    retval = i32_Cmp(lhs.nprereq, rhs.nprereq);
+    if (retval != 0) {
+        return retval;
+    }
+    retval = i64_Cmp(lhs.negrank, rhs.negrank);
+    if (retval != 0) {
+        return retval;
+    }
+    retval = i64_Cmp(lhs.syscmd, rhs.syscmd);
+    return retval;
+}
+
+// --- abt.Schedkey..Init
+// Set all fields to initial values.
+inline void abt::Schedkey_Init(abt::Schedkey& parent) {
+    parent.nprereq = i32(0);
+    parent.negrank = i64(0);
+    parent.syscmd = i64(0);
+}
+
+// --- abt.Schedkey..Eq
+inline bool abt::Schedkey_Eq(abt::Schedkey& lhs, abt::Schedkey& rhs) {
+    bool retval = true;
+    retval = i32_Eq(lhs.nprereq, rhs.nprereq);
+    if (!retval) {
+        return false;
+    }
+    retval = i64_Eq(lhs.negrank, rhs.negrank);
+    if (!retval) {
+        return false;
+    }
+    retval = i64_Eq(lhs.syscmd, rhs.syscmd);
+    return retval;
+}
+
+// --- abt.Schedkey..Update
+// Set value. Return true if new value is different from old value.
+inline bool abt::Schedkey_Update(abt::Schedkey &lhs, abt::Schedkey& rhs) {
+    bool ret = !Schedkey_Eq(lhs, rhs); // compare values
+    if (ret) {
+        lhs = rhs; // update
+    }
+    return ret;
+}
+
+// --- abt.Schedkey..Ctor
+inline  abt::Schedkey::Schedkey() {
+    abt::Schedkey_Init(*this);
+}
+
 // --- abt.FSyscmd.c_prior.EmptyQ
 // Return true if index is empty
 inline bool abt::c_prior_EmptyQ(abt::FSyscmd& parent) {
@@ -2170,6 +2331,20 @@ inline bool abt::syscmd_c_next_InAryQ(abt::FSyscmddep& row) {
 // Reference to last element without bounds checking
 inline abt::FSyscmddep& abt::c_next_qLast(abt::FSyscmd& parent) {
     return *parent.c_next_elems[parent.c_next_n-1];
+}
+
+// --- abt.FSyscmd.schedkey.Lt
+// Compare two fields. Comparison is anti-symmetric: if a>b, then !(b>a).
+inline bool abt::schedkey_Lt(abt::FSyscmd& parent, abt::FSyscmd &rhs) {
+    return abt::Schedkey_Lt(parent.schedkey,rhs.schedkey);
+}
+
+// --- abt.FSyscmd.schedkey.Cmp
+// Compare two fields.
+inline i32 abt::schedkey_Cmp(abt::FSyscmd& parent, abt::FSyscmd &rhs) {
+    i32 retval = 0;
+    retval = abt::Schedkey_Cmp(parent.schedkey, rhs.schedkey);
+    return retval;
 }
 
 // --- abt.FSyscmd.c_prior_curs.Reset

@@ -251,6 +251,140 @@ inline algo::cstring& lib_rl::cand_qFind(u64 t) {
     return _db.cand_lary[bsr][index];
 }
 
+// --- lib_rl.FDb.killring.EmptyQ
+// Return true if index is empty
+inline bool lib_rl::killring_EmptyQ() {
+    return _db.killring_n == 0;
+}
+
+// --- lib_rl.FDb.killring.Find
+// Look up row by row id. Return NULL if out of range
+inline algo::cstring* lib_rl::killring_Find(u64 t) {
+    u64 idx = t;
+    u64 lim = _db.killring_n;
+    if (idx >= lim) return NULL;
+    return _db.killring_elems + idx;
+}
+
+// --- lib_rl.FDb.killring.Getary
+// Return array pointer by value
+inline algo::aryptr<algo::cstring> lib_rl::killring_Getary() {
+    return algo::aryptr<algo::cstring>(_db.killring_elems, _db.killring_n);
+}
+
+// --- lib_rl.FDb.killring.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline algo::cstring* lib_rl::killring_Last() {
+    return killring_Find(u64(_db.killring_n-1));
+}
+
+// --- lib_rl.FDb.killring.Max
+// Return max. number of items in the array
+inline i64 lib_rl::killring_Max() {
+    return _db.killring_max;
+}
+
+// --- lib_rl.FDb.killring.N
+// Return number of items in the array
+inline i64 lib_rl::killring_N() {
+    return _db.killring_n;
+}
+
+// --- lib_rl.FDb.killring.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void lib_rl::killring_Reserve(i64 n) {
+    u64 new_n = _db.killring_n + n;
+    if (UNLIKELY(new_n > _db.killring_max)) {
+        killring_AbsReserve(new_n);
+    }
+}
+
+// --- lib_rl.FDb.killring.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline algo::cstring& lib_rl::killring_qFind(u64 t) {
+    return _db.killring_elems[t];
+}
+
+// --- lib_rl.FDb.killring.qLast
+// Return reference to last element of array. No bounds checking
+inline algo::cstring& lib_rl::killring_qLast() {
+    return killring_qFind(u64(_db.killring_n-1));
+}
+
+// --- lib_rl.FDb.killring.rowid_Get
+// Return row id of specified element
+inline u64 lib_rl::killring_rowid_Get(algo::cstring &elem) {
+    u64 id = &elem - _db.killring_elems;
+    return u64(id);
+}
+
+// --- lib_rl.FDb.undo.EmptyQ
+// Return true if index is empty
+inline bool lib_rl::undo_EmptyQ() {
+    return _db.undo_n == 0;
+}
+
+// --- lib_rl.FDb.undo.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_rl::Undo* lib_rl::undo_Find(u64 t) {
+    u64 idx = t;
+    u64 lim = _db.undo_n;
+    if (idx >= lim) return NULL;
+    return _db.undo_elems + idx;
+}
+
+// --- lib_rl.FDb.undo.Getary
+// Return array pointer by value
+inline algo::aryptr<lib_rl::Undo> lib_rl::undo_Getary() {
+    return algo::aryptr<lib_rl::Undo>(_db.undo_elems, _db.undo_n);
+}
+
+// --- lib_rl.FDb.undo.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_rl::Undo* lib_rl::undo_Last() {
+    return undo_Find(u64(_db.undo_n-1));
+}
+
+// --- lib_rl.FDb.undo.Max
+// Return max. number of items in the array
+inline i64 lib_rl::undo_Max() {
+    return _db.undo_max;
+}
+
+// --- lib_rl.FDb.undo.N
+// Return number of items in the array
+inline i64 lib_rl::undo_N() {
+    return _db.undo_n;
+}
+
+// --- lib_rl.FDb.undo.Reserve
+// Make sure N *more* elements will fit in array. Process dies if out of memory
+inline void lib_rl::undo_Reserve(i64 n) {
+    u64 new_n = _db.undo_n + n;
+    if (UNLIKELY(new_n > _db.undo_max)) {
+        undo_AbsReserve(new_n);
+    }
+}
+
+// --- lib_rl.FDb.undo.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_rl::Undo& lib_rl::undo_qFind(u64 t) {
+    return _db.undo_elems[t];
+}
+
+// --- lib_rl.FDb.undo.qLast
+// Return reference to last element of array. No bounds checking
+inline lib_rl::Undo& lib_rl::undo_qLast() {
+    return undo_qFind(u64(_db.undo_n-1));
+}
+
+// --- lib_rl.FDb.undo.rowid_Get
+// Return row id of specified element
+inline u64 lib_rl::undo_rowid_Get(lib_rl::Undo &elem) {
+    u64 id = &elem - _db.undo_elems;
+    return u64(id);
+}
+
 // --- lib_rl.FDb.hist.EmptyQ
 // Return true if index is empty
 inline bool lib_rl::hist_EmptyQ() {
@@ -316,6 +450,56 @@ inline void lib_rl::_db_cand_curs_Next(_db_cand_curs &curs) {
 // item access
 inline algo::cstring& lib_rl::_db_cand_curs_Access(_db_cand_curs &curs) {
     return cand_qFind(u64(curs.index));
+}
+
+// --- lib_rl.FDb.killring_curs.Next
+// proceed to next item
+inline void lib_rl::_db_killring_curs_Next(_db_killring_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_rl.FDb.killring_curs.Reset
+inline void lib_rl::_db_killring_curs_Reset(_db_killring_curs &curs, lib_rl::FDb &parent) {
+    curs.elems = parent.killring_elems;
+    curs.n_elems = parent.killring_n;
+    curs.index = 0;
+}
+
+// --- lib_rl.FDb.killring_curs.ValidQ
+// cursor points to valid item
+inline bool lib_rl::_db_killring_curs_ValidQ(_db_killring_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_rl.FDb.killring_curs.Access
+// item access
+inline algo::cstring& lib_rl::_db_killring_curs_Access(_db_killring_curs &curs) {
+    return curs.elems[curs.index];
+}
+
+// --- lib_rl.FDb.undo_curs.Next
+// proceed to next item
+inline void lib_rl::_db_undo_curs_Next(_db_undo_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_rl.FDb.undo_curs.Reset
+inline void lib_rl::_db_undo_curs_Reset(_db_undo_curs &curs, lib_rl::FDb &parent) {
+    curs.elems = parent.undo_elems;
+    curs.n_elems = parent.undo_n;
+    curs.index = 0;
+}
+
+// --- lib_rl.FDb.undo_curs.ValidQ
+// cursor points to valid item
+inline bool lib_rl::_db_undo_curs_ValidQ(_db_undo_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- lib_rl.FDb.undo_curs.Access
+// item access
+inline lib_rl::Undo& lib_rl::_db_undo_curs_Access(_db_undo_curs &curs) {
+    return curs.elems[curs.index];
 }
 
 // --- lib_rl.FDb.hist_curs.Reset
@@ -444,6 +628,17 @@ inline  lib_rl::Key::Key(u32 in_value)
 // --- lib_rl.Key..EnumCtor
 inline  lib_rl::Key::Key(lib_rl_KeyEnum arg) {
     this->value = u32(arg);
+}
+
+// --- lib_rl.Undo..Init
+// Set all fields to initial values.
+inline void lib_rl::Undo_Init(lib_rl::Undo& parent) {
+    parent.point = i32(0);
+}
+
+// --- lib_rl.Undo..Ctor
+inline  lib_rl::Undo::Undo() {
+    lib_rl::Undo_Init(*this);
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_rl::State &row) {// cfmt:lib_rl.State.String

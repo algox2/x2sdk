@@ -185,6 +185,8 @@ export enum MsgHeader_type_Enum {
    x2_IndexMsg = 748,
    x2_Indexrec = 750,
    x2_JsonMsg = 667,
+   x2_KafkaBatchMsg = 3306,
+   x2_KafkaMarkerMsg = 3307,
    x2_Key = 640,
    x2_KeyedMsg = 639,
    x2_MetricBlockMsg = 3130,
@@ -241,12 +243,14 @@ export enum MsgHeader_type_Enum {
    x2_UGConnectMsg = 559,
    x2_UGCreateStreamMsg = 603,
    x2_UGCutMsg = 743,
+   x2_UGDefMetricMsg = 3140,
    x2_UGEndRequestMsg = 723,
    x2_UGFetchMsg = 554,
    x2_UGFetchSuspendMsg = 555,
    x2_UGFlushMetricMsg = 3129,
    x2_UGFollowKeyMsg = 3303,
    x2_UGOpenStreamMsg = 551,
+   x2_UGPubMetricMsg = 3141,
    x2_UGPubMsg = 552,
    x2_UGPubcreditMsg = 3121,
    x2_UGQueryIndexRecMsg = 3003,
@@ -259,6 +263,7 @@ export enum MsgHeader_type_Enum {
    x2_UGSubscribeMetricIdMsg = 760,
    x2_UGSubscribeMetricRegxMsg = 556,
    x2_UGSyncMsg = 701,
+   x2_UGUndefMetricMsg = 3139,
    x2_UGWatchMsg = 762,
    x2_UndefMetricMsg = 3102,
    x2_UpdateMetricMsg = 650,
@@ -353,6 +358,8 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [748]: "x2.IndexMsg",
    [750]: "x2.Indexrec",
    [667]: "x2.JsonMsg",
+   [3306]: "x2.KafkaBatchMsg",
+   [3307]: "x2.KafkaMarkerMsg",
    [640]: "x2.Key",
    [639]: "x2.KeyedMsg",
    [3130]: "x2.MetricBlockMsg",
@@ -409,12 +416,14 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [559]: "x2.UGConnectMsg",
    [603]: "x2.UGCreateStreamMsg",
    [743]: "x2.UGCutMsg",
+   [3140]: "x2.UGDefMetricMsg",
    [723]: "x2.UGEndRequestMsg",
    [554]: "x2.UGFetchMsg",
    [555]: "x2.UGFetchSuspendMsg",
    [3129]: "x2.UGFlushMetricMsg",
    [3303]: "x2.UGFollowKeyMsg",
    [551]: "x2.UGOpenStreamMsg",
+   [3141]: "x2.UGPubMetricMsg",
    [552]: "x2.UGPubMsg",
    [3121]: "x2.UGPubcreditMsg",
    [3003]: "x2.UGQueryIndexRecMsg",
@@ -427,6 +436,7 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [760]: "x2.UGSubscribeMetricIdMsg",
    [556]: "x2.UGSubscribeMetricRegxMsg",
    [701]: "x2.UGSyncMsg",
+   [3139]: "x2.UGUndefMetricMsg",
    [762]: "x2.UGWatchMsg",
    [3102]: "x2.UndefMetricMsg",
    [650]: "x2.UpdateMetricMsg",
@@ -723,6 +733,9 @@ export function SampAggClickMsg_Decode(view: DataView, offset: number): SampAggC
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.time = UnTime_Decode(view,offset+8);
+    if (length < 16 || length > view.byteLength - offset || !(0 <= length - 16)) {
+        throw new RangeError("SampAggClickMsg_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.page = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16));
     return parent;
 }
@@ -773,6 +786,9 @@ export function SampAggLateMsg_Decode(view: DataView, offset: number): SampAggLa
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.time = UnTime_Decode(view,offset+8);
+    if (length < 16 || length > view.byteLength - offset || !(0 <= length - 16)) {
+        throw new RangeError("SampAggLateMsg_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.page = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16));
     return parent;
 }
@@ -831,6 +847,9 @@ export function SampAggWindowMsg_Decode(view: DataView, offset: number): SampAgg
     parent.start = UnTime_Decode(view,offset+8);
     parent.end = UnTime_Decode(view,offset+16);
     parent.count = view.getBigUint64(offset+24,true);
+    if (length < 32 || length > view.byteLength - offset || !(0 <= length - 32)) {
+        throw new RangeError("SampAggWindowMsg_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.page = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+32,length-32));
     return parent;
 }
@@ -1355,6 +1374,9 @@ export function SampRpcReplyMsg_Decode(view: DataView, offset: number): SampRpcR
     parent.amount = view.getBigInt64(offset+20,true);
     parent.ok = view.getUint8(offset+28) !== 0;
     parent.balance = view.getBigInt64(offset+29,true);
+    if (length < 37 || length > view.byteLength - offset || !(0 <= length - 37)) {
+        throw new RangeError("SampRpcReplyMsg_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+37,length-37));
     return parent;
 }
@@ -1417,6 +1439,9 @@ export function SampRpcReqMsg_Decode(view: DataView, offset: number): SampRpcReq
     parent.nonce = view.getBigUint64(offset+8,true);
     parent.acct = view.getUint32(offset+16,true);
     parent.amount = view.getBigInt64(offset+20,true);
+    if (length < 28 || length > view.byteLength - offset || !(0 <= length - 28)) {
+        throw new RangeError("SampRpcReqMsg_Decode: length " + length + " or a tail end lies outside the frame");
+    }
     parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+28,length-28));
     return parent;
 }

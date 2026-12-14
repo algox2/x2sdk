@@ -298,6 +298,41 @@ class TestDial(unittest.TestCase):
         self.assertIsInstance(out[0], x2_gen.UADisconnectedMsg)
         self.assertIs(out[-1], DIAL)
 
+    def test_unavailable_login_redials(self):
+        """Answer the login unavailable, and check that the x2cli library takes
+        it as a lost connection, dials again within its budget, and ends
+        Gateway unreachable once the budget is spent:
+        1. Start with one gateway, conn_max_retry 1 and a backoff of a second.
+        2. Answer the login unavailable, and check HANGUP and Disconnected, and
+           no Ended.
+        3. Tick past the backoff, and check the DIAL.  Answer the login
+           unavailable again, and check that the pass spent the budget: Ended
+           with Gateway unreachable.
+        4. Do it again with a login that succeeds after the first unavailable,
+           and check AuthOk."""
+        def answer(c, status):
+            c.cli.dialed(True)
+            connect = x2_gen.GUConnectMsg()
+            connect.signature.signature = lib_x2prot_gen.Client_Signature
+            c.cli.frame(frame(connect))
+            c.take()
+            c.cli.frame(frame(x2_gen.GUAuthMsg(status=x2_gen.AuthStatus(status))))
+            return c.take()
+        for last in (x2_gen.AuthStatus_unavailable, x2_gen.AuthStatus_success):
+            c = Cli(conn_max_retry=1, conn_backoff=_SEC)
+            c.cli.start()
+            self.assertEqual(c.take(), [DIAL])
+            out = answer(c, x2_gen.AuthStatus_unavailable)
+            self.assertIs(out[0], HANGUP)
+            self.assertIsInstance(out[1], x2_gen.UADisconnectedMsg)
+            self.assertFalse(any(isinstance(o, x2_gen.UAEndedMsg) for o in out))
+            self.assertEqual(c.tick(1.1)[-1], DIAL)
+            out = answer(c, last)
+            if last == x2_gen.AuthStatus_success:
+                self.assertTrue(any(isinstance(o, x2_gen.UAAuthOkMsg) for o in out))
+            else:
+                self.assertEqual(out[-1].reason.value, x2_gen.Reason_Gateway_unreachable)
+
     def test_record_timestamp_is_the_last_tick(self):
         """Publish a record, and check that its timestamp is the last tick's
         time, the x2cli library's only clock."""

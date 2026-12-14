@@ -108,9 +108,14 @@ yourself, override it with an
 dmmeta.ffunc  ffunc:<field>.ScanMsg  extrn:Y  comment:"custom framing"
 ```
 
-amc then emits only the `void <name>_ScanMsg(P&)` prototype and you
-implement it, setting `_msglen` and `_msgvalid` on the buffer.  `GetMsg`
-calls it as usual.  (This replaced the former `fbuftype:BytebufExtern`,
+amc then emits the `void <name>_ScanMsg(P&)` prototype, which you
+implement, and `<name>_BindMsg(P&, i64 msglen, i64 minlen)`, through
+which your scanner reports each message: a length below `minlen` ends the
+buffer with EBADMSG, and one past the bytes held waits, while the scanner
+may grow the buffer toward it; `Refill` ends a full buffer that holds no
+message with E2BIG.  A frame length read from the wire passes its header size as
+`minlen`.  Badline `hand_msgvalid` refuses a hand-written assignment of
+`_msgvalid`.  `GetMsg` calls the scanner as usual.  (This replaced the former `fbuftype:BytebufExtern`,
 which is now just `Bytebuf` plus this ffunc.)
 
 ### Generated functions
@@ -139,17 +144,18 @@ Source: `cpp/amc/fbuf.cpp`.
 #### Reading (input buffers)
 <a href="#reading-input-buffers-"></a>
 
-| Tfunc            | Generated function                     | Effect |
-| ---------------- | -------------------------------------- | ------ |
-| `Fbuf.BeginRead` | `void <name>_BeginRead(P&, Fildes fd)` | Attach `fd`, register edge-triggered with epoll, set the on-ready callback that pushes the parent into the `ready` index. |
-| `Fbuf.EndRead`   | `void <name>_EndRead(P&)`              | Set `_eof = true`. |
-| `Fbuf.Refill`    | `bool <name>_Refill(P&)`               | `read()` into the buffer; returns false at EOF. |
-| `Fbuf.GetMsg`    | `<Ret> <name>_GetMsg(P&)`              | Scan for the next message via `ScanMsg`; Refill if needed.  Returns `MsgHeader*` for Msgbuf, `aryptr<char>` for line / byte buffers, or NULL when no message available. |
-| `Fbuf.SkipMsg`   | `void <name>_SkipMsg(P&)`              | Advance `_start` past the current message; clears `_msgvalid`. |
-| `Fbuf.SkipBytes` | `void <name>_SkipBytes(P&, int n)`     | Advance `_start` by `n` raw bytes (byte/line buffers). |
-| `Fbuf.ScanMsg`   | (internal) `<name>_ScanMsg(P&)`        | Set `_msglen`/`_msgvalid` based on the framing rules.  User-overridable via `ffunc:<field>.ScanMsg extrn:Y` (see [Custom framing](#custom-framing-scanmsg-ffunc-)). |
-| `Fbuf.Shift`     | (internal) `<name>_Shift(P&)`          | Move valid bytes to offset 0 when the head has been consumed. |
-| `Fbuf.RemoveAll` | `void <name>_RemoveAll(P&)`            | Reset `_start = _end = 0`; a write buffer returns to its reserve. |
+| Tfunc            | Generated function                                | Effect |
+| ---------------- | ------------------------------------------------- | ------ |
+| `Fbuf.BeginRead` | `void <name>_BeginRead(P&, Fildes fd)`            | Attach `fd`, register edge-triggered with epoll, set the on-ready callback that pushes the parent into the `ready` index. |
+| `Fbuf.EndRead`   | `void <name>_EndRead(P&)`                         | Set `_eof = true`. |
+| `Fbuf.Refill`    | `bool <name>_Refill(P&)`                          | `read()` into the buffer; returns false at EOF. |
+| `Fbuf.GetMsg`    | `<Ret> <name>_GetMsg(P&)`                         | Scan for the next message via `ScanMsg`; Refill if needed.  Returns `MsgHeader*` for Msgbuf, `aryptr<char>` for line / byte buffers, or NULL when no message available. |
+| `Fbuf.SkipMsg`   | `void <name>_SkipMsg(P&)`                         | Advance `_start` past the current message; clears `_msgvalid`; a length past the bytes held ends the buffer (EBADMSG). |
+| `Fbuf.BindMsg`   | `void <name>_BindMsg(P&, i64 msglen, i64 minlen)` | Report the message a hand `ScanMsg` found, bounded by `minlen` and `_max`. |
+| `Fbuf.SkipBytes` | `void <name>_SkipBytes(P&, int n)`                | Advance `_start` by `n` raw bytes (byte/line buffers). |
+| `Fbuf.ScanMsg`   | (internal) `<name>_ScanMsg(P&)`                   | Set `_msglen`/`_msgvalid` based on the framing rules.  User-overridable via `ffunc:<field>.ScanMsg extrn:Y` (see [Custom framing](#custom-framing-scanmsg-ffunc-)). |
+| `Fbuf.Shift`     | (internal) `<name>_Shift(P&)`                     | Move valid bytes to offset 0 when the head has been consumed. |
+| `Fbuf.RemoveAll` | `void <name>_RemoveAll(P&)`                       | Reset `_start = _end = 0`; a write buffer returns to its reserve. |
 
 #### Writing (output buffers)
 <a href="#writing-output-buffers-"></a>

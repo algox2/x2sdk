@@ -5,23 +5,40 @@ samp_geo reads vehicle positions from `-in` and writes where each vehicle is to
 `-out`, as a change stream in the format `x2cdc` writes.  A position is a JSON object naming a vehicle `id`, its event time `t`
 in milliseconds, and a `lat` and `lon`; an MQTT client publishes it as it is.
 samp_geo checks each position against the geofences `-zone` names, each a
-circle given as `name,lat,lon,radius_m`.
+circle given as `name,lat,lon,radius_m`.  A position may also name the zone the
+vehicle drives to, as `to`, the key of that trip, as `trip`, and the time its
+delivery is due, as `due` in milliseconds.
 
 Each position becomes one source transaction on the output:
 
 ```
-x2.SsimMsg  verb:replace  data:"public.vehicle  id:3  lat:40.712437  lon:-74.008263  zone:depot  time_ms:1190"
-x2.SsimMsg  verb:insert   data:"public.alert  id:5  vehicle:3  zone:depot  kind:enter  time_ms:1010"
+x2.SsimMsg  verb:replace  data:"public.vehicle  id:3  lat:40.723981  lon:-74.004187  zone:soho  time_ms:1190"
+x2.SsimMsg  verb:insert   data:"public.alert  id:5  vehicle:3  zone:soho  kind:enter  time_ms:1190"
+x2.SsimMsg  verb:insert   data:"public.delivery  trip:v3-1000  vehicle:3  zone:soho  time_ms:1190  due_ms:1500"
 x2.SsimMsg  verb:replace  data:"x2.CdcSrcpos  srcpos:samp_geo  lsn:3  xid:2  time:..."
 ```
 
 The vehicle's row comes first, then an alert row for each geofence the vehicle
-left or entered, then the srcpos row that ends the transaction.  A vehicle's
-first row is an insert and every later one a replace.  The schema rows of three
-tables, `public.vehicle`, `public.alert` and `public.zone`, come before the first
+left or entered, then a delivery row when the position completes a trip, then
+the srcpos row that ends the transaction.  A vehicle's
+first row is an insert and every later one a replace.  The schema rows of four
+tables, `public.vehicle`, `public.alert`, `public.delivery` and `public.zone`, come before the first
 vehicle, followed by one `public.zone` row per `-zone`.  A
 record that is not a position writes nothing, and one that fails to parse is
 reported as `samp_geo.bad_position`.
+
+samp_geo writes one `public.delivery` row per trip, and the row's key is the
+trip.  The first position of a trip that falls in the zone the trip drives to
+writes the row, with the position's time and the trip's due time.  A later
+position of the same trip writes none, so a vehicle that leaves the zone and
+returns, or a position sent twice, adds no row.  A delivery comes after the vehicle's
+last one, so a rerun of samp_fleet with the same `-t0_ms`, whose trips have rows
+already, adds none.  A zone the vehicle crosses on
+its way writes alerts and no delivery.  A business that pays per delivery
+counts these rows: a delivery is on time when `time_ms` is at most `due_ms`.
+The rule holds while each vehicle's positions arrive in trip order.  A trip
+names a zone, never an address, so a row says the vehicle entered the delivery
+area.
 
 The output is two things at once.  A Postgres database applies it with a stock
 `CREATE SUBSCRIPTION`

@@ -29,3 +29,10 @@ time a CI runner stamps on a line is the time it was written, and a kill reads
 as the budget's distance from the citest's `atf_ci.begin`.  A buffering filter
 in that pipe would hold the last few KB until atf_ci exits, and a killed citest
 would show its begin and its kill in the same microsecond.
+
+### The reap and the kill
+<a href="#the-reap-and-the-kill"></a>
+
+The reap calls every CI-user process rooted at PID 1 a leftover, a peer job's included, so a
+runner runs one job at a time (`atf_ci.runner`).  `atf_ci.timeout` names only the citest, so the
+tool's own part lines locate a kill (`atf_ci.partline`).

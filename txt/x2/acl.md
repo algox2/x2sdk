@@ -376,6 +376,15 @@ moving or removing a cut releases the history it was holding, so the
 create right has to be open while the remove right stays with whoever owns
 the individual entry.
 
+`/var` holds the platform's per-object storage, one subdirectory per
+feature: `/var/kafkatxn/<id>` keeps a Kafka transactional id's state.  The
+seeded row `/var,all -rwc` gives no login a verb there, and the gateway,
+acting as root, makes and writes the entries.  An entry is an ordinary
+stream: it closes when idle, and root removes it.  `/sys` is the place for
+the platform's control streams, which stay open for good and which nobody
+removes.  An upgraded cluster gets `/var,all -rwc` from x2txn as it gets the
+denies of `/sys`, once `/var` exists.
+
 A directory may also be **per-principal**: `x2db.Pathdir.perprincipal` on
 its `x2db.pathdir` row says that the child named X, and everything below
 it, is made only by principal X or by root.  `/tty` carries it, so
@@ -694,7 +703,9 @@ the command path, with the verb the request performs: a POST needs write and a
 GET needs read, so a principal granted `r` reads the stream and is refused a
 publish to it.  The other protocol front ends, Kafka, MQTT, NATS and RESP, judge
 the caller with the verb their own operation performs.  The RESP key-value
-commands are judged on `/public/imdb`, the one stream that holds every key.
+commands are judged on the caller's keyed stream: the user's `kvstream`
+(`user -update -kvstream:<path>`), else `/public/imdb`.  The setting grants
+nothing: each GET, SET and DEL checks the verb on that stream.
 
 ### Caveats
 <a href="#caveats"></a>

@@ -4,6 +4,8 @@
 This page is the map of X2's security.  It says who can act on a cluster, how a
 connection proves who it is, what each principal may do, and where a credential
 or a secret is kept.  Each part has a page of its own, and the map links to it.
+[Securing a cluster](/txt/x2sdk/guides/security.md) takes an operator through
+the steps that fence a cluster.
 
 ### Principals
 <a href="#principals"></a>

@@ -1,0 +1,48 @@
+# Check, before any host pulls, that the hosts can pull x2_image: the deploy and
+# bench plays include it on localhost after inventory.yml.
+#
+# The hosts log in with registry_user and registry_password (vars.yml): the user
+# AWS and a token from the AWS CLI for an ECR registry, else the env file's
+# X2SDK_REGISTRY_USER and X2SDK_REGISTRY_TOKEN.  With no login, the hosts pull
+# anonymously, so the check asks the registry, as an anonymous client does,
+# whether it serves the image's repository: GET /v2/, and for a registry that
+# answers with a Bearer challenge, a token for the repository from its realm
+# with no login.  A refusal there stops the deploy with deploy.registry_login.
+# The token stays out of every log line (no_log) and every command line.
+
+- name: Check that the env file gives both the registry's user and its token
+  ansible.builtin.assert:
+    that: (lookup('env', 'X2SDK_REGISTRY_USER') == '') == (lookup('env', 'X2SDK_REGISTRY_TOKEN') == '')
+    fail_msg: >-
+      deploy.registry_login_half  registry:{{ registry }}
+      comment:'the env file gives one of X2SDK_REGISTRY_USER and X2SDK_REGISTRY_TOKEN; give both'
+  when: "'.dkr.ecr.' not in registry"
+
+- name: Ask the registry for its API without a login
+  ansible.builtin.uri:
+    url: "https://{{ registry }}/v2/"
+    status_code: [200, 401]
+  register: registry_api
+  when: registry_password == ''
+
+# The challenge reads: Bearer realm="<url>",service="<service>",scope="<scope>".
+- name: Ask the registry's realm for an anonymous pull token of the image's repository
+  ansible.builtin.uri:
+    url: "{{ challenge | regex_search('realm=\"([^\"]*)\"', '\\1') | first }}?service={{ challenge | regex_search('service=\"([^\"]*)\"', '\\1') | first }}&scope=repository:{{ repo }}:pull"
+    status_code: [200, 401, 403]
+  vars:
+    challenge: "{{ registry_api.www_authenticate | default('') }}"
+    repo: "{{ x2_image | regex_replace('^[^/]+/', '') | regex_replace('[@:][^/]*$', '') }}"
+  register: registry_anon
+  no_log: true
+  when: registry_password == '' and registry_api.status == 401 and challenge is match('Bearer ')
+
+- name: Refuse a registry that needs a login the env file does not give
+  ansible.builtin.fail:
+    msg: >-
+      deploy.registry_login  registry:{{ registry }}  image:{{ x2_image }}
+      comment:'the registry refuses an anonymous pull; put X2SDK_REGISTRY_USER and X2SDK_REGISTRY_TOKEN
+      (a personal access token (classic) with read:packages for ghcr.io) in the env file, as the SDK README's Access section says'
+  when: >-
+    registry_password == '' and registry_api.status == 401
+    and (registry_anon is skipped or registry_anon.status != 200)

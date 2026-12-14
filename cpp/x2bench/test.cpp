@@ -78,6 +78,53 @@ static void QueueBenchtests() {
     }ind_end;
 }
 
+// Copy each atfdb.benchcapopt row onto the benchcap it extends, as its client_endpoint and
+// client_opts.  The table is sparse: a baseline captured with no such option has no row
+// and keeps both empty.  A row whose key names no benchcap stops x2bench, naming the key.
+void x2bench::LoadBenchcapopt() {
+    ind_beg(x2bench::_db_benchcapopt_curs, row, x2bench::_db) {
+        x2bench::FBenchcap *cap = x2bench::ind_benchcap_Find(row.benchcap);
+        vrfy(cap, tempstr() << "x2bench.benchcapopt_orphan" << Keyval("benchcap", row.benchcap)
+             << Keyval("comment", "no atfdb.benchcap row has this key"));
+        cap->client_endpoint = row.client_endpoint;
+        cap->client_opts = row.client_opts;
+    }ind_end;
+}
+
+// Stop x2bench when CAP was captured with other client options than its benchtest row
+// names now: its figures measured another load, so a cmp against them, or a capture or
+// rewrite that adds runs of the new load to its median, would be wrong.  The remedy
+// deletes the benchcap, and with it its runs and its benchcapopt row.
+static void CheckBenchcapopt(x2bench::FBenchcap &cap) {
+    vrfy(!cap.p_benchtest
+         || (cap.client_endpoint == cap.p_benchtest->client_endpoint && cap.client_opts == cap.p_benchtest->client_opts), tempstr()
+         << "x2bench.benchcapopt_changed" << Keyval("benchcap", cap.benchcap)
+         << Keyval("cap_client_endpoint", cap.client_endpoint) << Keyval("cap_client_opts", cap.client_opts)
+         << Keyval("client_endpoint", cap.p_benchtest->client_endpoint) << Keyval("client_opts", cap.p_benchtest->client_opts)
+         << Keyval("comment", tempstr() << "the row changed its client options since the capture; drop the baseline with acr -del "
+                   << strptr_ToBash(tempstr() << "atfdb.benchcap:" << cap.benchcap) << " -write, then capture again"));
+}
+
+// Write into TEXT the atfdb.benchcapopt row of benchcap KEY for CLIENT_ENDPOINT and
+// CLIENT_OPTS.  With both empty the key gets no row, and a row it has goes into DELOPT,
+// so the table stays sparse and its row always matches the benchcap's figures.
+static void WriteBenchcapopt(algo::strptr key, algo::strptr client_endpoint, algo::strptr client_opts, algo::cstring &text, algo::cstring &delopt) {
+    x2bench::FBenchcap *cap = x2bench::ind_benchcap_Find(key);
+    if (client_endpoint != "" || client_opts != "") {
+        text << "atfdb.benchcapopt" <<Keyval("benchcap",key)
+             <<Keyval("client_endpoint",client_endpoint) <<Keyval("client_opts",client_opts) << eol;
+    } else if (cap && (cap->client_endpoint != "" || cap->client_opts != "")) {
+        delopt << (delopt == "" ? "" : "|") << key;
+    }
+}
+
+// TRUE when CAP is a baseline of its benchtest on this environment, in the test's protocol.
+static bool BaselineQ(x2bench::FBenchcap &cap) {
+    return cap.p_benchenv && cap.p_benchtest
+        && cap.p_benchenv->benchenv == x2bench::_db.capname
+        && netproto_Get(cap) == cap.p_benchtest->netproto;
+}
+
 // cmp mode: the captured baselines are the work.  Walk the benchcap pool and queue
 // the benchtest behind each benchcap on this environment
 // (p_benchenv->benchenv == capname) whose name matches -benchtest; its baselines
@@ -87,8 +134,7 @@ static void QueueBenchtests() {
 // check fewer tests than it selects and still read as a pass.
 static void QueueBenchcaps() {
     ind_beg(x2bench::_db_benchcap_curs, cap, x2bench::_db) {
-        if (cap.p_benchenv && cap.p_benchtest
-            && cap.p_benchenv->benchenv == x2bench::_db.capname
+        if (BaselineQ(cap)
             && Regx_Match(x2bench::_db.cmdline.benchtest, cap.p_benchtest->benchtest)) {
             x2bench::zd_active_benchtest_Insert(*cap.p_benchtest);
         }
@@ -104,13 +150,13 @@ static void QueueBenchcaps() {
     }ind_end;
 }
 
-// Return the benchcap key a measurement of BENCHTEST lands under:
-// <netproto>-<benchtest>/<env>, the protocol, the test and the environment, least
+// Return the benchcap key a measurement of TEST lands under:
+// <netproto>-<benchtest>/<env>, the test's protocol, the test and the environment, least
 // variable first.  A measurement is of all three, so a facade rate filed under a
 // native floor would read as a regression on every run.
-static tempstr BenchcapKey(algo::strptr benchtest) {
+static tempstr BenchcapKey(x2bench::FBenchtest &test) {
     tempstr ret;
-    ret << x2bench::_db.cmdline.netproto << "-" << benchtest << "/" << x2bench::_db.capname;
+    ret << test.netproto << "-" << test.benchtest << "/" << x2bench::_db.capname;
     return ret;
 }
 
@@ -184,16 +230,20 @@ void x2bench::ResolveCapname() {
 }
 
 // Resolve each test's benchcap baselines for this environment: copy every figure
-// of each benchcap whose p_benchenv is capname onto its benchtest.  It runs once,
+// of each benchcap of the test's protocol whose p_benchenv is capname onto its benchtest.  It runs once,
 // when the queue is built, so every pass is judged against the same baselines:
 // cmp gates the medians, -cmptime sizes a test by its MB/s, capture prints them as
 // the old values on overwrite, and list mode displays them.  A test with no
 // benchcap for the environment (or an empty capname) keeps 0 in each.
 static void LoadBenchcaps() {
+    bool gate = x2bench::_db.cmdline.mode == command_x2bench_mode_capture
+        || x2bench::_db.cmdline.mode == command_x2bench_mode_cmp;
     if (x2bench::_db.capname != "") {
         ind_beg(x2bench::_db_benchcap_curs, cap, x2bench::_db) {
-            if (cap.p_benchtest && cap.p_benchenv
-                && cap.p_benchenv->benchenv == x2bench::_db.capname) {
+            if (gate && BaselineQ(cap) && x2bench::zd_active_benchtest_InLlistQ(*cap.p_benchtest)) {
+                CheckBenchcapopt(cap);
+            }
+            if (BaselineQ(cap)) {
                 cap.p_benchtest->cap_sub_mbsec = cap.sub_mbsec;
                 cap.p_benchtest->cap_pub_mbsec = cap.pub_mbsec;
                 cap.p_benchtest->cap_cold      = cap.cold;
@@ -394,7 +444,8 @@ static double GetRunThresh(double minrun, double med, u32 nrun) {
 // under the bound keeps 0 (-cmpthresh) and fails the capture.
 static const double kSpreadMin = 0.75;
 
-// Write into TEXT the atfdb.benchcap row of KEY from its newest -nkeep benchrun rows
+// Write into TEXT the atfdb.benchcap row of KEY, and its atfdb.benchcapopt row for
+// CLIENT_ENDPOINT and CLIENT_OPTS (WriteBenchcapopt, DELOPT), from its newest -nkeep benchrun rows
 // (x2bench.FDb.benchrun, which the capture extended with its own run), and add the key
 // of each older row to DEL.  A key with no run (a latency key, or a baseline taken
 // before benchrun existed) gets no row, so its figures stay.  The row's pub_mbsec and
@@ -405,7 +456,7 @@ static const double kSpreadMin = 0.75;
 // x2bench.spread_low with the drop it catches, since a floor above a key's own clean
 // runs fails them; under kSpreadMin the row keeps 0 (the gate takes -cmpthresh), and
 // x2bench prints x2bench.spread_wide and sets exit code 1.  Returns the runs used.
-static u32 WriteBaseline(algo::strptr key, algo::cstring &text, algo::cstring &del) {
+static u32 WriteBaseline(algo::strptr key, algo::strptr client_endpoint, algo::strptr client_opts, algo::cstring &text, algo::cstring &del, algo::cstring &delopt) {
     x2bench::baserun_RemoveAll();
     ind_beg(x2bench::_db_benchrun_curs, run, x2bench::_db) if (benchcap_Get(run) == key) {
         x2bench::baserun_Alloc() = run_Get(run);
@@ -446,6 +497,7 @@ static u32 WriteBaseline(algo::strptr key, algo::cstring &text, algo::cstring &d
         text << "atfdb.benchcap" <<Keyval("benchcap",key) <<Keyval("pub_mbsec",fig[0]) <<Keyval("sub_mbsec",fig[1])
              <<Keyval("cold",ncold * 2 > nrun) <<Keyval("nrun",nrun) <<Keyval("npass",npass)
              <<Keyval("pub_thresh",pub_thresh) <<Keyval("sub_thresh",sub_thresh) << eol;
+        WriteBenchcapopt(key, client_endpoint, client_opts, text, delopt);
         prlog("x2bench.baseline"
               <<Keyval("benchcap",key)
               <<Keyval("nrun",nrun)
@@ -477,7 +529,9 @@ static u32 WriteBaseline(algo::strptr key, algo::cstring &text, algo::cstring &d
 }
 
 // Write the captured baselines into the ssim database the run read (-in), in one acr
-// merge, then delete the benchrun rows past -nkeep.  A throughput test of the queue
+// merge, then delete the benchrun rows past -nkeep and the atfdb.benchcapopt rows of
+// baselines now captured with no client options.  The merge also writes the benchcapopt
+// row of each baseline captured with some (WriteBenchcapopt).  A throughput test of the queue
 // adds a benchrun row under <netproto>-<test>/<capname>@<runid> with its medians over
 // this run's passes, and its benchcap row becomes the baseline of that key's newest
 // runs (WriteBaseline), so one lucky run moves a baseline by one sample and a key
@@ -494,6 +548,7 @@ static u32 WriteBaseline(algo::strptr key, algo::cstring &text, algo::cstring &d
 static void WriteBenchcap() {
     algo::cstring text;
     algo::cstring del;
+    algo::cstring delopt;
     bool baseline = x2bench::_db.cmdline.mode == command_x2bench_mode_baseline;
     u32 nbase = 0;
     vrfy(!baseline || x2bench::ind_benchenv_Find(x2bench::_db.capname), tempstr() << "x2bench.baseline_nokey"
@@ -509,7 +564,7 @@ static void WriteBenchcap() {
     }
     tempstr runid(GetRunid());
     ind_beg(x2bench::_db_zd_active_benchtest_curs, test, x2bench::_db) if (!baseline) {
-        tempstr key(BenchcapKey(test.benchtest));
+        tempstr key(BenchcapKey(test));
         atfdb::Benchrun run;
         run.benchrun  = tempstr() << key << "@" << runid;
         run.pub_mbsec = GetPassMedian(test, x2bench::GetPubMbSec);
@@ -536,20 +591,24 @@ static void WriteBenchcap() {
         if (LatGateQ(test)) {
             text << "atfdb.benchcap" <<Keyval("benchcap",key)
                  <<Keyval("lat_p50_us",lat_p50_us) <<Keyval("lat_p99_us",lat_p99_us) << eol;
+            WriteBenchcapopt(key, test.client_endpoint, test.client_opts, text, delopt);
         } else {
             prlog(run);
             // the benchcap row goes first: the run row refers to it
             tempstr runtext;
             runtext << run << eol;
             vrfy(x2bench::benchrun_InsertMaybe(run), tempstr() << "x2bench.dup_run" << Keyval("benchrun",run.benchrun));
-            (void)WriteBaseline(key, text, del);
+            (void)WriteBaseline(key, test.client_endpoint, test.client_opts, text, del, delopt);
             text << runtext;
         }
     }ind_end;
     ind_beg(x2bench::_db_benchcap_curs, cap, x2bench::_db) if (baseline && cap.p_benchenv && cap.p_benchenv->benchenv == x2bench::_db.capname) {
         bool match = x2bench::_db.cmdline.benchtest.expr == ""
             || (cap.p_benchtest && algo_lib::Regx_Match(x2bench::_db.cmdline.benchtest, cap.p_benchtest->benchtest));
-        if (match && WriteBaseline(cap.benchcap, text, del) > 0) {
+        if (match) {
+            CheckBenchcapopt(cap);
+        }
+        if (match && WriteBaseline(cap.benchcap, cap.client_endpoint, cap.client_opts, text, del, delopt) > 0) {
             nbase++;
         }
     }ind_end;
@@ -570,6 +629,16 @@ static void WriteBenchcap() {
         command::acr acrdel;
         acrdel.in     = x2bench::_db.cmdline.in;
         acrdel.query  = tempstr() << "atfdb.benchrun:(" << del << ")";
+        acrdel.del    = true;
+        acrdel.write  = true;
+        acrdel.print  = false;
+        acrdel.report = false;
+        bash.cmd.c << " && " << command::acr_ToCmdline(acrdel);
+    }
+    if (delopt != "") {
+        command::acr acrdel;
+        acrdel.in     = x2bench::_db.cmdline.in;
+        acrdel.query  = tempstr() << "atfdb.benchcapopt:(" << delopt << ")";
         acrdel.del    = true;
         acrdel.write  = true;
         acrdel.print  = false;
@@ -685,7 +754,7 @@ static bool PrintResults() {
         AddRow(tbl);
         tempstr benchcap_key;
         if (x2bench::_db.capname != "") {
-            benchcap_key = BenchcapKey(test.benchtest);
+            benchcap_key = BenchcapKey(test);
         } else {
             benchcap_key = test.benchtest;
         }
@@ -846,7 +915,6 @@ void x2bench::cd_benchtest_start_Step() {
         test_report.nworker = test->nworker;
         x2bench::BusReportLine(tempstr() << x2bench::_db.cmdline.wname << " " << test_report);
 
-        x2bench::LfStart();
         x2bench::AssignWork();
         x2bench::_db.batch_pending = true;
         x2bench::ArmReadyDeadline();
@@ -855,10 +923,10 @@ void x2bench::cd_benchtest_start_Step() {
 }
 
 // Return the comment line that runs TEST alone from the command line, as
-// `# x2bench -flow:... -nmsg:...`: TEST's flows in order, its message count, size
-// and batch count, and this run's options that change what a test does (the input,
-// the command stream, the acklevel, the publishing bounds, the cut, local workers
-// and the principal).  Options that pick tests, drive a session or compare against
+// `# x2bench -flow:... -nmsg:...`: TEST's flows in order, its message count, size,
+// batch count, protocol, client endpoint and client options, and this run's options that
+// change what a test does (the input, the command stream, the acklevel, the publishing
+// bounds, the cut, local workers and the principal).  Options that pick tests, drive a session or compare against
 // a baseline are left out, and so is a token, which the line never prints.
 tempstr x2bench::ReproCmdline(x2bench::FBenchtest &test) {
     command::x2bench &cmdline = x2bench::_db.cmdline;
@@ -874,6 +942,9 @@ tempstr x2bench::ReproCmdline(x2bench::FBenchtest &test) {
     repro.nmsg         = test.nmsg;
     repro.msg_size     = test.msgsize;
     repro.nbatch       = test.nbatch;
+    repro.netproto     = test.netproto;
+    repro.client_endpoint = test.client_endpoint;
+    repro.client_opts  = test.client_opts;
     for (u32 idx = 1; idx <= u32(x2bench::c_benchflow_N(test)); idx++) {
         x2bench::FBenchflow *flow = x2bench::FindFlow(test, idx);
         if (flow) {
@@ -968,6 +1039,26 @@ static void ClearRxCache(x2bench::FBenchtest &test) {
     x2bench::SendVerb(x2bench_Purpose_clear, "txn -evict", &test);
 }
 
+// Make TEST's protocol, client endpoint and client options the run's: -netproto,
+// -client_endpoint and -client_opts, which the roster, the workers, the stream setup and
+// the checks of a test's flows read.  A benchtest row carries all three, and a run from
+// the command line copies the flags into its synthesized test, so every test runs in its
+// own protocol.  A native test spawns no client, so client options there are refused.  A
+// client endpoint sends an otlp client past X2; a nats test creates its streams through
+// the gateway, so an endpoint is refused there.
+void x2bench::LoadProto(x2bench::FBenchtest &test) {
+    x2bench::CheckNetproto(test.netproto);
+    vrfy(test.netproto != dev_Netproto_netproto_x2 || test.client_opts == "", tempstr()
+         <<"x2bench.client_opts_native"<<Keyval("benchtest",test.benchtest)
+         <<Keyval("comment","a native test spawns no client; clear client_opts or name a facade netproto"));
+    vrfy(test.netproto == dev_Netproto_netproto_otlp || test.client_endpoint == "", tempstr()
+         <<"x2bench.client_endpoint_netproto"<<Keyval("benchtest",test.benchtest)<<Keyval("netproto",test.netproto)
+         <<Keyval("comment","a client_endpoint applies to otlp tests only; clear it or select otlp tests"));
+    x2bench::_db.cmdline.netproto = test.netproto;
+    x2bench::_db.cmdline.client_endpoint = test.client_endpoint;
+    x2bench::_db.cmdline.client_opts = test.client_opts;
+}
+
 // Queue TEST to start.  cur_benchtest is set here, the one site that designates
 // the running test.  ProbeRxCache asks which cache each test runs against and
 // VerbDone reports a mismatch, so a reading carries the state it was taken in.  The
@@ -994,6 +1085,13 @@ static void KickTest(x2bench::FBenchtest &test) {
     test.run.lat_max_usec = 0;
     test.run.lat_nneg = 0;
     x2bench::_db.cur_benchtest = &test;
+    // The test's protocol and client settings are the run's from here on (LoadProto): the
+    // roster, the workers and the benchcap key read them there.  A pool spawned with
+    // others is respawned, since a worker takes them at spawn.
+    bool newproto = x2bench::_db.cmdline.netproto != test.netproto
+        || x2bench::_db.cmdline.client_endpoint != test.client_endpoint
+        || x2bench::_db.cmdline.client_opts != test.client_opts;
+    x2bench::LoadProto(test);
     // The streams exist before the pool is judged, because where a shm producer runs
     // follows where its stream is appended (StreamHomeLoad).
     x2bench::Main_Stream(test);   // expand + create this test's streams into cd_stream
@@ -1002,7 +1100,7 @@ static void KickTest(x2bench::FBenchtest &test) {
     // placement class the test wants, on the nodes it wants them.
     x2bench::PlaceBuild();
     bool respawn = x2bench::_db.pool_state == x2bench_Poolstate_none
-        || !x2bench::PoolCoversQ();
+        || newproto || !x2bench::PoolCoversQ();
     if (respawn) {
         x2bench::_db.pool_attach = test.attach;
         x2bench::RebuildPool();
@@ -1027,9 +1125,8 @@ static u32 GetNpass() {
     return x2bench::_db.cmdline.mode == command_x2bench_mode_capture ? u32_Max(nrep, 3) : nrep;
 }
 
-// End the current test: stop the run when the cluster refused a publish, then wait for
-// the test's spans to land in Langfuse when -lfch counts them (LfMarkEnd; the count step
-// calls NextTest when the wait ends), or go to the next test at once (NextTest).
+// End the current test: stop the run when the cluster refused a publish, then go to the
+// next test (NextTest).
 void x2bench::FinishTest() {
     if (x2bench::FBenchtest *test = x2bench::_db.cur_benchtest) {
         // A refused publish ends the run here, where the reject count is final.  A reject
@@ -1041,12 +1138,7 @@ void x2bench::FinishTest() {
              << Keyval("test", test->benchtest)
              << Keyval("n_reject", test->run.n_reject)
              << Keyval("sub_mb_sec", x2bench::GetSubMbSec(test->run)));
-        // An otlp test with -lfch waits here until its spans land in Langfuse
-        if (x2bench::_db.lfcount) {
-            x2bench::LfMarkEnd();
-        } else {
-            x2bench::NextTest();
-        }
+        x2bench::NextTest();
     }
 }
 
@@ -1093,7 +1185,7 @@ void x2bench::NextTest() {
         x2bench::BusReportLine(tempstr() << x2bench::_db.cmdline.wname << " " << test->run);
         prlog("x2bench.endtest"
               <<Keyval("progress", tempstr() << progress << "/" << x2bench::zd_active_benchtest_N())
-              <<Keyval("benchcap", BenchcapKey(test->benchtest)));
+              <<Keyval("benchcap", BenchcapKey(*test)));
         x2bench::FBenchtest *next = x2bench::zd_active_benchtest_Next(*test);
         if (next) {
             StartTest(*next);
@@ -1159,6 +1251,12 @@ void x2bench::RunBaseline() {
 // flow.
 void x2bench::BuildQueue() {
     bool cmpmode = x2bench::_db.cmdline.mode == command_x2bench_mode_cmp;
+    // a benchtest row carries its own client settings, as it carries its protocol; the
+    // flags would be overwritten by each row's, so they are refused beside -benchtest
+    vrfy(x2bench::_db.cmdline.benchtest.expr == ""
+         || (x2bench::_db.cmdline.client_endpoint == "" && x2bench::_db.cmdline.client_opts == ""), tempstr()
+         <<"x2bench.client_benchtest"
+         <<Keyval("comment","-client_endpoint and -client_opts set a command-line run; put them in a benchtest row instead"));
     if (x2bench::_db.cmdline.benchtest.expr == "") {
         x2bench::FBenchtest &f = x2bench::benchtest_Alloc();
         f.benchtest = "x2bench";
@@ -1179,6 +1277,9 @@ void x2bench::BuildQueue() {
         // passes above.
         f.nbatch    = x2bench::_db.cmdline.nbatch;
         f.msgsize   = x2bench::_db.cmdline.msg_size;
+        f.netproto   = x2bench::_db.cmdline.netproto;
+        f.client_endpoint = x2bench::_db.cmdline.client_endpoint;
+        f.client_opts = x2bench::_db.cmdline.client_opts;
         x2bench::zd_active_benchtest_Insert(f);
     } else if (cmpmode) {
         QueueBenchcaps();
@@ -1212,6 +1313,7 @@ void x2bench::BuildQueue() {
     // Derive each queued test's plan (npub/fanin/nsub/fanout) and placement classes
     // from its flows, so RunOrchestrator can size the pool and KickTest respawn it.
     ind_beg(x2bench::_db_zd_active_benchtest_curs, test, x2bench::_db) {
+        x2bench::LoadProto(test);
         x2bench::DeriveTopo(test);
         // Pool attachment: shm when any proc group is shm, else tcp.  The two mix in one
         // pipeline, each group placed by its own class.

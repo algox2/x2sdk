@@ -80,8 +80,8 @@ the same protocol path `x2read` takes, without spawning a separate
 process.
 
 ```bash
-read <stream@msgrange> [-q] [-bg]
-read <stream[key]> [-q]
+read <stream@msgrange> [-q] [-bg] [-inc:<regx>]
+read <stream[key]> [-q] [-inc:<regx>]
 read <pattern> -stop
 ```
 
@@ -115,6 +115,28 @@ once.  Bounded ranges complete on their own; a follow range
 the in-flight fetch and drops any pending ones.  `-q` suppresses the
 per-message output and prints only a one-line `read.report` summary
 (`nmsg` / `nbyte`) per stream.
+
+`-inc:<regx>` prints only the records whose printed text contains a match of
+`<regx>`, as `x2read -inc` does.  The regx is SQL-style: `%` matches any run of
+characters, `_` any one, `\d`, `\w` and `\s` a digit, word or space character (a capital
+negates), `\` before any other character makes it literal (`\%`, `\_`), and
+`( ) [ ] |` group, list and choose as in a regx.  A
+record prints as its `x2.Txnmsg` header line, then one indented line per message it
+carries, each opening with the message's type, so `-inc` selects records by position,
+time, type or payload:
+
+```bash
+read '/public/anon@0..eof' -inc:'stream_seq:42 '   # the record at position 42
+read '/public/anon@0..eof' -inc:'x2.RawMsg'         # the records that carry an x2.RawMsg
+read '/public/anon@0..eof' -q -inc:'x2.RawMsg'      # count them: read.report nmatch
+```
+
+A record that carries several messages prints whole when any one of them matches.  A
+log record prints line by line, with no header, and each line prints when it contains a
+match.  The gateway sends every record, and `-inc` selects what x2cli prints, so
+`read.report` still counts every message read in `nmsg` and `nbyte`, and under `-inc`
+adds `nmatch`, the records that matched, also under `-q`.  A regx that does not compile, such as
+`-inc:'foo('`, prints `x2cli.read  bad_inc:...`, reads nothing and sets exit code 1.
 
 `-bg` runs the read in the background: once its fetches are accepted the
 prompt returns while they keep streaming, so a follow tail can run

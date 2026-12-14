@@ -22,7 +22,9 @@ Usage: acl [[-path:]<regx>] -user:<string> -addperm:<string> -owner:<string> -st
     -sticky        string        (with -update) Y sets, N clears the sticky bit on the named directories
     -perprincipal  string        (with -update) Y sets, N clears the per-principal bit on the named directories
     -eval                        Evaluate effective permissions on the named paths, broken down by principal
-    -comment       string  ""    (with -addperm) Text the rule carries; empty keeps the rule's comment
+    -comment       string  ""    (with -addperm or -addbits) Text the rule carries; empty keeps the old text
+    -addbits       string  ""    (action) Merge signed bits into a principal's rule: <principal>:<perm>
+    -delbits       string  ""    (action) Clear signed bits from a principal's rule: <principal>:<perm>
 ```
 
 ### Description
@@ -42,8 +44,14 @@ own full rights.  Each role's row is what the rules naming that role grant.
 Without `-eval` the command lists the rules themselves.
 
 `-addperm <principal>:<perm>` writes a rule and `-delperm <principal>` removes one.
-`-comment:<text>` beside `-addperm` gives the rule its text; without it, a rule that
-replaces another keeps the old one's text.  A `-comment` without `-addperm` is refused.
+`-addbits <principal>:<perm>` merges the signed letters of `<perm>` into the rule and
+keeps its other letters, and refuses (acl.bitsclash) a letter the rule holds with the
+other sign, so no verdict is erased.  `-delbits <principal>:<perm>` clears the letters it
+names with that sign, and a rule left with no letter is removed.  Neither stands beside
+another rule verb or `-update`; the Kafka ACL APIs edit rules this way, one binding per
+letter.
+`-comment:<text>` beside `-addperm` or `-addbits` gives the rule its text; without it, a
+rule keeps the old one's text.  A `-comment` without either is refused.
 `-update` records the attributes given beside it -- `-owner`, which names the
 principal that administers the entry's own ACL, and `-sticky`, which stops a
 non-owner from removing entries in a directory they may write to.
@@ -104,7 +112,9 @@ Every endpoint below takes these parameters, as URL query parameters:
 | sticky       | `string` |         | (with -update) Y sets, N clears the sticky bit on the named directories |
 | perprincipal | `string` |         | (with -update) Y sets, N clears the per-principal bit on the named directories |
 | eval         | `bool`   |         | Evaluate effective permissions on the named paths, broken down by principal |
-| comment      | `string` | ""      | (with -addperm) Text the rule carries; empty keeps the rule's comment |
+| comment      | `string` | ""      | (with -addperm or -addbits) Text the rule carries; empty keeps the old text |
+| addbits      | `string` | ""      | (action) Merge signed bits into a principal's rule: <principal>:<perm> |
+| delbits      | `string` | ""      | (action) Clear signed bits from a principal's rule: <principal>:<perm> |
 
 #### GET /api/v1/acl
 <a href="#get-api-v1-acl"></a>

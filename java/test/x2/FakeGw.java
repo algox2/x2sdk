@@ -135,6 +135,9 @@ final class FakeGw implements AutoCloseable {
     // close this many connections as they come, before they log in, as a
     // gateway that is not up yet; nconn counts them
     int dropConns;
+    // answer this many logins unavailable, as a gateway of a cluster that is
+    // booting below multiuser answers a valid credential
+    int unavailLogins;
     // the stderr text that a command line fails with, status 1, as a cluster
     // command that its tool refuses
     final Map<String, String> cmdFail = new HashMap<>();
@@ -454,8 +457,10 @@ final class FakeGw implements AutoCloseable {
         }
         case x2.UGAuthMsg.TYPE: {
             x2.GUAuthMsg r = new x2.GUAuthMsg();
-            r.status.value = x2.AuthStatus.success;
-            r.username = "anon".getBytes(StandardCharsets.UTF_8);
+            boolean unavail = unavailLogins > 0;
+            unavailLogins -= unavail ? 1 : 0;
+            r.status.value = unavail ? x2.AuthStatus.unavailable : x2.AuthStatus.success;
+            r.username = (unavail ? "" : "anon").getBytes(StandardCharsets.UTF_8);
             send(c, r);
             break;
         }

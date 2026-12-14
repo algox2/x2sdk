@@ -16,5 +16,7 @@ dmmeta.fbuf  field:atf_comp.FProc.in  reserve:65536  ceiling:0  fbuftype:Linebuf
 dmmeta.fbuf  field:lib_ams.FFdin.in  reserve:8192  ceiling:0  fbuftype:Linebuf  iotype:standard  pair:""  comment:""
 dmmeta.fbuf  field:lib_x2cli.FConn.in  reserve:1048576  ceiling:0  fbuftype:Bytebuf  iotype:openssl  pair:""  comment:""
 dmmeta.fbuf  field:lib_x2cli.FConn.out  reserve:1048576  ceiling:0  fbuftype:Msgbuf  iotype:openssl  pair:lib_x2cli.FConn.in  comment:""
+dmmeta.fbuf  field:otlptraf.FConn.in  reserve:1048576  ceiling:0  fbuftype:Msgbuf  iotype:standard  pair:""  comment:""
+dmmeta.fbuf  field:otlptraf.FConn.out  reserve:1048576  ceiling:0  fbuftype:Msgbuf  iotype:standard  pair:otlptraf.FConn.in  comment:""
 dmmeta.fbuf  field:ssim2mysql.FInput.in_buf  reserve:65536  ceiling:0  fbuftype:Linebuf  iotype:standard  pair:""  comment:""
 dmmeta.fbuf  field:x2write.FFdin.in  reserve:2000000  ceiling:0  fbuftype:Bytebuf  iotype:standard  pair:""  comment:""

@@ -304,6 +304,7 @@ inline  x2rest::Partcopy::Partcopy() {
 inline void x2rest::Pathentry_Init(x2rest::Pathentry& parent) {
     parent.nmsg = u64(0);
     parent.size = u64(0);
+    parent.statted = bool(false);
     parent.comment = algo::Comment("");
 }
 
@@ -556,6 +557,10 @@ inline  x2rest::UiCluster::UiCluster() {
 
 // --- x2rest.UiClusterport..Ctor
 inline  x2rest::UiClusterport::UiClusterport() {
+}
+
+// --- x2rest.UiOidc..Ctor
+inline  x2rest::UiOidc::UiOidc() {
 }
 
 // --- x2rest.User..Ctor
@@ -900,6 +905,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const x2rest::UiClus
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const x2rest::UiClusterport &row) {// cfmt:x2rest.UiClusterport.String
     x2rest::UiClusterport_Print(const_cast<x2rest::UiClusterport&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const x2rest::UiOidc &row) {// cfmt:x2rest.UiOidc.String
+    x2rest::UiOidc_Print(const_cast<x2rest::UiOidc&>(row), str);
     return str;
 }
 

@@ -13,7 +13,7 @@ Usage: index [[-addr:]<string>] [options]
     -u                        Use unreliable channel (debugging)
     -count                    Show line count
     -v                        Verbose output
-    [addr]      string  ""    The index's address, <path>:<name>; the stream at <path> is the one it covers
+    [addr]      string  ""    The index's address, <path>:<name>; <path> names a stream or a directory
     -indextype  string  ""    (with -create) How the index stores its keys: dense, sparse or multires
     -field...   string        Message field a key comes from, as <ctype>/<field>
     -layout...  string        Text of an openacr layout a -field names; the gateway adds it
@@ -139,6 +139,33 @@ A key longer than N bytes is indexed under its first N, so keys that begin
 alike share one key of the index, and a shorter key is held whole.  A read cuts
 its key the same way.  Zero, the default, indexes each key whole.
 
+#### Declaring a keyed index on a directory
+<a href="#declaring-a-keyed-index-on-a-directory"></a>
+
+Name a directory, and the keyed index `kv` covers every stream below it, at any
+depth: the streams there now, and every stream created there later, which the
+office creates keyed, as `path -create -keyed` does:
+
+```
+path -create -p /public/orders/a /public/orders/b
+index /public/orders:kv -create
+path -create /public/orders/c
+```
+
+Each stream below holds its own `kv`, read as `x2read '/public/orders/c[k]'`.
+A Kafka topic's partitions and the sender streams of an OTLP route are such
+directories.  Add `-history` to keep every value of each key on every stream
+below, as an OTLP route's trace streams need, since one trace reaches a stream
+as several records: `x2read '/public/orders/c[k]@'` reads them all.  A
+`-history` keyed index takes no keyspace of its own, so a directory of any size
+costs none.
+
+A directory takes the name `kv` and no option but `-history`.  The command
+takes effect whole: it refuses when any stream below holds records, holds
+another keyed index or a `kv` whose `-history` differs, or refuses the caller
+`w`, and prints each such stream.  A stream that holds the same `kv` already
+keeps it.
+
 #### Listing the indexes
 <a href="#listing-the-indexes"></a>
 
@@ -158,7 +185,9 @@ x2txn-0-0  /public/pairs:pairs  sparse     253       1.8        x2.KeyedMsg/key,
 ```
 
 `index /public/users` lists the indexes of one stream, and
-`index /public/users:user` lists one index.
+`index /public/users:user` lists one index.  A directory declared keyed lists
+as `<dir>:kv` with an empty `stream_id`, and each stream below it lists its own
+`kv`.
 
 An index named `kv` with no `-field` is a keyed index the cluster declared
 itself: genesis declares one on `/public/anon`, `/public/imdb`, `/sys/schema` and
@@ -223,7 +252,7 @@ Every endpoint below takes these parameters, as URL query parameters:
 
 | Field     | Type     | Default | Comment |
 | --------- | -------- | ------- | ------- |
-| addr      | `string` | ""      | The index's address, <path>:<name>; the stream at <path> is the one it covers |
+| addr      | `string` | ""      | The index's address, <path>:<name>; <path> names a stream or a directory |
 | indextype | `string` | ""      | (with -create) How the index stores its keys: dense, sparse or multires |
 | field     | `string` |         | Message field a key comes from, as <ctype>/<field> |
 | layout    | `string` |         | Text of an openacr layout a -field names; the gateway adds it |

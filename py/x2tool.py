@@ -216,32 +216,47 @@ def _acl_probe(path):
 
 def _macos_acl_probe(path):
     """1 when PATH, followed through a link as stat follows it, carries a macOS
-    extended ACL (chmod +a) with an entry, 0 when it carries none, and -1 when
-    the read failed otherwise: the acl_get_file call of lib_x2cli
-    ForeignAclProbe, made in libSystem through ctypes."""
+    extended ACL (chmod +a) entry that allows any account, the owner's
+    included, to write it: to write or append, delete it or a child, change the ACL or
+    take ownership; 0 when it carries none, since a deny entry only narrows
+    what the mode grants; -1 when the read failed otherwise.  An entry whose
+    fields do not read counts as one that allows.  These are the calls of
+    lib_x2cli ForeignAclProbe, made in libSystem through ctypes."""
     import ctypes
+    vp = ctypes.c_void_p
     lib = ctypes.CDLL('/usr/lib/libSystem.B.dylib', use_errno=True)
-    lib.acl_get_file.restype = ctypes.c_void_p
+    lib.acl_get_file.restype = vp
     lib.acl_get_file.argtypes = [ctypes.c_char_p, ctypes.c_int]
-    lib.acl_get_entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p)]
-    lib.acl_free.argtypes = [ctypes.c_void_p]
+    lib.acl_get_entry.argtypes = [vp, ctypes.c_int, ctypes.POINTER(vp)]
+    lib.acl_get_tag_type.argtypes = [vp, ctypes.POINTER(ctypes.c_int)]
+    lib.acl_get_permset.argtypes = [vp, ctypes.POINTER(vp)]
+    lib.acl_get_perm_np.argtypes = [vp, ctypes.c_int]
+    lib.acl_free.argtypes = [vp]
     acl = lib.acl_get_file(os.fsencode(path), 0x100)  # ACL_TYPE_EXTENDED
-    if not acl:
-        ret = 0 if acl_absent_err(ctypes.get_errno()) else -1
-    else:
-        entry = ctypes.c_void_p()
-        ret = 1 if lib.acl_get_entry(acl, 0, ctypes.byref(entry)) == 0 else 0  # ACL_FIRST_ENTRY
+    ret = 0 if acl or acl_absent_err(ctypes.get_errno()) else -1
+    entry, tag, perms = vp(), ctypes.c_int(), vp()
+    eid = 0  # ACL_FIRST_ENTRY
+    while acl and ret == 0 and lib.acl_get_entry(acl, eid, ctypes.byref(entry)) == 0:
+        eid = -1  # ACL_NEXT_ENTRY
+        allow = lib.acl_get_tag_type(entry, ctypes.byref(tag)) != 0 or tag.value != 2  # ACL_EXTENDED_DENY
+        # ACL_WRITE_DATA, ACL_DELETE, ACL_APPEND_DATA, ACL_DELETE_CHILD, ACL_WRITE_SECURITY, ACL_CHANGE_OWNER
+        write = (lib.acl_get_permset(entry, ctypes.byref(perms)) != 0
+                 or any(lib.acl_get_perm_np(perms, r) == 1 for r in (1 << 2, 1 << 4, 1 << 5, 1 << 6, 1 << 12, 1 << 13)))
+        if allow and write:
+            ret = 1
+    if acl:
         lib.acl_free(acl)
     return ret
 
 
 def _foreign_acl_probe(path):
-    """1 when PATH carries an ACL of a form the judge reads no entry of, which
-    may grant write whatever the mode says (lib_x2cli ForeignAclProbe): on
-    Linux an NFSv4 ACL (system.nfs4_acl, or system.nfs4_acl_xdr on ZFS with
-    acltype=nfsv4) or a rich ACL (system.richacl), on macOS an extended ACL
-    (_macos_acl_probe); 0 when it carries none or none is read here; -1 when a
-    probe failed and none was found."""
+    """1 when PATH carries an ACL that may grant write whatever the mode says
+    (lib_x2cli ForeignAclProbe): on Linux an NFSv4 ACL (system.nfs4_acl, or
+    system.nfs4_acl_xdr on ZFS with acltype=nfsv4) or a rich ACL
+    (system.richacl), whose entries the judge does not read, on macOS an
+    extended ACL entry that lets another account write it (_macos_acl_probe);
+    0 when it carries none or none is read here; -1 when a probe failed and
+    none was found."""
     if sys.platform == 'darwin':
         ret = _macos_acl_probe(path)
     elif _ACL_READ:
@@ -273,8 +288,8 @@ def path_refusal(path):
             owner = 'uid %d' % st.st_uid
         ret = 'another account owns it (%s); name the instance with X2INITDIR' % owner
     elif _foreign_acl_probe(path) == 1:
-        ret = ('an NFSv4 or extended ACL, which this judge reads no entry of, may let another account '
-               'write it; name the instance with X2INITDIR')
+        ret = ('an ACL lets another account write it, or is an NFSv4 or rich ACL, whose entries this '
+               'judge does not read; name the instance with X2INITDIR')
     elif _foreign_acl_probe(path) == -1 or (st.st_mode & 0o020 and _acl_probe(path) == -1):
         # an ACL the probe could not read may hold an entry granting write
         ret = ('its ACL could not be read, and it may let another account write it; name the instance '

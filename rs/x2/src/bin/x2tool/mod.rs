@@ -38,11 +38,10 @@
 //! its events.
 
 use std::collections::HashMap;
+#[cfg(target_os = "macos")]
 use std::ffi::c_int;
-use std::io::{self, BufRead, Read, Write};
-use std::os::fd::IntoRawFd;
+use std::io::{self, BufRead, Write};
 use std::os::unix::net::UnixStream;
-use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::Duration;
 
 use algo_lib::{Tuple, keyval, ssim_val};
@@ -383,27 +382,46 @@ fn foreign_acl_probe(path: &std::path::Path) -> i32 {
 }
 
 /// Returns 1 when PATH, followed through a link as stat follows it, carries a
-/// macOS extended ACL (chmod +a) with an entry, which may grant write whatever
-/// the mode says (lib_x2cli ForeignAclProbe, with the same acl_get_file call);
-/// 0 when it carries none; -1 when the read failed otherwise.
+/// macOS extended ACL (chmod +a) entry that allows any account, the owner's
+/// included, to write it: to write or append, delete it or a child, change the ACL
+/// or take ownership (lib_x2cli ForeignAclProbe, with the same calls); 0 when
+/// it carries none, since a deny entry only narrows what the mode grants; -1
+/// when the read failed otherwise.  An entry whose fields do not read counts as
+/// one that allows.
 #[cfg(target_os = "macos")]
 fn foreign_acl_probe(path: &std::path::Path) -> i32 {
     use std::os::unix::ffi::OsStrExt;
     let Ok(cpath) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
         return -1;
     };
-    // SAFETY: the path is NUL-terminated, the entry pointer outlives the call,
-    // and the ACL acl_get_file returns is freed once
+    // SAFETY: the path is NUL-terminated, every out pointer outlives its call,
+    // and the ACL the library returns is freed once
     unsafe {
         let acl = acl_get_file(cpath.as_ptr(), ACL_TYPE_EXTENDED);
-        if acl.is_null() {
-            if acl_absent_err(last_errno()) { 0 } else { -1 }
+        let mut ret = if !acl.is_null() || acl_absent_err(last_errno()) {
+            0
         } else {
-            let mut entry: *mut std::ffi::c_void = std::ptr::null_mut();
-            let held = acl_get_entry(acl, ACL_FIRST_ENTRY, &mut entry) == 0;
-            acl_free(acl);
-            if held { 1 } else { 0 }
+            -1
+        };
+        let mut entry: *mut std::ffi::c_void = std::ptr::null_mut();
+        let mut id = ACL_FIRST_ENTRY;
+        while !acl.is_null() && ret == 0 && acl_get_entry(acl, id, &mut entry) == 0 {
+            id = ACL_NEXT_ENTRY;
+            let mut tag: c_int = 0;
+            let mut perms: *mut std::ffi::c_void = std::ptr::null_mut();
+            let allow = acl_get_tag_type(entry, &mut tag) != 0 || tag != ACL_EXTENDED_DENY;
+            let write = acl_get_permset(entry, &mut perms) != 0
+                || ACL_WRITE_RIGHTS
+                    .iter()
+                    .any(|&r| acl_get_perm_np(perms, r) == 1);
+            if allow && write {
+                ret = 1;
+            }
         }
+        if !acl.is_null() {
+            acl_free(acl);
+        }
+        ret
     }
 }
 
@@ -436,7 +454,7 @@ fn path_refusal(path: impl AsRef<std::path::Path>) -> String {
             )
         }
         Ok(_) if foreign_acl_probe(path) == 1 => {
-            "an NFSv4 or extended ACL, which this judge reads no entry of, may let another account write it; name the instance with X2INITDIR".to_string()
+            "an ACL lets another account write it, or is an NFSv4 or rich ACL, whose entries this judge does not read; name the instance with X2INITDIR".to_string()
         }
         // an ACL the probe could not read may hold an entry granting write
         Ok(st) if foreign_acl_probe(path) == -1 || (st.mode() & 0o020 != 0 && acl_probe(path) == -1) => {
@@ -1289,10 +1307,6 @@ pub fn proc_id_text(id: ProcId) -> String {
     format!("{proctype}-{}-{}", id.nodeidx(), id.procidx())
 }
 
-/// The descriptor that the signal handler writes a byte to, -1 until
-/// stop_on_signal installs the handler.
-static SIGNAL_FD: AtomicI32 = AtomicI32::new(-1);
-
 unsafe extern "C" {
     fn geteuid() -> u32;
     #[cfg(target_os = "linux")]
@@ -1312,50 +1326,38 @@ unsafe extern "C" {
     ) -> c_int;
     #[cfg(target_os = "macos")]
     fn acl_free(obj: *mut std::ffi::c_void) -> c_int;
-    fn signal(sig: c_int, handler: extern "C" fn(c_int)) -> usize;
-    fn write(fd: c_int, buf: *const u8, n: usize) -> isize;
+    #[cfg(target_os = "macos")]
+    fn acl_get_tag_type(entry: *mut std::ffi::c_void, tag: *mut c_int) -> c_int;
+    #[cfg(target_os = "macos")]
+    fn acl_get_permset(entry: *mut std::ffi::c_void, perms: *mut *mut std::ffi::c_void) -> c_int;
+    #[cfg(target_os = "macos")]
+    fn acl_get_perm_np(perms: *mut std::ffi::c_void, perm: c_int) -> c_int;
 }
 
-/// acl_type_t ACL_TYPE_EXTENDED and acl_entry_id_t ACL_FIRST_ENTRY of macOS
-/// sys/acl.h.
+/// acl_type_t ACL_TYPE_EXTENDED, acl_entry_id_t ACL_FIRST_ENTRY and
+/// ACL_NEXT_ENTRY, acl_tag_t ACL_EXTENDED_DENY, and the acl_perm_t rights that
+/// let an account write a path (ACL_WRITE_DATA, ACL_DELETE, ACL_APPEND_DATA,
+/// ACL_DELETE_CHILD, ACL_WRITE_SECURITY, ACL_CHANGE_OWNER) of macOS sys/acl.h.
 #[cfg(target_os = "macos")]
 const ACL_TYPE_EXTENDED: c_int = 0x0000_0100;
 #[cfg(target_os = "macos")]
 const ACL_FIRST_ENTRY: c_int = 0;
-
-const SIGTERM: c_int = 15;
 #[cfg(target_os = "macos")]
-const SIGUSR1: c_int = 30;
-#[cfg(not(target_os = "macos"))]
-const SIGUSR1: c_int = 10;
-
-/// The handler of SIGTERM and SIGUSR1: it writes one byte to the socket that
-/// the thread of stop_on_signal reads, which is all a handler may safely do.
-extern "C" fn on_signal(_: c_int) {
-    let fd = SIGNAL_FD.load(Ordering::Relaxed);
-    if fd >= 0 {
-        // SAFETY: write is async-signal-safe, and the byte outlives the call
-        unsafe { write(fd, [0u8].as_ptr(), 1) };
-    }
-}
+const ACL_NEXT_ENTRY: c_int = -1;
+#[cfg(target_os = "macos")]
+const ACL_EXTENDED_DENY: c_int = 2;
+#[cfg(target_os = "macos")]
+const ACL_WRITE_RIGHTS: [c_int; 6] = [1 << 2, 1 << 4, 1 << 5, 1 << 6, 1 << 12, 1 << 13];
 
 /// Returns the input that calls STOP at SIGTERM or SIGUSR1, as a C++ tool's
-/// signal handler asks its main loop to end.  The signal's handler writes a
-/// byte to a socket, and a thread of its own reads it and queues the stop for
-/// the loop.  x2sup stops a userproc with SIGTERM.
+/// signal handler asks its main loop to end.  The tool watches the signals for
+/// the life of its process.  x2sup stops a userproc with SIGTERM.
 pub fn stop_on_signal<A: 'static>(stop: fn(&mut A, &mut Client)) -> io::Result<Input<A>> {
-    let (mut rd, wr) = UnixStream::pair()?;
     let (input, feed) = Input::queue(move |a: &mut A, c: &mut Client, ()| stop(a, c), |_, _| {});
-    std::thread::spawn(move || {
-        let mut b = [0u8; 1];
-        while rd.read(&mut b).is_ok_and(|n| n > 0) && feed.send(()) {}
-    });
-    SIGNAL_FD.store(wr.into_raw_fd(), Ordering::Relaxed);
-    // SAFETY: on_signal reads an atomic and calls write alone
-    unsafe {
-        signal(SIGTERM, on_signal);
-        signal(SIGUSR1, on_signal);
-    }
+    let watch = x2::signal::watch(&[x2::signal::SIGTERM, x2::signal::SIGUSR1], move || {
+        let _ = feed.send(());
+    })?;
+    std::mem::forget(watch);
     Ok(input)
 }
 
@@ -1798,15 +1800,22 @@ mod tests {
             use std::os::unix::ffi::OsStrExt;
             let raw = |p: &[u8]| std::path::PathBuf::from(std::ffi::OsStr::from_bytes(p));
             let ff = [base.as_bytes(), b"/\xff"].concat();
-            std::os::unix::fs::symlink(format!("{open}/inst2"), raw(&ff)).unwrap();
-            let bytelinked = format!("{base}/bytelinked");
-            std::fs::create_dir_all(&bytelinked).unwrap();
-            std::os::unix::fs::symlink(
-                raw(&[ff.as_slice(), b"/data"].concat()),
-                format!("{bytelinked}/data"),
-            )
-            .unwrap();
-            assert_eq!(instance_refused_path(&bytelinked), open);
+            // macOS's APFS refuses a name that is no UTF-8 (EILSEQ), so there
+            // no link is named by the byte
+            if std::os::unix::fs::symlink(format!("{open}/inst2"), raw(&ff)).is_ok() {
+                let bytelinked = format!("{base}/bytelinked");
+                std::fs::create_dir_all(&bytelinked).unwrap();
+                std::os::unix::fs::symlink(
+                    raw(&[ff.as_slice(), b"/data"].concat()),
+                    format!("{bytelinked}/data"),
+                )
+                .unwrap();
+                assert_eq!(instance_refused_path(&bytelinked), open);
+            } else {
+                eprintln!(
+                    "skip the byte-named link: the filesystem refuses a name that is no UTF-8"
+                );
+            }
         }
         mode(&open, 0o755);
         let acl = format!("{base}/acl");

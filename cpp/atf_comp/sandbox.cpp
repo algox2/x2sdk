@@ -60,8 +60,32 @@ void atf_comp::comptest_sandbox_Reset() {
     atf_comp::ProcStart("test/scratch-checkout $bindir/sandbox test.reset.xyz -cow -reset -q 'echo done' -del");
 }
 
+// Reset a sandbox holding stale git locks and rebase state in its admin dir, and check the
+// reset clears them (test/sandbox-reset-stale numbers the steps).
+void atf_comp::comptest_sandbox_ResetStale() {
+    atf_comp::ProcStart("test/sandbox-reset-stale $bindir/sandbox");
+}
+
+// Reset a sandbox under a fake rsync that exits 24, then 23, and check which reset succeeds
+// (test/sandbox-reset-vanish numbers the steps).
+void atf_comp::comptest_sandbox_ResetVanish() {
+    atf_comp::ProcStart("test/sandbox-reset-vanish $bindir/sandbox");
+}
+
+// Reset a worktree sandbox in a scratch checkout with a dataset attached under run/, and check
+// that each reset links it and -del leaves it (test/sandbox-run-link numbers the steps).
+void atf_comp::comptest_sandbox_RunLink() {
+    atf_comp::ProcStart("test/sandbox-run-link $bindir/sandbox");
+}
+
 void atf_comp::comptest_sandbox_StdinMulti() {
     atf_comp::FProc &proc = atf_comp::ProcStart("test/scratch-checkout $bindir/sandbox test.stdin.xyz -cow -q -i -del");
     atf_comp::ProcWrite(proc, "echo line1");
     atf_comp::ProcWrite(proc, "echo line2");
+}
+
+// Make sandboxes with -reuse in a scratch checkout, and check which directory each takes
+// (test/sandbox-reuse numbers the steps).
+void atf_comp::comptest_sandbox_Reuse() {
+    atf_comp::ProcStart("test/sandbox-reuse $bindir/sandbox");
 }

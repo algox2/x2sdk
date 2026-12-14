@@ -8,6 +8,6 @@ dev.mdsection  mdsection:Caveats  match:"### Caveats"  path:""  genlist:""  gen:
 dev.mdsection  mdsection:ApiMethods  match:"### API Methods"  path:txt/protocol/x2rest/README.md  genlist:""  gen:Y  comment:"REST API endpoint reference"
 dev.mdsection  mdsection:Options  match:"### Options"  path:txt/exe/%/README.md  genlist:"####"  gen:N  comment:"List of command-line options"
 dev.mdsection  mdsection:Copyright  match:"### Copyright"  path:""  genlist:""  gen:Y  comment:"(gen) Copyright information"
-dev.mdsection  mdsection:Commands  match:"### Commands"  path:txt/protocol/x2cmd/README.md  genlist:""  gen:Y  comment:"Index of every command a cluster answers"
+dev.mdsection  mdsection:Commands  match:"### Commands"  path:"txt/protocol/(x2cmd|lltcmd)/README.md"  genlist:""  gen:Y  comment:"Index of the commands of a command namespace: x2cmd, lltcmd"
 dev.mdsection  mdsection:Sample  match:"### Sample output"  path:txt/protocol/x2cmd/%.md  genlist:""  gen:Y  comment:"Output captured from the comptest that runs this command"
 dev.mdsection  mdsection:Endpoint  match:"### REST endpoint"  path:txt/protocol/x2cmd/%.md  genlist:""  gen:Y  comment:"How the command is reached over HTTP, and what it answers"

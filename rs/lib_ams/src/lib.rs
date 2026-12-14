@@ -19,13 +19,17 @@
 
 //! The part of the C++ lib_ams that a Rust process needs.  A native-api
 //! userproc reaches its gateway over the pair of lib_ams rings that x2sup names
-//! in its `-proc:` argument ([`ShmPair`], [`parse_proc_spec`]), and a process
-//! that times latencies keeps them in a [`Lathist`], whose quantiles read as
-//! lib_ams's do.  Every shared-memory access of a Rust process goes through
-//! this crate.
+//! in its `-proc:` argument ([`ShmPair`], [`parse_proc_spec`]), and publishes
+//! its metrics to the node's monitor on the metrics ring x2sup makes beside
+//! them ([`MetricDb`], [`RingWriter`]).  A process that times latencies keeps
+//! them in a [`Lathist`], whose quantiles read as lib_ams's do.  Every
+//! shared-memory access of a Rust process goes through this crate.
 
 mod lathist;
+mod metric;
 mod shm;
 
 pub use lathist::{Lathist, LathistReport};
-pub use shm::{ProcSpec, ShmPair, args, parse_proc_id, parse_proc_spec, proc_arg};
+pub use metric::{MetricDb, MetricHandle, MetricSink, PublishStats, label_tuple};
+pub use shm::{ProcSpec, RingWriter, ShmPair, args, parse_proc_id, parse_proc_spec, proc_arg};
+pub use x2gen::x2::{MetricType, Unit};

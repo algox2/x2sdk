@@ -128,7 +128,10 @@ export interface X2 {
     close(secs?: number): Promise<void>;
     write(path: string, opts?: { mode?: "lane" | "append"; ack?: boolean }): Writer;
     read(spec: string, opts?: { acklevel?: number }): Reader;
+    /** The text a key address's bracket holds for KEY: `stream[${keyEncode(k)}]` reads key K exactly. */
+    keyEncode(key: string): string;
     createStream(path: string, secs?: number): Promise<boolean>;
+    createKeyedStream(path: string, secs?: number): Promise<boolean>;
     createDir(path: string, secs?: number): Promise<boolean>;
     createPart(path: string, npart: number, secs?: number): Promise<boolean>;
     aclAdd(path: string, user: string, perm: string, secs?: number): Promise<boolean>;
@@ -145,7 +148,9 @@ export interface X2 {
 }
 
 /** The napix2 addon, loaded once per process from PATH, NAPIX2, or lib/napix2.so. */
-export function load(path?: string): X2;
+export function load(addon_file?: string): X2;
+/** The file load() loaded the addon from, or null before it. */
+export function loadedFile(): string | null;
 
 /** Each record READER delivers, until a range read ends. */
 export function records(reader: Reader, timeout?: number): AsyncGenerator<X2Record, void, undefined>;

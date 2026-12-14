@@ -1,4 +1,5 @@
-#!/usr/bin/env -S sh -c 'exec "$(dirname "$0")/node_modules/.bin/tsx" "$0" "$@"'
+#!/bin/sh
+":" //; exec "$(dirname "$0")/node_modules/.bin/tsx" "$0" "$@"
 // Copyright (C) 2026 AlgoX2 Corp
 //
 // License: Apache

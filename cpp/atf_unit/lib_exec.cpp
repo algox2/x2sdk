@@ -263,3 +263,33 @@ void atf_unit::unittest_lib_exec_PtyIn() {
     TESTCMP(out, tempstr("tty_on_stdin"));
 #endif
 }
+
+// -----------------------------------------------------------------------------
+
+// Decide ssh connection sharing for each kind of control path, and check each decision:
+// 1. Check that controlpath none, and controlmaster no, share as ssh is told to.
+// 2. Make temp/atf_unit.sshfresh/w and check that a control path there shares.
+// 3. Make temp/atf_unit.sshfresh/ro with mode 500 and check that a control path there takes
+//    its own connection; root ignores the mode, so a run as root skips this check.
+// 4. Check that no probe socket stays in either directory.
+void atf_unit::unittest_lib_exec_SshFresh() {
+    TESTCMP(lib_exec::ProbeSshFresh("auto", "none"), false);
+    TESTCMP(lib_exec::ProbeSshFresh("auto", ""), false);
+    TESTCMP(lib_exec::ProbeSshFresh("no", "/proc/cm-x"), false);
+    algo::RemDirRecurse("temp/atf_unit.sshfresh", true);
+    algo::CreateDirRecurse("temp/atf_unit.sshfresh/w");
+    algo::CreateDirRecurse("temp/atf_unit.sshfresh/ro");
+    TESTCMP(lib_exec::ProbeSshFresh("auto", "temp/atf_unit.sshfresh/w/cm-0123"), false);
+    chmod("temp/atf_unit.sshfresh/ro", 0500);
+    if (getuid() != 0) {
+        TESTCMP(lib_exec::ProbeSshFresh("auto", "temp/atf_unit.sshfresh/ro/cm-0123"), true);
+    }
+    chmod("temp/atf_unit.sshfresh/ro", 0700);
+    int nentry = 0;
+    ind_beg(algo::Dir_curs,entry,"temp/atf_unit.sshfresh/*/*") {
+        nentry++;
+        prlog("atf_unit.sshfresh_leftover"<<Keyval("path",entry.pathname));
+    }ind_end;
+    TESTCMP(nentry, 0);
+    algo::RemDirRecurse("temp/atf_unit.sshfresh", true);
+}

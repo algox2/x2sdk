@@ -295,6 +295,22 @@ static void PrintAttrs(amc::FFunc &func, cstring &out) {
 
 // -----------------------------------------------------------------------------
 
+// True if FUNC is private to its namespace's .cpp text and gets a prototype at the top of
+// it (gen_ns_print_proto).
+bool amc::PrivProtoQ(amc::FFunc &func) {
+    return func.priv && !func.ismacro && !func.globns && !func.disable && !func.member;
+}
+
+// True if FUNC is a private function of a namespace split into several .cpp files
+// (dmmeta.nscpp.ncpp above 1).  A caller of it may sit in any of the files, so it is
+// neither static nor inline; its prototype in every file declares it.
+static bool SharedPrivQ(amc::FFunc &func) {
+    amc::FNscpp *nscpp = func.p_ns ? func.p_ns->c_nscpp : NULL;
+    return PrivProtoQ(func) && nscpp && nscpp->ncpp > 1;
+}
+
+// -----------------------------------------------------------------------------
+
 static void TmplPrefix(amc::FFunc& func, cstring &out, bool proto) {
     if (func.istmpl) {
         algo::ListSep ls(", ");
@@ -306,10 +322,11 @@ static void TmplPrefix(amc::FFunc& func, cstring &out, bool proto) {
         }ind_end;
         out << "> ";
     }
-    if (func.inl && !func.extrn) {
+    bool shared = SharedPrivQ(func);
+    if (func.inl && !func.extrn && !shared) {
         out << "inline ";
     }
-    if (func.priv && (proto ? true : !func.glob)) {
+    if (func.priv && !shared && (proto ? true : !func.glob)) {
         out << "static ";
     }
 }

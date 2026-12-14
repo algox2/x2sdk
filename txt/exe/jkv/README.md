@@ -11,20 +11,19 @@ the file back in place.
 ```usage
 jkv: JSON <-> key-value mapping tool
 Usage: jkv [-file:]<string> [[-kv:]<string>] [options]
-    OPTION      TYPE    DFLT    COMMENT
-    -in         string  "data"  Input directory or filename, - for stdin
-    [file]      string          Filename (use - for stdin)
-    [kv]...     string          JSON Keyvals
-    -r                          Reverse (json keyvals -> JSON) mapping
-    -write                      Write the modified file back
-    -output     enum    auto    Output format (auto|json|kv)
-    -pretty     int     2       Pretty-printer (0-compact; 1=algo style; 2=jq style)
-    -verbose    flag            Verbosity level (0..255); alias -v; cumulative
-    -debug      flag            Debug level (0..255); alias -d; cumulative
-    -trace      string  ""      Trace expression: log categories to enable, as category[:filter],...
-    -help                       Print help and exit; alias -h
-    -version                    Print version and exit
-    -signature                  Show signatures and exit; alias -sig
+    OPTION      TYPE    DFLT  COMMENT
+    [file]      string        Filename (use - for stdin)
+    [kv]...     string        JSON Keyvals
+    -r                        Reverse (json keyvals -> JSON) mapping
+    -write                    Write the modified file back
+    -output     enum    auto  Output format (auto|json|kv)
+    -pretty     int     2     Pretty-printer (0-compact; 1=algo style; 2=jq style)
+    -verbose    flag          Verbosity level (0..255); alias -v; cumulative
+    -debug      flag          Debug level (0..255); alias -d; cumulative
+    -trace      string  ""    Trace expression: log categories to enable, as category[:filter],...
+    -help                     Print help and exit; alias -h
+    -version                  Print version and exit
+    -signature                Show signatures and exit; alias -sig
 ```
 
 ### Description
@@ -66,9 +65,9 @@ EOF
 ```
 
 The delimiter is `EOF`, or `EOF` and a number past every `EOF<N>` line when the string
-holds a line `EOF`.  A
-string that ends in a newline prints an empty line before the delimiter.  A string with a
-carriage return or another control byte keeps the escaped form after `::`.
+holds a line `EOF`.  A string that ends in a newline prints an empty line before the
+delimiter.  A string with a carriage return or another control byte keeps the escaped form
+after `::`.
 
 With `-r` the input is key-value lines and the output is JSON.  Lines read with `-r` follow
 the same rules as key-values on the command line, described under `-kv`, and a heredoc is
@@ -95,13 +94,18 @@ jkv .vscode/launch.json -write configurations-0.program::myprog .args-0::-arg1 :
 
 #### Rename fields in a JSON file
 <a href="#rename-fields-in-a-json-file"></a>
+
+The top-level field `attr` prints as `attr:` when its value is a scalar, and as `attr.` or
+`attr-` when it is an object or an array, so the pattern matches each of the three.
+
 ```bash
-jkv X.json | sed 's/^attr:/attr2:/' | jkv -r - > tempfile
+jkv X.json | sed -E 's/^attr([.:-])/attr2\1/' | jkv -r - > tempfile
 mv tempfile X.json
 ```
 
 #### Sort field names in a JSON file
 <a href="#sort-field-names-in-a-json-file"></a>
+
 ```bash
 jkv X.json | sort -t ':' -k1,1 | jkv -r -
 ```
@@ -111,14 +115,8 @@ jkv X.json | sort -t ':' -k1,1 | jkv -r -
 
 A value from `B.json` replaces the value at the same path in `A.json`.
 
-```text
-(jkv A.json; jkv B.json) | jkv -r -
-```
-
-#### Select an object from a JSON file
-<a href="#select-an-object-from-a-json-file"></a>
 ```bash
-jkv X.json | grep '^a\.b\.c\.' | jkv -r -
+(jkv A.json; jkv B.json) | jkv -r -
 ```
 
 #### Construct JSON object from command line
@@ -158,14 +156,12 @@ inline-command: jkv /dev/null -r -pretty:0 -- a.b.c-0:true -10:false
   the error, so `-write` on a broken file can silently drop the rest of it.
 - A key-value on the command line that starts with `-` needs a `--` somewhere before it.
   Without one it never reaches the document, and jkv reports no error.
+- A line filter such as `grep` or `sort` acts on single lines, so it splits a heredoc: a
+  grep that keeps a heredoc's first line drops the string's lines, and a sort moves them
+  away from it.  `jkv -r` then refuses the input with `jkv.heredoc`.
 
 ### Options
 <a href="#options"></a>
-#### -in -- Input directory or filename, - for stdin
-<a href="#-in"></a>
-
-jkv reads no ssim data, so this option has no effect.  The file to convert is `-file`.
-
 #### -file -- Filename (use - for stdin)
 <a href="#-file"></a>
 
@@ -179,7 +175,8 @@ A key-value pair of the form `<key>:<value>`, applied to the document after it i
 `<value>` is a JSON expression: `null`, a number, `{}`, `[]`, `true`, `false` or a quoted
 string.  A value that starts with `:` is a string without the quotes, so `value::blah` is
 the same as `value:"blah"` and much easier to type in a shell.  The string must still be
-escaped by JSON rules.
+escaped by JSON rules.  A value that is not JSON, such as `a:blah`, stops jkv with
+`jkv.badval`, and so does a key-value with no colon.
 
 Each argument is one key-value, so a string that spans lines stays whole.  An argument whose
 value is `<<DELIM` is a heredoc: its lines up to the line `DELIM` are the string.
@@ -195,8 +192,8 @@ same as `a.b.c-0:true a.b.c-1:false a.b.c-2::x`.
 #### -r -- Reverse (json keyvals -> JSON) mapping
 <a href="#-r"></a>
 
-Reads the input as key-value lines, one per line, and prints JSON.  `-output` can choose
-the other format.
+Reads the input as key-value lines, one per line, and prints JSON.  jkv skips an empty
+line.  `-output` can choose the other format.
 
 #### -write -- Write the modified file back
 <a href="#-write"></a>

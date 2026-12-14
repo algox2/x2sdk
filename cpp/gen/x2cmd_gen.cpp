@@ -77,6 +77,8 @@ namespace x2cmd { // gen:ns_print_proto
     inline static bool   h_ReadStrptrMaybe(x2cmd::msgschema& parent, algo::strptr in_str) __attribute__((nothrow));
     // func:x2cmd.node.h.ReadStrptrMaybe
     inline static bool   h_ReadStrptrMaybe(x2cmd::node& parent, algo::strptr in_str) __attribute__((nothrow));
+    // func:x2cmd.oidc.h.ReadStrptrMaybe
+    inline static bool   h_ReadStrptrMaybe(x2cmd::oidc& parent, algo::strptr in_str) __attribute__((nothrow));
     // func:x2cmd.part.h.ReadStrptrMaybe
     inline static bool   h_ReadStrptrMaybe(x2cmd::part& parent, algo::strptr in_str) __attribute__((nothrow));
     // func:x2cmd.passwd.h.ReadStrptrMaybe
@@ -153,6 +155,8 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_perprincipal    : ret = "perprincipal";  break;
         case x2cmd_FieldId_eval            : ret = "eval";  break;
         case x2cmd_FieldId_comment         : ret = "comment";  break;
+        case x2cmd_FieldId_addbits         : ret = "addbits";  break;
+        case x2cmd_FieldId_delbits         : ret = "delbits";  break;
         case x2cmd_FieldId_name            : ret = "name";  break;
         case x2cmd_FieldId_all             : ret = "all";  break;
         case x2cmd_FieldId_flag            : ret = "flag";  break;
@@ -170,10 +174,12 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_lststat         : ret = "lststat";  break;
         case x2cmd_FieldId_hold            : ret = "hold";  break;
         case x2cmd_FieldId_maxreadfly      : ret = "maxreadfly";  break;
+        case x2cmd_FieldId_maxcursor       : ret = "maxcursor";  break;
         case x2cmd_FieldId_key             : ret = "key";  break;
         case x2cmd_FieldId_lso             : ret = "lso";  break;
         case x2cmd_FieldId_stats           : ret = "stats";  break;
         case x2cmd_FieldId_kill            : ret = "kill";  break;
+        case x2cmd_FieldId_acklevel        : ret = "acklevel";  break;
         case x2cmd_FieldId_storage         : ret = "storage";  break;
         case x2cmd_FieldId_op              : ret = "op";  break;
         case x2cmd_FieldId_store           : ret = "store";  break;
@@ -218,7 +224,6 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_keep            : ret = "keep";  break;
         case x2cmd_FieldId_filter          : ret = "filter";  break;
         case x2cmd_FieldId_l               : ret = "l";  break;
-        case x2cmd_FieldId_strict          : ret = "strict";  break;
         case x2cmd_FieldId_step            : ret = "step";  break;
         case x2cmd_FieldId_dispatch        : ret = "dispatch";  break;
         case x2cmd_FieldId_alloc           : ret = "alloc";  break;
@@ -229,6 +234,11 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_clone           : ret = "clone";  break;
         case x2cmd_FieldId_state           : ret = "state";  break;
         case x2cmd_FieldId_voter           : ret = "voter";  break;
+        case x2cmd_FieldId_issuer          : ret = "issuer";  break;
+        case x2cmd_FieldId_audience        : ret = "audience";  break;
+        case x2cmd_FieldId_claim           : ret = "claim";  break;
+        case x2cmd_FieldId_jwks_url        : ret = "jwks_url";  break;
+        case x2cmd_FieldId_client          : ret = "client";  break;
         case x2cmd_FieldId_home            : ret = "home";  break;
         case x2cmd_FieldId_isol            : ret = "isol";  break;
         case x2cmd_FieldId_addcmt          : ret = "addcmt";  break;
@@ -253,6 +263,7 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_stream          : ret = "stream";  break;
         case x2cmd_FieldId_q               : ret = "q";  break;
         case x2cmd_FieldId_bg              : ret = "bg";  break;
+        case x2cmd_FieldId_inc             : ret = "inc";  break;
         case x2cmd_FieldId_notifystream    : ret = "notifystream";  break;
         case x2cmd_FieldId_lag             : ret = "lag";  break;
         case x2cmd_FieldId_blocked         : ret = "blocked";  break;
@@ -297,6 +308,8 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_storereservepct : ret = "storereservepct";  break;
         case x2cmd_FieldId_usageurl        : ret = "usageurl";  break;
         case x2cmd_FieldId_jsusesec        : ret = "jsusesec";  break;
+        case x2cmd_FieldId_createtime      : ret = "createtime";  break;
+        case x2cmd_FieldId_maxpayload      : ret = "maxpayload";  break;
         case x2cmd_FieldId_enabled         : ret = "enabled";  break;
         case x2cmd_FieldId_maxmsg          : ret = "maxmsg";  break;
         case x2cmd_FieldId_window          : ret = "window";  break;
@@ -328,6 +341,8 @@ const char* x2cmd::value_ToCstr(const x2cmd::FieldId& parent) {
         case x2cmd_FieldId_scram           : ret = "scram";  break;
         case x2cmd_FieldId_confine         : ret = "confine";  break;
         case x2cmd_FieldId_enable          : ret = "enable";  break;
+        case x2cmd_FieldId_kvstream        : ret = "kvstream";  break;
+        case x2cmd_FieldId_oidc            : ret = "oidc";  break;
         case x2cmd_FieldId_out             : ret = "out";  break;
         case x2cmd_FieldId_in              : ret = "in";  break;
         case x2cmd_FieldId_memlimitmb      : ret = "memlimitmb";  break;
@@ -449,6 +464,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 case LE_STR3('e','r','r'): {
                     value_SetEnum(parent,x2cmd_FieldId_err); ret = true; break;
                 }
+                case LE_STR3('i','n','c'): {
+                    value_SetEnum(parent,x2cmd_FieldId_inc); ret = true; break;
+                }
                 case LE_STR3('k','e','y'): {
                     value_SetEnum(parent,x2cmd_FieldId_key); ret = true; break;
                 }
@@ -544,6 +562,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('n','b','a','r'): {
                     value_SetEnum(parent,x2cmd_FieldId_nbar); ret = true; break;
                 }
+                case LE_STR4('o','i','d','c'): {
+                    value_SetEnum(parent,x2cmd_FieldId_oidc); ret = true; break;
+                }
                 case LE_STR4('p','a','r','t'): {
                     value_SetEnum(parent,x2cmd_FieldId_part); ret = true; break;
                 }
@@ -596,6 +617,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR5('b','u','r','s','t'): {
                     value_SetEnum(parent,x2cmd_FieldId_burst); ret = true; break;
+                }
+                case LE_STR5('c','l','a','i','m'): {
+                    value_SetEnum(parent,x2cmd_FieldId_claim); ret = true; break;
                 }
                 case LE_STR5('c','l','o','n','e'): {
                     value_SetEnum(parent,x2cmd_FieldId_clone); ret = true; break;
@@ -695,6 +719,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('a','p','p','e','n','d'): {
                     value_SetEnum(parent,x2cmd_FieldId_append); ret = true; break;
                 }
+                case LE_STR6('c','l','i','e','n','t'): {
+                    value_SetEnum(parent,x2cmd_FieldId_client); ret = true; break;
+                }
                 case LE_STR6('c','o','m','m','i','t'): {
                     value_SetEnum(parent,x2cmd_FieldId_commit); ret = true; break;
                 }
@@ -718,6 +745,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('f','i','l','t','e','r'): {
                     value_SetEnum(parent,x2cmd_FieldId_filter); ret = true; break;
+                }
+                case LE_STR6('i','s','s','u','e','r'): {
+                    value_SetEnum(parent,x2cmd_FieldId_issuer); ret = true; break;
                 }
                 case LE_STR6('k','e','y','l','e','n'): {
                     value_SetEnum(parent,x2cmd_FieldId_keylen); ret = true; break;
@@ -764,9 +794,6 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('s','t','r','e','a','m'): {
                     value_SetEnum(parent,x2cmd_FieldId_stream); ret = true; break;
                 }
-                case LE_STR6('s','t','r','i','c','t'): {
-                    value_SetEnum(parent,x2cmd_FieldId_strict); ret = true; break;
-                }
                 case LE_STR6('t','a','r','g','e','t'): {
                     value_SetEnum(parent,x2cmd_FieldId_target); ret = true; break;
                 }
@@ -787,6 +814,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
         }
         case 7: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('a','d','d','b','i','t','s'): {
+                    value_SetEnum(parent,x2cmd_FieldId_addbits); ret = true; break;
+                }
                 case LE_STR7('a','d','d','p','e','r','m'): {
                     value_SetEnum(parent,x2cmd_FieldId_addperm); ret = true; break;
                 }
@@ -807,6 +837,9 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR7('c','o','r','r','u','p','t'): {
                     value_SetEnum(parent,x2cmd_FieldId_corrupt); ret = true; break;
+                }
+                case LE_STR7('d','e','l','b','i','t','s'): {
+                    value_SetEnum(parent,x2cmd_FieldId_delbits); ret = true; break;
                 }
                 case LE_STR7('d','e','l','p','e','r','m'): {
                     value_SetEnum(parent,x2cmd_FieldId_delperm); ret = true; break;
@@ -870,6 +903,12 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
         }
         case 8: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('a','c','k','l','e','v','e','l'): {
+                    value_SetEnum(parent,x2cmd_FieldId_acklevel); ret = true; break;
+                }
+                case LE_STR8('a','u','d','i','e','n','c','e'): {
+                    value_SetEnum(parent,x2cmd_FieldId_audience); ret = true; break;
+                }
                 case LE_STR8('b','u','d','g','e','t','m','b'): {
                     value_SetEnum(parent,x2cmd_FieldId_budgetmb); ret = true; break;
                 }
@@ -887,6 +926,12 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('j','s','u','s','e','s','e','c'): {
                     value_SetEnum(parent,x2cmd_FieldId_jsusesec); ret = true; break;
+                }
+                case LE_STR8('j','w','k','s','_','u','r','l'): {
+                    value_SetEnum(parent,x2cmd_FieldId_jwks_url); ret = true; break;
+                }
+                case LE_STR8('k','v','s','t','r','e','a','m'): {
+                    value_SetEnum(parent,x2cmd_FieldId_kvstream); ret = true; break;
                 }
                 case LE_STR8('m','a','r','k','e','r','m','s'): {
                     value_SetEnum(parent,x2cmd_FieldId_markerms); ret = true; break;
@@ -940,6 +985,10 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"s",1)==0) { value_SetEnum(parent,x2cmd_FieldId_kafkahbms); ret = true; break; }
                     break;
                 }
+                case LE_STR8('m','a','x','c','u','r','s','o'): {
+                    if (memcmp(rhs.elems+8,"r",1)==0) { value_SetEnum(parent,x2cmd_FieldId_maxcursor); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('m','a','x','e','x','p','i','r'): {
                     if (memcmp(rhs.elems+8,"y",1)==0) { value_SetEnum(parent,x2cmd_FieldId_maxexpiry); ret = true; break; }
                     break;
@@ -981,6 +1030,10 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"mb",2)==0) { value_SetEnum(parent,x2cmd_FieldId_cmtfloormb); ret = true; break; }
                     break;
                 }
+                case LE_STR8('c','r','e','a','t','e','t','i'): {
+                    if (memcmp(rhs.elems+8,"me",2)==0) { value_SetEnum(parent,x2cmd_FieldId_createtime); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('g','w','m','o','v','e','r','a'): {
                     if (memcmp(rhs.elems+8,"te",2)==0) { value_SetEnum(parent,x2cmd_FieldId_gwmoverate); ret = true; break; }
                     break;
@@ -995,6 +1048,10 @@ bool x2cmd::value_SetStrptrMaybe(x2cmd::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('m','a','x','f','o','r','f','e'): {
                     if (memcmp(rhs.elems+8,"it",2)==0) { value_SetEnum(parent,x2cmd_FieldId_maxforfeit); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('m','a','x','p','a','y','l','o'): {
+                    if (memcmp(rhs.elems+8,"ad",2)==0) { value_SetEnum(parent,x2cmd_FieldId_maxpayload); ret = true; break; }
                     break;
                 }
                 case LE_STR8('m','a','x','r','e','a','d','f'): {
@@ -1168,7 +1225,9 @@ const char *x2cmd::acl_help = "acl: Show and change who may read, write and crea
 "    -sticky        string        (with -update) Y sets, N clears the sticky bit on the named directories\n"
 "    -perprincipal  string        (with -update) Y sets, N clears the per-principal bit on the named directories\n"
 "    -eval                        Evaluate effective permissions on the named paths, broken down by principal\n"
-"    -comment       string  \"\"    (with -addperm) Text the rule carries; empty keeps the rule's comment\n";
+"    -comment       string  \"\"    (with -addperm or -addbits) Text the rule carries; empty keeps the old text\n"
+"    -addbits       string  \"\"    (action) Merge signed bits into a principal's rule: <principal>:<perm>\n"
+"    -delbits       string  \"\"    (action) Clear signed bits from a principal's rule: <principal>:<perm>\n";
 
 // --- x2cmd.acl.base.CopyOut
 // Copy fields out of row
@@ -1265,6 +1324,12 @@ bool x2cmd::acl_ReadFieldMaybe(x2cmd::acl& parent, algo::strptr field, algo::str
         case x2cmd_FieldId_comment: {
             retval = algo::cstring_ReadStrptrMaybe(parent.comment, strval);
         } break;
+        case x2cmd_FieldId_addbits: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.addbits, strval);
+        } break;
+        case x2cmd_FieldId_delbits: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.delbits, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -1292,6 +1357,8 @@ void x2cmd::acl_Init(x2cmd::acl& parent) {
     parent.delperm = algo::strptr("");
     parent.eval = bool(false);
     parent.comment = algo::strptr("");
+    parent.addbits = algo::strptr("");
+    parent.delbits = algo::strptr("");
 }
 
 // --- x2cmd.acl..ToCmdline
@@ -1407,6 +1474,18 @@ void x2cmd::acl_PrintArgv(x2cmd::acl& row, algo::cstring& str) {
         str << " -comment:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.addbits == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.addbits, temp);
+        str << " -addbits:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.delbits == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.delbits, temp);
+        str << " -delbits:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.acl..ToArgv
@@ -1484,6 +1563,16 @@ void x2cmd::acl_ToArgv(x2cmd::acl& row, algo::StringAry& args) {
         ch_RemoveAll(temp);
         cstring_Print(row.comment, temp);
         ary_Alloc(args) << "-comment:" << temp;
+    }
+    if (!(row.addbits == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.addbits, temp);
+        ary_Alloc(args) << "-addbits:" << temp;
+    }
+    if (!(row.delbits == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.delbits, temp);
+        ary_Alloc(args) << "-delbits:" << temp;
     }
 }
 
@@ -1573,6 +1662,12 @@ i32 x2cmd::acl_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_ano
             out_dflt="Y";
         } break;
         case x2cmd_FieldId_comment: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_addbits: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_delbits: { //
             *out_anon = false;
         } break;
         default:
@@ -3784,7 +3879,8 @@ const char *x2cmd::cmt_help = "cmt: Report what the committers store, serve and 
 "    -kvstat                  (select) Show KV query stats\n"
 "    -lststat                 (select) Show the commit stores' resident index nodes and their memory\n"
 "    -hold                    (select) Show the holds this committer enforces, with resolved positions\n"
-"    -maxreadfly  int   0     (action) Reads in flight each store may hold on the ring; 0 keeps the cap\n";
+"    -maxreadfly  int   0     (action) Reads in flight each store may hold on the ring; 0 keeps the cap\n"
+"    -maxcursor   int   -1    (action) Live cursors and query holds allowed; -1 keeps the bound\n";
 
 // --- x2cmd.cmt.base.CopyOut
 // Copy fields out of row
@@ -3878,6 +3974,9 @@ bool x2cmd::cmt_ReadFieldMaybe(x2cmd::cmt& parent, algo::strptr field, algo::str
         case x2cmd_FieldId_maxreadfly: {
             retval = u32_ReadStrptrMaybe(parent.maxreadfly, strval);
         } break;
+        case x2cmd_FieldId_maxcursor: {
+            retval = i32_ReadStrptrMaybe(parent.maxcursor, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -3909,6 +4008,7 @@ void x2cmd::cmt_Init(x2cmd::cmt& parent) {
     parent.lststat = bool(false);
     parent.hold = bool(false);
     parent.maxreadfly = u32(0);
+    parent.maxcursor = i32(-1);
 }
 
 // --- x2cmd.cmt..ToCmdline
@@ -4028,6 +4128,12 @@ void x2cmd::cmt_PrintArgv(x2cmd::cmt& row, algo::cstring& str) {
         str << " -maxreadfly:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.maxcursor == -1)) {
+        ch_RemoveAll(temp);
+        i32_Print(row.maxcursor, temp);
+        str << " -maxcursor:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.cmt..ToArgv
@@ -4110,6 +4216,11 @@ void x2cmd::cmt_ToArgv(x2cmd::cmt& row, algo::StringAry& args) {
         ch_RemoveAll(temp);
         u32_Print(row.maxreadfly, temp);
         ary_Alloc(args) << "-maxreadfly:" << temp;
+    }
+    if (!(row.maxcursor == -1)) {
+        ch_RemoveAll(temp);
+        i32_Print(row.maxcursor, temp);
+        ary_Alloc(args) << "-maxcursor:" << temp;
     }
 }
 
@@ -4206,6 +4317,9 @@ i32 x2cmd::cmt_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_ano
             out_dflt="Y";
         } break;
         case x2cmd_FieldId_maxreadfly: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_maxcursor: { //
             *out_anon = false;
         } break;
         default:
@@ -5400,15 +5514,16 @@ bool x2cmd::core_ReadArgv(x2cmd::core &parent, algo::StringAry &args, algo::cstr
     return retval;
 }
 const char *x2cmd::cut_help = "cut: Show saved stream positions\n"
-"Usage: cut [-path:]<string>\n"
-"    OPTION  TYPE    DFLT  COMMENT\n"
-"    -n                    Show numeric output (default: human-readable)\n"
-"    -ssim                 Print raw ssim tuples instead of a table\n"
-"    -help                 Display help and exit; alias -h\n"
-"    -u                    Use unreliable channel (debugging)\n"
-"    -count                Show line count\n"
-"    -v                    Verbose output\n"
-"    [path]  string        Show only holds on the streams this pattern selects\n";
+"Usage: cut [-path:]<string> [options]\n"
+"    OPTION     TYPE    DFLT  COMMENT\n"
+"    -n                       Show numeric output (default: human-readable)\n"
+"    -ssim                    Print raw ssim tuples instead of a table\n"
+"    -help                    Display help and exit; alias -h\n"
+"    -u                       Use unreliable channel (debugging)\n"
+"    -count                   Show line count\n"
+"    -v                       Verbose output\n"
+"    [path]     string        Show only holds on the streams this pattern selects\n"
+"    -acklevel  int     1     Who answers each held stream's end: 1 the partition's appender, 2 its committers\n";
 
 // --- x2cmd.cut.base.CopyOut
 // Copy fields out of row
@@ -5462,6 +5577,9 @@ bool x2cmd::cut_ReadFieldMaybe(x2cmd::cut& parent, algo::strptr field, algo::str
         } break;
         case x2cmd_FieldId_path: {
             retval = algo::cstring_ReadStrptrMaybe(parent.path, strval);
+        } break;
+        case x2cmd_FieldId_acklevel: {
+            retval = u8_ReadStrptrMaybe(parent.acklevel, strval);
         } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
@@ -5545,6 +5663,12 @@ void x2cmd::cut_PrintArgv(x2cmd::cut& row, algo::cstring& str) {
     cstring_Print(row.path, temp);
     str << " -path:";
     strptr_PrintBash(temp,str);
+    if (!(row.acklevel == 1)) {
+        ch_RemoveAll(temp);
+        u8_Print(row.acklevel, temp);
+        str << " -acklevel:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.cut..ToArgv
@@ -5588,6 +5712,11 @@ void x2cmd::cut_ToArgv(x2cmd::cut& row, algo::StringAry& args) {
     ch_RemoveAll(temp);
     cstring_Print(row.path, temp);
     ary_Alloc(args) << "-path:" << temp;
+    if (!(row.acklevel == 1)) {
+        ch_RemoveAll(temp);
+        u8_Print(row.acklevel, temp);
+        ary_Alloc(args) << "-acklevel:" << temp;
+    }
 }
 
 // --- x2cmd.cut..GetAnon
@@ -5646,6 +5775,9 @@ i32 x2cmd::cut_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_ano
         } break;
         case x2cmd_FieldId_path: { //
             *out_anon = true;
+        } break;
+        case x2cmd_FieldId_acklevel: { //
+            *out_anon = false;
         } break;
         default:
         retval=-1; // unrecognized
@@ -8801,7 +8933,7 @@ const char *x2cmd::index_help = "index: Declare and list lookups of a stream's r
 "    -u                        Use unreliable channel (debugging)\n"
 "    -count                    Show line count\n"
 "    -v                        Verbose output\n"
-"    [addr]      string  \"\"    The index's address, <path>:<name>; the stream at <path> is the one it covers\n"
+"    [addr]      string  \"\"    The index's address, <path>:<name>; <path> names a stream or a directory\n"
 "    -indextype  string  \"\"    (with -create) How the index stores its keys: dense, sparse or multires\n"
 "    -field...   string        Message field a key comes from, as <ctype>/<field>\n"
 "    -layout...  string        Text of an openacr layout a -field names; the gateway adds it\n"
@@ -10772,17 +10904,17 @@ bool x2cmd::jsstream_ReadArgv(x2cmd::jsstream &parent, algo::StringAry &args, al
     return retval;
 }
 const char *x2cmd::ls_help = "ls: Directory entries\n"
-"Usage: ls [-path:]<string>\n"
-"    OPTION   TYPE    DFLT  COMMENT\n"
-"    -n                     Show numeric output (default: human-readable)\n"
-"    -ssim                  Print raw ssim tuples instead of a table\n"
-"    -help                  Display help and exit; alias -h\n"
-"    -u                     Use unreliable channel (debugging)\n"
-"    -count                 Show line count\n"
-"    -v                     Verbose output\n"
-"    [path]   string        Pattern (default %)\n"
-"    -l                     Show each entry's absolute path, message count and size\n"
-"    -strict                (with -l) Show the count and size that every live committer has committed\n";
+"Usage: ls [-path:]<string> [options]\n"
+"    OPTION     TYPE    DFLT  COMMENT\n"
+"    -n                       Show numeric output (default: human-readable)\n"
+"    -ssim                    Print raw ssim tuples instead of a table\n"
+"    -help                    Display help and exit; alias -h\n"
+"    -u                       Use unreliable channel (debugging)\n"
+"    -count                   Show line count\n"
+"    -v                       Verbose output\n"
+"    [path]     string        Pattern (default %)\n"
+"    -l                       Show each entry's absolute path, message count and size\n"
+"    -acklevel  int     1     Who answers -l's nmsg and size: 1 the partition's appender, 2 its committers\n";
 
 // --- x2cmd.ls.base.CopyOut
 // Copy fields out of row
@@ -10840,8 +10972,8 @@ bool x2cmd::ls_ReadFieldMaybe(x2cmd::ls& parent, algo::strptr field, algo::strpt
         case x2cmd_FieldId_l: {
             retval = bool_ReadStrptrMaybe(parent.l, strval);
         } break;
-        case x2cmd_FieldId_strict: {
-            retval = bool_ReadStrptrMaybe(parent.strict, strval);
+        case x2cmd_FieldId_acklevel: {
+            retval = u8_ReadStrptrMaybe(parent.acklevel, strval);
         } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
@@ -10866,7 +10998,7 @@ void x2cmd::ls_Init(x2cmd::ls& parent) {
     parent.count = bool(false);
     parent.v = bool(false);
     parent.l = bool(false);
-    parent.strict = bool(false);
+    parent.acklevel = u8(1);
 }
 
 // --- x2cmd.ls..ToCmdline
@@ -10944,10 +11076,10 @@ void x2cmd::ls_PrintArgv(x2cmd::ls& row, algo::cstring& str) {
         str << " -l:";
         strptr_PrintBash(temp,str);
     }
-    if (!(row.strict == false)) {
+    if (!(row.acklevel == 1)) {
         ch_RemoveAll(temp);
-        bool_Print(row.strict, temp);
-        str << " -strict:";
+        u8_Print(row.acklevel, temp);
+        str << " -acklevel:";
         strptr_PrintBash(temp,str);
     }
 }
@@ -10998,10 +11130,10 @@ void x2cmd::ls_ToArgv(x2cmd::ls& row, algo::StringAry& args) {
         bool_Print(row.l, temp);
         ary_Alloc(args) << "-l:" << temp;
     }
-    if (!(row.strict == false)) {
+    if (!(row.acklevel == 1)) {
         ch_RemoveAll(temp);
-        bool_Print(row.strict, temp);
-        ary_Alloc(args) << "-strict:" << temp;
+        u8_Print(row.acklevel, temp);
+        ary_Alloc(args) << "-acklevel:" << temp;
     }
 }
 
@@ -11067,10 +11199,8 @@ i32 x2cmd::ls_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_anon
             retval=0;
             out_dflt="Y";
         } break;
-        case x2cmd_FieldId_strict: { // bool: no argument required but value may be specified as strict:Y
+        case x2cmd_FieldId_acklevel: { //
             *out_anon = false;
-            retval=0;
-            out_dflt="Y";
         } break;
         default:
         retval=-1; // unrecognized
@@ -12445,6 +12575,531 @@ bool x2cmd::node_ReadArgv(x2cmd::node &parent, algo::StringAry &args, algo::cstr
     retval = (ch_N(err) == 0);
     return retval;
 }
+const char *x2cmd::oidc_help = "oidc: List, create, change and delete the OIDC issuers whose JWTs log users in\n"
+"Usage: oidc [[-name:]<regx>] [options]\n"
+"    OPTION     TYPE    DFLT  COMMENT\n"
+"    -n                       Show numeric output (default: human-readable)\n"
+"    -ssim                    Print raw ssim tuples instead of a table\n"
+"    -help                    Display help and exit; alias -h\n"
+"    -u                       Use unreliable channel (debugging)\n"
+"    -count                   Show line count\n"
+"    -v                       Verbose output\n"
+"    [name]     regx    \"%\"   Issuers to show or change\n"
+"    -create                  (action) Create the named issuer\n"
+"    -update                  (action) Set the attributes given beside it on the named issuers\n"
+"    -del                     (action) Delete the named issuers; refused while a user is bound to one\n"
+"    -issuer    string  \"\"    (with -create or -update) Issuer URL a JWT's iss equals\n"
+"    -audience  string  \"\"    (with -create or -update) Comma-separated values a JWT's aud names one of\n"
+"    -claim     string  \"\"    (with -create or -update) Claim naming the user; sub when -create gives none\n"
+"    -jwks_url  string  \"\"    (with -create or -update) Key URL, https or file; - clears: issuer discovery\n"
+"    -client    string  \"\"    (with -create or -update) Console client id, one of -audience; - clears\n";
+
+// --- x2cmd.oidc.base.CopyOut
+// Copy fields out of row
+void x2cmd::oidc_CopyOut(x2cmd::oidc &row, x2cmd::base &out) {
+    out.n = row.n;
+    out.ssim = row.ssim;
+    out.help = row.help;
+    out.u = row.u;
+    out.count = row.count;
+    out.v = row.v;
+}
+
+// --- x2cmd.oidc.h.ReadStrptrMaybe
+inline static bool x2cmd::h_ReadStrptrMaybe(x2cmd::oidc& parent, algo::strptr in_str) {
+    bool retval = true;
+    (void)parent;//only to avoid -Wunused-parameter
+    (void)in_str;//only to avoid -Wunused-parameter
+    // don't know how to read field x2cmd.oidc.h
+    return retval;
+}
+
+// --- x2cmd.oidc.name.Print
+// Print back to string
+void x2cmd::name_Print(x2cmd::oidc& parent, algo::cstring &out) {
+    Regx_Print(parent.name, out);
+}
+
+// --- x2cmd.oidc.name.ReadStrptrMaybe
+// Read Regx from string
+// Convert string to field. Return success value
+bool x2cmd::name_ReadStrptrMaybe(x2cmd::oidc& parent, algo::strptr in) {
+    bool retval = true;
+    Regx_ReadSql(parent.name, in, true);
+    return retval;
+}
+
+// --- x2cmd.oidc..ReadFieldMaybe
+bool x2cmd::oidc_ReadFieldMaybe(x2cmd::oidc& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2cmd::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2cmd_FieldId_base: {
+            retval = false;
+        } break;
+        case x2cmd_FieldId_n: {
+            retval = bool_ReadStrptrMaybe(parent.n, strval);
+        } break;
+        case x2cmd_FieldId_ssim: {
+            retval = bool_ReadStrptrMaybe(parent.ssim, strval);
+        } break;
+        case x2cmd_FieldId_help: {
+            retval = bool_ReadStrptrMaybe(parent.help, strval);
+        } break;
+        case x2cmd_FieldId_h: {
+            retval = h_ReadStrptrMaybe(parent, strval);
+        } break;
+        case x2cmd_FieldId_u: {
+            retval = bool_ReadStrptrMaybe(parent.u, strval);
+        } break;
+        case x2cmd_FieldId_count: {
+            retval = bool_ReadStrptrMaybe(parent.count, strval);
+        } break;
+        case x2cmd_FieldId_v: {
+            retval = bool_ReadStrptrMaybe(parent.v, strval);
+        } break;
+        case x2cmd_FieldId_name: {
+            retval = name_ReadStrptrMaybe(parent, strval);
+        } break;
+        case x2cmd_FieldId_create: {
+            retval = bool_ReadStrptrMaybe(parent.create, strval);
+        } break;
+        case x2cmd_FieldId_update: {
+            retval = bool_ReadStrptrMaybe(parent.update, strval);
+        } break;
+        case x2cmd_FieldId_del: {
+            retval = bool_ReadStrptrMaybe(parent.del, strval);
+        } break;
+        case x2cmd_FieldId_issuer: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.issuer, strval);
+        } break;
+        case x2cmd_FieldId_audience: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.audience, strval);
+        } break;
+        case x2cmd_FieldId_claim: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.claim, strval);
+        } break;
+        case x2cmd_FieldId_jwks_url: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.jwks_url, strval);
+        } break;
+        case x2cmd_FieldId_client: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.client, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2cmd.oidc..Init
+// Set all fields to initial values.
+void x2cmd::oidc_Init(x2cmd::oidc& parent) {
+    parent.n = bool(false);
+    parent.ssim = bool(false);
+    parent.help = bool(false);
+    parent.u = bool(false);
+    parent.count = bool(false);
+    parent.v = bool(false);
+    Regx_ReadSql(parent.name, "%", true);
+    parent.create = bool(false);
+    parent.update = bool(false);
+    parent.del = bool(false);
+    parent.issuer = algo::strptr("");
+    parent.audience = algo::strptr("");
+    parent.claim = algo::strptr("");
+    parent.jwks_url = algo::strptr("");
+    parent.client = algo::strptr("");
+}
+
+// --- x2cmd.oidc..ToCmdline
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+tempstr x2cmd::oidc_ToCmdline(x2cmd::oidc& row) {
+    tempstr ret;
+    ret << "bin/oidc ";
+    oidc_PrintArgv(row, ret);
+    // inherit less intense verbose, debug options
+    for (int i = 1; i < algo_lib::_db.cmdline.verbose; i++) {
+        ret << " -verbose";
+    }
+    for (int i = 1; i < algo_lib::_db.cmdline.debug; i++) {
+        ret << " -debug";
+    }
+    // a trace expression names categories, so the child receives it whole
+    if (algo_lib::_db.cmdline.trace != "") {
+        ret << " -trace:";
+        strptr_PrintBash(algo_lib::_db.cmdline.trace, ret);
+    }
+    return ret;
+}
+
+// --- x2cmd.oidc..PrintArgv
+// print string representation of ROW to string STR
+// cfmt:x2cmd.oidc.Argv  printfmt:Auto
+void x2cmd::oidc_PrintArgv(x2cmd::oidc& row, algo::cstring& str) {
+    algo::tempstr temp;
+    (void)temp;
+    (void)str;
+    if (!(row.n == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.n, temp);
+        str << " -n:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.ssim == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.ssim, temp);
+        str << " -ssim:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.help == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.help, temp);
+        str << " -help:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.u == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.u, temp);
+        str << " -u:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.count == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.count, temp);
+        str << " -count:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.v == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.v, temp);
+        str << " -v:";
+        strptr_PrintBash(temp,str);
+    }
+    ch_RemoveAll(temp);
+    x2cmd::name_Print(row, temp);
+    str << " -name:";
+    strptr_PrintBash(temp,str);
+    if (!(row.create == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.create, temp);
+        str << " -create:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.update == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.update, temp);
+        str << " -update:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.del == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.del, temp);
+        str << " -del:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.issuer == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.issuer, temp);
+        str << " -issuer:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.audience == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.audience, temp);
+        str << " -audience:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.claim == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.claim, temp);
+        str << " -claim:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.jwks_url == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.jwks_url, temp);
+        str << " -jwks_url:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.client == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.client, temp);
+        str << " -client:";
+        strptr_PrintBash(temp,str);
+    }
+}
+
+// --- x2cmd.oidc..ToArgv
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:x2cmd.oidc.Argv  printfmt:Auto
+void x2cmd::oidc_ToArgv(x2cmd::oidc& row, algo::StringAry& args) {
+    algo::tempstr temp;
+    (void)temp;
+    ary_RemoveAll(args);
+    ary_Alloc(args) << "bin/oidc"; // command path
+    if (!(row.n == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.n, temp);
+        ary_Alloc(args) << "-n:" << temp;
+    }
+    if (!(row.ssim == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.ssim, temp);
+        ary_Alloc(args) << "-ssim:" << temp;
+    }
+    if (!(row.help == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.help, temp);
+        ary_Alloc(args) << "-help:" << temp;
+    }
+    if (!(row.u == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.u, temp);
+        ary_Alloc(args) << "-u:" << temp;
+    }
+    if (!(row.count == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.count, temp);
+        ary_Alloc(args) << "-count:" << temp;
+    }
+    if (!(row.v == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.v, temp);
+        ary_Alloc(args) << "-v:" << temp;
+    }
+    ch_RemoveAll(temp);
+    x2cmd::name_Print(row, temp);
+    ary_Alloc(args) << "-name:" << temp;
+    if (!(row.create == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.create, temp);
+        ary_Alloc(args) << "-create:" << temp;
+    }
+    if (!(row.update == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.update, temp);
+        ary_Alloc(args) << "-update:" << temp;
+    }
+    if (!(row.del == false)) {
+        ch_RemoveAll(temp);
+        bool_Print(row.del, temp);
+        ary_Alloc(args) << "-del:" << temp;
+    }
+    if (!(row.issuer == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.issuer, temp);
+        ary_Alloc(args) << "-issuer:" << temp;
+    }
+    if (!(row.audience == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.audience, temp);
+        ary_Alloc(args) << "-audience:" << temp;
+    }
+    if (!(row.claim == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.claim, temp);
+        ary_Alloc(args) << "-claim:" << temp;
+    }
+    if (!(row.jwks_url == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.jwks_url, temp);
+        ary_Alloc(args) << "-jwks_url:" << temp;
+    }
+    if (!(row.client == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.client, temp);
+        ary_Alloc(args) << "-client:" << temp;
+    }
+}
+
+// --- x2cmd.oidc..GetAnon
+algo::strptr x2cmd::oidc_GetAnon(x2cmd::oidc &parent, i32 idx) {
+    (void)parent;//only to avoid -Wunused-parameter
+    switch(idx) {
+        case(0): return strptr("name", 4);
+        default: return algo::strptr();
+    }
+}
+
+// --- x2cmd.oidc..NArgs
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+i32 x2cmd::oidc_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_anon) {
+    i32 retval = 1;
+    switch (field) {
+        case x2cmd_FieldId_base: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_n: { // bool: no argument required but value may be specified as n:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_ssim: { // bool: no argument required but value may be specified as ssim:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_help: { // bool: no argument required but value may be specified as help:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_h: { // bool: no argument required but value may be specified as h:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_u: { // bool: no argument required but value may be specified as u:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_count: { // bool: no argument required but value may be specified as count:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_v: { // bool: no argument required but value may be specified as v:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_name: { //
+            *out_anon = true;
+        } break;
+        case x2cmd_FieldId_create: { // bool: no argument required but value may be specified as create:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_update: { // bool: no argument required but value may be specified as update:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_del: { // bool: no argument required but value may be specified as del:Y
+            *out_anon = false;
+            retval=0;
+            out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_issuer: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_audience: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_claim: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_jwks_url: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_client: { //
+            *out_anon = false;
+        } break;
+        default:
+        retval=-1; // unrecognized
+    }
+    return retval;
+}
+
+// --- x2cmd.oidc..ReadArgv
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+bool x2cmd::oidc_ReadArgv(x2cmd::oidc &parent, algo::StringAry &args, algo::cstring &err) {
+    bool retval = true;
+    int needarg=-1;// how many args the current option still wants
+    int anonidx=0;
+    algo::strptr nextanon = x2cmd::oidc_GetAnon(parent, anonidx);
+    algo::strptr attrname;
+    bool isanon=false; // true if attrname is anonfld (positional)
+    x2cmd::FieldId attrid;
+    bool endopt=false;
+    int whichns=0;// 0=base, 1=leaf
+    for (int argidx=0; argidx < ary_N(args); argidx++) {
+        algo::strptr arg = ary_qFind(args, argidx);
+        algo::strptr attrval;
+        algo::strptr dfltval;
+        bool haveval=false;
+        bool dash=elems_N(arg)>1 && arg.elems[0]=='-'; // a single dash is not an option
+        if (endopt || needarg>0 || !dash) {
+            attrval=arg;
+            haveval=true;
+        } else {
+            bool dashdash = elems_N(arg) >= 2 && arg.elems[1]=='-';
+            int skip = int(dash) + dashdash;
+            attrname=ch_RestFrom(arg,skip);
+            if (skip==2 && elems_N(arg)==2) {
+                endopt=true;
+                continue;
+            }
+            algo::i32_Range colon = TFind(attrname,':');
+            if (colon.beg < colon.end) {
+                attrval=ch_RestFrom(attrname,colon.end);
+                attrname=ch_FirstN(attrname,colon.beg);
+                haveval=true;
+            }
+            whichns=0;
+            needarg=-1;
+            if (needarg<0) {
+                whichns=1;
+                if (x2cmd::FieldId_ReadStrptrMaybe(attrid,attrname)) {
+                    needarg = x2cmd::oidc_NArgs(attrid,dfltval,&isanon);
+                }
+            }
+            if (attrval == "" && dfltval != "") {
+                attrval=dfltval;
+                haveval=true;
+            }
+            if (needarg<0) {
+                err<<"oidc: unknown option "<<Keyval("value",arg)<<eol;
+            } else {
+                if (isanon) {
+                    if (attrname == nextanon) { // named positional given as -name: treat as unnamed
+                        attrname = "";
+                    } else if (nextanon != "") { // disallow out-of-order positional
+                        err<<"oidc: error at "<<algo::strptr_ToSsim(arg)<<": must be preceded by [-"<<nextanon<<"]"<<eol;
+                    }
+                }
+            }
+        }
+        if (ch_N(attrname) == 0) { // positional: assign to the next anonfld
+            attrname = nextanon;
+            nextanon = x2cmd::oidc_GetAnon(parent, ++anonidx);
+            x2cmd::FieldId_ReadStrptrMaybe(attrid,attrname);
+            whichns=1;
+        }
+        if (ch_N(attrname) == 0) {
+            err << "oidc: too many arguments. error at "<<algo::strptr_ToSsim(arg)<<eol;
+        } else if (haveval) {
+            bool ret=false;
+            if (whichns==1) {
+                ret=x2cmd::oidc_ReadFieldMaybe(parent, attrname, attrval);
+            }
+            if (!ret) {
+                err<<"oidc: error in "<<Keyval("option",attrname)<<Keyval("value",attrval)<<eol;
+            }
+            needarg--;
+            if (needarg <= 0) {
+                attrname="";// forget which argument was being filled
+            }
+        }
+    }
+    retval = (ch_N(err) == 0);
+    return retval;
+}
 const char *x2cmd::part_help = "part: Show each unit of ordering and storage: its appender and state\n"
 "Usage: part [[-name:]<regx>] [options]\n"
 "    OPTION     TYPE    DFLT  COMMENT\n"
@@ -12458,7 +13113,7 @@ const char *x2cmd::part_help = "part: Show each unit of ordering and storage: it
 "    -create                  (action) Create the next partition, homed on the node with the fewest\n"
 "    -home      string  \"\"    (with -create) Home node, node-2 or 2; empty picks the node homing the fewest\n"
 "    -isol                    (with -create) Reserve the new partition from automatic stream assignment\n"
-"    -addcmt    string  \"\"    Assign an additional committer: an x2cmt proc id, or 'any' = least stored bytes\n"
+"    -addcmt    string  \"\"    Assign an additional committer: an x2cmt proc id, or 'any', the first ranked\n"
 "    -delcmt    string  \"\"    Remove a committer permanently: an x2cmt proc id; allowed while the proc is dead\n"
 "    -update                  (action) Apply the attributes given here to the matched partitions\n"
 "    -prefer    string  \"\"    (with -update) Preferred node, node-2 or 2; lb spreads them; home = home node\n"
@@ -12467,7 +13122,8 @@ const char *x2cmd::part_help = "part: Show each unit of ordering and storage: it
 "    -retsec    int     -1    (with -update) commit retention seconds (0 = unlimited); -1 = leave unchanged\n"
 "    -force                   Allow an edit whose selector matches more than one partition\n"
 "    -showcopy                Show the serving copies in node order, with their lags behind eof\n"
-"    -hold                    List every hold a referenced cut places on the matched partitions\n";
+"    -hold                    List every hold a referenced cut places on the matched partitions\n"
+"    -acklevel  int     1     (with -hold) Who answers each held end: 1 the appender, 2 the committers\n";
 
 // --- x2cmd.part.base.CopyOut
 // Copy fields out of row
@@ -12576,6 +13232,9 @@ bool x2cmd::part_ReadFieldMaybe(x2cmd::part& parent, algo::strptr field, algo::s
         case x2cmd_FieldId_hold: {
             retval = bool_ReadStrptrMaybe(parent.hold, strval);
         } break;
+        case x2cmd_FieldId_acklevel: {
+            retval = u8_ReadStrptrMaybe(parent.acklevel, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -12611,6 +13270,7 @@ void x2cmd::part_Init(x2cmd::part& parent) {
     parent.force = bool(false);
     parent.showcopy = bool(false);
     parent.hold = bool(false);
+    parent.acklevel = u8(1);
 }
 
 // --- x2cmd.part..ToCmdline
@@ -12760,6 +13420,12 @@ void x2cmd::part_PrintArgv(x2cmd::part& row, algo::cstring& str) {
         str << " -hold:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.acklevel == 1)) {
+        ch_RemoveAll(temp);
+        u8_Print(row.acklevel, temp);
+        str << " -acklevel:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.part..ToArgv
@@ -12867,6 +13533,11 @@ void x2cmd::part_ToArgv(x2cmd::part& row, algo::StringAry& args) {
         ch_RemoveAll(temp);
         bool_Print(row.hold, temp);
         ary_Alloc(args) << "-hold:" << temp;
+    }
+    if (!(row.acklevel == 1)) {
+        ch_RemoveAll(temp);
+        u8_Print(row.acklevel, temp);
+        ary_Alloc(args) << "-acklevel:" << temp;
     }
 }
 
@@ -12977,6 +13648,9 @@ i32 x2cmd::part_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_an
             *out_anon = false;
             retval=0;
             out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_acklevel: { //
+            *out_anon = false;
         } break;
         default:
         retval=-1; // unrecognized
@@ -15768,7 +16442,7 @@ bool x2cmd::pub_ReadArgv(x2cmd::pub &parent, algo::StringAry &args, algo::cstrin
     return retval;
 }
 const char *x2cmd::read_help = "read: Read stream@range on the client connection\n"
-"Usage: read [-stream:]<string>\n"
+"Usage: read [-stream:]<string> [options]\n"
 "    OPTION    TYPE    DFLT  COMMENT\n"
 "    -n                      Show numeric output (default: human-readable)\n"
 "    -ssim                   Print raw ssim tuples instead of a table\n"
@@ -15779,7 +16453,8 @@ const char *x2cmd::read_help = "read: Read stream@range on the client connection
 "    [stream]  string        Stream@range to read (or name pattern with -stop)\n"
 "    -q                      Quiet: print only the read.report summary, not message data\n"
 "    -bg                     Background: return the prompt while the fetch keeps streaming\n"
-"    -stop                   Close background reads whose stream name matches the pattern\n";
+"    -stop                   Close background reads whose stream name matches the pattern\n"
+"    -inc      string  \"\"    Print only records whose printed text contains a match of this regx\n";
 
 // --- x2cmd.read.base.CopyOut
 // Copy fields out of row
@@ -15843,6 +16518,9 @@ bool x2cmd::read_ReadFieldMaybe(x2cmd::read& parent, algo::strptr field, algo::s
         case x2cmd_FieldId_stop: {
             retval = bool_ReadStrptrMaybe(parent.stop, strval);
         } break;
+        case x2cmd_FieldId_inc: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.inc, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -15868,6 +16546,7 @@ void x2cmd::read_Init(x2cmd::read& parent) {
     parent.q = bool(false);
     parent.bg = bool(false);
     parent.stop = bool(false);
+    parent.inc = algo::strptr("");
 }
 
 // --- x2cmd.read..ToCmdline
@@ -15957,6 +16636,12 @@ void x2cmd::read_PrintArgv(x2cmd::read& row, algo::cstring& str) {
         str << " -stop:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.inc == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.inc, temp);
+        str << " -inc:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.read..ToArgv
@@ -16014,6 +16699,11 @@ void x2cmd::read_ToArgv(x2cmd::read& row, algo::StringAry& args) {
         ch_RemoveAll(temp);
         bool_Print(row.stop, temp);
         ary_Alloc(args) << "-stop:" << temp;
+    }
+    if (!(row.inc == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.inc, temp);
+        ary_Alloc(args) << "-inc:" << temp;
     }
 }
 
@@ -16088,6 +16778,9 @@ i32 x2cmd::read_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_an
             *out_anon = false;
             retval=0;
             out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_inc: { //
+            *out_anon = false;
         } break;
         default:
         retval=-1; // unrecognized
@@ -19971,7 +20664,9 @@ const char *x2cmd::topo_help = "topo: Show the cluster's configuration, and chan
 "    -storereservemb   int     -1    (with -update) Free MB a committer keeps on each store volume\n"
 "    -storereservepct  int     -1    (with -update) Cap on the store reserve, percent of each volume\n"
 "    -usageurl         string  \"\"    (with -update) Where the usage reporter posts, read at its next filing\n"
-"    -jsusesec         int     -1    (with -update) Seconds a JetStream stream stays in use after its last reader\n";
+"    -jsusesec         int     -1    (with -update) Seconds a JetStream stream stays in use after its last reader\n"
+"    -createtime       string  \"\"    (with -update) Y: new Kafka topics take CreateTime; N: LogAppendTime\n"
+"    -maxpayload       int     -1    (with -update) Largest record a client may submit; applies at a full restart\n";
 
 // --- x2cmd.topo.base.CopyOut
 // Copy fields out of row
@@ -20143,6 +20838,12 @@ bool x2cmd::topo_ReadFieldMaybe(x2cmd::topo& parent, algo::strptr field, algo::s
         case x2cmd_FieldId_jsusesec: {
             retval = i64_ReadStrptrMaybe(parent.jsusesec, strval);
         } break;
+        case x2cmd_FieldId_createtime: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.createtime, strval);
+        } break;
+        case x2cmd_FieldId_maxpayload: {
+            retval = i64_ReadStrptrMaybe(parent.maxpayload, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -20200,6 +20901,8 @@ void x2cmd::topo_Init(x2cmd::topo& parent) {
     parent.storereservepct = i64(-1);
     parent.usageurl = algo::strptr("");
     parent.jsusesec = i64(-1);
+    parent.createtime = algo::strptr("");
+    parent.maxpayload = i64(-1);
 }
 
 // --- x2cmd.topo..ToCmdline
@@ -20475,6 +21178,18 @@ void x2cmd::topo_PrintArgv(x2cmd::topo& row, algo::cstring& str) {
         str << " -jsusesec:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.createtime == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.createtime, temp);
+        str << " -createtime:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.maxpayload == -1)) {
+        ch_RemoveAll(temp);
+        i64_Print(row.maxpayload, temp);
+        str << " -maxpayload:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.topo..ToArgv
@@ -20688,6 +21403,16 @@ void x2cmd::topo_ToArgv(x2cmd::topo& row, algo::StringAry& args) {
         i64_Print(row.jsusesec, temp);
         ary_Alloc(args) << "-jsusesec:" << temp;
     }
+    if (!(row.createtime == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.createtime, temp);
+        ary_Alloc(args) << "-createtime:" << temp;
+    }
+    if (!(row.maxpayload == -1)) {
+        ch_RemoveAll(temp);
+        i64_Print(row.maxpayload, temp);
+        ary_Alloc(args) << "-maxpayload:" << temp;
+    }
 }
 
 // --- x2cmd.topo..GetAnon
@@ -20851,6 +21576,12 @@ i32 x2cmd::topo_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_an
             *out_anon = false;
         } break;
         case x2cmd_FieldId_jsusesec: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_createtime: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_maxpayload: { //
             *out_anon = false;
         } break;
         default:
@@ -23157,7 +23888,9 @@ const char *x2cmd::user_help = "user: List, create and change the principals tha
 "    -confine      string  \"\"    Isolation of the user's userprocs, as in byoj:podman:<container>; root only\n"
 "    -enable       string  \"\"    (with -create or -update) Y or N: allow logins and userprocs; root only\n"
 "    -maxholdmb    int     -1    Cap on partition MB the user's cuts hold behind eof; 0 = the topology's\n"
-"    -del                        (action) Delete the named user, its credentials, roles and rules; root\n";
+"    -del                        (action) Delete the named user, its credentials, roles and rules; root\n"
+"    -kvstream     string  \"\"    (with -create or -update) Keyed stream of RESP GET, SET and DEL\n"
+"    -oidc         string  \"\"    (with -create or -update) Bind the user to this issuer, or - to unbind\n";
 
 // --- x2cmd.user.base.CopyOut
 // Copy fields out of row
@@ -23496,6 +24229,12 @@ bool x2cmd::user_ReadFieldMaybe(x2cmd::user& parent, algo::strptr field, algo::s
         case x2cmd_FieldId_del: {
             retval = bool_ReadStrptrMaybe(parent.del, strval);
         } break;
+        case x2cmd_FieldId_kvstream: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.kvstream, strval);
+        } break;
+        case x2cmd_FieldId_oidc: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.oidc, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -23538,6 +24277,8 @@ void x2cmd::user_Init(x2cmd::user& parent) {
     parent.enable = algo::strptr("");
     parent.maxholdmb = i32(-1);
     parent.del = bool(false);
+    parent.kvstream = algo::strptr("");
+    parent.oidc = algo::strptr("");
 }
 
 // --- x2cmd.user..Uninit
@@ -23721,6 +24462,18 @@ void x2cmd::user_PrintArgv(x2cmd::user& row, algo::cstring& str) {
         str << " -del:";
         strptr_PrintBash(temp,str);
     }
+    if (!(row.kvstream == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.kvstream, temp);
+        str << " -kvstream:";
+        strptr_PrintBash(temp,str);
+    }
+    if (!(row.oidc == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.oidc, temp);
+        str << " -oidc:";
+        strptr_PrintBash(temp,str);
+    }
 }
 
 // --- x2cmd.user..ToArgv
@@ -23849,6 +24602,16 @@ void x2cmd::user_ToArgv(x2cmd::user& row, algo::StringAry& args) {
         bool_Print(row.del, temp);
         ary_Alloc(args) << "-del:" << temp;
     }
+    if (!(row.kvstream == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.kvstream, temp);
+        ary_Alloc(args) << "-kvstream:" << temp;
+    }
+    if (!(row.oidc == "")) {
+        ch_RemoveAll(temp);
+        cstring_Print(row.oidc, temp);
+        ary_Alloc(args) << "-oidc:" << temp;
+    }
 }
 
 // --- x2cmd.user..GetAnon
@@ -23966,6 +24729,12 @@ i32 x2cmd::user_NArgs(x2cmd::FieldId field, algo::strptr& out_dflt, bool* out_an
             *out_anon = false;
             retval=0;
             out_dflt="Y";
+        } break;
+        case x2cmd_FieldId_kvstream: { //
+            *out_anon = false;
+        } break;
+        case x2cmd_FieldId_oidc: { //
+            *out_anon = false;
         } break;
         default:
         retval=-1; // unrecognized
@@ -24086,6 +24855,8 @@ x2cmd::user& x2cmd::user::operator =(const x2cmd::user &rhs) {
     enable = rhs.enable;
     maxholdmb = rhs.maxholdmb;
     del = rhs.del;
+    kvstream = rhs.kvstream;
+    oidc = rhs.oidc;
     return *this;
 }
 
@@ -24114,6 +24885,8 @@ x2cmd::user& x2cmd::user::operator =(const x2cmd::user &rhs) {
     , enable(rhs.enable)
     , maxholdmb(rhs.maxholdmb)
     , del(rhs.del)
+    , kvstream(rhs.kvstream)
+    , oidc(rhs.oidc)
  {
     scram_elems 	= 0; // (x2cmd.user.scram)
     scram_n     	= 0; // (x2cmd.user.scram)
@@ -25199,6 +25972,8 @@ i32 x2cmd::CmdNArgs(algo::strptr cmd, x2cmd::FieldId field, algo::strptr& out_df
         retval = msgschema_NArgs(field, out_dflt, out_anon);
     } else if (cmd == "node") {
         retval = node_NArgs(field, out_dflt, out_anon);
+    } else if (cmd == "oidc") {
+        retval = oidc_NArgs(field, out_dflt, out_anon);
     } else if (cmd == "part") {
         retval = part_NArgs(field, out_dflt, out_anon);
     } else if (cmd == "passwd") {
@@ -25247,6 +26022,796 @@ i32 x2cmd::CmdNArgs(algo::strptr cmd, x2cmd::FieldId field, algo::strptr& out_df
         retval = user_NArgs(field, out_dflt, out_anon);
     } else if (cmd == "userproc") {
         retval = userproc_NArgs(field, out_dflt, out_anon);
+    }
+    return retval;
+}
+
+// --- x2cmd...CmdOpt
+// By-name lookup over the namespace commands options, in field order
+// Describe the IDX-th option of command CMD, in field order: OUT_FIELD names it, OUT_ARGVTYPE
+// names the value it takes (empty for a flag), OUT_COMMENT is its comment.
+// False past the last option, or if CMD is not a command of this namespace.
+bool x2cmd::CmdOpt(algo::strptr cmd, i32 idx, x2cmd::FieldId& out_field, algo::strptr& out_argvtype, algo::strptr& out_comment) {
+    bool retval = true;
+    if (cmd == "acl") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_user; out_argvtype = "string"; out_comment = "Evaluate as this user (defaults to caller)"; break;
+            case 7: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to the named paths"; break;
+            case 8: out_field = x2cmd_FieldId_addperm; out_argvtype = "string"; out_comment = "(action) Add or replace a rule: <principal>:<perm>"; break;
+            case 9: out_field = x2cmd_FieldId_delperm; out_argvtype = "string"; out_comment = "(action) Remove this principal's rule from the named paths"; break;
+            case 10: out_field = x2cmd_FieldId_owner; out_argvtype = "string"; out_comment = "(with -update) principal the named paths belong to"; break;
+            case 11: out_field = x2cmd_FieldId_sticky; out_argvtype = "string"; out_comment = "(with -update) Y sets, N clears the sticky bit on the named directories"; break;
+            case 12: out_field = x2cmd_FieldId_perprincipal; out_argvtype = "string"; out_comment = "(with -update) Y sets, N clears the per-principal bit on the named directories"; break;
+            case 13: out_field = x2cmd_FieldId_eval; out_argvtype = ""; out_comment = "Evaluate effective permissions on the named paths, broken down by principal"; break;
+            case 14: out_field = x2cmd_FieldId_comment; out_argvtype = "string"; out_comment = "(with -addperm or -addbits) Text the rule carries; empty keeps the old text"; break;
+            case 15: out_field = x2cmd_FieldId_addbits; out_argvtype = "string"; out_comment = "(action) Merge signed bits into a principal's rule: <principal>:<perm>"; break;
+            case 16: out_field = x2cmd_FieldId_delbits; out_argvtype = "string"; out_comment = "(action) Clear signed bits from a principal's rule: <principal>:<perm>"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "alarm") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_all; out_argvtype = ""; out_comment = "Show historic (cleared) alarms too; default shows only active (raised)"; break;
+            case 7: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply -flag to the named cmdraise alarm"; break;
+            case 8: out_field = x2cmd_FieldId_flag; out_argvtype = "string"; out_comment = "(with -update) raised or cleared"; break;
+            case 9: out_field = x2cmd_FieldId_feed; out_argvtype = ""; out_comment = "(action) Feed -readings to the named alarm, exercising its debounce"; break;
+            case 10: out_field = x2cmd_FieldId_readings; out_argvtype = "string"; out_comment = "(with -feed) one reading per char, 1 = condition present"; break;
+            case 11: out_field = x2cmd_FieldId_purge; out_argvtype = ""; out_comment = "Drop historic (cleared) alarms"; break;
+            case 12: out_field = x2cmd_FieldId_descr; out_argvtype = "string"; out_comment = "(with -update or -feed) condition text carried into the description"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "appmsg") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Give the layout a type number, or report the one it has"; break;
+            case 7: out_field = x2cmd_FieldId_layout; out_argvtype = "string"; out_comment = "Text of the layout the id names; the gateway adds it"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "broker") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "cd") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "cluster") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "cmt") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_cursor; out_argvtype = ""; out_comment = "(select) Show disk-serving cursors"; break;
+            case 7: out_field = x2cmd_FieldId_all; out_argvtype = ""; out_comment = "(with -cursor) Include completed cursors"; break;
+            case 8: out_field = x2cmd_FieldId_part; out_argvtype = ""; out_comment = "(select) Show commits (per-partition on-disk state)"; break;
+            case 9: out_field = x2cmd_FieldId_flush; out_argvtype = ""; out_comment = "(with -part) Flush a stream snapshot before reporting"; break;
+            case 10: out_field = x2cmd_FieldId_kvstat; out_argvtype = ""; out_comment = "(select) Show KV query stats"; break;
+            case 11: out_field = x2cmd_FieldId_lststat; out_argvtype = ""; out_comment = "(select) Show the commit stores' resident index nodes and their memory"; break;
+            case 12: out_field = x2cmd_FieldId_hold; out_argvtype = ""; out_comment = "(select) Show the holds this committer enforces, with resolved positions"; break;
+            case 13: out_field = x2cmd_FieldId_maxreadfly; out_argvtype = "int"; out_comment = "(action) Reads in flight each store may hold on the ring; 0 keeps the cap"; break;
+            case 14: out_field = x2cmd_FieldId_maxcursor; out_argvtype = "int"; out_comment = "(action) Live cursors and query holds allowed; -1 keeps the bound"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "config") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "conn") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_lso; out_argvtype = ""; out_comment = "List open streams under each connection"; break;
+            case 7: out_field = x2cmd_FieldId_stats; out_argvtype = ""; out_comment = "Show the traffic and liveness counters instead of the identity columns"; break;
+            case 8: out_field = x2cmd_FieldId_kill; out_argvtype = ""; out_comment = "(action) Kill each matching connection at the socket level (RST)"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "core") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "cut") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_acklevel; out_argvtype = "int"; out_comment = "Who answers each held stream's end: 1 the partition's appender, 2 its committers"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "devseg") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_op; out_argvtype = "enum"; out_comment = "What to do"; break;
+            case 7: out_field = x2cmd_FieldId_store; out_argvtype = "string"; out_comment = "Store name"; break;
+            case 8: out_field = x2cmd_FieldId_segid; out_argvtype = "string"; out_comment = "(create, resv, unlink) Segment name"; break;
+            case 9: out_field = x2cmd_FieldId_nbyte; out_argvtype = "int"; out_comment = "(resv) Bytes the segment must cover"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "disk") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "fault") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Create the fault, or replace the one standing under its key"; break;
+            case 7: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "(action) Remove every fault the key selects"; break;
+            case 8: out_field = x2cmd_FieldId_err; out_argvtype = "string"; out_comment = "(with -create) Fail the call with this errno name, e.g. ENOSPC"; break;
+            case 9: out_field = x2cmd_FieldId_delaysec; out_argvtype = "double"; out_comment = "(with -create) Delay the call by this many seconds"; break;
+            case 10: out_field = x2cmd_FieldId_hang; out_argvtype = ""; out_comment = "(with -create) Never complete the call while the fault stands"; break;
+            case 11: out_field = x2cmd_FieldId_drop; out_argvtype = ""; out_comment = "(with -create) Discard the message"; break;
+            case 12: out_field = x2cmd_FieldId_corrupt; out_argvtype = ""; out_comment = "(with -create) Alter the message so its receiver refuses it"; break;
+            case 13: out_field = x2cmd_FieldId_sig; out_argvtype = "string"; out_comment = "(with -create) Send this signal, e.g. KILL or SEGV"; break;
+            case 14: out_field = x2cmd_FieldId_max_fire; out_argvtype = "int"; out_comment = "(with -create) Firings per object before the fault goes dormant; 0 = no limit"; break;
+            case 15: out_field = x2cmd_FieldId_every; out_argvtype = "int"; out_comment = "(with -create) Fire on every Nth matching event"; break;
+            case 16: out_field = x2cmd_FieldId_periodsec; out_argvtype = "double"; out_comment = "(with -create) Re-arm and fire again every this many seconds; 0 = never"; break;
+            case 17: out_field = x2cmd_FieldId_when; out_argvtype = "string"; out_comment = "(with -create) Tuple of attr:regx pairs the event must match"; break;
+            case 18: out_field = x2cmd_FieldId_comment; out_argvtype = "string"; out_comment = "(with -create) Why the fault stands"; break;
+            case 19: out_field = x2cmd_FieldId_faultpt; out_argvtype = ""; out_comment = "Show the fault points, their actions, and whether this build admits each"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "grp") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_mc; out_argvtype = ""; out_comment = "Show only multicast groups"; break;
+            case 7: out_field = x2cmd_FieldId_shm; out_argvtype = ""; out_comment = "Show only shared memory groups"; break;
+            case 8: out_field = x2cmd_FieldId_member; out_argvtype = ""; out_comment = "Show group members"; break;
+            case 9: out_field = x2cmd_FieldId_read; out_argvtype = ""; out_comment = "Show only read members"; break;
+            case 10: out_field = x2cmd_FieldId_write; out_argvtype = ""; out_comment = "Show only write members"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "gw") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_produce; out_argvtype = ""; out_comment = "(select) Show produce requests"; break;
+            case 7: out_field = x2cmd_FieldId_fetch; out_argvtype = ""; out_comment = "(select) Show fetch requests"; break;
+            case 8: out_field = x2cmd_FieldId_subscription; out_argvtype = ""; out_comment = "(select) Show the MQTT and NATS subscriptions"; break;
+            case 9: out_field = x2cmd_FieldId_cgrp; out_argvtype = ""; out_comment = "(select) Show Kafka consumer groups this gateway coordinates, one row per member"; break;
+            case 10: out_field = x2cmd_FieldId_jsconsumer; out_argvtype = ""; out_comment = "(select) Show JetStream consumers with their delivery and ack counts"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "gwport") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "help") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 3: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 4: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "List the hidden commands too"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "index") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_indextype; out_argvtype = "string"; out_comment = "(with -create) How the index stores its keys: dense, sparse or multires"; break;
+            case 7: out_field = x2cmd_FieldId_field; out_argvtype = "string"; out_comment = "Message field a key comes from, as <ctype>/<field>"; break;
+            case 8: out_field = x2cmd_FieldId_layout; out_argvtype = "string"; out_comment = "Text of an openacr layout a -field names; the gateway adds it"; break;
+            case 9: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Declare a new index, publishing the declaration to /sys/cmd"; break;
+            case 10: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Add fields to a declared index, or change its -defrag and -bufsize"; break;
+            case 11: out_field = x2cmd_FieldId_defrag; out_argvtype = ""; out_comment = "Gather this index's records into contiguous blocks"; break;
+            case 12: out_field = x2cmd_FieldId_bufsize; out_argvtype = "int"; out_comment = "Bytes of per-id staging buffer; zero means the engine default"; break;
+            case 13: out_field = x2cmd_FieldId_keylen; out_argvtype = "int"; out_comment = "Index each key by at most its first N bytes; 0 indexes the whole key"; break;
+            case 14: out_field = x2cmd_FieldId_history; out_argvtype = ""; out_comment = "Keep every value of each key, readable at <path>[<key>]@<range>"; break;
+            case 15: out_field = x2cmd_FieldId_period; out_argvtype = "int"; out_comment = "(resolution) Seconds a bar covers"; break;
+            case 16: out_field = x2cmd_FieldId_nbar; out_argvtype = "int"; out_comment = "(resolution) Bars to a block, which spans one bar of the next coarser resolution"; break;
+            case 17: out_field = x2cmd_FieldId_max_age; out_argvtype = "int"; out_comment = "(resolution) Seconds its store keeps a block; 0 keeps every block"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "intf") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_mc; out_argvtype = ""; out_comment = "(select) Show multicast group bindings of these interfaces"; break;
+            case 7: out_field = x2cmd_FieldId_uc; out_argvtype = ""; out_comment = "(select) Show unicast endpoints, one per interface and traffic class"; break;
+            case 8: out_field = x2cmd_FieldId_rxq; out_argvtype = ""; out_comment = "(select) Show the shared receive pool of each traffic class"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "jsstream") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_purge; out_argvtype = ""; out_comment = "(action) Hide the stream's records, as STREAM.PURGE does"; break;
+            case 7: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "(action) Remove the stream and its consumers, as STREAM.DELETE does"; break;
+            case 8: out_field = x2cmd_FieldId_seq; out_argvtype = "int"; out_comment = "(with -purge) Hide the records below this sequence; 0 = all"; break;
+            case 9: out_field = x2cmd_FieldId_keep; out_argvtype = "int"; out_comment = "(with -purge -filter) Keep this many newest records of each subject"; break;
+            case 10: out_field = x2cmd_FieldId_filter; out_argvtype = "string"; out_comment = "(with -purge) Purge only the subjects this NATS pattern matches"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "ls") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_l; out_argvtype = ""; out_comment = "Show each entry's absolute path, message count and size"; break;
+            case 7: out_field = x2cmd_FieldId_acklevel; out_argvtype = "int"; out_comment = "Who answers -l's nmsg and size: 1 the partition's appender, 2 its committers"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "metric") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_step; out_argvtype = ""; out_comment = "Show just steps"; break;
+            case 7: out_field = x2cmd_FieldId_dispatch; out_argvtype = ""; out_comment = "Show just dispatches"; break;
+            case 8: out_field = x2cmd_FieldId_alloc; out_argvtype = ""; out_comment = "Show table alloc/delete stats"; break;
+            case 9: out_field = x2cmd_FieldId_sub; out_argvtype = ""; out_comment = "Show subscription state"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "msgschema") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "node") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_mem; out_argvtype = ""; out_comment = "Show node memory (total/used/avail)"; break;
+            case 7: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Admit a node: -rows stages its rows at the office, -commit publishes"; break;
+            case 8: out_field = x2cmd_FieldId_rows; out_argvtype = "string"; out_comment = "(with -create) Rows x2topo -addnode printed, one per line, staged until -commit"; break;
+            case 9: out_field = x2cmd_FieldId_commit; out_argvtype = ""; out_comment = "(with -create) Check the staged rows as one node's and publish them"; break;
+            case 10: out_field = x2cmd_FieldId_clone; out_argvtype = ""; out_comment = "(action) Add a node on the host of the one node named, and start it there"; break;
+            case 11: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to the matched nodes"; break;
+            case 12: out_field = x2cmd_FieldId_state; out_argvtype = "enum"; out_comment = "(with -update) Desired state: stopping, offline or online"; break;
+            case 13: out_field = x2cmd_FieldId_voter; out_argvtype = "string"; out_comment = "(with -update) Y or N sets the node's voter mark; one node per command"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "oidc") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Create the named issuer"; break;
+            case 7: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Set the attributes given beside it on the named issuers"; break;
+            case 8: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "(action) Delete the named issuers; refused while a user is bound to one"; break;
+            case 9: out_field = x2cmd_FieldId_issuer; out_argvtype = "string"; out_comment = "(with -create or -update) Issuer URL a JWT's iss equals"; break;
+            case 10: out_field = x2cmd_FieldId_audience; out_argvtype = "string"; out_comment = "(with -create or -update) Comma-separated values a JWT's aud names one of"; break;
+            case 11: out_field = x2cmd_FieldId_claim; out_argvtype = "string"; out_comment = "(with -create or -update) Claim naming the user; sub when -create gives none"; break;
+            case 12: out_field = x2cmd_FieldId_jwks_url; out_argvtype = "string"; out_comment = "(with -create or -update) Key URL, https or file; - clears: issuer discovery"; break;
+            case 13: out_field = x2cmd_FieldId_client; out_argvtype = "string"; out_comment = "(with -create or -update) Console client id, one of -audience; - clears"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "part") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Create the next partition, homed on the node with the fewest"; break;
+            case 7: out_field = x2cmd_FieldId_home; out_argvtype = "string"; out_comment = "(with -create) Home node, node-2 or 2; empty picks the node homing the fewest"; break;
+            case 8: out_field = x2cmd_FieldId_isol; out_argvtype = ""; out_comment = "(with -create) Reserve the new partition from automatic stream assignment"; break;
+            case 9: out_field = x2cmd_FieldId_addcmt; out_argvtype = "string"; out_comment = "Assign an additional committer: an x2cmt proc id, or 'any', the first ranked"; break;
+            case 10: out_field = x2cmd_FieldId_delcmt; out_argvtype = "string"; out_comment = "Remove a committer permanently: an x2cmt proc id; allowed while the proc is dead"; break;
+            case 11: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to the matched partitions"; break;
+            case 12: out_field = x2cmd_FieldId_prefer; out_argvtype = "string"; out_comment = "(with -update) Preferred node, node-2 or 2; lb spreads them; home = home node"; break;
+            case 13: out_field = x2cmd_FieldId_target; out_argvtype = "enum"; out_comment = "(with -update) open: assign the preferred appender; close: rest closed"; break;
+            case 14: out_field = x2cmd_FieldId_retmb; out_argvtype = "int"; out_comment = "(with -update) commit retention MB (0 = unlimited); -1 = leave unchanged"; break;
+            case 15: out_field = x2cmd_FieldId_retsec; out_argvtype = "int"; out_comment = "(with -update) commit retention seconds (0 = unlimited); -1 = leave unchanged"; break;
+            case 16: out_field = x2cmd_FieldId_force; out_argvtype = ""; out_comment = "Allow an edit whose selector matches more than one partition"; break;
+            case 17: out_field = x2cmd_FieldId_showcopy; out_argvtype = ""; out_comment = "Show the serving copies in node order, with their lags behind eof"; break;
+            case 18: out_field = x2cmd_FieldId_hold; out_argvtype = ""; out_comment = "List every hold a referenced cut places on the matched partitions"; break;
+            case 19: out_field = x2cmd_FieldId_acklevel; out_argvtype = "int"; out_comment = "(with -hold) Who answers each held end: 1 the appender, 2 the committers"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "passwd") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "path") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "Create the named entries"; break;
+            case 7: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "Remove the named entries"; break;
+            case 8: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "Update the named entries"; break;
+            case 9: out_field = x2cmd_FieldId_t; out_argvtype = "string"; out_comment = "(with -create) Kind of entry: dir, stream, link or cap; default stream"; break;
+            case 10: out_field = x2cmd_FieldId_linkto; out_argvtype = "string"; out_comment = "(with -create) What the link points at: a path, a path@seq or a pattern"; break;
+            case 11: out_field = x2cmd_FieldId_npart; out_argvtype = "int"; out_comment = "(with -create) Create N partition streams under the new directory"; break;
+            case 12: out_field = x2cmd_FieldId_parent; out_argvtype = "regx"; out_comment = "(with -create) Partitions that new streams balance across"; break;
+            case 13: out_field = x2cmd_FieldId_comment; out_argvtype = "string"; out_comment = "(with -create or -update) free-text description, shown by ls; - removes it"; break;
+            case 14: out_field = x2cmd_FieldId_markerms; out_argvtype = "int"; out_comment = "(with -update) Sequence a time marker after this many idle ms; 0 stops them"; break;
+            case 15: out_field = x2cmd_FieldId_topiccfg; out_argvtype = "string"; out_comment = "(with -create) a /topic entry: its Kafka configs, x2db.topic attrs"; break;
+            case 16: out_field = x2cmd_FieldId_p; out_argvtype = ""; out_comment = "Create missing parent directories"; break;
+            case 17: out_field = x2cmd_FieldId_keyed; out_argvtype = ""; out_comment = "(with -create) Index the new stream's keyed records by key"; break;
+            case 18: out_field = x2cmd_FieldId_r; out_argvtype = ""; out_comment = "(with -del) Remove every entry below each named directory too"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "perf") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "proc") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_start; out_argvtype = ""; out_comment = "Start matched process (child x2sup only)"; break;
+            case 7: out_field = x2cmd_FieldId_stop; out_argvtype = ""; out_comment = "Stop matched process (child x2sup only)"; break;
+            case 8: out_field = x2cmd_FieldId_kill; out_argvtype = ""; out_comment = "(action) kill matched procs; a module death takes the node down"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "prometheus") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "pub") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "read") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_q; out_argvtype = ""; out_comment = "Quiet: print only the read.report summary, not message data"; break;
+            case 7: out_field = x2cmd_FieldId_bg; out_argvtype = ""; out_comment = "Background: return the prompt while the fetch keeps streaming"; break;
+            case 8: out_field = x2cmd_FieldId_stop; out_argvtype = ""; out_comment = "Close background reads whose stream name matches the pattern"; break;
+            case 9: out_field = x2cmd_FieldId_inc; out_argvtype = "string"; out_comment = "Print only records whose printed text contains a match of this regx"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "role") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Create the named role"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "runlevel") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Drive the cluster toward the -target runlevel"; break;
+            case 7: out_field = x2cmd_FieldId_target; out_argvtype = "enum"; out_comment = "(with -update) runlevel to drive the cluster toward"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "session") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_all; out_argvtype = ""; out_comment = "List every session, not only the caller's own"; break;
+            case 7: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Create a named session, whose end kills the userprocs attached to it"; break;
+            case 8: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to the selected sessions"; break;
+            case 9: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "(action) End the named sessions and drop everything attached to them"; break;
+            case 10: out_field = x2cmd_FieldId_notifystream; out_argvtype = "string"; out_comment = "(with -update) stream this session publishes its notifications to"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "shm") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_member; out_argvtype = ""; out_comment = "Show member table"; break;
+            case 7: out_field = x2cmd_FieldId_read; out_argvtype = ""; out_comment = "Show only reads"; break;
+            case 8: out_field = x2cmd_FieldId_lag; out_argvtype = ""; out_comment = "Show only shms with unread data"; break;
+            case 9: out_field = x2cmd_FieldId_blocked; out_argvtype = ""; out_comment = "Show blocked shims"; break;
+            case 10: out_field = x2cmd_FieldId_write; out_argvtype = ""; out_comment = "Show only writes (default)"; break;
+            case 11: out_field = x2cmd_FieldId_vis; out_argvtype = ""; out_comment = "Draw the node's groups: rings and fabric groups, with each process's membership"; break;
+            case 12: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Set -burst and -quantum in each matching reader slot; root only"; break;
+            case 13: out_field = x2cmd_FieldId_quantum; out_argvtype = "int"; out_comment = "Visit quantum in bytes a reader takes from its ring; -update sets it unless 0"; break;
+            case 14: out_field = x2cmd_FieldId_burst; out_argvtype = "int"; out_comment = "Messages a reader takes from its ring per visit; -update sets it unless 0"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "storage") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to the matched volumes"; break;
+            case 7: out_field = x2cmd_FieldId_state; out_argvtype = "enum"; out_comment = "(with -update) target state: offline releases the volume, readonly drains it"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "stream") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_append; out_argvtype = ""; out_comment = "Show append members"; break;
+            case 7: out_field = x2cmd_FieldId_cmt; out_argvtype = ""; out_comment = "Show commit members"; break;
+            case 8: out_field = x2cmd_FieldId_readreq; out_argvtype = ""; out_comment = "Show members with read request"; break;
+            case 9: out_field = x2cmd_FieldId_member; out_argvtype = ""; out_comment = "Show member info"; break;
+            case 10: out_field = x2cmd_FieldId_lag; out_argvtype = ""; out_comment = "Show lagging streams"; break;
+            case 11: out_field = x2cmd_FieldId_parent; out_argvtype = "regx"; out_comment = "Show only streams embedded in a parent partition whose path matches"; break;
+            case 12: out_field = x2cmd_FieldId_own; out_argvtype = ""; out_comment = "Only show own members / streams"; break;
+            case 13: out_field = x2cmd_FieldId_lso; out_argvtype = ""; out_comment = "List open stream memberships"; break;
+            case 14: out_field = x2cmd_FieldId_limit; out_argvtype = "int"; out_comment = "Max rows stream lists; 0 = unlimited"; break;
+            case 15: out_field = x2cmd_FieldId_unhold; out_argvtype = ""; out_comment = "(root) Break the held-append hold on the named streams"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "table") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "token") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Mint a new token for -user"; break;
+            case 7: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "(action) Revoke the named token"; break;
+            case 8: out_field = x2cmd_FieldId_user; out_argvtype = "string"; out_comment = "Principal the token is for (with -create), or to list"; break;
+            case 9: out_field = x2cmd_FieldId_perm; out_argvtype = "string"; out_comment = "(with -create) Stream verbs the token may use, of rwc; commands check w"; break;
+            case 10: out_field = x2cmd_FieldId_ttl; out_argvtype = "int"; out_comment = "(with -create) Seconds the token works; 0 = it never expires"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "topo") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_w; out_argvtype = ""; out_comment = "Show only the attributes this command can update"; break;
+            case 7: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to the topology"; break;
+            case 8: out_field = x2cmd_FieldId_cmtackus; out_argvtype = "int"; out_comment = "(with -update) Least interval between a holder's quick heartbeats, in us"; break;
+            case 9: out_field = x2cmd_FieldId_ucdelayus; out_argvtype = "int"; out_comment = "(with -update) Unicast coalescing delay, us; 0 flushes at the end of the pass"; break;
+            case 10: out_field = x2cmd_FieldId_retmb; out_argvtype = "int"; out_comment = "(with -update) Commit retention per partition in MB; 0 = unlimited"; break;
+            case 11: out_field = x2cmd_FieldId_retsec; out_argvtype = "int"; out_comment = "(with -update) Commit retention per partition in seconds; 0 = unlimited"; break;
+            case 12: out_field = x2cmd_FieldId_cmtsnapshot; out_argvtype = "int"; out_comment = "(with -update) Commits between a store's durable checkpoints, at least 512"; break;
+            case 13: out_field = x2cmd_FieldId_cmtsnapshotms; out_argvtype = "int"; out_comment = "(with -update) Most ms a commit waits for its durable checkpoint"; break;
+            case 14: out_field = x2cmd_FieldId_cmtfloormb; out_argvtype = "int"; out_comment = "(with -update) MB over retention a lagging copy may hold back; 0 = no bound"; break;
+            case 15: out_field = x2cmd_FieldId_comment; out_argvtype = "string"; out_comment = "(with -update) Annotation on the topology; empty = leave unchanged"; break;
+            case 16: out_field = x2cmd_FieldId_maxexpiry; out_argvtype = "int"; out_comment = "(with -update) Cap in seconds on a client's session expiry; 0 = unlimited"; break;
+            case 17: out_field = x2cmd_FieldId_appendhbus; out_argvtype = "int"; out_comment = "(with -update) Append heartbeat delay in microseconds; -1 = leave unchanged"; break;
+            case 18: out_field = x2cmd_FieldId_backstopus; out_argvtype = "int"; out_comment = "(with -update) Longest wait to re-ask for a missing record, us; -1 = unchanged"; break;
+            case 19: out_field = x2cmd_FieldId_holegraceus; out_argvtype = "int"; out_comment = "(with -update) Hole grace, us, before a txn asks for a missing record"; break;
+            case 20: out_field = x2cmd_FieldId_maxconn; out_argvtype = "int"; out_comment = "(with -update) Connections one gateway may hold, bridges included; at least 1"; break;
+            case 21: out_field = x2cmd_FieldId_maxopen; out_argvtype = "int"; out_comment = "(with -update) Cap on open-stream rows the cluster may hold; 0 = unlimited"; break;
+            case 22: out_field = x2cmd_FieldId_maxuser; out_argvtype = "int"; out_comment = "(with -update) Cap on users the cluster may hold; 0 = unlimited"; break;
+            case 23: out_field = x2cmd_FieldId_maxhbtimeout; out_argvtype = "int"; out_comment = "(with -update) Cap in seconds on a client's heartbeat timeout; 0 = unlimited"; break;
+            case 24: out_field = x2cmd_FieldId_autobatch; out_argvtype = "int"; out_comment = "(with -update) Bytes a record may pack messages into; 0 = one message per record"; break;
+            case 25: out_field = x2cmd_FieldId_fragbytes; out_argvtype = "int"; out_comment = "(with -update) Cut a record above this many bytes into frags"; break;
+            case 26: out_field = x2cmd_FieldId_maxpart; out_argvtype = "int"; out_comment = "(with -update) Cap on the partitions one request makes; 0 = unlimited"; break;
+            case 27: out_field = x2cmd_FieldId_gwmoverate; out_argvtype = "int"; out_comment = "(with -update) Publish rate gap, msg/s, past which a hint moves a client"; break;
+            case 28: out_field = x2cmd_FieldId_cmtreadskip; out_argvtype = "int"; out_comment = "(with -update) Bytes of other records a committer read may cover"; break;
+            case 29: out_field = x2cmd_FieldId_kafkahbms; out_argvtype = "int"; out_comment = "(with -update) Interval, ms, a Kafka consumer-protocol member heartbeats at"; break;
+            case 30: out_field = x2cmd_FieldId_kafkasessionms; out_argvtype = "int"; out_comment = "(with -update) Session timeout, ms, of a Kafka consumer-protocol member"; break;
+            case 31: out_field = x2cmd_FieldId_usagereport; out_argvtype = "string"; out_comment = "(with -update) Anonymous usage reporting, Y or N; empty = leave unchanged"; break;
+            case 32: out_field = x2cmd_FieldId_jsmaxchild; out_argvtype = "int"; out_comment = "(with -update) Most subject streams per JetStream stream; -1 = unchanged"; break;
+            case 33: out_field = x2cmd_FieldId_maxdecodemb; out_argvtype = "int"; out_comment = "(with -update) MB of decoded Kafka frames a gateway holds; 0 = unlimited"; break;
+            case 34: out_field = x2cmd_FieldId_maxforfeit; out_argvtype = "int"; out_comment = "(with -update) Cap in records on a userproc band's forfeit; -1 = leave unchanged"; break;
+            case 35: out_field = x2cmd_FieldId_maxholdmb; out_argvtype = "int"; out_comment = "(with -update) Cap in MB on bytes one principal's cuts hold; 0 = retmb"; break;
+            case 36: out_field = x2cmd_FieldId_storereservemb; out_argvtype = "int"; out_comment = "(with -update) Free MB a committer keeps on each store volume"; break;
+            case 37: out_field = x2cmd_FieldId_storereservepct; out_argvtype = "int"; out_comment = "(with -update) Cap on the store reserve, percent of each volume"; break;
+            case 38: out_field = x2cmd_FieldId_usageurl; out_argvtype = "string"; out_comment = "(with -update) Where the usage reporter posts, read at its next filing"; break;
+            case 39: out_field = x2cmd_FieldId_jsusesec; out_argvtype = "int"; out_comment = "(with -update) Seconds a JetStream stream stays in use after its last reader"; break;
+            case 40: out_field = x2cmd_FieldId_createtime; out_argvtype = "string"; out_comment = "(with -update) Y: new Kafka topics take CreateTime; N: LogAppendTime"; break;
+            case 41: out_field = x2cmd_FieldId_maxpayload; out_argvtype = "int"; out_comment = "(with -update) Largest record a client may submit; applies at a full restart"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "trace") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here"; break;
+            case 7: out_field = x2cmd_FieldId_enabled; out_argvtype = "string"; out_comment = "(with -update) Y turns the matched categories on, N turns them off"; break;
+            case 8: out_field = x2cmd_FieldId_maxmsg; out_argvtype = "int"; out_comment = "(with -enabled:Y) maxmsg for the matched categories (0=disable)"; break;
+            case 9: out_field = x2cmd_FieldId_window; out_argvtype = "int"; out_comment = "(with -enabled:Y) window for the matched categories"; break;
+            case 10: out_field = x2cmd_FieldId_filter; out_argvtype = "string"; out_comment = "(with -enabled:Y) filter for the matched categories"; break;
+            case 11: out_field = x2cmd_FieldId_negfilter; out_argvtype = "string"; out_comment = "(with -enabled:Y) negative filter for the matched categories"; break;
+            case 12: out_field = x2cmd_FieldId_all; out_argvtype = ""; out_comment = "Show disabled categories too, with each one's throttle"; break;
+            case 13: out_field = x2cmd_FieldId_probe; out_argvtype = "int"; out_comment = "(action) Print a probe line of N bytes, at most the publish allowance"; break;
+            case 14: out_field = x2cmd_FieldId_payload_lim; out_argvtype = "int"; out_comment = "(with -update) Payload bytes a trace line prints; -1 = unchanged"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "txn") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_cursor; out_argvtype = ""; out_comment = "(select) Show delivery cursors over the cache"; break;
+            case 7: out_field = x2cmd_FieldId_streamcache; out_argvtype = ""; out_comment = "(select) Show the per-stream cache: records held, bytes, claim, protected band"; break;
+            case 8: out_field = x2cmd_FieldId_hole; out_argvtype = ""; out_comment = "(with -cursor) Show only cursors waiting on a cache hole"; break;
+            case 9: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to this txn"; break;
+            case 10: out_field = x2cmd_FieldId_budgetmb; out_argvtype = "int"; out_comment = "(with -update) Node cache budget MB, split among its txns; 0 = topo value"; break;
+            case 11: out_field = x2cmd_FieldId_gapfill; out_argvtype = "string"; out_comment = "(with -update) Y or N gives this txn the gapfill role; name one with at"; break;
+            case 12: out_field = x2cmd_FieldId_evict; out_argvtype = ""; out_comment = "(action) Evict the live and heal classes now, to cold-start a benchmark"; break;
+            case 13: out_field = x2cmd_FieldId_refill; out_argvtype = ""; out_comment = "(select) Show open refill requests, one row per run of records asked for"; break;
+            case 14: out_field = x2cmd_FieldId_board; out_argvtype = ""; out_comment = "(select) Show the boards: segments, chunks, records held and refusals"; break;
+            case 15: out_field = x2cmd_FieldId_ledger; out_argvtype = ""; out_comment = "(select) Show each pair: its source, kind, band and the bytes it holds"; break;
+            case 16: out_field = x2cmd_FieldId_trim; out_argvtype = "int"; out_comment = "(action) Evict records of the streams matching -name down to N bytes"; break;
+            case 17: out_field = x2cmd_FieldId_serve; out_argvtype = ""; out_comment = "(select) Show serve cursors: fetches this txn answers from its cache"; break;
+            case 18: out_field = x2cmd_FieldId_dedup; out_argvtype = ""; out_comment = "(select) Show each dedup window: the window declared, the window held now"; break;
+            case 19: out_field = x2cmd_FieldId_handover; out_argvtype = "string"; out_comment = "(action) Hand the partitions matching -name to this txn of the node, x2txn-N-K"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "uiconfig") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "uiwidget") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_widgettype; out_argvtype = "regx"; out_comment = "Filter by view name"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "usagesnap") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "user") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_whoami; out_argvtype = ""; out_comment = "Show the calling user only"; break;
+            case 7: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Create the named user and print its first token"; break;
+            case 8: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "Set attributes on an existing user"; break;
+            case 9: out_field = x2cmd_FieldId_homedir; out_argvtype = "string"; out_comment = "Home directory"; break;
+            case 10: out_field = x2cmd_FieldId_maxstream; out_argvtype = "int"; out_comment = "Cap on streams owned; 0 = unlimited"; break;
+            case 11: out_field = x2cmd_FieldId_maxuserproc; out_argvtype = "int"; out_comment = "Cap on userprocs held; 0 = unlimited"; break;
+            case 12: out_field = x2cmd_FieldId_maxshmmb; out_argvtype = "int"; out_comment = "Cap on shm MB at one attach point; 0 = unlimited"; break;
+            case 13: out_field = x2cmd_FieldId_maxopen; out_argvtype = "int"; out_comment = "Cap on streams held open; 0 = unlimited"; break;
+            case 14: out_field = x2cmd_FieldId_passhash; out_argvtype = "string"; out_comment = "Crypt hash of the new password, as x2cli's passwd verb computes it"; break;
+            case 15: out_field = x2cmd_FieldId_addrole; out_argvtype = "string"; out_comment = "(action) Join the user to this role"; break;
+            case 16: out_field = x2cmd_FieldId_delrole; out_argvtype = "string"; out_comment = "(action) Remove the user from this role"; break;
+            case 17: out_field = x2cmd_FieldId_maxsession; out_argvtype = "int"; out_comment = "Cap on sessions held at once; 0 = unlimited"; break;
+            case 18: out_field = x2cmd_FieldId_scram; out_argvtype = "string"; out_comment = "(with -create or -update) SCRAM credential, as x2cli passwd computes it"; break;
+            case 19: out_field = x2cmd_FieldId_confine; out_argvtype = "string"; out_comment = "Isolation of the user's userprocs, as in byoj:podman:<container>; root only"; break;
+            case 20: out_field = x2cmd_FieldId_enable; out_argvtype = "string"; out_comment = "(with -create or -update) Y or N: allow logins and userprocs; root only"; break;
+            case 21: out_field = x2cmd_FieldId_maxholdmb; out_argvtype = "int"; out_comment = "Cap on partition MB the user's cuts hold behind eof; 0 = the topology's"; break;
+            case 22: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "(action) Delete the named user, its credentials, roles and rules; root"; break;
+            case 23: out_field = x2cmd_FieldId_kvstream; out_argvtype = "string"; out_comment = "(with -create or -update) Keyed stream of RESP GET, SET and DEL"; break;
+            case 24: out_field = x2cmd_FieldId_oidc; out_argvtype = "string"; out_comment = "(with -create or -update) Bind the user to this issuer, or - to unbind"; break;
+            default: retval = false; break;
+        }
+    } else if (cmd == "userproc") {
+        switch (idx) {
+            case 0: out_field = x2cmd_FieldId_n; out_argvtype = ""; out_comment = "Show numeric output (default: human-readable)"; break;
+            case 1: out_field = x2cmd_FieldId_ssim; out_argvtype = ""; out_comment = "Print raw ssim tuples instead of a table"; break;
+            case 2: out_field = x2cmd_FieldId_help; out_argvtype = ""; out_comment = "Display help and exit"; break;
+            case 3: out_field = x2cmd_FieldId_u; out_argvtype = ""; out_comment = "Use unreliable channel (debugging)"; break;
+            case 4: out_field = x2cmd_FieldId_count; out_argvtype = ""; out_comment = "Show line count"; break;
+            case 5: out_field = x2cmd_FieldId_v; out_argvtype = ""; out_comment = "Verbose output"; break;
+            case 6: out_field = x2cmd_FieldId_create; out_argvtype = ""; out_comment = "(action) Create the definition and run the child under it"; break;
+            case 7: out_field = x2cmd_FieldId_update; out_argvtype = ""; out_comment = "(action) Apply the attributes given here to a standing definition"; break;
+            case 8: out_field = x2cmd_FieldId_start; out_argvtype = ""; out_comment = "Set target state to start: run the child under this definition"; break;
+            case 9: out_field = x2cmd_FieldId_stop; out_argvtype = ""; out_comment = "Set target state to stop: take the child away, keep the definition"; break;
+            case 10: out_field = x2cmd_FieldId_kill; out_argvtype = ""; out_comment = "Set target state to stop, sending SIGKILL rather than SIGTERM"; break;
+            case 11: out_field = x2cmd_FieldId_del; out_argvtype = ""; out_comment = "Forget the definition, taking its child with it"; break;
+            case 12: out_field = x2cmd_FieldId_cmd; out_argvtype = "string"; out_comment = "Shell command the child runs; -create only"; break;
+            case 13: out_field = x2cmd_FieldId_out; out_argvtype = "string"; out_comment = "Stream the child writes its output to"; break;
+            case 14: out_field = x2cmd_FieldId_in; out_argvtype = "string"; out_comment = "Input stream; append @<begin>.. to set where the child starts"; break;
+            case 15: out_field = x2cmd_FieldId_user; out_argvtype = "string"; out_comment = "Run as this principal; root may set any, else forced to the calling user"; break;
+            case 16: out_field = x2cmd_FieldId_memlimitmb; out_argvtype = "int"; out_comment = "Limit in MB (10^6) on the child's private memory; 0 = unlimited"; break;
+            case 17: out_field = x2cmd_FieldId_t; out_argvtype = "string"; out_comment = "Bridge type: native,text,bin,pty,native-api; -create only"; break;
+            case 18: out_field = x2cmd_FieldId_parent; out_argvtype = "string"; out_comment = "Attach point (bare proc, e.g. x2gw-0-1); empty = office picks the least loaded"; break;
+            case 19: out_field = x2cmd_FieldId_session; out_argvtype = "string"; out_comment = "Owning session: self, background, or a session key; its end kills the proc"; break;
+            case 20: out_field = x2cmd_FieldId_maxrestart; out_argvtype = "int"; out_comment = "How many times to re-fork the child after an unexpected death; 0 = never"; break;
+            case 21: out_field = x2cmd_FieldId_shmkb; out_argvtype = "int"; out_comment = "Bridge ring size in kbytes"; break;
+            case 22: out_field = x2cmd_FieldId_hbtimeout; out_argvtype = "int"; out_comment = "Ask heartbeats with this idle-drop deadline sec; 0 = no heartbeats"; break;
+            case 23: out_field = x2cmd_FieldId_backpressure; out_argvtype = "string"; out_comment = "Lag band A-B in records behind the live edge, where reads hold publishers"; break;
+            case 24: out_field = x2cmd_FieldId_prio; out_argvtype = "string"; out_comment = "Reader priority, normal or high"; break;
+            case 25: out_field = x2cmd_FieldId_cut; out_argvtype = "string"; out_comment = "Cut entry: run one child per position of its cut; -create only"; break;
+            case 26: out_field = x2cmd_FieldId_ha; out_argvtype = "string"; out_comment = "With -cut: hothot or hotwarm twins per position"; break;
+            case 27: out_field = x2cmd_FieldId_lb; out_argvtype = "string"; out_comment = "pernode: one child per node; with -cut, home: beside its input's appender"; break;
+            case 28: out_field = x2cmd_FieldId_tmpl; out_argvtype = "string"; out_comment = "Template of a child; set by the office"; break;
+            case 29: out_field = x2cmd_FieldId_replica; out_argvtype = "string"; out_comment = "Twin tag of a child; set by the office"; break;
+            case 30: out_field = x2cmd_FieldId_state; out_argvtype = "string"; out_comment = "State stream of a child; set by the office"; break;
+            case 31: out_field = x2cmd_FieldId_confine; out_argvtype = "enum"; out_comment = "Loosest isolation the child asks for; unconfined takes its user's; -create only"; break;
+            case 32: out_field = x2cmd_FieldId_resident; out_argvtype = ""; out_comment = "Office's own platform process; the topology ceiling does not bound it"; break;
+            case 33: out_field = x2cmd_FieldId_detach; out_argvtype = ""; out_comment = "Run the child outside an incarnation, so its descendants may outlive it"; break;
+            default: retval = false; break;
+        }
+    } else {
+        retval = false;
     }
     return retval;
 }

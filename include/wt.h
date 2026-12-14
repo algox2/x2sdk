@@ -34,17 +34,17 @@ namespace wt { // update-hdr
     // cpp/wt/wt.cpp
     //
 
-    // Move the model session that runs wt into branch worktree wt/<name> with llp requests, and
-    // hand it the -task.  wt keeps no state between runs: each run reads where the session's shell
-    // stands, which EnterWorktree and ExitWorktree move, and asks for at most one move.  A shell in
-    // another worktree leaves it (ExitWorktree); a shell outside every worktree enters wt/<name>
-    // (EnterWorktree: its create hook makes a missing worktree, and the name <name>--<ref> starts
-    // the branch at REF).  Each move continues with this command plus -resume, run by the binary
-    // that printed it, since the worktree's own bin/wt may be another build.  In wt/<name>, a
-    // -resume run tells the user the /rename that titles the session, since EnterWorktree fires no
-    // SessionStart, and a -task becomes an llp.aieval that ends the procedure.  A -resume run in
-    // another worktree stops with wt.enter, and a failed move ends the procedure (llp), so a
-    // procedure makes two moves at most.
+    // Move the model session that runs wt into branch worktree wt/<name> through the llp file -llp
+    // names, and hand it the -task.  Each run reads where the session's shell stands, which the
+    // tools EnterWorktree and ExitWorktree move, and asks for at most one move: a shell in another
+    // worktree leaves it (req exit, to:tool:ExitWorktree); a shell outside every worktree enters
+    // wt/<name> (req enter, to:tool:EnterWorktree: its create hook makes a missing worktree, and the
+    // name <name>--<ref> starts the branch at REF).  The harness answers the move and runs the same
+    // command again where the move left the shell.  In wt/<name>, a run after a move tells the user
+    // the /rename that titles the session (tell rename), since EnterWorktree fires no SessionStart,
+    // and a -task becomes the to:model req task, whose answer answers the file's head.  A run after a
+    // move that finds the shell in another worktree stops with wt.enter, so a procedure makes two
+    // moves at most.
     void Enter();
 
     // Select branches by the name regex and perform the requested actions on each;

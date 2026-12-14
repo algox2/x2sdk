@@ -32,7 +32,7 @@
 
 // Return the outermost app message MSG carries: the message inside its X2 wrappers
 // (UnwrapMsg), or MSG itself when it wraps nothing.
-static ams::MsgHeader &OutermostMsg(ams::MsgHeader &msg) {
+ams::MsgHeader &lib_x2cli::OutermostMsg(ams::MsgHeader &msg) {
     ams::MsgHeader *leaf = &msg;
     while (ams::MsgHeader *inner = lib_x2cli::UnwrapMsg(*leaf)) {
         leaf = inner;
@@ -193,7 +193,7 @@ bool lib_x2cli::AppmsgEnd(x2::GUEndRequestMsg &msg) {
 // that is a number of the cluster's range, the number the office gave it when the app
 // registered its layout, or 0 when it is neither.
 u32 lib_x2cli::AppmsgClusterType(ams::MsgHeader &msg) {
-    ams::MsgHeader &leaf = OutermostMsg(msg);
+    ams::MsgHeader &leaf = lib_x2cli::OutermostMsg(msg);
     lib_x2cli::FAppmsg *row = leaf.type < u32(x2db_Appmsg_type_first) ? lib_x2cli::ind_appmsg_local_Find(leaf.type) : NULL;
     u32 ret = leaf.type >= u32(x2db_Appmsg_type_first) ? leaf.type : 0;
     if (row) {
@@ -208,7 +208,7 @@ u32 lib_x2cli::AppmsgClusterType(ams::MsgHeader &msg) {
 // return says whether every such layout has its number, since a message sent under the
 // app's own number would stay on the stream under a number another app may use.
 static bool AppmsgOutOne(ams::MsgHeader &msg, bool apply) {
-    ams::MsgHeader &leaf = OutermostMsg(msg);
+    ams::MsgHeader &leaf = lib_x2cli::OutermostMsg(msg);
     lib_x2cli::FAppmsg *row = lib_x2cli::ind_appmsg_local_Find(leaf.type);
     if (apply && row && row->type != 0) {
         leaf.type = row->type;
@@ -256,7 +256,7 @@ static ams::MsgHeader *AppmsgDest(ams::MsgHeader &msg) {
 // registered, takes the app's number back.  OUT is the message the stores go
 // to, or NULL until a payload needs one (AppmsgDest).  Return OUT as updated.
 static ams::MsgHeader *AppmsgInOne(ams::MsgHeader &msg, ams::MsgHeader &payload, ams::MsgHeader *out) {
-    ams::MsgHeader &leaf = OutermostMsg(payload);
+    ams::MsgHeader &leaf = lib_x2cli::OutermostMsg(payload);
     lib_x2cli::FAppmsg *row = leaf.type >= u32(x2db_Appmsg_type_first) ? lib_x2cli::ind_appmsg_type_Find(leaf.type) : NULL;
     if (row) {
         out = out ? out : AppmsgDest(msg);

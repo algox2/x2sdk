@@ -25,14 +25,16 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/command_gen.h"
 #include "include/gen/command_gen.inl.h"
+#include "include/gen/algo_lib_gen.h"
+#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/lib_ams_gen.h"
 #include "include/gen/lib_ams_gen.inl.h"
 #include "include/gen/ams_gen.h"
 #include "include/gen/ams_gen.inl.h"
 #include "include/gen/report_gen.h"
 #include "include/gen/report_gen.inl.h"
-#include "include/gen/algo_lib_gen.h"
-#include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -42,6 +44,7 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb       algo_lib::_db;        // dependency found via dev.targdep
+lib_json::FDb       lib_json::_db;        // dependency found via dev.targdep
 lib_pb::FDb         lib_pb::_db;          // dependency found via dev.targdep
 lib_ams::FDb        lib_ams::_db;         // dependency found via dev.targdep
 ams_sendtest::FDb   ams_sendtest::_db;    // dependency found via dev.targdep
@@ -63,168 +66,54 @@ namespace ams_sendtest { // gen:ns_print_proto
 // --- ams_sendtest.FChild.child.Start
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 int ams_sendtest::child_Start(ams_sendtest::FChild& parent) {
-    int retval = 0;
-    if (parent.child_pid == 0) {
-        verblog(child_ToCmdline(parent)); // maybe print command
-#ifdef WIN32
-        algo_lib::ResolveExecFname(parent.child_path);
-        tempstr cmdline(child_ToCmdline(parent));
-        parent.child_pid = dospawn(Zeroterm(parent.child_path),Zeroterm(cmdline),parent.child_timeout,parent.child_fstdin,parent.child_fstdout,parent.child_fstderr);
-#else
-        algo_lib::Spawn spawn;
-        spawn.path = parent.child_path;
-        child_ToArgv(parent, spawn.args);
-        spawn.pgid = parent.child_pgroup && !parent.child_reaper ? 0 : -1; // own process group: a kill by the child's pid alone would orphan its descendants alive
-        spawn.timeout = parent.child_timeout;
-        spawn.memlimitmb = parent.child_memlimitmb;
-        spawn.coreaffinity = parent.child_coreaffinity;
-        (void)algo_lib::SpawnRedirect(spawn, parent.child_fstdin, 0, parent.child_to_stdin);
-        (void)algo_lib::SpawnRedirect(spawn, parent.child_fstdout, 1, parent.child_from_stdout);
-        (void)algo_lib::SpawnRedirect(spawn, parent.child_fstderr, 2, parent.child_from_stderr);
-        int report_pipe[2] = {-1,-1}; // [0]=command pid (read), [1]=command (write)
-        if (parent.child_reaper && pipe(report_pipe) != 0) {
-            report_pipe[0] = -1; // no report: the command pid reads as the relay's
-            report_pipe[1] = -1;
-        }
-        if (parent.child_reaper) {
-            algo_lib::SpawnPrep(spawn);
-            parent.child_pid = spawn.err == 0 ? algo_lib::ForkChild() : -1;
-            if (parent.child_pid == 0) {
-                algo_lib::DieWithParent();
-                if (parent.child_pgroup) {
-                    (void)setpgid(0, 0);
-                }
-                // the child becomes the relay of the incarnation, which forks its init; only the command returns
-                if (report_pipe[0] >= 0) (void)close(report_pipe[0]);
-                algo_lib::ReaperFork(report_pipe[1]);
-                int err = algo_lib::SpawnExec(spawn);
-                prerr("ams_sendtest.child_execv"
-                <<Keyval("errno",err)
-                <<Keyval("errstr",strerror(err))
-                <<Keyval("comment","Execv failed"));
-                _exit(127); // if failed to start, exit anyway
-            } else if (parent.child_pid == -1 && spawn.err == 0) {
-                spawn.err = errno; // failed to fork
-            } else if (parent.child_pid > 0 && parent.child_pgroup) {
-                // mirror the relay's setpgid: the group must exist the moment the fork
-                // returns, or a group kill racing the relay's first quantum finds no group.
-                // EACCES -- the relay's own setpgid won -- is the benign side of the race.
-                (void)setpgid(parent.child_pid, parent.child_pid);
-            }
-            algo_lib::SpawnCloseFd(spawn);
-        } else {
-            parent.child_pid = algo_lib::SpawnStart(spawn);
-        }
-        if (spawn.err != 0) { // the child failed to start or to exec
-            prerr("ams_sendtest.child_execv"
-            <<Keyval("errno",spawn.err)
-            <<Keyval("errstr",strerror(spawn.err))
-            <<Keyval("comment","Execv failed"));
-        }
-        if (parent.child_pid == -1) {
-            retval = spawn.err; // no child was made
-        }
-        parent.child_cmdpid = parent.child_pid > 0 ? algo_lib::GetChildHostPid(parent.child_pid) : parent.child_pid; // published pids are host pids
-        if (report_pipe[1] >= 0) (void)close(report_pipe[1]);
-        if (report_pipe[0] >= 0) {
-            i32 cmdpid = 0;
-            ssize_t nread = -1;
-            do {
-                nread = parent.child_pid > 0 ? read(report_pipe[0], &cmdpid, sizeof(cmdpid)) : 0;
-            } while (nread == -1 && errno == EINTR);
-            parent.child_cmdpid = nread == ssize_t(sizeof(cmdpid)) ? cmdpid : 0;
-            (void)close(report_pipe[0]);
-        }
-#endif
+    if (parent.child_proc.pid == 0) {
+        child_ToArgv(parent, parent.child_proc.args);
     }
-    parent.child_status = parent.child_pid > 0 ? 0 : -1; // if didn't start, set error status
-    return retval;
-}
-
-// --- ams_sendtest.FChild.child.Kill
-// Kill subprocess and wait
-void ams_sendtest::child_Kill(ams_sendtest::FChild& parent) {
-    if (parent.child_pid > 0) {
-        if (parent.child_reaper) {
-            (void)algo_lib::ReaperSignal(parent.child_pid, 9, true); // the init kills every descendant
-        } else {
-            kill(parent.child_pgroup ? -parent.child_pid : parent.child_pid,9); // pgroup child dies as a whole group
-        }
-        child_Wait(parent);
-    }
-}
-
-// --- ams_sendtest.FChild.child.Wait
-// Wait for subprocess to return
-void ams_sendtest::child_Wait(ams_sendtest::FChild& parent) {
-    algo_lib::Close(parent.child_to_stdin);
-    if (parent.child_pid > 0) {
-        int wait_flags = 0;
-        int wait_status = 0;
-        int rc = -1;
-        do {
-            // really wait for subprocess to exit
-            rc = waitpid(parent.child_pid,&wait_status,wait_flags);
-        } while (rc==-1 && errno==EINTR);
-        if (rc == parent.child_pid) {
-            parent.child_status = wait_status;
-            parent.child_pid = 0;
-        }
-    }
-    algo_lib::Close(parent.child_from_stdout);
-    algo_lib::Close(parent.child_from_stderr);
+    return algo_lib::ProcStart(parent.child_proc);
 }
 
 // --- ams_sendtest.FChild.child.Exec
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 int ams_sendtest::child_Exec(ams_sendtest::FChild& parent) {
-    child_Start(parent);
-    child_Wait(parent);
-    return parent.child_status;
+    child_ToArgv(parent, parent.child_proc.args);
+    return algo_lib::ProcExec(parent.child_proc);
 }
 
 // --- ams_sendtest.FChild.child.ExecX
 // Start + Wait, throw exception on error
 // Execute subprocess; throw human-readable exception on error
 void ams_sendtest::child_ExecX(ams_sendtest::FChild& parent) {
-    int rc = child_Exec(parent);
-    vrfy(rc==0, tempstr() << "algo_lib.exec" << Keyval("cmd",child_ToCmdline(parent))
-    << Keyval("comment",algo::DescribeWaitStatus(parent.child_status)));
+    child_ToArgv(parent, parent.child_proc.args);
+    algo_lib::ProcExecX(parent.child_proc);
 }
 
 // --- ams_sendtest.FChild.child.Execv
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 int ams_sendtest::child_Execv(ams_sendtest::FChild& parent) {
     int ret = 0;
-    algo::StringAry args;
-    child_ToArgv(parent, args);
-    char **argv = (char**)alloca((ary_N(args)+1)*sizeof(*argv));
-    ind_beg(algo::StringAry_ary_curs,arg,args) {
-        argv[ind_curs(arg).index] = Zeroterm(arg);
-    }ind_end;
-    argv[ary_N(args)] = NULL;
-    // if parent.child_path is relative, search for it in PATH
-    algo_lib::ResolveExecFname(parent.child_path);
-    ret = execv(Zeroterm(parent.child_path),argv);
+    child_ToArgv(parent, parent.child_proc.args);
+    ret = algo_lib::ProcExecv(parent.child_proc);
     return ret;
 }
 
 // --- ams_sendtest.FChild.child.ToCmdline
+// Render the path, the command line and the file redirects as one shell line
 algo::tempstr ams_sendtest::child_ToCmdline(ams_sendtest::FChild& parent) {
     algo::tempstr retval;
     retval << parent.child_path << " ";
     command::ams_sendtest_PrintArgv(parent.child_cmd,retval);
-    if (algo_lib::RedirectFileQ(parent.child_fstdin)) {
-        retval << " " << parent.child_fstdin;
+    if (algo_lib::RedirectFileQ(parent.child_proc.fstdin)) {
+        retval << " " << parent.child_proc.fstdin;
     }
-    if (algo_lib::RedirectFileQ(parent.child_fstdout)) {
-        retval << " " << parent.child_fstdout;
+    if (algo_lib::RedirectFileQ(parent.child_proc.fstdout)) {
+        retval << " " << parent.child_proc.fstdout;
     }
-    if (algo_lib::RedirectFileQ(parent.child_fstderr)) {
-        retval << " 2" << parent.child_fstderr;
+    if (algo_lib::RedirectFileQ(parent.child_proc.fstderr)) {
+        retval << " 2" << parent.child_proc.fstderr;
     }
     return retval;
 }
@@ -386,24 +275,11 @@ void ams_sendtest::child_ToArgv(ams_sendtest::FChild& parent, algo::StringAry& a
 // --- ams_sendtest.FChild..Init
 // Set all fields to initial values.
 void ams_sendtest::FChild_Init(ams_sendtest::FChild& parent) {
+    parent.child_proc.closefd = true; // the child inherits no descriptor above 2
     parent.child_path = algo::strptr("bin/ams_sendtest");
-    parent.child_pid = pid_t(0);
-    parent.child_timeout = i32(0);
-    parent.child_memlimitmb = u32(0);
-    parent.child_status = i32(0);
-    parent.child_pgroup = bool(false);
-    parent.child_reaper = bool(false);
-    parent.child_cmdpid = i32(0);
     parent.p_shm = NULL;
     parent.c_channel = NULL;
     parent.c_base = NULL;
-}
-
-// --- ams_sendtest.FChild..Uninit
-void ams_sendtest::FChild_Uninit(ams_sendtest::FChild& parent) {
-
-    // ams_sendtest.FChild.child.Uninit (Exec)  //
-    child_Kill(parent); // kill child, ensure forward progress
 }
 
 // --- ams_sendtest.FTest.recv_latency_ns.Addary
@@ -1088,6 +964,7 @@ void ams_sendtest::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_ams::FDb_Init();
         ams_sendtest::FDb_Init();
@@ -1108,6 +985,7 @@ int main(int argc, char **argv) {
         ams_sendtest::FDb_Uninit();
         lib_ams::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

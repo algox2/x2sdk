@@ -29,39 +29,6 @@
 #include <sys/sysctl.h>
 #include <mach/mach.h>
 
-// Create a pipe whose two ends already carry FLAGS, as Linux's pipe2 does.  `pipe`
-// then `fcntl` leaves a window where a forking thread hands the child the write end,
-// which holds the reader open so a read never sees eof.  Darwin has no atomic form,
-// so the window shrinks to the two fcntl calls below.
-// FD receives the read end, then the write end.  FLAGS takes O_CLOEXEC and
-// O_NONBLOCK on both ends; any other bit fails with EINVAL, because a dropped flag
-// reopens the window.  Return 0, or -1 with errno set and no descriptor left open.
-int pipe2(int fd[2], int flags) {
-    int ret = -1;
-    int fdflags = (flags & O_CLOEXEC) != 0 ? FD_CLOEXEC : 0;
-    int stflags = flags & O_NONBLOCK;
-    if ((flags & ~(O_CLOEXEC | O_NONBLOCK)) != 0) {
-        errno = EINVAL;
-    } else if (pipe(fd) == 0) {
-        ret = 0;
-        for (int i = 0; i < 2 && ret == 0; i++) {
-            if (fcntl(fd[i], F_SETFD, fdflags) == -1) {
-                ret = -1;
-            } else if (stflags != 0 && fcntl(fd[i], F_SETFL, stflags) == -1) {
-                ret = -1;
-            }
-        }
-        if (ret == -1) {
-            int err = errno;
-            (void)close(fd[0]);
-            (void)close(fd[1]);
-            errno = err;
-        }
-    }
-    return ret;
-}
-
-
 // Allocate backing store for FD up to END bytes from the start, without changing the
 // file length.  F_PREALLOCATE in F_PEOFPOSMODE counts from the physical end, so the
 // call asks for the gap between END and the space held.  It tries contiguous space,

@@ -324,6 +324,42 @@ class Client:
         text = text.encode() if isinstance(text, str) else bytes(text)
         return self._loop.call(self._loop.cli.appmsg_register, text)
 
+    def metric_def(self, name, typ, unit, label=b''):
+        """Define the metric NAME, <client>.<name>, of TYP (an x2_gen.MetricType_ value)
+        in UNIT (x2_gen.Unit_), which the app publishes through its session at the gateway,
+        and return its Metric; a name defined already returns its metric.  The gateway
+        keeps it as client.<principal>.<client>.<name>, and the client restates the table
+        on every login.  LABEL is the label tuple, empty to keep the metric off /metrics.
+        A refusal comes back as GwError under metric.request_id (x2.metric_id_q tells it)
+        and ends nothing."""
+        name = name.encode() if isinstance(name, str) else name
+        label = label.encode() if isinstance(label, str) else label
+        return self._loop.metric_call(self._loop.cli.metric_def, name, typ, unit, label)
+
+    def metric_set(self, metric, value):
+        """Set METRIC to VALUE, counting one update, when it differs from the value it
+        holds.  Values set before the loop next writes go out once."""
+        self._loop.metric_call(self._loop.cli.metric_set, metric, value)
+
+    def metric_set_n(self, metric, value, n):
+        """Set METRIC to VALUE with N updates in all."""
+        self._loop.metric_call(self._loop.cli.metric_set_n, metric, value, n)
+
+    def metric_undef(self, metric):
+        """Retire METRIC."""
+        self._loop.metric_call(self._loop.cli.metric_undef, metric)
+
+    def metric_settle_ask(self):
+        """Ask to hear that the gateway handled every metric message sent so far, refusals
+        included; metric_settled turns true once it did.  A process that ends after its
+        last metric waits for it."""
+        self._loop.metric_call(self._loop.cli.metric_settle_ask)
+
+    def metric_settled(self):
+        """True when the settle the app asked for is done."""
+        self._loop.check()
+        return self._loop.cli.metric_settled()
+
     def appmsg_cluster_type(self, msg):
         """The cluster's type number of the outermost app message in MSG, the
         bytes of a message: its own type when that is a number of the cluster's
@@ -397,6 +433,8 @@ class Loop:
         # reports the loop owes the x2cli library, made before the next input
         self.later = collections.deque()
         self.acting = False
+        # the app made a metric call that the next end of an input or a handler carries out
+        self.metric_dirty = False
         self.paused = False
         self.done = False
         self.error = None
@@ -472,10 +510,29 @@ class Loop:
                 self.handler(self.client, e)
                 if isinstance(e, ev.Ended):
                     self._ended(e)
+            # the metrics the app set during the input and its handlers go out once, as one
+            # frame per value, not one per set
+            self._flush_metrics()
         except BaseException as err:
             self._fail(err)
         finally:
             self.acting = outer
+
+    def metric_call(self, fn, *args):
+        """Make the Client's metric request FN with ARGS.  Its outputs are carried out
+        once the current input or handler returns, so the values the app sets meanwhile
+        go out once."""
+        self.check()
+        ret = fn(*args)
+        self.metric_dirty = True
+        return ret
+
+    def _flush_metrics(self):
+        """Carry out the outputs that the app's metric calls owe, once, at the end of
+        the input or the handler that made them."""
+        if self.metric_dirty:
+            self.metric_dirty = False
+            self._apply()
 
     def _report(self, fn, *args):
         """Make the loop's report FN with ARGS to the x2cli library, and carry

@@ -401,12 +401,12 @@ bool samp_vod::SetupChannel(strptr dir, strptr instdir) {
 
 // Return the pid of the live supervisor whose pidfile is PIDFILE, or 0.  A pidfile
 // outlives its process and the kernel reuses the number, so the pid counts only while
-// /proc names its executable x2sup.
+// the kernel names its program x2sup.
 static i32 LiveSupPid(strptr pidfile) {
     i32 pid = algo::ParseI32(algo::Trimmed(algo::FileToString(pidfile, algo::FileFlags())), 0);
     tempstr comm;
     if (pid > 0 && kill(pid, 0) == 0) {
-        comm << algo::Trimmed(algo::FileToString(tempstr() << "/proc/" << pid << "/comm", algo::FileFlags()));
+        comm << algo_lib::GetProcName(pid);
     }
     return comm == "x2sup" ? pid : 0;
 }
@@ -441,7 +441,7 @@ static bool OwnRunDirQ() {
 // five seconds, and it removes its own pidfile.  A run directory that -start did not
 // make is refused untouched, exit 1.
 void samp_vod::RunStop() {
-    bool child = _db.x2sup.pid > 0;
+    bool child = _db.x2sup.proc.pid > 0;
     bool own = child || OwnRunDirQ();
     tempstr pidglob;
     pidglob << GetRunDir() << "/*.x2sup-0-0.pid";
@@ -459,7 +459,7 @@ void samp_vod::RunStop() {
         RunScript("session vod -del\n", algo::DirFileJoin(GetRunDir(), "stop.log"));
     }
     if (child) {
-        command::x2sup_Kill(_db.x2sup);
+        algo_lib::ProcKill(_db.x2sup.proc);
     }
     if (nlive > 0) {
         ind_beg(algo::Dir_curs, entry, pidglob) {
@@ -491,10 +491,10 @@ static bool StartSup() {
     if (fg) {
         command::x2sup_proc &proc = samp_vod::_db.x2sup;
         proc.cmd = x2sup;
-        proc.fstdin << "</dev/null";
-        proc.fstdout << ">" << algo::DirFileJoin(GetRunDir(), tempstr() << GetSupProc() << ".log");
-        proc.fstderr << ">&1";
-        ok = command::x2sup_Start(proc) == 0 && proc.pid > 0; // ignore:x2cli_child the supervisor runs beside the loop
+        proc.proc.fstdin << "</dev/null";
+        proc.proc.fstdout << ">" << algo::DirFileJoin(GetRunDir(), tempstr() << GetSupProc() << ".log");
+        proc.proc.fstderr << ">&1";
+        ok = command::x2sup_Start(proc) == 0 && proc.proc.pid > 0; // ignore:x2cli_child the supervisor runs beside the loop
     } else {
         tempstr sh;
         sh << command::x2sup_ToCmdline(x2sup) << " </dev/null >" << algo::strptr_ToBash(algo::DirFileJoin(GetRunDir(), "start.log")) << " 2>&1";

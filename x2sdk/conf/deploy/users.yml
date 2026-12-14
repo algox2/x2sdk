@@ -1,0 +1,73 @@
+# Make the user that user states and keep a token of it, on the host of node 0;
+# deploy.yml runs it once per entry of the cluster file's users.
+#
+# x2cli runs inside the node's container as root, or from the release directory
+# under the native runtime, and dials the cluster's first
+# gateway, on this host, so root's token stays on the host.  The user's token
+# lands in <tokendir>/<user>.token, mode 0600, on the machine that runs Ansible,
+# and stays out of the log.  A client logs in with it over SASL SCRAM: the
+# token's id, up to its dot, as the username, and the rest as the password.
+# A user made now gets its first token written; a user that exists keeps its
+# file, or gets a new token from token -create when the file is missing.
+
+- name: Look for the token file of {{ user.name }}
+  delegate_to: localhost
+  become: false
+  ansible.builtin.stat:
+    path: "{{ tokendir }}/{{ user.name }}.token"
+  register: tokenfile
+
+- name: Make {{ user.name }} and keep its token
+  vars:
+    x2exec:
+      docker: docker exec -i x2-{{ cluster }}
+      podman: podman exec -i x2-{{ cluster }}
+      kubelet: crictl exec -i $(crictl ps -q --name '^x2-{{ cluster }}$')
+      native: cd {{ x2_native }} &&
+    x2cli: env X2INITDIR=/instance bin/x2cli -r -gw:first
+  block:
+    # the node may still be starting, so a refused dial is asked again; the answer
+    # carries the user's first token
+    - name: Make {{ user.name }}
+      no_log: true
+      ansible.builtin.shell:
+        cmd: "{{ x2exec[host_runtime] }} {{ x2cli }}"
+        stdin: "user {{ user.name }} -create -ssim"
+      register: usercreate
+      until: usercreate.rc == 0 or 'principal already exists' in usercreate.stdout ~ usercreate.stderr
+      retries: 30
+      delay: 5
+      failed_when: usercreate.rc != 0 and 'principal already exists' not in usercreate.stdout ~ usercreate.stderr
+      changed_when: usercreate.rc == 0
+
+    - name: Mint a token of {{ user.name }}
+      when: usercreate.rc != 0 and not tokenfile.stat.exists
+      no_log: true
+      ansible.builtin.shell:
+        cmd: "{{ x2exec[host_runtime] }} {{ x2cli }} -e"
+        stdin: "token -create -user:{{ user.name }} -ssim"
+      register: tokencreate
+      changed_when: true
+
+    - name: Write the token file of {{ user.name }}
+      when: usercreate.rc == 0 or not tokenfile.stat.exists
+      delegate_to: localhost
+      become: false
+      no_log: true
+      vars:
+        minted: "{{ (usercreate if usercreate.rc == 0 else tokencreate).stdout | regex_search('token:(x2-[^ ]+)', '\\1') }}"
+      block:
+        - name: Check that x2cli printed the token of {{ user.name }}
+          ansible.builtin.assert:
+            that: minted | length == 1
+            fail_msg: "users.token_missing  user:{{ user.name }}  comment:'x2cli printed no token'"
+        - name: Make the token directory
+          ansible.builtin.file:
+            path: "{{ tokendir }}"
+            state: directory
+            mode: "0700"
+        - name: Write {{ tokendir }}/{{ user.name }}.token
+          ansible.builtin.copy:
+            content: "{{ minted[0] }}\n"
+            dest: "{{ tokendir }}/{{ user.name }}.token"
+            mode: "0600"

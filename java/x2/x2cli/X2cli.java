@@ -64,7 +64,7 @@ import java.util.Map;
 public final class X2cli {
     // The revision of the x2cli contract, txt/x2/x2cli.md, that this x2cli library
     // keeps.
-    public static final int CONTRACT = 9;
+    public static final int CONTRACT = 10;
 
     // What the x2cli library is made with (lib_x2cli's Init and its Cmdline
     // fields): the proc id of its own request ids and of each Seqmsg's src; the
@@ -127,9 +127,53 @@ public final class X2cli {
     // its ids below it.
     public static final long CLI_ID_BASE = 1L << 40;
 
-    // Heartbeat timing, fixed as lib_x2cli fixes it: a beat every second, a
-    // hangup after 10 seconds of silence, and a tick more than 2 seconds after
-    // the one before it restarts the silence count.
+    // A metric's definition goes out under the request id METRIC_ID_BASE plus the
+    // metric's index, in the range [2 * 2^40, 3 * 2^40) that the library's own ids
+    // never reach.  The settle request goes out under METRIC_SETTLE_ID, far above
+    // any metric's index.
+    public static final long METRIC_ID_BASE = 2L << 40;
+    public static final long METRIC_SETTLE_ID = METRIC_ID_BASE + (1L << 39);
+
+    // TRUE when the request id VALUE names a metric definition, live or retired.  A
+    // gateway that refuses a definition answers UAGwErrorMsg under such an id, which
+    // ends neither the client nor its checkpoint, and which the app tells from its
+    // own errors by this.
+    public static boolean metricIdQ(long value) {
+        return Long.compareUnsigned(value, METRIC_ID_BASE) >= 0 && Long.compareUnsigned(value, METRIC_ID_BASE + (1L << 40)) < 0;
+    }
+
+    // One metric of the app (lib_x2cli's FMetric), as metricDef returns it.  The
+    // library owns its fields; the app passes it back to metricSet, metricSetN and
+    // metricUndef, and reads requestId, the value of the request id its definition
+    // goes out under and a refusal of it comes back under.
+    public static final class Metric {
+        final byte[] name;
+        final int type;
+        final int unit;
+        final byte[] label;
+        final long index;
+        public final long requestId;
+        long value;
+        long n;
+        boolean defSent;
+        boolean queued;
+        boolean gone;
+
+        Metric(byte[] name, int type, int unit, byte[] label, long index) {
+            this.name = name;
+            this.type = type;
+            this.unit = unit;
+            this.label = label;
+            this.index = index;
+            this.requestId = METRIC_ID_BASE + index;
+        }
+    }
+
+    // Heartbeat timing, as lib_x2cli sets it: a beat every second, a hangup
+    // after the gateway has been silent for the deadline it granted in its
+    // connect answer (GUConnectMsg.hbtimeout), SILENCE before that answer or
+    // when it grants 0, and a tick more than 2 seconds after the one before it
+    // restarts the silence count.
     static final long HB_EVERY = 1_000_000_000L;
     static final long SILENCE = 10_000_000_000L;
     static final long TICK_GAP = 2_000_000_000L;
@@ -375,6 +419,9 @@ public final class X2cli {
     boolean hbOn;
     boolean paused;
     x2.GUConnectMsg connectAnswer;
+    // The silence deadline the gateway of this connection granted, in seconds;
+    // 0 until its connect answer (silence).
+    long connHbtimeout;
     long nextCliId = CLI_ID_BASE;
 
     // The rotation and the retry budget: the gateway dialed last, the time of
@@ -456,6 +503,20 @@ public final class X2cli {
     // The layouts the app registered, in the order it registered them.
     private final List<AppmsgReg> appmsgs = new ArrayList<>();
 
+    // The app's metrics in the order it defined them, by name, the index the next one
+    // takes, the ones owed to the session in the order they became owed, whether the
+    // main connection's session holds the table (metricRestate), and the state of the
+    // settle request.
+    private final java.util.LinkedHashMap<String, Metric> metrics = new java.util.LinkedHashMap<>();
+    private long metricTop;
+    private final List<Metric> metricSend = new ArrayList<>();
+    private boolean metricUp;
+    private boolean metricSettleOwed;
+    private boolean metricSettleOut;
+    private boolean metricSettleDone;
+    // the app asked again while the request was in flight, so another one follows its answer
+    private boolean metricSettleAgain;
+
     // An x2cli library made with CFG.  It does nothing until start.
     public X2cli(Config cfg) {
         procId = cfg.procId;
@@ -476,6 +537,7 @@ public final class X2cli {
     // The oldest output that the loop has not taken, or null when every
     // output is taken.  The loop takes them all after each call, in order.
     public Output poll() {
+        metricFlush();
         return out.poll();
     }
 
@@ -966,7 +1028,7 @@ public final class X2cli {
     }
 
     // The clock moved to T.  On a connection with heartbeats, a connection
-    // silent for 10 seconds is hung up, and a beat goes out once a second.  A
+    // silent for its deadline (silence) is hung up, and a beat goes out once a second.  A
     // dial that has not answered after conn_timeout is hung up and counts as a
     // failed dial.  An x2cli library waiting for a gateway's backoff dials once it
     // allows.
@@ -981,7 +1043,7 @@ public final class X2cli {
             if (gap > TICK_GAP || paused) {
                 lastInput = now;
             }
-            if (now - lastInput >= SILENCE) {
+            if (now - lastInput >= silence()) {
                 out.add(HANGUP);
                 lose();
                 retry(x2.UAUnreachableMsg.why_lost);
@@ -1071,6 +1133,7 @@ public final class X2cli {
             phase = PH_CONNECT;
             lastInput = now;
             hbOn = false;
+            connHbtimeout = 0;
             x2.UGConnectMsg msg = new x2.UGConnectMsg();
             msg.heartbeat = hb ? 1 : 0;
             msg.hbtimeout = hbtimeout;
@@ -1097,6 +1160,7 @@ public final class X2cli {
     // other goes out again when its stream opens again.
     private void lose() {
         emit(new x2.UADisconnectedMsg());
+        metricUp = false;
         phase = PH_WAIT;
         hbOn = false;
         for (Fetch fetch : fetches.values()) {
@@ -1227,6 +1291,7 @@ public final class X2cli {
         // the layouts the app registered are asked for now, again when an ask
         // went with a lost connection
         appmsgLogin();
+        metricRestate();
     }
 
     // Forget each stream that the x2cli library no longer has any part in: a stream
@@ -1420,6 +1485,7 @@ public final class X2cli {
             end(x2.Reason.Unauthorized);
         } else {
             connectAnswer = c;
+            connHbtimeout = c.hbtimeout;
             hbOn = hb && c.heartbeat != 0;
             lastHb = now;
             phase = PH_AUTH;
@@ -1434,11 +1500,24 @@ public final class X2cli {
         }
     }
 
+    // The silence after which the x2cli library hangs up the connection, in
+    // ns: the deadline the gateway granted at connect, and SILENCE before the
+    // connect answer or when it grants 0.
+    long silence() {
+        return connHbtimeout != 0 ? connHbtimeout * 1_000_000_000L : SILENCE;
+    }
+
     // Model action CAuth: the gateway answered the login.  Success logs the
-    // connection in, and a refusal ends the x2cli library.
+    // connection in.  Unavailable, a valid credential the cluster admits no
+    // login for now, is a lost connection, which dials again within the retry
+    // budget.  Any other refusal ends the x2cli library.
     private void cAuth(x2.GUAuthMsg a) {
         if (a.status.value == x2.AuthStatus.success) {
             login(a.username);
+        } else if (a.status.value == x2.AuthStatus.unavailable) {
+            out.add(HANGUP);
+            lose();
+            retry(x2.UAUnreachableMsg.why_lost);
         } else {
             end(x2.Reason.Unauthorized);
         }
@@ -1470,6 +1549,10 @@ public final class X2cli {
             dropped.put(rid, true);
         } else if (rid.defaultQ() && phase == PH_READY && !syncFifo.isEmpty()) {
             syncRefused(e);
+        } else if (rid.proc() == procId && metricIdQ(rid.value())) {
+            // a refusal of a metric definition, live or retired: the app hears it under
+            // the definition's id, and it ends neither the client nor a checkpoint
+            emitGwError(rid, SID_NONE, e);
         } else if (cliIdQ(rid)) {
             emitGwError(new Rid(0, 1), SID_NONE, e);
         } else if (opens.containsKey(rid) && opens.get(rid).closing) {
@@ -2046,6 +2129,9 @@ public final class X2cli {
         Fetch fetch = rid.defaultQ() ? null : fetches.get(rid);
         if (appmsgEnd(rid)) {
             // the end of an appmsg ask is the library's
+        } else if (metricEnd(rid)) {
+            // the answer to the metric settle request reaches the app as every end does
+            emitGwMsg(f);
         } else if (withheld.getOrDefault(rid, 0) > 0) {
             dec(withheld, rid);
         } else if (fetch == null && dropped.containsKey(rid)) {
@@ -2548,25 +2634,24 @@ public final class X2cli {
 
     // The length of the payload of the X2 wrapper at byte AT of BUF, the
     // message it carries as its last member, or -1 when the frame there is no
-    // wrapper or carries no whole frame.
+    // wrapper or carries no whole frame.  It reads the payload's start from the
+    // wrapper's fixed part in place, as the generated decode does (x2.KeyedMsg:
+    // 24 bytes and the key end at 20; x2.HeadersMsg: 12 and the hdr end at 8;
+    // x2.EventTimeMsg: 16), so a walk of nested wrappers copies no byte.
     private static int wrappedLen(byte[] buf, int at) {
         int n = headLen(buf, at);
         long typ = n > 0 ? lib_x2prot.u32(buf, at) : 0;
-        int ret = -1;
-        try {
-            byte[] payload = null;
-            if (typ == x2.KeyedMsg.TYPE) {
-                payload = x2.KeyedMsg.decode(buf, at, n).payload;
-            } else if (typ == x2.EventTimeMsg.TYPE) {
-                payload = x2.EventTimeMsg.decode(buf, at, n).payload;
-            } else if (typ == x2.HeadersMsg.TYPE) {
-                payload = x2.HeadersMsg.decode(buf, at, n).payload;
-            }
-            ret = payload != null && headLen(payload, 0) > 0 ? payload.length : -1;
-        } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
-            ret = -1;
+        long beg = -1;
+        if (typ == x2.KeyedMsg.TYPE && n >= 24) {
+            beg = 24 + lib_x2prot.u32(buf, at + 20);
+        } else if (typ == x2.EventTimeMsg.TYPE && n >= 16) {
+            beg = 16;
+        } else if (typ == x2.HeadersMsg.TYPE && n >= 12) {
+            beg = 12 + lib_x2prot.u32(buf, at + 8);
         }
-        return ret;
+        int inner = beg >= 0 && beg <= n - 8 ? headLen(buf, at + (int)beg) : 0;
+        boolean ok = inner > 0 && inner <= n - beg;
+        return ok ? (int)(n - beg) : -1;
     }
 
     // The offset in MSG of the outermost app message it carries: the message
@@ -2806,6 +2891,169 @@ public final class X2cli {
                     n = headLen(ret, at);
                 }
             }
+        }
+        return ret;
+    }
+
+    // ---------------------------------------------------------------------
+    // The app's metrics, published through its session (lib_x2cli's metric.cpp).
+
+    // Define the metric NAME, <client>.<name>, of TYPE (an x2.MetricType value) in UNIT
+    // (an x2.Unit value), which the app publishes through its session at the
+    // gateway, and return it; a NAME defined already returns the metric it names
+    // (MetricDef).  The gateway keeps it as client.<principal>.<client>.<name>.
+    // LABEL is the metric's label tuple, printed: its head is the Prometheus family
+    // and each attribute a label, and empty leaves the metric off the /metrics page.
+    // The call records the metric and returns; the definition is owed to the session
+    // and goes out once the connection is logged in, and again on every login.  A
+    // gateway that refuses it answers UAGwErrorMsg under the metric's requestId,
+    // which ends neither the client nor its checkpoint.
+    public Metric metricDef(String name, int type, int unit, String label) {
+        Metric ret = metrics.get(name);
+        if (ret == null) {
+            ret = new Metric(name.getBytes(StandardCharsets.UTF_8), type, unit, label.getBytes(StandardCharsets.UTF_8), metricTop++);
+            metrics.put(name, ret);
+            metricQueue(ret);
+        }
+        return ret;
+    }
+
+    // Set M to VALUE with N updates in all, and owe the new value to the session,
+    // when either differs from what M holds (MetricSetN).  A value set again before
+    // the loop takes the outputs replaces the one owed.
+    public void metricSetN(Metric m, long value, long n) {
+        if (!m.gone && (value != m.value || n != m.n)) {
+            m.value = value;
+            m.n = n;
+            metricQueue(m);
+        }
+    }
+
+    // Set M to VALUE, counting one update, when VALUE differs from the value M holds,
+    // since a reader learns only from a change (MetricSet).
+    public void metricSet(Metric m, long value) {
+        if (!m.gone && value != m.value) {
+            metricSetN(m, value, m.n + 1);
+        }
+    }
+
+    // Retire M and forget it (MetricUndef).  When the session holds its definition,
+    // the retirement goes out now; otherwise no session holds the metric, and the row
+    // alone goes.  A refusal of the definition that is still in flight comes back
+    // under M's requestId, which metricIdQ still tells from an error of the app's own.
+    public void metricUndef(Metric m) {
+        if (!m.gone) {
+            if (metricUp && phase == PH_READY && m.defSent) {
+                x2.UGUndefMetricMsg msg = new x2.UGUndefMetricMsg();
+                msg.metric_index = m.index;
+                send(msg);
+            }
+            m.gone = true;
+            metrics.values().remove(m);
+            metricSend.remove(m);
+            m.queued = false;
+        }
+    }
+
+    // Ask to hear that the gateway has handled every definition, value and retirement
+    // the app sent so far.  The request goes out behind them once the session holds
+    // the table, and metricSettledQ turns true when the gateway answers it; the app
+    // also hears the answer as UAGwMsg.  A refusal of a definition comes back before the
+    // answer, since the gateway handles a connection's messages in order.  An app that
+    // ends right after its last set waits for this.  Each ask covers what the app sent
+    // before it: an ask after an answer starts a new settle, and an ask while the request
+    // is in flight has another request follow its answer (metricEnd).
+    public void metricSettleAsk() {
+        boolean inflight = metricSettleOut && !metricSettleDone;
+        metricSettleOwed = true;
+        metricSettleOut = inflight;
+        metricSettleDone = false;
+        metricSettleAgain = inflight;
+    }
+
+    // TRUE when the app asked to settle, nothing is owed to the session, and the
+    // gateway answered the request.
+    public boolean metricSettledQ() {
+        return metricSettleOwed && metricSettleDone && metricSend.isEmpty();
+    }
+
+    // Put M on the send list, at the end, once.
+    private void metricQueue(Metric m) {
+        if (!m.queued) {
+            m.queued = true;
+            metricSend.add(m);
+        }
+    }
+
+    // MetricRestate: owe the whole table to the session that just logged in and holds
+    // none of it.  Every definition and value goes out again, in the order the app
+    // defined them, so the gateway's metrics resume where the last session left them,
+    // and a gateway that refuses the metrics past its bound refuses the same ones on
+    // each login.  A settle answer that came on the session that is gone is forgotten,
+    // and the request goes out again.
+    private void metricRestate() {
+        metricSend.clear();
+        for (Metric m : metrics.values()) {
+            m.defSent = false;
+            m.queued = true;
+            metricSend.add(m);
+        }
+        metricUp = true;
+        metricSettleOut = false;
+        metricSettleDone = false;
+        metricSettleAgain = false;
+    }
+
+    // Send the session what the app owes it: each metric's definition, when its
+    // session does not hold it yet, then the metric's value when it has one, then the
+    // settle request the app asked for.  The loop takes the outputs after each call, so
+    // the values set in one call go out once.
+    private void metricFlush() {
+        if (metricUp && phase == PH_READY) {
+            for (Metric m : metricSend) {
+                m.queued = false;
+                if (!m.defSent) {
+                    x2.UGDefMetricMsg def = new x2.UGDefMetricMsg();
+                    def.request_id.proc_id.value = procId;
+                    def.request_id.value = m.requestId;
+                    def.metric_index = m.index;
+                    def.metric_type.value = m.type;
+                    def.metric_unit.value = m.unit;
+                    def.metric_name = m.name;
+                    def.label = m.label;
+                    send(def);
+                    m.defSent = true;
+                }
+                if (m.n > 0) {
+                    x2.UGPubMetricMsg pub = new x2.UGPubMetricMsg();
+                    pub.metric_index = m.index;
+                    pub.vlast = m.value;
+                    pub.n = m.n;
+                    send(pub);
+                }
+            }
+            metricSend.clear();
+            if (metricSettleOwed && !metricSettleOut) {
+                x2.UGEndRequestMsg end = new x2.UGEndRequestMsg();
+                end.request_id.proc_id.value = procId;
+                end.request_id.value = METRIC_SETTLE_ID;
+                send(end);
+                metricSettleOut = true;
+            }
+        }
+    }
+
+    // The end of request RID: the answer to the settle request completes the settle,
+    // unless the app asked again while it was in flight: then another request goes out on
+    // the next flush, behind what the app sent since.  Return TRUE when RID is the settle
+    // request's.
+    private boolean metricEnd(Rid rid) {
+        boolean ret = rid.proc() == procId && rid.value() == METRIC_SETTLE_ID && metricSettleOut;
+        if (ret) {
+            boolean again = metricSettleAgain;
+            metricSettleDone = !again;
+            metricSettleOut = !again;
+            metricSettleAgain = false;
         }
         return ret;
     }

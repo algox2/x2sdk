@@ -21,21 +21,21 @@ amc <- dmmeta.field  field:algo_lib.Computed.a  arg:u32  reftype:Val  dflt:''  c
 amc <- dmmeta.field  field:algo_lib.Computed.derived  arg:u32  reftype:Tary  dflt:''  comment:''
 amc <- dmmeta.tary  field:algo_lib.Computed.derived  comment:''
 amc <- dmmeta.cppfunc  field:algo_lib.Computed.derived  expr:''  print:N  set:N
-amc <- dmmeta.cfmt  cfmt:algo_lib.Computed.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.Computed.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.InlJson  comment:''
 amc <- dmmeta.field  field:algo_lib.InlJson.v  arg:u32  reftype:Val  dflt:''  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.InlJson.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.InlJson.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.InlPrint  comment:''
 amc <- dmmeta.field  field:algo_lib.InlPrint.v  arg:algo_lib.Str  reftype:Val  dflt:''  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.InlPrint.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.InlPrint.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.InlAryJson  comment:''
 amc <- dmmeta.field  field:algo_lib.InlAryJson.v  arg:u32  reftype:Tary  dflt:''  comment:''
 amc <- dmmeta.tary  field:algo_lib.InlAryJson.v  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.InlAryJson.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.InlAryJson.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.InlAryPrint  comment:''
 amc <- dmmeta.field  field:algo_lib.InlAryPrint.v  arg:algo_lib.Str  reftype:Tary  dflt:''  comment:''
 amc <- dmmeta.tary  field:algo_lib.InlAryPrint.v  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.InlAryPrint.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.InlAryPrint.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.PmFilter  comment:''
 amc <- dmmeta.field  field:algo_lib.PmFilter.a  arg:u32  reftype:Val  dflt:''  comment:''
 amc <- dmmeta.field  field:algo_lib.PmFilter.s  arg:algo_lib.Str  reftype:Val  dflt:''  comment:''
@@ -66,17 +66,17 @@ amc <- dmmeta.pmaskfld  field:algo_lib.PmInlFree.pm  filter_print:Y  comment:''
 amc <- dmmeta.field  field:algo_lib.PmInlFree.flag  arg:bool  reftype:Bitfld  dflt:''  comment:''
 amc <- dmmeta.bitfld  field:algo_lib.PmInlFree.flag  offset:8  width:1  srcfield:algo_lib.PmInlFree.word  comment:''
 amc <- dmmeta.pmaskfld_member  pmaskfld_member:algo_lib.PmInlFree.pm/algo_lib.PmInlFree.flag  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.PmInlFree.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.PmInlFree.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 # eof amc
 amc -> // --- algo_lib.Computed..FmtJson
 amc -> // Create JSON representation of algo_lib::Computed under PARENT node
-amc -> // cfmt:algo_lib.Computed.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.Computed.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::Computed_FmtJson(algo_lib::Computed& row, lib_json::FNode *parent) {
 amc ->     return u32_FmtJson(row.a,parent);
 amc -> }
 amc -> // --- algo_lib.InlAryJson..FmtJson
 amc -> // Create JSON representation of algo_lib::InlAryJson under PARENT node
-amc -> // cfmt:algo_lib.InlAryJson.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.InlAryJson.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::InlAryJson_FmtJson(algo_lib::InlAryJson& row, lib_json::FNode *parent) {
 amc ->     algo::aryptr<u32> v_ary = v_Getary(row);
 amc ->     lib_json::FNode& v_node = lib_json::NewArrayNode(parent);
@@ -87,7 +87,7 @@ amc ->     return &v_node;
 amc -> }
 amc -> // --- algo_lib.InlAryPrint..FmtJson
 amc -> // Create JSON representation of algo_lib::InlAryPrint under PARENT node
-amc -> // cfmt:algo_lib.InlAryPrint.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.InlAryPrint.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::InlAryPrint_FmtJson(algo_lib::InlAryPrint& row, lib_json::FNode *parent) {
 amc ->     algo::aryptr<algo_lib::Str> v_ary = v_Getary(row);
 amc ->     lib_json::FNode& v_node = lib_json::NewArrayNode(parent);
@@ -98,13 +98,13 @@ amc ->     return &v_node;
 amc -> }
 amc -> // --- algo_lib.InlJson..FmtJson
 amc -> // Create JSON representation of algo_lib::InlJson under PARENT node
-amc -> // cfmt:algo_lib.InlJson.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.InlJson.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::InlJson_FmtJson(algo_lib::InlJson row, lib_json::FNode *parent) {
 amc ->     return u32_FmtJson(row.v,parent);
 amc -> }
 amc -> // --- algo_lib.InlPrint..FmtJson
 amc -> // Create JSON representation of algo_lib::InlPrint under PARENT node
-amc -> // cfmt:algo_lib.InlPrint.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.InlPrint.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::InlPrint_FmtJson(algo_lib::InlPrint row, lib_json::FNode *parent) {
 amc ->     lib_json::FNode& v_node = lib_json::NewStringNode(parent);
 amc ->     algo_lib::Str_Print(row.v, v_node.value);
@@ -167,7 +167,7 @@ amc ->     return objnode;
 amc -> }
 amc -> // --- algo_lib.PmInlFree..FmtJson
 amc -> // Create JSON representation of algo_lib::PmInlFree under PARENT node
-amc -> // cfmt:algo_lib.PmInlFree.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.PmInlFree.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::PmInlFree_FmtJson(algo_lib::PmInlFree row, lib_json::FNode *parent) {
 amc ->     return u32_FmtJson(row.word,parent);
 amc -> }

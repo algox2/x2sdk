@@ -580,11 +580,10 @@ static void PutTable(algo::cstring &out, algo::strptr text, algo::strptr base) {
             algo::strptr tag(nrow == 0 ? "th" : "td");
             out << (nrow == 0 ? "<thead>" : (nrow == 1 ? "<tbody>" : "")) << "<tr>";
             while (i <= doc::RowEnd(body)) {
-                bool escaped = i > 0 && body.elems[i - 1] == '\\';
-                bool split = (i == doc::RowEnd(body) || body.elems[i] == '|') && !escaped;
+                bool split = doc::CellEndQ(body, i);
                 if (split && (nrow == 0 || icol < ncol)) {
                     out << "<" << tag << ">";
-                    doc::HtmlInline(out, algo::Trimmed(algo::strptr(body.elems + cell, i - cell)), base);
+                    doc::HtmlInline(out, doc::CellText(algo::strptr(body.elems + cell, i - cell)), base);
                     out << "</" << tag << ">";
                 }
                 icol += split ? 1 : 0;

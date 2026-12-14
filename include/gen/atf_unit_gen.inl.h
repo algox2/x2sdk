@@ -21,6 +21,7 @@
 #pragma once
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/command_gen.inl.h"
+#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/report_gen.inl.h"
 #include "include/gen/amcdb_gen.inl.h"
 #include "include/gen/atfdb_gen.inl.h"

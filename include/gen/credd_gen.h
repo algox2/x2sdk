@@ -286,6 +286,7 @@ struct FDb { // credd.FDb
     credd::FImportfile**   c_importfile_elems;           // array of pointers
     u64                    c_importfile_n;               // current size
     u64                    c_importfile_max;             // capacity of allocated array
+    command::bash_proc     agent_watch;                  // The agent's command; it ends with the daemon, and the agent follows
     i32                    agent_pid;                    //   0  Pid of the ssh-agent the daemon started; 0 = none
     algo_lib::FFildes      lock;                         // Exclusive flock on the store directory; a daemon holds it for its life
     bool                   stop;                         //   false  A stop request was answered; the listening socket closes and the loop drains

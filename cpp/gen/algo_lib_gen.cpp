@@ -68,13 +68,15 @@ namespace algo_lib { // gen:ns_gsymbol
     const char* dev_envvar_GIT_COMMITTER_NAME("GIT_COMMITTER_NAME");
     const char* dev_envvar_GIT_DIR("GIT_DIR");
     const char* dev_envvar_GIT_WORK_TREE("GIT_WORK_TREE");
+    const char* dev_envvar_GOCACHE("GOCACHE");
     const char* dev_envvar_HOME("HOME");
     const char* dev_envvar_HTTPS_PROXY("HTTPS_PROXY");
     const char* dev_envvar_HTTP_PROXY("HTTP_PROXY");
     const char* dev_envvar_LD_PRELOAD("LD_PRELOAD");
-    const char* dev_envvar_OTEL_BSP_MAX_EXPORT_BATCH_SIZE("OTEL_BSP_MAX_EXPORT_BATCH_SIZE");
-    const char* dev_envvar_OTEL_BSP_MAX_QUEUE_SIZE("OTEL_BSP_MAX_QUEUE_SIZE");
-    const char* dev_envvar_OTEL_EXPORTER_OTLP_TRACES_HEADERS("OTEL_EXPORTER_OTLP_TRACES_HEADERS");
+    const char* dev_envvar_OTEL_EXPORTER_OTLP_CERTIFICATE("OTEL_EXPORTER_OTLP_CERTIFICATE");
+    const char* dev_envvar_OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE("OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE");
+    const char* dev_envvar_OTEL_EXPORTER_OTLP_CLIENT_KEY("OTEL_EXPORTER_OTLP_CLIENT_KEY");
+    const char* dev_envvar_OTEL_EXPORTER_OTLP_HEADERS("OTEL_EXPORTER_OTLP_HEADERS");
     const char* dev_envvar_PATH("PATH");
     const char* dev_envvar_PORT("PORT");
     const char* dev_envvar_SHELL("SHELL");
@@ -3557,6 +3559,175 @@ bool algo_lib::timehook_XrefMaybe(algo_lib::FTimehook &row) {
     return retval;
 }
 
+// --- algo_lib.FDb.watchgroup.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<algo_lib::Watchgroup> algo_lib::watchgroup_Addary(algo::aryptr<algo_lib::Watchgroup> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.watchgroup_elems && rhs.elems < _db.watchgroup_elems + _db.watchgroup_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("algo_lib.tary_alias  field:algo_lib.FDb.watchgroup  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    watchgroup_Reserve(nnew); // reserve space
+    i64 at = _db.watchgroup_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (_db.watchgroup_elems + at + i) algo_lib::Watchgroup(rhs[i]);
+        _db.watchgroup_n++;
+    }
+    return algo::aryptr<algo_lib::Watchgroup>(_db.watchgroup_elems + at, nnew);
+}
+
+// --- algo_lib.FDb.watchgroup.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+algo_lib::Watchgroup& algo_lib::watchgroup_Alloc() {
+    watchgroup_Reserve(1);
+    i64 n  = _db.watchgroup_n;
+    i64 at = n;
+    algo_lib::Watchgroup *elems = _db.watchgroup_elems;
+    new (elems + at) algo_lib::Watchgroup(); // construct new element, default initializer
+    _db.watchgroup_n = n+1;
+    return elems[at];
+}
+
+// --- algo_lib.FDb.watchgroup.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo_lib::Watchgroup& algo_lib::watchgroup_AllocAt(i64 at) {
+    watchgroup_Reserve(1);
+    i64 n  = _db.watchgroup_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("algo_lib.bad_alloc_at  field:algo_lib.FDb.watchgroup  comment:'index out of range'");
+    }
+    algo_lib::Watchgroup *elems = _db.watchgroup_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo_lib::Watchgroup));
+    new (elems + at) algo_lib::Watchgroup(); // construct element, default initializer
+    _db.watchgroup_n = n+1;
+    return elems[at];
+}
+
+// --- algo_lib.FDb.watchgroup.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo_lib::Watchgroup> algo_lib::watchgroup_AllocN(i64 n_elems) {
+    watchgroup_Reserve(n_elems);
+    i64 old_n  = _db.watchgroup_n;
+    i64 new_n = old_n + n_elems;
+    algo_lib::Watchgroup *elems = _db.watchgroup_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo_lib::Watchgroup(); // construct new element, default initialize
+    }
+    _db.watchgroup_n = new_n;
+    return algo::aryptr<algo_lib::Watchgroup>(elems + old_n, n_elems);
+}
+
+// --- algo_lib.FDb.watchgroup.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<algo_lib::Watchgroup> algo_lib::watchgroup_AllocNAt(i64 n_elems, i64 at) {
+    watchgroup_Reserve(n_elems);
+    i64 n  = _db.watchgroup_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("algo_lib.bad_alloc_n_at  field:algo_lib.FDb.watchgroup  comment:'index out of range'");
+    }
+    algo_lib::Watchgroup *elems = _db.watchgroup_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo_lib::Watchgroup));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) algo_lib::Watchgroup(); // construct new element, default initialize
+    }
+    _db.watchgroup_n = n+n_elems;
+    return algo::aryptr<algo_lib::Watchgroup>(elems+at,n_elems);
+}
+
+// --- algo_lib.FDb.watchgroup.Remove
+// Remove item by index. If index outside of range, do nothing.
+void algo_lib::watchgroup_Remove(u64 i) {
+    u64 lim = _db.watchgroup_n;
+    algo_lib::Watchgroup *elems = _db.watchgroup_elems;
+    if (i < lim) {
+        memmove(elems + i, elems + (i + 1), sizeof(algo_lib::Watchgroup) * (lim - (i + 1)));
+        _db.watchgroup_n = lim - 1;
+    }
+}
+
+// --- algo_lib.FDb.watchgroup.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void algo_lib::watchgroup_RemoveLast() {
+    u64 n = _db.watchgroup_n;
+    if (n > 0) {
+        n -= 1;
+        _db.watchgroup_n = n;
+    }
+}
+
+// --- algo_lib.FDb.watchgroup.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void algo_lib::watchgroup_AbsReserve(i64 n) {
+    u64 old_max  = _db.watchgroup_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::lpool_ReallocMem(_db.watchgroup_elems, old_max * sizeof(algo_lib::Watchgroup), new_max * sizeof(algo_lib::Watchgroup));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("algo_lib.tary_nomem  field:algo_lib.FDb.watchgroup  comment:'out of memory'");
+        }
+        _db.watchgroup_elems = (algo_lib::Watchgroup*)new_mem;
+        _db.watchgroup_max = new_max;
+    }
+}
+
+// --- algo_lib.FDb.watchgroup.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo_lib::Watchgroup> algo_lib::watchgroup_AllocNVal(i64 n_elems, const algo_lib::Watchgroup& val) {
+    watchgroup_Reserve(n_elems);
+    i64 old_n  = _db.watchgroup_n;
+    i64 new_n = old_n + n_elems;
+    algo_lib::Watchgroup *elems = _db.watchgroup_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo_lib::Watchgroup(val);
+    }
+    _db.watchgroup_n = new_n;
+    return algo::aryptr<algo_lib::Watchgroup>(elems + old_n, n_elems);
+}
+
+// --- algo_lib.FDb.watchgroup.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void algo_lib::watchgroup_Insary(algo::aryptr<algo_lib::Watchgroup> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.watchgroup_elems && rhs.elems < _db.watchgroup_elems + _db.watchgroup_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("algo_lib.tary_alias  field:algo_lib.FDb.watchgroup  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(_db.watchgroup_n+1))) {
+        FatalErrorExit("algo_lib.bad_insary  field:algo_lib.FDb.watchgroup  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = _db.watchgroup_n - at;
+    watchgroup_Reserve(nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (_db.watchgroup_elems + at + nnew + i) algo_lib::Watchgroup(_db.watchgroup_elems[at + i]);
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (_db.watchgroup_elems + at + i) algo_lib::Watchgroup(rhs[i]);
+    }
+    _db.watchgroup_n += nnew;
+}
+
+// --- algo_lib.FDb.watchgroup.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void algo_lib::watchgroup_RemRegion(i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, _db.watchgroup_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        memmove(_db.watchgroup_elems+beg, _db.watchgroup_elems+end, sizeof(algo_lib::Watchgroup) * (_db.watchgroup_n-end));
+        _db.watchgroup_n -= n;
+    }
+}
+
 // --- algo_lib.FDb.replscope.XrefMaybe
 // Insert row into all appropriate indices. If error occurs, store error
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
@@ -3570,33 +3741,6 @@ bool algo_lib::replscope_XrefMaybe(algo_lib::Replscope &row) {
 // Insert row into all appropriate indices. If error occurs, store error
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
 bool algo_lib::error_XrefMaybe(algo_lib::ErrorX &row) {
-    bool retval = true;
-    (void)row;
-    return retval;
-}
-
-// --- algo_lib.FDb.csvparse.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool algo_lib::csvparse_XrefMaybe(algo_lib::CsvParse &row) {
-    bool retval = true;
-    (void)row;
-    return retval;
-}
-
-// --- algo_lib.FDb.regxparse.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool algo_lib::regxparse_XrefMaybe(algo_lib::RegxParse &row) {
-    bool retval = true;
-    (void)row;
-    return retval;
-}
-
-// --- algo_lib.FDb.regx.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool algo_lib::regx_XrefMaybe(algo_lib::Regx &row) {
     bool retval = true;
     (void)row;
     return retval;
@@ -4908,6 +5052,33 @@ bool algo_lib::logcat_XrefMaybe(algo_lib::FLogcat &row) {
     return retval;
 }
 
+// --- algo_lib.FDb.csvparse.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool algo_lib::csvparse_XrefMaybe(algo_lib::CsvParse &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- algo_lib.FDb.regxparse.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool algo_lib::regxparse_XrefMaybe(algo_lib::RegxParse &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
+// --- algo_lib.FDb.regx.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool algo_lib::regx_XrefMaybe(algo_lib::Regx &row) {
+    bool retval = true;
+    (void)row;
+    return retval;
+}
+
 // --- algo_lib.FDb.errns.XrefMaybe
 // Insert row into all appropriate indices. If error occurs, store error
 // in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
@@ -5255,6 +5426,9 @@ void algo_lib::FDb_Init() {
         FatalErrorExit("out of memory"); // (algo_lib.FDb.ind_imtable)
     }
     memset(_db.ind_imtable_buckets_elems, 0, sizeof(algo_lib::FImtable*)*_db.ind_imtable_buckets_n); // (algo_lib.FDb.ind_imtable)
+    _db.watchgroup_elems 	= 0; // (algo_lib.FDb.watchgroup)
+    _db.watchgroup_n     	= 0; // (algo_lib.FDb.watchgroup)
+    _db.watchgroup_max   	= 0; // (algo_lib.FDb.watchgroup)
     _db.c_timehook = NULL;
     // initialize LAry dispsigcheck (algo_lib.FDb.dispsigcheck)
     _db.dispsigcheck_n = 0;
@@ -5321,11 +5495,14 @@ void algo_lib::FDb_Init() {
     _db.bh_timehook_idle_n     	= 0; // (algo_lib.FDb.bh_timehook_idle)
     _db.bh_timehook_idle_elems 	= NULL; // (algo_lib.FDb.bh_timehook_idle)
     _db.step_armed = u64(0);
+    _db.wire_alloc = i64(0);
+    _db.wire_alloc_max = i64((i64(1) << 28));
     _db.step_armed_idle = u64(0);
     _db.exit_signal = i32(0);
     _db.payload_lim = i32(1000000000);
     _db.die_with = i32(0);
     _db.max_regx_len = i32(0);
+    _db.wire_depth = i32(0);
     _db.escape_stdout = bool(false);
     _db.escape_stderr = bool(false);
     _db.use_epoll_pwait2 = bool(false);
@@ -5336,6 +5513,7 @@ void algo_lib::FDb_Init() {
     _db.strict_attr = bool(false);
     _db.hup = bool(false);
     _db.dotline = bool(false);
+    _db.watch_pgroup = bool(false);
 
     algo_lib::InitReflection();
     _db.h_fatalerror = NULL;
@@ -5460,6 +5638,12 @@ void algo_lib::FDb_Uninit() {
     // algo_lib.FDb.dispsigcheck.Uninit (Lary)  //
     // skip destruction in global scope
 
+    // algo_lib.FDb.watchgroup.Uninit (Tary)  //Groups the watcher process watches (filled in the watcher only)
+    // remove all elements from algo_lib.FDb.watchgroup
+    watchgroup_RemoveAll();
+    // free memory for Tary algo_lib.FDb.watchgroup
+    algo_lib::lpool_FreeMem(_db.watchgroup_elems, sizeof(algo_lib::Watchgroup)*_db.watchgroup_max); // (algo_lib.FDb.watchgroup)
+
     // algo_lib.FDb.ind_imtable.Uninit (Thash)  //
     // skip destruction of ind_imtable in global scope
 
@@ -5544,6 +5728,10 @@ void algo_lib::FProc_Init(algo_lib::FProc& parent) {
     parent.status = i32(0);
     parent.cloexec = bool(true);
     parent.pgroup = bool(false);
+    parent.memlimitmb = u32(0);
+    parent.reaper = bool(false);
+    parent.cmdpid = i32(0);
+    parent.closefd = bool(false);
 }
 
 // --- algo_lib.FProc..Uninit

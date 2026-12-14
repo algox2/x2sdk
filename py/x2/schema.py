@@ -33,10 +33,18 @@ hands it every event, and acts on the events it returns: the event itself, none
 while the event waits behind a record that needs a schema, or the events a
 settled schema releases, in the order they came.
 
+A schema to ask for while max_schema_miss key queries are out or queued gets no
+entry: the record parks for room, and the settle of any query delivers it again.
+Past max_schema_miss unknown entries that no parked record pins, the oldest is
+deleted, so a writer that names fresh schema ids grows the loader by at most
+max_schema_miss unknown entries plus those the parked records name (lib_x2cli's
+FDb.max_schema_miss, zd_schema_unknown and zd_park_room).
+
 A field read looks through the X2 wrappers around the payload: @key of a keyed
 message, @<name> of a header.  An app's openacr message reads by its layout.  A
 JSON or Avro body is not decoded here yet, and reads as unparsed."""
 
+import collections
 import struct
 import time
 
@@ -66,6 +74,9 @@ class _Entry:
         self.apptype = apptype
         self.state = _ASK
         self.unknown_at = 0.0  # the clock's reading when the entry last settled unknown
+        self.answered = False  # the gateway answered the key query (FSchema.answered)
+        self.pins = 0          # the parked events whose last walk names it (FSchema.zd_pin)
+        self.settling = False  # _settle hands on its parks (FSchema.settling)
         self.rid = None
         self.layout_id = None
         self.msg = None
@@ -76,9 +87,22 @@ class _Entry:
         return self.state in (_KNOWN, _UNKNOWN)
 
 
+class _Held:
+    """One event held on a park (lib_x2cli's FParked).  PINS lists the entries
+    its last walk pinned (FParked.zd_pin), oldest first.  ARRIVED is when the
+    event came (FParked.arrived_at), for _stale."""
+
+    __slots__ = ('event', 'arrived', 'pins')
+
+    def __init__(self, event, arrived):
+        self.event = event
+        self.arrived = arrived
+        self.pins = []
+
+
 class _Park:
     """The events of one request held back (lib_x2cli's FPark), in the order
-    they came, behind the first that needs a schema still missing."""
+    they came, as _Held, behind the first that needs a schema still missing."""
 
     def __init__(self, key, wait):
         self.key = key
@@ -97,6 +121,15 @@ def _frames(buf):
         out.append(bytes(buf[pos:pos + length]))
         pos += length
     return out
+
+
+def _first_frame(buf):
+    """The first frame of BUF, a view of it with no copy, or None when BUF does
+    not start with one (what _frames returns first, without reading the rest)."""
+    if len(buf) < 8:
+        return None
+    _, length = _HDR.unpack_from(buf, 0)
+    return None if length < 8 or length > len(buf) else memoryview(buf)[:length]
 
 
 def _decode(codec, buf):
@@ -152,11 +185,20 @@ class Schema:
     /sys/schema, and reads their fields (field).  Hand it every event of the
     client (handle), and act on the events it returns.  Its requests take ids
     from the client's rid(), as the app's do.  CLOCK reads the time in seconds;
-    the loader asks again for a type number that settled unknown a second or
-    more before a record meets it."""
+    the loader asks again for a schema that settled unknown with no answer, when
+    a record that arrived after it settled names it a second or more after it
+    settled."""
 
     def __init__(self, clock=time.monotonic):
         self._clock = clock
+        # most unknown entries that no parked record pins, plus those the parked records name,
+        # and most key queries outstanding (FDb.max_schema_miss); the app sets it before it
+        # hands the loader events
+        self.max_schema_miss = 1024
+        self.n_schema_ask_full = 0   # trace: a schema to ask for found the table full
+        self.n_schema_evict = 0      # trace: an unknown entry deleted past max_schema_miss
+        self._unknown = {}           # sid -> entry, settled unknown, oldest first (zd_schema_unknown)
+        self._park_room = collections.deque()  # parks that wait for room (zd_park_room)
         self._open_rid = None
         self._sid = None
         self._refused = False
@@ -176,20 +218,101 @@ class Schema:
             self._entries[sid] = e
         return e
 
+    def _schema_full(self):
+        """Whether max_schema_miss key queries are out or queued, so that a
+        schema to ask for waits for room.  A refused /sys/schema asks nothing
+        and a max_schema_miss of 0 frees no room, so neither waits (lib_x2cli's
+        SchemaFullQ)."""
+        n = len(self._asks) + len(self._ask_by)
+        return not self._refused and n > 0 and n >= self.max_schema_miss
+
+    def _stale(self, e, since):
+        """Whether entry E, unknown, settled so long ago for a record that arrived
+        at SINCE that a walk of the record asks for it again: it settled before
+        SINCE, and a second ago or more (lib_x2cli's StaleQ).  A schema that
+        settled while the record waited is the answer to the record's own query,
+        so each schema is asked again at most once for a record, and its walk
+        ends."""
+        return e.state == _UNKNOWN and e.unknown_at < since and self._clock() >= e.unknown_at + 1.0
+
+    def _unknown_list(self, e):
+        """Put E, unknown, on the list of unknown entries unless a parked event
+        pins it, and delete the oldest past max_schema_miss.  An entry the last
+        walk of a parked event named stays off the list, so a record that names
+        more unknown schemas than max_schema_miss keeps them all until it goes
+        out.  An entry that settles stays off the list too, since _settle reads
+        it after the delivery.  The caller holds E: it stays, so a
+        max_schema_miss of 0 keeps one unknown entry (lib_x2cli's
+        SchemaUnknownList)."""
+        self._unknown.pop(e.sid, None)
+        if e.pins == 0 and not e.settling:
+            self._unknown[e.sid] = e
+        while len(self._unknown) > self.max_schema_miss:
+            oldest = next(iter(self._unknown))
+            if oldest == e.sid:
+                break
+            self.n_schema_evict += 1
+            del self._unknown[oldest]
+            del self._entries[oldest]
+
+    def _unknown_keep(self, e):
+        """Keep E, just settled unknown, and stamp the time (lib_x2cli's
+        SchemaUnknownKeep)."""
+        e.unknown_at = self._clock()
+        self._unknown_list(e)
+
+    def _pin(self, held, e):
+        """Pin E for HELD, whose walk names it, so it is not forgotten while
+        HELD waits (lib_x2cli's SchemaPin).  A pinned entry is never on the list of
+        unknown entries, so the first pin takes E off it."""
+        held.pins.append(e)
+        e.pins += 1
+        if e.pins == 1:
+            self._unknown.pop(e.sid, None)
+
+    def _unpin(self, held, n):
+        """Drop the N oldest pins of HELD, those of a walk before the last.  An
+        unknown entry no parked event pins any more goes back on the list of
+        unknown entries (lib_x2cli's ParkedUnpin)."""
+        for e in held.pins[:n]:
+            e.pins -= 1
+            if e.pins == 0 and e.state == _UNKNOWN:
+                self._unknown_list(e)
+        del held.pins[:n]
+
     def _ask(self, c, e):
         """Ask /sys/schema for entry E now, or settle it unknown when the
-        gateway refused the loader /sys/schema (lib_x2cli's SchemaAsk)."""
-        e.state = _UNKNOWN if self._refused else _ASK
+        gateway refused the loader /sys/schema or max_schema_miss queries are
+        already out, which _get and _miss let happen only while
+        max_schema_miss is 0 (lib_x2cli's SchemaAsk)."""
+        full = len(self._asks) + len(self._ask_by) >= self.max_schema_miss
+        self._unknown.pop(e.sid, None)
+        e.state = _UNKNOWN if self._refused or full else _ASK
+        e.answered = False
         if e.state == _ASK:
             self._asks.append(e)
             self._ask_drain(c)
+        else:
+            self._unknown_keep(e)
 
-    def _get(self, c, sid, apptype):
+    def _get(self, c, sid, apptype, room, since):
         """The entry of schema SID, made when no record named it before and
-        asked for at once (lib_x2cli's SchemaGet).  APPTYPE is as for _find."""
-        fresh = sid not in self._entries
+        asked for at once (lib_x2cli's SchemaGet).  An entry that settled
+        unknown with no answer (its query was not sent or failed) is asked for
+        again when a record that arrived at SINCE names it (_stale), unless
+        /sys/schema was refused; one the gateway answered unknown stays so.  A
+        schema to ask for while the table is full returns None and sets ROOM[0],
+        a one-element list, and gets no entry.  APPTYPE is as for _find."""
+        e = self._entries.get(sid)
+        again = e is not None and not e.answered and not self._refused and self._stale(e, since)
+        ask = e is None or again
+        wait = ask and self._schema_full()
+        self.n_schema_ask_full += wait
+        room[0] = room[0] or wait
+        if wait:
+            return None
         e = self._find(sid, apptype)
-        if fresh:
+        if ask:
             self._ask(c, e)
         return e
 
@@ -208,88 +331,143 @@ class Schema:
             c.send(x2_gen.UGQueryKeyMsg(request_id=c.request_id(e.rid), stream_id=x2_gen.StreamId(self._sid),
                                         key=bytes(kbuf)))
 
-    def _settle(self, c, e, state):
+    def _settle(self, c, e, state, answered):
         """Settle entry E in STATE, and hand on every park that waited for it
-        (lib_x2cli's SchemaSettle)."""
+        (lib_x2cli's SchemaSettle).  ANSWERED says the gateway answered; a failed
+        or unsent query settles unknown with no answer.  While the parks go
+        on, E is settling and stays off the list of unknown entries, so no
+        eviction in the delivery deletes it."""
         e.state = state
+        e.answered = answered
         if state == _UNKNOWN:
             e.unknown_at = self._clock()
+        self._unknown.pop(e.sid, None)
         if e.rid is not None:
             self._ask_by.pop(e.rid, None)
             e.rid = None
         if e in self._asks:
             self._asks.remove(e)
         waiting, e.waiting = e.waiting, []
+        e.settling = True
         for p in waiting:
             p.wait = None
             self._deliver(c, p)
+        e.settling = False
+        if state == _UNKNOWN:
+            self._unknown_keep(e)
+        self._room_drain(c)
 
-    def _missed(self, c, sid):
-        """Settle schema SID unknown when it is still asked for (SchemaMissed)."""
+    def _room_drain(self, c):
+        """Deliver the parks that wait for room, oldest first, while fewer than
+        max_schema_miss key queries are out or queued; a park whose event still
+        finds no room waits again (lib_x2cli's SchemaRoomDrain)."""
+        while self._park_room and not self._schema_full():
+            self._deliver(c, self._park_room.popleft())
+
+    def _missed(self, c, sid, answered):
+        """Settle schema SID unknown when it is still asked for: a key query that
+        found nothing (ANSWERED), or failed (lib_x2cli's SchemaMissed).  An id
+        /sys/schema does not hold now it never will, so an answered id is not
+        asked for again; a failed query leaves it not answered, and _get asks
+        again for a record that arrives later (_stale)."""
         e = self._entries.get(sid)
         if e is not None and not e.settled():
-            self._settle(c, e, _UNKNOWN)
+            self._settle(c, e, _UNKNOWN, answered)
 
-    def _miss(self, c, txn):
+    def _miss(self, c, txn, room, held, since):
         """The first schema the messages of the Txnmsg frame TXN need that has
-        not settled, or None (lib_x2cli's SchemaMiss).  An app's message waits
+        not settled, or None (lib_x2cli's SchemaMiss).  A schema that waits for
+        room sets ROOM[0] and is none.  An app's message waits
         for the record of its cluster type number, then for the layout the
         record names.  A number is known to its app once its record is acked,
         but a key query can reach a committer that does not hold the record
-        yet, so a number that settled unknown is asked again by a record that
-        meets it a second or more later.  A layout id's miss stays final."""
+        yet, so a number that settled unknown is asked again by a later record
+        that arrived after it settled (_stale).  HELD, when not
+        None, is the parked event the walk is of: it pins every entry the walk
+        gets, so none is forgotten before the record goes out (lib_x2cli's
+        SchemaPinMaybe).  SINCE is when the record arrived."""
         t = _decode(x2_gen.Txnmsg, txn)
         ret = None
         for msg in _frames(t.payload) if t is not None else ():
             apptype = c.appmsg_cluster_type(msg)
-            if not apptype:
-                continue
-            record = self._get(c, lib_x2prot.get_appmsg_schema_id(apptype), apptype)
-            if record.state == _UNKNOWN and self._clock() >= record.unknown_at + 1.0:
-                self._ask(c, record)
-            layout = self._get(c, record.layout_id, 0) if record.state == _KNOWN else None
-            if ret is None and not record.settled():
-                ret = record
-            elif ret is None and layout is not None and not layout.settled():
-                ret = layout
+            if apptype:
+                record = self._get(c, lib_x2prot.get_appmsg_schema_id(apptype), apptype, room, since)
+                self._pin_maybe(held, record)
+                again = record is not None and self._stale(record, since)
+                full = again and self._schema_full()
+                room[0] = room[0] or full
+                if again and not full:
+                    self._ask(c, record)
+                known = record is not None and record.state == _KNOWN
+                layout = self._get(c, record.layout_id, 0, room, since) if known else None
+                self._pin_maybe(held, layout)
+                if record is not None and not record.settled():
+                    miss = record
+                elif layout is not None and not layout.settled():
+                    miss = layout
+                else:
+                    miss = None
+                ret = ret or miss
         return ret
 
-    def _parked_miss(self, c, e):
+    def _pin_maybe(self, held, e):
+        """Pin E for HELD when both are set (lib_x2cli's SchemaPinMaybe)."""
+        if held is not None and e is not None:
+            self._pin(held, e)
+
+    def _parked_miss(self, c, e, room, held, since):
         """The first schema that event E needs and that has not settled, or None
-        (lib_x2cli's ParkedMiss)."""
+        (lib_x2cli's ParkedMiss).  ROOM, HELD and SINCE are as for _miss."""
         ret = None
         if isinstance(e, ev.Records):
-            ret = self._miss(c, e.txn)
+            ret = self._miss(c, e.txn, room, held, since)
         elif isinstance(e, ev.GwMsg):
             answer = _decode(x2_gen.GUQueryRecMsg, e.msg)
             for rec in _frames(answer.rec) if answer is not None else ():
-                m = self._miss(c, rec) if _HDR.unpack_from(rec)[0] == x2_gen.Txnmsg.TYPE else None
+                m = self._miss(c, rec, room, held, since) if _HDR.unpack_from(rec)[0] == x2_gen.Txnmsg.TYPE else None
                 ret = ret or m
         return ret
 
-    def _park(self, key, e, miss):
-        """Put event E of request KEY behind the events held for KEY, making a
-        park that waits for MISS when none holds any, and return whether it
-        did."""
-        p = self._parks.get(key)
-        if p is None and miss is not None:
-            p = _Park(key, miss)
+    def _park_hold(self, p, miss):
+        """Make park P wait for MISS, delivered when that schema settles, or
+        with MISS None for room, delivered when a key query settles
+        (lib_x2cli's ParkHold)."""
+        p.wait = miss
+        if miss is not None:
             miss.waiting.append(p)
+        else:
+            self._park_room.append(p)
+
+    def _park(self, key, e, miss, room, arrived):
+        """Put event E of request KEY, which came at ARRIVED, behind the events
+        held for KEY, making a park that waits for MISS, or for room when ROOM[0]
+        is set, when none holds any, and return whether it did (lib_x2cli's
+        ParkMsg)."""
+        p = self._parks.get(key)
+        if p is None and (miss is not None or room[0]):
+            p = _Park(key, miss)
+            self._park_hold(p, miss)
             self._parks[key] = p
         if p is not None:
-            p.events.append(e)
+            p.events.append(_Held(e, arrived))
         return p is not None
 
     def _deliver(self, c, p):
         """Hand on the events of park P in order, up to the first that needs a
-        schema still missing (lib_x2cli's ParkDeliver)."""
+        schema still missing or waits for room (lib_x2cli's ParkDeliver).  The
+        walk of an event pins the entries it names before it unpins those of the
+        walk before."""
         while p.events:
-            miss = self._parked_miss(c, p.events[0])
-            if miss is not None:
-                p.wait = miss
-                miss.waiting.append(p)
+            room = [False]
+            held = p.events[0]
+            nold = len(held.pins)
+            miss = self._parked_miss(c, held.event, room, held, held.arrived)
+            self._unpin(held, nold)   # after the walk, so an entry both walks name is never unpinned between
+            if miss is not None or room[0]:
+                self._park_hold(p, miss)
                 return
-            self._out.append(p.events.pop(0))
+            self._unpin(held, len(held.pins))
+            self._out.append(p.events.pop(0).event)
         self._parks.pop(p.key, None)
 
     def _learn_appmsg(self, c, apptype, keyed):
@@ -306,7 +484,7 @@ class Schema:
             lib_x2prot.read_appmsg_type(tup.get('type')) == apptype
         if read:
             record.layout_id = layout
-        self._settle(c, record, _KNOWN if read else _UNKNOWN)
+        self._settle(c, record, _KNOWN if read else _UNKNOWN, True)
 
     def _learn_schema(self, c, sid, msg):
         """Learn MSG, the schema /sys/schema holds under key SID (SchemaLearn).
@@ -317,7 +495,7 @@ class Schema:
         badid = lib_x2prot.get_schema_id(msg.kind.value, bytes(msg.name), bytes(msg.text)) != sid
         if not badid and msg.kind.value == x2_gen.Schemakind_openacr:
             self._layout_load(e, bytes(msg.name).decode('utf-8', 'replace'), bytes(msg.text).decode('utf-8', 'replace'))
-        self._settle(c, e, _UNKNOWN if badid else _KNOWN)
+        self._settle(c, e, _UNKNOWN if badid else _KNOWN, True)
 
     @staticmethod
     def _layout_load(e, name, text):
@@ -364,7 +542,7 @@ class Schema:
                 elif sid is not None and schema is not None:
                     self._learn_schema(c, sid, schema)
                 elif sid is not None:
-                    self._missed(c, sid)
+                    self._missed(c, sid, True)
 
     def handle(self, c, e):
         """Take event E of client C, and return the events the app acts on, in
@@ -399,16 +577,19 @@ class Schema:
         elif kind == 'gwerror' and self._open_rid is not None and e.rid == self._open_rid:
             self._refused = True
             for a in self._asks + list(self._ask_by.values()):
-                self._missed(c, a.sid)
+                self._missed(c, a.sid, False)
         elif kind == 'gwerror' and e.rid in self._ask_by:
-            self._missed(c, self._ask_by[e.rid].sid)
+            self._missed(c, self._ask_by[e.rid].sid, False)
         elif kind == 'gwmsg':
             self._gw_msg(c, e)
         elif kind == 'records':
-            if not self._park(e.rid, e, self._miss(c, e.txn)):
+            room = [False]
+            now = self._clock()
+            miss = self._miss(c, e.txn, room, None, now)
+            if not self._park(e.rid, e, miss, room, now):
                 self._out.append(e)
         elif kind in ('fetchend', 'gap'):
-            if not self._park(e.rid, e, None):
+            if not self._park(e.rid, e, None, [False], self._clock()):
                 self._out.append(e)
         else:
             self._out.append(e)
@@ -425,9 +606,12 @@ class Schema:
         if rid in self._ask_by and answer is not None:
             self._learn_answer(c, answer)
         elif rid in self._ask_by:
-            self._missed(c, self._ask_by[rid].sid)
+            self._missed(c, self._ask_by[rid].sid, True)
         elif answer is not None or end is not None:
-            if not self._park(rid, e, self._parked_miss(c, e) if answer is not None else None):
+            room = [False]
+            now = self._clock()
+            miss = self._parked_miss(c, e, room, None, now) if answer is not None else None
+            if not self._park(rid, e, miss, room, now):
                 self._out.append(e)
         else:
             self._out.append(e)
@@ -478,7 +662,10 @@ class Schema:
 
     def _find_field(self, c, msg, path):
         """Read PATH out of MSG on client C, looking through every wrapper on the
-        way (lib_x2cli's FindField)."""
+        way (lib_x2cli's FindField).  MSG is a memoryview; each wrapper's payload
+        is a view of it, so a walk of nested wrappers copies no byte and costs
+        time linear in the record.  Each layer keeps its bounds checks: a frame
+        outside its wrapper's payload does not frame."""
         attr = path.startswith('@')
         name = path[1:]
         while True:
@@ -499,10 +686,10 @@ class Schema:
                     return _string(value)
             wrapper = keyed or headers or dated
             if wrapper is not None:
-                inner = _frames(wrapper.payload)
-                if not inner:
+                inner = _first_frame(wrapper.payload)
+                if inner is None:
                     return _absent(lib_x2cli_gen.Absent_missing)
-                msg = inner[0]
+                msg = inner
                 continue
             if attr:
                 return _absent(lib_x2cli_gen.Absent_missing)
@@ -527,7 +714,7 @@ class Schema:
         (lib_x2cli's FieldGet).  A field reads as absent, with the reason, when
         no field is at the path, when its value is of another type or is no
         scalar, and when the payload does not decode."""
-        ret = self._find_field(c, bytes(msg), path)
+        ret = self._find_field(c, memoryview(bytes(msg)), path)
         if ret.absent.value == lib_x2cli_gen.Absent_none and want != lib_x2cli_gen.Fieldkind_any \
                 and ret.kind.value != want:
             ret = _absent(lib_x2cli_gen.Absent_mismatch)

@@ -61,24 +61,66 @@ inline  llp::FieldId::FieldId(llp_FieldIdEnum arg) {
     this->value = i32(arg);
 }
 
-// --- llp.agent..Ctor
-inline  llp::agent::agent() {
+// --- llp.State.value.GetEnum
+// Get value of field as enum type
+inline llp_StateEnum llp::value_GetEnum(const llp::State& parent) {
+    return llp_StateEnum(parent.value);
 }
 
-// --- llp.aieval..Ctor
-inline  llp::aieval::aieval() {
+// --- llp.State.value.SetEnum
+// Set value of field from enum type.
+inline void llp::value_SetEnum(llp::State& parent, llp_StateEnum rhs) {
+    parent.value = u8(rhs);
 }
 
-// --- llp.ask..Ctor
-inline  llp::ask::ask() {
+// --- llp.State..EqOp
+inline bool llp::State::operator ==(const llp::State &rhs) const {
+    return llp::State_Eq(const_cast<llp::State&>(*this),const_cast<llp::State&>(rhs));
 }
 
-// --- llp.invoke..Ctor
-inline  llp::invoke::invoke() {
+// --- llp.State..NeOp
+inline bool llp::State::operator !=(const llp::State &rhs) const {
+    return !llp::State_Eq(const_cast<llp::State&>(*this),const_cast<llp::State&>(rhs));
 }
 
-// --- llp.tell..Ctor
-inline  llp::tell::tell() {
+// --- llp.State..Cmp
+inline i32 llp::State_Cmp(llp::State lhs, llp::State rhs) {
+    i32 retval = 0;
+    retval = u8_Cmp(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- llp.State..Init
+// Set all fields to initial values.
+inline void llp::State_Init(llp::State& parent) {
+    parent.value = u8(0);
+}
+
+// --- llp.State..Eq
+inline bool llp::State_Eq(llp::State lhs, llp::State rhs) {
+    bool retval = true;
+    retval = u8_Eq(lhs.value, rhs.value);
+    return retval;
+}
+
+// --- llp.State..EqEnum
+// define enum comparison operator to avoid ambiguity
+inline bool llp::State::operator ==(llp_StateEnum rhs) const {
+    return llp_StateEnum(value) == rhs;
+}
+
+// --- llp.State..Ctor
+inline  llp::State::State() {
+    llp::State_Init(*this);
+}
+
+// --- llp.State..EnumCtor
+inline  llp::State::State(llp_StateEnum arg) {
+    this->value = u8(arg);
+}
+
+// --- llp.Req..Ctor
+inline  llp::Req::Req() {
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::FieldId &row) {// cfmt:llp.FieldId.String
@@ -86,27 +128,12 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::FieldId &
     return str;
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::agent &row) {// cfmt:llp.agent.String
-    llp::agent_Print(const_cast<llp::agent&>(row), str);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::State &row) {// cfmt:llp.State.String
+    llp::State_Print(const_cast<llp::State&>(row), str);
     return str;
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::aieval &row) {// cfmt:llp.aieval.String
-    llp::aieval_Print(const_cast<llp::aieval&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::ask &row) {// cfmt:llp.ask.String
-    llp::ask_Print(const_cast<llp::ask&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::invoke &row) {// cfmt:llp.invoke.String
-    llp::invoke_Print(const_cast<llp::invoke&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::tell &row) {// cfmt:llp.tell.String
-    llp::tell_Print(const_cast<llp::tell&>(row), str);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const llp::Req &row) {// cfmt:llp.Req.String
+    llp::Req_Print(const_cast<llp::Req&>(row), str);
     return str;
 }

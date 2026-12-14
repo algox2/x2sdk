@@ -354,7 +354,9 @@ public final class LoopbackTest {
                     "a publish past the next position is refused why_past_next, whole");
                 Check.ok(why(h.call(c -> c.publish(sid, q.eof(), new byte[] {1, 2, 3}))) == x2.Refusal.why_unknown,
                     "a payload that does not split is refused why_unknown");
-                Check.ok(h.call(c -> c.sync(sid)) == null && why(h.call(c -> c.sync(sid))) == x2.Refusal.why_in_use,
+                // both syncs go in one input, so the gateway's answer comes after them
+                x2.Refusal[] syncs = h.call(c -> new x2.Refusal[] {c.sync(sid), c.sync(sid)});
+                Check.ok(syncs[0] == null && why(syncs[1]) == x2.Refusal.why_in_use,
                     "a second sync while one is owed is refused why_in_use");
                 Check.ok(h.next(Event.SyncEnd.class) != null, "and the first one ends");
                 Check.ok(h.call(c -> c.fetch(2, sid, 0, Client.TAIL, 1)) == null && why(h.call(c -> c.fetch(3, sid, 0, Client.TAIL, 1))) == x2.Refusal.why_in_use,

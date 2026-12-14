@@ -139,6 +139,7 @@ const char* lib_rl::value_ToCstr(const lib_rl::Keystate& parent) {
         case lib_rl_Keystate_esc           : ret = "esc";  break;
         case lib_rl_Keystate_csi           : ret = "csi";  break;
         case lib_rl_Keystate_ss3           : ret = "ss3";  break;
+        case lib_rl_Keystate_paste         : ret = "paste";  break;
     }
     return ret;
 }
@@ -178,6 +179,9 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Keystate& parent, algo::strptr rhs) {
         }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('p','a','s','t','e'): {
+                    value_SetEnum(parent,lib_rl_Keystate_paste); ret = true; break;
+                }
                 case LE_STR5('p','l','a','i','n'): {
                     value_SetEnum(parent,lib_rl_Keystate_plain); ret = true; break;
                 }
@@ -415,6 +419,388 @@ void lib_rl::cand_RemoveLast() {
     }
 }
 
+// --- lib_rl.FDb.killring.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<algo::cstring> lib_rl::killring_Addary(algo::aryptr<algo::cstring> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.killring_elems && rhs.elems < _db.killring_elems + _db.killring_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_rl.tary_alias  field:lib_rl.FDb.killring  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    killring_Reserve(nnew); // reserve space
+    i64 at = _db.killring_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (_db.killring_elems + at + i) algo::cstring(rhs[i]);
+        _db.killring_n++;
+    }
+    return algo::aryptr<algo::cstring>(_db.killring_elems + at, nnew);
+}
+
+// --- lib_rl.FDb.killring.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+algo::cstring& lib_rl::killring_Alloc() {
+    killring_Reserve(1);
+    i64 n  = _db.killring_n;
+    i64 at = n;
+    algo::cstring *elems = _db.killring_elems;
+    new (elems + at) algo::cstring(); // construct new element, default initializer
+    _db.killring_n = n+1;
+    return elems[at];
+}
+
+// --- lib_rl.FDb.killring.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::cstring& lib_rl::killring_AllocAt(i64 at) {
+    killring_Reserve(1);
+    i64 n  = _db.killring_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("lib_rl.bad_alloc_at  field:lib_rl.FDb.killring  comment:'index out of range'");
+    }
+    algo::cstring *elems = _db.killring_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
+    new (elems + at) algo::cstring(); // construct element, default initializer
+    _db.killring_n = n+1;
+    return elems[at];
+}
+
+// --- lib_rl.FDb.killring.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> lib_rl::killring_AllocN(i64 n_elems) {
+    killring_Reserve(n_elems);
+    i64 old_n  = _db.killring_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = _db.killring_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(); // construct new element, default initialize
+    }
+    _db.killring_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- lib_rl.FDb.killring.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<algo::cstring> lib_rl::killring_AllocNAt(i64 n_elems, i64 at) {
+    killring_Reserve(n_elems);
+    i64 n  = _db.killring_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("lib_rl.bad_alloc_n_at  field:lib_rl.FDb.killring  comment:'index out of range'");
+    }
+    algo::cstring *elems = _db.killring_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) algo::cstring(); // construct new element, default initialize
+    }
+    _db.killring_n = n+n_elems;
+    return algo::aryptr<algo::cstring>(elems+at,n_elems);
+}
+
+// --- lib_rl.FDb.killring.Remove
+// Remove item by index. If index outside of range, do nothing.
+void lib_rl::killring_Remove(u64 i) {
+    u64 lim = _db.killring_n;
+    algo::cstring *elems = _db.killring_elems;
+    if (i < lim) {
+        elems[i].~cstring(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
+        _db.killring_n = lim - 1;
+    }
+}
+
+// --- lib_rl.FDb.killring.RemoveAll
+void lib_rl::killring_RemoveAll() {
+    u64 n = _db.killring_n;
+    for (u64 i=0; i<n; i++) {
+        _db.killring_elems[i].~cstring();
+    }
+    _db.killring_n = 0;
+}
+
+// --- lib_rl.FDb.killring.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_rl::killring_RemoveLast() {
+    u64 n = _db.killring_n;
+    if (n > 0) {
+        n -= 1;
+        killring_qFind(u64(n)).~cstring();
+        _db.killring_n = n;
+    }
+}
+
+// --- lib_rl.FDb.killring.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void lib_rl::killring_AbsReserve(i64 n) {
+    u64 old_max  = _db.killring_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.killring_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_rl.tary_nomem  field:lib_rl.FDb.killring  comment:'out of memory'");
+        }
+        _db.killring_elems = (algo::cstring*)new_mem;
+        _db.killring_max = new_max;
+    }
+}
+
+// --- lib_rl.FDb.killring.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> lib_rl::killring_AllocNVal(i64 n_elems, const algo::cstring& val) {
+    killring_Reserve(n_elems);
+    i64 old_n  = _db.killring_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = _db.killring_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(val);
+    }
+    _db.killring_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- lib_rl.FDb.killring.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool lib_rl::killring_ReadStrptrMaybe(algo::strptr in_str) {
+    bool retval = true;
+    algo::cstring &elem = killring_Alloc();
+    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        killring_RemoveLast();
+    }
+    return retval;
+}
+
+// --- lib_rl.FDb.killring.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void lib_rl::killring_Insary(algo::aryptr<algo::cstring> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.killring_elems && rhs.elems < _db.killring_elems + _db.killring_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_rl.tary_alias  field:lib_rl.FDb.killring  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(_db.killring_n+1))) {
+        FatalErrorExit("lib_rl.bad_insary  field:lib_rl.FDb.killring  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = _db.killring_n - at;
+    killring_Reserve(nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (_db.killring_elems + at + nnew + i) algo::cstring(_db.killring_elems[at + i]);
+        _db.killring_elems[at + i].~cstring(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (_db.killring_elems + at + i) algo::cstring(rhs[i]);
+    }
+    _db.killring_n += nnew;
+}
+
+// --- lib_rl.FDb.killring.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void lib_rl::killring_RemRegion(i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, _db.killring_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            _db.killring_elems[i].~cstring();
+        }
+        memmove(_db.killring_elems+beg, _db.killring_elems+end, sizeof(algo::cstring) * (_db.killring_n-end));
+        _db.killring_n -= n;
+    }
+}
+
+// --- lib_rl.FDb.undo.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<lib_rl::Undo> lib_rl::undo_Addary(algo::aryptr<lib_rl::Undo> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.undo_elems && rhs.elems < _db.undo_elems + _db.undo_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_rl.tary_alias  field:lib_rl.FDb.undo  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    undo_Reserve(nnew); // reserve space
+    i64 at = _db.undo_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (_db.undo_elems + at + i) lib_rl::Undo(rhs[i]);
+        _db.undo_n++;
+    }
+    return algo::aryptr<lib_rl::Undo>(_db.undo_elems + at, nnew);
+}
+
+// --- lib_rl.FDb.undo.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+lib_rl::Undo& lib_rl::undo_Alloc() {
+    undo_Reserve(1);
+    i64 n  = _db.undo_n;
+    i64 at = n;
+    lib_rl::Undo *elems = _db.undo_elems;
+    new (elems + at) lib_rl::Undo(); // construct new element, default initializer
+    _db.undo_n = n+1;
+    return elems[at];
+}
+
+// --- lib_rl.FDb.undo.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+lib_rl::Undo& lib_rl::undo_AllocAt(i64 at) {
+    undo_Reserve(1);
+    i64 n  = _db.undo_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("lib_rl.bad_alloc_at  field:lib_rl.FDb.undo  comment:'index out of range'");
+    }
+    lib_rl::Undo *elems = _db.undo_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(lib_rl::Undo));
+    new (elems + at) lib_rl::Undo(); // construct element, default initializer
+    _db.undo_n = n+1;
+    return elems[at];
+}
+
+// --- lib_rl.FDb.undo.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_rl::Undo> lib_rl::undo_AllocN(i64 n_elems) {
+    undo_Reserve(n_elems);
+    i64 old_n  = _db.undo_n;
+    i64 new_n = old_n + n_elems;
+    lib_rl::Undo *elems = _db.undo_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_rl::Undo(); // construct new element, default initialize
+    }
+    _db.undo_n = new_n;
+    return algo::aryptr<lib_rl::Undo>(elems + old_n, n_elems);
+}
+
+// --- lib_rl.FDb.undo.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<lib_rl::Undo> lib_rl::undo_AllocNAt(i64 n_elems, i64 at) {
+    undo_Reserve(n_elems);
+    i64 n  = _db.undo_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("lib_rl.bad_alloc_n_at  field:lib_rl.FDb.undo  comment:'index out of range'");
+    }
+    lib_rl::Undo *elems = _db.undo_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(lib_rl::Undo));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) lib_rl::Undo(); // construct new element, default initialize
+    }
+    _db.undo_n = n+n_elems;
+    return algo::aryptr<lib_rl::Undo>(elems+at,n_elems);
+}
+
+// --- lib_rl.FDb.undo.Remove
+// Remove item by index. If index outside of range, do nothing.
+void lib_rl::undo_Remove(u64 i) {
+    u64 lim = _db.undo_n;
+    lib_rl::Undo *elems = _db.undo_elems;
+    if (i < lim) {
+        elems[i].~Undo(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(lib_rl::Undo) * (lim - (i + 1)));
+        _db.undo_n = lim - 1;
+    }
+}
+
+// --- lib_rl.FDb.undo.RemoveAll
+void lib_rl::undo_RemoveAll() {
+    u64 n = _db.undo_n;
+    for (u64 i=0; i<n; i++) {
+        _db.undo_elems[i].~Undo();
+    }
+    _db.undo_n = 0;
+}
+
+// --- lib_rl.FDb.undo.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_rl::undo_RemoveLast() {
+    u64 n = _db.undo_n;
+    if (n > 0) {
+        n -= 1;
+        undo_qFind(u64(n)).~Undo();
+        _db.undo_n = n;
+    }
+}
+
+// --- lib_rl.FDb.undo.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void lib_rl::undo_AbsReserve(i64 n) {
+    u64 old_max  = _db.undo_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(_db.undo_elems, old_max * sizeof(lib_rl::Undo), new_max * sizeof(lib_rl::Undo));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_rl.tary_nomem  field:lib_rl.FDb.undo  comment:'out of memory'");
+        }
+        _db.undo_elems = (lib_rl::Undo*)new_mem;
+        _db.undo_max = new_max;
+    }
+}
+
+// --- lib_rl.FDb.undo.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<lib_rl::Undo> lib_rl::undo_AllocNVal(i64 n_elems, const lib_rl::Undo& val) {
+    undo_Reserve(n_elems);
+    i64 old_n  = _db.undo_n;
+    i64 new_n = old_n + n_elems;
+    lib_rl::Undo *elems = _db.undo_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) lib_rl::Undo(val);
+    }
+    _db.undo_n = new_n;
+    return algo::aryptr<lib_rl::Undo>(elems + old_n, n_elems);
+}
+
+// --- lib_rl.FDb.undo.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void lib_rl::undo_Insary(algo::aryptr<lib_rl::Undo> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.undo_elems && rhs.elems < _db.undo_elems + _db.undo_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_rl.tary_alias  field:lib_rl.FDb.undo  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(_db.undo_n+1))) {
+        FatalErrorExit("lib_rl.bad_insary  field:lib_rl.FDb.undo  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = _db.undo_n - at;
+    undo_Reserve(nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (_db.undo_elems + at + nnew + i) lib_rl::Undo(_db.undo_elems[at + i]);
+        _db.undo_elems[at + i].~Undo(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (_db.undo_elems + at + i) lib_rl::Undo(rhs[i]);
+    }
+    _db.undo_n += nnew;
+}
+
+// --- lib_rl.FDb.undo.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void lib_rl::undo_RemRegion(i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, _db.undo_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            _db.undo_elems[i].~Undo();
+        }
+        memmove(_db.undo_elems+beg, _db.undo_elems+end, sizeof(lib_rl::Undo) * (_db.undo_n-end));
+        _db.undo_n -= n;
+    }
+}
+
 // --- lib_rl.FDb.hist.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -509,6 +895,12 @@ void lib_rl::FDb_Init() {
         _db.cand_lary[i]  = cand_first;
         cand_first    += 1ULL<<i;
     }
+    _db.killring_elems 	= 0; // (lib_rl.FDb.killring)
+    _db.killring_n     	= 0; // (lib_rl.FDb.killring)
+    _db.killring_max   	= 0; // (lib_rl.FDb.killring)
+    _db.undo_elems 	= 0; // (lib_rl.FDb.undo)
+    _db.undo_n     	= 0; // (lib_rl.FDb.undo)
+    _db.undo_max   	= 0; // (lib_rl.FDb.undo)
     // initialize LAry hist (lib_rl.FDb.hist)
     _db.hist_n = 0;
     memset(_db.hist_lary, 0, sizeof(_db.hist_lary)); // zero out all level pointers
@@ -521,17 +913,25 @@ void lib_rl::FDb_Init() {
         hist_first    += 1ULL<<i;
     }
     _db.tio_lflag = u64(0);
+    _db.undo_kind = u32(0);
+    _db.undo_key = u32(0);
     _db.err = i32(0);
     _db.point = i32(0);
     _db.hist_pos = i32(0);
     _db.search_pos = i32(0);
+    _db.yank_beg = i32(0);
+    _db.yank_pos = i32(0);
     _db.cursor_row = i32(0);
+    _db.paste_ndrop = i32(0);
+    _db.multiline = bool(false);
     _db.line_valid = bool(false);
     _db.eof = bool(false);
     _db.isatty = bool(false);
     _db.tab_last = bool(false);
     _db.tio_vmin = u8(0);
     _db.tio_vtime = u8(0);
+    _db.embed = bool(false);
+    _db.paste_out = bool(false);
 
     lib_rl::InitReflection();
     _db.h_compl = NULL;
@@ -544,6 +944,18 @@ void lib_rl::FDb_Uninit() {
 
     // lib_rl.FDb.hist.Uninit (Lary)  //History lines, oldest first
     // skip destruction in global scope
+
+    // lib_rl.FDb.undo.Uninit (Tary)  //Line before each group of edits, oldest first; undo (C-_) takes the last
+    // remove all elements from lib_rl.FDb.undo
+    undo_RemoveAll();
+    // free memory for Tary lib_rl.FDb.undo
+    algo_lib::malloc_FreeMem(_db.undo_elems, sizeof(lib_rl::Undo)*_db.undo_max); // (lib_rl.FDb.undo)
+
+    // lib_rl.FDb.killring.Uninit (Tary)  //Kills, oldest first, at most 32; C-y yanks the last, M-y older ones
+    // remove all elements from lib_rl.FDb.killring
+    killring_RemoveAll();
+    // free memory for Tary lib_rl.FDb.killring
+    algo_lib::malloc_FreeMem(_db.killring_elems, sizeof(algo::cstring)*_db.killring_max); // (lib_rl.FDb.killring)
 
     // lib_rl.FDb.cand.Uninit (Lary)  //Candidates the app supplied for the query in flight
     // skip destruction in global scope
@@ -662,6 +1074,26 @@ const char* lib_rl::value_ToCstr(const lib_rl::Key& parent) {
         case lib_rl_Key_word_right         : ret = "word_right";  break;
         case lib_rl_Key_kill_word          : ret = "kill_word";  break;
         case lib_rl_Key_none               : ret = "none";  break;
+        case lib_rl_Key_page_up            : ret = "page_up";  break;
+        case lib_rl_Key_page_down          : ret = "page_down";  break;
+        case lib_rl_Key_kill_word_back     : ret = "kill_word_back";  break;
+        case lib_rl_Key_f1                 : ret = "f1";  break;
+        case lib_rl_Key_meta               : ret = "meta";  break;
+        case lib_rl_Key_f2                 : ret = "f2";  break;
+        case lib_rl_Key_f3                 : ret = "f3";  break;
+        case lib_rl_Key_f4                 : ret = "f4";  break;
+        case lib_rl_Key_f5                 : ret = "f5";  break;
+        case lib_rl_Key_f6                 : ret = "f6";  break;
+        case lib_rl_Key_f7                 : ret = "f7";  break;
+        case lib_rl_Key_f8                 : ret = "f8";  break;
+        case lib_rl_Key_f9                 : ret = "f9";  break;
+        case lib_rl_Key_f10                : ret = "f10";  break;
+        case lib_rl_Key_f11                : ret = "f11";  break;
+        case lib_rl_Key_f12                : ret = "f12";  break;
+        case lib_rl_Key_paste              : ret = "paste";  break;
+        case lib_rl_Key_paste_more         : ret = "paste_more";  break;
+        case lib_rl_Key_ctrl_underscore    : ret = "ctrl_underscore";  break;
+        case lib_rl_Key_paste_bare         : ret = "paste_bare";  break;
     }
     return ret;
 }
@@ -687,6 +1119,33 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Key& parent, algo::strptr rhs) {
     switch (elems_N(rhs)) {
         case 2: {
             switch (u64(algo::ReadLE16(rhs.elems))) {
+                case LE_STR2('f','1'): {
+                    value_SetEnum(parent,lib_rl_Key_f1); ret = true; break;
+                }
+                case LE_STR2('f','2'): {
+                    value_SetEnum(parent,lib_rl_Key_f2); ret = true; break;
+                }
+                case LE_STR2('f','3'): {
+                    value_SetEnum(parent,lib_rl_Key_f3); ret = true; break;
+                }
+                case LE_STR2('f','4'): {
+                    value_SetEnum(parent,lib_rl_Key_f4); ret = true; break;
+                }
+                case LE_STR2('f','5'): {
+                    value_SetEnum(parent,lib_rl_Key_f5); ret = true; break;
+                }
+                case LE_STR2('f','6'): {
+                    value_SetEnum(parent,lib_rl_Key_f6); ret = true; break;
+                }
+                case LE_STR2('f','7'): {
+                    value_SetEnum(parent,lib_rl_Key_f7); ret = true; break;
+                }
+                case LE_STR2('f','8'): {
+                    value_SetEnum(parent,lib_rl_Key_f8); ret = true; break;
+                }
+                case LE_STR2('f','9'): {
+                    value_SetEnum(parent,lib_rl_Key_f9); ret = true; break;
+                }
                 case LE_STR2('u','p'): {
                     value_SetEnum(parent,lib_rl_Key_up); ret = true; break;
                 }
@@ -700,6 +1159,15 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Key& parent, algo::strptr rhs) {
                 }
                 case LE_STR3('e','s','c'): {
                     value_SetEnum(parent,lib_rl_Key_esc); ret = true; break;
+                }
+                case LE_STR3('f','1','0'): {
+                    value_SetEnum(parent,lib_rl_Key_f10); ret = true; break;
+                }
+                case LE_STR3('f','1','1'): {
+                    value_SetEnum(parent,lib_rl_Key_f11); ret = true; break;
+                }
+                case LE_STR3('f','1','2'): {
+                    value_SetEnum(parent,lib_rl_Key_f12); ret = true; break;
                 }
                 case LE_STR3('t','a','b'): {
                     value_SetEnum(parent,lib_rl_Key_tab); ret = true; break;
@@ -718,6 +1186,9 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Key& parent, algo::strptr rhs) {
                 case LE_STR4('l','e','f','t'): {
                     value_SetEnum(parent,lib_rl_Key_left); ret = true; break;
                 }
+                case LE_STR4('m','e','t','a'): {
+                    value_SetEnum(parent,lib_rl_Key_meta); ret = true; break;
+                }
                 case LE_STR4('n','o','n','e'): {
                     value_SetEnum(parent,lib_rl_Key_none); ret = true; break;
                 }
@@ -726,6 +1197,9 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Key& parent, algo::strptr rhs) {
         }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('p','a','s','t','e'): {
+                    value_SetEnum(parent,lib_rl_Key_paste); ret = true; break;
+                }
                 case LE_STR5('r','i','g','h','t'): {
                     value_SetEnum(parent,lib_rl_Key_right); ret = true; break;
                 }
@@ -791,6 +1265,14 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Key& parent, algo::strptr rhs) {
             }
             break;
         }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('p','a','g','e','_','u','p'): {
+                    value_SetEnum(parent,lib_rl_Key_page_up); ret = true; break;
+                }
+            }
+            break;
+        }
         case 9: {
             switch (algo::ReadLE64(rhs.elems)) {
                 case LE_STR8('b','a','c','k','s','p','a','c'): {
@@ -799,6 +1281,10 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Key& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('k','i','l','l','_','w','o','r'): {
                     if (memcmp(rhs.elems+8,"d",1)==0) { value_SetEnum(parent,lib_rl_Key_kill_word); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('p','a','g','e','_','d','o','w'): {
+                    if (memcmp(rhs.elems+8,"n",1)==0) { value_SetEnum(parent,lib_rl_Key_page_down); ret = true; break; }
                     break;
                 }
                 case LE_STR8('w','o','r','d','_','l','e','f'): {
@@ -810,8 +1296,34 @@ bool lib_rl::value_SetStrptrMaybe(lib_rl::Key& parent, algo::strptr rhs) {
         }
         case 10: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('p','a','s','t','e','_','b','a'): {
+                    if (memcmp(rhs.elems+8,"re",2)==0) { value_SetEnum(parent,lib_rl_Key_paste_bare); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('p','a','s','t','e','_','m','o'): {
+                    if (memcmp(rhs.elems+8,"re",2)==0) { value_SetEnum(parent,lib_rl_Key_paste_more); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('w','o','r','d','_','r','i','g'): {
                     if (memcmp(rhs.elems+8,"ht",2)==0) { value_SetEnum(parent,lib_rl_Key_word_right); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 14: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('k','i','l','l','_','w','o','r'): {
+                    if (memcmp(rhs.elems+8,"d_back",6)==0) { value_SetEnum(parent,lib_rl_Key_kill_word_back); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 15: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('c','t','r','l','_','u','n','d'): {
+                    if (memcmp(rhs.elems+8,"erscore",7)==0) { value_SetEnum(parent,lib_rl_Key_ctrl_underscore); ret = true; break; }
                     break;
                 }
             }

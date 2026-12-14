@@ -29,6 +29,7 @@
 #ifdef WIN32
 #include <stdio.h>
 #endif
+#include <charconv>
 
 // -----------------------------------------------------------------------------
 
@@ -502,6 +503,16 @@ static inline bool ScientificQ(strptr str) {
 
 // -----------------------------------------------------------------------------
 
+// Print D to OUT in the fewest digits that read back as D (std::to_chars): in fixed notation
+// when FIXED (0.000125; 1e21 as 1000000000000000000000), else in scientific notation with a
+// signed exponent of at least two digits (1.25e-04, 1e+21); NaN and the infinities as nan,
+// inf and -inf.
+void algo::double_PrintShortest(double d, algo::cstring &out, bool fixed) {
+    char buf[400];// the bound is the longest text of a double, a denormal's fixed one
+    std::to_chars_result res = std::to_chars(buf, buf + sizeof(buf), d, fixed ? std::chars_format::fixed : std::chars_format::scientific);
+    out << strptr(buf, int(res.ptr - buf));
+}
+
 // Print D to OUT with PRECISION digits after the point.  OMIT_ZEROS drops
 // trailing zeros that are safe to drop; COMMAS groups digits by 3.
 void algo::double_PrintPrec(double d, algo::cstring &out, int precision, bool omit_zeros, bool commas) {
@@ -597,6 +608,15 @@ void algo::u128_PrintHex(u128 value, algo::cstring &out, bool prefix) {
         value = value>>u32(4);
     } while (value);
     out<<c+i;
+}
+
+// Append the bytes of BYTES to OUT as lowercase hex, two digits a byte, high nibble first.
+void algo::memptr_PrintHex(algo::memptr bytes, algo::cstring &out) {
+    char *dst = ch_AllocN(out, elems_N(bytes) * 2).elems;
+    frep_(i, elems_N(bytes)) {
+        dst[2 * i] = "0123456789abcdef"[bytes[i] >> 4];
+        dst[2 * i + 1] = "0123456789abcdef"[bytes[i] & 15];
+    }
 }
 
 void algo::u64_PrintHex(u64 value, algo::cstring &out, int atleast, bool prefix,  bool caps) {
@@ -876,8 +896,21 @@ void algo::cstring_Print(algo::cstring &row, algo::cstring &str) {
     ch_Addary(str, row);
 }
 
+// A short text that fits the room left, from outside STR, is copied in place, since most
+// appends are a few characters and two calls cost more than the copy; else ch_Addary appends
+// it (and refuses an alias).
 void algo::strptr_Print(const algo::strptr &row, algo::cstring &str) {
-    ch_Addary(str, row);
+    i64 n = row.n_elems;
+    bool alias = n > 0 && row.elems >= str.ch_elems && row.elems < str.ch_elems + str.ch_max;
+    if (n <= 16 && str.ch_n + n <= str.ch_max && !alias) {
+        char *dst = str.ch_elems + str.ch_n;
+        for (i64 i = 0; i < n; i++) {
+            dst[i] = row.elems[i];
+        }
+        str.ch_n += n;
+    } else {
+        ch_Addary(str, row);
+    }
 }
 
 // Append a space unless the string already ends with a space
@@ -1149,7 +1182,11 @@ void algo::Tuple_Print(algo::Tuple &row_, algo::cstring &str) {
 }
 
 void char_Print(char c, algo::cstring &str) {
-    ch_Alloc(str) = c;
+    if (str.ch_n < str.ch_max) {
+        str.ch_elems[str.ch_n++] = c;
+    } else {
+        ch_Alloc(str) = c;
+    }
 }
 
 void bool_Print(bool row, algo::cstring &str) {
@@ -1592,6 +1629,8 @@ bool algo::Tuple_ReadStrptr(algo::Tuple &tuple, strptr str, bool attronly) {
 
 // Built-in read function for AMC and the basis for reading tuples: scan S for an
 // identifier or quoted string into OUT.  Return FALSE when malformed (unterminated string).
+// A quoted string's runs of plain characters (no quote, backslash or newline) go into
+// OUT a run at a time, so a long value costs a scan and a copy, not a call per byte.
 bool algo::cstring_ReadCmdarg(cstring &out, algo::StringIter &S, bool is_value) {
     bool ret = false;
     char quote = S.Peek();
@@ -1599,26 +1638,36 @@ bool algo::cstring_ReadCmdarg(cstring &out, algo::StringIter &S, bool is_value) 
         ch_RemoveAll(out);
         S.index++;
         while (!S.EofQ() && !ret) {
-            char ch = S.GetChar();
-            if (ch == quote) {
-                ret = true;
-            } else if (algo_lib::NewLineCharQ(ch)) {
-                break;
-            } else if (ch == '\\') {
-                int len = i32_Min(4, elems_N(S.expr)-S.index);
-                u32 c = 0;
-                frep_(i,len) {
-                    c |= u32(u8(S.expr.elems[S.index+i])) << (8*i);
-                }
-                u8 result;
-                u32 advance = UnescapeC(c, len, result);
-                S.index += advance;
-                if (!advance) {
-                    break;
-                }
-                ch_Alloc(out) = result;
+            const char *from = S.expr.elems + S.index;
+            const char *limit = S.expr.elems + elems_N(S.expr);
+            const char *end = from;
+            while (end < limit && *end != quote && *end != '\\' && !algo_lib::NewLineCharQ(*end)) {
+                end++;
+            }
+            if (end > from) {
+                ch_Addary(out, algo::strptr(from, int(end - from)));
+                S.index += int(end - from);
             } else {
-                ch_Alloc(out) = ch;
+                char ch = S.GetChar();
+                if (ch == quote) {
+                    ret = true;
+                } else if (algo_lib::NewLineCharQ(ch)) {
+                    break;
+                } else {
+                    // a backslash: unescape the sequence after it
+                    int len = i32_Min(4, elems_N(S.expr)-S.index);
+                    u32 c = 0;
+                    frep_(i,len) {
+                        c |= u32(u8(S.expr.elems[S.index+i])) << (8*i);
+                    }
+                    u8 result;
+                    u32 advance = UnescapeC(c, len, result);
+                    S.index += advance;
+                    if (!advance) {
+                        break;
+                    }
+                    ch_Alloc(out) = result;
+                }
             }
         }
         if (!ret) {
@@ -2558,23 +2607,32 @@ i64 algo::ParseCount(algo::strptr str, i64 dflt DFLTVAL(0)) {
     return ret;
 }
 
-// Parse "<number>[K|M|G|T]" (decimal SI, lower case accepted) into a u64.
-// "inf" is (1<<62).  No-throw.
-u64 algo::ParseSize(algo::strptr str, u64 dflt DFLTVAL(0)) {
-    u64 ret = dflt;
+// Parse "<number>[K|M|G|T]" (decimal SI, lower case accepted) into a double, so a
+// fraction such as a rate of 0.5 a second holds; DFLT for text that is no such number or
+// is negative.  "inf" is (1<<62).  No-throw.
+double algo::ParseSizeD(algo::strptr str, double dflt DFLTVAL(0)) {
+    double ret = dflt;
     if (ch_N(str) > 0) {
         if (str == "inf") {
-            ret = u64(1) << 62;
+            ret = double(u64(1) << 62);
         } else {
             algo::strptr numstr = str;
             u64 mult = ParseUnit(numstr, size_units);
             double dnum = 0;
             if (ch_N(numstr) > 0 && double_ReadStrptrMaybe(dnum, numstr) && dnum >= 0) {
-                ret = (u64)(mult * dnum);
+                ret = mult * dnum;
             }
         }
     }
     return ret;
+}
+
+// Parse "<number>[K|M|G|T]" (decimal SI, lower case accepted) into a u64, the
+// fraction dropped; DFLT for text ParseSizeD does not read.  "inf" is (1<<62).
+// No-throw.
+u64 algo::ParseSize(algo::strptr str, u64 dflt DFLTVAL(0)) {
+    double d = ParseSizeD(str, -1);
+    return d >= 0 ? u64(d) : dflt;
 }
 
 // Parse "<number>[ns|us|ms|s]" into a u64 nanosecond count.  No-throw.

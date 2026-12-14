@@ -1,5 +1,6 @@
 dmmeta.cextern  ctype:""  initmemset:N  isstruct:N  plaindata:N
 dmmeta.cextern  ctype:DIR  initmemset:N  isstruct:N  plaindata:Y
+dmmeta.cextern  ctype:EVP_MAC_CTX  initmemset:N  isstruct:N  plaindata:N
 dmmeta.cextern  ctype:HANDLE  initmemset:Y  isstruct:N  plaindata:Y
 dmmeta.cextern  ctype:LEVELDB  initmemset:N  isstruct:N  plaindata:Y
 dmmeta.cextern  ctype:MYSQL  initmemset:N  isstruct:N  plaindata:Y

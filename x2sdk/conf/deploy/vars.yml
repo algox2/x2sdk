@@ -8,31 +8,58 @@ tree: "{{ playbook_dir | dirname | dirname | dirname }}"
 # The instance directory that x2fs makes where Ansible runs.  Delete it to
 # start the cluster again from its genesis.
 instdir: "{{ tree }}/temp/deploy/{{ cluster }}"
-# The Terraform output, written with: terraform output -json > <tfout>
+# The ed25519 host key of each machine the OpenTofu output lists, under the
+# address ssh dials it at.  deploy.yml writes it whole before it logs in
+# anywhere; every ssh to the machines only reads it, and checks strictly.
+known_hosts: "{{ instdir }}/known_hosts"
+# The options of every ssh to the machines, Ansible's own logins included.
+ssh_check: "-o UserKnownHostsFile={{ known_hosts }} -o StrictHostKeyChecking=yes"
+ansible_ssh_common_args: "{{ ssh_check }}"
+# The OpenTofu output, written with: tofu output -json > <tfout>
 tfout: "{{ instdir }}.tf.json"
-# The password of the image's registry.  An image in ECR, the release's
-# registry, takes a token that the AWS CLI makes here with your credentials.
+# The cluster file.
+cfgfile: "{{ tree }}/x2sdk/conf/cluster/{{ cluster }}.yaml"
+# With tls in the cluster file: the CA's key and certificate, and each node's
+# TLS files by host, both kept here and out of the instance directory (tls.yml).
+tlsca: "{{ instdir }}.ca"
+tlsdir: "{{ instdir }}.tls"
+# With users in the cluster file: a token file per user, kept here (users.yml).
+tokendir: "{{ instdir }}.users"
+# The registry of the image, which every host logs in to with registry_user
+# and registry_password below (registry.yml checks the login first).
 registry: "{{ x2_image.split('/')[0] }}"
 
 # The x2-ui image of the same release as x2_image; give -e x2ui_image to name
 # another.
 x2ui_image: "{{ x2_image | regex_replace('/x2-server:', '/x2-ui:') }}"
 # The port that x2ui's nginx serves the page on, at each UI host's address.
-# Terraform's output console names the port that its variable ui_port names, so
+# OpenTofu's output console names the port that its variable ui_port names, so
 # a change of the port changes both.
 x2ui_port: 3000
 # The user the x2-ui image runs as, x2usr.
 x2ui_uid: 1000
+# The login of the image's registry.  An ECR registry takes the user AWS and a
+# token that the AWS CLI makes here with your credentials; any other registry
+# takes the user and token of the env file, X2SDK_REGISTRY_USER and
+# X2SDK_REGISTRY_TOKEN, and with neither the hosts pull without a login.
+registry_user: "{{ 'AWS' if '.dkr.ecr.' in registry else lookup('env', 'X2SDK_REGISTRY_USER') }}"
 registry_password: >-
   {{ lookup('pipe', 'aws ecr get-login-password --region ' ~ registry.split('.')[3])
-     if '.dkr.ecr.' in registry else '' }}
+     if '.dkr.ecr.' in registry else lookup('env', 'X2SDK_REGISTRY_TOKEN') }}
 # The container runtime of the node and UI hosts: kubelet (a static pod),
-# docker or podman.  The cluster file's runtime sets it, and kubelet is the
+# docker, podman, or native (no container: the release tarball x2_tarball,
+# x2sdk-full or x2-server, unpacked into x2_native_dir, which x2_native links to).  The cluster file's runtime sets it, and kubelet is the
 # default.  Give -e runtime=<runtime> to override the file.  A host that states
-# its own runtime keeps it.  The bench workers always run podman.
+# its own runtime keeps it.  The bench workers run podman, or native when the
+# runtime is native.
 runtime: "{{ cfg.runtime | default('kubelet') }}"
 # Where each machine keeps its copy of the instance directory.
 hostdir: "/srv/x2/{{ cluster }}"
 # The capabilities a node's container needs: privileged ports, raw sockets,
 # locked memory and network administration.
 x2_caps: [NET_RAW, NET_BIND_SERVICE, IPC_LOCK, NET_ADMIN]
+# The native runtime unpacks each release into its own directory, named after
+# x2_tarball, as /opt/x2/x2sdk-full-<version>.<platform>, and x2_native links to
+# the one that runs.
+x2_native: /opt/x2/release
+x2_native_dir: "/opt/x2/{{ x2_tarball | default('') | basename | regex_replace('\\.tar\\.gz$', '') }}"

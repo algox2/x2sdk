@@ -71,6 +71,22 @@ static bool HandsrcQ(src_ed::FTargsrc &targsrc) {
 
 // -----------------------------------------------------------------------------
 
+// True when amc declares CPPSYM, a user function, and no source of its target defines it.
+// Only a target a selected file belongs to, and that ParseTarget read, can say a function is
+// missing; outside the selection a scoped run would report every unread definition.  A
+// function whose cpp name another function shares is never missing, since prototypes are not
+// parsed and which one a definition defines is undecidable.
+bool src_ed::MissingQ(src_ed::FCppsym &cppsym) {
+    src_ed::FCppsym *alias = ind_cppname_Find(cppname_Get(cppsym));
+    src_ed::FTarget *target = ind_target_Find(Pathcomp(cppname_Get(cppsym),".LL"));
+    return cppsym.extrn
+        && zd_func_EmptyQ(cppsym)
+        && !(alias && alias != &cppsym)
+        && target && target->select;
+}
+
+// -----------------------------------------------------------------------------
+
 // Stub every user function amc declares and no source of a selected target (one with a
 // selected block) defines, in the
 // source of its target whose functions share the most leading name words; ties go to the
@@ -81,68 +97,55 @@ void src_ed::Main_CreateMissing() {
     ind_beg(_db_target_curs,target,_db) if (target.select) {
         src_ed::ParseTarget(target);
     }ind_end;
-    ind_beg(_db_cppsym_curs,cppsym,_db) if (cppsym.extrn) {
-        src_ed::FCppsym *alias = ind_cppname_Find(cppname_Get(cppsym));
+    ind_beg(_db_cppsym_curs,cppsym,_db) if (src_ed::MissingQ(cppsym)) {
         src_ed::FTarget *target = ind_target_Find(Pathcomp(cppname_Get(cppsym),".LL"));
-        // Only a target a selected file belongs to can say a function is missing; outside the
-        // selection a scoped run would stub every unread definition.
-        bool scanned = target && target->select;
-        if (!zd_func_EmptyQ(cppsym)) {
-            // instances exist
-        } else if (alias && alias!=&cppsym) {
-            // Another function with the same cpp name exists, and prototypes are not parsed, so
-            // whether this one is missing is undecidable.
-        } else if (!scanned) {
-            // target out of scan scope -- can't tell whether it is missing
-        } else {
-            // step 1: determine prefix
-            src_ed::FGenaffix *affix=FindAffix(cppname_Get(cppsym));
-            // Pick the source whose functions share the most leading name words; a narrower group
-            // (comptest_acr_compl_ for comptest_acr_X) ranks lower, then most same-affix functions wins.
-            src_ed::FTargsrc *bestsrc=NULL;
-            int best_nword = 0;
-            bool best_narrow = false;
-            algo::strptr name = Pathcomp(cppname_Get(cppsym),".LR");
-            ind_beg(target_cd_targsrc_curs,targsrc,*target) if (HandsrcQ(targsrc)) {
-                targsrc.counter=0;
-                int nword = 0;
-                int ngroup = 0;
-                algo::strptr first;
-                ind_beg(targsrc_zd_func_curs,func,targsrc) {
-                    algo::strptr funcname = Pathcomp(func.name,".LR");
-                    src_ed::FGenaffix *thisaffix=FindAffix(func.name);
-                    if (thisaffix == affix) {
-                        first = targsrc.counter ? first : funcname;
-                        ngroup = targsrc.counter ? i32_Min(ngroup, SharedWordN(first, funcname)) : SharedWordN(funcname, funcname);
-                        targsrc.counter++;
-                    }
-                    nword = i32_Max(nword, SharedWordN(name, funcname));
-                }ind_end;
-                bool narrow = targsrc.counter > 0 && ngroup > nword;
-                bool better = !bestsrc || nword > best_nword
-                    || (nword == best_nword && best_narrow && !narrow)
-                    || (nword == best_nword && narrow == best_narrow && targsrc.counter > bestsrc->counter);
-                if (better) {
-                    bestsrc=&targsrc;
-                    best_nword = nword;
-                    best_narrow = narrow;
+        // step 1: determine prefix
+        src_ed::FGenaffix *affix=FindAffix(cppname_Get(cppsym));
+        // Pick the source whose functions share the most leading name words; a narrower group
+        // (comptest_acr_compl_ for comptest_acr_X) ranks lower, then most same-affix functions wins.
+        src_ed::FTargsrc *bestsrc=NULL;
+        int best_nword = 0;
+        bool best_narrow = false;
+        algo::strptr name = Pathcomp(cppname_Get(cppsym),".LR");
+        ind_beg(target_cd_targsrc_curs,targsrc,*target) if (HandsrcQ(targsrc)) {
+            targsrc.counter=0;
+            int nword = 0;
+            int ngroup = 0;
+            algo::strptr first;
+            ind_beg(targsrc_zd_func_curs,func,targsrc) {
+                algo::strptr funcname = Pathcomp(func.name,".LR");
+                src_ed::FGenaffix *thisaffix=FindAffix(func.name);
+                if (thisaffix == affix) {
+                    first = targsrc.counter ? first : funcname;
+                    ngroup = targsrc.counter ? i32_Min(ngroup, SharedWordN(first, funcname)) : SharedWordN(funcname, funcname);
+                    targsrc.counter++;
                 }
+                nword = i32_Max(nword, SharedWordN(name, funcname));
             }ind_end;
-            if (!bestsrc) {
-                ind_beg(target_cd_targsrc_curs,targsrc,*target) if (!bestsrc && HandsrcQ(targsrc)) {
-                    bestsrc=&targsrc;
-                }ind_end;
+            bool narrow = targsrc.counter > 0 && ngroup > nword;
+            bool better = !bestsrc || nword > best_nword
+                || (nword == best_nword && best_narrow && !narrow)
+                || (nword == best_nword && narrow == best_narrow && targsrc.counter > bestsrc->counter);
+            if (better) {
+                bestsrc=&targsrc;
+                best_nword = nword;
+                best_narrow = narrow;
             }
-            // step 3: add the missing function to the end of the file
-            src_ed::FGitfile *gitfile = bestsrc ? src_ed::ind_gitfile_Find(src_Get(*bestsrc)) : NULL;
-            if (gitfile) {
-                tempstr text = tempstr() << eol << Trimmed(SysEval(tempstr()<<"amc -showcomment:N -report:N "<<cppname_Get(cppsym),FailokQ(true)));
-                Replace(text,";"," {\n}\n");
-                _db.editloc << gitfile->gitfile<<":"<<algo::NLine(gitfile->text)+2<<":"<<eol;
-                prlog("# adding "<<cppname_Get(cppsym)<<" to "<<gitfile->gitfile);
-                prlog(text);
-                src_ed::SetText(*gitfile, tempstr() << gitfile->text << text);
-            }
+        }ind_end;
+        if (!bestsrc) {
+            ind_beg(target_cd_targsrc_curs,targsrc,*target) if (!bestsrc && HandsrcQ(targsrc)) {
+                bestsrc=&targsrc;
+            }ind_end;
+        }
+        // step 3: add the missing function to the end of the file
+        src_ed::FGitfile *gitfile = bestsrc ? src_ed::ind_gitfile_Find(src_Get(*bestsrc)) : NULL;
+        if (gitfile) {
+            tempstr text = tempstr() << eol << Trimmed(SysEval(tempstr()<<"amc -showcomment:N -report:N "<<cppname_Get(cppsym),FailokQ(true)));
+            Replace(text,";"," {\n}\n");
+            _db.editloc << gitfile->gitfile<<":"<<algo::NLine(gitfile->text)+2<<":"<<eol;
+            prlog("# adding "<<cppname_Get(cppsym)<<" to "<<gitfile->gitfile);
+            prlog(text);
+            src_ed::SetText(*gitfile, tempstr() << gitfile->text << text);
         }
     }ind_end;
 }

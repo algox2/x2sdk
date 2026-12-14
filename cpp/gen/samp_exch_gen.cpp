@@ -33,6 +33,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/x2_gen.h"
 #include "include/gen/x2_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -42,6 +44,7 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb    algo_lib::_db;     // dependency found via dev.targdep
+lib_json::FDb    lib_json::_db;     // dependency found via dev.targdep
 lib_pb::FDb      lib_pb::_db;       // dependency found via dev.targdep
 samp_exch::FDb   samp_exch::_db;    // dependency found via dev.targdep
 
@@ -132,7 +135,7 @@ static void samp_exch::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'samp_exch.Input'  signature:'d26359c3b4f3ebdab649b60fcbe7725528e0d7f1'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'samp_exch.Input'  signature:'6b6eb9f4837adbee129383a96b04eb4468c56191'");
 }
 
 // --- samp_exch.FDb._db.InsertStrptrMaybe
@@ -709,6 +712,9 @@ void samp_exch::topo_CopyOut(samp_exch::FTopo &row, x2db::Topo &out) {
     out.storereservemb = row.storereservemb;
     out.storereservepct = row.storereservepct;
     out.jsusesec = row.jsusesec;
+    out.createtime = row.createtime;
+    out.cachepct = row.cachepct;
+    out.monmb = row.monmb;
 }
 
 // --- samp_exch.FTopo.base.CopyIn
@@ -786,6 +792,9 @@ void samp_exch::topo_CopyIn(samp_exch::FTopo &row, x2db::Topo &in) {
     row.storereservemb = in.storereservemb;
     row.storereservepct = in.storereservepct;
     row.jsusesec = in.jsusesec;
+    row.createtime = in.createtime;
+    row.cachepct = in.cachepct;
+    row.monmb = in.monmb;
 }
 
 // --- samp_exch.FTopo.gwproto.Print
@@ -862,6 +871,9 @@ void samp_exch::FTopo_Init(samp_exch::FTopo& parent) {
     parent.storereservemb = u32(4096);
     parent.storereservepct = u32(5);
     parent.jsusesec = u32(60);
+    parent.createtime = bool(true);
+    parent.cachepct = u32(100);
+    parent.monmb = u32(0);
     parent.ind_topo_next = (samp_exch::FTopo*)-1; // (samp_exch.FDb.ind_topo) not-in-hash
     parent.ind_topo_hashval = 0; // stored hash value
 }
@@ -1041,6 +1053,7 @@ void samp_exch::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         samp_exch::FDb_Init();
         algo_lib::_db.argc = argc;
@@ -1059,6 +1072,7 @@ int main(int argc, char **argv) {
     try {
         samp_exch::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

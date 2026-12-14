@@ -31,6 +31,7 @@ void atf_comp::comptest_jkv_ReverseSmoke() {
     atf_comp::ProcWrite(proc, "A.D:true");
     atf_comp::ProcWrite(proc, "A.E:false");
     atf_comp::ProcWrite(proc, "A.F:null");
+    atf_comp::ProcWrite(proc, "");
     atf_comp::ProcWrite(proc, "A.G-0:0.1");
     atf_comp::ProcWrite(proc, "A.G-1:0.2");
     atf_comp::ProcWrite(proc, "A.G-2:0.3");
@@ -45,8 +46,28 @@ void atf_comp::comptest_jkv_ReverseSmoke() {
 // output while the tool reports success.  The blocking file fails the write under any
 // filesystem state or privilege level.
 void atf_comp::comptest_jkv_WriteFail() {
-    atf_comp::ProcStart("bash -c 'touch $tempdir/notadir"
-                        " && $bindir/jkv -write -file:$tempdir/notadir/out.json -kv:a=1'");
+    algo::StringToFile("", atf_comp::TempPath("notadir"));
+    atf_comp::ProcStart("$bindir/jkv -write -file:$tempdir/notadir/out.json -kv:a:1");
+}
+
+// Run jkv in the tempdir, which holds no data/ directory, and check that it
+// converts a json file there to key-value lines and exits 0.
+// jkv reads no ssim data, so it runs from any directory.
+void atf_comp::comptest_jkv_AnyDir() {
+    algo::StringToFile("{\"a\":{\"b\":1}}", atf_comp::TempPath("in.json"));
+    atf_comp::ProcStart("cd $tempdir && $topdir/$bindir/jkv in.json");
+}
+
+// Give jkv key-values whose values are not json, and check that it refuses each:
+// 1. Run jkv -r with a:blah, a bare word, on the command line, and check that it
+//    exits 1 naming jkv.badval and the key-value.
+// 2. Run jkv -r with a:1x, a number with text after it, and check the same.
+// 3. Feed jkv -r a file whose second line has no colon, and check the same.
+void atf_comp::comptest_jkv_BadValue() {
+    atf_comp::ProcWait(atf_comp::ProcStart("$bindir/jkv /dev/null -r a:blah b:1"), 1);
+    atf_comp::ProcWait(atf_comp::ProcStart("$bindir/jkv /dev/null -r a:1x"), 1);
+    algo::StringToFile("a:1\nb\n", atf_comp::TempPath("in.kv"));
+    atf_comp::ProcWait(atf_comp::ProcStart("$bindir/jkv -r $tempdir/in.kv"), 1);
 }
 
 // Print field names that hold path characters, and nested arrays, and read

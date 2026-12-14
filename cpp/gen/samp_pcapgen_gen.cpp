@@ -27,6 +27,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -42,6 +44,7 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb       algo_lib::_db;        // dependency found via dev.targdep
+lib_json::FDb       lib_json::_db;        // dependency found via dev.targdep
 lib_pb::FDb         lib_pb::_db;          // dependency found via dev.targdep
 lib_snf::FDb        lib_snf::_db;         // dependency found via dev.targdep
 lib_crypto::FDb     lib_crypto::_db;      // dependency found via dev.targdep
@@ -859,6 +862,7 @@ void samp_pcapgen::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_snf::FDb_Init();
         lib_crypto::FDb_Init();
@@ -883,6 +887,7 @@ int main(int argc, char **argv) {
         lib_crypto::FDb_Uninit();
         lib_snf::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

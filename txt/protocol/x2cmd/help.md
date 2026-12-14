@@ -53,6 +53,7 @@ x2gw-0-0  jsstream  Purge or delete a JetStream stream, as the NATS API would
 x2gw-0-0  ls        Directory entries
 x2gw-0-0  metric    Show the counters and gauges every process publishes
 x2gw-0-0  node      Show the machines the cluster runs on, and take one out of service
+x2gw-0-0  oidc      List, create, change and delete the OIDC issuers whose JWTs log users in
 x2gw-0-0  part      Show each unit of ordering and storage: its appender and state
 x2gw-0-0  passwd    Set a password, prompting for it locally and sending only its hash
 x2gw-0-0  path      Create, remove and annotate entries in the cluster's tree

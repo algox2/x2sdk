@@ -1,0 +1,2 @@
+x2db.otlphandshake  otlphandshake:kafka.1  msg:"kapicli.ApiVersionsRequest  request_api_version:3  client_id:otlptraf  client_software_name:otlptraf  client_software_version:1"  comment:"Learns the Produce and Metadata versions the broker takes"
+x2db.otlphandshake  otlphandshake:kafka.2  msg:"kapicli.MetadataRequest  request_api_version:9  client_id:otlptraf  allow_auto_topic_creation:Y"  comment:"Learns the partitions and leaders of the run's topics; the sender adds them"

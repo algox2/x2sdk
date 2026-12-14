@@ -680,9 +680,8 @@ void x2bench::OrchestratorOnBusLine(algo::strptr line) {
 // -----------------------------------------------------------------------------
 // Load FNAME's atfdb.benchhost rows into x2bench.FDb.benchhost, one per row.  The
 // orchestrator reads <initdir>/data/atfdb/benchhost.ssim of the instance x2cfg
-// describes (GuessGw has read it), and a container worker's launcher the file under
-// its -in.  A missing file leaves the table empty, and every socket worker runs on
-// this host.  A line that is not an atfdb.benchhost row stops the run, naming the
+// describes (GuessGw has read it).  A missing file leaves the table empty, and every
+// socket worker runs on this host.  A line that is not an atfdb.benchhost row stops the run, naming the
 // file and the line.
 void x2bench::LoadBenchhost(algo::strptr fname) {
     ind_beg(algo::FileLine_curs, line, fname) {
@@ -697,12 +696,13 @@ void x2bench::LoadBenchhost(algo::strptr fname) {
 }
 
 // Spawn a child x2bench in PROC over a stdin pipe the orchestrator holds open for
-// liveness.  On a BENCHHOST the argv is `ssh <user>@<host> bash`; with none it is
+// liveness.  On a BENCHHOST the argv is `ssh <user>@<host> bash`, which with
+// -knownhosts checks the host's key against that file alone; with none it is
 // a local `bash`.  The x2bench command, prefixed `cd <dir> &&` when the host names
 // a directory, is written to the held-open stdin with `exec`, so x2bench owns
 // stdin.  A host whose row names an image gets instead the release's launcher,
-// `bin/x2bench -benchhost:<row> -wname:WNAME -worker:<command>` (LaunchWorker),
-// which execs the worker in a container that reads the same stdin.  When the orchestrator exits, proc.to_stdin closes, ssh forwards the EOF,
+// `bin/x2benchlaunch -benchhost:<row> -wname:WNAME -worker:<command>`, which execs
+// the worker in a container that reads the same stdin.  When the orchestrator exits, proc.to_stdin closes, ssh forwards the EOF,
 // and the remote x2bench force-exits (lib_ams exit_on_fdin_eof).
 // ProcStart creates the pipes (fstdin/fstdout="|") without CLOEXEC on the parent
 // side, so mark them CLOEXEC; otherwise the next forked child inherits this
@@ -716,6 +716,14 @@ static void SpawnChild(algo_lib::FProc &proc, x2bench::FBenchhost *benchhost, al
         ary_Alloc(proc.args) = "ssh";
         ary_Alloc(proc.args) = "-o";
         ary_Alloc(proc.args) = "BatchMode=yes";
+        // -knownhosts names the cluster's own file of host keys, so a worker host whose
+        // key the file lacks or contradicts refuses the login, and ssh writes no key
+        if (ch_N(x2bench::_db.cmdline.knownhosts) > 0) {
+            ary_Alloc(proc.args) = "-o";
+            ary_Alloc(proc.args) = tempstr() << "UserKnownHostsFile=" << x2bench::_db.cmdline.knownhosts;
+            ary_Alloc(proc.args) = "-o";
+            ary_Alloc(proc.args) = "StrictHostKeyChecking=yes";
+        }
         ary_Alloc(proc.args) = benchhost->benchhost;
     }
     ary_Alloc(proc.args) = "bash";
@@ -733,14 +741,15 @@ static void SpawnChild(algo_lib::FProc &proc, x2bench::FBenchhost *benchhost, al
         cmd << "cd " << strptr_ToBash(benchhost->dir) << " && ";
     }
     // A host whose row names an image runs each worker in a container that the
-    // release's x2bench launches there (LaunchWorker), from the same row of its release
+    // release's x2benchlaunch starts there, from the same row of its release; the
+    // launcher links none of x2bench's libraries, which only the image provides
     if (benchhost && ch_N(benchhost->imgtag)) {
-        command::x2bench launch;
+        command::x2benchlaunch launch;
         launch.benchhost = benchhost->benchhost;
         launch.wname     = wname;
         launch.worker    = cmdline;
-        cmd << "exec bin/x2bench";
-        command::x2bench_PrintArgv(launch, cmd);
+        cmd << "exec bin/x2benchlaunch";
+        command::x2benchlaunch_PrintArgv(launch, cmd);
     } else {
         cmd << "exec " << cmdline;
     }
@@ -994,6 +1003,7 @@ void x2bench::SpawnPool() {
     u32 worker_no = 0;
     ind_beg(x2bench::_db_child_curs, child, x2bench::_db) {
         if (child.wname != "" && ch_N(child.spawn_cmd)) {
+            child.spawn_time = algo::CurrUnTime();
             if (child.p_gwport && GwportShmQ(*child.p_gwport)) {
                 SpawnUproc(child);
             } else {
@@ -1032,6 +1042,9 @@ static void MainRole() {
         if (orchestrator) {
             x2bench::RunOrchestrator();
         } else {
+            // A worker paces on the cycle counter, so a P-state rate would offer a load other than
+            // the one the run reports; the orchestrator and the local modes pace nothing.
+            algo_lib::RequireKernelCpuHz(lib_x2prot::GetTscFreqPath(), algo_lib::dev_envvar_X2TSCFREQKHZ);
             x2bench::RunWorker();
             // The orchestrator's stdin pipe holds a TCP worker alive: at its exit stdin EOFs and
             // lib_ams force-exits the worker.  A uproc worker (-proc set) has no such pipe,
@@ -1075,19 +1088,19 @@ static void MainRole() {
     }
 }
 
-// Run x2bench: with -benchhost, as the launcher of one container worker on a worker host
-// (LaunchWorker); else in the role the command line names (MainRole).
+// Refuse NETPROTO, the protocol of the command line or of a benchtest row, unless the data
+// plane speaks it: x2 natively, or a facade x2bench has a client for (nats, otlp).
+void x2bench::CheckNetproto(algo::strptr netproto) {
+    vrfy(netproto == dev_Netproto_netproto_x2 || netproto == dev_Netproto_netproto_nats
+         || netproto == dev_Netproto_netproto_otlp,
+         tempstr() << "x2bench.netproto" << Keyval("netproto", netproto)
+         << Keyval("comment", "x2bench drives x2, nats or otlp; another netproto has no data plane"));
+}
+
+// Run x2bench in the role the command line names (MainRole).
 void x2bench::Main() {
     algo_lib::DieWithParent();
-    // the data plane speaks x2 natively, or a facade it has a client for
-    vrfy(_db.cmdline.netproto == dev_Netproto_netproto_x2 || _db.cmdline.netproto == dev_Netproto_netproto_nats
-         || _db.cmdline.netproto == dev_Netproto_netproto_otlp,
-         tempstr() << "x2bench.netproto" << Keyval("netproto", _db.cmdline.netproto)
-         << Keyval("comment", "x2bench drives x2, nats or otlp; another netproto has no data plane"));
-    if (_db.cmdline.benchhost != "") {
-        // a container worker's launcher, which connects to nothing
-        x2bench::LaunchWorker();
-    } else {
-        MainRole();
-    }
+    x2bench::LoadBenchcapopt();
+    x2bench::CheckNetproto(_db.cmdline.netproto);
+    MainRole();
 }

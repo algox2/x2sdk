@@ -17,6 +17,7 @@ Usage: apm [[-package:]<regx>] [options]
     -pkgdata     string  ""      Load package definitions from here
     [package]    regx    ""      Regx of package
     -ns          regx    ""      Operate on specified namespace only
+    -installed                   Select the packages whose dev.pkgupstream says install:Y
     -install                     Install new package (specify -origin)
     -update                      Update package (-origin)
     -list                        List installed packages
@@ -27,7 +28,7 @@ Usage: apm [[-package:]<regx>] [options]
     -check                       Consistency check
     -origin      string  ""      Upstream URL of new package
     -dest        string  ""      Destination: the dev.pkgupstream row of the package; default its only one
-    -ref         string  ""      (with -diff, -reset) Commit, branch or HEAD in the origin
+    -ref         string  ""      Commit, branch or HEAD: of the origin (-diff, -reset); of this tree (-build)
     -dry_run                     Do not execute transaction
     -showrec                     Show records belonging to package
     -showfile                    List package files (gitfile records)
@@ -195,7 +196,8 @@ GPL program; each `dev.syslib` row names its library's license.
 `apm.unowned` is a code file of such a package, by its `dev.ext` row, that no
 `dev.targsrc` or `dev.scriptfile` row the package carries owns, so no record in
 the package's own repository states its license;
-generated code under `gen/` and code under `extern/` are exempt.  The check
+a generated file, under a directory that a row of ssimfile:dev.gendir names, and code
+under `extern/` are exempt.  The check
 reads a file's extension, so it passes a file whose extension `dev.ext` marks
 `code:N` or lists nowhere, such as an extensionless script or a `.tf` file.  `-push`
 refuses a package with either finding.  A generated file whose namespace the package lacks is dropped, with
@@ -241,6 +243,15 @@ names the credd credential that holds the token for pushing there; the origin
 URL carries no token.  The rows are private to this tree and no package carries
 them.  A package with no row lives here.
 
+A row with `install:Y` says that this tree installs the package from the origin
+and generates none of its files.  `-install` writes the row so; a tree installed
+before the field existed sets it once by hand.  `-installed` selects those
+packages, and `apm -installed -t -showfile` lists the files they ship and the
+packages they need.  `abt_md` and `ainst -prereq` leave each such file as it
+shipped, and `-check` leaves those packages out, so the tree's normalize
+regenerates and checks only its own files.  A
+destination that this tree publishes to keeps `install:N`.
+
 ```
 dev.pkgupstream  pkgupstream:openacr/github  origin:git@github.com:alexeilebedev/openacr.git  cred:""  baseref:fce279e503...  localref:""
 ```
@@ -253,13 +264,38 @@ only destination, and refuses a package that has several.
 
 `-update` merges the origin's current version into this tree.  It checks out
 the origin's HEAD in sandbox `apm-theirs` and the version at `baseref` in
-`apm-base`.  Files get a three-way merge from `git merge-file`, and records get
-an attribute-level three-way merge from [acr_dm](/txt/exe/acr_dm/README.md), so
+`apm-base`.  The merge covers the package and every package the incoming
+version depends on, records and files alike, the set a push sends, and this
+tree contributes its copy of each one.  A dependency the incoming version adds
+on a package this tree holds has no base, so a file or record that this tree and
+the incoming version hold differently is a conflict.  A package whose dependency
+it drops stays as it is.  A file that one side changed takes that side's version
+whole, a binary file included, and a file that both sides changed gets a
+three-way merge from `git merge-file`.  A file that `amc` writes, one that
+the `genpath` of citest `amc` in `ssimfile:atfdb.citest` names, takes the
+incoming version whole whenever that version changed it, since the `amc` run at
+the end of the plan rewrites it.  A file another generator writes merges like a
+source.  The executable bit merges on its own:
+the side that changed it wins.  Since each package's merge covers its
+dependencies, `-update` selects one package and refuses any other selection
+with `apm.update_one`; update packages one at a time.  Records get an
+attribute-level three-way merge from [acr_dm](/txt/exe/acr_dm/README.md), so
 changes to neighboring rows or to different attributes of one row never
-conflict.  `baseref` then moves to the fetched commit, and `apm` runs `amc` and
-`update-gitfile`.  A conflict in a file leaves git markers.  A conflict in
+conflict.  `acr_dm` merges a row's position too, so `apm` first puts this tree's
+records in the order of the base: a row the base holds takes its place there,
+and a row only this tree holds stays after the row it followed.  This tree lists
+its records in another order than the origin, and the difference would read as
+moves that collide with any reorder on the incoming side.  `baseref` then moves to the fetched commit, and `apm` runs `update-hdr`.
+`update-hdr` rebuilds each generated section of a header from the merged
+sources, so a conflict inside such a section clears before anything compiles.
+`apm` then builds and installs `amc` and `acr` from the merged sources, since
+the binaries under `bin/` are the build of the tree before the merge, and an
+older `amc` writes generated code that the merged sources fail to compile
+against.  Last, `apm` runs `amc` and `update-gitfile`.  These steps run only when every
+file and record merged clean.  A conflict in a file leaves git markers.  A conflict in
 records is left in `temp/apm.acrtxn.ssim`, and `apm` prints the `acr` command
-that applies it once you have edited it.
+that applies it once you have edited it.  After a conflict, and after a step that fails,
+`apm` prints the steps to run once you have resolved it.
 
 `-install` is an update whose base is the current tree.  It creates the
 `dev.pkgupstream` row from `-origin` and brings in the package and every package
@@ -284,8 +320,9 @@ that commit.  The two commits are the sync pair, and `-check` reports `apm.syncd
 
 `-publish` runs that whole cycle for one destination and proves the result
 before anything leaves.  It runs `-check`, clones the origin fresh under
-`temp/apm-publish/<package>/<dest>`, pushes the projection there, regenerates it
-and builds the clone with its own tools.  It runs the clone's `abt_md` and its
+`temp/apm-publish/<package>/<dest>`, builds this tree's tools that are out of
+date, pushes the projection there, regenerates it and builds the clone with its
+own tools.  It runs the clone's `abt_md` and its
 secret scan (`src_ed -check:badline -badline:secret_%`), and shows the delta against the
 origin's head: the size of the tree, files added, changed and deleted per top
 directory, and every new file by name.  It then commits in the clone and runs
@@ -304,9 +341,13 @@ apm openacr -publish -dest:github           # the same, then commit, push, reset
 
 `-build` proves that a package builds in a repository that starts empty.  For
 each selected package it creates a git repository under
-`temp/apm-build/<package>` and runs three stages of `-publish` there.  It
-pushes the projection, regenerates it with this tree's `amc` and `update-hdr`,
-and builds it with `ai`.  A package that builds `abt_ts` also gets its
+`temp/apm-build/<package>` and runs the stages of `-publish` there.  It
+builds the source's own `apm`, `acr`, `acr_dm`, `amc`, `src_ed`, `abt_md` and
+`acr_compl` with `abt` where they are out of date, pushes the projection,
+regenerates it with those tools, and builds it with `ai`.  So a build older
+than its source never writes the package's generated code, and on a built tree
+the first stage builds nothing.  A tool that does not build prints
+`apm.tools_fail` with the path of its build log.  A package that builds `abt_ts` also gets its
 TypeScript built with `abt_ts -build`, and `apm.build_fail` then names that
 log.  The regenerate stage also runs `abt_md` on the package's readmefile,
 which writes its copy at `README.md`.  The build compiles through this tree's
@@ -315,8 +356,17 @@ build prints `apm.build_fail` with the path of its build log, and sets the exit
 code.  A CI job that runs it for every package the tree publishes catches a
 change that breaks a distribution before the distribution is published.
 
+The source is the tree as it stands, changes not committed included.  With
+`-ref:<commit>` it is that commit instead, whatever `HEAD` names: apm checks
+the commit out in `temp/apm-src`, a clone that borrows this repository's
+objects and has a build directory of its own, compiled through this tree's
+gcache.  apm builds the commit's tools there and pushes the projection from
+there, so a release's published source can be made from a checkout at another
+commit, regenerated by that commit's tools.
+
 ```bash
 apm openacr -build                          # build openacr from an empty repository
+apm openacr -build -ref:HEAD~1              # build openacr as the commit before HEAD holds it
 ```
 
 #### Publishing through a pull request
@@ -337,9 +387,9 @@ steps.
 4. On master, once both have merged, run
    `apm <package> -reset -dest:<dest> -ref:<merged commit>`, commit the row and
    merge that MR.  When this tree gained a file of the package during the
-   review, no commit here is the projection of the merged one: `-reset` names
-   each such file as `apm.syncdrift`, prints `apm.unpaired`, and leaves
-   `localref` empty.  A file it names that this tree neither added nor deleted
+   review, no commit here is the projection of the merged one: `-reset` prints
+   `apm.unpaired` with the count of such files and leaves `localref` empty, and
+   `-reset -v` names each one as `apm.syncdrift`.  A file it names that this tree neither added nor deleted
    during the review is a change of the review that step 3 missed.
 
 The fourth step waits for both merges for two reasons.  A squash merge gives
@@ -440,6 +490,12 @@ Define one package per namespace matching this regx, holding the namespace and
 everything that references it, and select those packages.  It implies `-l`.
 Use it to see or move one namespace without writing a package definition.
 
+#### -installed -- Select the packages whose dev.pkgupstream says install:Y
+<a href="#-installed"></a>
+
+Use it with `-t -showfile` to list the files of every package this tree
+installs, as `abt_md` and `ainst -prereq` do.
+
 #### -install -- Install new package (specify -origin)
 <a href="#-install"></a>
 
@@ -485,8 +541,10 @@ The repository's commit is apm's own, so after it apm writes the commit of this
 tree to the repository's `data/dev/gitinfo.ssim`, and abt stamps that commit into
 every binary the repository builds.  The commit's files keep the file empty.  A
 package that does not build prints `apm.build_fail` with its build log.  With
-`-dry_run` it prints each package's directory and builds nothing.  Run one
-`apm` at a time in a tree, since every run writes the same files under `temp/`.
+`-dry_run` it prints each package's directory and builds nothing.  With
+`-ref` the projection comes from that commit, checked out under
+`temp/apm-src`, and the commit's own tools, built there first, regenerate it.  Run one `apm` at a time in a tree, since every run writes the
+same files under `temp/`.
 
 #### -publish -- Verify, show and push the package to its destination, asking first
 <a href="#-publish"></a>
@@ -518,11 +576,12 @@ Pick one of the package's `dev.pkgupstream` rows by its `dest`.  `-update`,
 `-diff` and `-push` refuse a destination the package lacks, and `-reset` and
 `-install` create it, named `origin` when `-dest` is absent.
 
-#### -ref -- (with -diff, -reset) Commit, branch or HEAD in the origin
+#### -ref -- Commit, branch or HEAD: of the origin (-diff, -reset); of this tree (-build)
 <a href="#-ref"></a>
 
 With `-diff` it replaces `baseref` for one comparison.  With `-reset` it becomes
-the new `baseref`, resolved to a commit id first.
+the new `baseref`, resolved to a commit id first.  With `-build` it names a
+commit of this tree whose projection the build makes.
 
 #### -dry_run -- Do not execute transaction
 <a href="#-dry_run"></a>
@@ -571,8 +630,10 @@ Set one package's `dev.pkgupstream` row from `-origin` and `-ref`, creating the
 row if there is none.  The ref is resolved against the origin to a commit id,
 which becomes `baseref`.  This tree's HEAD becomes `localref` when its
 projection is the origin at that commit; otherwise `localref` stays empty, and
-each file on which the two disagree is reported as `apm.syncdrift`.  Use it
-after a push that the origin has committed.
+`apm.unpaired` gives the count of files on which the two disagree; `-v` names
+each one as `apm.syncdrift`.  An origin that is a whole tree, such as the
+checkout a downstream tree takes a package from, always disagrees, and `-update` merges from
+`baseref` all the same.  Use it after a push that the origin has committed.
 
 #### -checkclean -- Ensure that changes are applied to a clean directory
 <a href="#-checkclean"></a>
@@ -584,7 +645,7 @@ pass `-checkclean:N`.  A dry run skips the check.
 <a href="#-t"></a>
 
 Add the selected packages' parents to the selection, following every
-dependency that is not `soft`.  `-install` turns it on.
+dependency that is not `soft`.  `-push` turns it on.
 
 #### -stat -- (with -diff) show stats
 <a href="#-stat"></a>

@@ -42,7 +42,7 @@ void x2cli::cmd_read(x2cli::Localcmd &local) {
     } else if (cmd.stop) {
         x2cli::ReadStop(cmd.stream);
     } else {
-        local.pending = x2cli::ReadBegin(cmd.stream, cmd.q, cmd.bg);
+        local.pending = x2cli::ReadBegin(cmd.stream, cmd.q, cmd.bg, cmd.inc);
     }
 }
 

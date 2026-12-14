@@ -24,6 +24,7 @@
 
 #include "include/algo.h"
 #include "include/src_ed.h"
+#include "include/lib_git.h"
 
 // -----------------------------------------------------------------------------
 
@@ -105,15 +106,16 @@ tempstr src_ed::GetProto(src_ed::FFunc &func) {
 
 // True when LINE has the shape of the first line of a function: it starts in column 0,
 // holds a paren, and is no namespace, enum, struct, preprocessor line, comment, closing
-// brace or declaration.  TRIMMEDLINE is LINE trimmed, without its // comment.
+// brace or declaration.  TRIMMEDLINE is LINE trimmed, without its // comment.  The pattern
+// match runs last, since most lines fail a cheaper test first.
 bool src_ed::FuncshapeQ(strptr line, strptr trimmedline) {
     return line.n_elems>0
         && !algo_lib::WhiteCharQ(line.elems[0])
-        && !Regx_Match(src_ed::_db.ignore_funcstart,line)
-        && FindStr(line,"(") !=-1
         && trimmedline.n_elems>0
         && trimmedline.elems[0] != '}'
-        && qLast(trimmedline)!= ';';
+        && qLast(trimmedline)!= ';'
+        && FindStr(line,"(") !=-1
+        && !Regx_Match(src_ed::_db.ignore_funcstart,line);
 }
 
 // -----------------------------------------------------------------------------
@@ -121,7 +123,7 @@ bool src_ed::FuncshapeQ(strptr line, strptr trimmedline) {
 // True when LINE starts a function: it has the shape (FuncshapeQ) and ends in {.  A first
 // line with the shape and no { is a signature split over lines (check baddecl).
 bool src_ed::FuncstartQ(strptr line, strptr trimmedline) {
-    return src_ed::FuncshapeQ(line,trimmedline) && qLast(trimmedline) == '{';
+    return trimmedline.n_elems>0 && qLast(trimmedline) == '{' && src_ed::FuncshapeQ(line,trimmedline);
 }
 
 // -----------------------------------------------------------------------------
@@ -213,14 +215,14 @@ src_ed::FGenaffix *src_ed::FindAffix(strptr cppname) {
 
 // -----------------------------------------------------------------------------
 
-// Return the origin of GITFILE: extern under extern/, gen under a gen/ directory or
-// bin/bootstrap/, which tools write, and hand for every other file.
+// Return the origin of GITFILE: extern under extern/, gen under a directory a dev.gendir
+// row names, which a tool writes, and hand for every other file.
 strptr src_ed::GetOrigin(src_ed::FGitfile &gitfile) {
     strptr path = gitfile.gitfile;
     strptr ret = "hand";
     if (StartsWithQ(path,"extern/")) {
         ret = "extern";
-    } else if (StartsWithQ(path,"gen/") || FindStr(path,"/gen/") != -1 || StartsWithQ(path,"bin/bootstrap/")) {
+    } else if (lib_git::FindGendir(path)) {
         ret = "gen";
     }
     return ret;
@@ -314,7 +316,8 @@ void src_ed::Main() {
     } else {
         SelectGitfiles();
         src_ed::SelectBlocks();
-        bool readok = algo_lib::_db.exit_code==0;
+        src_ed::_db.readok = algo_lib::_db.exit_code==0;
+        bool readok = src_ed::_db.readok;
         if (src_ed::_db.cmdline.createmissing && readok) {
             src_ed::Main_CreateMissing();
         }

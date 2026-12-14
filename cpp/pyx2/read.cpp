@@ -446,8 +446,8 @@ static PyObject *Rec_GetSeqTime(PyObject *self, void *) {
     return PyLong_FromLongLong(GetRecEntry(self).seq_time.value);
 }
 
-// Rec.event_time: the time the producer stamped on the record, in nanoseconds
-// since the epoch.
+// Rec.event_time: the message's event time, its x2.EventTimeMsg's, else the
+// record's publish time, in nanoseconds since the epoch.
 static PyObject *Rec_GetEventTime(PyObject *self, void *) {
     return PyLong_FromLongLong(GetRecEntry(self).event_time.value);
 }
@@ -554,7 +554,7 @@ PyType_Spec *pyx2::GetRecSpec() {
         {"seq", Rec_GetSeq, NULL, "position on the stream", NULL},
         {"part_seq", Rec_GetPartSeq, NULL, "position in the partition", NULL},
         {"seq_time", Rec_GetSeqTime, NULL, "sequencing time, ns since the epoch", NULL},
-        {"event_time", Rec_GetEventTime, NULL, "producer event time, ns since the epoch", NULL},
+        {"event_time", Rec_GetEventTime, NULL, "event time: the message's x2.EventTimeMsg's, else the publish time, ns since the epoch", NULL},
         {"stream_id", Rec_GetStreamId, NULL, "stream id", NULL},
         {"stream", Rec_GetStream, NULL, "stream name", NULL},
         {"type", Rec_GetType, NULL, "x2 message type", NULL},

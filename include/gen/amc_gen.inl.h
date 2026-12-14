@@ -608,6 +608,15 @@ inline  amc::FCpbuf::~FCpbuf() {
     amc::FCpbuf_Uninit(*this);
 }
 
+// --- amc.FCpbufrev..Ctor
+inline  amc::FCpbufrev::FCpbufrev() {
+}
+
+// --- amc.FCpbufrev..Dtor
+inline  amc::FCpbufrev::~FCpbufrev() {
+    amc::FCpbufrev_Uninit(*this);
+}
+
 // --- amc.FCppfunc..Init
 // Set all fields to initial values.
 inline void amc::FCppfunc_Init(amc::FCppfunc& parent) {
@@ -693,6 +702,15 @@ inline  amc::FCstr::FCstr() {
 // --- amc.FCstr..Dtor
 inline  amc::FCstr::~FCstr() {
     amc::FCstr_Uninit(*this);
+}
+
+// --- amc.FCthrift..Ctor
+inline  amc::FCthrift::FCthrift() {
+}
+
+// --- amc.FCthrift..Dtor
+inline  amc::FCthrift::~FCthrift() {
+    amc::FCthrift_Uninit(*this);
 }
 
 // --- amc.FCtype.zs_cfmt.EmptyQ
@@ -1981,6 +1999,46 @@ inline amc::FXref& amc::c_dispxref_qFind(amc::FCtype& parent, u64 idx) {
 // Reference to last element without bounds checking
 inline amc::FXref& amc::c_dispxref_qLast(amc::FCtype& parent) {
     return *parent.c_dispxref_elems[parent.c_dispxref_n-1];
+}
+
+// --- amc.FCtype.c_cpbufrev.InsertMaybe
+// Insert row into pointer index. Return final membership status.
+inline bool amc::c_cpbufrev_InsertMaybe(amc::FCtype& parent, amc::FCpbufrev& row) {
+    amc::FCpbufrev* ptr = parent.c_cpbufrev;
+    bool retval = (ptr == NULL) | (ptr == &row);
+    if (retval) {
+        parent.c_cpbufrev = &row;
+    }
+    return retval;
+}
+
+// --- amc.FCtype.c_cpbufrev.Remove
+// Remove element from index. If element is not in index, do nothing.
+inline void amc::c_cpbufrev_Remove(amc::FCtype& parent, amc::FCpbufrev& row) {
+    amc::FCpbufrev *ptr = parent.c_cpbufrev;
+    if (LIKELY(ptr == &row)) {
+        parent.c_cpbufrev = NULL;
+    }
+}
+
+// --- amc.FCtype.c_cthrift.InsertMaybe
+// Insert row into pointer index. Return final membership status.
+inline bool amc::c_cthrift_InsertMaybe(amc::FCtype& parent, amc::FCthrift& row) {
+    amc::FCthrift* ptr = parent.c_cthrift;
+    bool retval = (ptr == NULL) | (ptr == &row);
+    if (retval) {
+        parent.c_cthrift = &row;
+    }
+    return retval;
+}
+
+// --- amc.FCtype.c_cthrift.Remove
+// Remove element from index. If element is not in index, do nothing.
+inline void amc::c_cthrift_Remove(amc::FCtype& parent, amc::FCthrift& row) {
+    amc::FCthrift *ptr = parent.c_cthrift;
+    if (LIKELY(ptr == &row)) {
+        parent.c_cthrift = NULL;
+    }
 }
 
 // --- amc.FCtype.zd_inst.EmptyQ
@@ -9951,6 +10009,312 @@ inline amc::FField& amc::c_fixpad_qLast() {
     return *_db.c_fixpad_elems[_db.c_fixpad_n-1];
 }
 
+// --- amc.FDb.dispget.EmptyQ
+// Return true if index is empty
+inline bool amc::dispget_EmptyQ() {
+    return _db.dispget_n == 0;
+}
+
+// --- amc.FDb.dispget.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FDispget* amc::dispget_Find(u64 t) {
+    amc::FDispget *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.dispget_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.dispget_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.dispget.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FDispget* amc::dispget_Last() {
+    return dispget_Find(u64(_db.dispget_n-1));
+}
+
+// --- amc.FDb.dispget.N
+// Return number of items in the pool
+inline i64 amc::dispget_N() {
+    return _db.dispget_n;
+}
+
+// --- amc.FDb.dispget.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FDispget& amc::dispget_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.dispget_lary[bsr][index];
+}
+
+// --- amc.FDb.fpbufjson.EmptyQ
+// Return true if index is empty
+inline bool amc::fpbufjson_EmptyQ() {
+    return _db.fpbufjson_n == 0;
+}
+
+// --- amc.FDb.fpbufjson.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FFpbufjson* amc::fpbufjson_Find(u64 t) {
+    amc::FFpbufjson *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fpbufjson_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fpbufjson_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.fpbufjson.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FFpbufjson* amc::fpbufjson_Last() {
+    return fpbufjson_Find(u64(_db.fpbufjson_n-1));
+}
+
+// --- amc.FDb.fpbufjson.N
+// Return number of items in the pool
+inline i64 amc::fpbufjson_N() {
+    return _db.fpbufjson_n;
+}
+
+// --- amc.FDb.fpbufjson.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FFpbufjson& amc::fpbufjson_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fpbufjson_lary[bsr][index];
+}
+
+// --- amc.FDb.cpbufrev.EmptyQ
+// Return true if index is empty
+inline bool amc::cpbufrev_EmptyQ() {
+    return _db.cpbufrev_n == 0;
+}
+
+// --- amc.FDb.cpbufrev.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FCpbufrev* amc::cpbufrev_Find(u64 t) {
+    amc::FCpbufrev *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.cpbufrev_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.cpbufrev_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.cpbufrev.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FCpbufrev* amc::cpbufrev_Last() {
+    return cpbufrev_Find(u64(_db.cpbufrev_n-1));
+}
+
+// --- amc.FDb.cpbufrev.N
+// Return number of items in the pool
+inline i64 amc::cpbufrev_N() {
+    return _db.cpbufrev_n;
+}
+
+// --- amc.FDb.cpbufrev.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FCpbufrev& amc::cpbufrev_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.cpbufrev_lary[bsr][index];
+}
+
+// --- amc.FDb.fpbufalways.EmptyQ
+// Return true if index is empty
+inline bool amc::fpbufalways_EmptyQ() {
+    return _db.fpbufalways_n == 0;
+}
+
+// --- amc.FDb.fpbufalways.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FFpbufalways* amc::fpbufalways_Find(u64 t) {
+    amc::FFpbufalways *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fpbufalways_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fpbufalways_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.fpbufalways.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FFpbufalways* amc::fpbufalways_Last() {
+    return fpbufalways_Find(u64(_db.fpbufalways_n-1));
+}
+
+// --- amc.FDb.fpbufalways.N
+// Return number of items in the pool
+inline i64 amc::fpbufalways_N() {
+    return _db.fpbufalways_n;
+}
+
+// --- amc.FDb.fpbufalways.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FFpbufalways& amc::fpbufalways_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fpbufalways_lary[bsr][index];
+}
+
+// --- amc.FDb.cthrift.EmptyQ
+// Return true if index is empty
+inline bool amc::cthrift_EmptyQ() {
+    return _db.cthrift_n == 0;
+}
+
+// --- amc.FDb.cthrift.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FCthrift* amc::cthrift_Find(u64 t) {
+    amc::FCthrift *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.cthrift_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.cthrift_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.cthrift.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FCthrift* amc::cthrift_Last() {
+    return cthrift_Find(u64(_db.cthrift_n-1));
+}
+
+// --- amc.FDb.cthrift.N
+// Return number of items in the pool
+inline i64 amc::cthrift_N() {
+    return _db.cthrift_n;
+}
+
+// --- amc.FDb.cthrift.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FCthrift& amc::cthrift_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.cthrift_lary[bsr][index];
+}
+
+// --- amc.FDb.fthrift.EmptyQ
+// Return true if index is empty
+inline bool amc::fthrift_EmptyQ() {
+    return _db.fthrift_n == 0;
+}
+
+// --- amc.FDb.fthrift.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FFthrift* amc::fthrift_Find(u64 t) {
+    amc::FFthrift *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fthrift_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fthrift_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.fthrift.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FFthrift* amc::fthrift_Last() {
+    return fthrift_Find(u64(_db.fthrift_n-1));
+}
+
+// --- amc.FDb.fthrift.N
+// Return number of items in the pool
+inline i64 amc::fthrift_N() {
+    return _db.fthrift_n;
+}
+
+// --- amc.FDb.fthrift.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FFthrift& amc::fthrift_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fthrift_lary[bsr][index];
+}
+
+// --- amc.FDb.thrifttype.EmptyQ
+// Return true if index is empty
+inline bool amc::thrifttype_EmptyQ() {
+    return _db.thrifttype_n == 0;
+}
+
+// --- amc.FDb.thrifttype.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FThrifttype* amc::thrifttype_Find(u64 t) {
+    amc::FThrifttype *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.thrifttype_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.thrifttype_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- amc.FDb.thrifttype.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline amc::FThrifttype* amc::thrifttype_Last() {
+    return thrifttype_Find(u64(_db.thrifttype_n-1));
+}
+
+// --- amc.FDb.thrifttype.N
+// Return number of items in the pool
+inline i64 amc::thrifttype_N() {
+    return _db.thrifttype_n;
+}
+
+// --- amc.FDb.thrifttype.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline amc::FThrifttype& amc::thrifttype_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.thrifttype_lary[bsr][index];
+}
+
+// --- amc.FDb.ind_thrifttype.EmptyQ
+// Return true if hash is empty
+inline bool amc::ind_thrifttype_EmptyQ() {
+    return _db.ind_thrifttype_n == 0;
+}
+
+// --- amc.FDb.ind_thrifttype.N
+// Return number of items in the hash
+inline i32 amc::ind_thrifttype_N() {
+    return _db.ind_thrifttype_n;
+}
+
 // --- amc.FDb.jsbltin.AllocMem
 // Allocate space for one element. If no memory available, return NULL.
 inline void* amc::jsbltin_AllocMem() {
@@ -13966,6 +14330,181 @@ inline amc::FField& amc::_db_c_fixpad_curs_Access(_db_c_fixpad_curs &curs) {
     return *curs.elems[curs.index];
 }
 
+// --- amc.FDb.dispget_curs.Reset
+// cursor points to valid item
+inline void amc::_db_dispget_curs_Reset(_db_dispget_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.dispget_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_dispget_curs_ValidQ(_db_dispget_curs &curs) {
+    return curs.index < _db.dispget_n;
+}
+
+// --- amc.FDb.dispget_curs.Next
+// proceed to next item
+inline void amc::_db_dispget_curs_Next(_db_dispget_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.dispget_curs.Access
+// item access
+inline amc::FDispget& amc::_db_dispget_curs_Access(_db_dispget_curs &curs) {
+    return dispget_qFind(u64(curs.index));
+}
+
+// --- amc.FDb.fpbufjson_curs.Reset
+// cursor points to valid item
+inline void amc::_db_fpbufjson_curs_Reset(_db_fpbufjson_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.fpbufjson_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_fpbufjson_curs_ValidQ(_db_fpbufjson_curs &curs) {
+    return curs.index < _db.fpbufjson_n;
+}
+
+// --- amc.FDb.fpbufjson_curs.Next
+// proceed to next item
+inline void amc::_db_fpbufjson_curs_Next(_db_fpbufjson_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.fpbufjson_curs.Access
+// item access
+inline amc::FFpbufjson& amc::_db_fpbufjson_curs_Access(_db_fpbufjson_curs &curs) {
+    return fpbufjson_qFind(u64(curs.index));
+}
+
+// --- amc.FDb.cpbufrev_curs.Reset
+// cursor points to valid item
+inline void amc::_db_cpbufrev_curs_Reset(_db_cpbufrev_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.cpbufrev_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_cpbufrev_curs_ValidQ(_db_cpbufrev_curs &curs) {
+    return curs.index < _db.cpbufrev_n;
+}
+
+// --- amc.FDb.cpbufrev_curs.Next
+// proceed to next item
+inline void amc::_db_cpbufrev_curs_Next(_db_cpbufrev_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.cpbufrev_curs.Access
+// item access
+inline amc::FCpbufrev& amc::_db_cpbufrev_curs_Access(_db_cpbufrev_curs &curs) {
+    return cpbufrev_qFind(u64(curs.index));
+}
+
+// --- amc.FDb.fpbufalways_curs.Reset
+// cursor points to valid item
+inline void amc::_db_fpbufalways_curs_Reset(_db_fpbufalways_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.fpbufalways_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_fpbufalways_curs_ValidQ(_db_fpbufalways_curs &curs) {
+    return curs.index < _db.fpbufalways_n;
+}
+
+// --- amc.FDb.fpbufalways_curs.Next
+// proceed to next item
+inline void amc::_db_fpbufalways_curs_Next(_db_fpbufalways_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.fpbufalways_curs.Access
+// item access
+inline amc::FFpbufalways& amc::_db_fpbufalways_curs_Access(_db_fpbufalways_curs &curs) {
+    return fpbufalways_qFind(u64(curs.index));
+}
+
+// --- amc.FDb.cthrift_curs.Reset
+// cursor points to valid item
+inline void amc::_db_cthrift_curs_Reset(_db_cthrift_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.cthrift_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_cthrift_curs_ValidQ(_db_cthrift_curs &curs) {
+    return curs.index < _db.cthrift_n;
+}
+
+// --- amc.FDb.cthrift_curs.Next
+// proceed to next item
+inline void amc::_db_cthrift_curs_Next(_db_cthrift_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.cthrift_curs.Access
+// item access
+inline amc::FCthrift& amc::_db_cthrift_curs_Access(_db_cthrift_curs &curs) {
+    return cthrift_qFind(u64(curs.index));
+}
+
+// --- amc.FDb.fthrift_curs.Reset
+// cursor points to valid item
+inline void amc::_db_fthrift_curs_Reset(_db_fthrift_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.fthrift_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_fthrift_curs_ValidQ(_db_fthrift_curs &curs) {
+    return curs.index < _db.fthrift_n;
+}
+
+// --- amc.FDb.fthrift_curs.Next
+// proceed to next item
+inline void amc::_db_fthrift_curs_Next(_db_fthrift_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.fthrift_curs.Access
+// item access
+inline amc::FFthrift& amc::_db_fthrift_curs_Access(_db_fthrift_curs &curs) {
+    return fthrift_qFind(u64(curs.index));
+}
+
+// --- amc.FDb.thrifttype_curs.Reset
+// cursor points to valid item
+inline void amc::_db_thrifttype_curs_Reset(_db_thrifttype_curs &curs, amc::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- amc.FDb.thrifttype_curs.ValidQ
+// cursor points to valid item
+inline bool amc::_db_thrifttype_curs_ValidQ(_db_thrifttype_curs &curs) {
+    return curs.index < _db.thrifttype_n;
+}
+
+// --- amc.FDb.thrifttype_curs.Next
+// proceed to next item
+inline void amc::_db_thrifttype_curs_Next(_db_thrifttype_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDb.thrifttype_curs.Access
+// item access
+inline amc::FThrifttype& amc::_db_thrifttype_curs_Access(_db_thrifttype_curs &curs) {
+    return thrifttype_qFind(u64(curs.index));
+}
+
 // --- amc.FDb.jsbltin_curs.Reset
 // cursor points to valid item
 inline void amc::_db_jsbltin_curs_Reset(_db_jsbltin_curs &curs, amc::FDb &parent) {
@@ -14271,6 +14810,64 @@ inline amc::FDisplang& amc::c_displang_qLast(amc::FDispatch& parent) {
     return *parent.c_displang_elems[parent.c_displang_n-1];
 }
 
+// --- amc.FDispatch.c_dispget.EmptyQ
+// Return true if index is empty
+inline bool amc::c_dispget_EmptyQ(amc::FDispatch& parent) {
+    return parent.c_dispget_n == 0;
+}
+
+// --- amc.FDispatch.c_dispget.Find
+// Look up row by row id. Return NULL if out of range
+inline amc::FDispget* amc::c_dispget_Find(amc::FDispatch& parent, u64 t) {
+    amc::FDispget *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_dispget_n;
+    if (idx < lim) {
+        retval = parent.c_dispget_elems[idx];
+    }
+    return retval;
+}
+
+// --- amc.FDispatch.c_dispget.Getary
+// Return array of pointers
+inline algo::aryptr<amc::FDispget*> amc::c_dispget_Getary(amc::FDispatch& parent) {
+    return algo::aryptr<amc::FDispget*>(parent.c_dispget_elems, parent.c_dispget_n);
+}
+
+// --- amc.FDispatch.c_dispget.N
+// Return number of items in the pointer array
+inline i64 amc::c_dispget_N(const amc::FDispatch& parent) {
+    return parent.c_dispget_n;
+}
+
+// --- amc.FDispatch.c_dispget.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void amc::c_dispget_RemoveAll(amc::FDispatch& parent) {
+    for (u64 i = 0; i < parent.c_dispget_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_dispget_elems[i]->dispatch_c_dispget_in_ary = false;
+    }
+    parent.c_dispget_n = 0;
+}
+
+// --- amc.FDispatch.c_dispget.qFind
+// Return reference without bounds checking
+inline amc::FDispget& amc::c_dispget_qFind(amc::FDispatch& parent, u64 idx) {
+    return *parent.c_dispget_elems[idx];
+}
+
+// --- amc.FDispatch.c_dispget.InAryQ
+// True if row is in any ptrary instance
+inline bool amc::dispatch_c_dispget_InAryQ(amc::FDispget& row) {
+    return row.dispatch_c_dispget_in_ary;
+}
+
+// --- amc.FDispatch.c_dispget.qLast
+// Reference to last element without bounds checking
+inline amc::FDispget& amc::c_dispget_qLast(amc::FDispatch& parent) {
+    return *parent.c_dispget_elems[parent.c_dispget_n-1];
+}
+
 // --- amc.FDispatch.c_dispatch_msg_curs.Reset
 inline void amc::dispatch_c_dispatch_msg_curs_Reset(dispatch_c_dispatch_msg_curs &curs, amc::FDispatch &parent) {
     curs.elems = parent.c_dispatch_msg_elems;
@@ -14318,6 +14915,31 @@ inline void amc::dispatch_c_displang_curs_Next(dispatch_c_displang_curs &curs) {
 // --- amc.FDispatch.c_displang_curs.Access
 // item access
 inline amc::FDisplang& amc::dispatch_c_displang_curs_Access(dispatch_c_displang_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- amc.FDispatch.c_dispget_curs.Reset
+inline void amc::dispatch_c_dispget_curs_Reset(dispatch_c_dispget_curs &curs, amc::FDispatch &parent) {
+    curs.elems = parent.c_dispget_elems;
+    curs.n_elems = parent.c_dispget_n;
+    curs.index = 0;
+}
+
+// --- amc.FDispatch.c_dispget_curs.ValidQ
+// cursor points to valid item
+inline bool amc::dispatch_c_dispget_curs_ValidQ(dispatch_c_dispget_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- amc.FDispatch.c_dispget_curs.Next
+// proceed to next item
+inline void amc::dispatch_c_dispget_curs_Next(dispatch_c_dispget_curs &curs) {
+    curs.index++;
+}
+
+// --- amc.FDispatch.c_dispget_curs.Access
+// item access
+inline amc::FDispget& amc::dispatch_c_dispget_curs_Access(dispatch_c_dispget_curs &curs) {
     return *curs.elems[curs.index];
 }
 
@@ -14379,6 +15001,22 @@ inline  amc::FDispfilter::FDispfilter() {
 // --- amc.FDispfilter..Dtor
 inline  amc::FDispfilter::~FDispfilter() {
     amc::FDispfilter_Uninit(*this);
+}
+
+// --- amc.FDispget..Init
+// Set all fields to initial values.
+inline void amc::FDispget_Init(amc::FDispget& parent) {
+    parent.dispatch_c_dispget_in_ary = bool(false);
+}
+
+// --- amc.FDispget..Ctor
+inline  amc::FDispget::FDispget() {
+    amc::FDispget_Init(*this);
+}
+
+// --- amc.FDispget..Dtor
+inline  amc::FDispget::~FDispget() {
+    amc::FDispget_Uninit(*this);
 }
 
 // --- amc.FDisplang..Init
@@ -16246,6 +16884,66 @@ inline void amc::c_gfunc_Remove(amc::FField& parent, amc::FGfunc& row) {
     }
 }
 
+// --- amc.FField.c_fpbufjson.InsertMaybe
+// Insert row into pointer index. Return final membership status.
+inline bool amc::c_fpbufjson_InsertMaybe(amc::FField& parent, amc::FFpbufjson& row) {
+    amc::FFpbufjson* ptr = parent.c_fpbufjson;
+    bool retval = (ptr == NULL) | (ptr == &row);
+    if (retval) {
+        parent.c_fpbufjson = &row;
+    }
+    return retval;
+}
+
+// --- amc.FField.c_fpbufjson.Remove
+// Remove element from index. If element is not in index, do nothing.
+inline void amc::c_fpbufjson_Remove(amc::FField& parent, amc::FFpbufjson& row) {
+    amc::FFpbufjson *ptr = parent.c_fpbufjson;
+    if (LIKELY(ptr == &row)) {
+        parent.c_fpbufjson = NULL;
+    }
+}
+
+// --- amc.FField.c_fpbufalways.InsertMaybe
+// Insert row into pointer index. Return final membership status.
+inline bool amc::c_fpbufalways_InsertMaybe(amc::FField& parent, amc::FFpbufalways& row) {
+    amc::FFpbufalways* ptr = parent.c_fpbufalways;
+    bool retval = (ptr == NULL) | (ptr == &row);
+    if (retval) {
+        parent.c_fpbufalways = &row;
+    }
+    return retval;
+}
+
+// --- amc.FField.c_fpbufalways.Remove
+// Remove element from index. If element is not in index, do nothing.
+inline void amc::c_fpbufalways_Remove(amc::FField& parent, amc::FFpbufalways& row) {
+    amc::FFpbufalways *ptr = parent.c_fpbufalways;
+    if (LIKELY(ptr == &row)) {
+        parent.c_fpbufalways = NULL;
+    }
+}
+
+// --- amc.FField.c_fthrift.InsertMaybe
+// Insert row into pointer index. Return final membership status.
+inline bool amc::c_fthrift_InsertMaybe(amc::FField& parent, amc::FFthrift& row) {
+    amc::FFthrift* ptr = parent.c_fthrift;
+    bool retval = (ptr == NULL) | (ptr == &row);
+    if (retval) {
+        parent.c_fthrift = &row;
+    }
+    return retval;
+}
+
+// --- amc.FField.c_fthrift.Remove
+// Remove element from index. If element is not in index, do nothing.
+inline void amc::c_fthrift_Remove(amc::FField& parent, amc::FFthrift& row) {
+    amc::FFthrift *ptr = parent.c_fthrift;
+    if (LIKELY(ptr == &row)) {
+        parent.c_fthrift = NULL;
+    }
+}
+
 // --- amc.FField.zd_xref_keyfld.EmptyQ
 // Return true if index is empty
 inline bool amc::zd_xref_keyfld_EmptyQ(amc::FField& parent) {
@@ -16637,6 +17335,15 @@ inline  amc::FFpbuf::~FFpbuf() {
     amc::FFpbuf_Uninit(*this);
 }
 
+// --- amc.FFpbufalways..Ctor
+inline  amc::FFpbufalways::FFpbufalways() {
+}
+
+// --- amc.FFpbufalways..Dtor
+inline  amc::FFpbufalways::~FFpbufalways() {
+    amc::FFpbufalways_Uninit(*this);
+}
+
 // --- amc.FFpbufcase..Init
 // Set all fields to initial values.
 inline void amc::FFpbufcase_Init(amc::FFpbufcase& parent) {
@@ -16652,6 +17359,15 @@ inline  amc::FFpbufcase::FFpbufcase() {
 // --- amc.FFpbufcase..Dtor
 inline  amc::FFpbufcase::~FFpbufcase() {
     amc::FFpbufcase_Uninit(*this);
+}
+
+// --- amc.FFpbufjson..Ctor
+inline  amc::FFpbufjson::FFpbufjson() {
+}
+
+// --- amc.FFpbufjson..Dtor
+inline  amc::FFpbufjson::~FFpbufjson() {
+    amc::FFpbufjson_Uninit(*this);
 }
 
 // --- amc.FFprefix..Init
@@ -16770,6 +17486,23 @@ inline  amc::FFsteprate::FFsteprate() {
 // --- amc.FFsteprate..Dtor
 inline  amc::FFsteprate::~FFsteprate() {
     amc::FFsteprate_Uninit(*this);
+}
+
+// --- amc.FFthrift..Init
+// Set all fields to initial values.
+inline void amc::FFthrift_Init(amc::FFthrift& parent) {
+    parent.id = i32(0);
+    parent.p_thrifttype = NULL;
+}
+
+// --- amc.FFthrift..Ctor
+inline  amc::FFthrift::FFthrift() {
+    amc::FFthrift_Init(*this);
+}
+
+// --- amc.FFthrift..Dtor
+inline  amc::FFthrift::~FFthrift() {
+    amc::FFthrift_Uninit(*this);
 }
 
 // --- amc.FFtrace..Ctor
@@ -18971,8 +19704,15 @@ inline  amc::FNs::~FNs() {
     amc::FNs_Uninit(*this);
 }
 
+// --- amc.FNscpp..Init
+// Set all fields to initial values.
+inline void amc::FNscpp_Init(amc::FNscpp& parent) {
+    parent.ncpp = u32(1);
+}
+
 // --- amc.FNscpp..Ctor
 inline  amc::FNscpp::FNscpp() {
+    amc::FNscpp_Init(*this);
 }
 
 // --- amc.FNscpp..Dtor
@@ -19224,20 +19964,6 @@ inline bool amc::pmaskfld_c_pmaskfld_member_InAryQ(amc::FPmaskfldMember& row) {
 // Reference to last element without bounds checking
 inline amc::FPmaskfldMember& amc::c_pmaskfld_member_qLast(amc::FPmaskfld& parent) {
     return *parent.c_pmaskfld_member_elems[parent.c_pmaskfld_member_n-1];
-}
-
-// --- amc.FPmaskfld..Init
-// Set all fields to initial values.
-inline void amc::FPmaskfld_Init(amc::FPmaskfld& parent) {
-    parent.filter_print = bool(true);
-    parent.p_field = NULL;
-    parent.c_pmaskfld_member_elems = NULL; // (amc.FPmaskfld.c_pmaskfld_member)
-    parent.c_pmaskfld_member_n = 0; // (amc.FPmaskfld.c_pmaskfld_member)
-    parent.c_pmaskfld_member_max = 0; // (amc.FPmaskfld.c_pmaskfld_member)
-    parent.nextbit = u32(0);
-    parent.ctype_c_pmaskfld_in_ary = bool(false);
-    parent.ind_pmaskfld_next = (amc::FPmaskfld*)-1; // (amc.FDb.ind_pmaskfld) not-in-hash
-    parent.ind_pmaskfld_hashval = 0; // stored hash value
 }
 
 // --- amc.FPmaskfld.c_pmaskfld_member_curs.Reset
@@ -19989,6 +20715,24 @@ inline  amc::FThash::FThash() {
 // --- amc.FThash..Dtor
 inline  amc::FThash::~FThash() {
     amc::FThash_Uninit(*this);
+}
+
+// --- amc.FThrifttype..Init
+// Set all fields to initial values.
+inline void amc::FThrifttype_Init(amc::FThrifttype& parent) {
+    parent.typecode = u8(0);
+    parent.ind_thrifttype_next = (amc::FThrifttype*)-1; // (amc.FDb.ind_thrifttype) not-in-hash
+    parent.ind_thrifttype_hashval = 0; // stored hash value
+}
+
+// --- amc.FThrifttype..Ctor
+inline  amc::FThrifttype::FThrifttype() {
+    amc::FThrifttype_Init(*this);
+}
+
+// --- amc.FThrifttype..Dtor
+inline  amc::FThrifttype::~FThrifttype() {
+    amc::FThrifttype_Uninit(*this);
 }
 
 // --- amc.FTracefld..Ctor

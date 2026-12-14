@@ -14,7 +14,9 @@
 # file is written beside it whatever the flags say, so the notes come back
 # from a cache hit exactly when gcache filed the entry in the coverage format.
 # An output named .gch is a precompiled header: it is written and no notes
-# are, since a header compiles to no object.
+# are, since a header compiles to no object.  While a file named gch.hold exists
+# in the working directory, the driver holds the header's build, so a test can
+# run a second compile while the first one builds the header.
 # gcache asks a compiler whether it is clang with -dM, and the driver answers
 # with the macros it predefines: __clang__ among them when it is run through a
 # link named clang++.  Run that way it compiles from the source, as gcache has
@@ -53,7 +55,22 @@ elif test "$mode" = preprocess; then
         { print }' "$src" > "$out"
 else
     case "$out" in
-        *.gch) echo pch > "$out";;
+        *.gch)
+            # A file named gch.hold in the working directory holds the header's
+            # build: the driver writes the output's full path to gch.building and
+            # waits, up to 60 s, for gch.hold to go, so a test can start a second
+            # compile meanwhile.
+            if test -e gch.hold; then
+                case "$out" in
+                    /*) echo "$out" > gch.building;;
+                    *) echo "$PWD/$out" > gch.building;;
+                esac
+                for i in $(seq 600); do
+                    test -e gch.hold || break
+                    sleep 0.1
+                done
+            fi
+            echo pch > "$out";;
         *)
             if test "$(basename "$0")" = clang++; then
                 echo "object from $src" > "$out"

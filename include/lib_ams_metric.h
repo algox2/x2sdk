@@ -147,6 +147,12 @@ namespace lib_ams { // update-hdr srcfile:"cpp/lib_ams/(lathist|metric)\.cpp"
     //     (user-implemented function, prototype is in amc-generated header)
     // void zd_metric_pub_Step(); // dmmeta.fstep:lib_ams.FDb.zd_metric_pub
 
+    // Return TRUE when the definition of a metric named NAME with the label tuple LABEL fits in a
+    // message of SHM, the ring to the monitor.  The publish step drops a definition that does not
+    // fit, and a gateway that publishes a client's metric (x2gw::UserIn_UGDefMetricMsg) refuses
+    // one at once, both by this one test.
+    bool DefMetricFitQ(lib_ams::FShm &shm, algo::strptr name, algo::strptr label);
+
     // Announce METRIC's retirement and delete its row.  A subscriber learns a metric
     // exists only from a DefMetricMsg it already received, so the retirement is sent
     // first.  It is formatted through GetAllocQueue, so a full ring queues it on
@@ -185,6 +191,16 @@ namespace lib_ams { // update-hdr srcfile:"cpp/lib_ams/(lathist|metric)\.cpp"
     // value sums the contributing memory locations, each recorded as an FMetricsrc on
     // metric.src.
     void TracefldToMetric(void *tracerec, algo::strptr str);
+
+    // Define one metric of TYPE per field of a record of u64 fields, each named by its field
+    // and read from it.  REC points at the record, SIZE is its size, and STR is the record
+    // printed as a tuple, such as `atfunit.Rec  rec_first:0  rec_second:0`, whose
+    // attributes name the fields in memory order.  The caller's schema makes every field a u64;
+    // the size check catches a tuple that does not print one attribute per u64 of SIZE, not a
+    // field of another type that padding hides.  A record that fails the check, or whose tuple
+    // does not read, defines nothing and is refused by name (lib_ams.record_metric), since its
+    // fields would read the wrong memory.  Each metric is <owner>.<field>, as MetricDef names it.
+    void RecordToMetric(void *rec, u32 size, algo::strptr str, x2_MetricTypeEnum type);
 
     // close fd
     //     (user-implemented function, prototype is in amc-generated header)

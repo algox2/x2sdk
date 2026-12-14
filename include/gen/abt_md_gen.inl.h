@@ -27,7 +27,9 @@
 #include "include/gen/command_gen.inl.h"
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/dev_gen.inl.h"
+#include "include/gen/glidb_gen.inl.h"
 #include "include/gen/amcdb_gen.inl.h"
+#include "include/gen/lltdb_gen.inl.h"
 //#pragma endinclude
 static abt_md::FMdsection &abt_md_mdsection_Title         = ((abt_md::FMdsection*)abt_md::_db.mdsection_data)[0];
 static abt_md::FMdsection &abt_md_mdsection_Syntax        = ((abt_md::FMdsection*)abt_md::_db.mdsection_data)[1];
@@ -2474,6 +2476,294 @@ inline i32 abt_md::ind_ctlctype_N() {
     return _db.ind_ctlctype_n;
 }
 
+// --- abt_md.FDb.pkgupstream.EmptyQ
+// Return true if index is empty
+inline bool abt_md::pkgupstream_EmptyQ() {
+    return _db.pkgupstream_n == 0;
+}
+
+// --- abt_md.FDb.pkgupstream.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FPkgupstream* abt_md::pkgupstream_Find(u64 t) {
+    abt_md::FPkgupstream *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.pkgupstream_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.pkgupstream_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.pkgupstream.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline abt_md::FPkgupstream* abt_md::pkgupstream_Last() {
+    return pkgupstream_Find(u64(_db.pkgupstream_n-1));
+}
+
+// --- abt_md.FDb.pkgupstream.N
+// Return number of items in the pool
+inline i64 abt_md::pkgupstream_N() {
+    return _db.pkgupstream_n;
+}
+
+// --- abt_md.FDb.pkgupstream.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline abt_md::FPkgupstream& abt_md::pkgupstream_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.pkgupstream_lary[bsr][index];
+}
+
+// --- abt_md.FDb.reviewlayer.EmptyQ
+// Return true if index is empty
+inline bool abt_md::reviewlayer_EmptyQ() {
+    return _db.reviewlayer_n == 0;
+}
+
+// --- abt_md.FDb.reviewlayer.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FReviewlayer* abt_md::reviewlayer_Find(u64 t) {
+    abt_md::FReviewlayer *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.reviewlayer_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.reviewlayer_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.reviewlayer.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline abt_md::FReviewlayer* abt_md::reviewlayer_Last() {
+    return reviewlayer_Find(u64(_db.reviewlayer_n-1));
+}
+
+// --- abt_md.FDb.reviewlayer.N
+// Return number of items in the pool
+inline i64 abt_md::reviewlayer_N() {
+    return _db.reviewlayer_n;
+}
+
+// --- abt_md.FDb.reviewlayer.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline abt_md::FReviewlayer& abt_md::reviewlayer_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.reviewlayer_lary[bsr][index];
+}
+
+// --- abt_md.FDb.reviewangle.EmptyQ
+// Return true if index is empty
+inline bool abt_md::reviewangle_EmptyQ() {
+    return _db.reviewangle_n == 0;
+}
+
+// --- abt_md.FDb.reviewangle.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FReviewangle* abt_md::reviewangle_Find(u64 t) {
+    abt_md::FReviewangle *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.reviewangle_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.reviewangle_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.reviewangle.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline abt_md::FReviewangle* abt_md::reviewangle_Last() {
+    return reviewangle_Find(u64(_db.reviewangle_n-1));
+}
+
+// --- abt_md.FDb.reviewangle.N
+// Return number of items in the pool
+inline i64 abt_md::reviewangle_N() {
+    return _db.reviewangle_n;
+}
+
+// --- abt_md.FDb.reviewangle.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline abt_md::FReviewangle& abt_md::reviewangle_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.reviewangle_lary[bsr][index];
+}
+
+// --- abt_md.FDb.ind_reviewlayer.EmptyQ
+// Return true if hash is empty
+inline bool abt_md::ind_reviewlayer_EmptyQ() {
+    return _db.ind_reviewlayer_n == 0;
+}
+
+// --- abt_md.FDb.ind_reviewlayer.N
+// Return number of items in the hash
+inline i32 abt_md::ind_reviewlayer_N() {
+    return _db.ind_reviewlayer_n;
+}
+
+// --- abt_md.FDb.uiverb.EmptyQ
+// Return true if index is empty
+inline bool abt_md::uiverb_EmptyQ() {
+    return _db.uiverb_n == 0;
+}
+
+// --- abt_md.FDb.uiverb.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FUiverb* abt_md::uiverb_Find(u64 t) {
+    abt_md::FUiverb *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.uiverb_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.uiverb_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.uiverb.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline abt_md::FUiverb* abt_md::uiverb_Last() {
+    return uiverb_Find(u64(_db.uiverb_n-1));
+}
+
+// --- abt_md.FDb.uiverb.N
+// Return number of items in the pool
+inline i64 abt_md::uiverb_N() {
+    return _db.uiverb_n;
+}
+
+// --- abt_md.FDb.uiverb.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline abt_md::FUiverb& abt_md::uiverb_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.uiverb_lary[bsr][index];
+}
+
+// --- abt_md.FDb.ind_uiverb.EmptyQ
+// Return true if hash is empty
+inline bool abt_md::ind_uiverb_EmptyQ() {
+    return _db.ind_uiverb_n == 0;
+}
+
+// --- abt_md.FDb.ind_uiverb.N
+// Return number of items in the hash
+inline i32 abt_md::ind_uiverb_N() {
+    return _db.ind_uiverb_n;
+}
+
+// --- abt_md.FDb.metric_name.EmptyQ
+// Return true if index is empty
+inline bool abt_md::metric_name_EmptyQ() {
+    return _db.metric_name_n == 0;
+}
+
+// --- abt_md.FDb.metric_name.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FMetricName* abt_md::metric_name_Find(u64 t) {
+    abt_md::FMetricName *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.metric_name_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.metric_name_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.metric_name.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline abt_md::FMetricName* abt_md::metric_name_Last() {
+    return metric_name_Find(u64(_db.metric_name_n-1));
+}
+
+// --- abt_md.FDb.metric_name.N
+// Return number of items in the pool
+inline i64 abt_md::metric_name_N() {
+    return _db.metric_name_n;
+}
+
+// --- abt_md.FDb.metric_name.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline abt_md::FMetricName& abt_md::metric_name_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.metric_name_lary[bsr][index];
+}
+
+// --- abt_md.FDb.metric_label.EmptyQ
+// Return true if index is empty
+inline bool abt_md::metric_label_EmptyQ() {
+    return _db.metric_label_n == 0;
+}
+
+// --- abt_md.FDb.metric_label.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FMetricLabel* abt_md::metric_label_Find(u64 t) {
+    abt_md::FMetricLabel *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.metric_label_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.metric_label_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- abt_md.FDb.metric_label.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline abt_md::FMetricLabel* abt_md::metric_label_Last() {
+    return metric_label_Find(u64(_db.metric_label_n-1));
+}
+
+// --- abt_md.FDb.metric_label.N
+// Return number of items in the pool
+inline i64 abt_md::metric_label_N() {
+    return _db.metric_label_n;
+}
+
+// --- abt_md.FDb.metric_label.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline abt_md::FMetricLabel& abt_md::metric_label_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.metric_label_lary[bsr][index];
+}
+
+// --- abt_md.FDb.ind_metric_name.EmptyQ
+// Return true if hash is empty
+inline bool abt_md::ind_metric_name_EmptyQ() {
+    return _db.ind_metric_name_n == 0;
+}
+
+// --- abt_md.FDb.ind_metric_name.N
+// Return number of items in the hash
+inline i32 abt_md::ind_metric_name_N() {
+    return _db.ind_metric_name_n;
+}
+
 // --- abt_md.FDb.mdsection.AllocMem
 // Allocate space for one element. If no memory available, return NULL.
 inline void* abt_md::mdsection_AllocMem() {
@@ -3520,6 +3810,156 @@ inline abt_md::FCtlctype& abt_md::_db_ctlctype_curs_Access(_db_ctlctype_curs &cu
     return ctlctype_qFind(u64(curs.index));
 }
 
+// --- abt_md.FDb.pkgupstream_curs.Reset
+// cursor points to valid item
+inline void abt_md::_db_pkgupstream_curs_Reset(_db_pkgupstream_curs &curs, abt_md::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- abt_md.FDb.pkgupstream_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::_db_pkgupstream_curs_ValidQ(_db_pkgupstream_curs &curs) {
+    return curs.index < _db.pkgupstream_n;
+}
+
+// --- abt_md.FDb.pkgupstream_curs.Next
+// proceed to next item
+inline void abt_md::_db_pkgupstream_curs_Next(_db_pkgupstream_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FDb.pkgupstream_curs.Access
+// item access
+inline abt_md::FPkgupstream& abt_md::_db_pkgupstream_curs_Access(_db_pkgupstream_curs &curs) {
+    return pkgupstream_qFind(u64(curs.index));
+}
+
+// --- abt_md.FDb.reviewlayer_curs.Reset
+// cursor points to valid item
+inline void abt_md::_db_reviewlayer_curs_Reset(_db_reviewlayer_curs &curs, abt_md::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- abt_md.FDb.reviewlayer_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::_db_reviewlayer_curs_ValidQ(_db_reviewlayer_curs &curs) {
+    return curs.index < _db.reviewlayer_n;
+}
+
+// --- abt_md.FDb.reviewlayer_curs.Next
+// proceed to next item
+inline void abt_md::_db_reviewlayer_curs_Next(_db_reviewlayer_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FDb.reviewlayer_curs.Access
+// item access
+inline abt_md::FReviewlayer& abt_md::_db_reviewlayer_curs_Access(_db_reviewlayer_curs &curs) {
+    return reviewlayer_qFind(u64(curs.index));
+}
+
+// --- abt_md.FDb.reviewangle_curs.Reset
+// cursor points to valid item
+inline void abt_md::_db_reviewangle_curs_Reset(_db_reviewangle_curs &curs, abt_md::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- abt_md.FDb.reviewangle_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::_db_reviewangle_curs_ValidQ(_db_reviewangle_curs &curs) {
+    return curs.index < _db.reviewangle_n;
+}
+
+// --- abt_md.FDb.reviewangle_curs.Next
+// proceed to next item
+inline void abt_md::_db_reviewangle_curs_Next(_db_reviewangle_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FDb.reviewangle_curs.Access
+// item access
+inline abt_md::FReviewangle& abt_md::_db_reviewangle_curs_Access(_db_reviewangle_curs &curs) {
+    return reviewangle_qFind(u64(curs.index));
+}
+
+// --- abt_md.FDb.uiverb_curs.Reset
+// cursor points to valid item
+inline void abt_md::_db_uiverb_curs_Reset(_db_uiverb_curs &curs, abt_md::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- abt_md.FDb.uiverb_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::_db_uiverb_curs_ValidQ(_db_uiverb_curs &curs) {
+    return curs.index < _db.uiverb_n;
+}
+
+// --- abt_md.FDb.uiverb_curs.Next
+// proceed to next item
+inline void abt_md::_db_uiverb_curs_Next(_db_uiverb_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FDb.uiverb_curs.Access
+// item access
+inline abt_md::FUiverb& abt_md::_db_uiverb_curs_Access(_db_uiverb_curs &curs) {
+    return uiverb_qFind(u64(curs.index));
+}
+
+// --- abt_md.FDb.metric_name_curs.Reset
+// cursor points to valid item
+inline void abt_md::_db_metric_name_curs_Reset(_db_metric_name_curs &curs, abt_md::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- abt_md.FDb.metric_name_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::_db_metric_name_curs_ValidQ(_db_metric_name_curs &curs) {
+    return curs.index < _db.metric_name_n;
+}
+
+// --- abt_md.FDb.metric_name_curs.Next
+// proceed to next item
+inline void abt_md::_db_metric_name_curs_Next(_db_metric_name_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FDb.metric_name_curs.Access
+// item access
+inline abt_md::FMetricName& abt_md::_db_metric_name_curs_Access(_db_metric_name_curs &curs) {
+    return metric_name_qFind(u64(curs.index));
+}
+
+// --- abt_md.FDb.metric_label_curs.Reset
+// cursor points to valid item
+inline void abt_md::_db_metric_label_curs_Reset(_db_metric_label_curs &curs, abt_md::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- abt_md.FDb.metric_label_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::_db_metric_label_curs_ValidQ(_db_metric_label_curs &curs) {
+    return curs.index < _db.metric_label_n;
+}
+
+// --- abt_md.FDb.metric_label_curs.Next
+// proceed to next item
+inline void abt_md::_db_metric_label_curs_Next(_db_metric_label_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FDb.metric_label_curs.Access
+// item access
+inline abt_md::FMetricLabel& abt_md::_db_metric_label_curs_Access(_db_metric_label_curs &curs) {
+    return metric_label_qFind(u64(curs.index));
+}
+
 // --- abt_md.FDb.mdsection_curs.Reset
 // cursor points to valid item
 inline void abt_md::_db_mdsection_curs_Reset(_db_mdsection_curs &curs, abt_md::FDb &parent) {
@@ -3990,6 +4430,126 @@ inline  abt_md::FHumanText::~FHumanText() {
 
 // --- abt_md.FLink..Ctor
 inline  abt_md::FLink::FLink() {
+}
+
+// --- abt_md.FMetricLabel..Init
+// Set all fields to initial values.
+inline void abt_md::FMetricLabel_Init(abt_md::FMetricLabel& parent) {
+    parent.metric_name_c_metric_label_in_ary = bool(false);
+}
+
+// --- abt_md.FMetricLabel..Ctor
+inline  abt_md::FMetricLabel::FMetricLabel() {
+    abt_md::FMetricLabel_Init(*this);
+}
+
+// --- abt_md.FMetricLabel..Dtor
+inline  abt_md::FMetricLabel::~FMetricLabel() {
+    abt_md::FMetricLabel_Uninit(*this);
+}
+
+// --- abt_md.FMetricName.c_metric_label.EmptyQ
+// Return true if index is empty
+inline bool abt_md::c_metric_label_EmptyQ(abt_md::FMetricName& parent) {
+    return parent.c_metric_label_n == 0;
+}
+
+// --- abt_md.FMetricName.c_metric_label.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FMetricLabel* abt_md::c_metric_label_Find(abt_md::FMetricName& parent, u64 t) {
+    abt_md::FMetricLabel *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_metric_label_n;
+    if (idx < lim) {
+        retval = parent.c_metric_label_elems[idx];
+    }
+    return retval;
+}
+
+// --- abt_md.FMetricName.c_metric_label.Getary
+// Return array of pointers
+inline algo::aryptr<abt_md::FMetricLabel*> abt_md::c_metric_label_Getary(abt_md::FMetricName& parent) {
+    return algo::aryptr<abt_md::FMetricLabel*>(parent.c_metric_label_elems, parent.c_metric_label_n);
+}
+
+// --- abt_md.FMetricName.c_metric_label.N
+// Return number of items in the pointer array
+inline i64 abt_md::c_metric_label_N(const abt_md::FMetricName& parent) {
+    return parent.c_metric_label_n;
+}
+
+// --- abt_md.FMetricName.c_metric_label.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void abt_md::c_metric_label_RemoveAll(abt_md::FMetricName& parent) {
+    for (u64 i = 0; i < parent.c_metric_label_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_metric_label_elems[i]->metric_name_c_metric_label_in_ary = false;
+    }
+    parent.c_metric_label_n = 0;
+}
+
+// --- abt_md.FMetricName.c_metric_label.qFind
+// Return reference without bounds checking
+inline abt_md::FMetricLabel& abt_md::c_metric_label_qFind(abt_md::FMetricName& parent, u64 idx) {
+    return *parent.c_metric_label_elems[idx];
+}
+
+// --- abt_md.FMetricName.c_metric_label.InAryQ
+// True if row is in any ptrary instance
+inline bool abt_md::metric_name_c_metric_label_InAryQ(abt_md::FMetricLabel& row) {
+    return row.metric_name_c_metric_label_in_ary;
+}
+
+// --- abt_md.FMetricName.c_metric_label.qLast
+// Reference to last element without bounds checking
+inline abt_md::FMetricLabel& abt_md::c_metric_label_qLast(abt_md::FMetricName& parent) {
+    return *parent.c_metric_label_elems[parent.c_metric_label_n-1];
+}
+
+// --- abt_md.FMetricName..Init
+// Set all fields to initial values.
+inline void abt_md::FMetricName_Init(abt_md::FMetricName& parent) {
+    parent.boost = bool(false);
+    parent.c_metric_label_elems = NULL; // (abt_md.FMetricName.c_metric_label)
+    parent.c_metric_label_n = 0; // (abt_md.FMetricName.c_metric_label)
+    parent.c_metric_label_max = 0; // (abt_md.FMetricName.c_metric_label)
+    parent.ind_metric_name_next = (abt_md::FMetricName*)-1; // (abt_md.FDb.ind_metric_name) not-in-hash
+    parent.ind_metric_name_hashval = 0; // stored hash value
+}
+
+// --- abt_md.FMetricName.c_metric_label_curs.Reset
+inline void abt_md::metric_name_c_metric_label_curs_Reset(metric_name_c_metric_label_curs &curs, abt_md::FMetricName &parent) {
+    curs.elems = parent.c_metric_label_elems;
+    curs.n_elems = parent.c_metric_label_n;
+    curs.index = 0;
+}
+
+// --- abt_md.FMetricName.c_metric_label_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::metric_name_c_metric_label_curs_ValidQ(metric_name_c_metric_label_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- abt_md.FMetricName.c_metric_label_curs.Next
+// proceed to next item
+inline void abt_md::metric_name_c_metric_label_curs_Next(metric_name_c_metric_label_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FMetricName.c_metric_label_curs.Access
+// item access
+inline abt_md::FMetricLabel& abt_md::metric_name_c_metric_label_curs_Access(metric_name_c_metric_label_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- abt_md.FMetricName..Ctor
+inline  abt_md::FMetricName::FMetricName() {
+    abt_md::FMetricName_Init(*this);
+}
+
+// --- abt_md.FMetricName..Dtor
+inline  abt_md::FMetricName::~FMetricName() {
+    abt_md::FMetricName_Uninit(*this);
 }
 
 // --- abt_md.FNs.c_targsrc.EmptyQ
@@ -4473,6 +5033,17 @@ inline  abt_md::FPackage::~FPackage() {
     abt_md::FPackage_Uninit(*this);
 }
 
+// --- abt_md.FPkgupstream..Init
+// Set all fields to initial values.
+inline void abt_md::FPkgupstream_Init(abt_md::FPkgupstream& parent) {
+    parent.install = bool(false);
+}
+
+// --- abt_md.FPkgupstream..Ctor
+inline  abt_md::FPkgupstream::FPkgupstream() {
+    abt_md::FPkgupstream_Init(*this);
+}
+
 // --- abt_md.FReadmefile..Ctor
 inline  abt_md::FReadmefile::FReadmefile() {
     abt_md::FReadmefile_Init(*this);
@@ -4486,6 +5057,126 @@ inline  abt_md::FReadmefile::~FReadmefile() {
 // --- abt_md.FReftype..Ctor
 inline  abt_md::FReftype::FReftype() {
     abt_md::FReftype_Init(*this);
+}
+
+// --- abt_md.FReviewangle..Init
+// Set all fields to initial values.
+inline void abt_md::FReviewangle_Init(abt_md::FReviewangle& parent) {
+    parent.reviewlayer_c_reviewangle_in_ary = bool(false);
+}
+
+// --- abt_md.FReviewangle..Ctor
+inline  abt_md::FReviewangle::FReviewangle() {
+    abt_md::FReviewangle_Init(*this);
+}
+
+// --- abt_md.FReviewangle..Dtor
+inline  abt_md::FReviewangle::~FReviewangle() {
+    abt_md::FReviewangle_Uninit(*this);
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.EmptyQ
+// Return true if index is empty
+inline bool abt_md::c_reviewangle_EmptyQ(abt_md::FReviewlayer& parent) {
+    return parent.c_reviewangle_n == 0;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.Find
+// Look up row by row id. Return NULL if out of range
+inline abt_md::FReviewangle* abt_md::c_reviewangle_Find(abt_md::FReviewlayer& parent, u64 t) {
+    abt_md::FReviewangle *retval = NULL;
+    u64 idx = t;
+    u64 lim = parent.c_reviewangle_n;
+    if (idx < lim) {
+        retval = parent.c_reviewangle_elems[idx];
+    }
+    return retval;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.Getary
+// Return array of pointers
+inline algo::aryptr<abt_md::FReviewangle*> abt_md::c_reviewangle_Getary(abt_md::FReviewlayer& parent) {
+    return algo::aryptr<abt_md::FReviewangle*>(parent.c_reviewangle_elems, parent.c_reviewangle_n);
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.N
+// Return number of items in the pointer array
+inline i64 abt_md::c_reviewangle_N(const abt_md::FReviewlayer& parent) {
+    return parent.c_reviewangle_n;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.RemoveAll
+// Empty the index. (The rows are not deleted)
+inline void abt_md::c_reviewangle_RemoveAll(abt_md::FReviewlayer& parent) {
+    for (u64 i = 0; i < parent.c_reviewangle_n; i++) {
+        // mark all elements as not-in-array
+        parent.c_reviewangle_elems[i]->reviewlayer_c_reviewangle_in_ary = false;
+    }
+    parent.c_reviewangle_n = 0;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.qFind
+// Return reference without bounds checking
+inline abt_md::FReviewangle& abt_md::c_reviewangle_qFind(abt_md::FReviewlayer& parent, u64 idx) {
+    return *parent.c_reviewangle_elems[idx];
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.InAryQ
+// True if row is in any ptrary instance
+inline bool abt_md::reviewlayer_c_reviewangle_InAryQ(abt_md::FReviewangle& row) {
+    return row.reviewlayer_c_reviewangle_in_ary;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle.qLast
+// Reference to last element without bounds checking
+inline abt_md::FReviewangle& abt_md::c_reviewangle_qLast(abt_md::FReviewlayer& parent) {
+    return *parent.c_reviewangle_elems[parent.c_reviewangle_n-1];
+}
+
+// --- abt_md.FReviewlayer..Init
+// Set all fields to initial values.
+inline void abt_md::FReviewlayer_Init(abt_md::FReviewlayer& parent) {
+    parent.rank = u8(0);
+    parent.c_reviewangle_elems = NULL; // (abt_md.FReviewlayer.c_reviewangle)
+    parent.c_reviewangle_n = 0; // (abt_md.FReviewlayer.c_reviewangle)
+    parent.c_reviewangle_max = 0; // (abt_md.FReviewlayer.c_reviewangle)
+    parent.ind_reviewlayer_next = (abt_md::FReviewlayer*)-1; // (abt_md.FDb.ind_reviewlayer) not-in-hash
+    parent.ind_reviewlayer_hashval = 0; // stored hash value
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle_curs.Reset
+inline void abt_md::reviewlayer_c_reviewangle_curs_Reset(reviewlayer_c_reviewangle_curs &curs, abt_md::FReviewlayer &parent) {
+    curs.elems = parent.c_reviewangle_elems;
+    curs.n_elems = parent.c_reviewangle_n;
+    curs.index = 0;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle_curs.ValidQ
+// cursor points to valid item
+inline bool abt_md::reviewlayer_c_reviewangle_curs_ValidQ(reviewlayer_c_reviewangle_curs &curs) {
+    return curs.index < curs.n_elems;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle_curs.Next
+// proceed to next item
+inline void abt_md::reviewlayer_c_reviewangle_curs_Next(reviewlayer_c_reviewangle_curs &curs) {
+    curs.index++;
+}
+
+// --- abt_md.FReviewlayer.c_reviewangle_curs.Access
+// item access
+inline abt_md::FReviewangle& abt_md::reviewlayer_c_reviewangle_curs_Access(reviewlayer_c_reviewangle_curs &curs) {
+    return *curs.elems[curs.index];
+}
+
+// --- abt_md.FReviewlayer..Ctor
+inline  abt_md::FReviewlayer::FReviewlayer() {
+    abt_md::FReviewlayer_Init(*this);
+}
+
+// --- abt_md.FReviewlayer..Dtor
+inline  abt_md::FReviewlayer::~FReviewlayer() {
+    abt_md::FReviewlayer_Uninit(*this);
 }
 
 // --- abt_md.FScriptfile..Init
@@ -4692,6 +5383,26 @@ inline  abt_md::FTclass::FTclass() {
 // --- abt_md.FTclass..Dtor
 inline  abt_md::FTclass::~FTclass() {
     abt_md::FTclass_Uninit(*this);
+}
+
+// --- abt_md.FUiverb..Init
+// Set all fields to initial values.
+inline void abt_md::FUiverb_Init(abt_md::FUiverb& parent) {
+    parent.model = bool(true);
+    parent.log = bool(true);
+    parent.nav = bool(false);
+    parent.ind_uiverb_next = (abt_md::FUiverb*)-1; // (abt_md.FDb.ind_uiverb) not-in-hash
+    parent.ind_uiverb_hashval = 0; // stored hash value
+}
+
+// --- abt_md.FUiverb..Ctor
+inline  abt_md::FUiverb::FUiverb() {
+    abt_md::FUiverb_Init(*this);
+}
+
+// --- abt_md.FUiverb..Dtor
+inline  abt_md::FUiverb::~FUiverb() {
+    abt_md::FUiverb_Uninit(*this);
 }
 
 // --- abt_md.FieldId.value.GetEnum

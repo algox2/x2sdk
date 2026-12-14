@@ -20,6 +20,7 @@
 package x2;
 
 import gen.x2;
+import x2.x2cli.X2cli;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -133,6 +134,51 @@ public final class Client {
     public x2.Refusal appmsgRegister(String text) {
         check();
         return loop.cli.appmsgRegister(text);
+    }
+
+    // Define the metric NAME, <client>.<name>, of TYPE (an x2.MetricType value) in UNIT
+    // (an x2.Unit value), which the app publishes through its session at the gateway,
+    // and return it; a name defined already returns its metric.  The gateway keeps it
+    // as client.<principal>.<client>.<name>, and the client restates the table on every
+    // login.  LABEL is the label tuple, empty to keep the metric off /metrics.  A
+    // refusal comes back as GwError under the metric's requestId (X2cli.metricIdQ) and
+    // ends nothing.
+    public X2cli.Metric metricDef(String name, int type, int unit, String label) {
+        check();
+        return loop.cli.metricDef(name, type, unit, label);
+    }
+
+    // Set M to VALUE, counting one update, when it differs from M's value.  Values set
+    // before the loop next writes go out once.
+    public void metricSet(X2cli.Metric m, long value) {
+        check();
+        loop.cli.metricSet(m, value);
+    }
+
+    // Set M to VALUE with N updates in all.
+    public void metricSetN(X2cli.Metric m, long value, long n) {
+        check();
+        loop.cli.metricSetN(m, value, n);
+    }
+
+    // Retire M.
+    public void metricUndef(X2cli.Metric m) {
+        check();
+        loop.cli.metricUndef(m);
+    }
+
+    // Ask to hear that the gateway handled every metric message sent so far, refusals
+    // included; metricSettledQ turns true once it did.  A process that ends after its
+    // last metric waits for it.
+    public void metricSettleAsk() {
+        check();
+        loop.cli.metricSettleAsk();
+    }
+
+    // TRUE when the settle the app asked for is done.
+    public boolean metricSettledQ() {
+        check();
+        return loop.cli.metricSettledQ();
     }
 
     // The cluster's type number of the outermost app message in MSG: its own

@@ -245,11 +245,14 @@ struct trace { // lib_ams.trace
     u64   n_board_unlocked;             //   0  # of boards whose committed pages the memlock limit refused to lock
     u64   n_board_unpopulated;          //   0  # of boards whose page tables the kernel refused to populate
     u64   n_boost_unknown;              //   0  Boost ids naming no metric this process owns
+    u64   n_channel_skip;               //   0  # of channels whose unread bytes a rejoining reader counted as read
     u64   n_copyin;                     //   0  # of messages from a ring a user or ext process writes, handed to the hook as a private copy; a bad board reference counts n_board_badref instead
     u64   n_fdin_drop_notgt;            //   0  # of fdin messages dropped because no target stream found
     u64   n_fdin_posted;                //   0  # of fdin messages posted to target stream
     u64   n_fdin_pushback;              //   0  # of fdin messages paused because target stream blocked
     u64   n_outmsg_oversize_drop;       //   0  # of queued writes longer than the ring and refused by the board
+    u64   n_reader_join;                //   0  # of ring slots a new reader incarnation rejoined at the write offset
+    u64   n_reader_leave;               //   0  # of ring slots a dead reader left, so the writer moves on
     u64   n_unread;                     //   0  Number of messages unreada from Shm
     u64   n_untrusted_refuse;           //   0  # of messages from a ring a user or ext process writes that reached the process's full dispatch hook, dropped
     u64   n_wake_nofifo;                //   0  # of parks refused because this process could not make its FIFO
@@ -2358,12 +2361,13 @@ struct FProctype { // lib_ams.FProctype
     algo::Smallstr50      proctype;               //
     u32                   id;                     //   0
     algo::cstring         ns;                     // dmmeta.ns can be missing if the module is external, don't set it as xref
-    u32                   overheadmb;             //   0  Measured base memory overhead MB (10^6) beyond topo budgets; 0=no derived proc limit
+    u32                   overheadmb;             //   0  Base memory overhead MB (10^6) beyond topo budgets, measured per proctype, or a fit figure that a topo attribute overrides; 0=no derived proc limit
     u32                   hugemb;                 //   0  Huge-page heap ceiling MB (10^6); 0 = maps none, as a forking supervisor must
     i32                   hbtimeout;              //   30  Heartbeat timeout sec: the supervisor marks a module silent this long offline, then sends it SIGCONT and SIGQUIT
     i32                   stoprank;               //   0  Shutdown order among a node's modules, lowest asked first, following the data path from the client inward; 0 = not on it, so stop first
     u32                   dmamb;                  //   0  DMA pool MB (10^6) the process maps for SPDK beside its heap; 0 = none
     u32                   regionmb;               //   0  Region MB (10^6) the process shares with the drive owner; 0 = none
+    u32                   maxrestart;             //   0  Restarts in place allowed after a death in one node run; 0 = the death takes the node down
     algo::cstring         comment;                //
     // func:lib_ams.FProctype..AssignOp
     lib_ams::FProctype&  operator =(const lib_ams::FProctype &rhs) = delete;

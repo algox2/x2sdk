@@ -17,7 +17,7 @@ Usage: part [[-name:]<regx>] [options]
     -create                  (action) Create the next partition, homed on the node with the fewest
     -home      string  ""    (with -create) Home node, node-2 or 2; empty picks the node homing the fewest
     -isol                    (with -create) Reserve the new partition from automatic stream assignment
-    -addcmt    string  ""    Assign an additional committer: an x2cmt proc id, or 'any' = least stored bytes
+    -addcmt    string  ""    Assign an additional committer: an x2cmt proc id, or 'any', the first ranked
     -delcmt    string  ""    Remove a committer permanently: an x2cmt proc id; allowed while the proc is dead
     -update                  (action) Apply the attributes given here to the matched partitions
     -prefer    string  ""    (with -update) Preferred node, node-2 or 2; lb spreads them; home = home node
@@ -27,6 +27,7 @@ Usage: part [[-name:]<regx>] [options]
     -force                   Allow an edit whose selector matches more than one partition
     -showcopy                Show the serving copies in node order, with their lags behind eof
     -hold                    List every hold a referenced cut places on the matched partitions
+    -acklevel  int     1     (with -hold) Who answers each held end: 1 the appender, 2 the committers
 ```
 
 ### Description
@@ -40,7 +41,8 @@ state it is in, which committers hold it, and how far each has got.
 `-showcopy` puts the serving copies side by side in node order with their lags
 against the end of the log, which is how a replica that has fallen behind is found.
 `-hold` lists what the referenced cuts are keeping alive on these partitions, the
-same information `cut` gives from the stream side.
+same information `cut` gives from the stream side, each held stream's end taken
+from its holders at `-acklevel`, as `cut` takes it.
 
 The editing options change the configuration, and the cluster then acts on it.
 `-update` writes the attributes given beside it on each matched partition.
@@ -82,7 +84,10 @@ part /sys/txn/part-3 -update -target:close
 names, or on the node that homes the fewest partitions, and opens there with its
 committers on other nodes.  Every node learns it from `/sys/cmd`, a node that
 restarts later included, so a stream placed on it with `path -create -parent`
-takes writes at once.
+takes writes at once.  The office refuses the create, and adds nothing, when the
+stores of one more partition would need more than 80% of some node's smallest sized
+store volume at the topology's retention; the refusal names `max_retmb`, the largest
+`retmb` that fits.  Lower `retmb` with `topo -update` first.
 
 ```
 part -create
@@ -109,7 +114,7 @@ Every endpoint below takes these parameters, as URL query parameters:
 | create   | `bool`       | false   | (action) Create the next partition, homed on the node with the fewest |
 | home     | `string`     | ""      | (with -create) Home node, node-2 or 2; empty picks the node homing the fewest |
 | isol     | `bool`       | false   | (with -create) Reserve the new partition from automatic stream assignment |
-| addcmt   | `string`     | ""      | Assign an additional committer: an x2cmt proc id, or 'any' = least stored bytes |
+| addcmt   | `string`     | ""      | Assign an additional committer: an x2cmt proc id, or 'any', the first ranked |
 | delcmt   | `string`     | ""      | Remove a committer permanently: an x2cmt proc id; allowed while the proc is dead |
 | update   | `bool`       |         | (action) Apply the attributes given here to the matched partitions |
 | prefer   | `string`     | ""      | (with -update) Preferred node, node-2 or 2; lb spreads them; home = home node |
@@ -119,6 +124,7 @@ Every endpoint below takes these parameters, as URL query parameters:
 | force    | `bool`       | false   | Allow an edit whose selector matches more than one partition |
 | showcopy | `bool`       | false   | Show the serving copies in node order, with their lags behind eof |
 | hold     | `bool`       |         | List every hold a referenced cut places on the matched partitions |
+| acklevel | `u8`         | 1       | (with -hold) Who answers each held end: 1 the appender, 2 the committers |
 
 #### GET /api/v1/part
 <a href="#get-api-v1-part"></a>

@@ -42,7 +42,8 @@ namespace apm { // update-hdr
     // True when this tree evaluates PACKAGE as the tree that defines it does.  An extended
     // package holds its keys' records less the extender's, so a distribution without the
     // extender would report on records the package never ships.  Evaluate it when it is not
-    // extended, an extender is present, or no package of this tree builds on it.
+    // extended, an extender is present, or no package of this tree builds on it.  A package
+    // this tree installs (FPackage.installed) is never evaluated here: its origin checks it.
     bool EvaluatedHereQ(apm::FPackage &package);
 
     // Report every extended package not named in dev.package.extended, and drop every
@@ -64,8 +65,8 @@ namespace apm { // update-hdr
     // Report each code file of an open package whose owning target or script the package does
     // not carry; return how many.  A file whose dev.ext row marks it code must be a
     // dev.targsrc source or dev.scriptfile script of a carried owner (OwnedQ), else nothing
-    // states its license.  gen/ (amc output) and extern/ are exempt.  The check reads the
-    // file extension, so an extensionless script passes.
+    // states its license.  A generated file (lib_git::FindGendir) and extern/ are exempt.
+    // The check reads the file extension, so an extensionless script passes.
     int CheckOwner();
 
     // Report every record of each selected package that references a record the package does
@@ -82,7 +83,10 @@ namespace apm { // update-hdr
     // Return how many files the projection of this tree at LOCALREF and the origin ORIGIN
     // at BASEREF disagree on, for PACKAGE's destination PKGUPSTREAM.  A file only one side
     // holds means the sync pair does not correspond; contents and data/ are not compared.
-    int CountSyncDrift(apm::FPackage &package, algo::strptr pkgupstream, algo::strptr origin, algo::strptr baseref, algo::strptr localref);
+    // With REPORT, name each such file as apm.syncdrift; -check lists them, and -reset only
+    // under -v, since an origin that is a whole tree differs from the projection in
+    // thousands of files.
+    int CountSyncDrift(apm::FPackage &package, algo::strptr pkgupstream, algo::strptr origin, algo::strptr baseref, algo::strptr localref, bool report);
 
     // Report every file on which a selected package's recorded sync pair (localref and
     // baseref) disagrees; return the count.  A row with either half empty is skipped.
@@ -131,7 +135,8 @@ namespace apm { // update-hdr
     // cpp/apm/main.cpp
     //
 
-    // Initialize zd_sel_package from the command line regex; -update and -install also select
+    // Initialize zd_sel_package from the command line regex, and with -installed also each
+    // package this tree installs (MarkInstalled); -t, which -push turns on, also selects
     // parents.  Soft dependencies are not followed: they order file ownership but are not
     // installed.
     void Main_SelectPackage();
@@ -243,6 +248,7 @@ namespace apm { // update-hdr
     // stops before the question.  Stages:
     // - check: apm -check over this tree;
     // - clone: the origin fresh, at the destination's baseref, so the push loses nothing newer;
+    // - tools: abt builds the tools the next two stages run, where out of date (BuildToolsMaybe);
     // - produce: apm -push of this tree's projection into the clone;
     // - regenerate: amc, update-hdr and the README.md copy, with this tree's binaries;
     // - build: ai in the clone;
@@ -255,9 +261,13 @@ namespace apm { // update-hdr
     void Main_Publish();
 
     // Build each selected package from nothing in an empty repository under
-    // temp/apm-build/<package>, with the stages of -publish.  The CI job sdk runs it for
-    // every package leaving this tree.  A failure sets the exit code and the others still
-    // build; a selection matching no package fails; -dry_run prints the plan.
+    // temp/apm-build/<package>, with the stages of -publish.  The source is this tree as it
+    // stands, or with -ref the commit it names, checked out under temp/apm-src
+    // (CloneSourceMaybe), whatever this tree's HEAD and changes.  Either way the tools stage
+    // builds the source's own generators first, and on a built tree finds nothing to do.  The
+    // CI job sdk runs it for every package leaving this tree.  A failure sets the exit code
+    // and the others still build; a selection matching no package fails; -dry_run prints the
+    // plan.
     void Main_Build();
 
     // -------------------------------------------------------------------
@@ -370,17 +380,25 @@ namespace apm { // update-hdr
     // names the current directory, which is never empty.
     bool EmptyOriginQ(algo::strptr dir);
 
-    // Collect package records from directory DIR into RECFILE.  Return success.
+    // Collect the records of the packages REGX_PACKAGE matches, and of every package
+    // they depend on, from directory DIR into RECFILE: the base or theirs side of an
+    // update's record merge, the set whose files CreateMergeFiles lists.  Return success.
     // The child runs inside DIR so results are predictable.  Its stdout redirect
     // truncates RECFILE, so a failed child leaves an empty file that reads like a
     // package with no records, and a merge would conclude every record was deleted.
     // The wait status tells the two apart, so this reports it.  The child is waited
     // for after the current directory is restored.
-    bool CollectPkgrecFromDir(algo::strptr package, algo::strptr recfile, algo::strptr dir);
+    bool CollectPkgrecFromDir(algo::strptr regx_package, algo::strptr recfile, algo::strptr dir);
 
-    // Collect package records (dev.gitfile and other keys) into file RECFILE
-    // Return success code;
-    bool CollectPkgrecToFile(apm::FPackage &package, algo::strptr recfile);
+    // Return a regx of style sql that matches PACKAGE and each package of this tree whose
+    // dev.package row THEIRS_RECFILE holds, each by its whole name: the packages whose
+    // records and files this tree contributes to an update's merge.  The incoming version
+    // decides which packages the merge covers, so a dependency it adds on a package this
+    // tree holds merges this tree's copy with no base, and a package whose dependency it drops
+    // leaves the merge with its records and files as they are here, since a row or file
+    // on the base side alone is neither deleted nor merged.  The set is closed under the
+    // incoming version's dependencies, so the ours side reads it with no walk of its own.
+    tempstr OriginPackageRegx(apm::FPackage &package, algo::strptr theirs_recfile);
 
     // Select all package records, save them into a temporary file and print them.
     void Main_Showrec();
@@ -409,6 +427,11 @@ namespace apm { // update-hdr
 
     // List packages in topological order
     void Main_List();
+
+    // Collect this tree's records of the packages OURS_REGX matches (OriginPackageRegx),
+    // as this process loaded them, into file RECFILE: the ours side of an update, whose
+    // package definitions (-pkgdata, exclusions) are this process's.  Return success.
+    bool CollectPkgrecToFile(algo::strptr ours_regx, algo::strptr recfile);
 
     // -------------------------------------------------------------------
     // cpp/apm/src.cpp
@@ -443,23 +466,26 @@ namespace apm { // update-hdr
     // (OURS_MODE, BASE_MODE, THEIRS_MODE).  A missing file has mode 0 and a set name.
     // BASE_DIR and THEIRS_DIR name where package contents are evaluated; both can be
     // empty, but THEIRS_DIR requires BASE_DIR.  A directory without apm uses the
-    // local package definition.  Return success.
+    // local package definition.  OURS_REGX names every package listed from this tree, a
+    // set the caller closed under dependencies; REGX_PACKAGE selects the packages listed
+    // from the two directories, each with the dependencies that directory names.
+    // Return success.
     // Each list comes from a child whose output this function reads, so a failed
     // child contributes no file, and the merge leaves such a file at its version.
     // The failure is reported per directory.  The table is keyed by the path in this
     // tree.  An origin file at a path that a mapping fills (table pkgdest) is the
     // origin's copy of the mapping's source, so it is entered under the source's path
     // (MapOriginCopy).
-    bool CreateMergeFiles(algo::strptr regx_package, algo::strptr base_dir, algo::strptr theirs_dir);
+    bool CreateMergeFiles(algo::strptr ours_regx, algo::strptr regx_package, algo::strptr base_dir, algo::strptr theirs_dir);
 
     // Scan mergefile table and perform per-file 3-way non-history-aware merge
     // each file may be existent or non-existent; each file has a mode
     // BASE        OURS       THEIRS      RESULT
-    // exist       exist      exist      3-way merge
+    // exist       exist      exist      the changed side; 3-way merge when both changed (MergeBoth)
     // exist       exist      non-exist  delete
     // exist       non-exist  exist      no action
     // exist       non-exit   non-exist  delete
-    // non-exist   exist      exist      3-way merge
+    // non-exist   exist      exist      ours when equal, else 3-way merge (MergeBoth)
     // non-exist   exist      non-exist  no action
     // non-exist   non-exist  exist      create file
     // non-exist   non-exit   non-exist  <not possible>
@@ -472,6 +498,13 @@ namespace apm { // update-hdr
     // 2. Fetch the new version into a sandbox (b).
     // 3. Perform a 3-way merge of the current files (a), the new files (b) and the
     // base, and add the merged files to the index.
+    // Both merges cover the package and every package it depends on, the set a push sends.
+    // The incoming version names that set (OriginPackageRegx), and this tree contributes
+    // its copy of each package in it.  The base side holds what the base version depended on,
+    // so a dependency the incoming version adds on a package this tree holds merges with no
+    // base: a file or record the two sides hold differently is a conflict.  A dependency it
+    // drops leaves its package as is.  An update selects one package (apm.update_one): the
+    // plan runs after it is composed, from the two sandboxes, which one package's checkouts fill.
     // Records merge the same way: extract the records of base, b and a into
     // pkgrec.base, pkgrec.b and pkgrec.a, merge them with acr_dm into pkgrec.merge,
     // apply what can be applied to ssimfiles and insert conflicts in place.  The user

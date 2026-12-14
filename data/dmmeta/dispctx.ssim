@@ -1,2 +1,4 @@
+dmmeta.dispctx  dispatch:lib_otlp.In  ctype:lib_otlp.Otlpreq  comment:""
+dmmeta.dispctx  dispatch:lib_otlp.Payload  ctype:lib_otlp.Otlpreq  comment:""
 dmmeta.dispctx  dispatch:lib_ws.FrameIdx  ctype:lib_ws.FrameIdxCtx  comment:""
 dmmeta.dispctx  dispatch:lib_ws.FrameLen  ctype:i32  comment:""

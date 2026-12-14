@@ -77,6 +77,7 @@ AuthStatus_bad_mechanism = 1
 AuthStatus_bad_data = 2
 AuthStatus_bad_credentials = 3
 AuthStatus_cont = 4
+AuthStatus_unavailable = 5
 
 _AuthStatus_name = {
     AuthStatus_success: 'success',
@@ -84,6 +85,7 @@ _AuthStatus_name = {
     AuthStatus_bad_data: 'bad_data',
     AuthStatus_bad_credentials: 'bad_credentials',
     AuthStatus_cont: 'cont',
+    AuthStatus_unavailable: 'unavailable',
 }
 
 
@@ -99,6 +101,7 @@ _AuthStatus_value = {
     'bad_data': AuthStatus_bad_data,
     'bad_credentials': AuthStatus_bad_credentials,
     'cont': AuthStatus_cont,
+    'unavailable': AuthStatus_unavailable,
 }
 
 
@@ -1380,6 +1383,8 @@ Reason_Not_duplicate = 27
 Reason_Storage_held = 28
 Reason_Bound_reached = 29
 Reason_Unauthorized = 3
+Reason_Ask_again = 30
+Reason_Query_table_full = 31
 Reason_Message_too_large = 4
 Reason_Bad_signature = 5
 Reason_Bad_filesystem = 6
@@ -1412,6 +1417,8 @@ _Reason_name = {
     Reason_Storage_held: 'Storage held',
     Reason_Bound_reached: 'Bound reached',
     Reason_Unauthorized: 'Unauthorized',
+    Reason_Ask_again: 'Ask again',
+    Reason_Query_table_full: 'Query table full',
     Reason_Message_too_large: 'Message too large',
     Reason_Bad_signature: 'Bad signature',
     Reason_Bad_filesystem: 'Bad filesystem',
@@ -1452,6 +1459,8 @@ _Reason_value = {
     'Storage held': Reason_Storage_held,
     'Bound reached': Reason_Bound_reached,
     'Unauthorized': Reason_Unauthorized,
+    'Ask again': Reason_Ask_again,
+    'Query table full': Reason_Query_table_full,
     'Message too large': Reason_Message_too_large,
     'Bad signature': Reason_Bad_signature,
     'Bad filesystem': Reason_Bad_filesystem,
@@ -2636,7 +2645,7 @@ class MemberFlags:
         self.value = v
 
 
-_S_MemberHb = struct.Struct('<IQBBQQQHBIQqQQ')
+_S_MemberHb = struct.Struct('<IQBBQQQHBIQqQQQQ')
 
 
 # MemberHb is x2.MemberHb: Stream heartbeat
@@ -2654,6 +2663,8 @@ class MemberHb:
         'pass_time',  # Appender: every record from next_seq and from pass_part on is stamped above this
         'pass_part',  # Partition next_seq at the instant pass_time was stamped
         'pass_create',  # Appender: highest create_seq of the log's child streams at the stamp
+        'applied',  # Reader: its applied position, set by its own process; 0 for a writing role
+        'pin',  # Commit member of /sys/cmd: /sys/cmd position the newest snapshot its store pins ends at
     )
 
     def __init__(self,
@@ -2668,7 +2679,9 @@ class MemberHb:
                  settle=0,
                  pass_time=None,
                  pass_part=0,
-                 pass_create=0):
+                 pass_create=0,
+                 applied=0,
+                 pin=0):
         self.member_id = MemberId() if member_id is None else member_id
         self.flags = MemberFlags() if flags is None else flags
         self.next_seq = next_seq
@@ -2681,22 +2694,24 @@ class MemberHb:
         self.pass_time = algo_gen.UnTime() if pass_time is None else pass_time
         self.pass_part = pass_part
         self.pass_create = pass_create
+        self.applied = applied
+        self.pin = pin
 
     def size(self):
-        return 77
+        return 93
 
     def encode_into(self, buf, offset=0):
-        length = 77
+        length = 93
         if len(buf) - offset < length:
             raise ValueError('x2.MemberHb: %d bytes, want %d' % (len(buf) - offset, length))
-        _S_MemberHb.pack_into(buf, offset, self.member_id.proc_id.value, self.member_id.stream_id.value, self.member_id.role.value, self.flags.value, self.next_seq, self.beg, self.size_bytes, self.load, self.bpdemand, self.epoch, self.settle, self.pass_time.value, self.pass_part, self.pass_create)
+        _S_MemberHb.pack_into(buf, offset, self.member_id.proc_id.value, self.member_id.stream_id.value, self.member_id.role.value, self.flags.value, self.next_seq, self.beg, self.size_bytes, self.load, self.bpdemand, self.epoch, self.settle, self.pass_time.value, self.pass_part, self.pass_create, self.applied, self.pin)
         return length
 
     @classmethod
     def decode(cls, buf, offset=0):
         n = len(buf) - offset
-        if n < 77:
-            raise ValueError('x2.MemberHb: %d bytes, want at least 77' % n)
+        if n < 93:
+            raise ValueError('x2.MemberHb: %d bytes, want at least 93' % n)
         t = _S_MemberHb.unpack_from(buf, offset)
         self = _new(cls)
         v1 = _new(MemberId)
@@ -2725,10 +2740,12 @@ class MemberHb:
         self.pass_time = v6
         self.pass_part = t[12]
         self.pass_create = t[13]
+        self.applied = t[14]
+        self.pin = t[15]
         return self
 
 
-_S_GUMemberMsg = struct.Struct('<IIIQIQBBQQQHBIQqQQ??')
+_S_GUMemberMsg = struct.Struct('<IIIQIQBBQQQHBIQqQQQQ??')
 
 
 # GUMemberMsg is x2.GUMemberMsg: One member of a subscribed stream, as its heartbeat landed or as its row went
@@ -2740,7 +2757,7 @@ class GUMemberMsg:
         'gone',  # The row was deleted: expired, reaped, or resigned
     )
     TYPE = 753
-    OPENACR = 'gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:99  comment:""\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:97  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:98  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n'
+    OPENACR = 'gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:115  comment:""\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:113  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:114  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.applied  fldtype:fixed  arg:u64  offset:97  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pin  fldtype:fixed  arg:u64  offset:105  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n'
 
     def __init__(self,
                  request_id=None,
@@ -2753,28 +2770,28 @@ class GUMemberMsg:
         self.gone = gone
 
     def size(self):
-        return 99
+        return 115
 
     def encode_into(self, buf, offset=0):
-        length = 99
+        length = 115
         if len(buf) - offset < length:
             raise ValueError('x2.GUMemberMsg: %d bytes, want %d' % (len(buf) - offset, length))
         if length > 2147483647:
             raise ValueError('x2.GUMemberMsg: frame length %d is not representable in the length field' % length)
-        _S_GUMemberMsg.pack_into(buf, offset, 753, length, self.request_id.proc_id.value, self.request_id.value, self.hb.member_id.proc_id.value, self.hb.member_id.stream_id.value, self.hb.member_id.role.value, self.hb.flags.value, self.hb.next_seq, self.hb.beg, self.hb.size_bytes, self.hb.load, self.hb.bpdemand, self.hb.epoch, self.hb.settle, self.hb.pass_time.value, self.hb.pass_part, self.hb.pass_create, self.elected, self.gone)
+        _S_GUMemberMsg.pack_into(buf, offset, 753, length, self.request_id.proc_id.value, self.request_id.value, self.hb.member_id.proc_id.value, self.hb.member_id.stream_id.value, self.hb.member_id.role.value, self.hb.flags.value, self.hb.next_seq, self.hb.beg, self.hb.size_bytes, self.hb.load, self.hb.bpdemand, self.hb.epoch, self.hb.settle, self.hb.pass_time.value, self.hb.pass_part, self.hb.pass_create, self.hb.applied, self.hb.pin, self.elected, self.gone)
         return length
 
     @classmethod
     def decode(cls, buf, offset=0):
         n = len(buf) - offset
-        if n < 99:
-            raise ValueError('x2.GUMemberMsg: %d bytes, want at least 99' % n)
+        if n < 115:
+            raise ValueError('x2.GUMemberMsg: %d bytes, want at least 115' % n)
         t = _S_GUMemberMsg.unpack_from(buf, offset)
         if t[0] != 753:
             raise ValueError('x2.GUMemberMsg: message type %d, want 753' % t[0])
         length = t[1]
-        if length < 99 or length > n:
-            raise ValueError('x2.GUMemberMsg: frame length %d outside [99,%d]' % (length, n))
+        if length < 115 or length > n:
+            raise ValueError('x2.GUMemberMsg: frame length %d outside [115,%d]' % (length, n))
         self = _new(cls)
         v1 = _new(RequestId)
         v2 = _new(ams_gen.ProcId)
@@ -2809,9 +2826,11 @@ class GUMemberMsg:
         v3.pass_time = v9
         v3.pass_part = t[16]
         v3.pass_create = t[17]
+        v3.applied = t[18]
+        v3.pin = t[19]
         self.hb = v3
-        self.elected = t[18]
-        self.gone = t[19]
+        self.elected = t[20]
+        self.gone = t[21]
         return self
 
 
@@ -4138,6 +4157,128 @@ class JsonMsg:
             raise ValueError('x2.JsonMsg: frame length %d outside [8,%d]' % (length, n))
         self = _new(cls)
         self.data = buf[offset + 8:offset + length]
+        return self
+
+
+_S_KafkaBatchMsg = struct.Struct('<IIH?qI')
+
+
+# KafkaBatchMsg is x2.KafkaBatchMsg: A Kafka produce batch kept as sent, spanning a position per Kafka record
+class KafkaBatchMsg:
+    __slots__ = (
+        'nrec',  # Kafka records in the batch: the positions the record spans
+        'createtime',  # Y: each record's own timestamp is its event time (CreateTime)
+        'maxts',  # The batch's max_timestamp in ms, which the committer's time lookup reads
+        'keytab',  # Per record a varint, 0 keyless, else key length*2+tombstone+1, then the key
+        'batch',  # The v2 record batch as produced, but for max_timestamp, which a CreateTime topic sets to its latest record time
+    )
+    TYPE = 3306
+    OPENACR = 'gendb.msg  ctype:x2.KafkaBatchMsg  payloadhdr:ams.MsgHeader  type:3306  len:23  comment:""\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/batch  fldtype:varlen  arg:u8  offset:23  width:19  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/createtime  fldtype:fixed  arg:bool  offset:10  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/keytab  fldtype:varlen2  arg:u8  offset:23  width:0  aux:19\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/maxts  fldtype:fixed  arg:i64  offset:11  width:8  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/nrec  fldtype:fixed  arg:u16  offset:8  width:2  aux:0\n'
+
+    def __init__(self,
+                 nrec=0,
+                 createtime=False,
+                 maxts=0,
+                 keytab=b'',
+                 batch=b''):
+        self.nrec = nrec
+        self.createtime = createtime
+        self.maxts = maxts
+        self.keytab = keytab
+        self.batch = batch
+
+    def size(self):
+        return 23 + len(self.keytab) + len(self.batch)
+
+    def encode_into(self, buf, offset=0):
+        m_keytab = self.keytab
+        l_keytab = len(m_keytab)
+        e_keytab = l_keytab
+        m_batch = self.batch
+        l_batch = len(m_batch)
+        length = 23 + l_keytab + l_batch
+        if len(buf) - offset < length:
+            raise ValueError('x2.KafkaBatchMsg: %d bytes, want %d' % (len(buf) - offset, length))
+        if length > 2147483647:
+            raise ValueError('x2.KafkaBatchMsg: frame length %d is not representable in the length field' % length)
+        _S_KafkaBatchMsg.pack_into(buf, offset, 3306, length, self.nrec, self.createtime, self.maxts, e_keytab)
+        pos = offset + 23
+        buf[pos:pos + l_keytab] = m_keytab
+        pos += l_keytab
+        buf[pos:pos + l_batch] = m_batch
+        return length
+
+    @classmethod
+    def decode(cls, buf, offset=0):
+        n = len(buf) - offset
+        if n < 23:
+            raise ValueError('x2.KafkaBatchMsg: %d bytes, want at least 23' % n)
+        t = _S_KafkaBatchMsg.unpack_from(buf, offset)
+        if t[0] != 3306:
+            raise ValueError('x2.KafkaBatchMsg: message type %d, want 3306' % t[0])
+        length = t[1]
+        if length < 23 or length > n:
+            raise ValueError('x2.KafkaBatchMsg: frame length %d outside [23,%d]' % (length, n))
+        self = _new(cls)
+        self.nrec = t[2]
+        self.createtime = t[3]
+        self.maxts = t[4]
+        e_keytab = t[5]
+        if e_keytab < 0 or e_keytab > length - 23:
+            raise ValueError('x2.KafkaBatchMsg: keytab end %d outside the tail' % e_keytab)
+        self.keytab = buf[offset + 23:offset + 23 + e_keytab]
+        self.batch = buf[offset + 23 + e_keytab:offset + length]
+        return self
+
+
+_S_KafkaMarkerMsg = struct.Struct('<IIqh?')
+
+
+# KafkaMarkerMsg is x2.KafkaMarkerMsg: Outcome of a Kafka transaction on one partition, written by its coordinator; only a gateway's Kafka path writes one
+class KafkaMarkerMsg:
+    __slots__ = (
+        'producer_id',  # Producer id of the transaction
+        'epoch',  # Producer epoch the coordinator ended it at; it ends the producer's open transaction at this epoch or below
+        'commit',  # Y: the transaction's records stand; N: aborted, read_committed readers skip them
+    )
+    TYPE = 3307
+    OPENACR = 'gendb.msg  ctype:x2.KafkaMarkerMsg  payloadhdr:ams.MsgHeader  type:3307  len:19  comment:""\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/commit  fldtype:fixed  arg:bool  offset:18  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/epoch  fldtype:fixed  arg:i16  offset:16  width:2  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/producer_id  fldtype:fixed  arg:i64  offset:8  width:8  aux:0\n'
+
+    def __init__(self,
+                 producer_id=0,
+                 epoch=0,
+                 commit=False):
+        self.producer_id = producer_id
+        self.epoch = epoch
+        self.commit = commit
+
+    def size(self):
+        return 19
+
+    def encode_into(self, buf, offset=0):
+        length = 19
+        if len(buf) - offset < length:
+            raise ValueError('x2.KafkaMarkerMsg: %d bytes, want %d' % (len(buf) - offset, length))
+        if length > 2147483647:
+            raise ValueError('x2.KafkaMarkerMsg: frame length %d is not representable in the length field' % length)
+        _S_KafkaMarkerMsg.pack_into(buf, offset, 3307, length, self.producer_id, self.epoch, self.commit)
+        return length
+
+    @classmethod
+    def decode(cls, buf, offset=0):
+        n = len(buf) - offset
+        if n < 19:
+            raise ValueError('x2.KafkaMarkerMsg: %d bytes, want at least 19' % n)
+        t = _S_KafkaMarkerMsg.unpack_from(buf, offset)
+        if t[0] != 3307:
+            raise ValueError('x2.KafkaMarkerMsg: message type %d, want 3307' % t[0])
+        length = t[1]
+        if length < 19 or length > n:
+            raise ValueError('x2.KafkaMarkerMsg: frame length %d outside [19,%d]' % (length, n))
+        self = _new(cls)
+        self.producer_id = t[2]
+        self.epoch = t[3]
+        self.commit = t[4]
         return self
 
 
@@ -7307,8 +7448,8 @@ class Txnmsg:
         'epoch',  # Sequencing epoch, full key; zero until sequenced
         'event_time',  # Publish time: the publisher's clock at sending, or the gateway's at arrival
         'seq_time',  # Sequencer clock at sequencing
-        'nmsg',  # Positions the record spans on each axis: its messages, or a withheld run's messages its reader may not read
-        'payload',  # The messages, back to back: nmsg of them
+        'nmsg',  # Positions the record spans on each axis: one per message, nrec per x2.KafkaBatchMsg (MsgCount), or a withheld run's unread positions
+        'payload',  # The messages, back to back, spanning nmsg positions
     )
     TYPE = 732
     OPENACR = 'gendb.msg  ctype:x2.Txnmsg  payloadhdr:ams.MsgHeader  type:732  len:64  comment:""\ngendb.msgfield  msgfield:x2.Txnmsg/epoch  fldtype:fixed  arg:u32  offset:42  width:4  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/event_time  fldtype:fixed  arg:i64  offset:46  width:8  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/lane_seq  fldtype:fixed  arg:u64  offset:32  width:8  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/nmsg  fldtype:fixed  arg:u16  offset:62  width:2  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/part_seq  fldtype:fixed  arg:u64  offset:16  width:8  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/payload  fldtype:varlen  arg:ams.MsgHeader  offset:64  width:0  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/seq_time  fldtype:fixed  arg:i64  offset:54  width:8  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/src  fldtype:fixed  arg:u16  offset:40  width:2  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/stream_id  fldtype:fixed  arg:u64  offset:8  width:8  aux:0\ngendb.msgfield  msgfield:x2.Txnmsg/stream_seq  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\n'
@@ -8979,6 +9120,90 @@ class UGCutMsg:
         return self
 
 
+_S_UGDefMetricMsg = struct.Struct('<IIIQIBBI')
+
+
+# UGDefMetricMsg is x2.UGDefMetricMsg: Define a metric the session publishes, under its principal
+class UGDefMetricMsg:
+    __slots__ = (
+        'request_id',  # Names the definition; a refusal comes back under it
+        'metric_index',  # The session's id for the metric, which its pubs and its undef carry
+        'metric_type',
+        'metric_unit',
+        'metric_name',  # <client>.<name>; the gateway keeps it under the session's principal
+        'label',  # Label tuple: head is the Prometheus family, each attr a label; empty means not exported
+    )
+    TYPE = 3140
+    OPENACR = 'gendb.msg  ctype:x2.UGDefMetricMsg  payloadhdr:ams.MsgHeader  type:3140  len:30  comment:""\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/label  fldtype:varlen  arg:char  offset:30  width:26  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_name  fldtype:varlen2  arg:char  offset:30  width:0  aux:26\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_type  fldtype:fixed  arg:u8  offset:24  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_unit  fldtype:fixed  arg:u8  offset:25  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n'
+
+    def __init__(self,
+                 request_id=None,
+                 metric_index=0,
+                 metric_type=None,
+                 metric_unit=None,
+                 metric_name=b'',
+                 label=b''):
+        self.request_id = RequestId() if request_id is None else request_id
+        self.metric_index = metric_index
+        self.metric_type = MetricType() if metric_type is None else metric_type
+        self.metric_unit = Unit() if metric_unit is None else metric_unit
+        self.metric_name = metric_name
+        self.label = label
+
+    def size(self):
+        return 30 + len(self.metric_name) + len(self.label)
+
+    def encode_into(self, buf, offset=0):
+        m_metric_name = self.metric_name
+        l_metric_name = len(m_metric_name)
+        e_metric_name = l_metric_name
+        m_label = self.label
+        l_label = len(m_label)
+        length = 30 + l_metric_name + l_label
+        if len(buf) - offset < length:
+            raise ValueError('x2.UGDefMetricMsg: %d bytes, want %d' % (len(buf) - offset, length))
+        if length > 2147483647:
+            raise ValueError('x2.UGDefMetricMsg: frame length %d is not representable in the length field' % length)
+        _S_UGDefMetricMsg.pack_into(buf, offset, 3140, length, self.request_id.proc_id.value, self.request_id.value, self.metric_index, self.metric_type.value, self.metric_unit.value, e_metric_name)
+        pos = offset + 30
+        buf[pos:pos + l_metric_name] = m_metric_name
+        pos += l_metric_name
+        buf[pos:pos + l_label] = m_label
+        return length
+
+    @classmethod
+    def decode(cls, buf, offset=0):
+        n = len(buf) - offset
+        if n < 30:
+            raise ValueError('x2.UGDefMetricMsg: %d bytes, want at least 30' % n)
+        t = _S_UGDefMetricMsg.unpack_from(buf, offset)
+        if t[0] != 3140:
+            raise ValueError('x2.UGDefMetricMsg: message type %d, want 3140' % t[0])
+        length = t[1]
+        if length < 30 or length > n:
+            raise ValueError('x2.UGDefMetricMsg: frame length %d outside [30,%d]' % (length, n))
+        self = _new(cls)
+        v1 = _new(RequestId)
+        v2 = _new(ams_gen.ProcId)
+        v2.value = t[2]
+        v1.proc_id = v2
+        v1.value = t[3]
+        self.request_id = v1
+        self.metric_index = t[4]
+        v3 = _new(MetricType)
+        v3.value = t[5]
+        self.metric_type = v3
+        v4 = _new(Unit)
+        v4.value = t[6]
+        self.metric_unit = v4
+        e_metric_name = t[7]
+        if e_metric_name < 0 or e_metric_name > length - 30:
+            raise ValueError('x2.UGDefMetricMsg: metric_name end %d outside the tail' % e_metric_name)
+        self.metric_name = buf[offset + 30:offset + 30 + e_metric_name]
+        self.label = buf[offset + 30 + e_metric_name:offset + length]
+        return self
+
+
 _S_UGEndRequestMsg = struct.Struct('<IIIQ')
 
 
@@ -9353,6 +9578,57 @@ class UGOpenStreamMsg:
         self.mode = v3
         self.replica = t[5]
         self.name = buf[offset + 22:offset + length]
+        return self
+
+
+_S_UGPubMetricMsg = struct.Struct('<IIIQQ')
+
+
+# UGPubMetricMsg is x2.UGPubMetricMsg: Set the value of a metric the session defined
+class UGPubMetricMsg:
+    __slots__ = (
+        'metric_index',  # The metric, as its definition named it
+        'vlast',  # The metric's value
+        'n',  # The client's running count of updates to the value
+    )
+    TYPE = 3141
+    OPENACR = 'gendb.msg  ctype:x2.UGPubMetricMsg  payloadhdr:ams.MsgHeader  type:3141  len:28  comment:""\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/n  fldtype:fixed  arg:u64  offset:20  width:8  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/vlast  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n'
+
+    def __init__(self,
+                 metric_index=0,
+                 vlast=0,
+                 n=0):
+        self.metric_index = metric_index
+        self.vlast = vlast
+        self.n = n
+
+    def size(self):
+        return 28
+
+    def encode_into(self, buf, offset=0):
+        length = 28
+        if len(buf) - offset < length:
+            raise ValueError('x2.UGPubMetricMsg: %d bytes, want %d' % (len(buf) - offset, length))
+        if length > 2147483647:
+            raise ValueError('x2.UGPubMetricMsg: frame length %d is not representable in the length field' % length)
+        _S_UGPubMetricMsg.pack_into(buf, offset, 3141, length, self.metric_index, self.vlast, self.n)
+        return length
+
+    @classmethod
+    def decode(cls, buf, offset=0):
+        n = len(buf) - offset
+        if n < 28:
+            raise ValueError('x2.UGPubMetricMsg: %d bytes, want at least 28' % n)
+        t = _S_UGPubMetricMsg.unpack_from(buf, offset)
+        if t[0] != 3141:
+            raise ValueError('x2.UGPubMetricMsg: message type %d, want 3141' % t[0])
+        length = t[1]
+        if length < 28 or length > n:
+            raise ValueError('x2.UGPubMetricMsg: frame length %d outside [28,%d]' % (length, n))
+        self = _new(cls)
+        self.metric_index = t[2]
+        self.vlast = t[3]
+        self.n = t[4]
         return self
 
 
@@ -10112,6 +10388,49 @@ class UGSyncMsg:
         return self
 
 
+_S_UGUndefMetricMsg = struct.Struct('<III')
+
+
+# UGUndefMetricMsg is x2.UGUndefMetricMsg: Retire a metric the session defined
+class UGUndefMetricMsg:
+    __slots__ = (
+        'metric_index',  # The metric, as its definition named it
+    )
+    TYPE = 3139
+    OPENACR = 'gendb.msg  ctype:x2.UGUndefMetricMsg  payloadhdr:ams.MsgHeader  type:3139  len:12  comment:""\ngendb.msgfield  msgfield:x2.UGUndefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\n'
+
+    def __init__(self,
+                 metric_index=0):
+        self.metric_index = metric_index
+
+    def size(self):
+        return 12
+
+    def encode_into(self, buf, offset=0):
+        length = 12
+        if len(buf) - offset < length:
+            raise ValueError('x2.UGUndefMetricMsg: %d bytes, want %d' % (len(buf) - offset, length))
+        if length > 2147483647:
+            raise ValueError('x2.UGUndefMetricMsg: frame length %d is not representable in the length field' % length)
+        _S_UGUndefMetricMsg.pack_into(buf, offset, 3139, length, self.metric_index)
+        return length
+
+    @classmethod
+    def decode(cls, buf, offset=0):
+        n = len(buf) - offset
+        if n < 12:
+            raise ValueError('x2.UGUndefMetricMsg: %d bytes, want at least 12' % n)
+        t = _S_UGUndefMetricMsg.unpack_from(buf, offset)
+        if t[0] != 3139:
+            raise ValueError('x2.UGUndefMetricMsg: message type %d, want 3139' % t[0])
+        length = t[1]
+        if length < 12 or length > n:
+            raise ValueError('x2.UGUndefMetricMsg: frame length %d outside [12,%d]' % (length, n))
+        self = _new(cls)
+        self.metric_index = t[2]
+        return self
+
+
 Watchverb_add = 0
 Watchverb_del = 1
 Watchverb_clear = 2
@@ -10367,4 +10686,4 @@ class UpdateMetricMsg:
 
 # Version of namespace x2, from dmmeta.nsversion
 Nsversion_major = 1
-Nsversion_minor = 2
+Nsversion_minor = 3

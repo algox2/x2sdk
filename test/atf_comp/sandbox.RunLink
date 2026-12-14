@@ -1,0 +1,15 @@
+# start sandbox-run-link cmd:"test/sandbox-run-link $bindir/sandbox"
+# eof sandbox-run-link
+sandbox-run-link -> exit 0
+sandbox-run-link -> link: same target
+sandbox-run-link -> rows: row x
+sandbox-run-link -> status lines: 0
+sandbox-run-link -> exit 0
+sandbox-run-link -> link: same target
+sandbox-run-link -> rows: row x
+sandbox-run-link -> report.acr  n_select:0  n_insert:0  n_delete:0  n_ignore:1  n_update:0  n_file_mod:0  n_badline:0
+sandbox-run-link -> sandbox.del  sandbox:s  dir:temp/sandbox/s
+sandbox-run-link -> exit 0
+sandbox-run-link -> sandbox: gone
+sandbox-run-link -> dataset rows: row x
+# exit sandbox-run-link code:0

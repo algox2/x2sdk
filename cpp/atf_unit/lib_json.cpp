@@ -1357,3 +1357,186 @@ void atf_unit::unittest_lib_json_MapDrift() {
     lib_json::node_Delete(read);
     lib_json::node_Delete(want);
 }
+
+// Find a field by a path of one key and by a dotted path, with one result for an object of any
+// size.
+// 1. Parse an object that holds a literal key "a.b" and a nested a -> b, with 3 fields and
+//    with 12.
+// 2. Check that the dotted path a.b finds the nested b in both, and the one key x its field.
+void atf_unit::unittest_lib_json_NodeFindPath() {
+    frep_(k, 2) {
+        tempstr text("{\"a.b\":\"literal\",\"a\":{\"b\":\"nested\"},\"x\":\"one\"");
+        frep_(i, k == 0 ? 0 : 9) {
+            text << ",\"f" << i << "\":" << i;
+        }
+        text << "}";
+        lib_json::FParser parser;
+        lib_json::JsonParse(parser, text);
+        lib_json::JsonParse(parser, "");
+        TESTCMP(lib_json::JsonParseOkQ(parser), true);
+        TESTCMP(lib_json::strptr_Get(parser.root_node, "a.b"), algo::strptr("nested"));
+        TESTCMP(lib_json::strptr_Get(parser.root_node, "x"), algo::strptr("one"));
+    }
+}
+
+// Time the parse and the delete of a tree of the size of an OTLP traces batch, 200 spans
+// of 8 attributes each (100 KB of JSON, about 13,400 nodes), and print cycles per node.
+// 1. Write the text; parse and reset it 50 times, timing the parse and the reset apart.
+// 2. Check that the parse holds every span.
+void atf_unit::unittest_lib_json_PerfTree() {
+    tempstr text("{\"spans\":[");
+    frep_(i, 200) {
+        text << (i ? "," : "") << "{\"traceId\":\"5b8efff798038103d269b633813fc6" << i << "\",\"name\":\"span-" << i
+             << "\",\"kind\":2,\"attributes\":[";
+        frep_(a, 8) {
+            text << (a ? "," : "") << "{\"key\":\"attr." << a << "\",\"value\":{\"stringValue\":\"value-" << i << "\"}}";
+        }
+        text << "],\"status\":{}}";
+    }
+    text << "]}";
+    int nrep = 50;
+    lib_json::FParser parser;
+    u64 parse_cycles = 0;
+    u64 reset_cycles = 0;
+    u64 nnode = 0;
+    frep_(rep, nrep) {
+        u64 c = algo::get_cycles();
+        lib_json::JsonParseReset(parser);
+        reset_cycles += algo::get_cycles() - c;
+        u64 nalloc = lib_json::_db.trace.alloc__db_node;
+        c = algo::get_cycles();
+        vrfy_(lib_json::JsonParse(parser, text));
+        parse_cycles += algo::get_cycles() - c;
+        nnode = lib_json::_db.trace.alloc__db_node - nalloc;
+    }
+    prlog("lib_json.PerfTree"
+          << Keyval("nodes", nnode)
+          << Keyval("parse_per_node", double(parse_cycles) / nrep / nnode)
+          << Keyval("reset_per_node", double(reset_cycles) / (nrep - 1) / nnode));
+    TESTCMP(c_child_N(*lib_json::node_GetArray(parser.root_node, "spans")), u32(200));
+}
+
+// Return the text the print hook of FORM's dmmeta.jsonform row appends for VAL, and set
+// FOUND to whether the row exists.
+static tempstr PrintForm(const lib_json::Jsonval &in, algo::strptr form, bool &found) {
+    tempstr text;
+    lib_json::Jsonval val(in);
+    val.text = &text;
+    lib_json::FJsonform *row = lib_json::ind_jsonform_Find(form);
+    found = row != NULL;
+    if (row) {
+        lib_json::print_Call(*row, val);
+    }
+    return text;
+}
+
+// Print a table of values in each JSON form and check the text.
+// 1. Print each form by the hook of its dmmeta.jsonform row, as lib_avro does; check
+//    that each text is the form's JSON.
+// 2. Check that a real prints in the fewest digits of its double or float, and NaN and the
+//    infinities as proto3 strings.
+// 3. Check that the typed printers code amc generates calls print a u64 and a float alike.
+// 4. Check that none prints nothing and a form no row names is refused.
+void atf_unit::unittest_lib_json_JsonForm() {
+    bool found = false;
+    lib_json::Jsonval val;
+    val.i = -5;
+    TESTCMP(PrintForm(val, "int", found), "-5");
+    TESTCMP(PrintForm(val, "quoted", found), "\"-5\"");
+    val.i = -1;
+    TESTCMP(PrintForm(val, "uint", found), "18446744073709551615");
+    TESTCMP(PrintForm(val, "bool", found), "true");
+    TESTCMP(PrintForm(val, "null", found), "null");
+    val.dec = 1250;
+    val.scale = 2;
+    TESTCMP(PrintForm(val, "decimal", found), "12.50");
+    val.bytes = algo::strptr("\x01\xab\x03", 3);
+    TESTCMP(PrintForm(val, "binary", found), "\"\\u0001\xc2\xab\\u0003\"");
+    TESTCMP(PrintForm(val, "base64", found), "\"AasD\"");
+    TESTCMP(PrintForm(val, "hex", found), "\"01ab03\"");
+    val.bytes = "a\"b";
+    TESTCMP(PrintForm(val, "string", found), "\"a\\\"b\"");
+
+    val.d = 0.1;
+    TESTCMP(PrintForm(val, "real", found), "0.1");
+    val.d = 2;
+    TESTCMP(PrintForm(val, "real", found), "2");
+    val.d = 1e100;
+    TESTCMP(PrintForm(val, "real", found), "1e+100");
+    val.f32 = true;
+    val.d = double(0.1f);
+    TESTCMP(PrintForm(val, "real", found), "0.1");
+    val.f32 = false;
+    val.d = NAN;
+    TESTCMP(PrintForm(val, "real", found), "\"NaN\"");
+    val.d = INFINITY;
+    TESTCMP(PrintForm(val, "real", found), "\"Infinity\"");
+    val.d = -INFINITY;
+    TESTCMP(PrintForm(val, "real", found), "\"-Infinity\"");
+
+    tempstr text;
+    lib_json::JsonFormQuoted(text, u64(18446744073709551615ULL));
+    lib_json::JsonFormReal(text, 0.1f);
+    TESTCMP(text, "\"18446744073709551615\"0.1");
+
+    TESTCMP(PrintForm(val, "none", found), "");
+    TESTCMP(found, true);
+    TESTCMP(PrintForm(val, "nosuchform", found), "");
+    TESTCMP(found, false);
+}
+
+// --------------------------------------------------------------------------------
+
+// Scan a JSON object with no tree: a plain key, an escaped key, a skipped array, a scalar of
+// each type, then a text missing a colon.
+// 1. Scan {"a": 1, ...}; check that key a is a view into the text and its value the number 1.
+// 2. Check that the key bA reads as bA from the key buffer, and its value as the string x.
+// 3. Skip the array of key c; check that the scan stands at key e, whose value is true.
+// 4. Check that the scan read the whole text.
+// 5. Scan {"a" 1}; check that the missing colon is a fault and the scan is not done.
+// 6. End the scan; check that it deletes its token node.
+void atf_unit::unittest_lib_json_Scan() {
+    lib_json::FScan scan;
+    strptr text(" {\"a\": 1, \"b\\u0041\": \"x\", \"c\": [1, {\"d\": null}], \"e\": true} ");
+    lib_json::ScanStart(scan, text);
+    lib_json::ScanTake(scan, '{');
+    strptr key(lib_json::ScanKey(scan));
+    TESTCMP(key, "a");
+    TESTCMP(key.elems > text.elems && key.elems < text.elems + elems_N(text), true);
+    lib_json::ScanTake(scan, ':');
+    lib_json::ScanScalar(scan);
+    TESTCMP(scan.tok->type, lib_json_FNode_type_number);
+    TESTCMP(scan.tok->value, "1");
+    TESTCMP(lib_json::ScanSepMaybe(scan, '}'), true);
+
+    TESTCMP(lib_json::ScanKey(scan), "bA");
+    TESTCMP(scan.keybuf, "bA");
+    lib_json::ScanTake(scan, ':');
+    lib_json::ScanScalar(scan);
+    TESTCMP(scan.tok->type, lib_json_FNode_type_string);
+    TESTCMP(scan.tok->value, "x");
+    TESTCMP(lib_json::ScanSepMaybe(scan, '}'), true);
+
+    TESTCMP(lib_json::ScanKey(scan), "c");
+    lib_json::ScanTake(scan, ':');
+    lib_json::ScanSkip(scan, 1);
+    TESTCMP(lib_json::ScanSepMaybe(scan, '}'), true);
+    TESTCMP(lib_json::ScanKey(scan), "e");
+    lib_json::ScanTake(scan, ':');
+    lib_json::ScanScalar(scan);
+    TESTCMP(scan.tok->type, lib_json_FNode_type_true);
+    TESTCMP(lib_json::ScanSepMaybe(scan, '}'), false);
+    TESTCMP(lib_json::ScanDoneMaybe(scan), true);
+
+    lib_json::ScanStart(scan, "{\"a\" 1}");
+    lib_json::ScanTake(scan, '{');
+    lib_json::ScanKey(scan);
+    lib_json::ScanTake(scan, ':');
+    TESTCMP(scan.ok, false);
+    TESTCMP(lib_json::ScanDoneMaybe(scan), false);
+
+    u64 ndel = lib_json::_db.trace.del__db_node;
+    lib_json::FScan_Uninit(scan);
+    TESTCMP(lib_json::_db.trace.del__db_node, ndel + 1);
+    TESTCMP(scan.tok == NULL, true);
+}

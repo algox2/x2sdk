@@ -494,15 +494,23 @@ void abt_md::ProcessReadme(abt_md::FReadmefile& readmefile) {
         algo_lib::_db.exit_code++;
     } else {
         // After a generation error every later save is gated off, so skip regeneration for the
-        // remaining readmes and leave the error as the run's report.
-        if (_db.cmdline.update && algo_lib::_db.exit_code==0) {
+        // remaining readmes and leave the error as the run's report.  An installed readme stays
+        // as shipped, and gives only its anchors, which this tree's links may name.
+        if (_db.cmdline.update && algo_lib::_db.exit_code==0 && !readmefile.installed) {
             UpdateReadme();
+        }
+        // -check regenerates nothing, so it runs each genlist generator in memory to compare
+        // the document's headings with the rows.
+        if (_db.cmdline.check && !readmefile.installed) {
+            ind_beg(abt_md::_db_file_section_curs,file_section,_db) {
+                CheckGenlist(file_section);
+            }ind_end;
         }
         // scan sections for links and anchors
         ScanLinksAnchors();
         // Queue the command lines for Main_RunBatchCheck here, not during regeneration, so -check
         // also reports a wrong command.
-        if (_db.cmdline.check || _db.cmdline.update) {
+        if ((_db.cmdline.check || _db.cmdline.update) && !readmefile.installed) {
             CheckCommandLines();
         }
         if (_db.cmdline.print && !_db.cmdline.link && !_db.cmdline.anchor) {
@@ -550,8 +558,38 @@ void abt_md::Main_SaveReadmetitle() {
         proc.cmd.in = _db.cmdline.in;
         proc.cmd.update = true;
         proc.cmd.write = true;
-        proc.fstdin = tempfile.filename;
+        proc.proc.fstdin = tempfile.filename;
         acr_ExecX(proc);
+    }
+}
+
+// Mark each readme that a package this tree installs ships (FReadmefile.installed), so a
+// pass leaves it as the package shipped it: its generated sections print rows of the tree
+// the package comes from, which this tree lacks.  The files come from apm -installed -t
+// -showfile, and apm runs only when a dev.pkgupstream row says install:Y.
+void abt_md::Main_MarkInstalled() {
+    bool install = false;
+    ind_beg(_db_pkgupstream_curs, pkgupstream, _db) {
+        install = install || pkgupstream.install;
+    }ind_end;
+    if (install) {
+        command::apm_proc apm;
+        apm.cmd.in = _db.cmdline.in;
+        apm.cmd.installed = true;
+        apm.cmd.t = true;
+        apm.cmd.showfile = true;
+        apm.proc.fstdout = "|";
+        apm_Start(apm);
+        ind_beg(algo::FileLine_curs, line, apm.proc.from_stdout) {
+            dev::Gitfile gitfile;
+            abt_md::FReadmefile *readmefile = dev::Gitfile_ReadStrptrMaybe(gitfile, line) ? ind_readmefile_Find(gitfile.gitfile) : NULL;
+            if (readmefile) {
+                readmefile->installed = true;
+            }
+        }ind_end;
+        algo_lib::ProcWait(apm.proc);
+        vrfy(apm.proc.status == 0, tempstr() << "abt_md.installed_fail" << Keyval("status", apm.proc.status)
+             << Keyval("comment", "apm -installed -t -showfile failed, so abt_md cannot tell the installed files; build apm"));
     }
 }
 
@@ -570,12 +608,12 @@ void abt_md::Main_RunBatchCheck() {
 
         command::acr_compl_proc proc;
         proc.cmd.check_batch = true;
-        proc.fstdin          = tempfile.filename;
-        proc.fstdout         = "|";
-        proc.fstderr         = ">&1";
+        proc.proc.fstdin          = tempfile.filename;
+        proc.proc.fstdout         = "|";
+        proc.proc.fstderr         = ">&1";
         acr_compl_Start(proc);
         bool any_checkerr = false;
-        ind_beg(algo::FileLine_curs, line, proc.from_stdout) {
+        ind_beg(algo::FileLine_curs, line, proc.proc.from_stdout) {
             algo::Tuple tup;
             if (algo::Tuple_ReadStrptrMaybe(tup, line)
                 && tup.head.value == "acr_compl.checkerr") {
@@ -610,13 +648,13 @@ void abt_md::Main_RunBatchCheck() {
                 prerr(line);
             }
         }ind_end;
-        acr_compl_Wait(proc);
+        algo_lib::ProcWait(proc.proc);
         // acr_compl exits nonzero when it finds failing requests, reported above one line
         // per request.  A nonzero status with no checkerr means the subprocess died before
         // it ran the queued validations, and silence would pass unchecked commands.
-        if (proc.status != 0 && !any_checkerr) {
+        if (proc.proc.status != 0 && !any_checkerr) {
             prerr("abt_md.check_batch"
-                  <<Keyval("status",algo::DescribeWaitStatus(proc.status))
+                  <<Keyval("status",algo::DescribeWaitStatus(proc.proc.status))
                   <<Keyval("comment","acr_compl -check_batch failed; queued command validations were not performed"));
             algo_lib::_db.exit_code++;
         }
@@ -687,10 +725,10 @@ void abt_md::Main_RunKeyCheck() {
         command::acr_proc proc;
         proc.cmd.sel    = true;
         proc.cmd.report = false;
-        proc.fstdin     = tempfile.filename;
-        proc.fstdout    = "|";
+        proc.proc.fstdin     = tempfile.filename;
+        proc.proc.fstdout    = "|";
         acr_Start(proc);
-        ind_beg(algo::FileLine_curs, line, proc.from_stdout) {
+        ind_beg(algo::FileLine_curs, line, proc.proc.from_stdout) {
             algo::Tuple tup;
             if (algo::Tuple_ReadStrptrMaybe(tup, line) && attrs_N(tup) > 0) {
                 tempstr key;
@@ -710,13 +748,13 @@ void abt_md::Main_RunKeyCheck() {
                 }
             }
         }ind_end;
-        acr_Wait(proc);
+        algo_lib::ProcWait(proc.proc);
         // A subprocess that died returned no records, so every queued key reads as missing.
         // Fail the run with the status and report no key, to avoid blaming the docs for a
         // failure of the check.
-        if (proc.status != 0) {
+        if (proc.proc.status != 0) {
             prerr("abt_md.check_key"
-                  <<Keyval("status",algo::DescribeWaitStatus(proc.status))
+                  <<Keyval("status",algo::DescribeWaitStatus(proc.proc.status))
                   <<Keyval("comment","acr -sel failed; queued acr keys were not checked"));
             algo_lib::_db.exit_code++;
         } else {
@@ -756,7 +794,9 @@ void abt_md::Main() {
     // which tables the ssimdb readmes write about, read before any document is generated
     Main_ScanSsimdoc();
 
-    // select md files by regex or by namespace
+    // select md files by regex or by namespace; a file an installed package ships is read for
+    // its anchors and stays as shipped (ProcessReadme)
+    Main_MarkInstalled();
     ind_beg(_db_readmefile_curs,readmefile,_db) {
         readmefile.select = _db.cmdline.ns.expr != ""
             ? (readmefile.p_ns && Regx_Match(_db.cmdline.ns,readmefile.p_ns->ns))

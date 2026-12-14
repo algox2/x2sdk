@@ -124,6 +124,8 @@ namespace atf_ci { // gen:ns_print_proto
     static bool          term_InputMaybe(dev::Term &elem) __attribute__((nothrow));
     // func:atf_ci.FDb.llrecipe.InputMaybe
     static bool          llrecipe_InputMaybe(dev::Llrecipe &elem) __attribute__((nothrow));
+    // func:atf_ci.FDb.citestdep.InputMaybe
+    static bool          citestdep_InputMaybe(atfdb::Citestdep &elem) __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:atf_ci.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -215,6 +217,66 @@ void atf_ci::citest_CopyIn(atf_ci::FCitest &row, atfdb::Citest &in) {
     row.comment = in.comment;
 }
 
+// --- atf_ci.FCitest.c_citestdep.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void atf_ci::c_citestdep_Insert(atf_ci::FCitest& parent, atf_ci::FCitestdep& row) {
+    if (!row.citest_c_citestdep_in_ary) {
+        c_citestdep_Reserve(parent, 1);
+        u64 n  = parent.c_citestdep_n++;
+        parent.c_citestdep_elems[n] = &row;
+        row.citest_c_citestdep_in_ary = true;
+    }
+}
+
+// --- atf_ci.FCitest.c_citestdep.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool atf_ci::c_citestdep_InsertMaybe(atf_ci::FCitest& parent, atf_ci::FCitestdep& row) {
+    bool retval = !citest_c_citestdep_InAryQ(row);
+    c_citestdep_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- atf_ci.FCitest.c_citestdep.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void atf_ci::c_citestdep_Remove(atf_ci::FCitest& parent, atf_ci::FCitestdep& row) {
+    i64 n = parent.c_citestdep_n;
+    if (bool_Update(row.citest_c_citestdep_in_ary,false)) {
+        atf_ci::FCitestdep* *elems = parent.c_citestdep_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            atf_ci::FCitestdep* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(atf_ci::FCitestdep*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_citestdep_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- atf_ci.FCitest.c_citestdep.Reserve
+// Reserve space in index for N more elements;
+void atf_ci::c_citestdep_Reserve(atf_ci::FCitest& parent, u64 n) {
+    u64 old_max = parent.c_citestdep_max;
+    if (UNLIKELY(parent.c_citestdep_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_citestdep_n + n), 4);
+        u64 old_size = old_max * sizeof(atf_ci::FCitestdep*);
+        u64 new_size = new_max * sizeof(atf_ci::FCitestdep*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_citestdep_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("atf_ci.out_of_memory  field:atf_ci.FCitest.c_citestdep");
+        }
+        parent.c_citestdep_elems = (atf_ci::FCitestdep**)new_mem;
+        parent.c_citestdep_max = new_max;
+    }
+}
+
 // --- atf_ci.FCitest..Init
 // Set all fields to initial values.
 void atf_ci::FCitest_Init(atf_ci::FCitest& parent) {
@@ -223,6 +285,9 @@ void atf_ci::FCitest_Init(atf_ci::FCitest& parent) {
     parent.timeout = i32(600);
     parent.failfast = bool(false);
     parent.gcov = bool(false);
+    parent.c_citestdep_elems = NULL; // (atf_ci.FCitest.c_citestdep)
+    parent.c_citestdep_n = 0; // (atf_ci.FCitest.c_citestdep)
+    parent.c_citestdep_max = 0; // (atf_ci.FCitest.c_citestdep)
     parent.nerr = i32(0);
     parent.step = NULL;
     parent.ind_citest_next = (atf_ci::FCitest*)-1; // (atf_ci.FDb.ind_citest) not-in-hash
@@ -232,6 +297,41 @@ void atf_ci::FCitest_Init(atf_ci::FCitest& parent) {
 // --- atf_ci.FCitest..Uninit
 void atf_ci::FCitest_Uninit(atf_ci::FCitest& parent) {
     ind_citest_Remove(parent); // remove citest from index ind_citest
+
+    // atf_ci.FCitest.c_citestdep.Uninit (Ptrary)  //
+    algo_lib::malloc_FreeMem(parent.c_citestdep_elems, sizeof(atf_ci::FCitestdep*)*parent.c_citestdep_max); // (atf_ci.FCitest.c_citestdep)
+}
+
+// --- atf_ci.FCitestdep.base.CopyOut
+// Copy fields out of row
+void atf_ci::citestdep_CopyOut(atf_ci::FCitestdep &row, atfdb::Citestdep &out) {
+    out.citestdep = row.citestdep;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- atf_ci.FCitestdep.base.CopyIn
+// Copy fields in to row
+void atf_ci::citestdep_CopyIn(atf_ci::FCitestdep &row, atfdb::Citestdep &in) {
+    row.citestdep = in.citestdep;
+    row.comment = in.comment;
+}
+
+// --- atf_ci.FCitestdep.citest.Get
+algo::strptr atf_ci::citest_Get(atf_ci::FCitestdep& parent) {
+    return algo::Pathcomp(parent.citestdep, "/RL");
+}
+
+// --- atf_ci.FCitestdep.target.Get
+algo::strptr atf_ci::target_Get(atf_ci::FCitestdep& parent) {
+    return algo::Pathcomp(parent.citestdep, "/RR");
+}
+
+// --- atf_ci.FCitestdep..Uninit
+void atf_ci::FCitestdep_Uninit(atf_ci::FCitestdep& parent) {
+    atf_ci::FCitest* p_citest = atf_ci::ind_citest_Find(citest_Get(parent));
+    if (p_citest)  {
+        c_citestdep_Remove(*p_citest, parent);// remove citestdep from index c_citestdep
+    }
 }
 
 // --- atf_ci.trace..Print
@@ -305,7 +405,7 @@ static void atf_ci::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_ci.Input'  signature:'5a969d79e6d6cd3080d089b0af965902f1f6c19c'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'atf_ci.Input'  signature:'99d0989dee6ddc66d8a78f6cdc4fdc836f465e22'");
 }
 
 // --- atf_ci.FDb._db.InsertStrptrMaybe
@@ -424,6 +524,12 @@ bool atf_ci::InsertStrptrMaybe(algo::strptr str) {
             retval = retval && llrecipe_InputMaybe(elem);
             break;
         }
+        case atf_ci_TableId_atfdb_Citestdep: { // finput:atf_ci.FDb.citestdep
+            atfdb::Citestdep elem;
+            retval = atfdb::Citestdep_ReadStrptrMaybe(elem, str);
+            retval = retval && citestdep_InputMaybe(elem);
+            break;
+        }
         default:
         break;
     } //switch
@@ -468,9 +574,11 @@ bool atf_ci::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"dev.noindent"),recursive);
         retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"dev.llrecipe"),recursive);
         retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"dev.gitpath"),recursive);
+        retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"dev.gendir"),recursive);
         retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"dev.extpkgver"),recursive);
         retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"dev.cfg"),recursive);
         retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"dev.builddir"),recursive);
+        retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"atfdb.citestdep"),recursive);
         retval = retval && atf_ci::LoadTuplesFile(algo::SsimFname(root,"amcdb.bltin"),recursive);
     } else {
         algo_lib::AppendErrtext("path", root);
@@ -506,6 +614,7 @@ bool atf_ci::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
             retval = retval && lib_ctype::InsertStrptrMaybe(line);
+            retval = retval && lib_git::InsertStrptrMaybe(line);
         }
         retval = retval && atf_ci::InsertStrptrMaybe(line);
         if (!retval) {
@@ -651,6 +760,12 @@ bool atf_ci::RemoveStrptrMaybe(algo::strptr str) {
         }
         case atf_ci_TableId_dev_Llrecipe: { // finput:atf_ci.FDb.llrecipe
             // finput atf_ci.FDb.llrecipe: random delete unsupported
+            // (need reftype del:Y plus a Thash on the pkey)
+            retval = false;
+            break;
+        }
+        case atf_ci_TableId_atfdb_Citestdep: { // finput:atf_ci.FDb.citestdep
+            // finput atf_ci.FDb.citestdep: random delete unsupported
             // (need reftype del:Y plus a Thash on the pkey)
             retval = false;
             break;
@@ -4537,6 +4652,113 @@ bool atf_ci::llrecipe_XrefMaybe(atf_ci::FLlrecipe &row) {
     return retval;
 }
 
+// --- atf_ci.FDb.citestdep.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+atf_ci::FCitestdep& atf_ci::citestdep_Alloc() {
+    atf_ci::FCitestdep* row = citestdep_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("atf_ci.out_of_mem  field:atf_ci.FDb.citestdep  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- atf_ci.FDb.citestdep.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+atf_ci::FCitestdep* atf_ci::citestdep_AllocMaybe() {
+    atf_ci::FCitestdep *row = (atf_ci::FCitestdep*)citestdep_AllocMem();
+    if (row) {
+        new (row) atf_ci::FCitestdep; // call constructor
+    }
+    return row;
+}
+
+// --- atf_ci.FDb.citestdep.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+atf_ci::FCitestdep* atf_ci::citestdep_InsertMaybe(const atfdb::Citestdep &value) {
+    atf_ci::FCitestdep *row = &citestdep_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    citestdep_CopyIn(*row,const_cast<atfdb::Citestdep&>(value));
+    bool ok = citestdep_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        citestdep_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- atf_ci.FDb.citestdep.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* atf_ci::citestdep_AllocMem() {
+    u64 new_nelems     = _db.citestdep_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    atf_ci::FCitestdep*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.citestdep_lary[bsr];
+        if (!lev) {
+            lev=(atf_ci::FCitestdep*)algo_lib::malloc_AllocMem(sizeof(atf_ci::FCitestdep) * (u64(1)<<bsr));
+            _db.citestdep_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.citestdep_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- atf_ci.FDb.citestdep.RemoveAll
+// Remove all elements from Lary
+void atf_ci::citestdep_RemoveAll() {
+    for (u64 n = _db.citestdep_n; n>0; ) {
+        n--;
+        citestdep_qFind(u64(n)).~FCitestdep(); // destroy last element
+        _db.citestdep_n = i64(n);
+    }
+}
+
+// --- atf_ci.FDb.citestdep.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void atf_ci::citestdep_RemoveLast() {
+    u64 n = _db.citestdep_n;
+    if (n > 0) {
+        n -= 1;
+        citestdep_qFind(u64(n)).~FCitestdep();
+        _db.citestdep_n = i64(n);
+    }
+}
+
+// --- atf_ci.FDb.citestdep.InputMaybe
+static bool atf_ci::citestdep_InputMaybe(atfdb::Citestdep &elem) {
+    bool retval = true;
+    retval = citestdep_InsertMaybe(elem) != nullptr;
+    return retval;
+}
+
+// --- atf_ci.FDb.citestdep.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool atf_ci::citestdep_XrefMaybe(atf_ci::FCitestdep &row) {
+    bool retval = true;
+    (void)row;
+    atf_ci::FCitest* p_citest = atf_ci::ind_citest_Find(citest_Get(row));
+    if (UNLIKELY(!p_citest)) {
+        algo_lib::ResetErrtext() << "atf_ci.bad_xref  index:atf_ci.FDb.ind_citest" << Keyval("key", citest_Get(row));
+        return false;
+    }
+    // insert citestdep into index c_citestdep
+    if (true) { // user-defined insert condition
+        c_citestdep_Insert(*p_citest, row);
+    }
+    return retval;
+}
+
 // --- atf_ci.FDb.trace.RowidFind
 // find trace by row id (used to implement reflection)
 static algo::ImrowPtr atf_ci::trace_RowidFind(int t) {
@@ -4888,6 +5110,17 @@ void atf_ci::FDb_Init() {
         _db.llrecipe_lary[i]  = llrecipe_first;
         llrecipe_first    += 1ULL<<i;
     }
+    // initialize LAry citestdep (atf_ci.FDb.citestdep)
+    _db.citestdep_n = 0;
+    memset(_db.citestdep_lary, 0, sizeof(_db.citestdep_lary)); // zero out all level pointers
+    atf_ci::FCitestdep* citestdep_first = (atf_ci::FCitestdep*)algo_lib::malloc_AllocMem(sizeof(atf_ci::FCitestdep) * (u64(1)<<4));
+    if (!citestdep_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.citestdep_lary[i]  = citestdep_first;
+        citestdep_first    += 1ULL<<i;
+    }
     _db.called_npm_install = bool(false);
 
     atf_ci::InitReflection();
@@ -4896,6 +5129,9 @@ void atf_ci::FDb_Init() {
 
 // --- atf_ci.FDb..Uninit
 void atf_ci::FDb_Uninit() {
+
+    // atf_ci.FDb.citestdep.Uninit (Lary)  //
+    // skip destruction in global scope
 
     // atf_ci.FDb.llrecipe.Uninit (Lary)  //
     // skip destruction in global scope
@@ -5475,6 +5711,7 @@ const char* atf_ci::value_ToCstr(const atf_ci::TableId& parent) {
     switch(value_GetEnum(parent)) {
         case atf_ci_TableId_dev_Builddir   : ret = "dev.Builddir";  break;
         case atf_ci_TableId_dev_Cfg        : ret = "dev.Cfg";  break;
+        case atf_ci_TableId_atfdb_Citestdep: ret = "atfdb.Citestdep";  break;
         case atf_ci_TableId_dev_Extpkg     : ret = "dev.Extpkg";  break;
         case atf_ci_TableId_dev_Extpkgver  : ret = "dev.Extpkgver";  break;
         case atf_ci_TableId_dev_Gitfile    : ret = "dev.Gitfile";  break;
@@ -5688,6 +5925,14 @@ bool atf_ci::value_SetStrptrMaybe(atf_ci::TableId& parent, algo::strptr rhs) {
         }
         case 15: {
             switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('a','t','f','d','b','.','C','i'): {
+                    if (memcmp(rhs.elems+8,"testdep",7)==0) { value_SetEnum(parent,atf_ci_TableId_atfdb_Citestdep); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('a','t','f','d','b','.','c','i'): {
+                    if (memcmp(rhs.elems+8,"testdep",7)==0) { value_SetEnum(parent,atf_ci_TableId_atfdb_citestdep); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('d','m','m','e','t','a','.','S'): {
                     if (memcmp(rhs.elems+8,"simfile",7)==0) { value_SetEnum(parent,atf_ci_TableId_dmmeta_Ssimfile); ret = true; break; }
                     break;

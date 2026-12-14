@@ -1,0 +1,15 @@
+# start sandbox-reset-stale cmd:"test/sandbox-reset-stale $bindir/sandbox"
+# eof sandbox-reset-stale
+sandbox-reset-stale -> sandbox.reset  sandbox:s  dir:temp/sandbox/s
+sandbox-reset-stale -> sandbox.clean  path:<admin>/MERGE_RR.lock  comment:"git state a killed command left"
+sandbox-reset-stale -> sandbox.clean  path:<admin>/rebase-merge  comment:"git state a killed command left"
+sandbox-reset-stale -> exit 0
+sandbox-reset-stale -> sandbox.reset  sandbox:s  dir:temp/sandbox/s
+sandbox-reset-stale -> sandbox.clean  path:<admin>/index.lock  comment:"git state a killed command left"
+sandbox-reset-stale -> exit 0
+sandbox-reset-stale -> gone MERGE_RR.lock
+sandbox-reset-stale -> gone rebase-merge
+sandbox-reset-stale -> gone index.lock
+sandbox-reset-stale -> same directory: Y
+sandbox-reset-stale -> head: baseline
+# exit sandbox-reset-stale code:0

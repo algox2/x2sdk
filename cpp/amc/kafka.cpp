@@ -194,7 +194,7 @@ void amc::KafkaCodec(int dir) {
                 }
                 if (encode) {
                     if (field.reftype == dmmeta_Reftype_reftype_Tary) {
-                        Ins(&R,func.body,"lib_kafka::EncodeArrayLen(buf,$fldname_N(parent),$fldprschk,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeArrayLen(buf,$fldname_N(parent),$fldprschk,$fldnulchk,$fldflxchk);");
                         Ins(&R,func.body,"if ($fldprschk) {");
                         Ins(&R,func.body,"ind_beg($Cpptype_$fldname_curs,$fldname,parent) {");
                         Set(R,"$fldval","$fldname");
@@ -204,35 +204,35 @@ void amc::KafkaCodec(int dir) {
                     } else if (field.arg == "i8") {
                         Ins(&R,func.body,"algo::EncodeI8(buf,$fldval);");
                     } else if (field.arg == "i16") {
-                        Ins(&R,func.body,"lib_kafka::EncodeI16(buf,$fldval);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeI16(buf,$fldval);");
                     } else if (field.arg == "i32") {
-                        Ins(&R,func.body,"lib_kafka::EncodeI32(buf,$fldval);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeI32(buf,$fldval);");
                     } else if (field.arg == "i64") {
-                        Ins(&R,func.body,"lib_kafka::EncodeI64(buf,$fldval);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeI64(buf,$fldval);");
                     } else if (field.arg == "u8") {
                         Ins(&R,func.body,"algo::EncodeU8(buf,$fldval);");
                     } else if (field.arg == "u16") {
-                        Ins(&R,func.body,"lib_kafka::EncodeU16(buf,$fldval);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeU16(buf,$fldval);");
                     } else if (field.arg == "u32") {
-                        Ins(&R,func.body,"lib_kafka::EncodeU32(buf,$fldval);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeU32(buf,$fldval);");
                     } else if (field.arg == "u64") {
-                        Ins(&R,func.body,"lib_kafka::EncodeU64(buf,$fldval);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeU64(buf,$fldval);");
                     } else if (field.arg == "double") {
-                        Ins(&R,func.body,"lib_kafka::EncodeF64(buf,$fldval);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeF64(buf,$fldval);");
                     } else if (field.arg == "algo.cstring") {
-                        Ins(&R,func.body,"lib_kafka::EncodeString(buf,$fldval,$fldprschk,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeString(buf,$fldval,$fldprschk,$fldnulchk,$fldflxchk);");
                     } else if (field.arg == "algo.ByteAry") {
-                        Ins(&R,func.body,"lib_kafka::EncodeBytes(buf,$fldval,$fldprschk,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeBytes(buf,$fldval,$fldprschk,$fldnulchk,$fldflxchk);");
                     } else if (field.arg == "kafka.RecordSet") {
                         Ins(&R,func.body,"algo::ByteAry $fldname_buf;");
                         Ins(&R,func.body,"if ($fldprschk) {");
-                        Ins(&R,func.body,"    lib_kafka::EncodeRecordSet($fldname_buf,$fldval);");
+                        Ins(&R,func.body,"    lib_kapicli::EncodeRecordSet($fldname_buf,$fldval);");
                         Ins(&R,func.body,"}");
-                        Ins(&R,func.body,"lib_kafka::EncodeBytes(buf,ary_Getary($fldname_buf),true,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeBytes(buf,ary_Getary($fldname_buf),true,$fldnulchk,$fldflxchk);");
                     } else if (field.arg == "algo.Uuid") {
                         Ins(&R,func.body,"algo::EncodeUuid(buf,$fldval);");
                     } else if (field.arg == "kafka.AclOperations") {
-                        Ins(&R,func.body,"lib_kafka::EncodeI32(buf,$fldval.value);");
+                        Ins(&R,func.body,"lib_kapicli::EncodeI32(buf,$fldval.value);");
                     } else if (nullstruct) {
                         Ins(&R,func.body,"if ($fldnulchk) {");
                         Ins(&R,func.body,"    algo::EncodeI8(buf,$fldprschk ? i8(1) : i8(-1));");
@@ -250,9 +250,9 @@ void amc::KafkaCodec(int dir) {
                 }
                 if (decode) {
                     if (field.reftype == dmmeta_Reftype_reftype_Tary) {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeArrayLen(buf,len,present,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeArrayLen(buf,len,present,$fldnulchk,$fldflxchk);");
                         // the frame's budget pays for the elements before they are allocated
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeSpendMaybe(i64(len) * ssizeof($Argtype));");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeSpendMaybe(i64(len) * ssizeof($Argtype));");
                         Ins(&R,func.body,"for (u32 i=0; ok && i<len; ++i) {");
                         Set(R,"$fldval","$fldname_Alloc(parent)");
                     }
@@ -264,28 +264,28 @@ void amc::KafkaCodec(int dir) {
                     } else if (field.arg == "i8") {
                         Ins(&R,func.body,"ok = ok && algo::DecodeI8(buf,$fldval);");
                     } else if (field.arg == "i16") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeI16(buf,$fldval);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeI16(buf,$fldval);");
                     } else if (field.arg == "i32") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeI32(buf,$fldval);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeI32(buf,$fldval);");
                     } else if (field.arg == "i64") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeI64(buf,$fldval);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeI64(buf,$fldval);");
                     } else if (field.arg == "u8") {
                         Ins(&R,func.body,"ok = ok && algo::DecodeU8(buf,$fldval);");
                     } else if (field.arg == "u16") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeU16(buf,$fldval);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeU16(buf,$fldval);");
                     } else if (field.arg == "u32") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeU32(buf,$fldval);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeU32(buf,$fldval);");
                     } else if (field.arg == "u64") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeU64(buf,$fldval);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeU64(buf,$fldval);");
                     } else if (field.arg == "double") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeF64(buf,$fldval);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeF64(buf,$fldval);");
                     } else if (field.arg == "algo.cstring") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeString(buf,$fldval,present,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeString(buf,$fldval,present,$fldnulchk,$fldflxchk);");
                     } else if (field.arg == "algo.ByteAry") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeBytes(buf,$fldval,present,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeBytes(buf,$fldval,present,$fldnulchk,$fldflxchk);");
                     } else if (field.arg == "kafka.RecordSet") {
                         Ins(&R,func.body,"algo::memptr $fldname_buf;");
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeBytes(buf,$fldname_buf,present,$fldnulchk,$fldflxchk);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeBytes(buf,$fldname_buf,present,$fldnulchk,$fldflxchk);");
                         Ins(&R,func.body,"present = present && elems_N($fldname_buf);");
                         Ins(&R,func.body,"if (present) {");
                         Ins(&R,func.body,"    ok = ok && lib_kafka::DecodeRecordSet($fldname_buf,$fldval);");
@@ -293,7 +293,7 @@ void amc::KafkaCodec(int dir) {
                     } else if (field.arg == "algo.Uuid") {
                         Ins(&R,func.body,"ok = ok && algo::DecodeUuid(buf,$fldval);");
                     } else if (field.arg == "kafka.AclOperations") {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeI32(buf,$fldval.value);");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeI32(buf,$fldval.value);");
                     } else if (nullstruct) {
                         Ins(&R,func.body,"if ($fldnulchk) {");
                         Ins(&R,func.body,"    i8 $fldname_mark(0);");
@@ -334,10 +334,10 @@ void amc::KafkaCodec(int dir) {
                     }
                     lastfldverchk = fldverchk;
                     if (encode) {
-                        Ins(&R,func.body,"lib_kafka::EncodeUnsignedVarint(buf,0); // _tagged_fields for header");
+                        Ins(&R,func.body,"lib_kapicli::EncodeUnsignedVarint(buf,0); // _tagged_fields for header");
                     }
                     if (decode) {
-                        Ins(&R,func.body,"ok = ok && lib_kafka::DecodeUnsignedVarint(buf,len); // _tagged_fields for header");
+                        Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeUnsignedVarint(buf,len); // _tagged_fields for header");
                         Ins(&R,func.body,"ok = ok && len == 0;");
                     }
                 }
@@ -357,15 +357,15 @@ void amc::KafkaCodec(int dir) {
             }
             lastfldverchk = fldverchk;
             if (encode) {
-                Ins(&R,func.body,"lib_kafka::EncodeUnsignedVarint(buf,0); // _tagged_fields for type");
+                Ins(&R,func.body,"lib_kapicli::EncodeUnsignedVarint(buf,0); // _tagged_fields for type");
             }
             if (decode) {
-                Ins(&R,func.body,"ok = ok && lib_kafka::DecodeUnsignedVarint(buf,len); // _tagged_fields for type");
+                Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeUnsignedVarint(buf,len); // _tagged_fields for type");
                 Ins(&R,func.body,"for (u32 i=0; ok && i<len; ++i) {");
                 Ins(&R,func.body,"u32 field_tag, field_len;");
                 Ins(&R,func.body,"algo::memptr field_val;");
-                Ins(&R,func.body,"ok = ok && lib_kafka::DecodeUnsignedVarint(buf,field_tag);");
-                Ins(&R,func.body,"ok = ok && lib_kafka::DecodeUnsignedVarint(buf,field_len);");
+                Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeUnsignedVarint(buf,field_tag);");
+                Ins(&R,func.body,"ok = ok && lib_kapicli::DecodeUnsignedVarint(buf,field_len);");
                 Ins(&R,func.body,"ok = ok && algo::DecodeNBytes(buf,field_len,field_val);");
                 Ins(&R,func.body,"}");
             }

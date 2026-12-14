@@ -27,6 +27,9 @@
 // called fleet, and prints a command line per protocol with the ports this cluster chose.
 // -sim is the vehicles: it prints positions as JSON lines, paced at -rate, for
 // mosquitto_pub -l.  The simulator is deterministic from -t0_ms.
+// The fleet is a local courier's: the vehicles are its vans, which drive trips from the
+// depot to a delivery area and back.  Each position of a trip to an area names the trip
+// and the time its delivery is due, and samp_geo writes one public.delivery row per trip.
 
 #include "include/algo.h"
 #include "include/samp_fleet.h"
@@ -101,12 +104,12 @@ static void Stop() {
     tempstr rundir = RunDir();
     tempstr x2sup_pidfile = DirFileJoin(rundir, tempstr() << GetProcName() << ".pid");
     i32 x2sup_pid = ParseI32(Trimmed(algo::FileToString(x2sup_pidfile, algo::FileFlags())), 0);
-    if (samp_fleet::_db.fg_x2sup.pid > 0 || x2sup_pid > 0) {
+    if (samp_fleet::_db.fg_x2sup.proc.pid > 0 || x2sup_pid > 0) {
         RunScript("session fleet -del\n", "stop.log");
     }
-    if (samp_fleet::_db.fg_x2sup.pid > 0) {
-        kill(samp_fleet::_db.fg_x2sup.pid, SIGTERM);
-        command::x2sup_Wait(samp_fleet::_db.fg_x2sup);
+    if (samp_fleet::_db.fg_x2sup.proc.pid > 0) {
+        kill(samp_fleet::_db.fg_x2sup.proc.pid, SIGTERM);
+        algo_lib::ProcWait(samp_fleet::_db.fg_x2sup.proc);
     }
     if (x2sup_pid > 0) {
         kill(x2sup_pid, SIGTERM);
@@ -124,25 +127,39 @@ static tempstr FmtNumber(double value, int prec) {
     return ret;
 }
 
-// Create the fleet's landmarks: the places the vehicles drive between, each
-// with the geofence around it.  -start gives samp_geo one -zone per landmark,
-// and -sim sends each vehicle from one landmark to another, so every trip
-// leaves one geofence and enters the next.
-static void CreateLandmark(strptr name, double lat, double lon, u32 radius_m) {
+// Return the meters per degree of longitude at the city's center.  The
+// simulator converts with the center's scale everywhere, so a street stays on
+// one longitude or latitude.
+static double GetMPerLon() {
+    return 111320.0 * cos(fleet_lat * M_PI / 180.0);
+}
+
+// Create landmark NAME at the crossing EAST blocks east and NORTH blocks north
+// of the city's center, with a geofence of RADIUS_M meters around it.  -start
+// gives samp_geo one -zone per landmark, and -sim sends each vehicle from one
+// landmark to another, so every trip leaves one geofence and enters the next.
+static void CreateLandmark(strptr name, int east, int north, u32 radius_m) {
     samp_fleet::FLandmark &landmark = samp_fleet::landmark_Alloc();
     landmark.landmark = name;
-    landmark.lat = lat;
-    landmark.lon = lon;
+    landmark.lat = fleet_lat + double(north) * fleet_block_m / 111320.0;
+    landmark.lon = fleet_lon + double(east) * fleet_block_m / GetMPerLon();
     landmark.radius_m = radius_m;
     vrfy_(samp_fleet::landmark_XrefMaybe(landmark));
 }
 
-// Create the depot at the center, the harbor to the south-west and the square
-// to the north-east.
+// Create the depot at the center and the six delivery areas around it.  The
+// depot comes first, which is how PickDest tells it from an area.  A vehicle
+// stops at most one block each way from a landmark's crossing, 283 meters
+// off, so a 300-meter geofence holds every stop.  Two centers lie at least
+// 632 meters apart, so every position falls in at most one geofence.
 static void CreateLandmarks() {
-    CreateLandmark("depot", 40.7128, -74.0060, 350);
-    CreateLandmark("harbor", 40.7056, -74.0179, 400);
-    CreateLandmark("square", 40.7218, -73.9965, 350);
+    CreateLandmark("depot", 0, 0, 300);
+    CreateLandmark("tribeca", -1, 3, 300);
+    CreateLandmark("soho", 1, 6, 300);
+    CreateLandmark("chinatown", 4, 2, 300);
+    CreateLandmark("seaport", 1, -3, 300);
+    CreateLandmark("financial", -3, -3, 300);
+    CreateLandmark("battery", -5, -6, 300);
 }
 
 // The script that creates the fleet's streams, its session and its reader.
@@ -153,7 +170,9 @@ static void CreateLandmarks() {
 //                         public.fleet.pos
 //   /public/fleet/snap  - samp_geo's snapshot
 //   /public/imdb        - samp_geo's output, the keyed change stream; genesis
-//                         creates it with a keyed index, as the RESP store
+//                         creates it with a keyed index, as the RESP store, and
+//                         links /topic/public.imdb to it, so a Kafka consumer
+//                         reads the delivery rows as topic public.imdb
 //
 // samp_geo writes /public/imdb by position, and a position a Redis SET took would be the
 // one the reader's next row lands on, so every principal loses write there.  Root keeps it
@@ -198,13 +217,16 @@ static tempstr GetVar(strptr name) {
 }
 
 // Print how to reach the fleet on each protocol with this cluster's ports: the command that
-// publishes the simulated vehicles and one command per reader.  The map is www/fleet.html
+// publishes the simulated vehicles and one command per reader; the second Kafka command
+// reads samp_geo's delivery rows.  The map is www/fleet.html
 // opened from the checkout, reading over NATS on the WebSocket its ?ws= names.
 static void PrintTry() {
     tempstr pub;
     pub << "samp_fleet -sim | mosquitto_pub -l -h 127.0.0.1 -p " << GetVar("mqttport") << " -t public/fleet/pos";
     tempstr kafka;
     kafka << "kcat -b 127.0.0.1:" << GetVar("kafkaport") << " -C -t public.fleet.pos";
+    tempstr report;
+    report << "kcat -b 127.0.0.1:" << GetVar("kafkaport") << " -C -t public.imdb -o beginning -e -q | grep '^public.delivery '";
     tempstr mqtt;
     mqtt << "mosquitto_sub -h 127.0.0.1 -p " << GetVar("mqttport") << " -t public/fleet/pos";
     tempstr redis;
@@ -223,6 +245,7 @@ static void PrintTry() {
     prlog("samp_fleet.try" << Keyval("proto", "nats") << Keyval("cmd", map));
     prlog("samp_fleet.try" << Keyval("proto", "mqtt") << Keyval("cmd", mqtt));
     prlog("samp_fleet.try" << Keyval("proto", "kafka") << Keyval("cmd", kafka));
+    prlog("samp_fleet.try" << Keyval("proto", "kafka") << Keyval("cmd", report));
     prlog("samp_fleet.try" << Keyval("proto", "resp") << Keyval("cmd", redis));
     prlog("samp_fleet.try" << Keyval("proto", "pg") << Keyval("cmd", passwd));
     prlog("samp_fleet.try" << Keyval("proto", "pg") << Keyval("cmd", pg));
@@ -245,11 +268,11 @@ static void Start() {
         // with this process even on SIGKILL.
         samp_fleet::_db.fg_x2sup.cmd = x2sup;
         tempstr logfile = DirFileJoin(rundir, tempstr() << GetProcName() << ".log");
-        samp_fleet::_db.fg_x2sup.fstdin << "</dev/null";
-        samp_fleet::_db.fg_x2sup.fstdout << ">" << logfile;
-        samp_fleet::_db.fg_x2sup.fstderr << ">&1";
+        samp_fleet::_db.fg_x2sup.proc.fstdin << "</dev/null";
+        samp_fleet::_db.fg_x2sup.proc.fstdout << ">" << logfile;
+        samp_fleet::_db.fg_x2sup.proc.fstderr << ">&1";
         int rc = command::x2sup_Start(samp_fleet::_db.fg_x2sup);
-        ok = rc == 0 && samp_fleet::_db.fg_x2sup.pid > 0;
+        ok = rc == 0 && samp_fleet::_db.fg_x2sup.proc.pid > 0;
     } else {
         ok = Run(command::x2sup_ToCmdline(x2sup));
     }
@@ -273,28 +296,48 @@ static double GetRandom() {
     return double(x >> 11) / double(u64(1) << 53);
 }
 
-// Return the meters per degree of longitude at the city's center.  The
-// simulator converts with the center's scale everywhere, so a street stays on
-// one longitude or latitude.
-static double GetMPerLon() {
-    return 111320.0 * cos(fleet_lat * M_PI / 180.0);
+// Return the event time of the position the simulator prints next, in ms since
+// epoch: -t0_ms plus the time the positions printed so far stand for.
+static i64 GetEventMs() {
+    command::samp_fleet &cmd = samp_fleet::_db.cmdline;
+    return cmd.t0_ms + i64(double(samp_fleet::_db.nsent) * 1000.0 / cmd.rate);
 }
 
-// Send VEHICLE to a landmark other than the one it drives to now: to a
-// crossing next to the landmark's center, picked at random, so the vehicles
-// stop at different corners inside the geofence.
-static void PickDest(samp_fleet::FVehicle &vehicle) {
-    i64 nlandmark = samp_fleet::landmark_N();
-    i64 next = i64(GetRandom() * double(nlandmark));
-    if (&samp_fleet::landmark_qFind(next) == vehicle.p_landmark) {
-        next = (next + 1) % nlandmark;
-    }
-    samp_fleet::FLandmark &landmark = samp_fleet::landmark_qFind(next);
-    double east = (landmark.lon - fleet_lon) * GetMPerLon();
-    double north = (landmark.lat - fleet_lat) * 111320.0;
+// Send VEHICLE, which stands at the crossing EAST, NORTH, on its next trip.  A
+// vehicle that drove to the depot, or has driven nowhere yet, goes to a
+// delivery area picked at random, and one that drove to an area returns to the
+// depot.  It drives to a crossing next to the landmark's center, picked at
+// random, so the vehicles stop at different corners inside the geofence.
+//
+// A trip to an area gets a key, v<id>-<departure ms>, and a due time.  The
+// departure is an event time, so two runs that start at different times write
+// different keys.  The due time is the departure plus the street distance at
+// 30 m/s, the speed the courier plans with, times a factor between 0.75 and
+// 1.25, so a slow vehicle on a tight plan delivers late.  The trip back to the depot has neither.
+static void PickDest(samp_fleet::FVehicle &vehicle, double east, double north) {
+    samp_fleet::FLandmark &depot = samp_fleet::landmark_qFind(0);
+    bool to_area = vehicle.p_landmark == NULL || vehicle.p_landmark == &depot;
+    i64 area = 1 + i64(GetRandom() * double(samp_fleet::landmark_N() - 1));
+    samp_fleet::FLandmark &landmark = to_area ? samp_fleet::landmark_qFind(area) : depot;
+    double center_east = (landmark.lon - fleet_lon) * GetMPerLon();
+    double center_north = (landmark.lat - fleet_lat) * 111320.0;
+    double factor = 0.75 + GetRandom() * 0.5;
     vehicle.p_landmark = &landmark;
-    vehicle.dest_east = (round(east / fleet_block_m) + double(int(GetRandom() * 3) - 1)) * fleet_block_m;
-    vehicle.dest_north = (round(north / fleet_block_m) + double(int(GetRandom() * 3) - 1)) * fleet_block_m;
+    vehicle.dest_east = (round(center_east / fleet_block_m) + double(int(GetRandom() * 3) - 1)) * fleet_block_m;
+    vehicle.dest_north = (round(center_north / fleet_block_m) + double(int(GetRandom() * 3) - 1)) * fleet_block_m;
+    double dist = fabs(vehicle.dest_east - east) + fabs(vehicle.dest_north - north);
+    i64 now_ms = GetEventMs();
+    ch_RemoveAll(vehicle.trip);
+    vehicle.due_ms = 0;
+    if (to_area) {
+        vehicle.trip << "v" << vehicle.id << "-" << now_ms;
+        vehicle.due_ms = now_ms + i64(dist / 30.0 * factor * 1000.0);
+    }
+}
+
+// True when VEHICLE, at the crossing EAST, NORTH, stands at its destination.
+static bool AtDest(samp_fleet::FVehicle &vehicle, double east, double north) {
+    return fabs(vehicle.dest_east - east) < 1 && fabs(vehicle.dest_north - north) < 1;
 }
 
 // Return the heading VEHICLE takes from the crossing EAST, NORTH toward its
@@ -302,8 +345,8 @@ static void PickDest(samp_fleet::FVehicle &vehicle) {
 // A vehicle that may go either of two ways keeps its heading three times in
 // four, so it turns rarely, and takes either way otherwise.
 static double RouteVehicle(samp_fleet::FVehicle &vehicle, double east, double north) {
-    if (fabs(vehicle.dest_east - east) < 1 && fabs(vehicle.dest_north - north) < 1) {
-        PickDest(vehicle);
+    if (AtDest(vehicle, east, north)) {
+        PickDest(vehicle, east, north);
     }
     double dx = vehicle.dest_east - east;
     double dy = vehicle.dest_north - north;
@@ -330,9 +373,9 @@ static double GetNextCrossM(double s, double dir) {
 }
 
 // Place -nvehicle vehicles on the streets: each starts somewhere along a block
-// next to a random crossing, heads for a landmark, and drives at a speed
-// between 25 and 35 m/s.  The speed is a highway's, so a trip across the city
-// takes a minute or two of the demo.
+// next to a random crossing, already on a trip to a delivery area, and drives
+// at a speed between 25 and 35 m/s.  The speed is a highway's, so a trip
+// across the city takes a minute or two of the demo.
 static void CreateVehicles() {
     int ncross = int(fleet_edge_m / fleet_block_m) - 1;
     for (u32 i = 0; i < samp_fleet::_db.cmdline.nvehicle; i++) {
@@ -340,7 +383,7 @@ static void CreateVehicles() {
         double east = double(int(GetRandom() * (2 * ncross + 1)) - ncross) * fleet_block_m;
         double north = double(int(GetRandom() * (2 * ncross + 1)) - ncross) * fleet_block_m;
         vehicle.id = i + 1;
-        PickDest(vehicle);
+        PickDest(vehicle, east, north);
         vehicle.heading = RouteVehicle(vehicle, east, north);
         double along = GetRandom() * fleet_block_m * 0.5;
         east += double(lround(sin(vehicle.heading))) * along;
@@ -352,13 +395,20 @@ static void CreateVehicles() {
     }
 }
 
-// Move VEHICLE for DT seconds.  The heading wanders a little each step, and a vehicle more
-// than three kilometers out turns back toward the center, so the fleet stays in the city.
+// Move VEHICLE for DT seconds along its street, and at each crossing it reaches take the
+// heading RouteVehicle returns.  A vehicle that reaches its destination stops there for
+// the rest of the step, and leaves on its next trip at the next step.  So the position
+// printed at arrival lies at the stop, which every geofence holds, and still carries the
+// trip, whatever the rate: each trip to an area prints one position inside the area.
 static void MoveVehicle(samp_fleet::FVehicle &vehicle, double dt) {
     double north = (vehicle.lat - fleet_lat) * 111320.0;
     double east = (vehicle.lon - fleet_lon) * GetMPerLon();
     double dist = vehicle.speed * dt;
-    while (dist > 1e-9) {
+    if (AtDest(vehicle, east, north)) {
+        vehicle.heading = RouteVehicle(vehicle, east, north);
+    }
+    bool arrived = false;
+    while (dist > 1e-9 && !arrived) {
         double dx = double(lround(sin(vehicle.heading)));
         double dy = double(lround(cos(vehicle.heading)));
         double along = dx != 0 ? east : north;
@@ -370,7 +420,10 @@ static void MoveVehicle(samp_fleet::FVehicle &vehicle, double dt) {
         if (step == gap) {
             east = round(east / fleet_block_m) * fleet_block_m;
             north = round(north / fleet_block_m) * fleet_block_m;
-            vehicle.heading = RouteVehicle(vehicle, east, north);
+            arrived = AtDest(vehicle, east, north);
+            if (!arrived) {
+                vehicle.heading = RouteVehicle(vehicle, east, north);
+            }
         }
     }
     vehicle.lat = fleet_lat + north / 111320.0;
@@ -390,11 +443,15 @@ static void SimStep() {
     MoveVehicle(vehicle, double(nvehicle) / cmd.rate);
     lib_json::FNode &root = lib_json::NewObjectNode(NULL);
     lib_json::NewNumberNode(&root, "id", tempstr() << vehicle.id);
-    lib_json::NewNumberNode(&root, "t", tempstr() << cmd.t0_ms + i64(double(samp_fleet::_db.nsent) * 1000.0 / cmd.rate));
+    lib_json::NewNumberNode(&root, "t", tempstr() << GetEventMs());
     lib_json::NewNumberNode(&root, "lat", FmtNumber(vehicle.lat, 6));
     lib_json::NewNumberNode(&root, "lon", FmtNumber(vehicle.lon, 6));
     lib_json::NewNumberNode(&root, "spd", FmtNumber(vehicle.speed, 1));
     lib_json::NewStringNode(&root, "to", vehicle.p_landmark->landmark);
+    if (ch_N(vehicle.trip) > 0) {
+        lib_json::NewStringNode(&root, "trip", vehicle.trip);
+        lib_json::NewNumberNode(&root, "due", tempstr() << vehicle.due_ms);
+    }
     prlog(lib_json::JsonSerializeDelete(root));
     samp_fleet::_db.nsent++;
     if (cmd.nmsg == 0 || samp_fleet::_db.nsent < cmd.nmsg) {

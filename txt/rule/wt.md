@@ -24,7 +24,7 @@ there.
 
 **A branch worktree links `llt`, `wt` and `acr_dm` from its checkout.**
 The repo's status line runs `bin/llt -status` in the directory a session was launched
-in, and a fresh worktree has nothing built, so the session `-claudesess` starts
+in, and a fresh worktree has nothing built, so a session started
 there would show an empty line until somebody built `llt`.  `-status`
 prints only what the json Claude Code writes to its stdin says.  The binary
 also loads the price list of the checkout it was built in, and `-status`
@@ -35,7 +35,8 @@ Claude Code makes none of its own once a hook is configured.  Git runs `acr_dm`
 as the merge driver of every ssimfile, so a rebase in a fresh worktree would
 otherwise fail the driver, and git would keep master's version of each ssimfile
 with none of the branch's rows.  wt links `llt`, `wt` and `acr_dm` into
-each `build/<cfg>` beside `abt` and `gcache`, which costs one symlink each where
+each `build/<cfg>` beside `abt` and `gcache`, each one the checkout has built
+(a checkout of openacr builds no `llt`), which costs one symlink each where
 a build would cost a minute on a cold cache.  A build inside the worktree
 replaces a link with a file of its own.  The `wt.WireBuild` comptest checks the
 set of links.
@@ -46,7 +47,7 @@ turns that question off, where a worktree its create hook answers with is
 entered with no question.  So the create hook answers an existing worktree
 with its path and changes nothing in it, and `EnterWorktree name:` serves as
 the one way a session moves between worktrees: it makes the worktree the
-first time and returns to it after.  `wt <name> -enter -llp` asks the session
+first time and returns to it after.  `wt <name> -enter -llp:<file>` asks the session
 for it, after an `ExitWorktree` when the shell stands in another worktree.  A
 fetch of the upstream branch sets a new branch's start, so an existing worktree
 skips it.
@@ -73,6 +74,9 @@ remove needs `discard_changes:true`, which skips Claude Code's own checks; so
 the hook refuses while the worktree holds an edited or untracked file, or while
 a process works inside, since a build or a test there would lose its directory.
 
+wt reads stdin only under `-hook` (`wt.stdin`), since a read taken on a guess
+hangs a caller that forks wt holding a stdin that never closes.
+
 The scan for such a process leaves out wt and every process above it, under
 the hook alone.  Claude Code runs the hook in the session's current directory,
 which is the worktree itself, so the session and the hook's shell sit inside
@@ -82,14 +86,17 @@ process above wt asked for the removal, so it has nothing there to lose.  A
 in its own worktree and runs `wt -prune` asked to reclaim the idle worktrees,
 and its own directory is not one it meant to give up.
 
-**The main checkout's `.branch` holds every branch's files, and each worktree links to it.**
+**`.llt/branch` holds every branch's files, and each worktree reaches it through its `.llt` link.**
 One directory lists the branches a person works on and outlives each worktree, as `.git`
-holds every object of every worktree.  `-create` makes `wt/<name>/.branch` a relative
-link to it, and `-del` leaves the files there.  A worktree holding a `.branch` directory
-of its own gives back every file in it on `-create`, `-claudesess` and `-del`, and a
-file whose text differs from the main checkout's is refused with both kept.  Claude Code
-refuses an isolated session's Edit and Write through the link; such a session writes the
-file with a shell command.
+holds every object of every worktree.  It lives in the repository's llt repo, until rows of
+that repo replace the files.  wt gives each worktree it touches the `.llt` link, and `-del`
+leaves the files in place.  A `.branch` directory of the earlier layout gives back every
+file in it on `-create` and `-del`, and a file whose text differs from the
+one in `.llt/branch` is refused with both kept.  The `.branch` links of that layout go in
+two steps: a worktree's stays until the worktree goes, since its checkout, until it rebases,
+reads its branch file through it, and the main checkout's goes once no worktree's link
+reaches it.  Claude Code refuses an isolated session's Edit and Write through the link; such
+a session writes the file with a shell command.
 
 **-del is an unconditional remove; -prune is the heuristic.**
 One host held 22 branch worktrees, and 18 of them sat on a commit already in
@@ -97,16 +104,14 @@ the upstream branch, with 42G of the host's 47G between them.  Removing each
 worktree the moment its merge request merges would have kept that space free,
 but work often continues in a worktree after the merge, and a session working
 there would lose its directory.  So wt removes a worktree only on request, by
-one of two verbs.  `-del` names one branch and deletes it with its worktree,
-whatever they hold.  `-prune` removes only what git holds elsewhere: a worktree
-with nothing uncommitted and no process in it, and a branch whose change the
-upstream branch holds.  The ignored `build/` and `temp/` go with a worktree,
-and `-list -size` shows their size first.
+one of two verbs, `-del` (`wt.del`) and `-prune` (`wt.prune`).  The ignored
+`build/` and `temp/` go with a worktree, and `-list -size` shows their size
+first.
 
-`%` selects every branch, unmerged ones included.  So `-del` acts on one
-branch named exactly, and a pattern prints a single-branch `-del` per branch
-for a person or a session to read before `| bash` runs them.  `-prune` acts on
-a pattern, since each of its removals loses nothing git lacks.
+`%` selects every branch, unmerged ones included.  So `-del` takes one exact name
+(`wt.onedel`), and the single-branch `-del` lines that a pattern prints wait for
+a person or a session to read them before `| bash` runs them.  `-prune` takes a
+pattern (`wt.prunepat`), since each of its removals loses nothing git lacks.
 
 A branch that never committed sits on an upstream commit, so it reads merged,
 and `-prune` deletes it with its idle worktree.  An earlier verdict kept such a
@@ -215,7 +220,7 @@ and `wt -prune` in a worktree prunes every worktree, its neighbors' included.
 **Sandboxes are a tool of their own.**  wt once managed sandboxes beside branch
 worktrees, both under `wt/`, as three types of one set.  Its users could
 not tell the two apart: one help screen mixed `-reset`, `-diff` and `-shell`,
-which act on a scratch copy, with `-create`, `-claudesess` and `-del`, which
+which act on a scratch copy, with `-create`, `-enter` and `-del`, which
 act on a line of history, and each verb refused half the rows with
 `wt.badtype`.  The two share almost nothing: a sandbox is a copy of the current
 tree that a tool reuses by name and resets at will, holds no work, and nests in

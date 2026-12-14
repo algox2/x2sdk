@@ -20,15 +20,19 @@
 // Drive the fleet past the open page, and check that the page draws what
 // samp_geo computed:
 // 1. Open the page in a headless Chrome, and wait until it reads both streams.
-// 2. Publish NMSG simulated positions of ten vehicles over MQTT, as a vehicle
+// 2. Publish NMSG simulated positions of twelve vehicles over MQTT, as a vehicle
 //    would, with mosquitto_pub.  The positions carry event times from the
 //    check's start, so they differ from every earlier run's.
-// 3. Check that the page holds the three zones samp_geo writes, with their
+// 3. Check that the page holds the seven zones samp_geo writes, with their
 //    centers and radii, and draws a circle for each.
-// 4. Check that the page holds and draws ten vehicles, that each one's trail
+// 4. Check that the page holds and draws twelve vehicles, that each one's trail
 //    grew, and that it read the last position the simulator printed in this
 //    run, with its event time.
-// 5. Check that the page read at least one alert, and lists it in the feed.
+// 5. Publish one position of vehicle 1 in tribeca, on a trip to tribeca that
+//    this run names, twice.  Check that the page holds one delivery of that
+//    trip, lists it in the delivery records, and draws tribeca's bar in the
+//    reports.
+// 6. Check that the page read at least one alert, and lists it in the feed.
 //    The page reads samp_geo's table from its first record, so the alert may
 //    come from an earlier run.
 //
@@ -63,6 +67,9 @@ interface Shown {
   zones: Array<{ name: string; lat: number; lon: number; radius_m: number }>
   vehicles: Array<{ id: number; lat: number; lon: number; time_ms: number; trail: number }>
   nalert: number
+  trips: string[]
+  records: number
+  bars: string[]
   drawn_zone: string[]
   drawn_vehicle: number
   feed: number
@@ -81,6 +88,9 @@ async function Read(page: Page): Promise<Shown> {
         ? [...fleet.vehicles.values()].map((v) => ({ id: v.id, lat: v.lat, lon: v.lon, time_ms: v.time_ms, trail: v.trail.length }))
         : [],
       nalert: fleet ? fleet.nalert : 0,
+      trips: fleet ? fleet.deliveries.map((d) => d.trip) : [],
+      records: document.querySelectorAll('.record').length,
+      bars: Array.from(document.querySelectorAll('.bar')).map((e) => (e as Element).getAttribute('data-zone')),
       drawn_zone: Array.from(document.querySelectorAll('.zone')).map((e) => (e as Element).getAttribute('data-zone')),
       drawn_vehicle: document.querySelectorAll('.vehicle').length,
       feed: document.querySelectorAll('.alert').length,
@@ -119,7 +129,7 @@ try {
 
   const [host, port] = values.mqtt.split(':')
   const t0 = Date.now()
-  const sim = execSync(`bin/samp_fleet -sim -nvehicle:10 -rate:200 -nmsg:${values.nmsg} -t0_ms:${t0}`, { cwd: ROOT, encoding: 'utf-8' })
+  const sim = execSync(`bin/samp_fleet -sim -nvehicle:12 -rate:200 -nmsg:${values.nmsg} -t0_ms:${t0}`, { cwd: ROOT, encoding: 'utf-8' })
   execSync(`mosquitto_pub -l -h ${host} -p ${port} -t public/fleet/pos`, { input: sim })
   const last = sim.trim().split('\n').map((l) => JSON.parse(l))
   const want = new Map<number, { lat: number; lon: number; t: number }>()
@@ -130,16 +140,28 @@ try {
   const s = await Until(
     page,
     'the page reads the last position of every vehicle in this run',
-    (s) => s.vehicles.length >= 10 && [...want].every(([id, p]) => s.vehicles.some((v) => v.id === id && v.lat === p.lat && v.lon === p.lon && v.time_ms === p.t)),
+    (s) => s.vehicles.length >= 12 && [...want].every(([id, p]) => s.vehicles.some((v) => v.id === id && v.lat === p.lat && v.lon === p.lon && v.time_ms === p.t)),
   )
   const zones = JSON.stringify(s.zones.map((z) => [z.name, z.lat, z.lon, z.radius_m]).sort())
-  Check(
-    zones === JSON.stringify([['depot', 40.7128, -74.006, 350], ['harbor', 40.7056, -74.0179, 400], ['square', 40.7218, -73.9965, 350]]),
-    `the page holds the three zones samp_geo writes: ${zones}`,
-  )
-  Check(JSON.stringify([...s.drawn_zone].sort()) === '["depot","harbor","square"]', 'the map draws a circle for each zone')
+  const want_zones = [
+    ['battery', 40.702, -74.0179, 300],
+    ['chinatown', 40.7164, -73.9965, 300],
+    ['depot', 40.7128, -74.006, 300],
+    ['financial', 40.7074, -74.0131, 300],
+    ['seaport', 40.7074, -74.0036, 300],
+    ['soho', 40.7236, -74.0036, 300],
+    ['tribeca', 40.7182, -74.0084, 300],
+  ]
+  Check(zones === JSON.stringify(want_zones), `the page holds the seven zones samp_geo writes: ${zones}`)
+  Check(JSON.stringify([...s.drawn_zone].sort()) === JSON.stringify(want_zones.map((z) => z[0])), 'the map draws a circle for each zone')
   Check(s.drawn_vehicle === s.vehicles.length, `the map draws each of the ${s.vehicles.length} vehicles`)
   Check(s.vehicles.every((v) => v.trail > 1), 'each vehicle has a trail')
+  const trip = `check-${t0}`
+  const arrive = JSON.stringify({ id: 1, t: t0 + 60000, lat: 40.7182, lon: -74.0084, to: 'tribeca', trip, due: t0 + 90000 })
+  execSync(`mosquitto_pub -l -h ${host} -p ${port} -t public/fleet/pos`, { input: `${arrive}\n${arrive}\n` })
+  const d = await Until(page, 'the page reads the delivery of this run', (s) => s.trips.includes(trip) && s.records > 0)
+  Check(d.trips.filter((t) => t === trip).length === 1, `the page holds one delivery of trip ${trip}`)
+  Check(d.bars.includes('tribeca'), 'the reports draw the bar of tribeca')
   const a = await Until(page, 'the page reads an alert', (s) => s.nalert > 0 && s.feed > 0)
   Check(a.feed > 0, `the feed lists the alerts: ${a.nalert} read`)
   if (values.shot) {

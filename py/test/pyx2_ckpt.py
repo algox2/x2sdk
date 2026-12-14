@@ -108,7 +108,7 @@ def main():
 
     def on_input(rec):
         if not nread:
-            print('first input', rec.stream, rec.seq)
+            print('first input', rec.stream, rec.seq, rec.part_seq)
             try:
                 c.write('/public/ckout')
                 print('write from a callback: no error')

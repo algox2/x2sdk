@@ -119,9 +119,10 @@ conflicts.  Lines below the last row come out after every row.
 #### When a merge cannot run
 <a href="#when-a-merge-cannot-run"></a>
 
-When an input is missing or cannot be read, `acr_dm` prints `acr_dm.mergefail` on stderr
-and writes the ours and theirs files whole, between markers.  The base file is not
-written, and a missing input leaves its side of the markers empty.  The file it leaves
+When an input is missing or cannot be read, `acr_dm` prints `acr_dm.mergefail` on stderr,
+writes the ours and theirs files whole between markers, and exits 2, where a conflict
+exits 1.  The base file is not written, and a missing input leaves its side of the
+markers empty.  The file it leaves
 cannot be mistaken for a merged one.  An empty input is a valid file with no rows.
 
 ### Git integration
@@ -129,11 +130,11 @@ cannot be mistaken for a merged one.  An empty input is a valid file with no row
 
 `gitconfig-setup` installs a merge driver line in the local repository's git config,
 and `git config --get merge.acr_dm.driver` prints it.  The line runs `bin/acr_dm-merge`,
-which runs `acr_dm -write_ours` on git's three files.  When `acr_dm` is not built, or
-exits non-zero and leaves the file unchanged or without a conflict marker (a crash, a
-refusal, or a build that predates a flag of the script), `bin/acr_dm-merge` prints
-`acr_dm-merge.build`, builds `acr_dm` with `bin/abt` from the work tree, which during a
-merge holds the script's own tree, and runs it once more.  When that fails too, it merges
+which runs `acr_dm -write_ours` on git's three files.  When `acr_dm` is not built, exits 2
+(a failed merge), or exits non-zero and leaves the file unchanged or without a conflict
+marker (a crash, or a build that predates a flag of the script), `bin/acr_dm-merge` prints
+`acr_dm-merge.build`, builds `acr_dm` with `bin/abt` in the tree that holds the script,
+and runs it once more.  When that fails too, it merges
 the file as text with `git merge-file`, which keeps the rows of both sides, prints
 `acr_dm-merge.textmerge` with the remedy, and reports a conflict, since a text merge skips
 `acr_dm`'s checks.  So a failed driver leaves an unmerged file that holds every row, never
@@ -142,7 +143,17 @@ first, so a clone with an older line takes the current one.  In a
 tree that lacks `bin/acr_dm-merge`, as one that predates it does, the line runs `acr_dm`
 when PATH finds it and merges as text with a conflict otherwise, so taking the line
 early changes no other worktree's merge.
-`.gitattributes` selects the driver for a file:
+
+The script takes `acr_dm`, `bin/abt` and the schema (`-in`) from the tree it
+sits in, so it merges in a checkout that has no `bin/` or `data/`.  A
+dataset checkout is one: every tool step that merges there (the merge and the
+landing of a dataset branch, a pull, the carry of rows after an update) first writes
+`*.ssim merge=acr_dm` to the dataset's `info/attributes` and a driver line that
+runs the script of the checkout the tool runs from by its absolute path.  When
+that checkout is gone, the line prints `acr_dm-merge.missing`, merges as text and
+reports a conflict.
+
+In the code checkout, `.gitattributes` selects the driver for a file:
 
 ```bash
 inline-command: grep acr_dm .gitattributes

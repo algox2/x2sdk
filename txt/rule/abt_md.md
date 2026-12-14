@@ -17,3 +17,13 @@ those is a dependency somebody declares by hand.  A review kept finding the next
 undeclared one, and a digest that misses an input keeps a stale block with
 nothing reporting it.  Forty seconds in a job nobody waits for costs less than
 that table.
+
+### Tutorials and sections
+<a href="#tutorials-and-sections"></a>
+
+- A plain `abt_md` run leaves the output blocks of a tutorial as they are (`abt_md.tut`).
+- A sandbox tutorial owns its files under `temp/` (`abt_md.sandbox`).
+- Keep the cells of a table short and put long text in bullets beneath it (`abt_md.narrow`).
+- A section with a fixed place needs its own `dev.mdsection` row (`abt_md.section`).
+- A key added to the table behind a generated list appears undocumented on the next run
+  (`abt_md.genlist`).

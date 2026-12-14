@@ -25,6 +25,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -137,6 +139,11 @@ void lib_curl::FRequest_Init(lib_curl::FRequest& parent) {
     parent.accept_encoding = algo::strptr("");
     parent.infile = algo::strptr("");
     parent.outfile = algo::strptr("");
+    parent.max_body = u64(0);
+    parent.cafile = algo::strptr("");
+    parent.certfile = algo::strptr("");
+    parent.keyfile = algo::strptr("");
+    parent.connect = algo::strptr("");
     parent.connect_timeout_sec = u32(5);
     parent.total_timeout_sec = u32(120);
     parent.low_speed_limit = u32(0);
@@ -146,6 +153,7 @@ void lib_curl::FRequest_Init(lib_curl::FRequest& parent) {
     parent.fresh_connect = bool(false);
     parent.follow = bool(false);
     parent.multiplex = bool(false);
+    parent.http2 = bool(false);
 }
 
 // --- lib_curl.FRequest..Uninit
@@ -261,8 +269,24 @@ void lib_curl::FResponse_Uninit(lib_curl::FResponse& parent) {
     }
 }
 
+// --- lib_curl.FCall..Init
+// Set all fields to initial values.
+void lib_curl::FCall_Init(lib_curl::FCall& parent) {
+    parent.hdrs = u64(0);
+    parent.connect_to = u64(0);
+    parent.multi = u64(0);
+    parent.easy = u64(0);
+    parent.active = bool(false);
+    parent.done = NULL;
+    parent.done_ctx = 0;
+    parent.call_next = (lib_curl::FCall*)-1; // (lib_curl.FDb.call) not-in-tpool's freelist
+    parent.zd_call_data_next = (lib_curl::FCall*)-1; // (lib_curl.FDb.zd_call_data) not-in-list
+    parent.zd_call_data_prev = NULL; // (lib_curl.FDb.zd_call_data)
+}
+
 // --- lib_curl.FCall..Uninit
 void lib_curl::FCall_Uninit(lib_curl::FCall& parent) {
+    easy_Cleanup(parent); // dmmeta.ffunc:lib_curl.FCall.easy/Cleanup
     zd_call_data_Remove(parent); // remove call from index zd_call_data
 }
 

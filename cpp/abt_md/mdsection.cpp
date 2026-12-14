@@ -182,11 +182,18 @@ static void LoadHelpFile(algo::strptr path, algo::strptr qualifier) {
 }
 
 // Return the help text amc generated for NAME in C++ namespace QUALIFIER, or empty.  The
-// first ask reads cpp/gen/<QUALIFIER>_gen.cpp.
+// first ask reads cpp/gen/<QUALIFIER>_gen.cpp, then cpp/gen/<QUALIFIER>_gen_2.cpp and on
+// while dev.gitfile lists the next one: amc splits a namespace with dmmeta.nscpp.ncpp above 1
+// into files numbered from 2 without a gap.
 algo::strptr abt_md::GetHelp(algo::strptr qualifier, algo::strptr name) {
     if (!abt_md::ind_helpfile_Find(qualifier)) {
         abt_md::ind_helpfile_GetOrCreate(qualifier);
         LoadHelpFile(tempstr() << "cpp/gen/" << qualifier << "_gen.cpp", qualifier);
+        tempstr path(tempstr() << "cpp/gen/" << qualifier << "_gen_2.cpp");
+        for (int k = 3; abt_md::ind_gitfile_Find(path); k++) {
+            LoadHelpFile(path, qualifier);
+            path = tempstr() << "cpp/gen/" << qualifier << "_gen_" << k << ".cpp";
+        }
     }
     abt_md::FHelp *help = abt_md::ind_help_Find(tempstr() << qualifier << "." << name);
     return help ? algo::strptr(help->text) : algo::strptr();
@@ -194,8 +201,8 @@ algo::strptr abt_md::GetHelp(algo::strptr qualifier, algo::strptr name) {
 
 // -----------------------------------------------------------------------------
 
-// Update the syntax section from the subject's help text in cpp/gen/command_gen.cpp, or the
-// text the subject set; the generated file, not the binary, is the source.
+// Update the syntax section from the subject's help text in cpp/gen/command_gen*.cpp, or the
+// text the subject set; the generated files, not the binary, are the source.
 void abt_md::mdsection_Syntax(abt_md::FFileSection &section) {
     abt_md::FReadmefile &readmefile = *_db.c_readmefile;
     bool exe = readmefile.p_ns && readmefile.p_ns->nstype == dmmeta_Nstype_exe;

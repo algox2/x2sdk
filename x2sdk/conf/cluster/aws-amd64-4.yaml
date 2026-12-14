@@ -1,5 +1,5 @@
 # Four EC2 c7a.xlarge hosts (x86) with three ENIs and two EBS volumes each, and
-# one host for x2ui, as x2sdk/conf/terraform makes them.  The cluster has the
+# one host for x2ui, as x2sdk/conf/tofu makes them.  The cluster has the
 # shape of the AWS cluster that CI runs its benchtests on.
 # Every address is private in the VPC.  Each host's public address, which AWS
 # translates to its ctrl address, is where ssh and x2cli reach it from home.
@@ -17,7 +17,10 @@ npart: 16
 portbase: 21000
 rxcachemb: 1400
 retmb: 4000
-ucdelayus: 25
+# ucdelayus and cmtackus stay at their topology defaults, 0 and 100 us, which favor latency.
+# A ucdelayus above 0 holds each unicast send up to that many microseconds to coalesce it
+# with the next ones, trading latency for bandwidth.  cmtackus is the least interval between
+# a holder's quick heartbeats; a publish at acklevel 2 and above waits about one on the minting node.
 sockbuf: 8388608
 # The benchtests that run their workers as userprocs on a node, over shared
 # memory, need unconfined userprocs, as CI's clusters run them.
@@ -33,6 +36,6 @@ hosts:
   - {name: h2, ctrl: 10.20.1.12, int: 10.20.3.12, ext: 10.20.2.12, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
   - {name: h3, ctrl: 10.20.1.13, int: 10.20.3.13, ext: 10.20.2.13, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
   - {name: h4, ctrl: 10.20.1.14, int: 10.20.3.14, ext: 10.20.2.14, drives: [{device: sdf, size: 100G, mount: /mnt/data-1, label: x2.data1}, {device: sdg, size: 100G, mount: /mnt/data-2, label: x2.data2}]}
-  - {name: ui1, ctrl: 10.20.1.30, ext: 10.20.2.30}
+  - {name: ui1, runtime: kubelet, ctrl: 10.20.1.30, ext: 10.20.2.30}
 nodes: [h1, h2, h3, h4]
 ui: [ui1]

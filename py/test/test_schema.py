@@ -397,6 +397,171 @@ class TestSchema(unittest.TestCase):
         self.assertEqual(s.handle(c, rec2), [rec2])
         self.assertEqual(c.asks(), [])
 
+    def test_schema_cap(self):
+        """Feed records that name more fresh schemas than max_schema_miss, and
+        check that the loader holds a bounded table and delivers every record
+        in order once room frees (lib_x2cli's SchemaFullQ, SchemaUnknownKeep and
+        SchemaRoomDrain):
+        1. Log in with max_schema_miss 2, and hand the loader five records of
+           five fresh type numbers.
+        2. Check that two key queries are out, that the loader holds two
+           entries, that no record is delivered, and that three asks found the
+           table full.
+        3. End each key query as it goes out with no record, which settles its
+           number unknown.  After each end, check that at most two queries are
+           out and at most two unknown entries are held.
+        4. Check that the five records came out in the order they came, that
+           the loader deleted three unknown entries, and that no query is out
+           and no park waits."""
+        s, c = self.login()
+        s.max_schema_miss = 2
+        recs = [ev.Records(30 + i, 0, txn(order(typ=0x80000010 + i))) for i in range(5)]
+        for rec in recs:
+            self.assertEqual(s.handle(c, rec), [])
+        self.assertEqual(len(c.sent), 2)
+        self.assertEqual(len(s._entries), 2)
+        self.assertEqual(len(s._ask_by) + len(s._asks), 2)
+        self.assertEqual(s.n_schema_ask_full, 3)
+        out = []
+        sent = 0
+        while sent < len(c.sent):
+            ask = c.sent[sent].request_id.value
+            sent += 1
+            out += s.handle(c, gwmsg(x2_gen.GUEndRequestMsg(request_id=c.request_id(ask))))
+            self.assertLessEqual(len(s._ask_by) + len(s._asks), 2)
+            self.assertLessEqual(len(s._unknown), 2)
+            self.assertLessEqual(len(s._entries), 4)
+        self.assertEqual(out, recs)
+        self.assertEqual(sent, 5)
+        self.assertEqual(s.n_schema_evict, 3)
+        self.assertEqual((len(s._ask_by), len(s._asks), len(s._parks), len(s._park_room)), (0, 0, 0, 0))
+
+    def test_walk_resume(self):
+        """Hand the loader a record that names more unknown schemas than max_schema_miss,
+        and check that it reaches the app, and that a cap of 0 keeps the entry it returns
+        (lib_x2cli.SchemaWalkResume):
+        1. Log in with max_schema_miss 2, and hand the loader one record whose five
+           messages are of five fresh type numbers.
+        2. End the key query first in line with no record, until the record comes out,
+           at most 20 times.
+        3. Check that exactly 5 queries went out, that the record came out, and that
+           the loader deleted 3 unknown entries.
+        4. Set max_schema_miss to 0 and hand the loader a record of one fresh type
+           number.  Check that the record comes out at once and that the entry is held
+           unknown."""
+        s, c = self.login()
+        s.max_schema_miss = 2
+        rec = ev.Records(30, 0, txn(*[order(typ=0x80000010 + i) for i in range(5)]))
+        out = s.handle(c, rec)
+        sent = 0
+        while not out and sent < 20 and sent < len(c.sent):
+            ask = c.sent[sent].request_id.value
+            sent += 1
+            out += s.handle(c, gwmsg(x2_gen.GUEndRequestMsg(request_id=c.request_id(ask))))
+        self.assertEqual(len(c.sent), 5)
+        self.assertEqual(out, [rec])
+        self.assertEqual(s.n_schema_evict, 3)
+        s, c = self.login()
+        s.max_schema_miss = 0
+        rec0 = ev.Records(31, 0, txn(order(typ=0x80000020)))
+        self.assertEqual(s.handle(c, rec0), [rec0])
+        self.assertEqual(len(s._unknown), 1)
+        self.assertEqual(len(s._parks), 0)
+
+    def test_walk_since(self):
+        """Hand the loader a record of two type numbers, end the query of the first
+        as unknown while the record waits, and check that the record does not ask
+        for the first again, but a later record does (lib_x2cli.SchemaWalkResume,
+        steps 5-7):
+        1. Log in with max_schema_miss 2, and hand the loader a record of two fresh
+           type numbers.  Check that two key queries went out.
+        2. End the first query with no record, then date the record's arrival 3
+           seconds back and the first entry's unknown state 2 seconds back.
+        3. End the second query.  Check that the record comes out, that no query
+           went out, and that the first entry is still unknown.
+        4. Hand the loader a record of the first number.  Check that it is held
+           back, and that one query asks for the first number again.
+        5. End that query, and check that the record comes out."""
+        clock = Clock()
+        s, c = self.login(clock=clock)
+        s.max_schema_miss = 2
+        first, second = 0x80000030, 0x80000031
+        rec = ev.Records(30, 0, txn(order(typ=first), order(typ=second)))
+        self.assertEqual(s.handle(c, rec), [])
+        [(ask1, key1), (ask2, key2)] = c.asks()
+        self.assertEqual((key1, key2), (lib_x2prot.get_appmsg_key(first), lib_x2prot.get_appmsg_key(second)))
+        self.assertEqual(s.handle(c, gwmsg(x2_gen.GUEndRequestMsg(request_id=c.request_id(ask1)))), [])
+        for park in s._parks.values():
+            park.events[0].arrived -= 3
+        s._entries[lib_x2prot.get_appmsg_schema_id(first)].unknown_at -= 2
+        self.assertEqual(s.handle(c, gwmsg(x2_gen.GUEndRequestMsg(request_id=c.request_id(ask2)))), [rec])
+        self.assertEqual(c.asks(), [])
+        self.assertEqual(s._entries[lib_x2prot.get_appmsg_schema_id(first)].state, 'unknown')
+        rec2 = ev.Records(31, 0, txn(order(typ=first)))
+        self.assertEqual(s.handle(c, rec2), [])
+        [(ask3, key3)] = c.asks()
+        self.assertEqual(key3, key1)
+        self.assertEqual(s.handle(c, gwmsg(x2_gen.GUEndRequestMsg(request_id=c.request_id(ask3)))), [rec2])
+
+    def test_layout_answered(self):
+        """Settle a layout unknown by a gateway error or by an end, hand a later
+        record that names it, and check that the loader asks again only after the
+        error (lib_x2cli.SchemaGet: the again rule, FSchema.answered):
+        1. Log in, hand the loader a record of an order, and answer the key query
+           of the order's number with the row of its layout.  Check that the
+           layout's key query goes out.
+        2. Fail that query with a gateway error, or end it with no record.  Check
+           that the record comes out.
+        3. Date the layout's unknown state 2 seconds back, and hand the loader a
+           record of an order.  Check that, after the error, it is held back and a
+           key query asks for the layout again, and that, after the end, the record
+           comes out and no query goes out."""
+        for answered in (False, True):
+            s, c = self.login()
+            rec = ev.Records(40, 0, txn(order()))
+            self.assertEqual(s.handle(c, rec), [])
+            [(ask, key)] = c.asks()
+            self.assertEqual(s.handle(c, ev.GwMsg(keyed_answer(c, ask, key, appmsg_row(ORDER_TYPE, ORDER_ID)))), [])
+            [(ask, key)] = c.asks()
+            self.assertEqual(key, ORDER_ID)
+            if answered:
+                out = s.handle(c, gwmsg(x2_gen.GUEndRequestMsg(request_id=c.request_id(ask))))
+            else:
+                out = s.handle(c, ev.GwError(ask, None, 0, 'timeout'))
+            self.assertEqual(out, [rec])
+            layout = next(e for e in s._entries.values() if not e.apptype)
+            self.assertEqual((layout.state, layout.answered), ('unknown', answered))
+            layout.unknown_at -= 2
+            rec2 = ev.Records(41, 0, txn(order()))
+            if answered:
+                self.assertEqual(s.handle(c, rec2), [rec2])
+                self.assertEqual(c.asks(), [])
+            else:
+                self.assertEqual(s.handle(c, rec2), [])
+                [(ask2, key2)] = c.asks()
+                self.assertEqual(key2, ORDER_ID)
+
+    def test_nested_wrappers(self):
+        """Read fields through 400 nested wrappers, and check the values
+        (lib_x2cli's FindField walks them in place):
+        1. Settle the order's layout.
+        2. Wrap the order in 400 x2.EventTimeMsg and one x2.KeyedMsg of key K.
+        3. Check that qty reads 100 and @key reads K.
+        4. Cut the innermost wrapper's header length below its own size, and check
+           that qty reads absent, unparsed."""
+        s, c = self.login()
+        s.handle(c, ev.Records(9, 0, txn(order())))
+        self.settle_order(s, c)
+        buf = order()
+        for _ in range(400):
+            buf = frame(x2_gen.EventTimeMsg(payload=buf))
+        buf = frame(x2_gen.KeyedMsg(key=b'K', payload=buf))
+        self.assertEqual(s.field(c, buf, 'qty').i, 100)
+        self.assertEqual(s.field(c, buf, '@key').str, 'K')
+        bad = bytearray(frame(x2_gen.EventTimeMsg(payload=order())))
+        struct.pack_into('<I', bad, 4, 12)
+        self.assertEqual(s.field(c, bytes(bad), 'qty').absent.value, lib_x2cli_gen.Absent_unparsed)
+
     def test_layout_rules(self):
         """Load layouts by the rules lib_x2cli's LayoutLoad applies, and check
         that a computed field loads and reads absent while a layout of no app's

@@ -51,8 +51,8 @@ the entry under `/cut` that points at the newest checkpoint:
 
 ```
 inline-command: echo "userproc counter -t:native-api -create -cmd:'samp_ckpt -in:/public/clicks -out:/public/clicks_out -cut:/cut/counter -snap:/public/clicks_state -ckpt_every:4'" | x2cli -r
-from       name     mode        state  target  parent    user  session  cwd  proc_id  pid  cmd  maxrestart  n_restart  backpressure  pending  confine     adopt_error
-x2txn-0-0  counter  native-api         start   x2gw-0-0                                         0                   0                         unconfined
+from       name     mode        state  target  parent    user  session  cwd  proc_id  pid  cmd  maxrestart  n_restart  backpressure  pending  confine     adopt_error  serve
+x2txn-0-0  counter  native-api         start   x2gw-0-0                                         0                   0                         unconfined               N
 ```
 
 Read the first five output messages.  `x2read` waits until the fifth one

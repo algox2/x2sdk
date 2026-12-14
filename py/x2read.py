@@ -77,25 +77,38 @@ from algo_lib import double, keyval, ssim_val, untime
 def line(rec):
     """The line printed for message REC: the data of an x2.RawMsg, KEY:DATA of
     an x2.KeyedMsg that carries an x2.RawMsg, as the C++ x2read prints both, and
-    the payload whole for any other message."""
+    the payload whole for any other message.  A message shorter than its type
+    says, which a writer of the stream can publish, prints whole, so the read
+    goes on."""
     ret = rec.data
-    if msg_type(rec.payload) == x2_gen.KeyedMsg.TYPE:
-        keyed = x2_gen.KeyedMsg.decode(rec.payload)
-        inner = bytes(keyed.payload)
-        if msg_type(inner) == x2_gen.RawMsg.TYPE:
-            ret = bytes(keyed.key) + b':' + bytes(x2_gen.RawMsg.decode(inner).data)
+    try:
+        if msg_type(rec.payload) == x2_gen.KeyedMsg.TYPE:
+            keyed = x2_gen.KeyedMsg.decode(rec.payload)
+            inner = bytes(keyed.payload)
+            if msg_type(inner) == x2_gen.RawMsg.TYPE:
+                ret = bytes(keyed.key) + b':' + bytes(x2_gen.RawMsg.decode(inner).data)
+    except ValueError:
+        ret = rec.data
     return ret
 
 
-def record_line(rec):
-    """The report.x2read_record line the C++ x2read prints for message REC of a
-    row read (PrintRecord): its position, its stream with the lane taken off,
-    and its line (line), trimmed on the right and quoted, so the bytes a writer
-    chose never start a line of their own."""
+def record_sid(rec):
+    """The stream id of message REC with the lane taken off, as a key read
+    names its streams."""
     sid = x2_gen.StreamId(rec.stream_id)
     sid.lane = x2_gen.StreamId().lane
+    return sid.value
+
+
+def record_line(rec, path):
+    """The report.x2read_record line the C++ x2read prints for message REC of a
+    row read (PrintRecord): its position, its stream with the lane taken off,
+    PATH, the path the read opened that stream by, and its line (line), trimmed
+    on the right and quoted, so the bytes a writer chose never start a line of
+    their own."""
     return ('report.x2read_record' + keyval('seq', rec.seq)
-            + keyval('stream_id', x2tool.stream_id_text(sid.value))
+            + keyval('stream_id', x2tool.stream_id_text(record_sid(rec)))
+            + keyval('path', path)
             + '  data:' + ssim_val(line(rec).rstrip())).encode()
 
 
@@ -153,7 +166,11 @@ class Read:
         self.schema = x2.Schema()
         self.client = None
         self.texts = [sp.text for sp in specs] if texts is None else texts
-        self.keyreads = [x2.KeyRead(a, self.key_rec_of(a), self.key_end) for a in keyaddrs]
+        self.keyreads = []
+        for a in keyaddrs:
+            k = x2.KeyRead(a, None, self.key_end)
+            k.on_rec = self.key_rec_of(a, k)
+            self.keyreads.append(k)
         self.fmt = fmt
         self.log = log
         self.out = out
@@ -310,9 +327,9 @@ class Read:
             self.out.flush()
         self.done_maybe(c, f)
 
-    def print_rec(self, rec, asrow=False):
+    def print_rec(self, rec, asrow=False, path=''):
         """Count message REC and print its line, as a report.x2read_record line
-        (record_line) when ASROW says it comes from a row read."""
+        (record_line) naming PATH when ASROW says it comes from a row read."""
         self.nmsg += 1
         self.nbyte += len(rec.payload)
         if self.fmt == 'none':
@@ -321,15 +338,16 @@ class Read:
             self.out.write(x2.fieldval_text(self.schema.field(self.client, rec.payload, self.field)).encode())
             self.out.write(b'\n')
         else:
-            self.out.write(record_line(rec) if asrow else line(rec))
+            self.out.write(record_line(rec, path) if asrow else line(rec))
             self.out.write(b'\n')
 
-    def key_rec_of(self, addr):
-        """The handler of each record of a read of key address ADDR
-        (In_GUQueryRecMsg): print it.  A read of anything but one plain key is a
-        row read, as in the C++ x2read."""
+    def key_rec_of(self, addr, keyread):
+        """The handler of each record of KEYREAD, a read of key address ADDR
+        (In_GUQueryRecMsg): print it, naming the path its stream was opened by.
+        A read of anything but one plain key is a row read, as in the C++
+        x2read."""
         asrow = not lib_x2prot.plain_key_q(lib_x2prot.split_key_addr(addr)[3])
-        return lambda c, rec: self.print_rec(rec, asrow)
+        return lambda c, rec: self.print_rec(rec, asrow, keyread.path_of(record_sid(rec)))
 
     def key_end(self, c, err):
         """A key read ended: the run goes on to the other reads, or ends with

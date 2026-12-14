@@ -26,6 +26,7 @@ Usage: ainst [[-extpkg:]<regx>] [options]
     -outdir     string  "temp/ainst"        (with -rpm) Directory the rpm is written to
     -dry_run                                Print actions, do not perform
     -check                                  (action) Stage each selected package under a scratch root and report which fail
+    -pin        string  ""                  (with -update) Take the release from this tarball; upload and cache it
     -verbose    flag                        Verbosity level (0..255); alias -v; cumulative
     -debug      flag                        Debug level (0..255); alias -d; cumulative
     -trace      string  ""                  Trace expression: log categories to enable, as category[:filter],...
@@ -194,11 +195,64 @@ answers with one line:
 | `ainst.nosubst`, `ainst.nofetch` | a source url could not be rebuilt or does not answer |
 | `ainst.skip`                     | follows any of the last three; the whole package stays at its release |
 
-A package built from source names its version in C++ as well, such as the
-directory an archive unpacks into.  It answers `ainst.verinsrc`, and bumping it
-takes a row edit and a one-line source edit together.  `edenhill/kcat` answers
+A package built from source names its version in its script too, such as the
+directory an archive unpacks into.  It takes that version from its row with
+`GetExtpkgVersion`, so it moves with the row.  `ainst` builds the script at the
+pinned version and at the new one, and a version that the C++ spells itself
+makes the two differ: that package answers `ainst.verinsrc`, and bumping it
+takes a row edit and a source edit together.  `edenhill/kcat` answers
 `ainst.notnewer` every time, because its newest marked release is older than
 the tag it is pinned to.
+
+#### Pinning a local tarball
+<a href="#pinning-a-local-tarball"></a>
+
+`-update -pin:<tarball>` moves a package to a release that exists only as a
+local file, such as an SDK tarball an app tests against before the release is
+published.  The file names its package: exactly one source of the selected
+packages spells the file name at some version, and the part of the name where
+the url spells the pinned version is the new version.  The package then moves
+as `-update` moves it, with these differences:
+
+- The matched source takes its sha256 from the file.
+- The package moves whole: every other source must serve the new version, and
+  only then does `ainst` act on the url of the file.
+- `ainst` reads the new url.  When the url serves the same bytes, the source is
+  done.  When it serves other bytes, the run refuses, since a registry keeps a
+  version once it holds it.
+- A GitLab generic package (`/api/v4/projects/<id>/packages/generic/...`) over
+  https on the host of the checkout's git remote is read and written with the
+  token that `gli -token -remote:<remote url>` prints, `gli` taken from `PATH`.
+  A private project answers 401 to a request with no token.  The token travels
+  only in a request header.  When such a url answers 404, `ainst` uploads the
+  file there and reads the url again to check that it serves the file.
+- `ainst` copies the file into the `-cache` under its sha256, so an install on
+  this host reads the file from there.  An install on another host of a
+  private package needs the file in its cache too.
+- The new version need not be newer than the pin, since a human names it.
+
+A file that no source names prints `ainst.pin_nomatch`, and the run exits 0
+with every package at its release.
+
+| line                   | meaning |
+| ---------------------- | ------- |
+| `ainst.pin_match`      | this source names the file at this version |
+| `ainst.pin_held`       | the url already serves the file's bytes |
+| `ainst.pin_upload`     | the file went to the registry, and the url serves it |
+| `ainst.pin_cache`      | the file is in the cache under its sha256 |
+| `ainst.pin_nomatch`    | no source names the file; every package stays |
+| `ainst.pin_nofile`     | the file does not exist |
+| `ainst.pin_ambiguous`  | two sources name the file; select one package |
+| `ainst.pin_differs`    | the url serves other bytes for this version |
+| `ainst.pin_unreadable` | the url gave neither the file nor a 404 of a GitLab generic package |
+| `ainst.pin_unreadfile` | the file exists, and `sha256sum` cannot read it |
+| `ainst.pin_tokenurl`   | the url is a generic package on another host, or http |
+| `ainst.pin_notoken`    | `gli -token` printed no token |
+| `ainst.pin_uploadfail` | the upload failed, or the url serves other bytes afterwards |
+
+```
+ainst -update -pin:temp/mytool-1.4.0.Linux-x86_64.tar.gz
+```
 
 #### Adding a package
 <a href="#adding-a-package"></a>
@@ -371,3 +425,10 @@ A package's stage needs the build tools of the system it stages on, and a bare
 host may lack one that every image installing the package carries in its debs.
 An image build runs the stages of the packages that the image installs, with
 the image's debs, so check a package there when the host lacks its tools.
+
+#### -pin -- (with -update) Take the release from this tarball; upload and cache it
+<a href="#-pin"></a>
+
+Take the new release of `-update` from this local tarball, upload it to the
+url its source names when that is a GitLab generic package that lacks it, and
+cache it.  See [Pinning a local tarball](#pinning-a-local-tarball).

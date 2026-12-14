@@ -22,6 +22,8 @@ x2db.reason  reason:"27 Not duplicate"  comment:"a dedup probe found its key in 
 x2db.reason  reason:"28 Storage held"  comment:"the partition's storage is held: fewer copies than the settle quorum take records"
 x2db.reason  reason:"29 Bound reached"  comment:"the session or conn holds as many rows of this kind as its x2db.tblbound row allows"
 x2db.reason  reason:"3 Unauthorized"  comment:""
+x2db.reason  reason:"30 Ask again"  comment:"a stream query's holder ended its hold unanswered (partition moved, hold expired, or too many); the asker asks again at its deadline"
+x2db.reason  reason:"31 Query table full"  comment:"a committer holds as many live queries as its max_cursor allows and refused this one; ask again later"
 x2db.reason  reason:"4 Message too large"  comment:""
 x2db.reason  reason:"5 Bad signature"  comment:""
 x2db.reason  reason:"6 Bad filesystem"  comment:""

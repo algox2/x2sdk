@@ -648,8 +648,8 @@ void x2bench::DeriveTopo(x2bench::FBenchtest &test) {
         vrfy(!paced || pure_producer || stage.read_pace,
              tempstr()<<"x2bench: a group that reads is paced on the flow it reads"
              <<Keyval("benchtest",test.benchtest)<<Keyval("rate",stage.rate)<<Keyval("shape",stage.shape));
-        // A facade client paces only by its own means.  telemetrygen's rate limiter holds
-        // a steady rate (OtlpSpawnTraf); a nats client and every other shape have none, so
+        // A facade client paces only by its own means.  otlptraf's -rate holds a steady
+        // rate (OtlpSpawnTraf); a nats client and every other shape have none, so
         // a pace would be dropped and the run would report an unpaced figure under a
         // paced name.
         bool facade_pace = x2bench::OtlpNetprotoQ() && pure_producer
@@ -801,8 +801,9 @@ static void CreateStreams() {
     } else {
         X2CreateStreams();
     }
-    // an otlp stream takes the exports of its own bench principal (OtlpProvision)
-    if (x2bench::OtlpNetprotoQ()) {
+    // an otlp stream takes the exports of its own bench principal (OtlpProvision); under
+    // -client_endpoint the exports go past X2, so no principal signs them
+    if (x2bench::OtlpNetprotoQ() && x2bench::_db.cmdline.client_endpoint == "") {
         x2bench::OtlpProvision();
     }
 }
@@ -981,19 +982,20 @@ void x2bench::CreateCmdStream() {
 }
 
 // Refuse TEST when the cluster's store volumes lack the room it writes.  The test writes
-// nmsg records of msg_size bytes plus a 64-byte record header, once per commit copy (the
-// largest ncmt of the part view).  Each volume keeps its reserve (reserve_mb of the storage
-// view) free, below which x2cmt holds it and the test stalls, so a volume's room is its
-// avail_gb less its reserve.  Volumes that share a filesystem share one room: a volume whose
-// store directory stands on this host (the relative paths of an x2sup -temp cluster) is
-// keyed by the device of that directory, and the volumes of one device hold the room of the
-// tightest of them.  Every other volume is a filesystem of its own, as on a cluster whose
-// nodes run on their own hosts.  The test's bytes are compared with the room summed over the
+// its own nmsg records (the row's count, or -nmsg over it) of its own msgsize bytes plus a
+// 64-byte record header, once per commit copy (the largest ncmt of the part view).  Each
+// volume keeps its reserve (reserve_mb of the storage view) free, below which x2cmt holds it
+// and the test stalls, so a volume's room is its avail_gb less its reserve.  Volumes that
+// share a filesystem share one room: a volume whose store directory stands on this host (the
+// relative paths of an x2sup -temp cluster) is keyed by the device of that directory, and
+// the volumes of one device hold the room of the tightest of them.  Every other volume is
+// keyed by its storage name (node and path), which each committer of the node lists once;
+// so on a cluster whose nodes run on their own hosts each store directory counts once.  The test's bytes are compared with the room summed over the
 // filesystems.  A spread uneven enough to fill one volume first meets the reserve hold.  A
 // cluster with no store volume (every row RAM) holds nothing on disk and passes.
 void x2bench::DiskRoomCheck(x2bench::FBenchtest &test) {
-    u64 nmsg = algo::ParseSize(x2bench::_db.cmdline.nmsg);
-    u64 msg_size = algo::ParseSize(x2bench::_db.cmdline.msg_size);
+    u64 nmsg = algo::ParseSize(test.nmsg);
+    u64 msg_size = algo::ParseSize(test.msgsize);
     i32 ncmt = 1;
     tempstr parts = X2cliEval("part -ssim");
     ind_beg(algo::Line_curs, line, parts) {
@@ -1007,6 +1009,7 @@ void x2bench::DiskRoomCheck(x2bench::FBenchtest &test) {
     // smallest room past the reserve among its volumes
     struct Fsroom {
         u64 dev;
+        algo::cstring storage;
         i64 room_mb;
     };
     Fsroom fs[1024];
@@ -1024,13 +1027,14 @@ void x2bench::DiskRoomCheck(x2bench::FBenchtest &test) {
             StatStruct st;
             u64 dev = DirectoryQ(path) && stat(Zeroterm(tempstr() << path), &st) == 0 ? u64(st.st_dev) + 1 : 0;
             int i = 0;
-            while (i < nfs && !(dev != 0 && fs[i].dev == dev)) {
+            while (i < nfs && !(dev != 0 ? fs[i].dev == dev : fs[i].dev == 0 && fs[i].storage == row.storage)) {
                 i++;
             }
             if (i == nfs) {
                 vrfy(nfs < int(sizeof(fs) / sizeof(fs[0])), tempstr() << "x2bench.disk_room_toomany"
                      << Keyval("nvol", nvol) << Keyval("comment", "the storage view lists more filesystems than the check holds"));
                 fs[nfs].dev = dev;
+                fs[nfs].storage = row.storage;
                 fs[nfs].room_mb = room_mb;
                 nfs++;
             } else {
@@ -1408,7 +1412,9 @@ static void AddShmTwin(x2bench::FGwport &gwport) {
 void x2bench::Main_Gwport(){
     command::x2cli x2cli;
     command::bash_proc bash;
-    bash.cmd.c<<"echo gwport -ssim | "<<X2cliCmdline(x2cli)<<" | bin/ssimfilt -field:gwport -field:intf -field:port";
+    // the parse below reads gwport, intf and port by name, so the rows need no filter; an x2
+    // release ships no tables for ssimfilt
+    bash.cmd.c<<"echo gwport -ssim | "<<X2cliCmdline(x2cli);
     algo::Tuple tuple;
     algo::cstring printed;
     (void)lib_x2cli::ChildRun(bash, &printed);

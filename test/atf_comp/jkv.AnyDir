@@ -1,0 +1,4 @@
+# start jkv cmd:"cd $tempdir && $topdir/$bindir/jkv in.json"
+# eof jkv
+jkv -> a.b:1
+# exit jkv code:0

@@ -12,7 +12,7 @@ Usage: x2read [[-stream:]<string>] [options]
     -gw              string  "random"  Comma-separated gateways, and a policy that chooses among them
     [stream]...      string            Streams to read: name, name@range, a key address, or what -watch names
     -tlsconf         string  ""        TLS configuration to use
-    -format          enum    human     Output format (ssim|bin|trafmsg|none|human|cut)
+    -format          enum    human     Output format (ssim|bin|trafmsg|none|human|cut|otlp)
     -inc             string  ""        Print only messages whose printed text contains a match of this regx
     -conn_timeout    double  10.0      Connect timeout, sec (0 - system-defined)
     -conn_backoff    double  10.0      Least time between two dials of one gateway, sec (0-immediate)
@@ -198,6 +198,8 @@ committed message header as it does for a sequenced read.
 | `x2read 's[a]@3..5'`               | values 3 and 4 of `a`, counting from 0 |
 | `x2read 's[a]@eof-1'`              | the newest value of `a` |
 | `x2read '/fraud/tx:card[5]..[9]'`  | ids 5 through 8 of the declared index `card` |
+| `x2read 'd[a]@'`                   | every value of `a` on each stream directly in directory `d`, stream by stream |
+| `x2read 'd/%%[a]@'`                | the same on each stream below `d`, at any depth |
 | `x2read '/fraud/tx:card[7]'`       | id 7 of the declared index `card` |
 | `x2read '/fraud/tx:card[7]@-10..'` | the last ten records of id 7, on an index declared `-history` |
 
@@ -279,7 +281,13 @@ A row read is a read of a key address other than one plain key, `name[key]`,
 or a read of a partition the command line names.  A `-parent` read names streams,
 so a record of it that carries no row prints as a read of its stream does.  A record of a row read that carries no ssim row, such
 as a `key:value` record, prints as one `report.x2read_record` line carrying its
-seq, its stream, and the text a plain read prints, quoted.  So each line of a row
+seq, its stream, the path the read opened the stream by, and the text a plain
+read prints, quoted.  A key address on a directory reads each stream in it in
+turn, so the path names the stream, the sender of an OTLP route, each record
+came from; a read that reaches a stream through its partition (`-parent`)
+prints an empty path.  Every stream the address reaches needs a keyed index:
+one without refuses the read, and a keyed directory (`index <dir>:kv -create`)
+keys each stream below it.  So each line of a row
 read is one tuple, and the bytes a writer chose never start a line of their own:
 a record whose text holds a newline and a `report.x2read_ssim` tuple prints as
 one quoted value.  A read of plain keys prints each record as a plain read does.
@@ -429,6 +437,20 @@ Each record is its committed x2.Txnmsg with `-hdr`, and each message it carries 
 The bytes are another party's and no escape may change them, so x2read refuses
 -format:bin and -format:trafmsg, which writes TrafMsg records raw too, when standard output
 is a terminal (x2read.bin_tty): pipe it or redirect it to a file.
+With -format:otlp, each message of x2gw's OTLP route prints as one line of the OTLP JSON
+export it holds (txt/x2/otlp.md), keyed by its trace id or not, the form an OpenTelemetry
+Collector's file receiver and `jq` read.  So does each record a Collector's `kafka` exporter
+writes to a topic `/topic/<name>`, protobuf or OTLP JSON, whose name gives the signal:
+`otlp_spans`, `otlp_logs`, `otlp_metrics`, or one of them under a user, as `alice.otlp_spans`.
+Read the topic by that path or a `part-N` stream below it: the stream read by another name (a
+link's target, or its partition with -parent) has no signal, and its Kafka records print
+`x2read.not_otlp`.  A message of another kind prints `x2read.not_otlp`
+with its stream's path and position to standard error, so standard output holds only OTLP
+JSON, and x2read goes on and exits 1:
+
+```bash
+x2read -r -q '/lf/ingest/acme[4bf92f3577b34da6a3ce929d0e0e4736]@' -format:otlp
+```
 
 #### -inc -- Print only messages whose printed text contains a match of this regx
 <a href="#-inc"></a>
@@ -437,8 +459,10 @@ The filter is applied to the complete printed text of each message --
 the header shown by `-hdr` plus the payload, across all of
 its lines -- so a message can be selected by anything visible in the
 output: a message type, a header field like `seq:`, or payload content.
-The expression is an acr-style regx (`%` is the wildcard) matched
-anywhere in the text.  A message that does not match is skipped
+The expression is an SQL-style regx (`%` matches any run of characters,
+`_` any one, `\d`, `\w` and `\s` a digit, word or space character, `\` before
+any other character makes it literal) matched anywhere in the text, and one
+that does not compile ends x2read with `x2read.bad_inc`.  A message that does not match is skipped
 entirely; matching messages print exactly as they would without the
 filter.  Under `-format:bin` the regx matches the message bytes, so it
 selects by payload text; a metric feed is never filtered.

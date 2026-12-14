@@ -1,0 +1,65 @@
+# Run the container ctr of a play with the native runtime: its command, from the release
+# directory {{ x2_native }} that host-native.yml unpacked, with bin first on PATH and
+# the open-file limit of a container, as ctr.user, else root.  Each volume
+# <host path>:<container path>[:<options>] becomes a link at the container path to the
+# host path, so the command finds /instance where a container would; a link has no
+# options, so a read-only volume is writable.  A container with once runs to its end;
+# any other runs as the systemd service <ctr.name>, which restarts it and starts it at
+# boot, with memlock unlimited when ctr.memlock asks.  The unit names the release, so a
+# new release restarts the service.  A change of runtime leaves the service running:
+# remove it with systemctl disable --now <ctr.name>.
+
+- name: Link each volume's container path to its host path
+  ansible.builtin.file:
+    src: "{{ item.split(':')[0] }}"
+    dest: "{{ item.split(':')[1] }}"
+    state: link
+  loop: "{{ ctr.volumes | default([]) }}"
+  when: item.split(':')[0] != item.split(':')[1]
+
+- name: Run {{ ctr.name }} once
+  ansible.builtin.command:
+    cmd: "{{ ctr.command }}"
+    chdir: "{{ x2_native }}"
+  environment:
+    PATH: bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  become_user: "{{ ctr.user | default('root') }}"
+  when: ctr.once | default(false)
+  register: run
+  changed_when: false
+
+- name: Write the service of {{ ctr.name }}
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/{{ ctr.name }}.service
+    mode: "0644"
+    content: |
+      # release {{ x2_native_dir }}
+      [Unit]
+      Description={{ ctr.name }}, x2-server run natively from {{ x2_native }}
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      WorkingDirectory={{ x2_native }}
+      Environment=PATH=bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      ExecStart=/bin/bash -c {{ ('exec ' ~ ctr.command) | quote }}
+      {% if ctr.user | default('') != '' %}
+      User={{ ctr.user }}
+      {% endif %}
+      Restart=always
+      RestartSec=5
+      LimitNOFILE=1048576
+      {% if ctr.memlock | default(false) %}
+      LimitMEMLOCK=infinity
+      {% endif %}
+      [Install]
+      WantedBy=multi-user.target
+  when: not ctr.once | default(false)
+  register: unit
+
+- name: Start {{ ctr.name }}
+  ansible.builtin.systemd_service:
+    name: "{{ ctr.name }}"
+    enabled: true
+    state: "{{ 'restarted' if unit.changed else 'started' }}"
+    daemon_reload: "{{ unit.changed }}"
+  when: not ctr.once | default(false)

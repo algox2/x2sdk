@@ -17,8 +17,9 @@
 // Exceptions: yes
 // Source: cpp/credd/daemon.cpp
 //
-// The daemon: the process that holds the master key, listens on credd.sock inside
-// the store and owns an ssh agent that holds every private key of the store.  A
+// The daemon: the process that holds the master key and listens on credd.sock inside
+// the store.  Once it holds a private key it starts an ssh agent, which then holds
+// every private key it holds; a daemon with no private key runs no agent.  A
 // request is one tuple on one line and gets one tuple back.  The daemon never
 // writes the store; the command line does, then sends a reload.
 
@@ -29,7 +30,6 @@
 #include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
-#include <sys/un.h>
 #include <unistd.h>
 #if defined(__linux__)
 #include <sys/prctl.h>
@@ -113,36 +113,82 @@ void credd::RefuseOldBuild() {
 }
 
 // Start an ssh agent on the agent socket, replacing any socket file, and remember
-// its pid.  Dies when ssh-agent does not start.
-static void StartAgent() {
+// its pid; LoadAgent calls it once the daemon first holds a private key.  The
+// agent runs a command, _db.agent_watch, whose stdin is a pipe from this daemon:
+// the command ends when the daemon ends, by any signal, and the agent exits within
+// 10 seconds of its command, so no agent outlives its daemon.  Return whether the
+// agent started; when it did not, put the reason into WHY and report it.
+static bool StartAgentMaybe(algo::cstring &why) {
     algo::tempstr sock = credd::AgentSock();
     (void)unlink(Zeroterm(sock));
+    command::bash_proc &watch = credd::_db.agent_watch;
     algo::tempstr cmd;
-    cmd << "ssh-agent -a " << algo::strptr_ToBash(sock);
-    int status = 0;
-    algo::tempstr out = algo::SysEval(cmd, FailokQ(true), 4096, false, &status);
-    // ssh-agent prints shell assignments; the pid is the one that matters
-    ind_beg(algo::Line_curs, line, out) {
-        if (algo::StartsWithQ(line, "SSH_AGENT_PID=")) {
-            algo::strptr num = algo::Pathcomp(line, "=LR;LL");
-            i32 pid = 0;
-            (void)i32_ReadStrptrMaybe(pid, num);
-            credd::_db.agent_pid = pid;
-        }
-    }ind_end;
-    vrfy(status == 0 && credd::_db.agent_pid > 0, tempstr()
-         << "credd.agentfail" << Keyval("cmd", cmd) << Keyval("status", status) << Keyval("out", out));
-    setenv(algo_lib::dev_envvar_SSH_AUTH_SOCK, Zeroterm(sock), 1);
+    // cpp.logicstring: ssh-agent hands its pid to its command in the environment alone,
+    // so a shell reads it there and prints it, then waits on stdin for the daemon to end
+    cmd << "exec ssh-agent -a " << algo::strptr_ToBash(sock) << " sh -c 'echo \"$SSH_AGENT_PID\"; exec cat'";
+    watch.cmd.c = cmd;
+    watch.proc.fstdin = "|";
+    watch.proc.fstdout = "|";
+    int rc = command::bash_Start(watch);
+    algo::tempstr out;
+    if (rc == 0) {
+        ind_beg(algo::FileLine_curs, line, watch.proc.from_stdout) {
+            out << line;
+            break;
+        }ind_end;
+        algo_lib::Close(watch.proc.from_stdout);
+    }
+    i32 pid = 0;
+    (void)i32_ReadStrptrMaybe(pid, algo::Trimmed(out));
+    bool ok = rc == 0 && pid > 0;
+    if (ok) {
+        credd::_db.agent_pid = pid;
+        setenv(algo_lib::dev_envvar_SSH_AUTH_SOCK, Zeroterm(sock), 1);
+    } else {
+        algo_lib::ProcWait(watch.proc);
+        why << "ssh-agent did not start";
+        prerr("credd.agentfail" << Keyval("cmd", watch.cmd.c) << Keyval("out", out)
+              << Keyval("comment", "install ssh-agent (OpenSSH) to hold ssh keys"));
+    }
+    return ok;
 }
 
-// Make the agent hold exactly the keys of the store; a key that does not open is
-// reported and skipped.  Return whether the credential WANT reached the agent, and
-// put the reason it did not into WHY, which goes to the client and the job log.
-// An empty WANT, or one that is not an sshkey, is true.
+// True when the daemon holds a credential of kind sshkey.
+static bool SshkeyHeldQ() {
+    bool ret = false;
+    ind_beg(credd::_db_cred_curs, cred, credd::_db) if (cred.kind == creddb_Kind_kind_sshkey) {
+        ret = true;
+        break;
+    }ind_end;
+    return ret;
+}
+
+// Return the agent's socket while an agent runs, else empty.
+static algo::tempstr RunningAgentSock() {
+    return credd::_db.agent_pid > 0 ? credd::AgentSock() : algo::tempstr();
+}
+
+// Make the agent hold exactly the keys of the store, starting it when the daemon
+// first holds a key; a key that does not open is reported and skipped.  Return
+// whether the credential WANT reached the agent, and put the reason it did not
+// into WHY, which goes to the client and the job log.  An empty WANT, or one that
+// is not an sshkey, is true.
 static bool LoadAgent(algo::strptr want, algo::cstring &why) {
     bool ret = true;
-    (void)algo::SysCmd("ssh-add -q -D 2>/dev/null", FailokQ(true));
-    ind_beg(credd::_db_cred_curs, cred, credd::_db) if (cred.kind == creddb_Kind_kind_sshkey) {
+    bool started = true;
+    if (credd::_db.agent_pid == 0 && SshkeyHeldQ()) {
+        started = StartAgentMaybe(why);
+    }
+    credd::FCred *wanted = credd::ind_cred_Find(want);
+    if (!started && wanted && wanted->kind == creddb_Kind_kind_sshkey) {
+        ret = false;
+    }
+    // with no agent of its own, ssh-add would reach the agent SSH_AUTH_SOCK names
+    // in the daemon's environment, the person's own
+    if (credd::_db.agent_pid > 0) {
+        (void)algo::SysCmd("ssh-add -q -D 2>/dev/null", FailokQ(true));
+    }
+    ind_beg(credd::_db_cred_curs, cred, credd::_db) if (credd::_db.agent_pid > 0 && cred.kind == creddb_Kind_kind_sshkey) {
         algo::cstring key;
         algo::cstring reason;
         bool ok = credd::Unseal(credd::_db.key, cred.secret, key);
@@ -154,27 +200,27 @@ static bool LoadAgent(algo::strptr want, algo::cstring &why) {
             // as a credd.sshadd line beside the verdict
             command::bash_proc bash;
             bash.cmd.c = "ssh-add -q - 2>&1";
-            bash.fstdin = "|";
-            bash.fstdout = "|";
+            bash.proc.fstdin = "|";
+            bash.proc.fstdout = "|";
             int rc = command::bash_Start(bash);
-            ssize_t nwrite = rc == 0 ? write(bash.to_stdin.value, key.ch_elems, key.ch_n) : -1;
+            ssize_t nwrite = rc == 0 ? write(bash.proc.to_stdin.value, key.ch_elems, key.ch_n) : -1;
             if (rc == 0) {
-                algo_lib::Close(bash.to_stdin);
+                algo_lib::Close(bash.proc.to_stdin);
             }
             algo::cstring said;
             if (rc == 0) {
-                ind_beg(algo::FileLine_curs, line, bash.from_stdout) {
+                ind_beg(algo::FileLine_curs, line, bash.proc.from_stdout) {
                     said << line << eol;
                 }ind_end;
             }
-            command::bash_Wait(bash);
-            ok = rc == 0 && nwrite == ssize_t(key.ch_n) && algo::WaitStatusToExitCode(bash.status) == 0;
+            algo_lib::ProcWait(bash.proc);
+            ok = rc == 0 && nwrite == ssize_t(key.ch_n) && algo::WaitStatusToExitCode(bash.proc.status) == 0;
             ind_beg(algo::Line_curs, line, said) if (!ok && ch_N(line) > 0) {
                 prerr("credd.sshadd" << Keyval("cred", cred.cred) << Keyval("text", line));
             }ind_end;
             if (!ok) {
-                reason << "ssh-add refused the key, exiting " << algo::WaitStatusToExitCode(bash.status);
-                prerr("credd.addfail" << Keyval("cred", cred.cred) << Keyval("status", bash.status)
+                reason << "ssh-add refused the key, exiting " << algo::WaitStatusToExitCode(bash.proc.status);
+                prerr("credd.addfail" << Keyval("cred", cred.cred) << Keyval("status", bash.proc.status)
                       << Keyval("comment", reason));
             } else {
                 verblog("credd.loaded" << Keyval("cred", cred.cred));
@@ -242,13 +288,14 @@ static void SeedCred(lib_cred::SeedReq &seed, algo::strptr req, algo::cstring &o
     }
 }
 
-// Empty the agent, stop it, and remove its socket.
+// Empty the agent, stop it, end its command, and remove its socket.
 static void StopAgent() {
     if (credd::_db.agent_pid > 0) {
         (void)algo::SysCmd("ssh-add -q -D 2>/dev/null", FailokQ(true));
         (void)kill(credd::_db.agent_pid, SIGTERM);
         credd::_db.agent_pid = 0;
     }
+    algo_lib::ProcWait(credd::_db.agent_watch.proc);
     (void)unlink(Zeroterm(credd::AgentSock()));
 }
 
@@ -278,7 +325,7 @@ static void Answer(algo::strptr line, algo::cstring &out) {
     } else if (lib_cred::StatusReq_ReadStrptrMaybe(status, line)) {
         lib_cred::Status reply;
         reply.dir = credd::_db.dir;
-        reply.agent = credd::AgentSock();
+        reply.agent = RunningAgentSock();
         reply.n_cred = credd::cred_N();
         reply.build = algo::gitinfo_Get();
         out << reply;
@@ -330,8 +377,48 @@ static bool PeerIsSelfQ(int fd) {
     return ok;
 }
 
+// Return the value of field NAME of /proc/PID/status (Linux), "" when the process
+// or the field is missing.
+static tempstr GetProcStatus(strptr pid, strptr name) {
+    tempstr ret;
+    tempstr text(algo::FileToString(tempstr() << "/proc/" << pid << "/status"));
+    ind_beg(algo::Line_curs, line, text) {
+        if (algo::Pathcomp(line, ":LL") == name) {
+            ret = algo::Trimmed(algo::Pathcomp(line, ":LR"));
+        }
+    }ind_end;
+    return ret;
+}
+
+// True when the peer of FD sits in a sandbox an unprivileged process made below
+// the daemon's: it holds no_new_privs and more seccomp filters than the daemon,
+// as a model's tool call does under lltui (algo::SeccompMarkMaybe).  Such a peer
+// gets no secret, so a model cannot read one into its context.  A peer whose
+// status cannot be read counts as one.  Off Linux, false.
+static bool PeerSandboxedQ(int fd) {
+    bool ret = false;
+#if defined(SO_PEERCRED)
+    struct ucred cred;
+    socklen_t len = sizeof(cred);
+    tempstr pid;
+    if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) == 0 && cred.pid > 0) {
+        pid << cred.pid;
+    }
+    tempstr nnp(pid != "" ? GetProcStatus(pid, "NoNewPrivs") : tempstr());
+    i32 npeer = 0;
+    i32 nself = 0;
+    bool peerok = pid != "" && algo::ParseWholeI32Maybe(GetProcStatus(pid, "Seccomp_filters"), npeer);
+    bool selfok = algo::ParseWholeI32Maybe(GetProcStatus("self", "Seccomp_filters"), nself);
+    ret = selfok && (!peerok || nnp == "" || (nnp != "0" && npeer > nself));
+#else
+    (void)fd;
+#endif
+    return ret;
+}
+
 // Accept every connection waiting on the edge-triggered listening socket and answer
-// each with one line.  Another user's connection, a client silent for two seconds
+// each with one line; a sandboxed peer (PeerSandboxedQ) gets an error to every
+// request but status, which holds no secret.  Another user's connection, a client silent for two seconds
 // and one sending over 64K are closed unanswered.  After a stop request the
 // listening socket leaves the loop, which ends the daemon.
 static void Accept() {
@@ -367,7 +454,16 @@ static void Accept() {
             }
             if (ok) {
                 algo::tempstr reply;
-                Answer(algo::Trimmed(algo::Pathcomp(line, "\nLL")), reply);
+                algo::strptr req = algo::Trimmed(algo::Pathcomp(line, "\nLL"));
+                lib_cred::StatusReq status;
+                if (!lib_cred::StatusReq_ReadStrptrMaybe(status, req) && PeerSandboxedQ(fd)) {
+                    lib_cred::Error error;
+                    error.msg << "credd.sandboxed: credd answers no process in a sandbox below its own, such as a model's tool call;"
+                              << " run the tool outside it (lltui runs an llp task's tool unsealed)";
+                    reply << error;
+                } else {
+                    Answer(req, reply);
+                }
                 reply << eol;
                 ssize_t nwrite = write(fd, reply.ch_elems, reply.ch_n);
                 if (nwrite != ssize_t(reply.ch_n)) {
@@ -408,22 +504,17 @@ void credd::RunDaemon() {
     // process that holds every key, so block it and let each write site report EPIPE
     algo_lib::BlockSigpipe();
     algo::tempstr sock = credd::DaemonSock();
-    struct sockaddr_un addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sun_family = AF_UNIX;
-    vrfy(ch_N(sock) < int(sizeof(addr.sun_path)), tempstr() << "credd.longpath" << Keyval("sock", sock));
-    memcpy(addr.sun_path, sock.ch_elems, sock.ch_n);
     (void)unlink(Zeroterm(sock));
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
     errno_vrfy_(fd >= 0);
     (void)fcntl(fd, F_SETFD, FD_CLOEXEC);
     mode_t oldmask = umask(077);
-    int rc = bind(fd, (struct sockaddr*)&addr, sizeof(addr));
+    int rc = lib_cred::BindOrConnect(fd, sock, true);
+    int err = errno;
     umask(oldmask);
-    errno_vrfy_(rc == 0);
+    vrfy(rc == 0, tempstr() << (err == ENAMETOOLONG ? "credd.longpath" : "credd.bind") << Keyval("sock", sock) << Keyval("errno", strerror(err)));
     errno_vrfy_(listen(fd, 16) == 0);
     algo::SetBlockingMode(algo::Fildes(fd), false);
-    StartAgent();
     algo::cstring why;
     (void)LoadAgent("", why);
     credd::_db.listen.fildes = algo::Fildes(fd);
@@ -433,7 +524,7 @@ void credd::RunDaemon() {
     algo_lib::IohookAdd(credd::_db.listen, flags);
     signal(SIGTERM, OnSignal);
     signal(SIGINT, OnSignal);
-    prlog("credd.listen" << Keyval("sock", sock) << Keyval("agent", credd::AgentSock())
+    prlog("credd.listen" << Keyval("sock", sock) << Keyval("agent", RunningAgentSock())
           << Keyval("n_cred", credd::cred_N()));
     credd::MainLoop();
     if (ValidQ(credd::_db.listen.fildes)) {

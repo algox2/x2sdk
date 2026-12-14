@@ -21,10 +21,12 @@
 #include "include/algo.h"  // hard-coded include
 #include "include/gen/lib_avro_gen.h"
 #include "include/gen/lib_avro_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/algo_gen.h"
 #include "include/gen/algo_gen.inl.h"
+#include "include/gen/serdedb_gen.h"
+#include "include/gen/serdedb_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -36,6 +38,18 @@ namespace lib_avro { // gen:ns_print_proto
     // Load statically available data into tables, register tables and database.
     // func:lib_avro.FDb._db.InitReflection
     static void          InitReflection();
+    // func:lib_avro.FDb.avkind.LoadStatic
+    static void          avkind_LoadStatic() __attribute__((nothrow));
+    // func:lib_avro.FDb.avlogical.LoadStatic
+    static void          avlogical_LoadStatic() __attribute__((nothrow));
+    // func:lib_avro.FDb.avwire.LoadStatic
+    static void          avwire_LoadStatic() __attribute__((nothrow));
+    // func:lib_avro.FDb.avjson.LoadStatic
+    static void          avjson_LoadStatic() __attribute__((nothrow));
+    // func:lib_avro.FDb.avscalar.LoadStatic
+    static void          avscalar_LoadStatic() __attribute__((nothrow));
+    // func:lib_avro.FDb.walkevent.LoadStatic
+    static void          walkevent_LoadStatic() __attribute__((nothrow));
     // find trace by row id (used to implement reflection)
     // func:lib_avro.FDb.trace.RowidFind
     static algo::ImrowPtr trace_RowidFind(int t) __attribute__((nothrow));
@@ -45,6 +59,518 @@ namespace lib_avro { // gen:ns_print_proto
     // func:lib_avro...SizeCheck
     inline static void   SizeCheck();
 } // gen:ns_print_proto
+
+// --- lib_avro.Attr.symbols.Addary
+// Reserve space (this may move memory). Insert N element at the end.
+// Return aryptr to newly inserted block.
+// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+algo::aryptr<algo::cstring> lib_avro::symbols_Addary(lib_avro::Attr& parent, algo::aryptr<algo::cstring> rhs) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.symbols_elems && rhs.elems < parent.symbols_elems + parent.symbols_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.Attr.symbols  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    i64 nnew = rhs.n_elems;
+    symbols_Reserve(parent, nnew); // reserve space
+    i64 at = parent.symbols_n;
+    for (i64 i = 0; i < nnew; i++) {
+        new (parent.symbols_elems + at + i) algo::cstring(rhs[i]);
+        parent.symbols_n++;
+    }
+    return algo::aryptr<algo::cstring>(parent.symbols_elems + at, nnew);
+}
+
+// --- lib_avro.Attr.symbols.Alloc
+// Reserve space. Insert element at the end
+// The new element is initialized to a default value
+algo::cstring& lib_avro::symbols_Alloc(lib_avro::Attr& parent) {
+    symbols_Reserve(parent, 1);
+    i64 n  = parent.symbols_n;
+    i64 at = n;
+    algo::cstring *elems = parent.symbols_elems;
+    new (elems + at) algo::cstring(); // construct new element, default initializer
+    parent.symbols_n = n+1;
+    return elems[at];
+}
+
+// --- lib_avro.Attr.symbols.AllocAt
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::cstring& lib_avro::symbols_AllocAt(lib_avro::Attr& parent, i64 at) {
+    symbols_Reserve(parent, 1);
+    i64 n  = parent.symbols_n;
+    if (UNLIKELY(u64(at) >= u64(n+1))) {
+        FatalErrorExit("lib_avro.bad_alloc_at  field:lib_avro.Attr.symbols  comment:'index out of range'");
+    }
+    algo::cstring *elems = parent.symbols_elems;
+    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
+    new (elems + at) algo::cstring(); // construct element, default initializer
+    parent.symbols_n = n+1;
+    return elems[at];
+}
+
+// --- lib_avro.Attr.symbols.AllocN
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> lib_avro::symbols_AllocN(lib_avro::Attr& parent, i64 n_elems) {
+    symbols_Reserve(parent, n_elems);
+    i64 old_n  = parent.symbols_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = parent.symbols_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(); // construct new element, default initialize
+    }
+    parent.symbols_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- lib_avro.Attr.symbols.AllocNAt
+// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
+// Reserve space for new element, reallocating the array if necessary
+// Insert new element at specified index. Index must be in range or a fatal error occurs.
+algo::aryptr<algo::cstring> lib_avro::symbols_AllocNAt(lib_avro::Attr& parent, i64 n_elems, i64 at) {
+    symbols_Reserve(parent, n_elems);
+    i64 n  = parent.symbols_n;
+    if (UNLIKELY(u64(at) > u64(n))) {
+        FatalErrorExit("lib_avro.bad_alloc_n_at  field:lib_avro.Attr.symbols  comment:'index out of range'");
+    }
+    algo::cstring *elems = parent.symbols_elems;
+    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
+    for (i64 i = 0; i < n_elems; i++) {
+        new (elems + at + i) algo::cstring(); // construct new element, default initialize
+    }
+    parent.symbols_n = n+n_elems;
+    return algo::aryptr<algo::cstring>(elems+at,n_elems);
+}
+
+// --- lib_avro.Attr.symbols.Remove
+// Remove item by index. If index outside of range, do nothing.
+void lib_avro::symbols_Remove(lib_avro::Attr& parent, u64 i) {
+    u64 lim = parent.symbols_n;
+    algo::cstring *elems = parent.symbols_elems;
+    if (i < lim) {
+        elems[i].~cstring(); // destroy element
+        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
+        parent.symbols_n = lim - 1;
+    }
+}
+
+// --- lib_avro.Attr.symbols.RemoveAll
+void lib_avro::symbols_RemoveAll(lib_avro::Attr& parent) {
+    u64 n = parent.symbols_n;
+    for (u64 i=0; i<n; i++) {
+        parent.symbols_elems[i].~cstring();
+    }
+    parent.symbols_n = 0;
+}
+
+// --- lib_avro.Attr.symbols.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_avro::symbols_RemoveLast(lib_avro::Attr& parent) {
+    u64 n = parent.symbols_n;
+    if (n > 0) {
+        n -= 1;
+        symbols_qFind(parent, u64(n)).~cstring();
+        parent.symbols_n = n;
+    }
+}
+
+// --- lib_avro.Attr.symbols.AbsReserve
+// Make sure N elements fit in array. Process dies if out of memory
+void lib_avro::symbols_AbsReserve(lib_avro::Attr& parent, i64 n) {
+    u64 old_max  = parent.symbols_max;
+    if (n > i64(old_max)) {
+        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.symbols_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_avro.tary_nomem  field:lib_avro.Attr.symbols  comment:'out of memory'");
+        }
+        parent.symbols_elems = (algo::cstring*)new_mem;
+        parent.symbols_max = new_max;
+    }
+}
+
+// --- lib_avro.Attr.symbols.Setary
+// Copy contents of RHS to PARENT.
+void lib_avro::symbols_Setary(lib_avro::Attr& parent, lib_avro::Attr &rhs) {
+    symbols_RemoveAll(parent);
+    i64 nnew = rhs.symbols_n;
+    symbols_Reserve(parent, nnew); // reserve space
+    for (i64 i = 0; i < nnew; i++) { // copy elements over
+        new (parent.symbols_elems + i) algo::cstring(symbols_qFind(rhs, i));
+        parent.symbols_n = i + 1;
+    }
+}
+
+// --- lib_avro.Attr.symbols.Setary2
+// Copy specified array into symbols, discarding previous contents.
+// If the RHS argument aliases the array (refers to the same memory), throw exception.
+void lib_avro::symbols_Setary(lib_avro::Attr& parent, const algo::aryptr<algo::cstring> &rhs) {
+    symbols_RemoveAll(parent);
+    symbols_Addary(parent, rhs);
+}
+
+// --- lib_avro.Attr.symbols.AllocNVal
+// Reserve space. Insert N elements at the end of the array, return pointer to array
+algo::aryptr<algo::cstring> lib_avro::symbols_AllocNVal(lib_avro::Attr& parent, i64 n_elems, const algo::cstring& val) {
+    symbols_Reserve(parent, n_elems);
+    i64 old_n  = parent.symbols_n;
+    i64 new_n = old_n + n_elems;
+    algo::cstring *elems = parent.symbols_elems;
+    for (i64 i = old_n; i < new_n; i++) {
+        new (elems + i) algo::cstring(val);
+    }
+    parent.symbols_n = new_n;
+    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
+}
+
+// --- lib_avro.Attr.symbols.ReadStrptrMaybe
+// A single element is read from input string and appended to the array.
+// If the string contains an error, the array is untouched.
+// Function returns success value.
+bool lib_avro::symbols_ReadStrptrMaybe(lib_avro::Attr& parent, algo::strptr in_str) {
+    bool retval = true;
+    algo::cstring &elem = symbols_Alloc(parent);
+    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
+    if (!retval) {
+        symbols_RemoveLast(parent);
+    }
+    return retval;
+}
+
+// --- lib_avro.Attr.symbols.Insary
+// Insert array at specific position
+// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
+void lib_avro::symbols_Insary(lib_avro::Attr& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
+    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.symbols_elems && rhs.elems < parent.symbols_elems + parent.symbols_max;
+    if (UNLIKELY(overlaps)) {
+        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.Attr.symbols  comment:'alias error: sub-array is being appended to the whole'");
+    }
+    if (UNLIKELY(u64(at) >= u64(parent.symbols_n+1))) {
+        FatalErrorExit("lib_avro.bad_insary  field:lib_avro.Attr.symbols  comment:'index out of range'");
+    }
+    i64 nnew = rhs.n_elems;
+    i64 nmove = parent.symbols_n - at;
+    symbols_Reserve(parent, nnew); // reserve space
+    for (i64 i = nmove-1; i >=0 ; --i) {
+        new (parent.symbols_elems + at + nnew + i) algo::cstring(parent.symbols_elems[at + i]);
+        parent.symbols_elems[at + i].~cstring(); // destroy element
+    }
+    for (i64 i = 0; i < nnew; ++i) {
+        new (parent.symbols_elems + at + i) algo::cstring(rhs[i]);
+    }
+    parent.symbols_n += nnew;
+}
+
+// --- lib_avro.Attr.symbols.RemRegion
+// Delete a range of elements
+// Remove region from the middle of the array
+// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
+// If N is negative, nothing is removed.
+void lib_avro::symbols_RemRegion(lib_avro::Attr& parent, i64 beg, i64 n) {
+    i64 end = i64_Min(beg+n, parent.symbols_n);
+    beg = i64_Max(beg,0);
+    n = end-beg;
+    if (n>0) {
+        for (i64 i=beg; i<end; i++) {
+            parent.symbols_elems[i].~cstring();
+        }
+        memmove(parent.symbols_elems+beg, parent.symbols_elems+end, sizeof(algo::cstring) * (parent.symbols_n-end));
+        parent.symbols_n -= n;
+    }
+}
+
+// --- lib_avro.Attr..ReadFieldMaybe
+bool lib_avro::Attr_ReadFieldMaybe(lib_avro::Attr& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    lib_avro::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,algo::Pathcomp(field, ".LL"));
+    switch(field_id) {
+        case lib_avro_FieldId_name: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.name, strval);
+        } break;
+        case lib_avro_FieldId_size: {
+            retval = i64_ReadStrptrMaybe(parent.size, strval);
+        } break;
+        case lib_avro_FieldId_logicalType: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.logicalType, strval);
+        } break;
+        case lib_avro_FieldId_precision: {
+            retval = i32_ReadStrptrMaybe(parent.precision, strval);
+        } break;
+        case lib_avro_FieldId_scale: {
+            retval = i32_ReadStrptrMaybe(parent.scale, strval);
+        } break;
+        case lib_avro_FieldId_symbols: {
+            retval = symbols_ReadStrptrMaybe(parent, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- lib_avro.Attr..ReadJsonMaybe
+// Read fields of lib_avro::Attr from the JSON node NODE, the inverse of Attr_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool lib_avro::Attr_ReadJsonMaybe(lib_avro::Attr &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *name_node = lib_json::FindMapValue(&node, "name");
+        if (retval && name_node && name_node->type != lib_json_FNode_type_null) {
+            algo::strptr name_text;
+            retval = lib_json::ScalarTextMaybe((*name_node), name_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.name, name_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "name");
+            }
+        }
+    }
+    {
+        lib_json::FNode *size_node = lib_json::FindMapValue(&node, "size");
+        if (retval && size_node && size_node->type != lib_json_FNode_type_null) {
+            algo::strptr size_text;
+            retval = lib_json::ScalarTextMaybe((*size_node), size_text);
+            retval = retval && i64_ReadStrptrMaybe(row.size, size_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "size");
+            }
+        }
+    }
+    {
+        lib_json::FNode *logicalType_node = lib_json::FindMapValue(&node, "logicalType");
+        if (retval && logicalType_node && logicalType_node->type != lib_json_FNode_type_null) {
+            algo::strptr logicalType_text;
+            retval = lib_json::ScalarTextMaybe((*logicalType_node), logicalType_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.logicalType, logicalType_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "logicalType");
+            }
+        }
+    }
+    {
+        lib_json::FNode *precision_node = lib_json::FindMapValue(&node, "precision");
+        if (retval && precision_node && precision_node->type != lib_json_FNode_type_null) {
+            algo::strptr precision_text;
+            retval = lib_json::ScalarTextMaybe((*precision_node), precision_text);
+            retval = retval && i32_ReadStrptrMaybe(row.precision, precision_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "precision");
+            }
+        }
+    }
+    {
+        lib_json::FNode *scale_node = lib_json::FindMapValue(&node, "scale");
+        if (retval && scale_node && scale_node->type != lib_json_FNode_type_null) {
+            algo::strptr scale_text;
+            retval = lib_json::ScalarTextMaybe((*scale_node), scale_text);
+            retval = retval && i32_ReadStrptrMaybe(row.scale, scale_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "scale");
+            }
+        }
+    }
+    {
+        lib_json::FNode *symbols_node = lib_json::FindMapValue(&node, "symbols");
+        if (retval && symbols_node && symbols_node->type != lib_json_FNode_type_null) {
+            retval = (*symbols_node).type == lib_json_FNode_type_array;
+            if (!retval) {
+                algo_lib::AppendErrtext("comment", "JSON array expected");
+            }
+            if (retval) {
+                symbols_RemoveAll(row);
+            }
+            ind_beg(lib_json::node_c_child_curs, symbols_elem, (*symbols_node)) if (retval) {
+                if (retval) {
+                    algo::cstring &symbols_val = symbols_Alloc(row);
+                    algo::strptr symbols_text;
+                    retval = lib_json::ScalarTextMaybe(symbols_elem, symbols_text);
+                    retval = retval && algo::cstring_ReadStrptrMaybe(symbols_val, symbols_text);
+                }
+            }ind_end;
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "symbols");
+            }
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.Attr..Uninit
+void lib_avro::Attr_Uninit(lib_avro::Attr& parent) {
+
+    // lib_avro.Attr.symbols.Uninit (Tary)  //Symbols of an enum, in index order
+    // remove all elements from lib_avro.Attr.symbols
+    symbols_RemoveAll(parent);
+    // free memory for Tary lib_avro.Attr.symbols
+    algo_lib::malloc_FreeMem(parent.symbols_elems, sizeof(algo::cstring)*parent.symbols_max); // (lib_avro.Attr.symbols)
+}
+
+// --- lib_avro.Attr..AssignOp
+lib_avro::Attr& lib_avro::Attr::operator =(const lib_avro::Attr &rhs) {
+    name = rhs.name;
+    size = rhs.size;
+    logicalType = rhs.logicalType;
+    precision = rhs.precision;
+    scale = rhs.scale;
+    symbols_Setary(*this, symbols_Getary(const_cast<lib_avro::Attr&>(rhs)));
+    return *this;
+}
+
+// --- lib_avro.Attr..CopyCtor
+ lib_avro::Attr::Attr(const lib_avro::Attr &rhs)
+    : name(rhs.name)
+    , size(rhs.size)
+    , logicalType(rhs.logicalType)
+    , precision(rhs.precision)
+    , scale(rhs.scale)
+ {
+    symbols_elems 	= 0; // (lib_avro.Attr.symbols)
+    symbols_n     	= 0; // (lib_avro.Attr.symbols)
+    symbols_max   	= 0; // (lib_avro.Attr.symbols)
+    symbols_Setary(*this, symbols_Getary(const_cast<lib_avro::Attr&>(rhs)));
+}
+
+// --- lib_avro.FAvjson.base.CopyOut
+// Copy fields out of row
+void lib_avro::avjson_CopyOut(lib_avro::FAvjson &row, serdedb::Avjson &out) {
+    out.avjson = row.avjson;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_avro.FAvjson.base.CopyIn
+// Copy fields in to row
+void lib_avro::avjson_CopyIn(lib_avro::FAvjson &row, serdedb::Avjson &in) {
+    row.avjson = in.avjson;
+    row.comment = in.comment;
+}
+
+// --- lib_avro.FAvjson..Uninit
+void lib_avro::FAvjson_Uninit(lib_avro::FAvjson& parent) {
+    ind_avjson_Remove(parent); // remove avjson from index ind_avjson
+}
+
+// --- lib_avro.FAvkind.base.CopyOut
+// Copy fields out of row
+void lib_avro::avkind_CopyOut(lib_avro::FAvkind &row, serdedb::Avkind &out) {
+    out.avkind = row.avkind;
+    out.id = row.id;
+    out.avwire = row.avwire;
+    out.size = row.size;
+    out.avjson = row.avjson;
+    out.avscalar = row.avscalar;
+    out.bare = row.bare;
+    out.named = row.named;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_avro.FAvkind.base.CopyIn
+// Copy fields in to row
+void lib_avro::avkind_CopyIn(lib_avro::FAvkind &row, serdedb::Avkind &in) {
+    row.avkind = in.avkind;
+    row.id = in.id;
+    row.avwire = in.avwire;
+    row.size = in.size;
+    row.avjson = in.avjson;
+    row.avscalar = in.avscalar;
+    row.bare = in.bare;
+    row.named = in.named;
+    row.comment = in.comment;
+}
+
+// --- lib_avro.FAvkind..Init
+// Set all fields to initial values.
+void lib_avro::FAvkind_Init(lib_avro::FAvkind& parent) {
+    parent.id = u8(0);
+    parent.size = u8(0);
+    parent.avscalar = algo::strptr("none");
+    parent.bare = bool(false);
+    parent.named = bool(false);
+    parent.p_wire = NULL;
+    parent.p_json = NULL;
+    parent.p_scalar = NULL;
+    parent.parse = NULL;
+    parent.ind_avkind_next = (lib_avro::FAvkind*)-1; // (lib_avro.FDb.ind_avkind) not-in-hash
+    parent.ind_avkind_hashval = 0; // stored hash value
+}
+
+// --- lib_avro.FAvkind..Uninit
+void lib_avro::FAvkind_Uninit(lib_avro::FAvkind& parent) {
+    ind_avkind_Remove(parent); // remove avkind from index ind_avkind
+}
+
+// --- lib_avro.FAvlogical.base.CopyOut
+// Copy fields out of row
+void lib_avro::avlogical_CopyOut(lib_avro::FAvlogical &row, serdedb::Avlogical &out) {
+    out.avlogical = row.avlogical;
+    out.avscalar = row.avscalar;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_avro.FAvlogical.base.CopyIn
+// Copy fields in to row
+void lib_avro::avlogical_CopyIn(lib_avro::FAvlogical &row, serdedb::Avlogical &in) {
+    row.avlogical = in.avlogical;
+    row.avscalar = in.avscalar;
+    row.comment = in.comment;
+}
+
+// --- lib_avro.FAvlogical..Uninit
+void lib_avro::FAvlogical_Uninit(lib_avro::FAvlogical& parent) {
+    ind_avlogical_Remove(parent); // remove avlogical from index ind_avlogical
+}
+
+// --- lib_avro.FAvscalar.base.CopyOut
+// Copy fields out of row
+void lib_avro::avscalar_CopyOut(lib_avro::FAvscalar &row, serdedb::Avscalar &out) {
+    out.avscalar = row.avscalar;
+    out.avjson = row.avjson;
+    out.jsonform = row.jsonform;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_avro.FAvscalar.base.CopyIn
+// Copy fields in to row
+void lib_avro::avscalar_CopyIn(lib_avro::FAvscalar &row, serdedb::Avscalar &in) {
+    row.avscalar = in.avscalar;
+    row.avjson = in.avjson;
+    row.jsonform = in.jsonform;
+    row.comment = in.comment;
+}
+
+// --- lib_avro.FAvscalar..Uninit
+void lib_avro::FAvscalar_Uninit(lib_avro::FAvscalar& parent) {
+    ind_avscalar_Remove(parent); // remove avscalar from index ind_avscalar
+}
+
+// --- lib_avro.FAvwire.base.CopyOut
+// Copy fields out of row
+void lib_avro::avwire_CopyOut(lib_avro::FAvwire &row, serdedb::Avwire &out) {
+    out.avwire = row.avwire;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_avro.FAvwire.base.CopyIn
+// Copy fields in to row
+void lib_avro::avwire_CopyIn(lib_avro::FAvwire &row, serdedb::Avwire &in) {
+    row.avwire = in.avwire;
+    row.comment = in.comment;
+}
+
+// --- lib_avro.FAvwire..Uninit
+void lib_avro::FAvwire_Uninit(lib_avro::FAvwire& parent) {
+    ind_avwire_Remove(parent); // remove avwire from index ind_avwire
+}
 
 // --- lib_avro.trace..Print
 // print string representation of ROW to string STR
@@ -376,6 +902,15 @@ bool lib_avro::type_XrefMaybe(lib_avro::FType &row) {
     if (true) { // user-defined insert condition
         zd_type_Insert(*p_p_schema, row);
     }
+    // insert type into index ind_named
+    if (ch_N(row.fullname) > 0 && row.p_kind->id != lib_avro_Kind_field) { // user-defined insert condition
+        bool success = ind_named_InsertMaybe(*p_p_schema, row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_avro.duplicate_key  xref:lib_avro.FSchema.ind_named"; // check for duplicate key
+            return false;
+        }
+    }
     return retval;
 }
 
@@ -503,371 +1038,1703 @@ void lib_avro::ind_schema_AbsReserve(int n) {
     }
 }
 
-// --- lib_avro.FDb.frame.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<lib_avro::Frame> lib_avro::frame_Addary(algo::aryptr<lib_avro::Frame> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.frame_elems && rhs.elems < _db.frame_elems + _db.frame_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.FDb.frame  comment:'alias error: sub-array is being appended to the whole'");
+// --- lib_avro.FDb.avkind.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_avro::FAvkind& lib_avro::avkind_Alloc() {
+    lib_avro::FAvkind* row = avkind_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_avro.out_of_mem  field:lib_avro.FDb.avkind  comment:'Alloc failed'");
     }
-    i64 nnew = rhs.n_elems;
-    frame_Reserve(nnew); // reserve space
-    i64 at = _db.frame_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.frame_elems + at + i) lib_avro::Frame(rhs[i]);
-        _db.frame_n++;
-    }
-    return algo::aryptr<lib_avro::Frame>(_db.frame_elems + at, nnew);
+    return *row;
 }
 
-// --- lib_avro.FDb.frame.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-lib_avro::Frame& lib_avro::frame_Alloc() {
-    frame_Reserve(1);
-    i64 n  = _db.frame_n;
-    i64 at = n;
-    lib_avro::Frame *elems = _db.frame_elems;
-    new (elems + at) lib_avro::Frame(); // construct new element, default initializer
-    _db.frame_n = n+1;
-    return elems[at];
+// --- lib_avro.FDb.avkind.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_avro::FAvkind* lib_avro::avkind_AllocMaybe() {
+    lib_avro::FAvkind *row = (lib_avro::FAvkind*)avkind_AllocMem();
+    if (row) {
+        new (row) lib_avro::FAvkind; // call constructor
+    }
+    return row;
 }
 
-// --- lib_avro.FDb.frame.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-lib_avro::Frame& lib_avro::frame_AllocAt(i64 at) {
-    frame_Reserve(1);
-    i64 n  = _db.frame_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("lib_avro.bad_alloc_at  field:lib_avro.FDb.frame  comment:'index out of range'");
+// --- lib_avro.FDb.avkind.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_avro::FAvkind* lib_avro::avkind_InsertMaybe(const serdedb::Avkind &value) {
+    lib_avro::FAvkind *row = &avkind_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    avkind_CopyIn(*row,const_cast<serdedb::Avkind&>(value));
+    bool ok = avkind_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        avkind_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
     }
-    lib_avro::Frame *elems = _db.frame_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(lib_avro::Frame));
-    new (elems + at) lib_avro::Frame(); // construct element, default initializer
-    _db.frame_n = n+1;
-    return elems[at];
+    return row;
 }
 
-// --- lib_avro.FDb.frame.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<lib_avro::Frame> lib_avro::frame_AllocN(i64 n_elems) {
-    frame_Reserve(n_elems);
-    i64 old_n  = _db.frame_n;
-    i64 new_n = old_n + n_elems;
-    lib_avro::Frame *elems = _db.frame_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) lib_avro::Frame(); // construct new element, default initialize
+// --- lib_avro.FDb.avkind.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_avro::avkind_AllocMem() {
+    u64 new_nelems     = _db.avkind_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_avro::FAvkind*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.avkind_lary[bsr];
+        if (!lev) {
+            lev=(lib_avro::FAvkind*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvkind) * (u64(1)<<bsr));
+            _db.avkind_lary[bsr] = lev;
+        }
     }
-    _db.frame_n = new_n;
-    return algo::aryptr<lib_avro::Frame>(elems + old_n, n_elems);
+    // allocate element from this level
+    if (lev) {
+        _db.avkind_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
 }
 
-// --- lib_avro.FDb.frame.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<lib_avro::Frame> lib_avro::frame_AllocNAt(i64 n_elems, i64 at) {
-    frame_Reserve(n_elems);
-    i64 n  = _db.frame_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("lib_avro.bad_alloc_n_at  field:lib_avro.FDb.frame  comment:'index out of range'");
-    }
-    lib_avro::Frame *elems = _db.frame_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(lib_avro::Frame));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) lib_avro::Frame(); // construct new element, default initialize
-    }
-    _db.frame_n = n+n_elems;
-    return algo::aryptr<lib_avro::Frame>(elems+at,n_elems);
-}
-
-// --- lib_avro.FDb.frame.Remove
-// Remove item by index. If index outside of range, do nothing.
-void lib_avro::frame_Remove(u64 i) {
-    u64 lim = _db.frame_n;
-    lib_avro::Frame *elems = _db.frame_elems;
-    if (i < lim) {
-        elems[i].~Frame(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(lib_avro::Frame) * (lim - (i + 1)));
-        _db.frame_n = lim - 1;
+// --- lib_avro.FDb.avkind.RemoveAll
+// Remove all elements from Lary
+void lib_avro::avkind_RemoveAll() {
+    for (u64 n = _db.avkind_n; n>0; ) {
+        n--;
+        avkind_qFind(u64(n)).~FAvkind(); // destroy last element
+        _db.avkind_n = i64(n);
     }
 }
 
-// --- lib_avro.FDb.frame.RemoveAll
-void lib_avro::frame_RemoveAll() {
-    u64 n = _db.frame_n;
-    for (u64 i=0; i<n; i++) {
-        _db.frame_elems[i].~Frame();
-    }
-    _db.frame_n = 0;
-}
-
-// --- lib_avro.FDb.frame.RemoveLast
+// --- lib_avro.FDb.avkind.RemoveLast
 // Delete last element of array. Do nothing if array is empty.
-void lib_avro::frame_RemoveLast() {
-    u64 n = _db.frame_n;
+void lib_avro::avkind_RemoveLast() {
+    u64 n = _db.avkind_n;
     if (n > 0) {
         n -= 1;
-        frame_qFind(u64(n)).~Frame();
-        _db.frame_n = n;
+        avkind_qFind(u64(n)).~FAvkind();
+        _db.avkind_n = i64(n);
     }
 }
 
-// --- lib_avro.FDb.frame.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void lib_avro::frame_AbsReserve(i64 n) {
-    u64 old_max  = _db.frame_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(_db.frame_elems, old_max * sizeof(lib_avro::Frame), new_max * sizeof(lib_avro::Frame));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("lib_avro.tary_nomem  field:lib_avro.FDb.frame  comment:'out of memory'");
+// --- lib_avro.FDb.avkind.LoadStatic
+static void lib_avro::avkind_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*parse)(lib_avro::Parsectx&);
+    } data[] = {
+        { "serdedb.avkind  avkind:array  id:11  avwire:blocks  size:0  avjson:array  avscalar:none  bare:N  named:N  comment:\"Blocks of items, ended by a zero count\"", lib_avro::avkind_array_parse }
+        ,{ "serdedb.avkind  avkind:boolean  id:2  avwire:scalar  size:1  avjson:bool  avscalar:boolean  bare:Y  named:N  comment:\"One byte, 0 or 1\"", lib_avro::avkind_boolean_parse }
+        ,{ "serdedb.avkind  avkind:bytes  id:7  avwire:scalar  size:0  avjson:binary  avscalar:binary  bare:Y  named:N  comment:\"A long length, then that many bytes\"", lib_avro::avkind_bytes_parse }
+        ,{ "serdedb.avkind  avkind:double  id:6  avwire:scalar  size:8  avjson:number  avscalar:real  bare:Y  named:N  comment:\"8 bytes, little-endian IEEE 754\"", lib_avro::avkind_double__parse }
+        ,{ "serdedb.avkind  avkind:enum  id:10  avwire:scalar  size:0  avjson:string  avscalar:enum  bare:N  named:Y  comment:\"An int indexing the symbols\"", lib_avro::avkind_enum__parse }
+        ,{ "serdedb.avkind  avkind:field  id:15  avwire:none  size:0  avjson:none  avscalar:none  bare:N  named:N  comment:\"A record field: its value is a value of p_items\"", lib_avro::avkind_field_parse }
+        ,{ "serdedb.avkind  avkind:fixed  id:14  avwire:scalar  size:0  avjson:binary  avscalar:binary  bare:N  named:Y  comment:\"Exactly size bytes\"", lib_avro::avkind_fixed_parse }
+        ,{ "serdedb.avkind  avkind:float  id:5  avwire:scalar  size:4  avjson:number  avscalar:real  bare:Y  named:N  comment:\"4 bytes, little-endian IEEE 754\"", lib_avro::avkind_float__parse }
+        ,{ "serdedb.avkind  avkind:int  id:3  avwire:scalar  size:4  avjson:whole  avscalar:whole  bare:Y  named:N  comment:\"32-bit zigzag varint\"", lib_avro::avkind_int__parse }
+        ,{ "serdedb.avkind  avkind:long  id:4  avwire:scalar  size:8  avjson:whole  avscalar:whole  bare:Y  named:N  comment:\"64-bit zigzag varint\"", lib_avro::avkind_long__parse }
+        ,{ "serdedb.avkind  avkind:map  id:12  avwire:keyblocks  size:0  avjson:object  avscalar:none  bare:N  named:N  comment:\"Blocks of string keys and values, ended by a zero count\"", lib_avro::avkind_map_parse }
+        ,{ "serdedb.avkind  avkind:none  id:0  avwire:none  size:0  avjson:none  avscalar:none  bare:N  named:N  comment:\"No value\"", lib_avro::avkind_none_parse }
+        ,{ "serdedb.avkind  avkind:null  id:1  avwire:scalar  size:0  avjson:null  avscalar:null  bare:Y  named:N  comment:\"No bytes\"", lib_avro::avkind_null_parse }
+        ,{ "serdedb.avkind  avkind:record  id:9  avwire:fields  size:0  avjson:object  avscalar:none  bare:N  named:Y  comment:\"Its fields, in declaration order\"", lib_avro::avkind_record_parse }
+        ,{ "serdedb.avkind  avkind:string  id:8  avwire:scalar  size:0  avjson:string  avscalar:string  bare:Y  named:N  comment:\"A long length, then that many bytes of UTF-8\"", lib_avro::avkind_string_parse }
+        ,{ "serdedb.avkind  avkind:union  id:13  avwire:branch  size:0  avjson:any  avscalar:none  bare:N  named:N  comment:\"A long branch index, then that branch's value\"", lib_avro::avkind_union__parse }
+        ,{NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        serdedb::Avkind avkind;
+        (void)serdedb::Avkind_ReadStrptrMaybe(avkind, algo::strptr(data[i].s));
+        lib_avro::FAvkind *elem = avkind_InsertMaybe(avkind);
+        vrfy(elem, tempstr("lib_avro.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->parse = data[i].parse;
+    }
+}
+
+// --- lib_avro.FDb.avkind.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_avro::avkind_XrefMaybe(lib_avro::FAvkind &row) {
+    bool retval = true;
+    (void)row;
+    lib_avro::FAvwire* p_avwire = lib_avro::ind_avwire_Find(row.avwire);
+    if (UNLIKELY(!p_avwire)) {
+        algo_lib::ResetErrtext() << "lib_avro.bad_xref  index:lib_avro.FDb.ind_avwire" << Keyval("key", row.avwire);
+        return false;
+    }
+    // avkind: save pointer to avwire
+    if (true) { // user-defined insert condition
+        row.p_wire = p_avwire;
+    }
+    lib_avro::FAvjson* p_avjson = lib_avro::ind_avjson_Find(row.avjson);
+    if (UNLIKELY(!p_avjson)) {
+        algo_lib::ResetErrtext() << "lib_avro.bad_xref  index:lib_avro.FDb.ind_avjson" << Keyval("key", row.avjson);
+        return false;
+    }
+    // avkind: save pointer to avjson
+    if (true) { // user-defined insert condition
+        row.p_json = p_avjson;
+    }
+    lib_avro::FAvscalar* p_avscalar = lib_avro::ind_avscalar_Find(row.avscalar);
+    if (UNLIKELY(!p_avscalar)) {
+        algo_lib::ResetErrtext() << "lib_avro.bad_xref  index:lib_avro.FDb.ind_avscalar" << Keyval("key", row.avscalar);
+        return false;
+    }
+    // avkind: save pointer to avscalar
+    if (true) { // user-defined insert condition
+        row.p_scalar = p_avscalar;
+    }
+    // insert avkind into index ind_avkind
+    if (true) { // user-defined insert condition
+        bool success = ind_avkind_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_avro.duplicate_key  xref:lib_avro.FDb.ind_avkind"; // check for duplicate key
+            return false;
         }
-        _db.frame_elems = (lib_avro::Frame*)new_mem;
-        _db.frame_max = new_max;
     }
+    return retval;
 }
 
-// --- lib_avro.FDb.frame.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<lib_avro::Frame> lib_avro::frame_AllocNVal(i64 n_elems, const lib_avro::Frame& val) {
-    frame_Reserve(n_elems);
-    i64 old_n  = _db.frame_n;
-    i64 new_n = old_n + n_elems;
-    lib_avro::Frame *elems = _db.frame_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) lib_avro::Frame(val);
+// --- lib_avro.FDb.ind_avkind.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FAvkind* lib_avro::ind_avkind_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
     }
-    _db.frame_n = new_n;
-    return algo::aryptr<lib_avro::Frame>(elems + old_n, n_elems);
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_avkind_buckets_n - 1);
+    lib_avro::FAvkind *ret = _db.ind_avkind_buckets_elems[index];
+    for (; ret && !((*ret).avkind == key); ret = ret->ind_avkind_next) {
+    }
+    return ret;
 }
 
-// --- lib_avro.FDb.frame.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void lib_avro::frame_Insary(algo::aryptr<lib_avro::Frame> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.frame_elems && rhs.elems < _db.frame_elems + _db.frame_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.FDb.frame  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(_db.frame_n+1))) {
-        FatalErrorExit("lib_avro.bad_insary  field:lib_avro.FDb.frame  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = _db.frame_n - at;
-    frame_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.frame_elems + at + nnew + i) lib_avro::Frame(_db.frame_elems[at + i]);
-        _db.frame_elems[at + i].~Frame(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.frame_elems + at + i) lib_avro::Frame(rhs[i]);
-    }
-    _db.frame_n += nnew;
+// --- lib_avro.FDb.ind_avkind.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FAvkind& lib_avro::ind_avkind_FindX(const algo::strptr& key) {
+    lib_avro::FAvkind* ret = ind_avkind_Find(key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_avkind  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
 }
 
-// --- lib_avro.FDb.frame.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void lib_avro::frame_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.frame_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.frame_elems[i].~Frame();
+// --- lib_avro.FDb.ind_avkind.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FAvkind* lib_avro::ind_avkind_GetOrCreate(const algo::strptr& key) {
+    lib_avro::FAvkind* ret = ind_avkind_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &avkind_Alloc();
+        (*ret).avkind = key;
+        bool good = avkind_XrefMaybe(*ret);
+        if (!good) {
+            avkind_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
         }
-        memmove(_db.frame_elems+beg, _db.frame_elems+end, sizeof(lib_avro::Frame) * (_db.frame_n-end));
-        _db.frame_n -= n;
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.ind_avkind.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_avkind_InsertMaybe(lib_avro::FAvkind& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_avkind_next == (lib_avro::FAvkind*)-1)) {// check if in hash already
+        row.ind_avkind_hashval = algo::Smallstr50_Hash(0, row.avkind);
+        ind_avkind_Reserve(1);
+        u32 index = row.ind_avkind_hashval & (_db.ind_avkind_buckets_n - 1);
+        lib_avro::FAvkind* *prev = &_db.ind_avkind_buckets_elems[index];
+        do {
+            lib_avro::FAvkind* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).avkind == row.avkind) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_avkind_next;
+        } while (true);
+        if (retval) {
+            row.ind_avkind_next = *prev;
+            _db.ind_avkind_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avkind.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_avkind_Remove(lib_avro::FAvkind& row) {
+    if (LIKELY(row.ind_avkind_next != (lib_avro::FAvkind*)-1)) {// check if in hash already
+        u32 index = row.ind_avkind_hashval & (_db.ind_avkind_buckets_n - 1);
+        lib_avro::FAvkind* *prev = &_db.ind_avkind_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FAvkind *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_avkind_next; // unlink (singly linked list)
+                _db.ind_avkind_n--;
+                row.ind_avkind_next = (lib_avro::FAvkind*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_avkind_next;
+        }
     }
 }
 
-// --- lib_avro.FDb.encframe.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<lib_avro::Encframe> lib_avro::encframe_Addary(algo::aryptr<lib_avro::Encframe> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.encframe_elems && rhs.elems < _db.encframe_elems + _db.encframe_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.FDb.encframe  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    encframe_Reserve(nnew); // reserve space
-    i64 at = _db.encframe_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (_db.encframe_elems + at + i) lib_avro::Encframe(rhs[i]);
-        _db.encframe_n++;
-    }
-    return algo::aryptr<lib_avro::Encframe>(_db.encframe_elems + at, nnew);
+// --- lib_avro.FDb.ind_avkind.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_avkind_Reserve(int n) {
+    ind_avkind_AbsReserve(_db.ind_avkind_n + n);
 }
 
-// --- lib_avro.FDb.encframe.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-lib_avro::Encframe& lib_avro::encframe_Alloc() {
-    encframe_Reserve(1);
-    i64 n  = _db.encframe_n;
-    i64 at = n;
-    lib_avro::Encframe *elems = _db.encframe_elems;
-    new (elems + at) lib_avro::Encframe(); // construct new element, default initializer
-    _db.encframe_n = n+1;
-    return elems[at];
-}
-
-// --- lib_avro.FDb.encframe.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-lib_avro::Encframe& lib_avro::encframe_AllocAt(i64 at) {
-    encframe_Reserve(1);
-    i64 n  = _db.encframe_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("lib_avro.bad_alloc_at  field:lib_avro.FDb.encframe  comment:'index out of range'");
-    }
-    lib_avro::Encframe *elems = _db.encframe_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(lib_avro::Encframe));
-    new (elems + at) lib_avro::Encframe(); // construct element, default initializer
-    _db.encframe_n = n+1;
-    return elems[at];
-}
-
-// --- lib_avro.FDb.encframe.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<lib_avro::Encframe> lib_avro::encframe_AllocN(i64 n_elems) {
-    encframe_Reserve(n_elems);
-    i64 old_n  = _db.encframe_n;
-    i64 new_n = old_n + n_elems;
-    lib_avro::Encframe *elems = _db.encframe_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) lib_avro::Encframe(); // construct new element, default initialize
-    }
-    _db.encframe_n = new_n;
-    return algo::aryptr<lib_avro::Encframe>(elems + old_n, n_elems);
-}
-
-// --- lib_avro.FDb.encframe.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<lib_avro::Encframe> lib_avro::encframe_AllocNAt(i64 n_elems, i64 at) {
-    encframe_Reserve(n_elems);
-    i64 n  = _db.encframe_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("lib_avro.bad_alloc_n_at  field:lib_avro.FDb.encframe  comment:'index out of range'");
-    }
-    lib_avro::Encframe *elems = _db.encframe_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(lib_avro::Encframe));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) lib_avro::Encframe(); // construct new element, default initialize
-    }
-    _db.encframe_n = n+n_elems;
-    return algo::aryptr<lib_avro::Encframe>(elems+at,n_elems);
-}
-
-// --- lib_avro.FDb.encframe.Remove
-// Remove item by index. If index outside of range, do nothing.
-void lib_avro::encframe_Remove(u64 i) {
-    u64 lim = _db.encframe_n;
-    lib_avro::Encframe *elems = _db.encframe_elems;
-    if (i < lim) {
-        elems[i].~Encframe(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(lib_avro::Encframe) * (lim - (i + 1)));
-        _db.encframe_n = lim - 1;
+// --- lib_avro.FDb.ind_avkind.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_avkind_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_avkind_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FAvkind*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FAvkind*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FAvkind* *new_buckets = (lib_avro::FAvkind**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FDb.ind_avkind");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_avkind_buckets_n; i++) {
+            lib_avro::FAvkind* elem = _db.ind_avkind_buckets_elems[i];
+            while (elem) {
+                lib_avro::FAvkind &row        = *elem;
+                lib_avro::FAvkind* next       = row.ind_avkind_next;
+                u32 index          = row.ind_avkind_hashval & (new_nbuckets-1);
+                row.ind_avkind_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_avkind_buckets_elems, old_size);
+        _db.ind_avkind_buckets_elems = new_buckets;
+        _db.ind_avkind_buckets_n = new_nbuckets;
     }
 }
 
-// --- lib_avro.FDb.encframe.RemoveAll
-void lib_avro::encframe_RemoveAll() {
-    u64 n = _db.encframe_n;
-    for (u64 i=0; i<n; i++) {
-        _db.encframe_elems[i].~Encframe();
+// --- lib_avro.FDb.avlogical.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_avro::FAvlogical& lib_avro::avlogical_Alloc() {
+    lib_avro::FAvlogical* row = avlogical_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_avro.out_of_mem  field:lib_avro.FDb.avlogical  comment:'Alloc failed'");
     }
-    _db.encframe_n = 0;
+    return *row;
 }
 
-// --- lib_avro.FDb.encframe.RemoveLast
+// --- lib_avro.FDb.avlogical.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_avro::FAvlogical* lib_avro::avlogical_AllocMaybe() {
+    lib_avro::FAvlogical *row = (lib_avro::FAvlogical*)avlogical_AllocMem();
+    if (row) {
+        new (row) lib_avro::FAvlogical; // call constructor
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avlogical.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_avro::FAvlogical* lib_avro::avlogical_InsertMaybe(const serdedb::Avlogical &value) {
+    lib_avro::FAvlogical *row = &avlogical_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    avlogical_CopyIn(*row,const_cast<serdedb::Avlogical&>(value));
+    bool ok = avlogical_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        avlogical_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avlogical.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_avro::avlogical_AllocMem() {
+    u64 new_nelems     = _db.avlogical_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_avro::FAvlogical*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.avlogical_lary[bsr];
+        if (!lev) {
+            lev=(lib_avro::FAvlogical*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvlogical) * (u64(1)<<bsr));
+            _db.avlogical_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.avlogical_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.avlogical.RemoveAll
+// Remove all elements from Lary
+void lib_avro::avlogical_RemoveAll() {
+    for (u64 n = _db.avlogical_n; n>0; ) {
+        n--;
+        avlogical_qFind(u64(n)).~FAvlogical(); // destroy last element
+        _db.avlogical_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.avlogical.RemoveLast
 // Delete last element of array. Do nothing if array is empty.
-void lib_avro::encframe_RemoveLast() {
-    u64 n = _db.encframe_n;
+void lib_avro::avlogical_RemoveLast() {
+    u64 n = _db.avlogical_n;
     if (n > 0) {
         n -= 1;
-        encframe_qFind(u64(n)).~Encframe();
-        _db.encframe_n = n;
+        avlogical_qFind(u64(n)).~FAvlogical();
+        _db.avlogical_n = i64(n);
     }
 }
 
-// --- lib_avro.FDb.encframe.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void lib_avro::encframe_AbsReserve(i64 n) {
-    u64 old_max  = _db.encframe_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(_db.encframe_elems, old_max * sizeof(lib_avro::Encframe), new_max * sizeof(lib_avro::Encframe));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("lib_avro.tary_nomem  field:lib_avro.FDb.encframe  comment:'out of memory'");
+// --- lib_avro.FDb.avlogical.LoadStatic
+static void lib_avro::avlogical_LoadStatic() {
+    static struct _t {
+        const char *s;
+    } data[] = {
+        { "serdedb.avlogical  avlogical:\"\"  avscalar:none  comment:\"No logicalType: the kind's own codec reads the value\"" }
+        ,{ "serdedb.avlogical  avlogical:bson  avscalar:none  comment:\"bytes: a BSON document; a name lib_parquet adds for the Parquet logical type BSON\"" }
+        ,{ "serdedb.avlogical  avlogical:date  avscalar:none  comment:\"int: days since the Unix epoch\"" }
+        ,{ "serdedb.avlogical  avlogical:decimal  avscalar:decimal  comment:\"bytes or fixed: an unscaled two's complement integer, with precision and scale\"" }
+        ,{ "serdedb.avlogical  avlogical:duration  avscalar:none  comment:\"fixed of 12: months, days and milliseconds\"" }
+        ,{ "serdedb.avlogical  avlogical:float16  avscalar:none  comment:\"float: a value a half holds; a name lib_parquet adds for the Parquet logical type FLOAT16\"" }
+        ,{ "serdedb.avlogical  avlogical:geography  avscalar:none  comment:\"bytes: WKB of a geography on a sphere; a name lib_parquet adds for the Parquet logical type GEOGRAPHY\"" }
+        ,{ "serdedb.avlogical  avlogical:geometry  avscalar:none  comment:\"bytes: WKB of a geometry on a plane; a name lib_parquet adds for the Parquet logical type GEOMETRY\"" }
+        ,{ "serdedb.avlogical  avlogical:json  avscalar:none  comment:\"string: a JSON document; a name lib_parquet adds for the Parquet logical type JSON\"" }
+        ,{ "serdedb.avlogical  avlogical:local-timestamp-micros  avscalar:none  comment:\"long: microseconds since the epoch, in local time\"" }
+        ,{ "serdedb.avlogical  avlogical:local-timestamp-millis  avscalar:none  comment:\"long: milliseconds since the epoch, in local time\"" }
+        ,{ "serdedb.avlogical  avlogical:local-timestamp-nanos  avscalar:none  comment:\"long: nanoseconds since the epoch, in local time\"" }
+        ,{ "serdedb.avlogical  avlogical:time-micros  avscalar:none  comment:\"long: microseconds after midnight\"" }
+        ,{ "serdedb.avlogical  avlogical:time-millis  avscalar:none  comment:\"int: milliseconds after midnight\"" }
+        ,{ "serdedb.avlogical  avlogical:timestamp-micros  avscalar:none  comment:\"long: microseconds since the Unix epoch, UTC\"" }
+        ,{ "serdedb.avlogical  avlogical:timestamp-millis  avscalar:none  comment:\"long: milliseconds since the Unix epoch, UTC\"" }
+        ,{ "serdedb.avlogical  avlogical:timestamp-nanos  avscalar:none  comment:\"long: nanoseconds since the Unix epoch, UTC\"" }
+        ,{ "serdedb.avlogical  avlogical:uuid  avscalar:none  comment:\"string or fixed of 16: a UUID\"" }
+        ,{NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        serdedb::Avlogical avlogical;
+        (void)serdedb::Avlogical_ReadStrptrMaybe(avlogical, algo::strptr(data[i].s));
+        lib_avro::FAvlogical *elem = avlogical_InsertMaybe(avlogical);
+        (void)elem;
+    }
+}
+
+// --- lib_avro.FDb.avlogical.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_avro::avlogical_XrefMaybe(lib_avro::FAvlogical &row) {
+    bool retval = true;
+    (void)row;
+    lib_avro::FAvscalar* p_avscalar = lib_avro::ind_avscalar_Find(row.avscalar);
+    if (UNLIKELY(!p_avscalar)) {
+        algo_lib::ResetErrtext() << "lib_avro.bad_xref  index:lib_avro.FDb.ind_avscalar" << Keyval("key", row.avscalar);
+        return false;
+    }
+    // avlogical: save pointer to avscalar
+    if (algo::strptr(row.avscalar) != algo::strptr("none")) { // user-defined insert condition
+        row.p_scalar = p_avscalar;
+    }
+    // insert avlogical into index ind_avlogical
+    if (true) { // user-defined insert condition
+        bool success = ind_avlogical_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_avro.duplicate_key  xref:lib_avro.FDb.ind_avlogical"; // check for duplicate key
+            return false;
         }
-        _db.encframe_elems = (lib_avro::Encframe*)new_mem;
-        _db.encframe_max = new_max;
     }
+    return retval;
 }
 
-// --- lib_avro.FDb.encframe.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<lib_avro::Encframe> lib_avro::encframe_AllocNVal(i64 n_elems, const lib_avro::Encframe& val) {
-    encframe_Reserve(n_elems);
-    i64 old_n  = _db.encframe_n;
-    i64 new_n = old_n + n_elems;
-    lib_avro::Encframe *elems = _db.encframe_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) lib_avro::Encframe(val);
+// --- lib_avro.FDb.ind_avlogical.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FAvlogical* lib_avro::ind_avlogical_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
     }
-    _db.encframe_n = new_n;
-    return algo::aryptr<lib_avro::Encframe>(elems + old_n, n_elems);
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_avlogical_buckets_n - 1);
+    lib_avro::FAvlogical *ret = _db.ind_avlogical_buckets_elems[index];
+    for (; ret && !((*ret).avlogical == key); ret = ret->ind_avlogical_next) {
+    }
+    return ret;
 }
 
-// --- lib_avro.FDb.encframe.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void lib_avro::encframe_Insary(algo::aryptr<lib_avro::Encframe> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= _db.encframe_elems && rhs.elems < _db.encframe_elems + _db.encframe_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.FDb.encframe  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(_db.encframe_n+1))) {
-        FatalErrorExit("lib_avro.bad_insary  field:lib_avro.FDb.encframe  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = _db.encframe_n - at;
-    encframe_Reserve(nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (_db.encframe_elems + at + nnew + i) lib_avro::Encframe(_db.encframe_elems[at + i]);
-        _db.encframe_elems[at + i].~Encframe(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (_db.encframe_elems + at + i) lib_avro::Encframe(rhs[i]);
-    }
-    _db.encframe_n += nnew;
+// --- lib_avro.FDb.ind_avlogical.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FAvlogical& lib_avro::ind_avlogical_FindX(const algo::strptr& key) {
+    lib_avro::FAvlogical* ret = ind_avlogical_Find(key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_avlogical  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
 }
 
-// --- lib_avro.FDb.encframe.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void lib_avro::encframe_RemRegion(i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, _db.encframe_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            _db.encframe_elems[i].~Encframe();
+// --- lib_avro.FDb.ind_avlogical.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FAvlogical* lib_avro::ind_avlogical_GetOrCreate(const algo::strptr& key) {
+    lib_avro::FAvlogical* ret = ind_avlogical_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &avlogical_Alloc();
+        (*ret).avlogical = key;
+        bool good = avlogical_XrefMaybe(*ret);
+        if (!good) {
+            avlogical_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
         }
-        memmove(_db.encframe_elems+beg, _db.encframe_elems+end, sizeof(lib_avro::Encframe) * (_db.encframe_n-end));
-        _db.encframe_n -= n;
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.ind_avlogical.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_avlogical_InsertMaybe(lib_avro::FAvlogical& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_avlogical_next == (lib_avro::FAvlogical*)-1)) {// check if in hash already
+        row.ind_avlogical_hashval = algo::Smallstr50_Hash(0, row.avlogical);
+        ind_avlogical_Reserve(1);
+        u32 index = row.ind_avlogical_hashval & (_db.ind_avlogical_buckets_n - 1);
+        lib_avro::FAvlogical* *prev = &_db.ind_avlogical_buckets_elems[index];
+        do {
+            lib_avro::FAvlogical* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).avlogical == row.avlogical) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_avlogical_next;
+        } while (true);
+        if (retval) {
+            row.ind_avlogical_next = *prev;
+            _db.ind_avlogical_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avlogical.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_avlogical_Remove(lib_avro::FAvlogical& row) {
+    if (LIKELY(row.ind_avlogical_next != (lib_avro::FAvlogical*)-1)) {// check if in hash already
+        u32 index = row.ind_avlogical_hashval & (_db.ind_avlogical_buckets_n - 1);
+        lib_avro::FAvlogical* *prev = &_db.ind_avlogical_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FAvlogical *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_avlogical_next; // unlink (singly linked list)
+                _db.ind_avlogical_n--;
+                row.ind_avlogical_next = (lib_avro::FAvlogical*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_avlogical_next;
+        }
+    }
+}
+
+// --- lib_avro.FDb.ind_avlogical.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_avlogical_Reserve(int n) {
+    ind_avlogical_AbsReserve(_db.ind_avlogical_n + n);
+}
+
+// --- lib_avro.FDb.ind_avlogical.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_avlogical_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_avlogical_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FAvlogical*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FAvlogical*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FAvlogical* *new_buckets = (lib_avro::FAvlogical**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FDb.ind_avlogical");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_avlogical_buckets_n; i++) {
+            lib_avro::FAvlogical* elem = _db.ind_avlogical_buckets_elems[i];
+            while (elem) {
+                lib_avro::FAvlogical &row        = *elem;
+                lib_avro::FAvlogical* next       = row.ind_avlogical_next;
+                u32 index          = row.ind_avlogical_hashval & (new_nbuckets-1);
+                row.ind_avlogical_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_avlogical_buckets_elems, old_size);
+        _db.ind_avlogical_buckets_elems = new_buckets;
+        _db.ind_avlogical_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_avro.FDb.avwire.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_avro::FAvwire& lib_avro::avwire_Alloc() {
+    lib_avro::FAvwire* row = avwire_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_avro.out_of_mem  field:lib_avro.FDb.avwire  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_avro.FDb.avwire.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_avro::FAvwire* lib_avro::avwire_AllocMaybe() {
+    lib_avro::FAvwire *row = (lib_avro::FAvwire*)avwire_AllocMem();
+    if (row) {
+        new (row) lib_avro::FAvwire; // call constructor
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avwire.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_avro::FAvwire* lib_avro::avwire_InsertMaybe(const serdedb::Avwire &value) {
+    lib_avro::FAvwire *row = &avwire_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    avwire_CopyIn(*row,const_cast<serdedb::Avwire&>(value));
+    bool ok = avwire_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        avwire_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avwire.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_avro::avwire_AllocMem() {
+    u64 new_nelems     = _db.avwire_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_avro::FAvwire*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.avwire_lary[bsr];
+        if (!lev) {
+            lev=(lib_avro::FAvwire*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvwire) * (u64(1)<<bsr));
+            _db.avwire_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.avwire_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.avwire.RemoveAll
+// Remove all elements from Lary
+void lib_avro::avwire_RemoveAll() {
+    for (u64 n = _db.avwire_n; n>0; ) {
+        n--;
+        avwire_qFind(u64(n)).~FAvwire(); // destroy last element
+        _db.avwire_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.avwire.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_avro::avwire_RemoveLast() {
+    u64 n = _db.avwire_n;
+    if (n > 0) {
+        n -= 1;
+        avwire_qFind(u64(n)).~FAvwire();
+        _db.avwire_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.avwire.LoadStatic
+static void lib_avro::avwire_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*walk)(lib_avro::Walk&);
+        void (*encode)(lib_avro::Walk&);
+    } data[] = {
+        { "serdedb.avwire  avwire:blocks  comment:\"Blocks of items, each block after its count, ended by a zero count\"", lib_avro::avwire_blocks_walk, lib_avro::avwire_blocks_encode }
+        ,{ "serdedb.avwire  avwire:branch  comment:\"A varint branch index, then that branch's value\"", lib_avro::avwire_branch_walk, lib_avro::avwire_branch_encode }
+        ,{ "serdedb.avwire  avwire:fields  comment:\"The fields, in declaration order\"", lib_avro::avwire_fields_walk, lib_avro::avwire_fields_encode }
+        ,{ "serdedb.avwire  avwire:keyblocks  comment:\"Blocks as wire blocks, each item after a lenbytes key\"", lib_avro::avwire_keyblocks_walk, lib_avro::avwire_keyblocks_encode }
+        ,{ "serdedb.avwire  avwire:none  comment:\"No value\"", lib_avro::avwire_none_walk, lib_avro::avwire_none_encode }
+        ,{ "serdedb.avwire  avwire:scalar  comment:\"One value that the codec of its type reads whole (serdedb.avscalar)\"", lib_avro::avwire_scalar_walk, lib_avro::avwire_scalar_encode }
+        ,{NULL, NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        serdedb::Avwire avwire;
+        (void)serdedb::Avwire_ReadStrptrMaybe(avwire, algo::strptr(data[i].s));
+        lib_avro::FAvwire *elem = avwire_InsertMaybe(avwire);
+        vrfy(elem, tempstr("lib_avro.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->walk = data[i].walk;
+        elem->encode = data[i].encode;
+    }
+}
+
+// --- lib_avro.FDb.avwire.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_avro::avwire_XrefMaybe(lib_avro::FAvwire &row) {
+    bool retval = true;
+    (void)row;
+    // insert avwire into index ind_avwire
+    if (true) { // user-defined insert condition
+        bool success = ind_avwire_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_avro.duplicate_key  xref:lib_avro.FDb.ind_avwire"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avwire.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FAvwire* lib_avro::ind_avwire_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_avwire_buckets_n - 1);
+    lib_avro::FAvwire *ret = _db.ind_avwire_buckets_elems[index];
+    for (; ret && !((*ret).avwire == key); ret = ret->ind_avwire_next) {
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.ind_avwire.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FAvwire& lib_avro::ind_avwire_FindX(const algo::strptr& key) {
+    lib_avro::FAvwire* ret = ind_avwire_Find(key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_avwire  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_avro.FDb.ind_avwire.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FAvwire& lib_avro::ind_avwire_GetOrCreate(const algo::strptr& key) {
+    lib_avro::FAvwire* ret = ind_avwire_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &avwire_Alloc();
+        (*ret).avwire = key;
+        bool good = avwire_XrefMaybe(*ret);
+        if (!good) {
+            avwire_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_avro.create_error  table:ind_avwire  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- lib_avro.FDb.ind_avwire.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_avwire_InsertMaybe(lib_avro::FAvwire& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_avwire_next == (lib_avro::FAvwire*)-1)) {// check if in hash already
+        row.ind_avwire_hashval = algo::Smallstr50_Hash(0, row.avwire);
+        ind_avwire_Reserve(1);
+        u32 index = row.ind_avwire_hashval & (_db.ind_avwire_buckets_n - 1);
+        lib_avro::FAvwire* *prev = &_db.ind_avwire_buckets_elems[index];
+        do {
+            lib_avro::FAvwire* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).avwire == row.avwire) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_avwire_next;
+        } while (true);
+        if (retval) {
+            row.ind_avwire_next = *prev;
+            _db.ind_avwire_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avwire.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_avwire_Remove(lib_avro::FAvwire& row) {
+    if (LIKELY(row.ind_avwire_next != (lib_avro::FAvwire*)-1)) {// check if in hash already
+        u32 index = row.ind_avwire_hashval & (_db.ind_avwire_buckets_n - 1);
+        lib_avro::FAvwire* *prev = &_db.ind_avwire_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FAvwire *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_avwire_next; // unlink (singly linked list)
+                _db.ind_avwire_n--;
+                row.ind_avwire_next = (lib_avro::FAvwire*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_avwire_next;
+        }
+    }
+}
+
+// --- lib_avro.FDb.ind_avwire.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_avwire_Reserve(int n) {
+    ind_avwire_AbsReserve(_db.ind_avwire_n + n);
+}
+
+// --- lib_avro.FDb.ind_avwire.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_avwire_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_avwire_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FAvwire*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FAvwire*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FAvwire* *new_buckets = (lib_avro::FAvwire**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FDb.ind_avwire");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_avwire_buckets_n; i++) {
+            lib_avro::FAvwire* elem = _db.ind_avwire_buckets_elems[i];
+            while (elem) {
+                lib_avro::FAvwire &row        = *elem;
+                lib_avro::FAvwire* next       = row.ind_avwire_next;
+                u32 index          = row.ind_avwire_hashval & (new_nbuckets-1);
+                row.ind_avwire_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_avwire_buckets_elems, old_size);
+        _db.ind_avwire_buckets_elems = new_buckets;
+        _db.ind_avwire_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_avro.FDb.avjson.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_avro::FAvjson& lib_avro::avjson_Alloc() {
+    lib_avro::FAvjson* row = avjson_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_avro.out_of_mem  field:lib_avro.FDb.avjson  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_avro.FDb.avjson.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_avro::FAvjson* lib_avro::avjson_AllocMaybe() {
+    lib_avro::FAvjson *row = (lib_avro::FAvjson*)avjson_AllocMem();
+    if (row) {
+        new (row) lib_avro::FAvjson; // call constructor
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avjson.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_avro::FAvjson* lib_avro::avjson_InsertMaybe(const serdedb::Avjson &value) {
+    lib_avro::FAvjson *row = &avjson_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    avjson_CopyIn(*row,const_cast<serdedb::Avjson&>(value));
+    bool ok = avjson_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        avjson_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avjson.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_avro::avjson_AllocMem() {
+    u64 new_nelems     = _db.avjson_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_avro::FAvjson*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.avjson_lary[bsr];
+        if (!lev) {
+            lev=(lib_avro::FAvjson*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvjson) * (u64(1)<<bsr));
+            _db.avjson_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.avjson_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.avjson.RemoveAll
+// Remove all elements from Lary
+void lib_avro::avjson_RemoveAll() {
+    for (u64 n = _db.avjson_n; n>0; ) {
+        n--;
+        avjson_qFind(u64(n)).~FAvjson(); // destroy last element
+        _db.avjson_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.avjson.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_avro::avjson_RemoveLast() {
+    u64 n = _db.avjson_n;
+    if (n > 0) {
+        n -= 1;
+        avjson_qFind(u64(n)).~FAvjson();
+        _db.avjson_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.avjson.LoadStatic
+static void lib_avro::avjson_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*fits)(lib_avro::Fitctx&);
+    } data[] = {
+        { "serdedb.avjson  avjson:any  comment:\"Any value; the kind picks among its branches\"", lib_avro::avjson_any_fits }
+        ,{ "serdedb.avjson  avjson:array  comment:\"An array\"", lib_avro::avjson_array_fits }
+        ,{ "serdedb.avjson  avjson:binary  comment:\"A string of one character per byte, U+0000 to U+00FF\"", lib_avro::avjson_binary_fits }
+        ,{ "serdedb.avjson  avjson:bool  comment:\"true or false\"", lib_avro::avjson_bool__fits }
+        ,{ "serdedb.avjson  avjson:none  comment:\"No JSON value\"", lib_avro::avjson_none_fits }
+        ,{ "serdedb.avjson  avjson:null  comment:\"null, or a record member the JSON omits\"", lib_avro::avjson_null_fits }
+        ,{ "serdedb.avjson  avjson:number  comment:\"A number\"", lib_avro::avjson_number_fits }
+        ,{ "serdedb.avjson  avjson:object  comment:\"An object\"", lib_avro::avjson_object_fits }
+        ,{ "serdedb.avjson  avjson:string  comment:\"A string\"", lib_avro::avjson_string_fits }
+        ,{ "serdedb.avjson  avjson:whole  comment:\"A number with no fraction and no exponent\"", lib_avro::avjson_whole_fits }
+        ,{NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        serdedb::Avjson avjson;
+        (void)serdedb::Avjson_ReadStrptrMaybe(avjson, algo::strptr(data[i].s));
+        lib_avro::FAvjson *elem = avjson_InsertMaybe(avjson);
+        vrfy(elem, tempstr("lib_avro.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->fits = data[i].fits;
+    }
+}
+
+// --- lib_avro.FDb.avjson.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_avro::avjson_XrefMaybe(lib_avro::FAvjson &row) {
+    bool retval = true;
+    (void)row;
+    // insert avjson into index ind_avjson
+    if (true) { // user-defined insert condition
+        bool success = ind_avjson_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_avro.duplicate_key  xref:lib_avro.FDb.ind_avjson"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avjson.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FAvjson* lib_avro::ind_avjson_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_avjson_buckets_n - 1);
+    lib_avro::FAvjson *ret = _db.ind_avjson_buckets_elems[index];
+    for (; ret && !((*ret).avjson == key); ret = ret->ind_avjson_next) {
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.ind_avjson.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FAvjson& lib_avro::ind_avjson_FindX(const algo::strptr& key) {
+    lib_avro::FAvjson* ret = ind_avjson_Find(key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_avjson  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_avro.FDb.ind_avjson.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FAvjson& lib_avro::ind_avjson_GetOrCreate(const algo::strptr& key) {
+    lib_avro::FAvjson* ret = ind_avjson_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &avjson_Alloc();
+        (*ret).avjson = key;
+        bool good = avjson_XrefMaybe(*ret);
+        if (!good) {
+            avjson_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_avro.create_error  table:ind_avjson  key:'"<<key<<"'  comment:'bad xref or key over 50 chars'");
+    return *ret;
+}
+
+// --- lib_avro.FDb.ind_avjson.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_avjson_InsertMaybe(lib_avro::FAvjson& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_avjson_next == (lib_avro::FAvjson*)-1)) {// check if in hash already
+        row.ind_avjson_hashval = algo::Smallstr50_Hash(0, row.avjson);
+        ind_avjson_Reserve(1);
+        u32 index = row.ind_avjson_hashval & (_db.ind_avjson_buckets_n - 1);
+        lib_avro::FAvjson* *prev = &_db.ind_avjson_buckets_elems[index];
+        do {
+            lib_avro::FAvjson* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).avjson == row.avjson) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_avjson_next;
+        } while (true);
+        if (retval) {
+            row.ind_avjson_next = *prev;
+            _db.ind_avjson_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avjson.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_avjson_Remove(lib_avro::FAvjson& row) {
+    if (LIKELY(row.ind_avjson_next != (lib_avro::FAvjson*)-1)) {// check if in hash already
+        u32 index = row.ind_avjson_hashval & (_db.ind_avjson_buckets_n - 1);
+        lib_avro::FAvjson* *prev = &_db.ind_avjson_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FAvjson *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_avjson_next; // unlink (singly linked list)
+                _db.ind_avjson_n--;
+                row.ind_avjson_next = (lib_avro::FAvjson*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_avjson_next;
+        }
+    }
+}
+
+// --- lib_avro.FDb.ind_avjson.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_avjson_Reserve(int n) {
+    ind_avjson_AbsReserve(_db.ind_avjson_n + n);
+}
+
+// --- lib_avro.FDb.ind_avjson.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_avjson_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_avjson_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FAvjson*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FAvjson*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FAvjson* *new_buckets = (lib_avro::FAvjson**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FDb.ind_avjson");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_avjson_buckets_n; i++) {
+            lib_avro::FAvjson* elem = _db.ind_avjson_buckets_elems[i];
+            while (elem) {
+                lib_avro::FAvjson &row        = *elem;
+                lib_avro::FAvjson* next       = row.ind_avjson_next;
+                u32 index          = row.ind_avjson_hashval & (new_nbuckets-1);
+                row.ind_avjson_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_avjson_buckets_elems, old_size);
+        _db.ind_avjson_buckets_elems = new_buckets;
+        _db.ind_avjson_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_avro.FDb.avscalar.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_avro::FAvscalar& lib_avro::avscalar_Alloc() {
+    lib_avro::FAvscalar* row = avscalar_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_avro.out_of_mem  field:lib_avro.FDb.avscalar  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_avro.FDb.avscalar.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_avro::FAvscalar* lib_avro::avscalar_AllocMaybe() {
+    lib_avro::FAvscalar *row = (lib_avro::FAvscalar*)avscalar_AllocMem();
+    if (row) {
+        new (row) lib_avro::FAvscalar; // call constructor
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avscalar.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_avro::FAvscalar* lib_avro::avscalar_InsertMaybe(const serdedb::Avscalar &value) {
+    lib_avro::FAvscalar *row = &avscalar_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    avscalar_CopyIn(*row,const_cast<serdedb::Avscalar&>(value));
+    bool ok = avscalar_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        avscalar_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.avscalar.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_avro::avscalar_AllocMem() {
+    u64 new_nelems     = _db.avscalar_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_avro::FAvscalar*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.avscalar_lary[bsr];
+        if (!lev) {
+            lev=(lib_avro::FAvscalar*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvscalar) * (u64(1)<<bsr));
+            _db.avscalar_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.avscalar_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.avscalar.RemoveAll
+// Remove all elements from Lary
+void lib_avro::avscalar_RemoveAll() {
+    for (u64 n = _db.avscalar_n; n>0; ) {
+        n--;
+        avscalar_qFind(u64(n)).~FAvscalar(); // destroy last element
+        _db.avscalar_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.avscalar.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_avro::avscalar_RemoveLast() {
+    u64 n = _db.avscalar_n;
+    if (n > 0) {
+        n -= 1;
+        avscalar_qFind(u64(n)).~FAvscalar();
+        _db.avscalar_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.avscalar.LoadStatic
+static void lib_avro::avscalar_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*read)(lib_avro::Walk&);
+        void (*encode)(lib_avro::Walk&);
+    } data[] = {
+        { "serdedb.avscalar  avscalar:binary  avjson:binary  jsonform:binary  comment:\"Bytes after a length, or a fixed's size; a string of a char per byte\"", lib_avro::avscalar_binary_read, lib_avro::avscalar_binary_encode }
+        ,{ "serdedb.avscalar  avscalar:boolean  avjson:bool  jsonform:bool  comment:\"One byte, 0 or 1; JSON true or false\"", lib_avro::avscalar_boolean_read, lib_avro::avscalar_boolean_encode }
+        ,{ "serdedb.avscalar  avscalar:decimal  avjson:number  jsonform:decimal  comment:\"Bytes or fixed of a big-endian integer; a number with scale digits\"", lib_avro::avscalar_decimal_read, lib_avro::avscalar_decimal_encode }
+        ,{ "serdedb.avscalar  avscalar:enum  avjson:string  jsonform:string  comment:\"A varint index into the symbols; the symbol as a JSON string\"", lib_avro::avscalar_enum__read, lib_avro::avscalar_enum__encode }
+        ,{ "serdedb.avscalar  avscalar:none  avjson:none  jsonform:none  comment:\"No value: the codec of a kind the walk reads in parts\"", lib_avro::avscalar_none_read, lib_avro::avscalar_none_encode }
+        ,{ "serdedb.avscalar  avscalar:null  avjson:null  jsonform:null  comment:\"Zero bytes; JSON null, or a record member the JSON omits\"", lib_avro::avscalar_null_read, lib_avro::avscalar_null_encode }
+        ,{ "serdedb.avscalar  avscalar:real  avjson:number  jsonform:real  comment:\"IEEE 754 in 4 or 8 little-endian bytes (type size); a JSON number\"", lib_avro::avscalar_real_read, lib_avro::avscalar_real_encode }
+        ,{ "serdedb.avscalar  avscalar:string  avjson:string  jsonform:string  comment:\"A length, then the bytes of UTF-8; a JSON string\"", lib_avro::avscalar_string_read, lib_avro::avscalar_string_encode }
+        ,{ "serdedb.avscalar  avscalar:whole  avjson:whole  jsonform:int  comment:\"A zigzag varint of 4 or 8 bytes (type size); a JSON whole number\"", lib_avro::avscalar_whole_read, lib_avro::avscalar_whole_encode }
+        ,{NULL, NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        serdedb::Avscalar avscalar;
+        (void)serdedb::Avscalar_ReadStrptrMaybe(avscalar, algo::strptr(data[i].s));
+        lib_avro::FAvscalar *elem = avscalar_InsertMaybe(avscalar);
+        vrfy(elem, tempstr("lib_avro.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->read = data[i].read;
+        elem->encode = data[i].encode;
+    }
+}
+
+// --- lib_avro.FDb.avscalar.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_avro::avscalar_XrefMaybe(lib_avro::FAvscalar &row) {
+    bool retval = true;
+    (void)row;
+    lib_avro::FAvjson* p_avjson = lib_avro::ind_avjson_Find(row.avjson);
+    if (UNLIKELY(!p_avjson)) {
+        algo_lib::ResetErrtext() << "lib_avro.bad_xref  index:lib_avro.FDb.ind_avjson" << Keyval("key", row.avjson);
+        return false;
+    }
+    // avscalar: save pointer to avjson
+    if (true) { // user-defined insert condition
+        row.p_json = p_avjson;
+    }
+    lib_json::FJsonform* p_jsonform = lib_json::ind_jsonform_Find(row.jsonform);
+    if (UNLIKELY(!p_jsonform)) {
+        algo_lib::ResetErrtext() << "lib_avro.bad_xref  index:lib_json.FDb.ind_jsonform" << Keyval("key", row.jsonform);
+        return false;
+    }
+    // avscalar: save pointer to jsonform
+    if (true) { // user-defined insert condition
+        row.p_jsonform = p_jsonform;
+    }
+    // insert avscalar into index ind_avscalar
+    if (true) { // user-defined insert condition
+        bool success = ind_avscalar_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_avro.duplicate_key  xref:lib_avro.FDb.ind_avscalar"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.symbol.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_avro::FSymbol& lib_avro::symbol_Alloc() {
+    lib_avro::FSymbol* row = symbol_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_avro.out_of_mem  field:lib_avro.FDb.symbol  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_avro.FDb.symbol.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_avro::FSymbol* lib_avro::symbol_AllocMaybe() {
+    lib_avro::FSymbol *row = (lib_avro::FSymbol*)symbol_AllocMem();
+    if (row) {
+        new (row) lib_avro::FSymbol; // call constructor
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.symbol.Delete
+// Remove row from all global and cross indices, then deallocate row
+void lib_avro::symbol_Delete(lib_avro::FSymbol &row) {
+    row.~FSymbol();
+    symbol_FreeMem(row);
+}
+
+// --- lib_avro.FDb.symbol.AllocMem
+// Allocate space for one element
+// If no memory available, return NULL.
+void* lib_avro::symbol_AllocMem() {
+    lib_avro::FSymbol *row = _db.symbol_free;
+    if (UNLIKELY(!row)) {
+        symbol_Reserve(1);
+        row = _db.symbol_free;
+    }
+    if (row) {
+        _db.symbol_free = row->symbol_next;
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.symbol.FreeMem
+// Remove mem from all global and cross indices, then deallocate mem
+void lib_avro::symbol_FreeMem(lib_avro::FSymbol &row) {
+    if (UNLIKELY(row.symbol_next != (lib_avro::FSymbol*)-1)) {
+        FatalErrorExit("lib_avro.tpool_double_delete  pool:lib_avro.FDb.symbol  comment:'double deletion caught'");
+    }
+    row.symbol_next = _db.symbol_free; // insert into free list
+    _db.symbol_free  = &row;
+}
+
+// --- lib_avro.FDb.symbol.Reserve
+// Preallocate memory for N more elements
+// Return number of elements actually reserved.
+u64 lib_avro::symbol_Reserve(u64 n_elems) {
+    u64 ret = 0;
+    while (ret < n_elems) {
+        u64 size = _db.symbol_blocksize; // underlying allocator is probably Lpool
+        u64 reserved = symbol_ReserveMem(size);
+        ret += reserved;
+        if (reserved == 0) {
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.symbol.ReserveMem
+// Allocate block of given size, break up into small elements and append to free list.
+// Return number of elements reserved.
+u64 lib_avro::symbol_ReserveMem(u64 size) {
+    u64 ret = 0;
+    if (size >= sizeof(lib_avro::FSymbol)) {
+        lib_avro::FSymbol *mem = (lib_avro::FSymbol*)algo_lib::malloc_AllocMem(size);
+        ret = mem ? size / sizeof(lib_avro::FSymbol) : 0;
+        // add newly allocated elements to the free list;
+        for (u64 i=0; i < ret; i++) {
+            mem[i].symbol_next = _db.symbol_free;
+            _db.symbol_free = mem+i;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.symbol.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_avro::symbol_XrefMaybe(lib_avro::FSymbol &row) {
+    bool retval = true;
+    (void)row;
+    lib_avro::FType* p_p_type = row.p_type;
+    if (UNLIKELY(!p_p_type)) {
+        algo_lib::ResetErrtext() << "lib_avro.null_ref  xref:lib_avro.FType.c_symbol";
+        return false;
+    }
+    // insert symbol into index c_symbol
+    if (true) { // user-defined insert condition
+        c_symbol_Insert(*p_p_type, row);
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avscalar.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FAvscalar* lib_avro::ind_avscalar_Find(const algo::strptr& key) {
+    if (algo::ch_N(key) > 50) { // a row stores at most 50 chars: a longer key names no row
+        return NULL;
+    }
+    u32 index = algo::Smallstr50_Hash(0, key) & (_db.ind_avscalar_buckets_n - 1);
+    lib_avro::FAvscalar *ret = _db.ind_avscalar_buckets_elems[index];
+    for (; ret && !((*ret).avscalar == key); ret = ret->ind_avscalar_next) {
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.ind_avscalar.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FAvscalar& lib_avro::ind_avscalar_FindX(const algo::strptr& key) {
+    lib_avro::FAvscalar* ret = ind_avscalar_Find(key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_avscalar  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_avro.FDb.ind_avscalar.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FAvscalar* lib_avro::ind_avscalar_GetOrCreate(const algo::strptr& key) {
+    lib_avro::FAvscalar* ret = ind_avscalar_Find(key);
+    if (!ret && algo::ch_N(key) <= 50) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &avscalar_Alloc();
+        (*ret).avscalar = key;
+        bool good = avscalar_XrefMaybe(*ret);
+        if (!good) {
+            avscalar_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.ind_avscalar.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_avscalar_InsertMaybe(lib_avro::FAvscalar& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_avscalar_next == (lib_avro::FAvscalar*)-1)) {// check if in hash already
+        row.ind_avscalar_hashval = algo::Smallstr50_Hash(0, row.avscalar);
+        ind_avscalar_Reserve(1);
+        u32 index = row.ind_avscalar_hashval & (_db.ind_avscalar_buckets_n - 1);
+        lib_avro::FAvscalar* *prev = &_db.ind_avscalar_buckets_elems[index];
+        do {
+            lib_avro::FAvscalar* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).avscalar == row.avscalar) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_avscalar_next;
+        } while (true);
+        if (retval) {
+            row.ind_avscalar_next = *prev;
+            _db.ind_avscalar_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_avscalar.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_avscalar_Remove(lib_avro::FAvscalar& row) {
+    if (LIKELY(row.ind_avscalar_next != (lib_avro::FAvscalar*)-1)) {// check if in hash already
+        u32 index = row.ind_avscalar_hashval & (_db.ind_avscalar_buckets_n - 1);
+        lib_avro::FAvscalar* *prev = &_db.ind_avscalar_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FAvscalar *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_avscalar_next; // unlink (singly linked list)
+                _db.ind_avscalar_n--;
+                row.ind_avscalar_next = (lib_avro::FAvscalar*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_avscalar_next;
+        }
+    }
+}
+
+// --- lib_avro.FDb.ind_avscalar.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_avscalar_Reserve(int n) {
+    ind_avscalar_AbsReserve(_db.ind_avscalar_n + n);
+}
+
+// --- lib_avro.FDb.ind_avscalar.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_avscalar_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_avscalar_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FAvscalar*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FAvscalar*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FAvscalar* *new_buckets = (lib_avro::FAvscalar**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FDb.ind_avscalar");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_avscalar_buckets_n; i++) {
+            lib_avro::FAvscalar* elem = _db.ind_avscalar_buckets_elems[i];
+            while (elem) {
+                lib_avro::FAvscalar &row        = *elem;
+                lib_avro::FAvscalar* next       = row.ind_avscalar_next;
+                u32 index          = row.ind_avscalar_hashval & (new_nbuckets-1);
+                row.ind_avscalar_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_avscalar_buckets_elems, old_size);
+        _db.ind_avscalar_buckets_elems = new_buckets;
+        _db.ind_avscalar_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_avro.FDb.walkevent.Alloc
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+lib_avro::FWalkevent& lib_avro::walkevent_Alloc() {
+    lib_avro::FWalkevent* row = walkevent_AllocMaybe();
+    if (UNLIKELY(row == NULL)) {
+        FatalErrorExit("lib_avro.out_of_mem  field:lib_avro.FDb.walkevent  comment:'Alloc failed'");
+    }
+    return *row;
+}
+
+// --- lib_avro.FDb.walkevent.AllocMaybe
+// Allocate memory for new element. If out of memory, return NULL.
+lib_avro::FWalkevent* lib_avro::walkevent_AllocMaybe() {
+    lib_avro::FWalkevent *row = (lib_avro::FWalkevent*)walkevent_AllocMem();
+    if (row) {
+        new (row) lib_avro::FWalkevent; // call constructor
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.walkevent.InsertMaybe
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+lib_avro::FWalkevent* lib_avro::walkevent_InsertMaybe(const serdedb::Walkevent &value) {
+    lib_avro::FWalkevent *row = &walkevent_Alloc(); // if out of memory, process dies. if input error, return NULL.
+    walkevent_CopyIn(*row,const_cast<serdedb::Walkevent&>(value));
+    bool ok = walkevent_XrefMaybe(*row); // this may return false
+    if (!ok) {
+        walkevent_RemoveLast(); // delete offending row, any existing xrefs are cleared
+        row = NULL; // forget this ever happened
+    }
+    return row;
+}
+
+// --- lib_avro.FDb.walkevent.AllocMem
+// Allocate space for one element. If no memory available, return NULL.
+void* lib_avro::walkevent_AllocMem() {
+    u64 new_nelems     = _db.walkevent_n+1;
+    // compute level and index on level
+    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
+    u64 base  = u64(1)<<bsr;
+    u64 index = new_nelems-base;
+    void *ret = NULL;
+    // if level doesn't exist yet, create it
+    lib_avro::FWalkevent*  lev   = NULL;
+    if (bsr < 36) {
+        lev = _db.walkevent_lary[bsr];
+        if (!lev) {
+            lev=(lib_avro::FWalkevent*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FWalkevent) * (u64(1)<<bsr));
+            _db.walkevent_lary[bsr] = lev;
+        }
+    }
+    // allocate element from this level
+    if (lev) {
+        _db.walkevent_n = i64(new_nelems);
+        ret = lev + index;
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.walkevent.RemoveAll
+// Remove all elements from Lary
+void lib_avro::walkevent_RemoveAll() {
+    for (u64 n = _db.walkevent_n; n>0; ) {
+        n--;
+        walkevent_qFind(u64(n)).~FWalkevent(); // destroy last element
+        _db.walkevent_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.walkevent.RemoveLast
+// Delete last element of array. Do nothing if array is empty.
+void lib_avro::walkevent_RemoveLast() {
+    u64 n = _db.walkevent_n;
+    if (n > 0) {
+        n -= 1;
+        walkevent_qFind(u64(n)).~FWalkevent();
+        _db.walkevent_n = i64(n);
+    }
+}
+
+// --- lib_avro.FDb.walkevent.LoadStatic
+static void lib_avro::walkevent_LoadStatic() {
+    static struct _t {
+        const char *s;
+        void (*print)(lib_avro::Walk&);
+    } data[] = {
+        { "serdedb.walkevent  walkevent:begin  id:2  comment:\"A group opens: a record, an array or a map; its items come next\"", lib_avro::walkevent_begin_print }
+        ,{ "serdedb.walkevent  walkevent:end  id:6  comment:\"The group closes\"", lib_avro::walkevent_end_print }
+        ,{ "serdedb.walkevent  walkevent:field  id:3  comment:\"A field of a record: the field's value is the next event\"", lib_avro::walkevent_field_print }
+        ,{ "serdedb.walkevent  walkevent:item  id:4  comment:\"An item of an array or a map: its key, or its value, is next\"", lib_avro::walkevent_item_print }
+        ,{ "serdedb.walkevent  walkevent:key  id:5  comment:\"The key of a map item; the item's value is next\"", lib_avro::walkevent_key_print }
+        ,{ "serdedb.walkevent  walkevent:none  id:0  comment:\"No event yet\"", lib_avro::walkevent_none_print }
+        ,{ "serdedb.walkevent  walkevent:value  id:1  comment:\"A value that is no group, or a null\"", lib_avro::walkevent_value_print }
+        ,{NULL, NULL}
+    };
+    (void)data;
+    for (int i=0; data[i].s; i++) {
+        serdedb::Walkevent walkevent;
+        (void)serdedb::Walkevent_ReadStrptrMaybe(walkevent, algo::strptr(data[i].s));
+        lib_avro::FWalkevent *elem = walkevent_InsertMaybe(walkevent);
+        vrfy(elem, tempstr("lib_avro.static_insert_fatal_error")
+        << Keyval("tuple",algo::strptr(data[i].s))
+        << Keyval("comment",algo_lib::DetachBadTags()));
+        elem->print = data[i].print;
+    }
+}
+
+// --- lib_avro.FDb.walkevent.XrefMaybe
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+bool lib_avro::walkevent_XrefMaybe(lib_avro::FWalkevent &row) {
+    bool retval = true;
+    (void)row;
+    // insert walkevent into index ind_walkevent_id
+    if (true) { // user-defined insert condition
+        bool success = ind_walkevent_id_InsertMaybe(row);
+        if (UNLIKELY(!success)) {
+            ch_RemoveAll(algo_lib::_db.errtext);
+            algo_lib::_db.errtext << "lib_avro.duplicate_key  xref:lib_avro.FDb.ind_walkevent_id"; // check for duplicate key
+            return false;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FWalkevent* lib_avro::ind_walkevent_id_Find(u8 key) {
+    u32 index = ::u8_Hash(0, key) & (_db.ind_walkevent_id_buckets_n - 1);
+    lib_avro::FWalkevent *ret = _db.ind_walkevent_id_buckets_elems[index];
+    for (; ret && !((*ret).id == key); ret = ret->ind_walkevent_id_next) {
+    }
+    return ret;
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FWalkevent& lib_avro::ind_walkevent_id_FindX(u8 key) {
+    lib_avro::FWalkevent* ret = ind_walkevent_id_Find(key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_walkevent_id  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FWalkevent& lib_avro::ind_walkevent_id_GetOrCreate(u8 key) {
+    lib_avro::FWalkevent* ret = ind_walkevent_id_Find(key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &walkevent_Alloc();
+        (*ret).id = key;
+        bool good = walkevent_XrefMaybe(*ret);
+        if (!good) {
+            walkevent_RemoveLast(); // delete offending row, any existing xrefs are cleared
+            ret = NULL;
+        }
+    }
+    vrfy(ret, tempstr() << "lib_avro.create_error  table:ind_walkevent_id  key:'"<<key<<"'  comment:'bad xref'");
+    return *ret;
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_walkevent_id_InsertMaybe(lib_avro::FWalkevent& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.ind_walkevent_id_next == (lib_avro::FWalkevent*)-1)) {// check if in hash already
+        row.ind_walkevent_id_hashval = ::u8_Hash(0, row.id);
+        ind_walkevent_id_Reserve(1);
+        u32 index = row.ind_walkevent_id_hashval & (_db.ind_walkevent_id_buckets_n - 1);
+        lib_avro::FWalkevent* *prev = &_db.ind_walkevent_id_buckets_elems[index];
+        do {
+            lib_avro::FWalkevent* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).id == row.id) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->ind_walkevent_id_next;
+        } while (true);
+        if (retval) {
+            row.ind_walkevent_id_next = *prev;
+            _db.ind_walkevent_id_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_walkevent_id_Remove(lib_avro::FWalkevent& row) {
+    if (LIKELY(row.ind_walkevent_id_next != (lib_avro::FWalkevent*)-1)) {// check if in hash already
+        u32 index = row.ind_walkevent_id_hashval & (_db.ind_walkevent_id_buckets_n - 1);
+        lib_avro::FWalkevent* *prev = &_db.ind_walkevent_id_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FWalkevent *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->ind_walkevent_id_next; // unlink (singly linked list)
+                _db.ind_walkevent_id_n--;
+                row.ind_walkevent_id_next = (lib_avro::FWalkevent*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->ind_walkevent_id_next;
+        }
+    }
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_walkevent_id_Reserve(int n) {
+    ind_walkevent_id_AbsReserve(_db.ind_walkevent_id_n + n);
+}
+
+// --- lib_avro.FDb.ind_walkevent_id.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_walkevent_id_AbsReserve(int n) {
+    u32 old_nbuckets = _db.ind_walkevent_id_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FWalkevent*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FWalkevent*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FWalkevent* *new_buckets = (lib_avro::FWalkevent**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FDb.ind_walkevent_id");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < _db.ind_walkevent_id_buckets_n; i++) {
+            lib_avro::FWalkevent* elem = _db.ind_walkevent_id_buckets_elems[i];
+            while (elem) {
+                lib_avro::FWalkevent &row        = *elem;
+                lib_avro::FWalkevent* next       = row.ind_walkevent_id_next;
+                u32 index          = row.ind_walkevent_id_hashval & (new_nbuckets-1);
+                row.ind_walkevent_id_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(_db.ind_walkevent_id_buckets_elems, old_size);
+        _db.ind_walkevent_id_buckets_elems = new_buckets;
+        _db.ind_walkevent_id_buckets_n = new_nbuckets;
     }
 }
 
@@ -900,33 +2767,297 @@ void lib_avro::FDb_Init() {
         FatalErrorExit("out of memory"); // (lib_avro.FDb.ind_schema)
     }
     memset(_db.ind_schema_buckets_elems, 0, sizeof(lib_avro::FSchema*)*_db.ind_schema_buckets_n); // (lib_avro.FDb.ind_schema)
-    _db.frame_elems 	= 0; // (lib_avro.FDb.frame)
-    _db.frame_n     	= 0; // (lib_avro.FDb.frame)
-    _db.frame_max   	= 0; // (lib_avro.FDb.frame)
-    _db.encframe_elems 	= 0; // (lib_avro.FDb.encframe)
-    _db.encframe_n     	= 0; // (lib_avro.FDb.encframe)
-    _db.encframe_max   	= 0; // (lib_avro.FDb.encframe)
+    // initialize LAry avkind (lib_avro.FDb.avkind)
+    _db.avkind_n = 0;
+    memset(_db.avkind_lary, 0, sizeof(_db.avkind_lary)); // zero out all level pointers
+    lib_avro::FAvkind* avkind_first = (lib_avro::FAvkind*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvkind) * (u64(1)<<4));
+    if (!avkind_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.avkind_lary[i]  = avkind_first;
+        avkind_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_avro::FAvkind;
+    _db.ind_avkind_n             	= 0; // (lib_avro.FDb.ind_avkind)
+    _db.ind_avkind_buckets_n     	= 4; // (lib_avro.FDb.ind_avkind)
+    _db.ind_avkind_buckets_elems 	= (lib_avro::FAvkind**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvkind*)*_db.ind_avkind_buckets_n); // initial buckets (lib_avro.FDb.ind_avkind)
+    if (!_db.ind_avkind_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FDb.ind_avkind)
+    }
+    memset(_db.ind_avkind_buckets_elems, 0, sizeof(lib_avro::FAvkind*)*_db.ind_avkind_buckets_n); // (lib_avro.FDb.ind_avkind)
+    // initialize LAry avlogical (lib_avro.FDb.avlogical)
+    _db.avlogical_n = 0;
+    memset(_db.avlogical_lary, 0, sizeof(_db.avlogical_lary)); // zero out all level pointers
+    lib_avro::FAvlogical* avlogical_first = (lib_avro::FAvlogical*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvlogical) * (u64(1)<<4));
+    if (!avlogical_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.avlogical_lary[i]  = avlogical_first;
+        avlogical_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_avro::FAvlogical;
+    _db.ind_avlogical_n             	= 0; // (lib_avro.FDb.ind_avlogical)
+    _db.ind_avlogical_buckets_n     	= 4; // (lib_avro.FDb.ind_avlogical)
+    _db.ind_avlogical_buckets_elems 	= (lib_avro::FAvlogical**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvlogical*)*_db.ind_avlogical_buckets_n); // initial buckets (lib_avro.FDb.ind_avlogical)
+    if (!_db.ind_avlogical_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FDb.ind_avlogical)
+    }
+    memset(_db.ind_avlogical_buckets_elems, 0, sizeof(lib_avro::FAvlogical*)*_db.ind_avlogical_buckets_n); // (lib_avro.FDb.ind_avlogical)
+    // initialize LAry avwire (lib_avro.FDb.avwire)
+    _db.avwire_n = 0;
+    memset(_db.avwire_lary, 0, sizeof(_db.avwire_lary)); // zero out all level pointers
+    lib_avro::FAvwire* avwire_first = (lib_avro::FAvwire*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvwire) * (u64(1)<<4));
+    if (!avwire_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.avwire_lary[i]  = avwire_first;
+        avwire_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_avro::FAvwire;
+    _db.ind_avwire_n             	= 0; // (lib_avro.FDb.ind_avwire)
+    _db.ind_avwire_buckets_n     	= 4; // (lib_avro.FDb.ind_avwire)
+    _db.ind_avwire_buckets_elems 	= (lib_avro::FAvwire**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvwire*)*_db.ind_avwire_buckets_n); // initial buckets (lib_avro.FDb.ind_avwire)
+    if (!_db.ind_avwire_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FDb.ind_avwire)
+    }
+    memset(_db.ind_avwire_buckets_elems, 0, sizeof(lib_avro::FAvwire*)*_db.ind_avwire_buckets_n); // (lib_avro.FDb.ind_avwire)
+    // initialize LAry avjson (lib_avro.FDb.avjson)
+    _db.avjson_n = 0;
+    memset(_db.avjson_lary, 0, sizeof(_db.avjson_lary)); // zero out all level pointers
+    lib_avro::FAvjson* avjson_first = (lib_avro::FAvjson*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvjson) * (u64(1)<<4));
+    if (!avjson_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.avjson_lary[i]  = avjson_first;
+        avjson_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_avro::FAvjson;
+    _db.ind_avjson_n             	= 0; // (lib_avro.FDb.ind_avjson)
+    _db.ind_avjson_buckets_n     	= 4; // (lib_avro.FDb.ind_avjson)
+    _db.ind_avjson_buckets_elems 	= (lib_avro::FAvjson**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvjson*)*_db.ind_avjson_buckets_n); // initial buckets (lib_avro.FDb.ind_avjson)
+    if (!_db.ind_avjson_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FDb.ind_avjson)
+    }
+    memset(_db.ind_avjson_buckets_elems, 0, sizeof(lib_avro::FAvjson*)*_db.ind_avjson_buckets_n); // (lib_avro.FDb.ind_avjson)
+    // initialize LAry avscalar (lib_avro.FDb.avscalar)
+    _db.avscalar_n = 0;
+    memset(_db.avscalar_lary, 0, sizeof(_db.avscalar_lary)); // zero out all level pointers
+    lib_avro::FAvscalar* avscalar_first = (lib_avro::FAvscalar*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvscalar) * (u64(1)<<4));
+    if (!avscalar_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.avscalar_lary[i]  = avscalar_first;
+        avscalar_first    += 1ULL<<i;
+    }
+    // symbol: initialize Tpool
+    _db.symbol_free      = NULL;
+    _db.symbol_blocksize = algo::BumpToPow2(64 * sizeof(lib_avro::FSymbol)); // allocate 64-127 elements at a time
+    // initialize hash table for lib_avro::FAvscalar;
+    _db.ind_avscalar_n             	= 0; // (lib_avro.FDb.ind_avscalar)
+    _db.ind_avscalar_buckets_n     	= 4; // (lib_avro.FDb.ind_avscalar)
+    _db.ind_avscalar_buckets_elems 	= (lib_avro::FAvscalar**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FAvscalar*)*_db.ind_avscalar_buckets_n); // initial buckets (lib_avro.FDb.ind_avscalar)
+    if (!_db.ind_avscalar_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FDb.ind_avscalar)
+    }
+    memset(_db.ind_avscalar_buckets_elems, 0, sizeof(lib_avro::FAvscalar*)*_db.ind_avscalar_buckets_n); // (lib_avro.FDb.ind_avscalar)
+    // initialize LAry walkevent (lib_avro.FDb.walkevent)
+    _db.walkevent_n = 0;
+    memset(_db.walkevent_lary, 0, sizeof(_db.walkevent_lary)); // zero out all level pointers
+    lib_avro::FWalkevent* walkevent_first = (lib_avro::FWalkevent*)algo_lib::malloc_AllocMem(sizeof(lib_avro::FWalkevent) * (u64(1)<<4));
+    if (!walkevent_first) {
+        FatalErrorExit("out of memory");
+    }
+    for (int i = 0; i < 4; i++) {
+        _db.walkevent_lary[i]  = walkevent_first;
+        walkevent_first    += 1ULL<<i;
+    }
+    // initialize hash table for lib_avro::FWalkevent;
+    _db.ind_walkevent_id_n             	= 0; // (lib_avro.FDb.ind_walkevent_id)
+    _db.ind_walkevent_id_buckets_n     	= 4; // (lib_avro.FDb.ind_walkevent_id)
+    _db.ind_walkevent_id_buckets_elems 	= (lib_avro::FWalkevent**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FWalkevent*)*_db.ind_walkevent_id_buckets_n); // initial buckets (lib_avro.FDb.ind_walkevent_id)
+    if (!_db.ind_walkevent_id_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FDb.ind_walkevent_id)
+    }
+    memset(_db.ind_walkevent_id_buckets_elems, 0, sizeof(lib_avro::FWalkevent*)*_db.ind_walkevent_id_buckets_n); // (lib_avro.FDb.ind_walkevent_id)
 
     lib_avro::InitReflection();
+    avwire_LoadStatic(); // gen:ns_gstatic  gstatic:lib_avro.FDb.avwire  load lib_avro.FAvwire records
+    avjson_LoadStatic(); // gen:ns_gstatic  gstatic:lib_avro.FDb.avjson  load lib_avro.FAvjson records
+    avscalar_LoadStatic(); // gen:ns_gstatic  gstatic:lib_avro.FDb.avscalar  load lib_avro.FAvscalar records
+    avkind_LoadStatic(); // gen:ns_gstatic  gstatic:lib_avro.FDb.avkind  load lib_avro.FAvkind records
+    walkevent_LoadStatic(); // gen:ns_gstatic  gstatic:lib_avro.FDb.walkevent  load lib_avro.FWalkevent records
+    avlogical_LoadStatic(); // gen:ns_gstatic  gstatic:lib_avro.FDb.avlogical  load lib_avro.FAvlogical records
 }
 
 // --- lib_avro.FDb..Uninit
 void lib_avro::FDb_Uninit() {
 
-    // lib_avro.FDb.encframe.Uninit (Tary)  //Encode stack, reused by every encode
-    // remove all elements from lib_avro.FDb.encframe
-    encframe_RemoveAll();
-    // free memory for Tary lib_avro.FDb.encframe
-    algo_lib::malloc_FreeMem(_db.encframe_elems, sizeof(lib_avro::Encframe)*_db.encframe_max); // (lib_avro.FDb.encframe)
+    // lib_avro.FDb.ind_walkevent_id.Uninit (Thash)  //
+    // skip destruction of ind_walkevent_id in global scope
 
-    // lib_avro.FDb.frame.Uninit (Tary)  //Skip stack, reused by every skip
-    // remove all elements from lib_avro.FDb.frame
-    frame_RemoveAll();
-    // free memory for Tary lib_avro.FDb.frame
-    algo_lib::malloc_FreeMem(_db.frame_elems, sizeof(lib_avro::Frame)*_db.frame_max); // (lib_avro.FDb.frame)
+    // lib_avro.FDb.walkevent.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_avro.FDb.ind_avscalar.Uninit (Thash)  //
+    // skip destruction of ind_avscalar in global scope
+
+    // lib_avro.FDb.avscalar.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_avro.FDb.ind_avjson.Uninit (Thash)  //
+    // skip destruction of ind_avjson in global scope
+
+    // lib_avro.FDb.avjson.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_avro.FDb.ind_avwire.Uninit (Thash)  //
+    // skip destruction of ind_avwire in global scope
+
+    // lib_avro.FDb.avwire.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_avro.FDb.ind_avlogical.Uninit (Thash)  //
+    // skip destruction of ind_avlogical in global scope
+
+    // lib_avro.FDb.avlogical.Uninit (Lary)  //
+    // skip destruction in global scope
+
+    // lib_avro.FDb.ind_avkind.Uninit (Thash)  //
+    // skip destruction of ind_avkind in global scope
+
+    // lib_avro.FDb.avkind.Uninit (Lary)  //
+    // skip destruction in global scope
 
     // lib_avro.FDb.ind_schema.Uninit (Thash)  //
     // skip destruction of ind_schema in global scope
+}
+
+// --- lib_avro.FSchema.ind_named.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FType* lib_avro::ind_named_Find(lib_avro::FSchema& parent, const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (parent.ind_named_buckets_n - 1);
+    lib_avro::FType *ret = parent.ind_named_buckets_elems[index];
+    for (; ret && !((*ret).fullname == key); ret = ret->schema_ind_named_next) {
+    }
+    return ret;
+}
+
+// --- lib_avro.FSchema.ind_named.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FType& lib_avro::ind_named_FindX(lib_avro::FSchema& parent, const algo::strptr& key) {
+    lib_avro::FType* ret = ind_named_Find(parent, key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_named  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_avro.FSchema.ind_named.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FType* lib_avro::ind_named_GetOrCreate(lib_avro::FSchema& parent, const algo::strptr& key) {
+    lib_avro::FType* ret = ind_named_Find(parent, key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &type_Alloc();
+        (*ret).fullname = key;
+        bool good = type_XrefMaybe(*ret);
+        if (!good) {
+            type_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.FSchema.ind_named.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_named_InsertMaybe(lib_avro::FSchema& parent, lib_avro::FType& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.schema_ind_named_next == (lib_avro::FType*)-1)) {// check if in hash already
+        row.schema_ind_named_hashval = algo::cstring_Hash(0, row.fullname);
+        ind_named_Reserve(parent, 1);
+        u32 index = row.schema_ind_named_hashval & (parent.ind_named_buckets_n - 1);
+        lib_avro::FType* *prev = &parent.ind_named_buckets_elems[index];
+        do {
+            lib_avro::FType* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).fullname == row.fullname) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->schema_ind_named_next;
+        } while (true);
+        if (retval) {
+            row.schema_ind_named_next = *prev;
+            parent.ind_named_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FSchema.ind_named.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_named_Remove(lib_avro::FSchema& parent, lib_avro::FType& row) {
+    if (LIKELY(row.schema_ind_named_next != (lib_avro::FType*)-1)) {// check if in hash already
+        u32 index = row.schema_ind_named_hashval & (parent.ind_named_buckets_n - 1);
+        lib_avro::FType* *prev = &parent.ind_named_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FType *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->schema_ind_named_next; // unlink (singly linked list)
+                parent.ind_named_n--;
+                row.schema_ind_named_next = (lib_avro::FType*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->schema_ind_named_next;
+        }
+    }
+}
+
+// --- lib_avro.FSchema.ind_named.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_named_Reserve(lib_avro::FSchema& parent, int n) {
+    ind_named_AbsReserve(parent,parent.ind_named_n + n);
+}
+
+// --- lib_avro.FSchema.ind_named.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_named_AbsReserve(lib_avro::FSchema& parent, int n) {
+    u32 old_nbuckets = parent.ind_named_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FType*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FType*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FType* *new_buckets = (lib_avro::FType**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FSchema.ind_named");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < parent.ind_named_buckets_n; i++) {
+            lib_avro::FType* elem = parent.ind_named_buckets_elems[i];
+            while (elem) {
+                lib_avro::FType &row        = *elem;
+                lib_avro::FType* next       = row.schema_ind_named_next;
+                u32 index          = row.schema_ind_named_hashval & (new_nbuckets-1);
+                row.schema_ind_named_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(parent.ind_named_buckets_elems, old_size);
+        parent.ind_named_buckets_elems = new_buckets;
+        parent.ind_named_buckets_n = new_nbuckets;
+    }
 }
 
 // --- lib_avro.FSchema.zd_type.Cascdel
@@ -1027,383 +3158,43 @@ void lib_avro::zd_type_InsertBefore(lib_avro::FSchema& parent, lib_avro::FType& 
     }
 }
 
+// --- lib_avro.FSchema..Init
+// Set all fields to initial values.
+void lib_avro::FSchema_Init(lib_avro::FSchema& parent) {
+    parent.p_root = NULL;
+    // initialize hash table for lib_avro::FType;
+    parent.ind_named_n             	= 0; // (lib_avro.FSchema.ind_named)
+    parent.ind_named_buckets_n     	= 4; // (lib_avro.FSchema.ind_named)
+    parent.ind_named_buckets_elems 	= (lib_avro::FType**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FType*)*parent.ind_named_buckets_n); // initial buckets (lib_avro.FSchema.ind_named)
+    if (!parent.ind_named_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FSchema.ind_named)
+    }
+    memset(parent.ind_named_buckets_elems, 0, sizeof(lib_avro::FType*)*parent.ind_named_buckets_n); // (lib_avro.FSchema.ind_named)
+    parent.zd_type_head = NULL; // (lib_avro.FSchema.zd_type)
+    parent.zd_type_n = 0; // (lib_avro.FSchema.zd_type)
+    parent.zd_type_tail = NULL; // (lib_avro.FSchema.zd_type)
+    parent.schema_next = (lib_avro::FSchema*)-1; // (lib_avro.FDb.schema) not-in-tpool's freelist
+    parent.ind_schema_next = (lib_avro::FSchema*)-1; // (lib_avro.FDb.ind_schema) not-in-hash
+    parent.ind_schema_hashval = 0; // stored hash value
+}
+
 // --- lib_avro.FSchema..Uninit
 void lib_avro::FSchema_Uninit(lib_avro::FSchema& parent) {
     zd_type_Cascdel(parent); // dmmeta.cascdel:lib_avro.FSchema.zd_type
     ind_schema_Remove(parent); // remove schema from index ind_schema
+
+    // lib_avro.FSchema.ind_named.Uninit (Thash)  //Named types (record, enum, fixed) by full name
+    algo_lib::malloc_FreeMem(parent.ind_named_buckets_elems, sizeof(lib_avro::FType*)*parent.ind_named_buckets_n); // (lib_avro.FSchema.ind_named)
 }
 
-// --- lib_avro.Kind.value.ToCstr
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-const char* lib_avro::value_ToCstr(const lib_avro::Kind& parent) {
-    const char *ret = NULL;
-    switch(value_GetEnum(parent)) {
-        case lib_avro_Kind_none            : ret = "none";  break;
-        case lib_avro_Kind_null            : ret = "null";  break;
-        case lib_avro_Kind_boolean         : ret = "boolean";  break;
-        case lib_avro_Kind_int             : ret = "int";  break;
-        case lib_avro_Kind_long            : ret = "long";  break;
-        case lib_avro_Kind_float           : ret = "float";  break;
-        case lib_avro_Kind_double          : ret = "double";  break;
-        case lib_avro_Kind_bytes           : ret = "bytes";  break;
-        case lib_avro_Kind_string          : ret = "string";  break;
-        case lib_avro_Kind_record          : ret = "record";  break;
-        case lib_avro_Kind_enum            : ret = "enum";  break;
-        case lib_avro_Kind_array           : ret = "array";  break;
-        case lib_avro_Kind_map             : ret = "map";  break;
-        case lib_avro_Kind_union           : ret = "union";  break;
-        case lib_avro_Kind_fixed           : ret = "fixed";  break;
-        case lib_avro_Kind_field           : ret = "field";  break;
+// --- lib_avro.FSymbol..Uninit
+void lib_avro::FSymbol_Uninit(lib_avro::FSymbol& parent) {
+    lib_avro::FType* p_p_type = parent.p_type;
+    if (p_p_type)  {
+        c_symbol_Remove(*p_p_type, parent);// remove symbol from index c_symbol
     }
-    return ret;
-}
-
-// --- lib_avro.Kind.value.Print
-// Convert value to a string. First, attempt conversion to a known string.
-// If no string matches, print value as a numeric value.
-void lib_avro::value_Print(const lib_avro::Kind& parent, algo::cstring &lhs) {
-    const char *strval = value_ToCstr(parent);
-    if (strval) {
-        lhs << strval;
-    } else {
-        lhs << parent.value;
-    }
-}
-
-// --- lib_avro.Kind.value.SetStrptrMaybe
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-bool lib_avro::value_SetStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) {
-    bool ret = false;
-    switch (elems_N(rhs)) {
-        case 3: {
-            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
-                case LE_STR3('i','n','t'): {
-                    value_SetEnum(parent,lib_avro_Kind_int); ret = true; break;
-                }
-                case LE_STR3('m','a','p'): {
-                    value_SetEnum(parent,lib_avro_Kind_map); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 4: {
-            switch (u64(algo::ReadLE32(rhs.elems))) {
-                case LE_STR4('e','n','u','m'): {
-                    value_SetEnum(parent,lib_avro_Kind_enum); ret = true; break;
-                }
-                case LE_STR4('l','o','n','g'): {
-                    value_SetEnum(parent,lib_avro_Kind_long); ret = true; break;
-                }
-                case LE_STR4('n','o','n','e'): {
-                    value_SetEnum(parent,lib_avro_Kind_none); ret = true; break;
-                }
-                case LE_STR4('n','u','l','l'): {
-                    value_SetEnum(parent,lib_avro_Kind_null); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 5: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
-                case LE_STR5('a','r','r','a','y'): {
-                    value_SetEnum(parent,lib_avro_Kind_array); ret = true; break;
-                }
-                case LE_STR5('b','y','t','e','s'): {
-                    value_SetEnum(parent,lib_avro_Kind_bytes); ret = true; break;
-                }
-                case LE_STR5('f','i','e','l','d'): {
-                    value_SetEnum(parent,lib_avro_Kind_field); ret = true; break;
-                }
-                case LE_STR5('f','i','x','e','d'): {
-                    value_SetEnum(parent,lib_avro_Kind_fixed); ret = true; break;
-                }
-                case LE_STR5('f','l','o','a','t'): {
-                    value_SetEnum(parent,lib_avro_Kind_float); ret = true; break;
-                }
-                case LE_STR5('u','n','i','o','n'): {
-                    value_SetEnum(parent,lib_avro_Kind_union); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 6: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
-                case LE_STR6('d','o','u','b','l','e'): {
-                    value_SetEnum(parent,lib_avro_Kind_double); ret = true; break;
-                }
-                case LE_STR6('r','e','c','o','r','d'): {
-                    value_SetEnum(parent,lib_avro_Kind_record); ret = true; break;
-                }
-                case LE_STR6('s','t','r','i','n','g'): {
-                    value_SetEnum(parent,lib_avro_Kind_string); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 7: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
-                case LE_STR7('b','o','o','l','e','a','n'): {
-                    value_SetEnum(parent,lib_avro_Kind_boolean); ret = true; break;
-                }
-            }
-            break;
-        }
-    }
-    return ret;
-}
-
-// --- lib_avro.Kind.value.SetStrptr
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-void lib_avro::value_SetStrptr(lib_avro::Kind& parent, algo::strptr rhs, lib_avro_KindEnum dflt) {
-    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
-}
-
-// --- lib_avro.Kind.value.ReadStrptrMaybe
-// Convert string to field. Return success value
-bool lib_avro::value_ReadStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) {
-    bool retval = false;
-    retval = value_SetStrptrMaybe(parent,rhs); // try symbol conversion
-    if (!retval) { // didn't work? try reading as underlying type
-        retval = u8_ReadStrptrMaybe(parent.value,rhs);
-    }
-    return retval;
-}
-
-// --- lib_avro.Kind..ReadStrptrMaybe
-// Read fields of lib_avro::Kind from an ascii string.
-// The format of the string is the format of the lib_avro::Kind's only field
-bool lib_avro::Kind_ReadStrptrMaybe(lib_avro::Kind &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = retval && value_ReadStrptrMaybe(parent, in_str);
-    return retval;
-}
-
-// --- lib_avro.Kind..Print
-// print string representation of ROW to string STR
-// cfmt:lib_avro.Kind.String  printfmt:Raw
-void lib_avro::Kind_Print(lib_avro::Kind row, algo::cstring& str) {
-    lib_avro::value_Print(row, str);
-}
-
-// --- lib_avro.FType.symbol.Addary
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-algo::aryptr<algo::cstring> lib_avro::symbol_Addary(lib_avro::FType& parent, algo::aryptr<algo::cstring> rhs) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.symbol_elems && rhs.elems < parent.symbol_elems + parent.symbol_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.FType.symbol  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    i64 nnew = rhs.n_elems;
-    symbol_Reserve(parent, nnew); // reserve space
-    i64 at = parent.symbol_n;
-    for (i64 i = 0; i < nnew; i++) {
-        new (parent.symbol_elems + at + i) algo::cstring(rhs[i]);
-        parent.symbol_n++;
-    }
-    return algo::aryptr<algo::cstring>(parent.symbol_elems + at, nnew);
-}
-
-// --- lib_avro.FType.symbol.Alloc
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-algo::cstring& lib_avro::symbol_Alloc(lib_avro::FType& parent) {
-    symbol_Reserve(parent, 1);
-    i64 n  = parent.symbol_n;
-    i64 at = n;
-    algo::cstring *elems = parent.symbol_elems;
-    new (elems + at) algo::cstring(); // construct new element, default initializer
-    parent.symbol_n = n+1;
-    return elems[at];
-}
-
-// --- lib_avro.FType.symbol.AllocAt
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::cstring& lib_avro::symbol_AllocAt(lib_avro::FType& parent, i64 at) {
-    symbol_Reserve(parent, 1);
-    i64 n  = parent.symbol_n;
-    if (UNLIKELY(u64(at) >= u64(n+1))) {
-        FatalErrorExit("lib_avro.bad_alloc_at  field:lib_avro.FType.symbol  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.symbol_elems;
-    memmove(elems + at + 1, elems + at, (n - at) * sizeof(algo::cstring));
-    new (elems + at) algo::cstring(); // construct element, default initializer
-    parent.symbol_n = n+1;
-    return elems[at];
-}
-
-// --- lib_avro.FType.symbol.AllocN
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> lib_avro::symbol_AllocN(lib_avro::FType& parent, i64 n_elems) {
-    symbol_Reserve(parent, n_elems);
-    i64 old_n  = parent.symbol_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.symbol_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.symbol_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- lib_avro.FType.symbol.AllocNAt
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-algo::aryptr<algo::cstring> lib_avro::symbol_AllocNAt(lib_avro::FType& parent, i64 n_elems, i64 at) {
-    symbol_Reserve(parent, n_elems);
-    i64 n  = parent.symbol_n;
-    if (UNLIKELY(u64(at) > u64(n))) {
-        FatalErrorExit("lib_avro.bad_alloc_n_at  field:lib_avro.FType.symbol  comment:'index out of range'");
-    }
-    algo::cstring *elems = parent.symbol_elems;
-    memmove(elems + at + n_elems, elems + at, (n - at) * sizeof(algo::cstring));
-    for (i64 i = 0; i < n_elems; i++) {
-        new (elems + at + i) algo::cstring(); // construct new element, default initialize
-    }
-    parent.symbol_n = n+n_elems;
-    return algo::aryptr<algo::cstring>(elems+at,n_elems);
-}
-
-// --- lib_avro.FType.symbol.Remove
-// Remove item by index. If index outside of range, do nothing.
-void lib_avro::symbol_Remove(lib_avro::FType& parent, u64 i) {
-    u64 lim = parent.symbol_n;
-    algo::cstring *elems = parent.symbol_elems;
-    if (i < lim) {
-        elems[i].~cstring(); // destroy element
-        memmove(elems + i, elems + (i + 1), sizeof(algo::cstring) * (lim - (i + 1)));
-        parent.symbol_n = lim - 1;
-    }
-}
-
-// --- lib_avro.FType.symbol.RemoveAll
-void lib_avro::symbol_RemoveAll(lib_avro::FType& parent) {
-    u64 n = parent.symbol_n;
-    for (u64 i=0; i<n; i++) {
-        parent.symbol_elems[i].~cstring();
-    }
-    parent.symbol_n = 0;
-}
-
-// --- lib_avro.FType.symbol.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void lib_avro::symbol_RemoveLast(lib_avro::FType& parent) {
-    u64 n = parent.symbol_n;
-    if (n > 0) {
-        n -= 1;
-        symbol_qFind(parent, u64(n)).~cstring();
-        parent.symbol_n = n;
-    }
-}
-
-// --- lib_avro.FType.symbol.AbsReserve
-// Make sure N elements fit in array. Process dies if out of memory
-void lib_avro::symbol_AbsReserve(lib_avro::FType& parent, i64 n) {
-    u64 old_max  = parent.symbol_max;
-    if (n > i64(old_max)) {
-        u64 new_max  = i64_Max(i64_Max(old_max * 2, n), 4);
-        void *new_mem = algo_lib::malloc_ReallocMem(parent.symbol_elems, old_max * sizeof(algo::cstring), new_max * sizeof(algo::cstring));
-        if (UNLIKELY(!new_mem)) {
-            FatalErrorExit("lib_avro.tary_nomem  field:lib_avro.FType.symbol  comment:'out of memory'");
-        }
-        parent.symbol_elems = (algo::cstring*)new_mem;
-        parent.symbol_max = new_max;
-    }
-}
-
-// --- lib_avro.FType.symbol.Setary
-// Copy contents of RHS to PARENT.
-void lib_avro::symbol_Setary(lib_avro::FType& parent, lib_avro::FType &rhs) {
-    symbol_RemoveAll(parent);
-    i64 nnew = rhs.symbol_n;
-    symbol_Reserve(parent, nnew); // reserve space
-    for (i64 i = 0; i < nnew; i++) { // copy elements over
-        new (parent.symbol_elems + i) algo::cstring(symbol_qFind(rhs, i));
-        parent.symbol_n = i + 1;
-    }
-}
-
-// --- lib_avro.FType.symbol.Setary2
-// Copy specified array into symbol, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-void lib_avro::symbol_Setary(lib_avro::FType& parent, const algo::aryptr<algo::cstring> &rhs) {
-    symbol_RemoveAll(parent);
-    symbol_Addary(parent, rhs);
-}
-
-// --- lib_avro.FType.symbol.AllocNVal
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-algo::aryptr<algo::cstring> lib_avro::symbol_AllocNVal(lib_avro::FType& parent, i64 n_elems, const algo::cstring& val) {
-    symbol_Reserve(parent, n_elems);
-    i64 old_n  = parent.symbol_n;
-    i64 new_n = old_n + n_elems;
-    algo::cstring *elems = parent.symbol_elems;
-    for (i64 i = old_n; i < new_n; i++) {
-        new (elems + i) algo::cstring(val);
-    }
-    parent.symbol_n = new_n;
-    return algo::aryptr<algo::cstring>(elems + old_n, n_elems);
-}
-
-// --- lib_avro.FType.symbol.ReadStrptrMaybe
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-bool lib_avro::symbol_ReadStrptrMaybe(lib_avro::FType& parent, algo::strptr in_str) {
-    bool retval = true;
-    algo::cstring &elem = symbol_Alloc(parent);
-    retval = algo::cstring_ReadStrptrMaybe(elem, in_str);
-    if (!retval) {
-        symbol_RemoveLast(parent);
-    }
-    return retval;
-}
-
-// --- lib_avro.FType.symbol.Insary
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-void lib_avro::symbol_Insary(lib_avro::FType& parent, algo::aryptr<algo::cstring> rhs, i64 at) {
-    bool overlaps = rhs.n_elems>0 && rhs.elems >= parent.symbol_elems && rhs.elems < parent.symbol_elems + parent.symbol_max;
-    if (UNLIKELY(overlaps)) {
-        FatalErrorExit("lib_avro.tary_alias  field:lib_avro.FType.symbol  comment:'alias error: sub-array is being appended to the whole'");
-    }
-    if (UNLIKELY(u64(at) >= u64(parent.symbol_n+1))) {
-        FatalErrorExit("lib_avro.bad_insary  field:lib_avro.FType.symbol  comment:'index out of range'");
-    }
-    i64 nnew = rhs.n_elems;
-    i64 nmove = parent.symbol_n - at;
-    symbol_Reserve(parent, nnew); // reserve space
-    for (i64 i = nmove-1; i >=0 ; --i) {
-        new (parent.symbol_elems + at + nnew + i) algo::cstring(parent.symbol_elems[at + i]);
-        parent.symbol_elems[at + i].~cstring(); // destroy element
-    }
-    for (i64 i = 0; i < nnew; ++i) {
-        new (parent.symbol_elems + at + i) algo::cstring(rhs[i]);
-    }
-    parent.symbol_n += nnew;
-}
-
-// --- lib_avro.FType.symbol.RemRegion
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-void lib_avro::symbol_RemRegion(lib_avro::FType& parent, i64 beg, i64 n) {
-    i64 end = i64_Min(beg+n, parent.symbol_n);
-    beg = i64_Max(beg,0);
-    n = end-beg;
-    if (n>0) {
-        for (i64 i=beg; i<end; i++) {
-            parent.symbol_elems[i].~cstring();
-        }
-        memmove(parent.symbol_elems+beg, parent.symbol_elems+end, sizeof(algo::cstring) * (parent.symbol_n-end));
-        parent.symbol_n -= n;
+    if (p_p_type)  {
+        ind_symbol_Remove(*p_p_type, parent);// remove symbol from index ind_symbol
     }
 }
 
@@ -1568,13 +3359,328 @@ void lib_avro::zd_child_InsertBefore(lib_avro::FType& parent, lib_avro::FType& r
     }
 }
 
+// --- lib_avro.FType.c_symbol.Cascdel
+// Delete all elements pointed to by the index.
+void lib_avro::c_symbol_Cascdel(lib_avro::FType& parent) {
+    // Each row's delete removes it from this array (heaplike: O(1) swap;
+    // unique: the backward scan finds the last element first), and a cascade
+    // that deletes other members keeps the array consistent, so re-reading
+    // c_symbol_n each iteration visits every remaining row exactly once.
+    while (parent.c_symbol_n > 0) {
+        symbol_Delete(*parent.c_symbol_elems[parent.c_symbol_n - 1]);
+    }
+}
+
+// --- lib_avro.FType.c_symbol.Insert
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+void lib_avro::c_symbol_Insert(lib_avro::FType& parent, lib_avro::FSymbol& row) {
+    if (!row.type_c_symbol_in_ary) {
+        c_symbol_Reserve(parent, 1);
+        u64 n  = parent.c_symbol_n++;
+        parent.c_symbol_elems[n] = &row;
+        row.type_c_symbol_in_ary = true;
+    }
+}
+
+// --- lib_avro.FType.c_symbol.InsertMaybe
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Return value: whether element was inserted into array.
+bool lib_avro::c_symbol_InsertMaybe(lib_avro::FType& parent, lib_avro::FSymbol& row) {
+    bool retval = !type_c_symbol_InAryQ(row);
+    c_symbol_Insert(parent,row); // check is performed in _Insert again
+    return retval;
+}
+
+// --- lib_avro.FType.c_symbol.Remove
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+void lib_avro::c_symbol_Remove(lib_avro::FType& parent, lib_avro::FSymbol& row) {
+    i64 n = parent.c_symbol_n;
+    if (bool_Update(row.type_c_symbol_in_ary,false)) {
+        lib_avro::FSymbol* *elems = parent.c_symbol_elems;
+        // search backward, so that most recently added element is found first.
+        // if found, shift array.
+        for (i64 i = n-1; i>=0; i--) {
+            lib_avro::FSymbol* elem = elems[i]; // fetch element
+            if (elem == &row) {
+                i64 j = i + 1;
+                size_t nbytes = sizeof(lib_avro::FSymbol*) * (n - j);
+                memmove(elems + i, elems + j, nbytes);
+                parent.c_symbol_n = n - 1;
+                break;
+            }
+        }
+    }
+}
+
+// --- lib_avro.FType.c_symbol.Reserve
+// Reserve space in index for N more elements;
+void lib_avro::c_symbol_Reserve(lib_avro::FType& parent, u64 n) {
+    u64 old_max = parent.c_symbol_max;
+    if (UNLIKELY(parent.c_symbol_n + n > old_max)) {
+        u64 new_max  = u64_Max(u64_Max(old_max * 2, parent.c_symbol_n + n), 4);
+        u64 old_size = old_max * sizeof(lib_avro::FSymbol*);
+        u64 new_size = new_max * sizeof(lib_avro::FSymbol*);
+        void *new_mem = algo_lib::malloc_ReallocMem(parent.c_symbol_elems, old_size, new_size);
+        if (UNLIKELY(!new_mem)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FType.c_symbol");
+        }
+        parent.c_symbol_elems = (lib_avro::FSymbol**)new_mem;
+        parent.c_symbol_max = new_max;
+    }
+}
+
+// --- lib_avro.FType.ind_symbol.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FSymbol* lib_avro::ind_symbol_Find(lib_avro::FType& parent, const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (parent.ind_symbol_buckets_n - 1);
+    lib_avro::FSymbol *ret = parent.ind_symbol_buckets_elems[index];
+    for (; ret && !((*ret).name == key); ret = ret->type_ind_symbol_next) {
+    }
+    return ret;
+}
+
+// --- lib_avro.FType.ind_symbol.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FSymbol& lib_avro::ind_symbol_FindX(lib_avro::FType& parent, const algo::strptr& key) {
+    lib_avro::FSymbol* ret = ind_symbol_Find(parent, key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_symbol  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_avro.FType.ind_symbol.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FSymbol* lib_avro::ind_symbol_GetOrCreate(lib_avro::FType& parent, const algo::strptr& key) {
+    lib_avro::FSymbol* ret = ind_symbol_Find(parent, key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &symbol_Alloc();
+        (*ret).name = key;
+        bool good = symbol_XrefMaybe(*ret);
+        if (!good) {
+            symbol_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.FType.ind_symbol.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_symbol_InsertMaybe(lib_avro::FType& parent, lib_avro::FSymbol& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.type_ind_symbol_next == (lib_avro::FSymbol*)-1)) {// check if in hash already
+        row.type_ind_symbol_hashval = algo::cstring_Hash(0, row.name);
+        ind_symbol_Reserve(parent, 1);
+        u32 index = row.type_ind_symbol_hashval & (parent.ind_symbol_buckets_n - 1);
+        lib_avro::FSymbol* *prev = &parent.ind_symbol_buckets_elems[index];
+        do {
+            lib_avro::FSymbol* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).name == row.name) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->type_ind_symbol_next;
+        } while (true);
+        if (retval) {
+            row.type_ind_symbol_next = *prev;
+            parent.ind_symbol_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FType.ind_symbol.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_symbol_Remove(lib_avro::FType& parent, lib_avro::FSymbol& row) {
+    if (LIKELY(row.type_ind_symbol_next != (lib_avro::FSymbol*)-1)) {// check if in hash already
+        u32 index = row.type_ind_symbol_hashval & (parent.ind_symbol_buckets_n - 1);
+        lib_avro::FSymbol* *prev = &parent.ind_symbol_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FSymbol *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->type_ind_symbol_next; // unlink (singly linked list)
+                parent.ind_symbol_n--;
+                row.type_ind_symbol_next = (lib_avro::FSymbol*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->type_ind_symbol_next;
+        }
+    }
+}
+
+// --- lib_avro.FType.ind_symbol.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_symbol_Reserve(lib_avro::FType& parent, int n) {
+    ind_symbol_AbsReserve(parent,parent.ind_symbol_n + n);
+}
+
+// --- lib_avro.FType.ind_symbol.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_symbol_AbsReserve(lib_avro::FType& parent, int n) {
+    u32 old_nbuckets = parent.ind_symbol_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FSymbol*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FSymbol*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FSymbol* *new_buckets = (lib_avro::FSymbol**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FType.ind_symbol");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < parent.ind_symbol_buckets_n; i++) {
+            lib_avro::FSymbol* elem = parent.ind_symbol_buckets_elems[i];
+            while (elem) {
+                lib_avro::FSymbol &row        = *elem;
+                lib_avro::FSymbol* next       = row.type_ind_symbol_next;
+                u32 index          = row.type_ind_symbol_hashval & (new_nbuckets-1);
+                row.type_ind_symbol_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(parent.ind_symbol_buckets_elems, old_size);
+        parent.ind_symbol_buckets_elems = new_buckets;
+        parent.ind_symbol_buckets_n = new_nbuckets;
+    }
+}
+
+// --- lib_avro.FType.ind_child.Find
+// Find row by key. Return NULL if not found.
+lib_avro::FType* lib_avro::ind_child_Find(lib_avro::FType& parent, const algo::strptr& key) {
+    u32 index = algo::cstring_Hash(0, key) & (parent.ind_child_buckets_n - 1);
+    lib_avro::FType *ret = parent.ind_child_buckets_elems[index];
+    for (; ret && !((*ret).fullname == key); ret = ret->type_ind_child_next) {
+    }
+    return ret;
+}
+
+// --- lib_avro.FType.ind_child.FindX
+// Look up row by key and return reference. Throw exception if not found
+lib_avro::FType& lib_avro::ind_child_FindX(lib_avro::FType& parent, const algo::strptr& key) {
+    lib_avro::FType* ret = ind_child_Find(parent, key);
+    vrfy(ret, tempstr() << "lib_avro.key_error  table:ind_child  key:'"<<key<<"'  comment:'key not found'");
+    return *ret;
+}
+
+// --- lib_avro.FType.ind_child.GetOrCreate
+// Find row by key. If not found, create and x-reference a new row with with this key.
+lib_avro::FType* lib_avro::ind_child_GetOrCreate(lib_avro::FType& parent, const algo::strptr& key) {
+    lib_avro::FType* ret = ind_child_Find(parent, key);
+    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
+        ret         = &type_Alloc();
+        (*ret).fullname = key;
+        bool good = type_XrefMaybe(*ret);
+        if (!good) {
+            type_Delete(*ret); // delete offending row, any existin xrefs are cleared
+            ret = NULL;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.FType.ind_child.InsertMaybe
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+bool lib_avro::ind_child_InsertMaybe(lib_avro::FType& parent, lib_avro::FType& row) {
+    bool retval = true; // if already in hash, InsertMaybe returns true
+    if (LIKELY(row.type_ind_child_next == (lib_avro::FType*)-1)) {// check if in hash already
+        row.type_ind_child_hashval = algo::cstring_Hash(0, row.fullname);
+        ind_child_Reserve(parent, 1);
+        u32 index = row.type_ind_child_hashval & (parent.ind_child_buckets_n - 1);
+        lib_avro::FType* *prev = &parent.ind_child_buckets_elems[index];
+        do {
+            lib_avro::FType* ret = *prev;
+            if (!ret) { // exit condition 1: reached the end of the list
+                break;
+            }
+            if ((*ret).fullname == row.fullname) { // exit condition 2: found matching key
+                retval = false;
+                break;
+            }
+            prev = &ret->type_ind_child_next;
+        } while (true);
+        if (retval) {
+            row.type_ind_child_next = *prev;
+            parent.ind_child_n++;
+            *prev = &row;
+        }
+    }
+    return retval;
+}
+
+// --- lib_avro.FType.ind_child.Remove
+// Remove reference to element from hash index. If element is not in hash, do nothing
+void lib_avro::ind_child_Remove(lib_avro::FType& parent, lib_avro::FType& row) {
+    if (LIKELY(row.type_ind_child_next != (lib_avro::FType*)-1)) {// check if in hash already
+        u32 index = row.type_ind_child_hashval & (parent.ind_child_buckets_n - 1);
+        lib_avro::FType* *prev = &parent.ind_child_buckets_elems[index]; // addr of pointer to current element
+        while (lib_avro::FType *next = *prev) {                          // scan the collision chain for our element
+            if (next == &row) {        // found it?
+                *prev = next->type_ind_child_next; // unlink (singly linked list)
+                parent.ind_child_n--;
+                row.type_ind_child_next = (lib_avro::FType*)-1;// not-in-hash
+                break;
+            }
+            prev = &next->type_ind_child_next;
+        }
+    }
+}
+
+// --- lib_avro.FType.ind_child.Reserve
+// Reserve enough room in the hash for N more elements. Return success code.
+void lib_avro::ind_child_Reserve(lib_avro::FType& parent, int n) {
+    ind_child_AbsReserve(parent,parent.ind_child_n + n);
+}
+
+// --- lib_avro.FType.ind_child.AbsReserve
+// Reserve enough room for exacty N elements. Return success code.
+void lib_avro::ind_child_AbsReserve(lib_avro::FType& parent, int n) {
+    u32 old_nbuckets = parent.ind_child_buckets_n;
+    u32 new_nelems   = n;
+    // # of elements has to be roughly equal to the number of buckets
+    if (new_nelems > old_nbuckets) {
+        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
+        u32 old_size = old_nbuckets * sizeof(lib_avro::FType*);
+        u32 new_size = new_nbuckets * sizeof(lib_avro::FType*);
+        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
+        // means new memory will have to be allocated anyway
+        lib_avro::FType* *new_buckets = (lib_avro::FType**)algo_lib::malloc_AllocMem(new_size);
+        if (UNLIKELY(!new_buckets)) {
+            FatalErrorExit("lib_avro.out_of_memory  field:lib_avro.FType.ind_child");
+        }
+        memset(new_buckets, 0, new_size); // clear pointers
+        // rehash all entries
+        for (int i = 0; i < parent.ind_child_buckets_n; i++) {
+            lib_avro::FType* elem = parent.ind_child_buckets_elems[i];
+            while (elem) {
+                lib_avro::FType &row        = *elem;
+                lib_avro::FType* next       = row.type_ind_child_next;
+                u32 index          = row.type_ind_child_hashval & (new_nbuckets-1);
+                row.type_ind_child_next     = new_buckets[index];
+                new_buckets[index] = &row;
+                elem               = next;
+            }
+        }
+        // free old array
+        algo_lib::malloc_FreeMem(parent.ind_child_buckets_elems, old_size);
+        parent.ind_child_buckets_elems = new_buckets;
+        parent.ind_child_buckets_n = new_nbuckets;
+    }
+}
+
 // --- lib_avro.FType..Init
 // Set all fields to initial values.
 void lib_avro::FType_Init(lib_avro::FType& parent) {
     parent.size = i64(0);
-    parent.symbol_elems 	= 0; // (lib_avro.FType.symbol)
-    parent.symbol_n     	= 0; // (lib_avro.FType.symbol)
-    parent.symbol_max   	= 0; // (lib_avro.FType.symbol)
     parent.p_items = NULL;
     parent.c_branch_elems = NULL; // (lib_avro.FType.c_branch)
     parent.c_branch_n = 0; // (lib_avro.FType.c_branch)
@@ -1584,13 +3690,41 @@ void lib_avro::FType_Init(lib_avro::FType& parent) {
     parent.zd_child_head = NULL; // (lib_avro.FType.zd_child)
     parent.zd_child_n = 0; // (lib_avro.FType.zd_child)
     parent.zd_child_tail = NULL; // (lib_avro.FType.zd_child)
+    parent.p_kind = NULL;
+    parent.p_logical = NULL;
+    parent.c_symbol_elems = NULL; // (lib_avro.FType.c_symbol)
+    parent.c_symbol_n = 0; // (lib_avro.FType.c_symbol)
+    parent.c_symbol_max = 0; // (lib_avro.FType.c_symbol)
+    // initialize hash table for lib_avro::FSymbol;
+    parent.ind_symbol_n             	= 0; // (lib_avro.FType.ind_symbol)
+    parent.ind_symbol_buckets_n     	= 4; // (lib_avro.FType.ind_symbol)
+    parent.ind_symbol_buckets_elems 	= (lib_avro::FSymbol**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FSymbol*)*parent.ind_symbol_buckets_n); // initial buckets (lib_avro.FType.ind_symbol)
+    if (!parent.ind_symbol_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FType.ind_symbol)
+    }
+    memset(parent.ind_symbol_buckets_elems, 0, sizeof(lib_avro::FSymbol*)*parent.ind_symbol_buckets_n); // (lib_avro.FType.ind_symbol)
+    parent.p_scalar = NULL;
+    parent.p_json = NULL;
+    // initialize hash table for lib_avro::FType;
+    parent.ind_child_n             	= 0; // (lib_avro.FType.ind_child)
+    parent.ind_child_buckets_n     	= 4; // (lib_avro.FType.ind_child)
+    parent.ind_child_buckets_elems 	= (lib_avro::FType**)algo_lib::malloc_AllocMem(sizeof(lib_avro::FType*)*parent.ind_child_buckets_n); // initial buckets (lib_avro.FType.ind_child)
+    if (!parent.ind_child_buckets_elems) {
+        FatalErrorExit("out of memory"); // (lib_avro.FType.ind_child)
+    }
+    memset(parent.ind_child_buckets_elems, 0, sizeof(lib_avro::FType*)*parent.ind_child_buckets_n); // (lib_avro.FType.ind_child)
+    parent.precision = i32(0);
+    parent.scale = i32(0);
     parent.zerosize = bool(false);
-    parent.finite = bool(false);
     parent.type_next = (lib_avro::FType*)-1; // (lib_avro.FDb.type) not-in-tpool's freelist
+    parent.schema_ind_named_next = (lib_avro::FType*)-1; // (lib_avro.FSchema.ind_named) not-in-hash
+    parent.schema_ind_named_hashval = 0; // stored hash value
     parent.schema_zd_type_next = (lib_avro::FType*)-1; // (lib_avro.FSchema.zd_type) not-in-list
     parent.schema_zd_type_prev = NULL; // (lib_avro.FSchema.zd_type)
     parent.type_zd_child_next = (lib_avro::FType*)-1; // (lib_avro.FType.zd_child) not-in-list
     parent.type_zd_child_prev = NULL; // (lib_avro.FType.zd_child)
+    parent.type_ind_child_next = (lib_avro::FType*)-1; // (lib_avro.FType.ind_child) not-in-hash
+    parent.type_ind_child_hashval = 0; // stored hash value
 }
 
 // --- lib_avro.FType..Uninit
@@ -1615,6 +3749,7 @@ void lib_avro::FType_Uninit(lib_avro::FType& parent) {
             row = up;
         }
     }
+    c_symbol_Cascdel(parent); // dmmeta.cascdel:lib_avro.FType.c_symbol
     zd_child_Cascdel(parent); // dmmeta.cascdel:lib_avro.FType.zd_child
     lib_avro::FSchema* p_p_schema = parent.p_schema;
     if (p_p_schema)  {
@@ -1624,15 +3759,45 @@ void lib_avro::FType_Uninit(lib_avro::FType& parent) {
     if (p_p_parent)  {
         zd_child_Remove(*p_p_parent, parent);// remove type from index zd_child
     }
+    if (p_p_parent)  {
+        ind_child_Remove(*p_p_parent, parent);// remove type from index ind_child
+    }
+    if (p_p_schema)  {
+        ind_named_Remove(*p_p_schema, parent);// remove type from index ind_named
+    }
+
+    // lib_avro.FType.ind_child.Uninit (Thash)  //Fields of a record by name; a second field of a name is refused
+    algo_lib::malloc_FreeMem(parent.ind_child_buckets_elems, sizeof(lib_avro::FType*)*parent.ind_child_buckets_n); // (lib_avro.FType.ind_child)
+
+    // lib_avro.FType.ind_symbol.Uninit (Thash)  //Enum: symbols by name; a second symbol of a name is refused
+    algo_lib::malloc_FreeMem(parent.ind_symbol_buckets_elems, sizeof(lib_avro::FSymbol*)*parent.ind_symbol_buckets_n); // (lib_avro.FType.ind_symbol)
+
+    // lib_avro.FType.c_symbol.Uninit (Ptrary)  //Enum: symbols in index order
+    algo_lib::malloc_FreeMem(parent.c_symbol_elems, sizeof(lib_avro::FSymbol*)*parent.c_symbol_max); // (lib_avro.FType.c_symbol)
 
     // lib_avro.FType.c_branch.Uninit (Ptrary)  //Union: branch types in index order
     algo_lib::malloc_FreeMem(parent.c_branch_elems, sizeof(lib_avro::FType*)*parent.c_branch_max); // (lib_avro.FType.c_branch)
+}
 
-    // lib_avro.FType.symbol.Uninit (Tary)  //Enum: symbols in index order
-    // remove all elements from lib_avro.FType.symbol
-    symbol_RemoveAll(parent);
-    // free memory for Tary lib_avro.FType.symbol
-    algo_lib::malloc_FreeMem(parent.symbol_elems, sizeof(algo::cstring)*parent.symbol_max); // (lib_avro.FType.symbol)
+// --- lib_avro.FWalkevent.base.CopyOut
+// Copy fields out of row
+void lib_avro::walkevent_CopyOut(lib_avro::FWalkevent &row, serdedb::Walkevent &out) {
+    out.walkevent = row.walkevent;
+    out.id = row.id;
+    out.comment = algo::Comment(row.comment);
+}
+
+// --- lib_avro.FWalkevent.base.CopyIn
+// Copy fields in to row
+void lib_avro::walkevent_CopyIn(lib_avro::FWalkevent &row, serdedb::Walkevent &in) {
+    row.walkevent = in.walkevent;
+    row.id = in.id;
+    row.comment = in.comment;
+}
+
+// --- lib_avro.FWalkevent..Uninit
+void lib_avro::FWalkevent_Uninit(lib_avro::FWalkevent& parent) {
+    ind_walkevent_id_Remove(parent); // remove walkevent from index ind_walkevent_id
 }
 
 // --- lib_avro.FieldId.value.ToCstr
@@ -1641,6 +3806,12 @@ void lib_avro::FType_Uninit(lib_avro::FType& parent) {
 const char* lib_avro::value_ToCstr(const lib_avro::FieldId& parent) {
     const char *ret = NULL;
     switch(value_GetEnum(parent)) {
+        case lib_avro_FieldId_name         : ret = "name";  break;
+        case lib_avro_FieldId_size         : ret = "size";  break;
+        case lib_avro_FieldId_logicalType  : ret = "logicalType";  break;
+        case lib_avro_FieldId_precision    : ret = "precision";  break;
+        case lib_avro_FieldId_scale        : ret = "scale";  break;
+        case lib_avro_FieldId_symbols      : ret = "symbols";  break;
         case lib_avro_FieldId_value        : ret = "value";  break;
     }
     return ret;
@@ -1665,10 +3836,50 @@ void lib_avro::value_Print(const lib_avro::FieldId& parent, algo::cstring &lhs) 
 bool lib_avro::value_SetStrptrMaybe(lib_avro::FieldId& parent, algo::strptr rhs) {
     bool ret = false;
     switch (elems_N(rhs)) {
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('n','a','m','e'): {
+                    value_SetEnum(parent,lib_avro_FieldId_name); ret = true; break;
+                }
+                case LE_STR4('s','i','z','e'): {
+                    value_SetEnum(parent,lib_avro_FieldId_size); ret = true; break;
+                }
+            }
+            break;
+        }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('s','c','a','l','e'): {
+                    value_SetEnum(parent,lib_avro_FieldId_scale); ret = true; break;
+                }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,lib_avro_FieldId_value); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('s','y','m','b','o','l','s'): {
+                    value_SetEnum(parent,lib_avro_FieldId_symbols); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 9: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('p','r','e','c','i','s','i','o'): {
+                    if (memcmp(rhs.elems+8,"n",1)==0) { value_SetEnum(parent,lib_avro_FieldId_precision); ret = true; break; }
+                    break;
+                }
+            }
+            break;
+        }
+        case 11: {
+            switch (algo::ReadLE64(rhs.elems)) {
+                case LE_STR8('l','o','g','i','c','a','l','T'): {
+                    if (memcmp(rhs.elems+8,"ype",3)==0) { value_SetEnum(parent,lib_avro_FieldId_logicalType); ret = true; break; }
+                    break;
                 }
             }
             break;
@@ -1805,6 +4016,162 @@ void lib_avro::Find_Print(lib_avro::Find row, algo::cstring& str) {
     lib_avro::value_Print(row, str);
 }
 
+// --- lib_avro.Kind.value.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_avro::value_ToCstr(const lib_avro::Kind& parent) {
+    const char *ret = NULL;
+    switch(value_GetEnum(parent)) {
+        case lib_avro_Kind_array           : ret = "array";  break;
+        case lib_avro_Kind_boolean         : ret = "boolean";  break;
+        case lib_avro_Kind_bytes           : ret = "bytes";  break;
+        case lib_avro_Kind_double          : ret = "double";  break;
+        case lib_avro_Kind_enum            : ret = "enum";  break;
+        case lib_avro_Kind_field           : ret = "field";  break;
+        case lib_avro_Kind_fixed           : ret = "fixed";  break;
+        case lib_avro_Kind_float           : ret = "float";  break;
+        case lib_avro_Kind_int             : ret = "int";  break;
+        case lib_avro_Kind_long            : ret = "long";  break;
+        case lib_avro_Kind_map             : ret = "map";  break;
+        case lib_avro_Kind_none            : ret = "none";  break;
+        case lib_avro_Kind_null            : ret = "null";  break;
+        case lib_avro_Kind_record          : ret = "record";  break;
+        case lib_avro_Kind_string          : ret = "string";  break;
+        case lib_avro_Kind_union           : ret = "union";  break;
+    }
+    return ret;
+}
+
+// --- lib_avro.Kind.value.Print
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+void lib_avro::value_Print(const lib_avro::Kind& parent, algo::cstring &lhs) {
+    const char *strval = value_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.value;
+    }
+}
+
+// --- lib_avro.Kind.value.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_avro::value_SetStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 3: {
+            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
+                case LE_STR3('i','n','t'): {
+                    value_SetEnum(parent,lib_avro_Kind_int); ret = true; break;
+                }
+                case LE_STR3('m','a','p'): {
+                    value_SetEnum(parent,lib_avro_Kind_map); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('e','n','u','m'): {
+                    value_SetEnum(parent,lib_avro_Kind_enum); ret = true; break;
+                }
+                case LE_STR4('l','o','n','g'): {
+                    value_SetEnum(parent,lib_avro_Kind_long); ret = true; break;
+                }
+                case LE_STR4('n','o','n','e'): {
+                    value_SetEnum(parent,lib_avro_Kind_none); ret = true; break;
+                }
+                case LE_STR4('n','u','l','l'): {
+                    value_SetEnum(parent,lib_avro_Kind_null); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('a','r','r','a','y'): {
+                    value_SetEnum(parent,lib_avro_Kind_array); ret = true; break;
+                }
+                case LE_STR5('b','y','t','e','s'): {
+                    value_SetEnum(parent,lib_avro_Kind_bytes); ret = true; break;
+                }
+                case LE_STR5('f','i','e','l','d'): {
+                    value_SetEnum(parent,lib_avro_Kind_field); ret = true; break;
+                }
+                case LE_STR5('f','i','x','e','d'): {
+                    value_SetEnum(parent,lib_avro_Kind_fixed); ret = true; break;
+                }
+                case LE_STR5('f','l','o','a','t'): {
+                    value_SetEnum(parent,lib_avro_Kind_float); ret = true; break;
+                }
+                case LE_STR5('u','n','i','o','n'): {
+                    value_SetEnum(parent,lib_avro_Kind_union); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 6: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)) {
+                case LE_STR6('d','o','u','b','l','e'): {
+                    value_SetEnum(parent,lib_avro_Kind_double); ret = true; break;
+                }
+                case LE_STR6('r','e','c','o','r','d'): {
+                    value_SetEnum(parent,lib_avro_Kind_record); ret = true; break;
+                }
+                case LE_STR6('s','t','r','i','n','g'): {
+                    value_SetEnum(parent,lib_avro_Kind_string); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 7: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
+                case LE_STR7('b','o','o','l','e','a','n'): {
+                    value_SetEnum(parent,lib_avro_Kind_boolean); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.Kind.value.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_avro::value_SetStrptr(lib_avro::Kind& parent, algo::strptr rhs, lib_avro_KindEnum dflt) {
+    if (!value_SetStrptrMaybe(parent,rhs)) value_SetEnum(parent,dflt);
+}
+
+// --- lib_avro.Kind.value.ReadStrptrMaybe
+// Convert string to field. Return success value
+bool lib_avro::value_ReadStrptrMaybe(lib_avro::Kind& parent, algo::strptr rhs) {
+    bool retval = false;
+    retval = value_SetStrptrMaybe(parent,rhs); // try symbol conversion
+    if (!retval) { // didn't work? try reading as underlying type
+        retval = u8_ReadStrptrMaybe(parent.value,rhs);
+    }
+    return retval;
+}
+
+// --- lib_avro.Kind..ReadStrptrMaybe
+// Read fields of lib_avro::Kind from an ascii string.
+// The format of the string is the format of the lib_avro::Kind's only field
+bool lib_avro::Kind_ReadStrptrMaybe(lib_avro::Kind &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = retval && value_ReadStrptrMaybe(parent, in_str);
+    return retval;
+}
+
+// --- lib_avro.Kind..Print
+// print string representation of ROW to string STR
+// cfmt:lib_avro.Kind.String  printfmt:Raw
+void lib_avro::Kind_Print(lib_avro::Kind row, algo::cstring& str) {
+    lib_avro::value_Print(row, str);
+}
+
 // --- lib_avro.Value..Print
 // print string representation of ROW to string STR
 // cfmt:lib_avro.Value.String  printfmt:Tuple
@@ -1823,6 +4190,109 @@ void lib_avro::Value_Print(lib_avro::Value& row, algo::cstring& str) {
 
     algo::strptr_Print(row.str, temp);
     PrintAttrSpaceReset(str,"str", temp);
+
+    u128_Print(row.dec, temp);
+    PrintAttrSpaceReset(str,"dec", temp);
+}
+
+// --- lib_avro.Walk.event.ToCstr
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+const char* lib_avro::event_ToCstr(const lib_avro::Walk& parent) {
+    const char *ret = NULL;
+    switch(event_GetEnum(parent)) {
+        case lib_avro_Walk_event_begin     : ret = "begin";  break;
+        case lib_avro_Walk_event_end       : ret = "end";  break;
+        case lib_avro_Walk_event_field     : ret = "field";  break;
+        case lib_avro_Walk_event_item      : ret = "item";  break;
+        case lib_avro_Walk_event_key       : ret = "key";  break;
+        case lib_avro_Walk_event_none      : ret = "none";  break;
+        case lib_avro_Walk_event_value     : ret = "value";  break;
+    }
+    return ret;
+}
+
+// --- lib_avro.Walk.event.Print
+// Convert event to a string. First, attempt conversion to a known string.
+// If no string matches, print event as a numeric value.
+void lib_avro::event_Print(const lib_avro::Walk& parent, algo::cstring &lhs) {
+    const char *strval = event_ToCstr(parent);
+    if (strval) {
+        lhs << strval;
+    } else {
+        lhs << parent.event;
+    }
+}
+
+// --- lib_avro.Walk.event.SetStrptrMaybe
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+bool lib_avro::event_SetStrptrMaybe(lib_avro::Walk& parent, algo::strptr rhs) {
+    bool ret = false;
+    switch (elems_N(rhs)) {
+        case 3: {
+            switch (u64(algo::ReadLE16(rhs.elems))|(u64(rhs[2])<<16)) {
+                case LE_STR3('e','n','d'): {
+                    event_SetEnum(parent,lib_avro_Walk_event_end); ret = true; break;
+                }
+                case LE_STR3('k','e','y'): {
+                    event_SetEnum(parent,lib_avro_Walk_event_key); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 4: {
+            switch (u64(algo::ReadLE32(rhs.elems))) {
+                case LE_STR4('i','t','e','m'): {
+                    event_SetEnum(parent,lib_avro_Walk_event_item); ret = true; break;
+                }
+                case LE_STR4('n','o','n','e'): {
+                    event_SetEnum(parent,lib_avro_Walk_event_none); ret = true; break;
+                }
+            }
+            break;
+        }
+        case 5: {
+            switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('b','e','g','i','n'): {
+                    event_SetEnum(parent,lib_avro_Walk_event_begin); ret = true; break;
+                }
+                case LE_STR5('f','i','e','l','d'): {
+                    event_SetEnum(parent,lib_avro_Walk_event_field); ret = true; break;
+                }
+                case LE_STR5('v','a','l','u','e'): {
+                    event_SetEnum(parent,lib_avro_Walk_event_value); ret = true; break;
+                }
+            }
+            break;
+        }
+    }
+    return ret;
+}
+
+// --- lib_avro.Walk.event.SetStrptr
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+void lib_avro::event_SetStrptr(lib_avro::Walk& parent, algo::strptr rhs, lib_avro_Walk_event_Enum dflt) {
+    if (!event_SetStrptrMaybe(parent,rhs)) event_SetEnum(parent,dflt);
+}
+
+// --- lib_avro.Walk..Init
+// Set all fields to initial values.
+void lib_avro::Walk_Init(lib_avro::Walk& parent) {
+    parent.p_type = NULL;
+    parent.event = u8(0);
+    parent.ok = bool(true);
+    parent.p_node = NULL;
+    parent.out = NULL;
+    parent.err = NULL;
+    parent.text = NULL;
+    parent.depth = i32(0);
+    parent.stop = bool(false);
+    parent.textmax = i64(0);
+    parent.h_event = NULL;
+    parent.h_event_ctx = 0;
 }
 
 // --- lib_avro...SizeCheck
@@ -1831,5 +4301,13 @@ inline static void lib_avro::SizeCheck() {
 
 // --- lib_avro...StaticCheck
 void lib_avro::StaticCheck() {
+    algo_assert(sizeof(lib_avro::avjson_fits_hook) == 8); // csize:lib_avro.avjson_fits_hook
+    algo_assert(sizeof(lib_avro::avkind_parse_hook) == 8); // csize:lib_avro.avkind_parse_hook
+    algo_assert(sizeof(lib_avro::avscalar_encode_hook) == 8); // csize:lib_avro.avscalar_encode_hook
+    algo_assert(sizeof(lib_avro::avscalar_read_hook) == 8); // csize:lib_avro.avscalar_read_hook
+    algo_assert(sizeof(lib_avro::avwire_encode_hook) == 8); // csize:lib_avro.avwire_encode_hook
+    algo_assert(sizeof(lib_avro::avwire_walk_hook) == 8); // csize:lib_avro.avwire_walk_hook
+    algo_assert(sizeof(lib_avro::walk_h_event_hook) == 8); // csize:lib_avro.walk_h_event_hook
+    algo_assert(sizeof(lib_avro::walkevent_print_hook) == 8); // csize:lib_avro.walkevent_print_hook
     algo_assert(_offset_of(lib_avro::FieldId, value) + sizeof(((lib_avro::FieldId*)0)->value) == sizeof(lib_avro::FieldId));
 }

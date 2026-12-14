@@ -344,6 +344,39 @@ static void CheckStrayInclude(src_ed::FGitfile &gitfile) {
 
 // -----------------------------------------------------------------------------
 
+// Report each user function amc declares and no source defines (MissingQ), for each target
+// with a file that the check takes (CheckedQ under ORIGIN).  The declaration compiles, and
+// the first program that calls the function fails to link, perhaps in a tree an SDK package
+// made.  src_ed -createmissing writes a stub.  A run where a source failed to read reports
+// nothing, since every function of that source would read as missing.
+static void CheckMissing(algo_lib::Regx &origin) {
+    if (!src_ed::_db.readok) {
+        prerr("src_ed.missing_skip"
+              <<Keyval("comment","a source failed to read, so the check cannot tell a missing function; fix the read"));
+        return;
+    }
+    ind_beg(src_ed::_db_target_curs,target,src_ed::_db) {
+        target.n_checked = 0;
+    }ind_end;
+    ind_beg(src_ed::_db_gitfile_curs,gitfile,src_ed::_db) if (gitfile.c_targsrc && CheckedQ(gitfile,origin)) {
+        gitfile.c_targsrc->p_target->n_checked++;
+    }ind_end;
+    ind_beg(src_ed::_db_target_curs,target,src_ed::_db) if (target.select && target.n_checked > 0) {
+        src_ed::ParseTarget(target);
+    }ind_end;
+    ind_beg(src_ed::_db_cppsym_curs,cppsym,src_ed::_db) if (src_ed::MissingQ(cppsym)) {
+        src_ed::FTarget *target = src_ed::ind_target_Find(Pathcomp(cppname_Get(cppsym),".LL"));
+        if (target && target->n_checked > 0) {
+            prerr("src_ed.missing"
+                  <<Keyval("func",cppname_Get(cppsym))
+                  <<Keyval("comment","amc declares the function and no source defines it; define it, or stub it with src_ed -createmissing"));
+            algo_lib::_db.exit_code++;
+        }
+    }ind_end;
+}
+
+// -----------------------------------------------------------------------------
+
 // Run the checks -check names, in dev.srccheck order, each over the files holding a selected
 // block (as an action that rewrites a whole file picks its files) whose origin its
 // dev.srccheck.origin takes.  A pattern that names no check is refused, since it would check
@@ -372,6 +405,9 @@ void src_ed::Main_Check() {
         }
         if (srccheck.srccheck == dev_Srccheck_srccheck_unversioned_include) {
             CheckUnversionedInclude(origin);
+        }
+        if (srccheck.srccheck == dev_Srccheck_srccheck_missing) {
+            CheckMissing(origin);
         }
         ind_beg(src_ed::_db_gitfile_curs,gitfile,src_ed::_db) if (CheckedQ(gitfile,origin)) {
             if (srccheck.srccheck == dev_Srccheck_srccheck_roundtrip) {

@@ -375,18 +375,20 @@ static void GenToArgv(algo_lib::Replscope &R, amc::FCtype &parent, amc::FCfmt &c
 // -----------------------------------------------------------------------------
 
 // Return the single data field of CTYPE whose JSON node stands in for an object
-// wrapper: a one-field ctype prints as that field's value, so x.y reads y directly
-// and not as {"y":...}.  NULL when CTYPE has zero or several data fields, when its one
-// field produces no node of its own (the presence mask, a Base anchor, a Global
-// anchor; the ctype prints as an object, empty if no member is emitted), or when the
-// field carries a bit on the ctype's print filter, because it prints only when the
-// bit is set while the inlined node is the return value and must exist on every path.
-// Membership decides, not the filter's presence: a filter giving the field no bit
-// leaves it printing unconditionally and inlined.
-static amc::FField *GetJsonInlfld(amc::FCtype &ctype) {
+// wrapper, when CFMT asks for it with printfmt:Raw: the ctype then prints as that
+// field's value, so x.y reads y directly and not as {"y":...}.  Any other printfmt
+// prints an object, so a ctype that gains or loses a field keeps its JSON shape.
+// NULL when the printfmt is not Raw, when CTYPE has zero or several data fields, when
+// its one field produces no node of its own (the presence mask, a Base anchor, a
+// Global anchor), or when the field carries a bit on the ctype's print filter, because
+// it prints only when the bit is set while the inlined node is the return value and
+// must exist on every path.  Membership decides, not the filter's presence: a filter
+// giving the field no bit leaves it printing unconditionally and inlined.
+// The reader ($Name_ReadJsonMaybe) takes the same field, so read and print agree.
+amc::FField *amc::GetJsonInlfld(amc::FCtype &ctype, amc::FCfmt &cfmt) {
     amc::FField *ret = NULL;
     amc::FPmaskfld *filter = GetPrintFilter(ctype);
-    if (c_datafld_N(ctype) == 1) {
+    if (cfmt.printfmt == dmmeta_Printfmt_printfmt_Raw && c_datafld_N(ctype) == 1) {
         amc::FField &field = *c_datafld_Find(ctype, 0);
         bool node = !field.c_pmaskfld;
         node = node && (field.reftype == dmmeta_Reftype_reftype_Val
@@ -397,6 +399,45 @@ static amc::FField *GetJsonInlfld(amc::FCtype &ctype) {
             ret = &field;
         }
     }
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
+// Refuse a Json cfmt CFMT with printfmt:Raw whose ctype CTYPE has no field to inline
+// (INLFLD, from amc::GetJsonInlfld, is NULL): Raw asks for the one field's value in
+// place of an object, so a ctype with no such field has no Raw form.  The print
+// generator calls it, or the read generator when the cfmt does not print.
+void amc::CheckJsonRaw(amc::FCtype &ctype, amc::FCfmt &cfmt, amc::FField *inlfld) {
+    if (cfmt.printfmt == dmmeta_Printfmt_printfmt_Raw && !inlfld) {
+        prerr("amc.badcfmt"
+              <<Keyval("cfmt",cfmt.cfmt)
+              <<Keyval("ctype",ctype.ctype)
+              <<Keyval("printfmt",cfmt.printfmt)
+              <<Keyval("comment","a Json cfmt with printfmt:Raw needs exactly one data field that prints a node; use printfmt:Auto for an object"));
+        algo_lib::_db.exit_code++;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// True when FIELD is one of the fields a JSON print and a JSON read walk: a data
+// field (c_datafld) of its ctype other than the presence mask.  A fldfunc computes
+// its value, and a bitfield's bits travel in its source word.
+bool amc::JsonWalkQ(amc::FField &field) {
+    return !field.c_pmaskfld && !FldfuncQ(field) && !field.c_bitfld;
+}
+
+// -----------------------------------------------------------------------------
+
+// True when CTYPE has a Json cfmt with print:Y, so amc generates <Ctype>_FmtJson and a
+// JSON print of a field of this type calls it.  A Json cfmt with print:N gives no
+// FmtJson; a field of such a type prints its String form.
+bool amc::JsonPrintQ(amc::FCtype &ctype) {
+    bool ret = false;
+    ind_beg(amc::ctype_zs_cfmt_curs, cfmt, ctype) {
+        ret = ret || (cfmt.print && strfmt_Get(cfmt) == dmmeta_Strfmt_strfmt_Json);
+    }ind_end;
     return ret;
 }
 
@@ -422,7 +463,8 @@ static amc::FField *GetJsonInlfld(amc::FCtype &ctype) {
 // no suffix produces.  The comptest amc.JsonAry pins each collision.
 static void GenPrintJson(algo_lib::Replscope &R, amc::FCtype &ctype, amc::FCfmt &cfmt, amc::FFunc &fmtjson) {
     amc::FPmaskfld *filter = GetPrintFilter(ctype);
-    amc::FField *inlfld = GetJsonInlfld(ctype);
+    amc::FField *inlfld = GetJsonInlfld(ctype, cfmt);
+    CheckJsonRaw(ctype, cfmt, inlfld);
     if (inlfld) {
         Set(R,"$return_json_node","NULL");// overwritten by the inlined field's own node below
     } else {
@@ -438,7 +480,7 @@ static void GenPrintJson(algo_lib::Replscope &R, amc::FCtype &ctype, amc::FCfmt 
         Set(R, "$name", name_Get(field));
         int conditional=0;
         tempstr reason;// non-empty when the field produces no node and must be reported
-        bool datafld = !FldfuncQ(field) && !field.c_bitfld;// the c_datafld rule: the fields this walk can emit
+        bool datafld = JsonWalkQ(field);// the c_datafld rule: the fields this walk can emit
         amc::FPmaskfldMember *filter_member = filter && datafld ? FindMember(field,filter) : NULL;
         if (filter_member){ // do not print pmasked field if there is pmask and corresponding bit set
             Set(R, "$Present", filter_member->p_pmaskfld->funcname);
@@ -452,7 +494,7 @@ static void GenPrintJson(algo_lib::Replscope &R, amc::FCtype &ctype, amc::FCfmt 
             Set(R, "$Ftype", valtype.cpp_type);
             Set(R, "$fldref", FieldvalExpr(&ctype, field, "row"));
             Set(R, "$Fldtype", valtype.ctype);
-            bool val_json = amc::ind_cfmt_Find(Subst(R, "$Fldtype.Json")) != NULL;
+            bool val_json = amc::JsonPrintQ(valtype);
             bool val_print = amc::HasStringPrintQ(valtype);
             bool inl = &field == inlfld;
             if (!inl && val_json) {
@@ -472,14 +514,14 @@ static void GenPrintJson(algo_lib::Replscope &R, amc::FCtype &ctype, amc::FCfmt 
                 Ins(&R, fmtjson.body, "$Ftype_Print($fldref, $name_node.value);");
                 Set(R,"$return_json_node", "&$name_node");
             } else {
-                reason << "field type has neither a Json cfmt nor a String print";
+                reason << "field type has neither a Json print nor a String print";
             }
         } else if (field.reftype == dmmeta_Reftype_reftype_Tary || field.reftype == dmmeta_Reftype_reftype_Inlary) {
             amc::FCtype& valtype = *(field).p_arg;
             Set(R, "$Ftype", valtype.cpp_type);
             Set(R, "$Fldtype", valtype.ctype);
             bool inl = &field == inlfld;
-            bool elem_json = amc::ind_cfmt_Find(Subst(R, "$Fldtype.Json")) != NULL;
+            bool elem_json = amc::JsonPrintQ(valtype);
             bool elem_print = amc::HasStringPrintQ(valtype);
             if (elem_json || elem_print) {
                 Ins(&R, fmtjson.body, "");
@@ -498,7 +540,7 @@ static void GenPrintJson(algo_lib::Replscope &R, amc::FCtype &ctype, amc::FCfmt 
                 }
                 Ins(&R, fmtjson.body, "}");
             } else {
-                reason << "element type has neither a Json cfmt nor a String print";
+                reason << "element type has neither a Json print nor a String print";
             }
         } else if (field.reftype != dmmeta_Reftype_reftype_Base && field.reftype != dmmeta_Reftype_reftype_Global) {
             reason << "unsupported reftype for JSON print";

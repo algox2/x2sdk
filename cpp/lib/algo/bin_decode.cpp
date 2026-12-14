@@ -185,6 +185,22 @@ bool algo::DecodeBEF64(algo::memptr &buf, double &result) {
 #endif
 }
 
+// Decode an IEEE 754 half (float16), little-endian: sign, 5 bits of exponent, 10 of
+// fraction.  RESULT is its value, which every double holds exactly.
+bool algo::DecodeLEF16(algo::memptr &buf, double &result) {
+    u8 lo = 0;
+    u8 hi = 0;
+    bool ok = algo::DecodeU8(buf, lo) && algo::DecodeU8(buf, hi);
+    u16 bits = u16(lo | (hi << 8));
+    int exp = (bits >> 10) & 0x1f;
+    int frac = bits & 0x3ff;
+    double mag = exp == 0x1f ? (frac ? NAN : INFINITY)
+        : exp == 0 ? ldexp(double(frac), -24)
+        : ldexp(double(frac | 0x400), exp - 25);
+    result = (bits & 0x8000) ? -mag : mag;
+    return ok;
+}
+
 bool algo::DecodeLEF32(algo::memptr &buf, float &result) {
 #if defined(__STDC_IEC_559__) || defined(__APPLE__)
     u32 tmp;
@@ -308,6 +324,28 @@ bool algo::DecodeNBytes(algo::memptr &buf, i64 n, algo::memptr &result) {
     return ok;
 }
 
+// N bytes, a big-endian two's complement integer of any width, as an Avro or Parquet
+// decimal holds its unscaled value.  The bytes above the low sixteen may only extend the
+// sign: a value wider than 128 bits, or an N outside [1,bytes remaining in BUF], leaves
+// BUF and RESULT alone.
+bool algo::DecodeBEIntN(algo::memptr &buf, i64 n, i128 &result) {
+    algo::memptr rest = buf;
+    algo::memptr bytes;
+    bool ok = n >= 1 && algo::DecodeNBytes(rest, n, bytes);
+    bool neg = ok && (bytes.elems[0] & 0x80) != 0;
+    u128 acc = neg ? ~u128(0) : 0;
+    for (i64 i = 0; ok && i < n; i++) {
+        ok = i + 16 >= n || bytes.elems[i] == (neg ? 0xff : 0);
+        acc = (acc << 8) | bytes.elems[i];
+    }
+    ok = ok && (n <= 16 || ((bytes.elems[n - 16] & 0x80) != 0) == neg);
+    if (ok) {
+        result = i128(acc);
+        buf = rest;
+    }
+    return ok;
+}
+
 // -----------------------------------------------------------------------------
 
 // N bytes as chars, accepting the same range of N as DecodeNBytes.
@@ -354,4 +392,34 @@ bool algo::DecodeUuid(algo::memptr &buf, algo::Uuid &result) {
         memcpy(&result, tmp.elems, len);
     }
     return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Begin one decode of a generated wire codec (PbufDecode, JsonDecode, ThriftDecode, a
+// skip of a nested Thrift value): enter one nesting level, and at the outermost level
+// reset the allocation count (WireDecodeAlloc).  Return false past 100 levels, the limit
+// of protobuf: a recursive message (a value holding a list of values) is otherwise as deep
+// as its input, and a hostile input of 2 bytes per level overflows the stack.  Every call
+// is paired with WireDecodeEnd.
+bool algo_lib::WireDecodeBegin() {
+    if (_db.wire_depth == 0) {
+        _db.wire_alloc = 0;
+    }
+    _db.wire_depth++;
+    return _db.wire_depth <= 100;
+}
+
+// End the decode that WireDecodeBegin began.
+void algo_lib::WireDecodeEnd() {
+    _db.wire_depth--;
+}
+
+// Count N bytes of array capacity the decode reserved for a repeated element (0 when the
+// array had room); return false once the outermost decode has reserved past
+// wire_alloc_max.  An empty submessage takes 2 bytes of input and a record of 100 or more,
+// so a decode is bounded by what it allocates.
+bool algo_lib::WireDecodeAlloc(i64 n) {
+    _db.wire_alloc += n;
+    return _db.wire_alloc <= _db.wire_alloc_max;
 }

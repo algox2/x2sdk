@@ -17,32 +17,35 @@
 // Exceptions: yes
 // Source: cpp/x2bench/otlp.cpp
 //
-// The OTLP facade: an otlp run's producers export spans with telemetrygen, the
-// OpenTelemetry load generator, to x2gw's OTLP route POST /v1/traces on the http
-// ports (dev.netprotocarrier), and the route appends each export to the stream the
-// x2db.otlpsink row of the token's principal names.  One message is one trace of
-// OtlpTraceSpans spans: telemetrygen v0.140 makes a root span lets-go and a child
-// okey-dokey-0 at --child-spans 0.
+// The OTLP facade: an otlp run's producers export with otlptraf, the OTLP load sender, to
+// x2gw's OTLP route, POST to the signal's path on the http ports (dev.netprotocarrier), and
+// the route appends each export to the stream the x2db.otlpsink row of the token's
+// principal names.  x2bench sets only what it measures: the endpoint, the units of an
+// export (-batch), the exports (-max) and the rate.  Every other option, the signal
+// included, comes from -client_opts, which x2bench never reads.  One message is one unit of
+// otlptraf's -batch: a trace, a log record or a metric (report.otlptraf.n_unit).
 // - The orchestrator makes one bench principal per stream before the workers begin
 //   (OtlpProvision): the user, a write grant on the stream, the sink row, and a write
 //   token that expires; the open directive hands each writer its stream's token
 //   (otoken, right after its ostream).
-// - The worker spawns one telemetrygen per traf per batch (OtlpSpawnTraf), with the
-//   token in the child's environment alone, never on argv, as one trace per message,
-//   and credits the traces its log reports when it exits
-//   (OtlpCreditTraf).  A failed export is a reject.
-// - telemetrygen reports no answer per export and no byte count, so a batch reports
-//   traces and their rate; its bytes read 0.
-// - A steady rate paces each traf with telemetrygen's rate limiter (--rate); every
-//   other shape is refused, as for nats.
-// - With -lfch, the orchestrator times each span's landing in Langfuse, where a relay
-//   (x2otlp) reading the test's streams posts it (LfStart, lfcount_Step, LfMarkEnd).
+// - The worker spawns one otlptraf per traf per batch (OtlpSpawnTraf), with the token
+//   in the child's environment alone, never on argv, as one unit per message, and
+//   credits the units and bytes of the exports the gateway took, from the
+//   report.otlptraf line of its log, when it exits (OtlpCreditTraf).  A failed export
+//   is a reject.
+// - With -client_endpoint (or a benchtest's client_endpoint), the workers export to that url in place of
+//   the gateway, with the credential -client_opts names (-basicauth), so a collector
+//   outside X2 (a stock Langfuse) takes the same load; X2 only coordinates, no principal is
+//   made, and the client gets no token.  An endpoint of kafka://<host>:<port> makes
+//   otlptraf produce the records of the Collector's kafka exporter to that broker, such as
+//   X2's own Kafka port.
+// - A steady rate paces each traf with otlptraf's rate (-rate, in exports a second);
+//   every other shape is refused, as for nats.
 
 #include "include/algo.h"
 #include "include/x2bench.h"
 #include "include/lib_otlp.h"
 #include "include/lib_x2cli.h"
-#include "include/lib_curl.h"
 #include "include/lib_cred.h"
 #include <algorithm>
 
@@ -67,7 +70,7 @@ static tempstr OtlpUserOfPath(algo::strptr path) {
 // Make, for each stream of the test, the bench principal the OTLP route writes it as:
 // the user (a second run finds it made, and its refusal is ignored), a write grant on
 // the stream that leaves it open to the bench's readers (lib_otlp::AddSinkAcl), the
-// x2db.otlpsink row (lib_otlp::GetSinkRow), written to /sys/req with x2write, and a
+// sink rows (lib_otlp::GetSinkRows): the stream's dedup window and the x2db.otlpsink row, written to /sys/req with x2write, and a
 // write token that expires in a day, which the open directive hands the writers.  A
 // principal takes one token per run (FDb.otlptoken), which OtlpRevoke revokes as the run
 // ends, however the loop ends; only a run that a signal kills leaves its tokens to expire.  The first token user -create
@@ -98,7 +101,7 @@ void x2bench::OtlpProvision() {
             int status = x2bench::X2cliRun(grant, &said, true);
             vrfy(status == 0, tempstr() << "x2bench: the otlp write grant was refused" << Keyval("stream", stream.name)
                  << Keyval("user", stream.otlp_user) << Keyval("status", algo::DescribeWaitStatus(status)));
-            rows << lib_otlp::GetSinkRow(stream.otlp_user, stream.name) << "\n";
+            rows << lib_otlp::GetSinkRows(stream.otlp_user, stream.name);
         }
     }ind_end;
     if (ch_N(rows) > 0) {
@@ -156,28 +159,22 @@ void x2bench::OtlpRevoke() {
     x2bench::otlptoken_RemoveAll();
 }
 
-// Find the telemetrygen client of this worker: the release's own (usr/bin/telemetrygen,
-// as x2rel stages an x2w package) when there is one, else the one on PATH.  A worker
-// with neither stops, saying where the client comes from.
+// Check this worker's otlp setup: its endpoint, and the otlptraf client beside x2bench
+// (bin/otlptraf, which every release that holds x2bench stages).  The endpoint is -datagw,
+// which a worker without -client_endpoint must have; otlptraf checks an -client_endpoint when it starts.
 void x2bench::OtlpInit() {
-    vrfy(x2bench::_db.cmdline.datagw != "",
+    vrfy(x2bench::_db.cmdline.client_endpoint != "" || x2bench::_db.cmdline.datagw != "",
          "x2bench: a worker on a facade netproto is given its data endpoint as -datagw");
-    ch_RemoveAll(x2bench::_db.telemetrygen);
-    if (algo::FileQ("usr/bin/telemetrygen")) {
-        x2bench::_db.telemetrygen << "usr/bin/telemetrygen";
-    } else {
-        command::bash_proc bash;
-        bash.cmd.c << "command -v telemetrygen >/dev/null";
-        vrfy(lib_x2cli::ChildRun(bash) == 0,
-             "x2bench: no telemetrygen here; install it (go install github.com/open-telemetry/opentelemetry-collector-contrib/cmd/telemetrygen@v0.140.0) or stage it in the release");
-        x2bench::_db.telemetrygen << "telemetrygen";
-    }
-    verblog(x2bench::_db.cmdline.wname << " x2bench.telemetrygen" << Keyval("telemetrygen", x2bench::_db.telemetrygen));
+    command::otlptraf otlptraf;
+    algo::StringAry args;
+    command::otlptraf_ToArgv(otlptraf, args);
+    vrfy(algo::FileQ(ary_qFind(args, 0)), tempstr() << "x2bench: no otlptraf client here; build it (abt otlptraf -install) or stage it in the release"
+         << Keyval("path", ary_qFind(args, 0)));
 }
 
-// Return TOKEN's Authorization header as OTEL_EXPORTER_OTLP_TRACES_HEADERS takes it:
-// its reader splits on ',' and the first '=', and decodes the value with Go's
-// url.PathUnescape, so every other byte is percent-encoded.
+// Return TOKEN's Authorization header as OTEL_EXPORTER_OTLP_HEADERS takes it: otlptraf,
+// as the OpenTelemetry SDKs do, splits it on ',' and the first '=', and percent-decodes
+// the value, so every other byte is percent-encoded.
 static tempstr OtlpHeaderEnv(algo::strptr token) {
     tempstr ret("Authorization=Bearer%20");
     frep_(i, elems_N(token)) {
@@ -191,85 +188,73 @@ static tempstr OtlpHeaderEnv(algo::strptr token) {
     return ret;
 }
 
-// Start TRAF's next telemetrygen run for the open batch and leave it running, as a nats
-// client runs (cd_traf_reap reaps it, and starts the next run while spans remain).  A run
-// exports at most OtlpRunTraces traces, at the traf's pace (unthrottled when it has
-// none), to this worker's
-// data gateway at /v1/traces, signed with the traf's token, which reaches the child in its
-// environment alone.  The batch processor holds every span of the run, so an unthrottled
-// run drops none, and the bound keeps that queue to a few hundred MB per process: a queue
-// of a whole batch (millions of spans) ran a load host out of memory.  The batch's time
-// starts at its first run.  Stdout and stderr go to the traf's log (OtlpCreditTraf).
-// telemetrygen v0.140 fixes the batch timeout at 1 s (WithBatchTimeout over
-// OTEL_BSP_SCHEDULE_DELAY), so a span waits up to 1 s on the client below a full export.
-// Each post carries OtlpExportSpans spans, so it fits the gateway's message allowance
-// (topo maxpayload less a header reserve, 64 KB by default): a telemetrygen span is
-// about 150 bytes of protobuf, so a post is about 38 KB; a post of 512 (77 KB) took
-// a 413 on a cluster of the default allowance.
-// Spans of one telemetrygen trace
-static const u64 OtlpTraceSpans = 2;
-// Traces of one telemetrygen run at most; a larger batch takes several runs in turn
-static const u64 OtlpRunTraces = 125000;
-// Spans of one post
-static const u64 OtlpExportSpans = 256;
+// Start TRAF's next otlptraf run for the open batch and leave it running, as a nats
+// client runs (cd_traf_reap reaps it, and starts the next run while items remain).  A
+// run sends whole exports of OtlpExportTraces units while that many remain, and then a
+// run of one export carries the rest, so the batch sends its count exactly.  It sends at
+// the traf's pace (unthrottled when it has none), to this worker's data gateway, signed
+// with the traf's token, which reaches the child in its environment alone; under -client_endpoint,
+// to that url, with no token.  The batch's time starts at its first
+// run.  Stdout and stderr go to the traf's log (OtlpCreditTraf).
+// Each export carries OtlpExportTraces units, so under otlptraf's defaults (two spans a
+// trace) it fits the gateway's message allowance (topo maxpayload less a header reserve,
+// 64 KB by default): an otlptraf span is about 70 bytes of protobuf, so a trace export is
+// about 18 KB; a log record or a metric is about the size of a span.
+// Units of one export: traces, log records or metrics
+static const u64 OtlpExportTraces = 128;
 
 void x2bench::OtlpSpawnTraf(x2bench::FTraf &traf) {
     vrfy(!x2bench::cd_traf_reap_InLlistQ(traf), tempstr()
-         << "x2bench: a telemetrygen for this traf is already running" << Keyval("traf", traf.traf));
-    vrfy(traf.otlp_token != "", tempstr() << "x2bench: the open directive gave this traf no otlp token"
+         << "x2bench: an otlptraf for this traf is already running" << Keyval("traf", traf.traf));
+    // under -client_endpoint the exports go to that url; else to this worker's gateway, signed
+    // with the traf's token
+    bool direct = x2bench::_db.cmdline.client_endpoint != "";
+    vrfy(direct || traf.otlp_token != "", tempstr() << "x2bench: the open directive gave this traf no otlp token"
          << Keyval("traf", traf.traf));
     x2bench::FBatch *batch = x2bench::zd_batch_First();
     ch_RemoveAll(traf.csv);
     traf.csv << algo::DirFileJoin(algo_lib::GetTempDir(), tempstr() << x2bench::_db.cmdline.wname << "-"
                                   << algo::Pathcomp(traf.traf, "/RR") << "-otlp-" << (batch ? batch->batch_no : 0) << ".log");
     (void)algo::DeleteFile(traf.csv);
+    u64 left = traf.max_msgs - traf.otlp_sent;
+    command::otlptraf otlptraf;
+    otlptraf.url = direct ? tempstr(x2bench::_db.cmdline.client_endpoint) : tempstr() << "http://" << x2bench::_db.cmdline.datagw;
+    otlptraf.batch = u32(u64_Min(left, OtlpExportTraces));
+    u64 nexport = left / otlptraf.batch;
+    otlptraf.max = tempstr() << nexport;
+    // a paced traf's rate in units; otlptraf's rate counts exports, and 0 runs unthrottled
+    otlptraf.rate = tempstr() << (traf.pace.rate > 0 ? traf.pace.rate / double(otlptraf.batch) : 0.0);
     algo_lib::FProc &proc = traf.proc;
+    // the program, the -client_opts words, then x2bench's own options, which win
+    algo::StringAry own;
+    command::otlptraf_ToArgv(otlptraf, own);
     ary_RemoveAll(proc.args);
-    ary_Alloc(proc.args) = x2bench::_db.telemetrygen;
-    ary_Alloc(proc.args) = "traces";
-    ary_Alloc(proc.args) = "--otlp-http";
-    ary_Alloc(proc.args) = "--otlp-insecure";
-    ary_Alloc(proc.args) = "--otlp-endpoint";
-    ary_Alloc(proc.args) = x2bench::_db.cmdline.datagw;
-    ary_Alloc(proc.args) = "--otlp-http-url-path";
-    ary_Alloc(proc.args) = "/v1/traces";
-    ary_Alloc(proc.args) = "--workers";
-    ary_Alloc(proc.args) = "1";
-    // a paced traf's rate; telemetrygen's limiter counts spans, so the rate in traces
-    // goes times the spans of a trace; 0 runs unthrottled
-    double span_rate = traf.pace.rate * double(OtlpTraceSpans);
-    ary_Alloc(proc.args) = "--rate";
-    ary_Alloc(proc.args) = tempstr() << (traf.pace.rate > 0 ? u64_Max(u64(span_rate + 0.5), 1) : 0);
-    ary_Alloc(proc.args) = "--traces";
-    u64 ntrace = u64_Min(traf.max_msgs - traf.otlp_sent, OtlpRunTraces);
-    ary_Alloc(proc.args) = tempstr() << ntrace;
-    ary_Alloc(proc.args) = "--child-spans";
-    ary_Alloc(proc.args) = "0";
-    ary_Alloc(proc.args) = "--service";
-    ary_Alloc(proc.args) = "x2bench";
+    ary_Alloc(proc.args) = ary_qFind(own, 0);
+    x2bench::ClientOptsAppend(proc.args);
+    for (int i = 1; i < ary_N(own); i++) {
+        ary_Alloc(proc.args) = ary_qFind(own, i);
+    }
     proc.fstdin = "</dev/null";
     proc.fstdout = tempstr() << ">" << traf.csv;
     proc.fstderr = ">&1";
     proc.pgroup = true;
-    tempstr header(OtlpHeaderEnv(traf.otlp_token));
-    tempstr queue(tempstr() << ntrace * OtlpTraceSpans + 1);
-    setenv(algo_lib::dev_envvar_OTEL_EXPORTER_OTLP_TRACES_HEADERS, Zeroterm(header), 1);
-    setenv(algo_lib::dev_envvar_OTEL_BSP_MAX_EXPORT_BATCH_SIZE, Zeroterm(tempstr() << OtlpExportSpans), 1);
-    setenv(algo_lib::dev_envvar_OTEL_BSP_MAX_QUEUE_SIZE, Zeroterm(queue), 1);
+    tempstr header(direct ? tempstr() : OtlpHeaderEnv(traf.otlp_token));
+    setenv(algo_lib::dev_envvar_OTEL_EXPORTER_OTLP_HEADERS, Zeroterm(header), 1);
     if (traf.otlp_sent == 0) {
         traf.spawn_time = algo::CurrUnTime();
     }
-    traf.otlp_sent += ntrace;
+    traf.otlp_run = nexport * otlptraf.batch;
+    traf.otlp_sent += traf.otlp_run;
     algo_lib::ProcStart(proc); // ignore:x2cli_child the client runs beside the loop
-    unsetenv(algo_lib::dev_envvar_OTEL_EXPORTER_OTLP_TRACES_HEADERS);
-    vrfy(proc.pid > 0, tempstr() << "x2bench: telemetrygen did not start" << Keyval("traf", traf.traf));
+    unsetenv(algo_lib::dev_envvar_OTEL_EXPORTER_OTLP_HEADERS);
+    vrfy(proc.pid > 0, tempstr() << "x2bench: otlptraf did not start" << Keyval("traf", traf.traf));
     x2bench::cd_traf_reap_Insert(traf);
 }
 
-// Count a refused export of TRAF's telemetrygen, as a reject of the batch under the
-// reason its words match (a 401 or 403 is Unauthorized, a 413 Message_too_large), and
-// log TEXT, its words, beside it.
-static void OtlpReject(algo::strptr text) {
+// Count N items an otlptraf run lost, as rejects of the batch under the reason
+// the words of the first match (a 401 or 403 is Unauthorized, a 413
+// Message_too_large), and log TEXT, those words, beside it.
+static void OtlpReject(algo::strptr text, u64 n) {
     x2::Reason reason(x2_Reason_Unsupported_operation);
     if (algo::FindStr(text, "413") >= 0) {
         reason = x2::Reason(x2_Reason_Message_too_large);
@@ -278,210 +263,53 @@ static void OtlpReject(algo::strptr text) {
     }
     prerr("x2bench.otlp_err" << Keyval("text", text) << Keyval("reason", reason));
     if (x2bench::FBatch *batch = x2bench::zd_batch_First()) {
-        batch->n_reject++;
+        batch->n_reject += n;
         x2bench::FoldReason(batch->reason, reason);
     }
 }
 
-// Credit TRAF with the traces its telemetrygen run made: the traces of each "traces
-// generated" line of its log.  Each "traces export:" line is a refused
-// or failed export, and a nonzero exit is a reject with the log's last line.  The
-// batch's time runs from its first run's spawn to now.  Return TRUE when the batch has
-// traces left for another run and this one refused none.
+// Credit TRAF with the items and bytes its otlptraf run sent and the gateway took: the
+// units (report.otlptraf.n_unit: traces, log records or metrics) and the bytes of the
+// report.otlptraf line of its log.  Each item the run was handed (FTraf.otlp_run) that the
+// gateway did not take is a reject: under the reason of the first otlptraf.fail line when
+// an export failed, with the log's last line when the run exited nonzero or wrote no
+// report (one reject at least, even when every item landed), else with the two counts.  The batch's time runs from its first run's spawn to now.
+// Return TRUE when the batch has items left for another run and this one lost none.
 bool x2bench::OtlpCreditTraf(x2bench::FTraf &traf) {
     int code = algo_lib::ProcExitCode(traf.proc);
-    u64 n_msg = 0;
+    report::otlptraf report;
+    bool have_report = false;
+    tempstr fail;
     tempstr last;
-    bool refused_line = false;
     ind_beg(algo::FileLine_curs, line, traf.csv) {
-        if (algo::FindStr(line, "traces generated") >= 0) {
-            n_msg += algo::ParseU64(algo::Trimmed(algo::Pathcomp(line, ":RR|}LL")), 0); // {"worker": 0, "traces": 21}
-        } else if (algo::FindStr(line, "traces export:") >= 0) {
-            OtlpReject(line);
-            refused_line = true;
+        if (algo::StartsWithQ(line, "report.otlptraf")) {
+            have_report = report::otlptraf_ReadStrptrMaybe(report, line);
+        } else if (fail == "" && algo::StartsWithQ(line, "otlptraf.fail")) {
+            fail = line;
         }
         if (ch_N(line) > 0) {
             last = line;
         }
     }ind_end;
-    bool refused = code != 0;
-    if (refused) {
-        OtlpReject(tempstr() << "telemetrygen " << algo::DescribeWaitStatus(traf.proc.status) << ": " << last);
+    // one message is one unit of otlptraf's -batch
+    u64 n_msg = report.n_unit;
+    // every item the run was handed and the gateway did not take is a reject, in items: the
+    // items of a failed export, or the rest of a run that died.  A run under -max defers no
+    // export for good (a later tick sends it), so a clean run that comes up short is a
+    // defect of otlptraf, rejected with the counts
+    u64 n_short = traf.otlp_run > n_msg ? traf.otlp_run - n_msg : 0;
+    if (report.n_fail > 0) {
+        OtlpReject(fail, n_short);
+    } else if (code != 0 || !have_report) {
+        OtlpReject(tempstr() << "otlptraf " << algo::DescribeWaitStatus(traf.proc.status) << ": " << last, u64_Max(n_short, 1));
+    } else if (n_short > 0) {
+        OtlpReject(tempstr() << "otlptraf delivered " << n_msg << " of " << traf.otlp_run << " items", n_short);
     }
     traf.tot_msgs += n_msg;
+    traf.tot_bytes += report.n_byte;
     traf.dur_sec = double(algo::CurrUnTime().value - traf.spawn_time.value) / 1e9;
     verblog(x2bench::_db.cmdline.wname << " x2bench.otlp_run" << Keyval("traf", traf.traf)
-            << Keyval("traces", n_msg) << Keyval("dur_sec", traf.dur_sec));
+            << Keyval("items", n_msg) << Keyval("bytes", report.n_byte) << Keyval("dur_sec", traf.dur_sec));
     (void)algo::DeleteFile(traf.csv);
-    return !refused && !refused_line && traf.otlp_sent < traf.max_msgs;
-}
-
-// -----------------------------------------------------------------------------
-// Fill CALL with the ClickHouse query QUERY.
-static void LfSetQuery(lib_curl::FCall &call, algo::strptr query) {
-    call.req.method = "POST";
-    call.req.url = x2bench::_db.cmdline.lfch;
-    lib_curl::headers_Alloc(call.req) = x2bench::_db.lfchauth;
-    call.req.body = query;
-    call.req.connect_timeout_sec = 10;
-    call.req.total_timeout_sec = 120;
-}
-
-// Return the condition that selects the test's spans: its users, and a start time no
-// earlier than 5 seconds before the count started, which allows for the clocks of the
-// load hosts and leaves out the spans of a test that ended before.
-static tempstr LfCond() {
-    return tempstr() << "user_id IN (" << x2bench::_db.lfusers << ")"
-                     << " AND start_time >= fromUnixTimestamp64Milli(toInt64(" << (x2bench::_db.lfstart.value / 1000000 - 5000) << "))";
-}
-
-// Return the value at quantile Q of the sorted array ARY, by nearest rank; 0 when empty.
-static double LfQuantile(algo::aryptr<double> ary, double q) {
-    i64 n = elems_N(ary);
-    i64 rank = i64(ceil(q * double(n)));
-    return n ? ary[i64_Max(0, i64_Min(n, rank) - 1)] : 0;
-}
-
-// Take the spans of each 10 ms bucket from the answer of CALL, one "bucket<TAB>count"
-// line each, and record the landing of each span a bucket gained.  A failed count
-// leaves the last one and is reported.  A count that began in the test before (lfstale)
-// counts nothing, since its buckets and its start belong to that test.  The first count
-// of a test takes the spans of each bucket before the test's start as its base (nbase):
-// the test before waited until its spans landed, so those are its spans, and the test's
-// own spans start only after its clients do, about a second after its start.
-static void LfCountDone(x2bench::FDb &db, lib_curl::FCall &call) {
-    if (db.lfstale) {
-        db.lfstale = false;
-    } else if (call.err == "" && call.resp.code == 200) {
-        double now_ms = double(algo::CurrUnTime().value) / 1e6;
-        i64 start_key = i64(db.lfstart.value / 10000000);
-        u64 landed = 0;
-        ind_beg(algo::Line_curs, line, call.resp.body) {
-            if (algo::Trimmed(line) != "") {
-                i64 key = algo::ParseI64(algo::Pathcomp(line, "\tLL"), 0);
-                u64 nspan = algo::ParseU64(algo::Pathcomp(line, "\tLR"), 0);
-                x2bench::FLfbucket &bucket = x2bench::ind_lfbucket_GetOrCreate(key);
-                if (!db.lfbased && key < start_key) {
-                    bucket.nbase = nspan;
-                    bucket.nspan = nspan;
-                }
-                for (u64 i = bucket.nspan; i < nspan; i++) {
-                    x2bench::lflandlat_Alloc() = now_ms - (double(key) * 10 + 5);
-                }
-                bucket.nspan = u64_Max(bucket.nspan, nspan);
-                landed += bucket.nspan - bucket.nbase;
-            }
-        }ind_end;
-        db.lfbased = true;
-        db.lflanded = landed;
-    } else {
-        prerr("x2bench.lfcount" << Keyval("url", db.cmdline.lfch) << Keyval("code", call.resp.code) << Keyval("err", call.err)
-              << Keyval("answer", algo::FirstN(ch_Getary(call.resp.body), 300))
-              << Keyval("comment", "ClickHouse refused the landing count; the next count asks again"));
-    }
-    db.lfinflight = false;
-    lib_curl::call_Delete(call);
-}
-
-// The landing count.  x2otlp posts each span of a stream under the user id that is the
-// stream's last component, with the start time telemetrygen gave it.  Every 250 ms the
-// orchestrator asks Langfuse's ClickHouse how many distinct spans of the test's users
-// each 10 ms bucket of start time holds (events_full keeps a resent span twice until a
-// merge, so the count is uniqExact of span_id).  The spans a bucket gains since the last
-// count landed at this count, measured from the bucket's middle.  After the last batch
-// the next test waits until every sent span landed, or -lfdrain seconds.
-//
-// Start the landing count of the test that starts now, when -lfch names a ClickHouse
-// and the run is an otlp one: the users are the last components of the test's
-// streams.  The password is read from -lfchfile once per run.
-void x2bench::LfStart() {
-    x2bench::FDb &db = x2bench::_db;
-    if (db.cmdline.lfch != "" && OtlpNetprotoQ()) {
-        if (db.lfchauth == "") {
-            tempstr text(algo::FileToString(db.cmdline.lfchfile, algo::FileFlags()));
-            tempstr pass(lib_cred::EvalVar(text, "LF_CH_PASS"));
-            vrfy(pass != "", tempstr() << "x2bench.lfchfile" << Keyval("file", db.cmdline.lfchfile)
-                 << Keyval("comment", "give -lfchfile, a file that sets LF_CH_PASS, the password of ClickHouse's user default"));
-            tempstr pair(tempstr() << "default:" << pass);
-            db.lfchauth << "Authorization: Basic ";
-            algo::strptr_PrintBase64(pair, db.lfchauth);
-        }
-        db.lfusers = "";
-        ind_beg(x2bench::_db_cd_stream_curs, stream, db) {
-            algo::strptr user(algo::Pathcomp(stream.name, "/RR"));
-            bool ok = elems_N(user) > 0;
-            frep_(i, elems_N(user)) {
-                ok = ok && (algo_lib::IdentCharQ(user[i]) || user[i] == '-');
-            }
-            if (ok && !algo::StartsWithQ(stream.name, "/dev/")) {
-                db.lfusers << (db.lfusers != "" ? "," : "") << "'" << user << "'"; // ignore:hand_quote
-            }
-        }ind_end;
-        vrfy(db.lfusers != "", "x2bench.lfusers  comment:\"the test has no stream whose last component a relay posts as a user\"");
-        x2bench::lfbucket_RemoveAll();
-        x2bench::lflandlat_RemoveAll();
-        db.lflanded = 0;
-        db.lfstale = db.lfinflight;
-        db.lfbased = false;
-        db.lfstart = algo::CurrUnTime();
-        db.lfend = algo::UnTime();
-        db.lfcount = true;
-    }
-}
-
-// Ask ClickHouse how many spans of the test each bucket holds, unless a count is in
-// flight; its answer lands spans (LfCountDone).  Once the last batch ended, end the
-// wait when every sent span landed or -lfdrain passed, and finish the test.
-void x2bench::lfcount_Step() {
-    x2bench::FDb &db = x2bench::_db;
-    if (!db.lfinflight) {
-        lib_curl::FCall &call = lib_curl::call_Alloc();
-        LfSetQuery(call, tempstr() << "SELECT intDiv(toUnixTimestamp64Milli(start_time), 10) AS b, uniqExact(span_id)"
-                   << " FROM events_full WHERE " << LfCond() << " GROUP BY b FORMAT TSV");
-        lib_curl::done_Set2(call, db, LfCountDone);
-        db.lfinflight = true;
-        lib_curl::CurlBegin(call);
-    }
-    if (db.lfend != algo::UnTime() && LfFinishMaybe()) {
-        db.lfcount = false;
-        x2bench::NextTest();
-    }
-}
-
-// End the test's landing wait when it is over: every sent span landed, or -lfdrain seconds
-// passed since the last batch.  Print the landing report then, set the exit code when spans
-// were lost, and return true; else return false.
-bool x2bench::LfFinishMaybe() {
-    x2bench::FDb &db = x2bench::_db;
-    x2bench::FBenchtest *test = db.cur_benchtest;
-    u64 sent = test ? test->run.pub_msgs * OtlpTraceSpans : 0;
-    algo::UnTime now = algo::CurrUnTime();
-    bool drained = db.lflanded >= sent;
-    bool timeout = double(now.value - db.lfend.value) / 1e9 > db.cmdline.lfdrain;
-    if (drained || timeout) {
-        algo::aryptr<double> land = x2bench::lflandlat_Getary();
-        std::sort(land.elems, land.elems + elems_N(land));
-        prlog(db.cmdline.wname << " x2bench.lfland" << Keyval("test", test ? strptr(test->benchtest) : strptr(""))
-              << Keyval("sent", sent) << Keyval("landed", db.lflanded) << Keyval("lost", sent > db.lflanded ? sent - db.lflanded : 0)
-              << Keyval("drained", drained ? "Y" : "N")
-              << Keyval("wait_sec", double(now.value - db.lfend.value) / 1e9)
-              << Keyval("land_p50_ms", LfQuantile(land, 0.5)) << Keyval("land_p90_ms", LfQuantile(land, 0.9))
-              << Keyval("land_p99_ms", LfQuantile(land, 0.99)) << Keyval("land_max_ms", LfQuantile(land, 1)));
-        if (!drained) {
-            algo_lib::_db.exit_code = 1;
-            prerr("x2bench.lflost" << Keyval("lost", sent - db.lflanded)
-                  << Keyval("comment", "spans the test sent never landed in Langfuse within -lfdrain; check the relay userproc's x2otlp.status lines"));
-        }
-    }
-    return drained || timeout;
-}
-
-// Mark the end of the last batch of the finished test; a second FinishTest of the test (a
-// refused batch reported after its end) keeps the first mark.  The test waits
-// then for its spans to land in Langfuse, and the count step goes to the next test when the
-// wait ends (lfcount_Step).
-void x2bench::LfMarkEnd() {
-    if (x2bench::_db.lfend == algo::UnTime()) {
-        x2bench::_db.lfend = algo::CurrUnTime();
-    }
+    return code == 0 && have_report && n_short == 0 && traf.otlp_sent < traf.max_msgs;
 }

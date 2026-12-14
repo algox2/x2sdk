@@ -224,73 +224,87 @@ inline  report::lathist::lathist() {
     report::lathist_Init(*this);
 }
 
-// --- report.llt..Ctor
-inline  report::llt::llt() {
-    report::llt_Init(*this);
+// --- report.llt_seqmsgid..EqOp
+inline bool report::llt_seqmsgid::operator ==(const report::llt_seqmsgid &rhs) const {
+    return report::llt_seqmsgid_Eq(const_cast<report::llt_seqmsgid&>(*this),const_cast<report::llt_seqmsgid&>(rhs));
 }
 
-// --- report.llt_eval..Ctor
-inline  report::llt_eval::llt_eval() {
-    report::llt_eval_Init(*this);
+// --- report.llt_seqmsgid..NeOp
+inline bool report::llt_seqmsgid::operator !=(const report::llt_seqmsgid &rhs) const {
+    return !report::llt_seqmsgid_Eq(const_cast<report::llt_seqmsgid&>(*this),const_cast<report::llt_seqmsgid&>(rhs));
 }
 
-// --- report.llt_import..Init
+// --- report.llt_seqmsgid..LtOp
+inline bool report::llt_seqmsgid::operator <(const report::llt_seqmsgid &rhs) const {
+    return report::llt_seqmsgid_Lt(const_cast<report::llt_seqmsgid&>(*this),const_cast<report::llt_seqmsgid&>(rhs));
+}
+
+// --- report.llt_seqmsgid..GtOp
+inline bool report::llt_seqmsgid::operator >(const report::llt_seqmsgid &rhs) const {
+    return report::llt_seqmsgid_Lt(const_cast<report::llt_seqmsgid&>(rhs),const_cast<report::llt_seqmsgid&>(*this));
+}
+
+// --- report.llt_seqmsgid..LeOp
+inline bool report::llt_seqmsgid::operator <=(const report::llt_seqmsgid &rhs) const {
+    return !report::llt_seqmsgid_Lt(const_cast<report::llt_seqmsgid&>(rhs),const_cast<report::llt_seqmsgid&>(*this));
+}
+
+// --- report.llt_seqmsgid..GeOp
+inline bool report::llt_seqmsgid::operator >=(const report::llt_seqmsgid &rhs) const {
+    return !report::llt_seqmsgid_Lt(const_cast<report::llt_seqmsgid&>(*this),const_cast<report::llt_seqmsgid&>(rhs));
+}
+
+// --- report.llt_seqmsgid..Lt
+inline bool report::llt_seqmsgid_Lt(report::llt_seqmsgid lhs, report::llt_seqmsgid rhs) {
+    return llt_seqmsgid_Cmp(lhs,rhs) < 0;
+}
+
+// --- report.llt_seqmsgid..Cmp
+inline i32 report::llt_seqmsgid_Cmp(report::llt_seqmsgid lhs, report::llt_seqmsgid rhs) {
+    i32 retval = 0;
+    retval = x2::StreamId_Cmp(lhs.stream_id, rhs.stream_id);
+    if (retval != 0) {
+        return retval;
+    }
+    retval = i64_Cmp(lhs.seq, rhs.seq);
+    return retval;
+}
+
+// --- report.llt_seqmsgid..Init
 // Set all fields to initial values.
-inline void report::llt_import_Init(report::llt_import& parent) {
-    parent.ncall = u64(0);
-    parent.nskip = u64(0);
-    parent.nfail = u64(0);
-    parent.nfork = u64(0);
+inline void report::llt_seqmsgid_Init(report::llt_seqmsgid& parent) {
+    parent.seq = i64(0);
 }
 
-// --- report.llt_import..Ctor
-inline  report::llt_import::llt_import() {
-    report::llt_import_Init(*this);
+// --- report.llt_seqmsgid..Eq
+inline bool report::llt_seqmsgid_Eq(report::llt_seqmsgid lhs, report::llt_seqmsgid rhs) {
+    bool retval = true;
+    retval = x2::StreamId_Eq(lhs.stream_id, rhs.stream_id);
+    if (!retval) {
+        return false;
+    }
+    retval = i64_Eq(lhs.seq, rhs.seq);
+    return retval;
 }
 
-// --- report.llt_log..Ctor
-inline  report::llt_log::llt_log() {
+// --- report.llt_seqmsgid..Update
+// Set value. Return true if new value is different from old value.
+inline bool report::llt_seqmsgid_Update(report::llt_seqmsgid &lhs, report::llt_seqmsgid rhs) {
+    bool ret = !llt_seqmsgid_Eq(lhs, rhs); // compare values
+    if (ret) {
+        lhs = rhs; // update
+    }
+    return ret;
 }
 
-// --- report.llt_model..Init
-// Set all fields to initial values.
-inline void report::llt_model_Init(report::llt_model& parent) {
-    parent.n_request = u32(0);
-    parent.input = u64(0);
-    parent.output = u64(0);
-    parent.cache_read = u64(0);
-    parent.cache_write = u64(0);
-    parent.priced = bool(false);
+// --- report.llt_seqmsgid..Ctor
+inline  report::llt_seqmsgid::llt_seqmsgid() {
+    report::llt_seqmsgid_Init(*this);
 }
 
-// --- report.llt_model..Ctor
-inline  report::llt_model::llt_model() {
-    report::llt_model_Init(*this);
-}
-
-// --- report.llt_ref..Ctor
-inline  report::llt_ref::llt_ref() {
-}
-
-// --- report.llt_run..Init
-// Set all fields to initial values.
-inline void report::llt_run_Init(report::llt_run& parent) {
-    parent.n_step = u32(0);
-    parent.rc = i32(0);
-    parent.usd = double(0.0);
-}
-
-// --- report.llt_run..Ctor
-inline  report::llt_run::llt_run() {
-    report::llt_run_Init(*this);
-}
-
-// --- report.llt_segment..Ctor
-inline  report::llt_segment::llt_segment() {
-}
-
-// --- report.llt_task..Ctor
-inline  report::llt_task::llt_task() {
+// --- report.otlptraf..Ctor
+inline  report::otlptraf::otlptraf() {
+    report::otlptraf_Init(*this);
 }
 
 // --- report.src_ed..Init
@@ -459,48 +473,13 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const report::lathis
     return str;
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt &row) {// cfmt:report.llt.String
-    report::llt_Print(const_cast<report::llt&>(row), str);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_seqmsgid &row) {// cfmt:report.llt_seqmsgid.String
+    report::llt_seqmsgid_Print(const_cast<report::llt_seqmsgid&>(row), str);
     return str;
 }
 
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_eval &row) {// cfmt:report.llt_eval.String
-    report::llt_eval_Print(const_cast<report::llt_eval&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_import &row) {// cfmt:report.llt_import.String
-    report::llt_import_Print(const_cast<report::llt_import&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_log &row) {// cfmt:report.llt_log.String
-    report::llt_log_Print(const_cast<report::llt_log&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_model &row) {// cfmt:report.llt_model.String
-    report::llt_model_Print(const_cast<report::llt_model&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_ref &row) {// cfmt:report.llt_ref.String
-    report::llt_ref_Print(const_cast<report::llt_ref&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_run &row) {// cfmt:report.llt_run.String
-    report::llt_run_Print(const_cast<report::llt_run&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_segment &row) {// cfmt:report.llt_segment.String
-    report::llt_segment_Print(const_cast<report::llt_segment&>(row), str);
-    return str;
-}
-
-inline algo::cstring &algo::operator <<(algo::cstring &str, const report::llt_task &row) {// cfmt:report.llt_task.String
-    report::llt_task_Print(const_cast<report::llt_task&>(row), str);
+inline algo::cstring &algo::operator <<(algo::cstring &str, const report::otlptraf &row) {// cfmt:report.otlptraf.String
+    report::otlptraf_Print(const_cast<report::otlptraf&>(row), str);
     return str;
 }
 

@@ -1,0 +1,8 @@
+apm.buildref  run:ref  exit:0  readme:"## Front page one"
+# check ref.subject:source
+# check ref.gitinfo:commit
+apm.buildref_tools  dir:./temp/apm-src  args:'-target:apm|acr|acr_dm|amc|src_ed|abt_md|acr_compl -build:Y -install:Y'
+apm.buildref  run:tree  exit:0  readme:"## Front page three"
+# check tree.subject:source
+# check tree.gitinfo:commit
+apm.buildref_tools  dir:.  args:'-target:apm|acr|acr_dm|amc|src_ed|abt_md|acr_compl -build:Y -install:Y'

@@ -66,7 +66,8 @@ abt::FFilestat &abt::GetFilestat(strptr fname) {
 
 // -----------------------------------------------------------------------------
 
-// how are we using this execkey???
+// Return the dev.Syscmd heap key of CMD, nprereq then syscmd, which abt.FSyscmd
+// inherits from dev.Syscmd.  abt orders its heap by abt.FSyscmd.schedkey and never calls it.
 i64 abt::execkey_Get(abt::FSyscmd &cmd) {
     return (i64(cmd.nprereq) << 32) | (i64(cmd.syscmd) & 0xffffffff);
 }
@@ -743,10 +744,9 @@ static void RewriteOpts() {
         && ch_N(abt::_db.cmdline.target.expr)) {
         abt::_db.cmdline.build=true; // pick a reasonable default
     }
-    // Pick a reasonable maxjobs.
-    // TODO: limit these compilers to a group so they don't take all cpu on a machine.
+    // A big machine has many users, so the default leaves most of its CPUs to them.
     if (abt::_db.cmdline.maxjobs == 0) {
-        abt::_db.cmdline.maxjobs = i32_Max(4,sysconf(_SC_NPROCESSORS_ONLN)/2);
+        abt::_db.cmdline.maxjobs = algo::GetSharedJobs(algo::GetNcore());
     }
     abt::_db.cmdline.maxjobs = i32_Max(abt::_db.cmdline.maxjobs, 1);
 

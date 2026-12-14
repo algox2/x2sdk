@@ -81,7 +81,8 @@ heartbeats, pubcredit, five passes per outage and a backoff of 200 ms.
 | `proc`           | The text after `-proc:` for a native-api userproc; `gw` and `token` are unused | None |
 | `dialer`         | A dial in place of the TCP connect, for tests                                  | None |
 
-- `hb`: the connection drops after 10 silent seconds.
+- `hb`: the connection drops after the gateway is silent for the deadline it
+  granted at connect, 10 s by default.
 - `conn_max_retry`: the dials before the first login are an outage too.
 - `dialer`: an `x2::Dialer`, which takes a gateway's address and returns the
   connected `TcpStream` or the failure.
@@ -127,20 +128,23 @@ The app picks the request id of each open, fetch and acked publish.
 client's proc id, with values that count from 1.  `proc_id()` returns that
 proc id.
 
-| request                           | what it does                                                       | answered by |
-| --------------------------------- | ------------------------------------------------------------------ | ----------- |
-| `open(id, name, mode, replica)`   | Opens every stream `name` selects, in an `Openmode`                | `Opened` per stream, then `OpenEnd` |
-| `close_open(id)`                  | Ends open `id`, which releases its hold on each of its streams     | `Closed` for each stream nothing else holds |
-| `fetch(id, sid, beg, end, flags)` | Reads positions [`beg`, `end`) of stream, partition or lane `sid`  | `Records`, `Gap`, then `FetchEnd` |
-| `fetch_abort(id, text)`           | Ends fetch `id`                                                    | `FetchEnd` |
-| `publish(sid, seq, payload)`      | Publishes whole record frames on writer `sid`, record k at `seq`+k | nothing; a sync confirms |
-| `publish_ack(id, sid, payload)`   | Publishes with an ack; the gateway numbers the records             | `Acked` or `Rejected` |
-| `sync(sid)`                       | Asks where writer `sid`'s stream ends                              | `SyncEnd` |
-| `close_stream(sid)`               | Closes stream `sid`                                                | `Closed`, once its publishes are sequenced |
-| `send(msg)`                       | Sends one x2 message as it is: a query, a command, a watch         | `GwMsg`, `GwError` |
-| `read_pause(paused)`              | Holds the gateway's input while `paused` is true                   | nothing |
-| `appmsg_register(text)`           | Registers an openacr layout of one of the app's messages           | `Appmsg` |
-| `leave()`                         | Ends the x2cli library and hangs up                                | `Ended`, and `run` returns Ok |
+| request                                                        | what it does                                                            | answered by |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------- |
+| `open(id, name, mode, replica)`                                | Opens every stream `name` selects, in an `Openmode`                     | `Opened` per stream, then `OpenEnd` |
+| `close_open(id)`                                               | Ends open `id`, which releases its hold on each of its streams          | `Closed` for each stream nothing else holds |
+| `fetch(id, sid, beg, end, flags)`                              | Reads positions [`beg`, `end`) of stream, partition or lane `sid`       | `Records`, `Gap`, then `FetchEnd` |
+| `fetch_abort(id, text)`                                        | Ends fetch `id`                                                         | `FetchEnd` |
+| `publish(sid, seq, payload)`                                   | Publishes whole record frames on writer `sid`, record k at `seq`+k      | nothing; a sync confirms |
+| `publish_ack(id, sid, payload)`                                | Publishes with an ack; the gateway numbers the records                  | `Acked` or `Rejected` |
+| `sync(sid)`                                                    | Asks where writer `sid`'s stream ends                                   | `SyncEnd` |
+| `close_stream(sid)`                                            | Closes stream `sid`                                                     | `Closed`, once its publishes are sequenced |
+| `send(msg)`                                                    | Sends one x2 message as it is: a query, a command, a watch              | `GwMsg`, `GwError` |
+| `read_pause(paused)`                                           | Holds the gateway's input while `paused` is true                        | nothing |
+| `appmsg_register(text)`                                        | Registers an openacr layout of one of the app's messages                | `Appmsg` |
+| `metric_def(name, typ, unit, label)`                           | Defines a client metric, restated on each login; returns its `MetricId` | `GwError` under `metric_request_id(m)` |
+| `metric_set(m, v)`, `metric_set_n(m, v, n)`, `metric_undef(m)` | Sets or retires a metric                                                | nothing |
+| `metric_settle_ask()`, `metric_settled()`                      | Asks to hear the gateway handled every metric message                   | `GwMsg` |
+| `leave()`                                                      | Ends the x2cli library and hangs up                                     | `Ended`, and `run` returns Ok |
 
 - `open`: `replica` 0 takes "A".
 - `fetch`: an `end` of `x2::TAIL` follows the live tail and never ends.
@@ -148,6 +152,14 @@ proc id.
   sequenced.
 - `publish`: `x2::raw_record(data)` returns `data` as one x2.RawMsg record
   frame, the record a producer of plain bytes publishes.
+- `metric_def` and its calls keep the app's metric table, restate it on every
+  login, and tell a refusal of a definition as `GwError` under
+  `metric_request_id(m)` (`x2cli::metric_id_q`), which ends nothing.  An app that
+  keeps its metrics in a `lib_ams::MetricDb` gives the database
+  `MetricLink::session`'s sink instead: the handler passes every event to
+  `MetricLink::event`, the input the call returns carries the sink's frames onto the
+  session, and `MetricLink::take_refused` lists what the gateway refused.  Use one of
+  the two, since both count metric indexes from 0.
 - `appmsg_register`: the text is the canonical text of a layout, which must
   already be on `/sys/schema`.  The client asks the cluster for the layout's
   type number, and asks again after a lost connection.  Then it sends each
@@ -246,7 +258,7 @@ partition or lane id the fetch reads.
 | `seq`        | The position on the stream, partition or lane the fetch reads |
 | `part_seq`   | The position on its partition, or `SEQ_NONE` when it has none |
 | `seq_time`   | When the cluster placed it, in nanoseconds since the Unix epoch |
-| `event_time` | The time the producer stamped on it, in nanoseconds since the Unix epoch |
+| `event_time` | The message's event time, its `x2.EventTimeMsg`'s, else the publish time, in nanoseconds since the Unix epoch |
 | `data`       | The data of an x2.RawMsg, or any other payload whole |
 | `payload`    | The payload whole, header included |
 

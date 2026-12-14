@@ -10,7 +10,7 @@
 FROM docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
 ARG SOURCE_DATE_EPOCH
 # the server binaries' license, which LICENSE-server.md in the release gives
-LABEL org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
+LABEL org.opencontainers.image.licenses="LicenseRef-AlgoX2-Evaluation-1.0"
 # what the release needs to run, as its bin/x2-server-prereq installs it, and the
 # user x2usr, which owns the release as on an x2 node
 RUN --mount=type=bind,source=x2-server.tar.gz,target=/tmp/x2-server.tar.gz \

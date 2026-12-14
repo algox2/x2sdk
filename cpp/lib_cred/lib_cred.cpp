@@ -31,6 +31,7 @@
 #include "include/gen/command_gen.inl.h"
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <fcntl.h>
 
 // Path of the socket the default store's daemon listens on: $HOME/.ssh/credd/credd.sock.
 algo::tempstr lib_cred::SockPath() {
@@ -40,28 +41,62 @@ algo::tempstr lib_cred::SockPath() {
     return ret;
 }
 
+// Bind (SERVE) or connect socket FD to the unix socket at path SOCK, and return
+// what bind or connect returns, errno set on -1.  A path too long for a socket
+// address goes through a descriptor of its directory, as /proc/self/fd/<fd>/<name>,
+// so a socket deep in a tree (a test's home beneath a task's sandbox) works too;
+// ENAMETOOLONG when even that does not fit, or on a platform without O_PATH and
+// /proc (Darwin).  The daemon and its clients both call it, so they reach one
+// socket file whatever its path's length.
+int lib_cred::BindOrConnect(int fd, algo::strptr sock, bool serve) {
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    bool fits = elems_N(sock) < int(sizeof(addr.sun_path));
+    int dirfd = -1;
+    algo::tempstr path;
+    if (fits) {
+        path << sock;
+    } else {
+#ifdef O_PATH
+        dirfd = open(Zeroterm(algo::tempstr(algo::GetDirName(sock))), O_PATH | O_DIRECTORY | O_CLOEXEC);
+        path << "/proc/self/fd/" << dirfd << "/" << algo::StripDirName(sock);
+#else
+        path << sock;
+#endif
+    }
+    int ret = -1;
+    if (ch_N(path) >= int(sizeof(addr.sun_path))) {
+        errno = ENAMETOOLONG;
+    } else if (fits || dirfd >= 0) {// else errno says why the directory did not open
+        memcpy(addr.sun_path, path.ch_elems, path.ch_n);
+        ret = serve ? bind(fd, (struct sockaddr*)&addr, sizeof(addr)) : connect(fd, (struct sockaddr*)&addr, sizeof(addr));
+    }
+    int err = errno;
+    if (dirfd >= 0) {
+        (void)close(dirfd);
+    }
+    errno = err;
+    return ret;
+}
+
 // Connect to unix socket SOCK, send LINE and a newline, and read one reply line into
 // OUT_REPLY.  Return false, with OUT_ERR saying why, when nothing listens, the path is
-// too long for a socket address, or the daemon sends no newline within two seconds.
+// too long even for BindOrConnect, or the daemon sends no newline within two seconds.
 // The socket closes before return either way.
 bool lib_cred::Request(algo::strptr sock, algo::strptr line, algo::cstring &out_reply, algo::cstring &out_err) {
     out_reply = "";
     out_err = "";
-    struct sockaddr_un addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sun_family = AF_UNIX;
-    bool ok = elems_N(sock) < int(sizeof(addr.sun_path));
-    if (!ok) {
-        out_err << "lib_cred.longpath" << Keyval("sock", sock);
-    } else {
-        memcpy(addr.sun_path, sock.elems, elems_N(sock));
-    }
-    int fd = ok ? socket(AF_UNIX, SOCK_STREAM, 0) : -1;
-    ok = ok && fd >= 0;
-    if (ok && connect(fd, (struct sockaddr*)&addr, sizeof(addr)) != 0) {
+    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    bool ok = fd >= 0;
+    if (ok && lib_cred::BindOrConnect(fd, sock, false) != 0) {
         ok = false;
-        out_err << "lib_cred.noanswer" << Keyval("sock", sock) << Keyval("errno", strerror(errno))
-                << Keyval("comment", "no credd answers; start one with credd -start");
+        if (errno == ENAMETOOLONG) {
+            out_err << "lib_cred.longpath" << Keyval("sock", sock);
+        } else {
+            out_err << "lib_cred.noanswer" << Keyval("sock", sock) << Keyval("errno", strerror(errno))
+                    << Keyval("comment", "no credd answers; start one with credd -start");
+        }
     }
     if (ok) {
         struct timeval tv;
@@ -165,19 +200,19 @@ bool lib_cred::Fetch(algo::strptr client, algo::strptr name, algo::cstring &out_
 algo::tempstr lib_cred::SysEvalStdin(algo::strptr cmd, algo::strptr input, int &out_status) {
     command::bash_proc bash;
     bash.cmd.c = cmd;
-    bash.fstdin = "|";
-    bash.fstdout = "|";
+    bash.proc.fstdin = "|";
+    bash.proc.fstdout = "|";
     int rc = command::bash_Start(bash);
-    ssize_t nwrite = rc == 0 ? write(bash.to_stdin.value, input.elems, input.n_elems) : -1;
-    algo_lib::Close(bash.to_stdin);
+    ssize_t nwrite = rc == 0 ? write(bash.proc.to_stdin.value, input.elems, input.n_elems) : -1;
+    algo_lib::Close(bash.proc.to_stdin);
     algo::tempstr ret;
     if (rc == 0) {
         // FdToString ends what it read with a newline of its own
-        algo::tempstr out(algo::FdToString(bash.from_stdout));
+        algo::tempstr out(algo::FdToString(bash.proc.from_stdout));
         ret << algo::ch_FirstN(out, ch_N(out) - 1);
     }
-    command::bash_Wait(bash);
-    out_status = nwrite == ssize_t(input.n_elems) ? algo::WaitStatusToExitCode(bash.status) : -1;
+    algo_lib::ProcWait(bash.proc);
+    out_status = nwrite == ssize_t(input.n_elems) ? algo::WaitStatusToExitCode(bash.proc.status) : -1;
     return ret;
 }
 

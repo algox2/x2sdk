@@ -338,6 +338,8 @@ enum ams_MsgHeader_type_Enum {                                  // ams.MsgHeader
     ,ams_MsgHeader_type_x2_IndexMsg                    = 748    // Declare an index over a stream; applied from /sys/cmd
     ,ams_MsgHeader_type_x2_Indexrec                    = 750    // Header of a declared-index records answer: an id and its true total
     ,ams_MsgHeader_type_x2_JsonMsg                     = 667    // One JSON value; a top-level object's members are its fields
+    ,ams_MsgHeader_type_x2_KafkaBatchMsg               = 3306   // A Kafka produce batch kept as sent, spanning a position per Kafka record
+    ,ams_MsgHeader_type_x2_KafkaMarkerMsg              = 3307   // Outcome of a Kafka transaction on one partition, written by its coordinator; only a gateway's Kafka path writes one
     ,ams_MsgHeader_type_x2_Key                         = 640    // X2 Key
     ,ams_MsgHeader_type_x2_KeyedMsg                    = 639    // Key, ttl and flags around any message
     ,ams_MsgHeader_type_x2_MetricBlockMsg              = 3130   // One metric's bars over one period of the next coarser resolution
@@ -394,12 +396,14 @@ enum ams_MsgHeader_type_Enum {                                  // ams.MsgHeader
     ,ams_MsgHeader_type_x2_UGConnectMsg                = 559    // X2 Connect
     ,ams_MsgHeader_type_x2_UGCreateStreamMsg           = 603    // Request to create new stream, published to /sys/req
     ,ams_MsgHeader_type_x2_UGCutMsg                    = 743    // Client request: point ENTRY at the cut over COMP -- a consumer sealing its checkpoint
+    ,ams_MsgHeader_type_x2_UGDefMetricMsg              = 3140   // Define a metric the session publishes, under its principal
     ,ams_MsgHeader_type_x2_UGEndRequestMsg             = 723    // User aborts an in-flight request
     ,ams_MsgHeader_type_x2_UGFetchMsg                  = 554    // X2 Fetch
     ,ams_MsgHeader_type_x2_UGFetchSuspendMsg           = 555    // X2 fetch suspend
     ,ams_MsgHeader_type_x2_UGFlushMetricMsg            = 3129   // Ask that some metrics' unwritten bars be published before a read of their history
     ,ams_MsgHeader_type_x2_UGFollowKeyMsg              = 3303   // Client-facing: read each matching key's newest record, then each newer one as it lands
     ,ams_MsgHeader_type_x2_UGOpenStreamMsg             = 551    // X2 Open stream
+    ,ams_MsgHeader_type_x2_UGPubMetricMsg              = 3141   // Set the value of a metric the session defined
     ,ams_MsgHeader_type_x2_UGPubMsg                    = 552    // User->Gateway: publish records / key-value pairs
     ,ams_MsgHeader_type_x2_UGPubcreditMsg              = 3121   // User->Gateway: ran out of pubcredit on a partition, at a byte count
     ,ams_MsgHeader_type_x2_UGQueryIndexRecMsg          = 3003   // Client-facing: read one id's records out of a declared index
@@ -412,12 +416,13 @@ enum ams_MsgHeader_type_Enum {                                  // ams.MsgHeader
     ,ams_MsgHeader_type_x2_UGSubscribeMetricIdMsg      = 760    // Stream the named metrics' updates on the session's metric subscription, or stop them
     ,ams_MsgHeader_type_x2_UGSubscribeMetricRegxMsg    = 556    // Subscribe to this node's metrics by pattern, for values or for definitions alone
     ,ams_MsgHeader_type_x2_UGSyncMsg                   = 701
+    ,ams_MsgHeader_type_x2_UGUndefMetricMsg            = 3139   // Retire a metric the session defined
     ,ams_MsgHeader_type_x2_UGWatchMsg                  = 762    // Add a prefix to, delete one from, or clear the session's watch of one type
     ,ams_MsgHeader_type_x2_UndefMetricMsg              = 3102   // Retire a counter sample: the named metric no longer exists
     ,ams_MsgHeader_type_x2_UpdateMetricMsg             = 650    // Update metric - bounding box since last update
 };
 
-enum { ams_MsgHeader_type_Enum_N = 165 };
+enum { ams_MsgHeader_type_Enum_N = 170 };
 
 
 // --- ams_MsgHeaderMsgsEnum
@@ -511,6 +516,8 @@ enum ams_MsgHeaderMsgsEnum {                                  // ams.MsgHeaderMs
     ,ams_MsgHeaderMsgs_x2_IndexMsg                    = 748
     ,ams_MsgHeaderMsgs_x2_Indexrec                    = 750
     ,ams_MsgHeaderMsgs_x2_JsonMsg                     = 667
+    ,ams_MsgHeaderMsgs_x2_KafkaBatchMsg               = 3306
+    ,ams_MsgHeaderMsgs_x2_KafkaMarkerMsg              = 3307
     ,ams_MsgHeaderMsgs_x2_Key                         = 640
     ,ams_MsgHeaderMsgs_x2_KeyedMsg                    = 639
     ,ams_MsgHeaderMsgs_x2_MetricBlockMsg              = 3130
@@ -567,12 +574,14 @@ enum ams_MsgHeaderMsgsEnum {                                  // ams.MsgHeaderMs
     ,ams_MsgHeaderMsgs_x2_UGConnectMsg                = 559
     ,ams_MsgHeaderMsgs_x2_UGCreateStreamMsg           = 603
     ,ams_MsgHeaderMsgs_x2_UGCutMsg                    = 743
+    ,ams_MsgHeaderMsgs_x2_UGDefMetricMsg              = 3140
     ,ams_MsgHeaderMsgs_x2_UGEndRequestMsg             = 723
     ,ams_MsgHeaderMsgs_x2_UGFetchMsg                  = 554
     ,ams_MsgHeaderMsgs_x2_UGFetchSuspendMsg           = 555
     ,ams_MsgHeaderMsgs_x2_UGFlushMetricMsg            = 3129
     ,ams_MsgHeaderMsgs_x2_UGFollowKeyMsg              = 3303
     ,ams_MsgHeaderMsgs_x2_UGOpenStreamMsg             = 551
+    ,ams_MsgHeaderMsgs_x2_UGPubMetricMsg              = 3141
     ,ams_MsgHeaderMsgs_x2_UGPubMsg                    = 552
     ,ams_MsgHeaderMsgs_x2_UGPubcreditMsg              = 3121
     ,ams_MsgHeaderMsgs_x2_UGQueryIndexRecMsg          = 3003
@@ -585,12 +594,13 @@ enum ams_MsgHeaderMsgsEnum {                                  // ams.MsgHeaderMs
     ,ams_MsgHeaderMsgs_x2_UGSubscribeMetricIdMsg      = 760
     ,ams_MsgHeaderMsgs_x2_UGSubscribeMetricRegxMsg    = 556
     ,ams_MsgHeaderMsgs_x2_UGSyncMsg                   = 701
+    ,ams_MsgHeaderMsgs_x2_UGUndefMetricMsg            = 3139
     ,ams_MsgHeaderMsgs_x2_UGWatchMsg                  = 762
     ,ams_MsgHeaderMsgs_x2_UndefMetricMsg              = 3102
     ,ams_MsgHeaderMsgs_x2_UpdateMetricMsg             = 650
 };
 
-enum { ams_MsgHeaderMsgsEnum_N = 165 };
+enum { ams_MsgHeaderMsgsEnum_N = 170 };
 
 
 // --- ams_ShmFlagsEnum
@@ -709,6 +719,8 @@ namespace x2 { struct IndexFldMsg; }
 namespace x2 { struct IndexMsg; }
 namespace x2 { struct Indexrec; }
 namespace x2 { struct JsonMsg; }
+namespace x2 { struct KafkaBatchMsg; }
+namespace x2 { struct KafkaMarkerMsg; }
 namespace x2 { struct Key; }
 namespace x2 { struct KeyedMsg; }
 namespace x2 { struct MetricBlockMsg; }
@@ -765,12 +777,14 @@ namespace x2 { struct UGCmdMsg; }
 namespace x2 { struct UGConnectMsg; }
 namespace x2 { struct UGCreateStreamMsg; }
 namespace x2 { struct UGCutMsg; }
+namespace x2 { struct UGDefMetricMsg; }
 namespace x2 { struct UGEndRequestMsg; }
 namespace x2 { struct UGFetchMsg; }
 namespace x2 { struct UGFetchSuspendMsg; }
 namespace x2 { struct UGFlushMetricMsg; }
 namespace x2 { struct UGFollowKeyMsg; }
 namespace x2 { struct UGOpenStreamMsg; }
+namespace x2 { struct UGPubMetricMsg; }
 namespace x2 { struct UGPubMsg; }
 namespace x2 { struct UGPubcreditMsg; }
 namespace x2 { struct UGQueryIndexRecMsg; }
@@ -783,6 +797,7 @@ namespace x2 { struct UGStampMsg; }
 namespace x2 { struct UGSubscribeMetricIdMsg; }
 namespace x2 { struct UGSubscribeMetricRegxMsg; }
 namespace x2 { struct UGSyncMsg; }
+namespace x2 { struct UGUndefMetricMsg; }
 namespace x2 { struct UGWatchMsg; }
 namespace x2 { struct UndefMetricMsg; }
 namespace x2 { struct UpdateMetricMsg; }

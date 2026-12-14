@@ -342,8 +342,8 @@ static void FillReport(lib_ams::FShm &shm, bool isparent, bool child_ok) {
     // an average hides a slow wake, so a child also reports the median and 99th percentile
     algo::aryptr<u64> latency = recv_latency_ns_Getary(test);
     std::sort(latency.elems, latency.elems + latency.n_elems);
-    report.p50_ns = latency.n_elems > 0 ? latency[latency.n_elems / 2] : 0;
-    report.p99_ns = latency.n_elems > 0 ? latency[latency.n_elems * 99 / 100] : 0;
+    report.p50_ns = algo::Percentile(latency, 50, 100);
+    report.p99_ns = algo::Percentile(latency, 99, 100);
     if (isparent) {
         report.success = child_ok && test.n_msg_send == test.n_msg_limit;
         // The send rate runs from when every child had consumed the first message to the last
@@ -518,11 +518,11 @@ void ams_sendtest::Main() {
     bool child_ok = true;
     ind_beg(_db_child_curs,child,_db) {
         prlog("waiting for child "<<ind_curs(child).index+1);
-        child_Wait(child);
-        vrfy_(child.child_pid==0);
-        child_ok = child_ok && child.child_status == 0;
+        algo_lib::ProcWait(child.child_proc);
+        vrfy_(child.child_proc.pid==0);
+        child_ok = child_ok && child.child_proc.status == 0;
         prlog("waiting for child "<<ind_curs(child).index+1
-              <<": done"<<Keyval("status",child.child_status));
+              <<": done"<<Keyval("status",child.child_proc.status));
     }ind_end;
     // every channel must end with what the parent wrote on it read by its child, and never
     // more written than the child granted

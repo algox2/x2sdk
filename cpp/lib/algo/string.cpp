@@ -23,6 +23,7 @@
 //
 
 #include "include/algo.h"
+#include <charconv>
 
 // Return a slice of S selected by EXPR, a sequence of three-character steps.
 // Each step names a separator, its occurrence, and the side to return (L or R).
@@ -33,6 +34,7 @@
 // Pathcomp("a.b.c.d", ".LR.LL") returns "b".
 // Pathcomp("abcxdefxghi", "x2L") returns "abcxdef".
 // Pathcomp("abcd", ".LL") returns "abcd"; Pathcomp("abcd", ".LR") returns "".
+// Chain the steps in one EXPR (Pathcomp(s, "|LR|LR")) rather than nesting calls.
 strptr algo::Pathcomp(strptr s, strptr expr) {
     int start = 0;
     int end = s.n_elems;
@@ -206,8 +208,9 @@ i64 algo::FindFrom(strptr s, strptr t, i64 from) {
 }
 
 i64 algo::FindFrom(strptr s, char c, i64 from) {
-    for (i64 i=from; i < s.n_elems; i++) if (s.elems[i]==c) return i;
-    return -1;
+    i64 start = from < 0 ? 0 : from;
+    const char *hit = start < s.n_elems ? (const char*)memchr(s.elems + start, c, size_t(s.n_elems - start)) : NULL;
+    return hit ? i64(hit - s.elems) : -1;
 }
 
 // Search left to right; return the index of the match, or -1.
@@ -1037,6 +1040,69 @@ bool algo::TryParseDouble(algo::StringIter &iter, double &result) {
     return true;
 }
 
+// Set RESULT to the number TEXT holds whole: TryParseDouble reads it, leading white space
+// allowed, to its end.  Return false, RESULT unchanged, for an empty text, no number, or a
+// number followed by anything.  The whole-text forms of TryParse*, for a text that must be
+// one number: a field, an attribute, a version part.
+bool algo::ParseWholeDoubleMaybe(strptr text, double &result) {
+    algo::StringIter iter(text);
+    double value = 0;
+    bool ok = algo::TryParseDouble(iter, value) && iter.EofQ();
+    if (ok) {
+        result = value;
+    }
+    return ok;
+}
+
+// True when the integer TEXT holds, past leading white space and a '+', fits the type T:
+// TryParse* saturates or wraps a number past its type, and a whole-text parse refuses one.
+template<class T> static bool IntFitsQ(strptr text) {
+    i32 i = 0;
+    while (i < elems_N(text) && algo_lib::WhiteCharQ(text[i])) {
+        i++;
+    }
+    i += i < elems_N(text) && text[i] == '+' ? 1 : 0;
+    T value = 0;
+    std::from_chars_result res = std::from_chars(text.elems + i, text.elems + elems_N(text), value);
+    return res.ec == std::errc() && res.ptr == text.elems + elems_N(text);
+}
+
+// Set RESULT to the u64 TEXT holds whole (TryParseU64 to its end, within the type); false,
+// RESULT unchanged, for any other text, a number past 2^64-1 included (ParseWholeDoubleMaybe).
+bool algo::ParseWholeU64Maybe(strptr text, u64 &result) {
+    algo::StringIter iter(text);
+    u64 value = 0;
+    bool ok = algo::TryParseU64(iter, value) && iter.EofQ() && IntFitsQ<u64>(text);
+    if (ok) {
+        result = value;
+    }
+    return ok;
+}
+
+// Set RESULT to the i64 TEXT holds whole (TryParseI64 to its end, within the type); false,
+// RESULT unchanged, for any other text, a number past the type included.
+bool algo::ParseWholeI64Maybe(strptr text, i64 &result) {
+    algo::StringIter iter(text);
+    i64 value = 0;
+    bool ok = algo::TryParseI64(iter, value) && iter.EofQ() && IntFitsQ<i64>(text);
+    if (ok) {
+        result = value;
+    }
+    return ok;
+}
+
+// Set RESULT to the i32 TEXT holds whole (TryParseI32 to its end, within the type); false,
+// RESULT unchanged, for any other text, a number past the type included.
+bool algo::ParseWholeI32Maybe(strptr text, i32 &result) {
+    algo::StringIter iter(text);
+    i32 value = 0;
+    bool ok = algo::TryParseI32(iter, value) && iter.EofQ() && IntFitsQ<i32>(text);
+    if (ok) {
+        result = value;
+    }
+    return ok;
+}
+
 // Return the characters from the current position up to the next SEPARATOR, taken at
 // EOF if absent, and skip the SEPARATOR.
 strptr algo::GetTokenStrptr(StringIter &iter, const strptr& separator) {
@@ -1176,7 +1242,8 @@ algo::i32_Range algo::substr_FindFirst(const aryptr<char> &s, const aryptr<char>
     int len = elems_N(match);
     int lim = elems_N(s) - (len-1);
     for (int i=0; i< lim; i++) {
-        if (qGetRegion(s,i,len) == match) {
+        // the first-byte test skips the region compare at most positions
+        if ((len == 0 || s.elems[i] == match.elems[0]) && qGetRegion(s,i,len) == match) {
             return i32_Range(i,i+len);
         }
     }
@@ -1187,7 +1254,8 @@ algo::i32_Range algo::substr_FindFirst(const aryptr<char> &s, const aryptr<char>
 algo::i32_Range algo::substr_FindLast(const aryptr<char> &s, const aryptr<char> &match) {
     int len = elems_N(match);
     rrep_(i,elems_N(s) - (len-1)) {
-        if (qGetRegion(s,i,len) == match) {
+        // the first-byte test skips the region compare at most positions
+        if ((len == 0 || s.elems[i] == match.elems[0]) && qGetRegion(s,i,len) == match) {
             return i32_Range(i,i+len);
         }
     }
@@ -1602,5 +1670,13 @@ void algo::Sep_curs_Next(algo::Sep_curs &curs) {
         break;
     default:
         break;
+    }
+}
+
+// Set OUT to TEXT unless OUT holds text already, so the first of several reasons
+// stays: a parser records the error that explains the rest.
+void algo::SetIfEmpty(algo::cstring &out, algo::strptr text) {
+    if (ch_N(out) == 0) {
+        out = text;
     }
 }

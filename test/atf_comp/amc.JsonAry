@@ -11,11 +11,11 @@ amc <- dmmeta.cfmt  cfmt:algo_lib.Elem.Json  printfmt:Auto  read:N  print:Y  sep
 amc <- dmmeta.ctype  ctype:algo_lib.AryPlain  comment:''
 amc <- dmmeta.field  field:algo_lib.AryPlain.buf  arg:u32  reftype:Inlary  dflt:''  comment:''
 amc <- dmmeta.inlary  field:algo_lib.AryPlain.buf  min:0  max:4  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.AryPlain.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.AryPlain.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.AryElem  comment:''
 amc <- dmmeta.field  field:algo_lib.AryElem.rec  arg:algo_lib.Elem  reftype:Inlary  dflt:''  comment:''
 amc <- dmmeta.inlary  field:algo_lib.AryElem.rec  min:0  max:4  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.AryElem.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.AryElem.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.Rec  comment:''
 amc <- dmmeta.field  field:algo_lib.Rec.n  arg:u32  reftype:Val  dflt:''  comment:''
 amc <- dmmeta.field  field:algo_lib.Rec.buf  arg:u32  reftype:Inlary  dflt:''  comment:''
@@ -25,10 +25,10 @@ amc <- dmmeta.inlary  field:algo_lib.Rec.rec  min:0  max:4  comment:''
 amc <- dmmeta.cfmt  cfmt:algo_lib.Rec.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.ValPlain  comment:''
 amc <- dmmeta.field  field:algo_lib.ValPlain.n  arg:u32  reftype:Val  dflt:''  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.ValPlain.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.ValPlain.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.ValElem  comment:''
 amc <- dmmeta.field  field:algo_lib.ValElem.rec  arg:algo_lib.Elem  reftype:Val  dflt:''  comment:''
-amc <- dmmeta.cfmt  cfmt:algo_lib.ValElem.Json  printfmt:Auto  read:N  print:Y  sep:''  genop:Y  comment:''
+amc <- dmmeta.cfmt  cfmt:algo_lib.ValElem.Json  printfmt:Raw  read:N  print:Y  sep:''  genop:Y  comment:''
 amc <- dmmeta.ctype  ctype:algo_lib.RecName  comment:"field names that could collide with the walk's own locals"
 amc <- dmmeta.field  field:algo_lib.RecName.object  arg:u32  reftype:Inlary  dflt:''  comment:"the object node's name, before it moved out of reach"
 amc <- dmmeta.inlary  field:algo_lib.RecName.object  min:0  max:4  comment:''
@@ -57,7 +57,7 @@ amc ->     return objnode;
 amc -> }
 amc -> // --- algo_lib.AryElem..FmtJson
 amc -> // Create JSON representation of algo_lib::AryElem under PARENT node
-amc -> // cfmt:algo_lib.AryElem.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.AryElem.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::AryElem_FmtJson(algo_lib::AryElem& row, lib_json::FNode *parent) {
 amc ->     algo::aryptr<algo_lib::Elem> rec_ary = rec_Getary(row);
 amc ->     lib_json::FNode& rec_node = lib_json::NewArrayNode(parent);
@@ -68,7 +68,7 @@ amc ->     return &rec_node;
 amc -> }
 amc -> // --- algo_lib.AryPlain..FmtJson
 amc -> // Create JSON representation of algo_lib::AryPlain under PARENT node
-amc -> // cfmt:algo_lib.AryPlain.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.AryPlain.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::AryPlain_FmtJson(algo_lib::AryPlain& row, lib_json::FNode *parent) {
 amc ->     algo::aryptr<u32> buf_ary = buf_Getary(row);
 amc ->     lib_json::FNode& buf_node = lib_json::NewArrayNode(parent);
@@ -141,13 +141,13 @@ amc ->     return objnode;
 amc -> }
 amc -> // --- algo_lib.ValElem..FmtJson
 amc -> // Create JSON representation of algo_lib::ValElem under PARENT node
-amc -> // cfmt:algo_lib.ValElem.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.ValElem.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::ValElem_FmtJson(algo_lib::ValElem row, lib_json::FNode *parent) {
 amc ->     return algo_lib::Elem_FmtJson(row.rec,parent);
 amc -> }
 amc -> // --- algo_lib.ValPlain..FmtJson
 amc -> // Create JSON representation of algo_lib::ValPlain under PARENT node
-amc -> // cfmt:algo_lib.ValPlain.Json  printfmt:Auto
+amc -> // cfmt:algo_lib.ValPlain.Json  printfmt:Raw
 amc -> lib_json::FNode * algo_lib::ValPlain_FmtJson(algo_lib::ValPlain row, lib_json::FNode *parent) {
 amc ->     lib_json::FNode& n_node = lib_json::NewStringNode(parent);
 amc ->     u32_Print(row.n, n_node.value);

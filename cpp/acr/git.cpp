@@ -59,7 +59,7 @@ void acr::Main_GitTriggers(bool write_ok) {
         algo_lib::FTempfile tempfile;
         TempfileInitX(tempfile,"acr");
         StringToFile(script,tempfile.filename);
-        bash.fstdin << "<"<<tempfile.filename;
+        bash.proc.fstdin << "<"<<tempfile.filename;
         int rc = bash_Exec(bash);
         if (rc!=0) {
             prerr("acr.git_script"<<Keyval("script",script)

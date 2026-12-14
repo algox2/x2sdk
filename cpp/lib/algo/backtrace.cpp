@@ -23,11 +23,10 @@
 // Source: cpp/lib/algo/backtrace.cpp -- Print stack trace in case of crash
 //
 // To catch fatal signal, one should issue algo::SetupFatalSignals().
-// Tested on a sample with a static function:
-// $ dflt.debug-x86_64/samp_regx  dd
-// algo_lib.fatal  signal:Segmentation fault  location:0x004670ad
-// algo_lib.retaddr:0x004670ad  objfile:dflt.debug-x86_64/samp_regx  loadaddr:0x00400000  symbol:"TestFunc()"  symaddr:0x0046709d
-// Segmentation fault
+// A segfault in a static function of a position-independent executable prints:
+// algo_lib.signal  text:Segmentation fault  ip:0x571d76e98774
+//   algo_lib.retaddr:bin/samp_regx.0x571d76e98774  symaddr:0x571d76e98760  symbol:"TestFunc(char const*)"
+//   algo_lib.retaddr:bin/samp_regx.0x571d76e98814  symaddr:0x571d76e987b0  symbol:"samp_regx::Main()"
 // Polov: re-entrance check in segfault handler: it is not needed.  Linux blocks the handled
 // signal before entering userspace and unblocks it when the handler returns.  A trap signal in the
 // handler is forced: the kernel sets SIG_DFL and discards the user handler, which silently
@@ -62,15 +61,27 @@
 // we need to silently break out on any error to do not cause segfault or exception
 #define break_if_not_(x) if (LIKELY(x)) ; else break
 
-// Print backtrace symbols
-static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, algo::cstring &out) {
-#if defined(__MACH__) || defined(__CYGWIN__) || defined(WIN32)
+// Print one line per return address: the object holding it, and the function around it.
+// dladdr names the exported functions of any object; a static or hidden function of the executable
+// is found in the .symtab section of the executable's ELF file.  A position-independent executable
+// loads at a random base and its .symtab holds addresses relative to that base, so the lookup
+// subtracts the base dladdr reports.  A frame in another object (libc) gets what dladdr gives.
+// A return address follows its call, and after a call to a noreturn function it lies past the
+// caller's end, so the lookup takes the byte before it; FIRST_EXACT says ADDRLIST[0] is a faulting
+// instruction, looked up as is.
+static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, bool first_exact, algo::cstring &out) {
+#if defined(__CYGWIN__) || defined(WIN32)
     ind_beg_aryptr(void*,ptr,addrlist) {
         out<<ind_curs(ptr)<<": ";
         u64_PrintHex((u64)ptr,out,16,true,false);
         out<<eol;
     }ind_end_aryptr;
 #else
+#if !defined(__MACH__)
+    // load base of the executable, which links algo_lib statically
+    Dl_info self;
+    memset(&self, 0, sizeof(self));
+    bool self_ok = dladdr((void*)&BacktraceSymbols_Print, &self) != 0;
     // static symbol table
     int         fd        = -1;    // file descriptor to read
     Elf64_Ehdr  ehdr;              // ELF header, uninitilaized
@@ -83,9 +94,11 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, algo::cstring &
     char       *strtab    = NULL;  // string table
     u32         symnum    = 0;     // number of entries in symbol table
     bool        symtab_ok = false;
+    u64         bias      = 0;     // subtracted from a runtime address to give a .symtab address
 
     // load static symbol table
     do {
+        break_if_not_(self_ok);
         // Open the link, not the path GetExePath resolves: the link is a handle on the running inode,
         // and an install over a running binary leaves the path as "<path> (deleted)".
         break_if_not_(-1 != (fd = open("/proc/self/exe",O_RDONLY)));
@@ -103,6 +116,8 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, algo::cstring &
         ehdr_ok &= ehdr.e_shentsize       == sizeof(Elf64_Shdr);
         ehdr_ok &= ehdr.e_shnum           <= 100; // coverity, reasonable maximum
         break_if_not_(ehdr_ok);
+        // a position-independent executable (ET_DYN) links at 0, a fixed one (ET_EXEC) at its load address
+        bias = ehdr.e_type == ET_DYN ? u64(self.dli_fbase) : 0;
 
         // load section headers
         break_if_not_(0 != (shsize = sizeof(Elf64_Shdr)*ehdr.e_shnum)); // no sections - unlikely, but just in case
@@ -140,35 +155,41 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, algo::cstring &
 
     // close file
     if (-1 != fd) close(fd);
+#endif
 
     // now resolve addresses
     frep_(i,elems_N(addrlist)) {
         Dl_info info;
-        dladdr(addrlist[i], &info);
+        memset(&info, 0, sizeof(info));
+        u64 look = u64(addrlist[i]) - (i == 0 && first_exact ? 0 : 1);
+        bool info_ok = dladdr((void*)look, &info) != 0;
         tempstr msg;
 
         msg << "  algo_lib.retaddr:";
-        msg << info.dli_fname;
+        msg << (info_ok && info.dli_fname ? info.dli_fname : "?");
         msg << ".";
         u64_PrintHex(u64(addrlist[i]),msg,8);
 
-        const char *sname = info.dli_sname;
-        u64 saddr = u64(info.dli_saddr);
+        const char *sname = info_ok && info.dli_sname ? info.dli_sname : "";
+        u64 saddr = info_ok ? u64(info.dli_saddr) : 0;
 
-        if (!saddr && symtab_ok) {
-            // attempt to resolve via static table
+#if !defined(__MACH__)
+        // a frame of the executable that dladdr leaves unnamed: look it up in .symtab
+        if (!saddr && symtab_ok && info_ok && info.dli_fbase == self.dli_fbase) {
+            u64 addr = look - bias;
             for (u32 j=0; j<symnum; ++j) {
                 bool ok = ELF64_ST_TYPE(symtab[j].st_info) == STT_FUNC;
-                ok = ok && u64(addrlist[i]) >= symtab[j].st_value;
-                ok = ok && u64(addrlist[i]) < symtab[j].st_value+symtab[j].st_size;
+                ok = ok && addr >= symtab[j].st_value;
+                ok = ok && addr < symtab[j].st_value+symtab[j].st_size;
                 ok = ok && symtab[j].st_name < sh_strtab->sh_size;
                 if (ok) {
-                    saddr = symtab[j].st_value;
+                    saddr = symtab[j].st_value + bias;
                     sname = strtab+symtab[j].st_name;
                     break;
                 }
             }
         }
+#endif
 
         msg<<"  symaddr:";
         u64_PrintHex(saddr,msg,8);
@@ -182,10 +203,12 @@ static void BacktraceSymbols_Print(algo::aryptr<void*> addrlist, algo::cstring &
         out<< msg;
     }
 
+#if !defined(__MACH__)
     // free mem
     if (shdr)   free(shdr);
     if (symtab) free(symtab);
     if (strtab) free(strtab);
+#endif
 #endif
 }
 
@@ -296,7 +319,11 @@ static tempstr IpString(ucontext_t *uc) {
 
 // -----------------------------------------------------------------------------
 
-void algo::ShowStackTrace(uintptr_t start_ip, cstring &out) {
+// Append the call stack to OUT, one algo_lib.retaddr line per frame, from the frame at START_IP
+// outward; when no frame matches START_IP, from the caller of ShowStackTrace.
+// START_EXACT says START_IP is the faulting instruction of a signal; otherwise it is a return
+// address, and each return address names the function holding the call before it.
+void algo::ShowStackTrace(uintptr_t start_ip, bool start_exact, cstring &out) {
     void* addrlist[64];
     memset(addrlist, 0, sizeof(addrlist));
     int nsyms = 0;
@@ -317,10 +344,11 @@ void algo::ShowStackTrace(uintptr_t start_ip, cstring &out) {
             }
         }
         // If not found, dump the full backtrace, signal handler frames included.
-        if (start == nsyms) {
+        bool found = start < nsyms;
+        if (!found) {
             start = 0;
         }
-        BacktraceSymbols_Print(algo::aryptr<void*>(addrlist+start,nsyms-start),out);
+        BacktraceSymbols_Print(algo::aryptr<void*>(addrlist+start,nsyms-start),found && start_exact,out);
     }
 }
 
@@ -340,7 +368,7 @@ void algo::FatalErrorExit(const char *a) NORETURN {
         out << " "<<gitinfo_Get()<<eol;
         FatalEmit(algo::strptr(out.ch_elems, out.ch_n));
         ch_RemoveAll(out);
-        ShowStackTrace((uintptr_t)&FatalErrorExit, out);
+        ShowStackTrace((uintptr_t)__builtin_return_address(0), false, out);
         FatalEmit(algo::strptr(out.ch_elems, out.ch_n));
         ch_RemoveAll(out);
         PrintTraces();
@@ -381,7 +409,7 @@ static void Signal(int signal, siginfo_t *_si, void *context) {
         ch_RemoveAll(out);
         out << " "<<Keyval("local",IpString(uc))<<eol;
         out << algo::gitinfo_Get()<<eol;
-        ShowStackTrace(GetIp(uc),out);
+        ShowStackTrace(GetIp(uc),true,out);
         // Emit the stack before the trace counters, as a fail-stop does:
         // PrintTraces composes into this same buffer and empties it.
         FatalEmit(algo::strptr(out.ch_elems, out.ch_n));

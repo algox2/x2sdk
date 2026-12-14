@@ -111,6 +111,9 @@ From the client to the gateway:
 | `UGSubscribeMetricRegxMsg` | 556  | watch   | `GUDefMetricMsg`, `GUUpdateMetricMsg`, `GUUndefMetricMsg` |
 | `UGSubscribeMetricIdMsg`   | 760  | one-way | nothing |
 | `UGBoostMetricMsg`         | 3104 | one-way | nothing |
+| `UGDefMetricMsg`           | 3140 | one-way | `GUErrorMsg` on a refusal only |
+| `UGPubMetricMsg`           | 3141 | one-way | nothing |
+| `UGUndefMetricMsg`         | 3139 | one-way | nothing |
 
 From the gateway to the client:
 
@@ -261,10 +264,16 @@ followed by a close, so a connection gets one failed attempt.
 
 | `status`          | When |
 | ----------------- | ---- |
-| `success`         | the token matches a user, or the credentials were empty |
+| `success`         | the token matches a user, or the credentials were empty and the connection's principal may log in |
 | `bad_mechanism`   | the mechanism is not enabled; `mechanism` lists the enabled ones |
 | `bad_data`        | the data carries no token |
-| `bad_credentials` | the token is unknown or wrong, or the runlevel admits only root |
+| `bad_credentials` | the token is unknown, wrong or dead, or its user is disabled or being deleted; `data` names a refusal of a valid token |
+| `unavailable`     | the credential is valid, but the cluster admits no such login now: the runlevel admits only root, partition 0 is storage held, or no fresh session can be made (a session cap); `data` names the reason, and is empty when the gateway could not make the session |
+
+A client takes `unavailable` as a lost connection and dials again within its
+retry budget, so a daemon started during a boot logs in once the cluster
+reaches multiuser.  A client older than protocol 1.3 reads it as any other
+refusal and ends.
 
 A credentialed attempt waits until every user and token created before it is
 applied at the gateway.  Messages the client sends behind it wait for the
@@ -437,7 +446,9 @@ event `timestamp` (0 lets the gateway stamp its own clock) and the messages in
 `record`.
 
 The gateway answers each `UGPubMsg` exactly once, after its messages have taken
-their positions on the stream.  The answer is a `GUAckMsg` with reason
+their positions on the stream, while one node holds them (acklevel 1;
+[What a write acknowledgment promises](/txt/x2/data-safety.md#what-a-write-acknowledgment-promises)).
+The answer is a `GUAckMsg` with reason
 `Success`, the real `stream_id`, and `beg_seq` and `end_seq`, the positions that the messages took
 on the stream.  The gateway may merge a session's run of publishes into one
 record.  Each still gets its own ack.  Within a merged run the first
@@ -608,7 +619,8 @@ position.  It names its record on three axes (`part_seq`, `stream_seq`,
 `seq_time`, and `nmsg` messages back to back.  The `event_time` is the record's
 publish time.  A message whose publisher stated when its event happened carries
 that time in an `x2.EventTimeMsg` around its body, inside the `x2.KeyedMsg`
-when the message is keyed.  A record may hold several messages.  It arrives
+when the message is keyed.  A client reports a message's event time as that
+time, else the record's `event_time` (`x2::GetEventTime`).  A record may hold several messages.  It arrives
 whole.
 
 - `acklevel` 0 or 1 delivers every record once it has its position.  A higher
@@ -729,9 +741,9 @@ index position.  `tomb` answers a deleted key's tombstone.
 
 `UGQueryIndexTimeMsg`, new in protocol 1.1, carries the same fields and two
 more, `tbeg` and `tend`, which bound a key's history, or a resolution, by time.
-The answer holds every record whose time meets `[tbeg, tend)`, and may hold the
-one before; 0 leaves an end open.  The committer finds `tbeg` by bisection and
-stops at the first record starting at `tend`, so this holds for a history in
+The answer holds every record whose time meets `[tbeg, tend)`; 0 leaves an end
+open.  The committer seeks `tbeg` and stops at the first record starting at
+`tend`, so this holds for a history in
 time order: a record written after a later one may be missed.  A resolution's
 blocks that its store does not hold yet may add earlier ones.  A client sends
 `UGQueryIndexTimeMsg` for a time window and `UGQueryIndexRecMsg` for every
@@ -904,6 +916,67 @@ connection.  Each refusal is a `GUErrorMsg` alone:
 | `Unsupported_operation` | the gateway serves no metrics |
 | `Unsupported_operation` | an id or boost message with no subscription, or more than 100 ids |
 
+### Client metrics
+<a href="#client-metrics"></a>
+
+A process on a node publishes its metrics to the node's monitor over a ring.
+A client has no ring, so it hands its metrics to its gateway, which publishes
+them as metrics of its own.  They then reach the monitor's `metric` command,
+the metric subscriptions, `/sys/metric` and the gateway's `/metrics` page, as
+any gateway metric does.
+
+The three messages are new in protocol 1.3.  `UGDefMetricMsg` defines a metric:
+its `metric_index`, which the client picks, its type, unit, name and label
+tuple.  The name is `<client>.<name>`, and the gateway keeps the metric as
+`client.<principal>.<client>.<name>`, under the reserved head `client.` and the
+session's principal, whose `.` reads `%2E` there.  No process, node or userproc
+name begins `client.`, so a client metric can never name another owner's metric,
+and no two principals make one name.  Readers that sum or alarm on a name suffix leave the
+head out, and a caller sees the metrics of the head only with `r` on
+`/sys/cap/metric`.  A non-empty label tuple gets `proc:client.<principal>.<client>`
+as its first label, and loses any `proc` or `x2node` the client put in it, and any
+key that names no `x2db.labelkey` row; the monitor adds `x2node`.  `UGPubMetricMsg`
+sets the value of the metric its `metric_index` names, with the client's running
+count of updates `n`.  `UGUndefMetricMsg` retires the metric.
+
+- The monitor reads at most one sample a second of each metric, the latest
+  value the client set, however fast the client sends.
+- A session holds as many metrics as its `x2db.tblbound` row,
+  `x2gw.FSession.ind_sessmetric_index`, allows, 1024 as shipped; a definition
+  that replaces one of the session's own adds none.
+- A session that logs in as another principal loses its metrics.
+- A definition of a name that another session of the same principal holds
+  takes the metric over, whatever verbs the token withholds beyond `w` on
+  `/sys/cap/metric`, and the series goes on unbroken when the type, unit
+  and label tuple are the same.  A client that reconnects defines its metrics
+  again, and keeps their series.
+- A metric ends four ways: `UGUndefMetricMsg`, a definition of its name by
+  the same session again (which replaces it) or by another session of the
+  principal (which takes it over), the end of its session, and the session's
+  login as another principal.
+- A pub or an undef that names no metric of the session is dropped.
+
+A client library keeps the table and restates it on each login: the SDKs of C++, Go,
+Java, Python, Rust and TypeScript each define, set and retire metrics (`MetricDef`,
+`MetricSet`, `MetricSetN`, `MetricUndef`), send a definition under the request id
+`2 * 2^40` plus its index, and tell a refusal under that id from an error of the app's
+own, whether the metric is live or retired.  A process that ends after its
+last metric waits for the settle, an end request under an id nothing holds, which the
+gateway answers after every refusal of the messages before it.
+
+Only a refused definition answers, with a `GUErrorMsg` under its `request_id`:
+
+| Reason                  | When |
+| ----------------------- | ---- |
+| `Unauthorized`          | before login ("no session") |
+| `Unauthorized`          | the session lacks `w` on `/sys/cap/metric` |
+| `Unauthorized`          | another principal's session holds the name |
+| `Bound_reached`         | the session holds as many metrics as its bound allows |
+| `Unsupported_operation` | the gateway has no ring to its node's monitor |
+| `Unsupported_operation` | the name has no `<client>.` part, or the index names another metric of the session |
+| `Unsupported_operation` | the name is a metric of the gateway's own |
+| `Message_too_large`     | the definition is longer than the ring to the monitor takes |
+
 ### End a request
 <a href="#end-a-request"></a>
 
@@ -913,6 +986,11 @@ that id.  The gateway answers one `GUEndRequestMsg`:
 
 - retcode 1, with the client's text, when it ended something;
 - retcode 0 when nothing with that id could be ended.
+
+A client that wants to hear that the gateway has handled every metric message it sent
+(x2write does at its end) ends a request id nothing holds: the answer, retcode 0, comes
+behind every refusal of those messages, since the gateway handles a connection's messages in
+order.
 
 An open, a query, a seal or a command cannot be ended this way.  Each runs to
 its own end.  The client then sees two ends for that id: the abort's 0, and then
@@ -977,6 +1055,7 @@ open's or a seal's outcome from its errors.
 | 21   | `Source_canceled`       | publish, sync, open, fetch |
 | 22   | `Query_answer_short`    | the retcode of an index query's end |
 | 23   | `Stream_held`           | open |
+| 31   | `Query_table_full`      | key, range, index and time queries: every committer refused the query; ask again later |
 
 ### Caveats
 <a href="#caveats"></a>

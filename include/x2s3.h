@@ -35,22 +35,20 @@ namespace x2s3 { // update-hdr
     // Next outbound request id, monotonic within this process.
     x2::RequestId NextRequestId();
 
-    // Apply each finished object's outcome to its stream: advance past one that
-    // landed, free one nobody waits on, or read a lost one's chunk again.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void zd_upload_done_Step(); // dmmeta.fstep:x2s3.FDb.zd_upload_done
+    // Ask S3 for the next page of the bucket's unfinished multipart uploads.  The query
+    // names no prefix (lib_x2s3::UploadListQuery), and one listing per process serves every
+    // stream, so a start costs the bucket's upload pages once.
+    void SweepPage();
 
-    // Give each object that may act its next request.  The request is read off the
-    // object, so a retry needs no state to resume from.  Every branch either sends
-    // something or gives up the object, so none comes back due twice in one pass.
-    // void zd_upload_ready_Step(); // dmmeta.fstep:x2s3.FDb.zd_upload_ready
-
-    // A backed-off object's delay has passed, so let it be classified again.
-    // void bh_upload_retry_Step(); // dmmeta.fstep:x2s3.FDb.bh_upload_retry
+    // Let BATCH's object go to S3 once BATCH is the oldest of its stream, and start
+    // the manifest PUT past BATCH once its object is at its key, or BATCH sealed
+    // with none.  A batch whose upload is held goes on taking records.
+    void BatchEval(x2s3::FBatch &batch);
 
     // A waiting stream's deadline has passed, so it takes its next step, read off
     // the stream.  Every branch must either end the wait or push the deadline
     // forward, or the stream comes back due unchanged forever.
+    //     (user-implemented function, prototype is in amc-generated header)
     // void bh_fetch_retry_Step(); // dmmeta.fstep:x2s3.FDb.bh_fetch_retry
 
     // Re-open the stream this error names.  A refused fetch is most often the

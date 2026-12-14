@@ -132,11 +132,44 @@ static void CitestTimeout(int) {
 
 // -----------------------------------------------------------------------------
 
+// Build and install the targets that the atfdb.citestdep rows of CITEST name, the tools its step
+// runs, so the step runs the tools of this tree and a sandbox with a bare build cache runs it too.
+// The rows are the one statement of what a citest runs: glmr's regeneration builds atf_ci alone
+// and leaves the rest to this.  Return false, with atf_ci.citestdep_build printed, when abt fails.
+static bool BuildCitestdepMaybe(atf_ci::FCitest &citest) {
+    tempstr target;
+    ind_beg(atf_ci::citest_c_citestdep_curs, citestdep, citest) {
+        target << (target == "" ? "" : "|") << target_Get(citestdep);
+    }ind_end;
+    int rc = 0;
+    if (target != "") {
+        command::abt_proc abt;
+        abt.cmd.target.expr = tempstr() << "(" << target << ")";
+        abt.cmd.build = true;
+        abt.cmd.install = true;
+        abt.cmd.report = false;
+        rc = abt_Exec(abt);
+    }
+    if (rc != 0) {
+        prerr("atf_ci.citestdep_build"
+              <<Keyval("citest",citest.citest)
+              <<Keyval("target",target)
+              <<Keyval("rc",rc)
+              <<Keyval("comment","abt failed to build a target the citest runs; fix the build or the atfdb.citestdep row"));
+    }
+    return rc == 0;
+}
+
+// -----------------------------------------------------------------------------
+
 static bool RunCiTest(atf_ci::FCitest &citest) {
     prlog("atf_ci.begin"
           <<Keyval("citest",citest.citest)
           <<Keyval("sandbox",citest.sandbox));
     algo::UnTime start=algo::CurrUnTime();
+    // The build precedes the sandbox entry and the timeout budget, which covers the step alone.
+    bool built = BuildCitestdepMaybe(citest);
+    citest.nerr += !built;
     // enter sandbox, if requested
     if (citest.sandbox) {
         command::sandbox_proc sandbox;
@@ -157,12 +190,14 @@ static bool RunCiTest(atf_ci::FCitest &citest) {
     // Cap the step at the citest's timeout: alarm() arms SIGALRM, whose handler (CitestTimeout)
     // reports the citest and exits.  Disarm afterwards so it cannot fire during CheckCleanDirs.
     atf_ci::_db.c_citest = &citest;
-    if (citest.timeout > 0) {
+    if (built && citest.timeout > 0) {
         alarm(citest.timeout);
     }
     try {
         int code_before = algo_lib::_db.exit_code;
-        citest.step();
+        if (built) {
+            citest.step();
+        }
         citest.nerr += code_before == 0 && algo_lib::_db.exit_code != 0;
     } catch (algo_lib::ErrorX &x) {
         citest.nerr++;

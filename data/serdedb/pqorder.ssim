@@ -1,0 +1,6 @@
+serdedb.pqorder  pqorder:bigint  nan:N  minmax:Y  comment:"Signed big-endian bytes of one length: a decimal FIXED_LEN_BYTE_ARRAY"
+serdedb.pqorder  pqorder:bytes  nan:N  minmax:Y  comment:"Unsigned bytes, first to last; a prefix sorts first"
+serdedb.pqorder  pqorder:none  nan:N  minmax:N  comment:"No order the spec defines: the writer writes no min or max"
+serdedb.pqorder  pqorder:real  nan:Y  minmax:Y  comment:"An IEEE 754 half, float or double"
+serdedb.pqorder  pqorder:sint  nan:N  minmax:Y  comment:"A signed little-endian integer of four or eight bytes"
+serdedb.pqorder  pqorder:uint  nan:N  minmax:Y  comment:"An unsigned little-endian integer of one, four or eight bytes"

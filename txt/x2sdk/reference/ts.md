@@ -84,7 +84,8 @@ a test.  `start()` starts the clock and the first dial.  The login answers with
   comma-separated list.  The client dials the list in turn from a random entry.
 - `token` left out logs in with no credentials.
 - `hb` makes the x2cli library send a heartbeat once a second and drop a connection silent
-  for 10 seconds.  A `hbtimeout` of 0 keeps the gateway's idle drop.
+  for the deadline the gateway granted in its connect answer, 10 seconds by default.  A
+  `hbtimeout` of 0 keeps the gateway's idle drop.
 - `maxRetry` of 0 dials each gateway once per outage before the client ends.
 - `pubcredit` makes the x2cli library refuse a publish that does not fit the
   credit.
@@ -105,27 +106,30 @@ call returns the refusal, a `Refusal`, and no event tells of it.  A request
 that makes a request id returns that id as a `bigint`, or the `Refusal`.  Any
 other request returns the `Refusal`, or `undefined` when the library took it.
 
-| Method                        | What it does                                   | Answered by |
-| ----------------------------- | ---------------------------------------------- | ----------- |
-| `start()`                     | start the client                               | `"authok"`, `"unreachable"` |
-| `open(name, {mode, replica})` | open every stream that `name` selects          | `"opened"` each, then `"openend"` |
-| `closeOpen(open)`             | end an open and let go of its streams          | no event |
-| `read(sid, beg, end, flags?)` | fetch positions [`beg`, `end`) of `sid`        | `"records"`, `"fetchend"` |
-| `abort(fetch, text?)`         | end a fetch                                    | `"fetchend"` |
-| `publish(sid, seq, records)`  | publish records from seqno `seq`               | no event |
-| `publishAck(sid, records)`    | publish records with an ack                    | `"acked"` or `"rejected"` |
-| `sync(sid)`                   | ask where the writer's stream ends             | `"syncend"` |
-| `close(sid)`                  | close a stream                                 | `"closed"` |
-| `send(frame)`                 | send an x2 message as it is                    | `"gwmsg"`, `"gwerror"` |
-| `pause(paused)`               | hold or release the gateway's input            | no event |
-| `holdInput(owner, held)`      | hold or release the input for `owner`          | no event |
-| `beginWait()`                 | note that a helper waits for an answer         | returns the call that ends it |
-| `appmsgRegister(text)`        | register a layout of one of the app's messages | `"appmsg"` |
-| `leave()`                     | end the client                                 | `"ended"` |
-| `queued()`                    | bytes the transport holds unsent               | returns a `number` |
-| `waitUnsent(below)`           | wait until at most `below` bytes are unsent    | a `Promise<boolean>` |
-| `on(listener, helper?)`       | call `listener` with every event               | returns the call that stops it |
-| `next(pred, timeout?)`        | wait for the next event that `pred` accepts    | a `Promise<ClientEvent>` |
+| Method                                                     | What it does                                         | Answered by |
+| ---------------------------------------------------------- | ---------------------------------------------------- | ----------- |
+| `start()`                                                  | start the client                                     | `"authok"`, `"unreachable"` |
+| `open(name, {mode, replica})`                              | open every stream that `name` selects                | `"opened"` each, then `"openend"` |
+| `closeOpen(open)`                                          | end an open and let go of its streams                | no event |
+| `read(sid, beg, end, flags?)`                              | fetch positions [`beg`, `end`) of `sid`              | `"records"`, `"fetchend"` |
+| `abort(fetch, text?)`                                      | end a fetch                                          | `"fetchend"` |
+| `publish(sid, seq, records)`                               | publish records from seqno `seq`                     | no event |
+| `publishAck(sid, records)`                                 | publish records with an ack                          | `"acked"` or `"rejected"` |
+| `sync(sid)`                                                | ask where the writer's stream ends                   | `"syncend"` |
+| `close(sid)`                                               | close a stream                                       | `"closed"` |
+| `send(frame)`                                              | send an x2 message as it is                          | `"gwmsg"`, `"gwerror"` |
+| `pause(paused)`                                            | hold or release the gateway's input                  | no event |
+| `holdInput(owner, held)`                                   | hold or release the input for `owner`                | no event |
+| `beginWait()`                                              | note that a helper waits for an answer               | returns the call that ends it |
+| `appmsgRegister(text)`                                     | register a layout of one of the app's messages       | `"appmsg"` |
+| `metricDef(name, type, unit, label)`                       | define a client metric, restated on each login       | `"gwerror"` under its `requestId` |
+| `metricSet(m, v)`, `metricSetN(m, v, n)`, `metricUndef(m)` | set or retire a metric                               | no event |
+| `metricSettleAsk()`, `metricSettled()`                     | ask to hear the gateway handled every metric message | `"gwmsg"` |
+| `leave()`                                                  | end the client                                       | `"ended"` |
+| `queued()`                                                 | bytes the transport holds unsent                     | returns a `number` |
+| `waitUnsent(below)`                                        | wait until at most `below` bytes are unsent          | a `Promise<boolean>` |
+| `on(listener, helper?)`                                    | call `listener` with every event                     | returns the call that stops it |
+| `next(pred, timeout?)`                                     | wait for the next event that `pred` accepts          | a `Promise<ClientEvent>` |
 
 - `open` returns the open's request id.  `mode` is `"lane"` (the default),
   `"append"` or `"read"`.  `replica` defaults to the x2cli library's `"A"`.  The
@@ -276,7 +280,9 @@ A `ClientEvent` is a union keyed by `kind`.  A listener is a `ClientListener`.
 A `Carrier` describes one delivered message.  It holds `stream`, the stream
 with the lane taken off, and `part_seq`, `stream_seq` and `lane_seq`, the
 message's position on each axis.  An absent position is all ones.
-`event_time_ns` is the time the producer stamped.  `seq_time_ns` is the time the
+`event_time_ns` is the message's event time: the one its `x2.EventTimeMsg`
+carries, which a Kafka producer stamps on a CreateTime topic, else the record's
+publish time.  `seq_time_ns` is the time the
 cluster gave the record its position.  `src` and `epoch` name the node and the
 epoch that placed the record.
 

@@ -127,7 +127,7 @@ void atf_nrun::zd_todo_Step() {
         next.job_path = "bash";// for some reason amc supplies 'bin/bash' by default
         next.job_cmd.c = next.command;// command to execute
         job_Start(next);// spawn it
-        next.pid=next.job_pid;// amc can't index by job_pid field, must copy to a user-defined field
+        next.pid=next.job_proc.pid;// amc can't index by job_pid field, must copy to a user-defined field
         if (next.pid != -1) {
             atf_nrun::ind_running_InsertMaybe(next);// index it
         }
@@ -162,8 +162,8 @@ void atf_nrun::ind_running_Step() {
         if (FEntry *entry = ind_running_Find(pid)) {
             ind_running_Remove(*entry);// no longer running
             entry->pid = -1;
-            entry->job_pid = -1;// clear pid
-            entry->job_status = status;// save status
+            entry->job_proc.pid = -1;// clear pid
+            entry->job_proc.status = status;// save status
             // cause zd_todo to execute immediately
             zd_todo_SetDelay(algo::SchedTime());
         }
@@ -217,13 +217,14 @@ dmmeta.nstype  nstype:exe  comment:Executable
       dmmeta.field  field:atf_nrun.FEntry.pid      arg:i32           reftype:Val   dflt:""  comment:"Pid of running bash job"
 
     dmmeta.main  ns:atf_nrun  ismodule:N
-    dmmeta.nscpp  ns:atf_nrun  comment:""
     dmmeta.nsx  ns:atf_nrun  genthrow:Y  correct_getorcreate:Y  pool:algo_lib.FDb.malloc  sortxref:Y  pack:N  comment:""
     gendb.tracerec  tracerec:atf_nrun.trace  comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_ind_running         comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_ind_running_cycles  comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_zd_todo             comment:""
       gendb.tracefld  tracefld:atf_nrun.trace.step_zd_todo_cycles      comment:""
+
+    dmmeta.nscpp  ns:atf_nrun  ncpp:1  comment:""
 
 dev.llruletarget  llruletarget:atf_nrun/atf_nrun  comment:""
 ```

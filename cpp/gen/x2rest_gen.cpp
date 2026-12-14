@@ -71,6 +71,96 @@ bool x2rest::Acl_ReadFieldMaybe(x2rest::Acl& parent, algo::strptr field, algo::s
     return retval;
 }
 
+// --- x2rest.Acl..ReadJsonMaybe
+// Read fields of x2rest::Acl from the JSON node NODE, the inverse of Acl_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Acl_ReadJsonMaybe(x2rest::Acl &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *acl_node = lib_json::FindMapValue(&node, "acl");
+        if (retval && acl_node && acl_node->type != lib_json_FNode_type_null) {
+            algo::strptr acl_text;
+            retval = lib_json::ScalarTextMaybe((*acl_node), acl_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.acl, acl_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "acl");
+            }
+        }
+    }
+    {
+        lib_json::FNode *principal_node = lib_json::FindMapValue(&node, "principal");
+        if (retval && principal_node && principal_node->type != lib_json_FNode_type_null) {
+            algo::strptr principal_text;
+            retval = lib_json::ScalarTextMaybe((*principal_node), principal_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.principal, principal_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "principal");
+            }
+        }
+    }
+    {
+        lib_json::FNode *path_node = lib_json::FindMapValue(&node, "path");
+        if (retval && path_node && path_node->type != lib_json_FNode_type_null) {
+            algo::strptr path_text;
+            retval = lib_json::ScalarTextMaybe((*path_node), path_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.path, path_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "path");
+            }
+        }
+    }
+    {
+        lib_json::FNode *perm_node = lib_json::FindMapValue(&node, "perm");
+        if (retval && perm_node && perm_node->type != lib_json_FNode_type_null) {
+            algo::strptr perm_text;
+            retval = lib_json::ScalarTextMaybe((*perm_node), perm_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.perm, perm_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "perm");
+            }
+        }
+    }
+    {
+        lib_json::FNode *addr_node = lib_json::FindMapValue(&node, "addr");
+        if (retval && addr_node && addr_node->type != lib_json_FNode_type_null) {
+            algo::strptr addr_text;
+            retval = lib_json::ScalarTextMaybe((*addr_node), addr_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.addr, addr_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "addr");
+            }
+        }
+    }
+    {
+        lib_json::FNode *comment_node = lib_json::FindMapValue(&node, "comment");
+        if (retval && comment_node && comment_node->type != lib_json_FNode_type_null) {
+            algo::strptr comment_text;
+            retval = lib_json::ScalarTextMaybe((*comment_node), comment_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.comment, comment_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "comment");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Acl..ReadStrptrMaybe
 // Read fields of x2rest::Acl from an ascii string.
 // The format of the string is an ssim Tuple
@@ -390,6 +480,129 @@ bool x2rest::Cluster_ReadFieldMaybe(x2rest::Cluster& parent, algo::strptr field,
     return retval;
 }
 
+// --- x2rest.Cluster..ReadJsonMaybe
+// Read fields of x2rest::Cluster from the JSON node NODE, the inverse of Cluster_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Cluster_ReadJsonMaybe(x2rest::Cluster &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cluster_node = lib_json::FindMapValue(&node, "cluster");
+        if (retval && cluster_node && cluster_node->type != lib_json_FNode_type_null) {
+            algo::strptr cluster_text;
+            retval = lib_json::ScalarTextMaybe((*cluster_node), cluster_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.cluster, cluster_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cluster");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nickname_node = lib_json::FindMapValue(&node, "nickname");
+        if (retval && nickname_node && nickname_node->type != lib_json_FNode_type_null) {
+            algo::strptr nickname_text;
+            retval = lib_json::ScalarTextMaybe((*nickname_node), nickname_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.nickname, nickname_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nickname");
+            }
+        }
+    }
+    {
+        lib_json::FNode *signaled_node = lib_json::FindMapValue(&node, "signaled");
+        if (retval && signaled_node && signaled_node->type != lib_json_FNode_type_null) {
+            algo::strptr signaled_text;
+            retval = lib_json::ScalarTextMaybe((*signaled_node), signaled_text);
+            retval = retval && bool_ReadStrptrMaybe(row.signaled, signaled_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "signaled");
+            }
+        }
+    }
+    {
+        lib_json::FNode *client_sig_node = lib_json::FindMapValue(&node, "client_sig");
+        if (retval && client_sig_node && client_sig_node->type != lib_json_FNode_type_null) {
+            algo::strptr client_sig_text;
+            retval = lib_json::ScalarTextMaybe((*client_sig_node), client_sig_text);
+            retval = retval && algo::Smallstr40_ReadStrptrMaybe(row.client_sig, client_sig_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "client_sig");
+            }
+        }
+    }
+    {
+        lib_json::FNode *build_node = lib_json::FindMapValue(&node, "build");
+        if (retval && build_node && build_node->type != lib_json_FNode_type_null) {
+            algo::strptr build_text;
+            retval = lib_json::ScalarTextMaybe((*build_node), build_text);
+            retval = retval && algo::Smallstr40_ReadStrptrMaybe(row.build, build_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "build");
+            }
+        }
+    }
+    {
+        lib_json::FNode *fs_gitref_node = lib_json::FindMapValue(&node, "fs_gitref");
+        if (retval && fs_gitref_node && fs_gitref_node->type != lib_json_FNode_type_null) {
+            algo::strptr fs_gitref_text;
+            retval = lib_json::ScalarTextMaybe((*fs_gitref_node), fs_gitref_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.fs_gitref, fs_gitref_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "fs_gitref");
+            }
+        }
+    }
+    {
+        lib_json::FNode *fs_builddate_node = lib_json::FindMapValue(&node, "fs_builddate");
+        if (retval && fs_builddate_node && fs_builddate_node->type != lib_json_FNode_type_null) {
+            algo::strptr fs_builddate_text;
+            retval = lib_json::ScalarTextMaybe((*fs_builddate_node), fs_builddate_text);
+            retval = retval && algo::Smallstr30_ReadStrptrMaybe(row.fs_builddate, fs_builddate_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "fs_builddate");
+            }
+        }
+    }
+    {
+        lib_json::FNode *fs_client_sig_node = lib_json::FindMapValue(&node, "fs_client_sig");
+        if (retval && fs_client_sig_node && fs_client_sig_node->type != lib_json_FNode_type_null) {
+            algo::strptr fs_client_sig_text;
+            retval = lib_json::ScalarTextMaybe((*fs_client_sig_node), fs_client_sig_text);
+            retval = retval && algo::Smallstr40_ReadStrptrMaybe(row.fs_client_sig, fs_client_sig_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "fs_client_sig");
+            }
+        }
+    }
+    {
+        lib_json::FNode *fs_msg_sig_node = lib_json::FindMapValue(&node, "fs_msg_sig");
+        if (retval && fs_msg_sig_node && fs_msg_sig_node->type != lib_json_FNode_type_null) {
+            algo::strptr fs_msg_sig_text;
+            retval = lib_json::ScalarTextMaybe((*fs_msg_sig_node), fs_msg_sig_text);
+            retval = retval && algo::Smallstr40_ReadStrptrMaybe(row.fs_msg_sig, fs_msg_sig_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "fs_msg_sig");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Cluster..ReadStrptrMaybe
 // Read fields of x2rest::Cluster from an ascii string.
 // The format of the string is an ssim Tuple
@@ -604,6 +817,129 @@ bool x2rest::Cmt_ReadFieldMaybe(x2rest::Cmt& parent, algo::strptr field, algo::s
     return retval;
 }
 
+// --- x2rest.Cmt..ReadJsonMaybe
+// Read fields of x2rest::Cmt from the JSON node NODE, the inverse of Cmt_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Cmt_ReadJsonMaybe(x2rest::Cmt &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *commit_node = lib_json::FindMapValue(&node, "commit");
+        if (retval && commit_node && commit_node->type != lib_json_FNode_type_null) {
+            algo::strptr commit_text;
+            retval = lib_json::ScalarTextMaybe((*commit_node), commit_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.commit, commit_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "commit");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cursor_node = lib_json::FindMapValue(&node, "cursor");
+        if (retval && cursor_node && cursor_node->type != lib_json_FNode_type_null) {
+            algo::strptr cursor_text;
+            retval = lib_json::ScalarTextMaybe((*cursor_node), cursor_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cursor, cursor_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cursor");
+            }
+        }
+    }
+    {
+        lib_json::FNode *pct_node = lib_json::FindMapValue(&node, "pct");
+        if (retval && pct_node && pct_node->type != lib_json_FNode_type_null) {
+            algo::strptr pct_text;
+            retval = lib_json::ScalarTextMaybe((*pct_node), pct_text);
+            retval = retval && u64_ReadStrptrMaybe(row.pct, pct_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "pct");
+            }
+        }
+    }
+    {
+        lib_json::FNode *avail_gb_node = lib_json::FindMapValue(&node, "avail_gb");
+        if (retval && avail_gb_node && avail_gb_node->type != lib_json_FNode_type_null) {
+            algo::strptr avail_gb_text;
+            retval = lib_json::ScalarTextMaybe((*avail_gb_node), avail_gb_text);
+            retval = retval && u64_ReadStrptrMaybe(row.avail_gb, avail_gb_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "avail_gb");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_write_node = lib_json::FindMapValue(&node, "n_write");
+        if (retval && n_write_node && n_write_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_write_text;
+            retval = lib_json::ScalarTextMaybe((*n_write_node), n_write_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_write, n_write_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_write");
+            }
+        }
+    }
+    {
+        lib_json::FNode *write_bytes_node = lib_json::FindMapValue(&node, "write_bytes");
+        if (retval && write_bytes_node && write_bytes_node->type != lib_json_FNode_type_null) {
+            algo::strptr write_bytes_text;
+            retval = lib_json::ScalarTextMaybe((*write_bytes_node), write_bytes_text);
+            retval = retval && u64_ReadStrptrMaybe(row.write_bytes, write_bytes_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "write_bytes");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_segment_node = lib_json::FindMapValue(&node, "n_segment");
+        if (retval && n_segment_node && n_segment_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_segment_text;
+            retval = lib_json::ScalarTextMaybe((*n_segment_node), n_segment_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_segment, n_segment_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_segment");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_read_node = lib_json::FindMapValue(&node, "n_read");
+        if (retval && n_read_node && n_read_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_read_text;
+            retval = lib_json::ScalarTextMaybe((*n_read_node), n_read_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_read, n_read_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_read");
+            }
+        }
+    }
+    {
+        lib_json::FNode *read_bytes_node = lib_json::FindMapValue(&node, "read_bytes");
+        if (retval && read_bytes_node && read_bytes_node->type != lib_json_FNode_type_null) {
+            algo::strptr read_bytes_text;
+            retval = lib_json::ScalarTextMaybe((*read_bytes_node), read_bytes_text);
+            retval = retval && u64_ReadStrptrMaybe(row.read_bytes, read_bytes_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "read_bytes");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Cmt..ReadStrptrMaybe
 // Read fields of x2rest::Cmt from an ascii string.
 // The format of the string is an ssim Tuple
@@ -768,6 +1104,107 @@ bool x2rest::Cmtcursor_ReadFieldMaybe(x2rest::Cmtcursor& parent, algo::strptr fi
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Cmtcursor..ReadJsonMaybe
+// Read fields of x2rest::Cmtcursor from the JSON node NODE, the inverse of Cmtcursor_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Cmtcursor_ReadJsonMaybe(x2rest::Cmtcursor &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *stream_node = lib_json::FindMapValue(&node, "stream");
+        if (retval && stream_node && stream_node->type != lib_json_FNode_type_null) {
+            algo::strptr stream_text;
+            retval = lib_json::ScalarTextMaybe((*stream_node), stream_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.stream, stream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "stream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *range_node = lib_json::FindMapValue(&node, "range");
+        if (retval && range_node && range_node->type != lib_json_FNode_type_null) {
+            algo::strptr range_text;
+            retval = lib_json::ScalarTextMaybe((*range_node), range_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.range, range_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "range");
+            }
+        }
+    }
+    {
+        lib_json::FNode *requester_node = lib_json::FindMapValue(&node, "requester");
+        if (retval && requester_node && requester_node->type != lib_json_FNode_type_null) {
+            algo::strptr requester_text;
+            retval = lib_json::ScalarTextMaybe((*requester_node), requester_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.requester, requester_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "requester");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_response_node = lib_json::FindMapValue(&node, "n_response");
+        if (retval && n_response_node && n_response_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_response_text;
+            retval = lib_json::ScalarTextMaybe((*n_response_node), n_response_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_response, n_response_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_response");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    {
+        lib_json::FNode *send_bytes_node = lib_json::FindMapValue(&node, "send_bytes");
+        if (retval && send_bytes_node && send_bytes_node->type != lib_json_FNode_type_null) {
+            algo::strptr send_bytes_text;
+            retval = lib_json::ScalarTextMaybe((*send_bytes_node), send_bytes_text);
+            retval = retval && u64_ReadStrptrMaybe(row.send_bytes, send_bytes_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "send_bytes");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_msgnotfound_node = lib_json::FindMapValue(&node, "n_msgnotfound");
+        if (retval && n_msgnotfound_node && n_msgnotfound_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_msgnotfound_text;
+            retval = lib_json::ScalarTextMaybe((*n_msgnotfound_node), n_msgnotfound_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_msgnotfound, n_msgnotfound_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_msgnotfound");
+            }
+        }
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
     }
     return retval;
 }
@@ -1319,6 +1756,52 @@ bool x2rest::Core_ReadFieldMaybe(x2rest::Core& parent, algo::strptr field, algo:
     return retval;
 }
 
+// --- x2rest.Core..ReadJsonMaybe
+// Read fields of x2rest::Core from the JSON node NODE, the inverse of Core_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Core_ReadJsonMaybe(x2rest::Core &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *core_node = lib_json::FindMapValue(&node, "core");
+        if (retval && core_node && core_node->type != lib_json_FNode_type_null) {
+            algo::strptr core_text;
+            retval = lib_json::ScalarTextMaybe((*core_node), core_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.core, core_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "core");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && x2::Operstate_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Core..ReadStrptrMaybe
 // Read fields of x2rest::Core from an ascii string.
 // The format of the string is an ssim Tuple
@@ -1449,6 +1932,74 @@ bool x2rest::Disk_ReadFieldMaybe(x2rest::Disk& parent, algo::strptr field, algo:
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Disk..ReadJsonMaybe
+// Read fields of x2rest::Disk from the JSON node NODE, the inverse of Disk_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Disk_ReadJsonMaybe(x2rest::Disk &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *disk_node = lib_json::FindMapValue(&node, "disk");
+        if (retval && disk_node && disk_node->type != lib_json_FNode_type_null) {
+            algo::strptr disk_text;
+            retval = lib_json::ScalarTextMaybe((*disk_node), disk_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.disk, disk_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "disk");
+            }
+        }
+    }
+    {
+        lib_json::FNode *device_node = lib_json::FindMapValue(&node, "device");
+        if (retval && device_node && device_node->type != lib_json_FNode_type_null) {
+            algo::strptr device_text;
+            retval = lib_json::ScalarTextMaybe((*device_node), device_text);
+            retval = retval && algo::Smallstr16_ReadStrptrMaybe(row.device, device_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "device");
+            }
+        }
+    }
+    {
+        lib_json::FNode *model_node = lib_json::FindMapValue(&node, "model");
+        if (retval && model_node && model_node->type != lib_json_FNode_type_null) {
+            algo::strptr model_text;
+            retval = lib_json::ScalarTextMaybe((*model_node), model_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.model, model_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "model");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && x2::Operstate_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
     }
     return retval;
 }
@@ -1754,6 +2305,7 @@ const char* x2rest::value_ToCstr(const x2rest::FieldId& parent) {
         case x2rest_FieldId_lag            : ret = "lag";  break;
         case x2rest_FieldId_entry          : ret = "entry";  break;
         case x2rest_FieldId_cut            : ret = "cut";  break;
+        case x2rest_FieldId_statted        : ret = "statted";  break;
         case x2rest_FieldId_index          : ret = "index";  break;
         case x2rest_FieldId_indextype      : ret = "indextype";  break;
         case x2rest_FieldId_keyspace       : ret = "keyspace";  break;
@@ -2001,6 +2553,9 @@ const char* x2rest::value_ToCstr(const x2rest::FieldId& parent) {
         case x2rest_FieldId_description    : ret = "description";  break;
         case x2rest_FieldId_wantconnect    : ret = "wantconnect";  break;
         case x2rest_FieldId_clusterport    : ret = "clusterport";  break;
+        case x2rest_FieldId_oidc           : ret = "oidc";  break;
+        case x2rest_FieldId_issuer         : ret = "issuer";  break;
+        case x2rest_FieldId_client         : ret = "client";  break;
         case x2rest_FieldId_root           : ret = "root";  break;
         case x2rest_FieldId_anon           : ret = "anon";  break;
         case x2rest_FieldId_homedir        : ret = "homedir";  break;
@@ -2018,6 +2573,7 @@ const char* x2rest::value_ToCstr(const x2rest::FieldId& parent) {
         case x2rest_FieldId_enable         : ret = "enable";  break;
         case x2rest_FieldId_maxholdmb      : ret = "maxholdmb";  break;
         case x2rest_FieldId_holdmb         : ret = "holdmb";  break;
+        case x2rest_FieldId_kvstream       : ret = "kvstream";  break;
         case x2rest_FieldId_parent         : ret = "parent";  break;
         case x2rest_FieldId_proc_id        : ret = "proc_id";  break;
         case x2rest_FieldId_maxrestart     : ret = "maxrestart";  break;
@@ -2251,6 +2807,9 @@ bool x2rest::value_SetStrptrMaybe(x2rest::FieldId& parent, algo::strptr rhs) {
                 case LE_STR4('n','o','d','e'): {
                     value_SetEnum(parent,x2rest_FieldId_node); ret = true; break;
                 }
+                case LE_STR4('o','i','d','c'): {
+                    value_SetEnum(parent,x2rest_FieldId_oidc); ret = true; break;
+                }
                 case LE_STR4('p','a','r','t'): {
                     value_SetEnum(parent,x2rest_FieldId_part); ret = true; break;
                 }
@@ -2459,6 +3018,9 @@ bool x2rest::value_SetStrptrMaybe(x2rest::FieldId& parent, algo::strptr rhs) {
                 case LE_STR6('b','u','d','g','e','t'): {
                     value_SetEnum(parent,x2rest_FieldId_budget); ret = true; break;
                 }
+                case LE_STR6('c','l','i','e','n','t'): {
+                    value_SetEnum(parent,x2rest_FieldId_client); ret = true; break;
+                }
                 case LE_STR6('c','o','m','m','i','t'): {
                     value_SetEnum(parent,x2rest_FieldId_commit); ret = true; break;
                 }
@@ -2497,6 +3059,9 @@ bool x2rest::value_SetStrptrMaybe(x2rest::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR6('i','n','t','f','m','c'): {
                     value_SetEnum(parent,x2rest_FieldId_intfmc); ret = true; break;
+                }
+                case LE_STR6('i','s','s','u','e','r'): {
+                    value_SetEnum(parent,x2rest_FieldId_issuer); ret = true; break;
                 }
                 case LE_STR6('k','e','y','l','e','n'): {
                     value_SetEnum(parent,x2rest_FieldId_keylen); ret = true; break;
@@ -2755,6 +3320,9 @@ bool x2rest::value_SetStrptrMaybe(x2rest::FieldId& parent, algo::strptr rhs) {
                 case LE_STR7('s','h','m','s','i','z','e'): {
                     value_SetEnum(parent,x2rest_FieldId_shmsize); ret = true; break;
                 }
+                case LE_STR7('s','t','a','t','t','e','d'): {
+                    value_SetEnum(parent,x2rest_FieldId_statted); ret = true; break;
+                }
                 case LE_STR7('s','t','o','r','a','g','e'): {
                     value_SetEnum(parent,x2rest_FieldId_storage); ret = true; break;
                 }
@@ -2825,6 +3393,9 @@ bool x2rest::value_SetStrptrMaybe(x2rest::FieldId& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('k','e','y','s','p','a','c','e'): {
                     value_SetEnum(parent,x2rest_FieldId_keyspace); ret = true; break;
+                }
+                case LE_STR8('k','v','s','t','r','e','a','m'): {
+                    value_SetEnum(parent,x2rest_FieldId_kvstream); ret = true; break;
                 }
                 case LE_STR8('m','a','x','_','r','a','t','e'): {
                     value_SetEnum(parent,x2rest_FieldId_max_rate); ret = true; break;
@@ -4000,6 +4571,9 @@ bool x2rest::Hold_ReadFieldMaybe(x2rest::Hold& parent, algo::strptr field, algo:
         case x2rest_FieldId_member: {
             retval = algo::cstring_ReadStrptrMaybe(parent.member, strval);
         } break;
+        case x2rest_FieldId_statted: {
+            retval = bool_ReadStrptrMaybe(parent.statted, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -4033,6 +4607,7 @@ void x2rest::Hold_Init(x2rest::Hold& parent) {
     parent.eof = u64(0);
     parent.lag = u64(0);
     parent.member = algo::strptr("");
+    parent.statted = bool(false);
 }
 
 // --- x2rest.Hold..Print
@@ -4074,6 +4649,9 @@ void x2rest::Hold_Print(x2rest::Hold& row, algo::cstring& str) {
 
     algo::cstring_Print(row.member, temp);
     PrintAttrSpaceReset(str,"member", temp);
+
+    bool_Print(row.statted, temp);
+    PrintAttrSpaceReset(str,"statted", temp);
 }
 
 // --- x2rest.Index..ReadFieldMaybe
@@ -5132,6 +5710,140 @@ bool x2rest::Node_ReadFieldMaybe(x2rest::Node& parent, algo::strptr field, algo:
     return retval;
 }
 
+// --- x2rest.Node..ReadJsonMaybe
+// Read fields of x2rest::Node from the JSON node NODE, the inverse of Node_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Node_ReadJsonMaybe(x2rest::Node &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *node_node = lib_json::FindMapValue(&node, "node");
+        if (retval && node_node && node_node->type != lib_json_FNode_type_null) {
+            algo::strptr node_text;
+            retval = lib_json::ScalarTextMaybe((*node_node), node_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.node, node_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "node");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    {
+        lib_json::FNode *target_node = lib_json::FindMapValue(&node, "target");
+        if (retval && target_node && target_node->type != lib_json_FNode_type_null) {
+            algo::strptr target_text;
+            retval = lib_json::ScalarTextMaybe((*target_node), target_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.target, target_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "target");
+            }
+        }
+    }
+    {
+        lib_json::FNode *voter_node = lib_json::FindMapValue(&node, "voter");
+        if (retval && voter_node && voter_node->type != lib_json_FNode_type_null) {
+            algo::strptr voter_text;
+            retval = lib_json::ScalarTextMaybe((*voter_node), voter_text);
+            retval = retval && bool_ReadStrptrMaybe(row.voter, voter_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "voter");
+            }
+        }
+    }
+    {
+        lib_json::FNode *total_node = lib_json::FindMapValue(&node, "total");
+        if (retval && total_node && total_node->type != lib_json_FNode_type_null) {
+            algo::strptr total_text;
+            retval = lib_json::ScalarTextMaybe((*total_node), total_text);
+            retval = retval && u64_ReadStrptrMaybe(row.total, total_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "total");
+            }
+        }
+    }
+    {
+        lib_json::FNode *used_node = lib_json::FindMapValue(&node, "used");
+        if (retval && used_node && used_node->type != lib_json_FNode_type_null) {
+            algo::strptr used_text;
+            retval = lib_json::ScalarTextMaybe((*used_node), used_text);
+            retval = retval && u64_ReadStrptrMaybe(row.used, used_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "used");
+            }
+        }
+    }
+    {
+        lib_json::FNode *avail_node = lib_json::FindMapValue(&node, "avail");
+        if (retval && avail_node && avail_node->type != lib_json_FNode_type_null) {
+            algo::strptr avail_text;
+            retval = lib_json::ScalarTextMaybe((*avail_node), avail_text);
+            retval = retval && u64_ReadStrptrMaybe(row.avail, avail_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "avail");
+            }
+        }
+    }
+    {
+        lib_json::FNode *by_node = lib_json::FindMapValue(&node, "by");
+        if (retval && by_node && by_node->type != lib_json_FNode_type_null) {
+            algo::strptr by_text;
+            retval = lib_json::ScalarTextMaybe((*by_node), by_text);
+            retval = retval && algo::Smallstr30_ReadStrptrMaybe(row.by, by_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "by");
+            }
+        }
+    }
+    {
+        lib_json::FNode *reason_node = lib_json::FindMapValue(&node, "reason");
+        if (retval && reason_node && reason_node->type != lib_json_FNode_type_null) {
+            algo::strptr reason_text;
+            retval = lib_json::ScalarTextMaybe((*reason_node), reason_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.reason, reason_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "reason");
+            }
+        }
+    }
+    {
+        lib_json::FNode *runid_node = lib_json::FindMapValue(&node, "runid");
+        if (retval && runid_node && runid_node->type != lib_json_FNode_type_null) {
+            algo::strptr runid_text;
+            retval = lib_json::ScalarTextMaybe((*runid_node), runid_text);
+            retval = retval && algo::Uuid_ReadStrptrMaybe(row.runid, runid_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "runid");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Node..ReadStrptrMaybe
 // Read fields of x2rest::Node from an ascii string.
 // The format of the string is an ssim Tuple
@@ -5301,6 +6013,118 @@ bool x2rest::Nodeintf_ReadFieldMaybe(x2rest::Nodeintf& parent, algo::strptr fiel
     return retval;
 }
 
+// --- x2rest.Nodeintf..ReadJsonMaybe
+// Read fields of x2rest::Nodeintf from the JSON node NODE, the inverse of Nodeintf_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Nodeintf_ReadJsonMaybe(x2rest::Nodeintf &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nodeintf_node = lib_json::FindMapValue(&node, "nodeintf");
+        if (retval && nodeintf_node && nodeintf_node->type != lib_json_FNode_type_null) {
+            algo::strptr nodeintf_text;
+            retval = lib_json::ScalarTextMaybe((*nodeintf_node), nodeintf_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.nodeintf, nodeintf_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nodeintf");
+            }
+        }
+    }
+    {
+        lib_json::FNode *addr_node = lib_json::FindMapValue(&node, "addr");
+        if (retval && addr_node && addr_node->type != lib_json_FNode_type_null) {
+            algo::strptr addr_text;
+            retval = lib_json::ScalarTextMaybe((*addr_node), addr_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.addr, addr_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "addr");
+            }
+        }
+    }
+    {
+        lib_json::FNode *intfname_node = lib_json::FindMapValue(&node, "intfname");
+        if (retval && intfname_node && intfname_node->type != lib_json_FNode_type_null) {
+            algo::strptr intfname_text;
+            retval = lib_json::ScalarTextMaybe((*intfname_node), intfname_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.intfname, intfname_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "intfname");
+            }
+        }
+    }
+    {
+        lib_json::FNode *model_node = lib_json::FindMapValue(&node, "model");
+        if (retval && model_node && model_node->type != lib_json_FNode_type_null) {
+            algo::strptr model_text;
+            retval = lib_json::ScalarTextMaybe((*model_node), model_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.model, model_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "model");
+            }
+        }
+    }
+    {
+        lib_json::FNode *link_node = lib_json::FindMapValue(&node, "link");
+        if (retval && link_node && link_node->type != lib_json_FNode_type_null) {
+            algo::strptr link_text;
+            retval = lib_json::ScalarTextMaybe((*link_node), link_text);
+            retval = retval && algo::Smallstr4_ReadStrptrMaybe(row.link, link_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "link");
+            }
+        }
+    }
+    {
+        lib_json::FNode *speed_node = lib_json::FindMapValue(&node, "speed");
+        if (retval && speed_node && speed_node->type != lib_json_FNode_type_null) {
+            algo::strptr speed_text;
+            retval = lib_json::ScalarTextMaybe((*speed_node), speed_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.speed, speed_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "speed");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && x2::Operstate_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    {
+        lib_json::FNode *ucport_node = lib_json::FindMapValue(&node, "ucport");
+        if (retval && ucport_node && ucport_node->type != lib_json_FNode_type_null) {
+            algo::strptr ucport_text;
+            retval = lib_json::ScalarTextMaybe((*ucport_node), ucport_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.ucport, ucport_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "ucport");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Nodeintf..ReadStrptrMaybe
 // Read fields of x2rest::Nodeintf from an ascii string.
 // The format of the string is an ssim Tuple
@@ -5458,6 +6282,250 @@ bool x2rest::Part_ReadFieldMaybe(x2rest::Part& parent, algo::strptr field, algo:
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Part..ReadJsonMaybe
+// Read fields of x2rest::Part from the JSON node NODE, the inverse of Part_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Part_ReadJsonMaybe(x2rest::Part &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *part_node = lib_json::FindMapValue(&node, "part");
+        if (retval && part_node && part_node->type != lib_json_FNode_type_null) {
+            algo::strptr part_text;
+            retval = lib_json::ScalarTextMaybe((*part_node), part_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.part, part_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "part");
+            }
+        }
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *id_node = lib_json::FindMapValue(&node, "id");
+        if (retval && id_node && id_node->type != lib_json_FNode_type_null) {
+            algo::strptr id_text;
+            retval = lib_json::ScalarTextMaybe((*id_node), id_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.id, id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "id");
+            }
+        }
+    }
+    {
+        lib_json::FNode *appender_node = lib_json::FindMapValue(&node, "appender");
+        if (retval && appender_node && appender_node->type != lib_json_FNode_type_null) {
+            algo::strptr appender_text;
+            retval = lib_json::ScalarTextMaybe((*appender_node), appender_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.appender, appender_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "appender");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    {
+        lib_json::FNode *target_node = lib_json::FindMapValue(&node, "target");
+        if (retval && target_node && target_node->type != lib_json_FNode_type_null) {
+            algo::strptr target_text;
+            retval = lib_json::ScalarTextMaybe((*target_node), target_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.target, target_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "target");
+            }
+        }
+    }
+    {
+        lib_json::FNode *health_node = lib_json::FindMapValue(&node, "health");
+        if (retval && health_node && health_node->type != lib_json_FNode_type_null) {
+            algo::strptr health_text;
+            retval = lib_json::ScalarTextMaybe((*health_node), health_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.health, health_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "health");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmt_node = lib_json::FindMapValue(&node, "cmt");
+        if (retval && cmt_node && cmt_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmt_text;
+            retval = lib_json::ScalarTextMaybe((*cmt_node), cmt_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmt, cmt_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmt");
+            }
+        }
+    }
+    {
+        lib_json::FNode *ncmt_node = lib_json::FindMapValue(&node, "ncmt");
+        if (retval && ncmt_node && ncmt_node->type != lib_json_FNode_type_null) {
+            algo::strptr ncmt_text;
+            retval = lib_json::ScalarTextMaybe((*ncmt_node), ncmt_text);
+            retval = retval && i32_ReadStrptrMaybe(row.ncmt, ncmt_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "ncmt");
+            }
+        }
+    }
+    {
+        lib_json::FNode *retmb_node = lib_json::FindMapValue(&node, "retmb");
+        if (retval && retmb_node && retmb_node->type != lib_json_FNode_type_null) {
+            algo::strptr retmb_text;
+            retval = lib_json::ScalarTextMaybe((*retmb_node), retmb_text);
+            retval = retval && i32_ReadStrptrMaybe(row.retmb, retmb_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "retmb");
+            }
+        }
+    }
+    {
+        lib_json::FNode *retsec_node = lib_json::FindMapValue(&node, "retsec");
+        if (retval && retsec_node && retsec_node->type != lib_json_FNode_type_null) {
+            algo::strptr retsec_text;
+            retval = lib_json::ScalarTextMaybe((*retsec_node), retsec_text);
+            retval = retval && i32_ReadStrptrMaybe(row.retsec, retsec_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "retsec");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nmsg_node = lib_json::FindMapValue(&node, "nmsg");
+        if (retval && nmsg_node && nmsg_node->type != lib_json_FNode_type_null) {
+            algo::strptr nmsg_text;
+            retval = lib_json::ScalarTextMaybe((*nmsg_node), nmsg_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nmsg, nmsg_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nmsg");
+            }
+        }
+    }
+    {
+        lib_json::FNode *lag1_node = lib_json::FindMapValue(&node, "lag1");
+        if (retval && lag1_node && lag1_node->type != lib_json_FNode_type_null) {
+            algo::strptr lag1_text;
+            retval = lib_json::ScalarTextMaybe((*lag1_node), lag1_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.lag1, lag1_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "lag1");
+            }
+        }
+    }
+    {
+        lib_json::FNode *lag2_node = lib_json::FindMapValue(&node, "lag2");
+        if (retval && lag2_node && lag2_node->type != lib_json_FNode_type_null) {
+            algo::strptr lag2_text;
+            retval = lib_json::ScalarTextMaybe((*lag2_node), lag2_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.lag2, lag2_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "lag2");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_stream_node = lib_json::FindMapValue(&node, "n_stream");
+        if (retval && n_stream_node && n_stream_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_stream_text;
+            retval = lib_json::ScalarTextMaybe((*n_stream_node), n_stream_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_stream, n_stream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_stream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *epoch_node = lib_json::FindMapValue(&node, "epoch");
+        if (retval && epoch_node && epoch_node->type != lib_json_FNode_type_null) {
+            algo::strptr epoch_text;
+            retval = lib_json::ScalarTextMaybe((*epoch_node), epoch_text);
+            retval = retval && u64_ReadStrptrMaybe(row.epoch, epoch_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "epoch");
+            }
+        }
+    }
+    {
+        lib_json::FNode *settle_node = lib_json::FindMapValue(&node, "settle");
+        if (retval && settle_node && settle_node->type != lib_json_FNode_type_null) {
+            algo::strptr settle_text;
+            retval = lib_json::ScalarTextMaybe((*settle_node), settle_text);
+            retval = retval && u64_ReadStrptrMaybe(row.settle, settle_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "settle");
+            }
+        }
+    }
+    {
+        lib_json::FNode *hold_node = lib_json::FindMapValue(&node, "hold");
+        if (retval && hold_node && hold_node->type != lib_json_FNode_type_null) {
+            algo::strptr hold_text;
+            retval = lib_json::ScalarTextMaybe((*hold_node), hold_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.hold, hold_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "hold");
+            }
+        }
+    }
+    {
+        lib_json::FNode *holdcut_node = lib_json::FindMapValue(&node, "holdcut");
+        if (retval && holdcut_node && holdcut_node->type != lib_json_FNode_type_null) {
+            algo::strptr holdcut_text;
+            retval = lib_json::ScalarTextMaybe((*holdcut_node), holdcut_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.holdcut, holdcut_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "holdcut");
+            }
+        }
+    }
+    {
+        lib_json::FNode *closeage_node = lib_json::FindMapValue(&node, "closeage");
+        if (retval && closeage_node && closeage_node->type != lib_json_FNode_type_null) {
+            algo::strptr closeage_text;
+            retval = lib_json::ScalarTextMaybe((*closeage_node), closeage_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.closeage, closeage_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "closeage");
+            }
+        }
+    }
+    {
+        lib_json::FNode *closewait_node = lib_json::FindMapValue(&node, "closewait");
+        if (retval && closewait_node && closewait_node->type != lib_json_FNode_type_null) {
+            algo::strptr closewait_text;
+            retval = lib_json::ScalarTextMaybe((*closewait_node), closewait_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.closewait, closewait_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "closewait");
+            }
+        }
     }
     return retval;
 }
@@ -5731,6 +6799,184 @@ bool x2rest::Partcopy_ReadFieldMaybe(x2rest::Partcopy& parent, algo::strptr fiel
     return retval;
 }
 
+// --- x2rest.Partcopy..ReadJsonMaybe
+// Read fields of x2rest::Partcopy from the JSON node NODE, the inverse of Partcopy_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Partcopy_ReadJsonMaybe(x2rest::Partcopy &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *part_node = lib_json::FindMapValue(&node, "part");
+        if (retval && part_node && part_node->type != lib_json_FNode_type_null) {
+            algo::strptr part_text;
+            retval = lib_json::ScalarTextMaybe((*part_node), part_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.part, part_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "part");
+            }
+        }
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *id_node = lib_json::FindMapValue(&node, "id");
+        if (retval && id_node && id_node->type != lib_json_FNode_type_null) {
+            algo::strptr id_text;
+            retval = lib_json::ScalarTextMaybe((*id_node), id_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.id, id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "id");
+            }
+        }
+    }
+    {
+        lib_json::FNode *appender_node = lib_json::FindMapValue(&node, "appender");
+        if (retval && appender_node && appender_node->type != lib_json_FNode_type_null) {
+            algo::strptr appender_text;
+            retval = lib_json::ScalarTextMaybe((*appender_node), appender_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.appender, appender_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "appender");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmt_node = lib_json::FindMapValue(&node, "cmt");
+        if (retval && cmt_node && cmt_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmt_text;
+            retval = lib_json::ScalarTextMaybe((*cmt_node), cmt_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmt, cmt_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmt");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmt1_node = lib_json::FindMapValue(&node, "cmt1");
+        if (retval && cmt1_node && cmt1_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmt1_text;
+            retval = lib_json::ScalarTextMaybe((*cmt1_node), cmt1_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmt1, cmt1_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmt1");
+            }
+        }
+    }
+    {
+        lib_json::FNode *txnlag1_node = lib_json::FindMapValue(&node, "txnlag1");
+        if (retval && txnlag1_node && txnlag1_node->type != lib_json_FNode_type_null) {
+            algo::strptr txnlag1_text;
+            retval = lib_json::ScalarTextMaybe((*txnlag1_node), txnlag1_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.txnlag1, txnlag1_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "txnlag1");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmtlag1_node = lib_json::FindMapValue(&node, "cmtlag1");
+        if (retval && cmtlag1_node && cmtlag1_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmtlag1_text;
+            retval = lib_json::ScalarTextMaybe((*cmtlag1_node), cmtlag1_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmtlag1, cmtlag1_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmtlag1");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmt2_node = lib_json::FindMapValue(&node, "cmt2");
+        if (retval && cmt2_node && cmt2_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmt2_text;
+            retval = lib_json::ScalarTextMaybe((*cmt2_node), cmt2_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmt2, cmt2_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmt2");
+            }
+        }
+    }
+    {
+        lib_json::FNode *txnlag2_node = lib_json::FindMapValue(&node, "txnlag2");
+        if (retval && txnlag2_node && txnlag2_node->type != lib_json_FNode_type_null) {
+            algo::strptr txnlag2_text;
+            retval = lib_json::ScalarTextMaybe((*txnlag2_node), txnlag2_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.txnlag2, txnlag2_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "txnlag2");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmtlag2_node = lib_json::FindMapValue(&node, "cmtlag2");
+        if (retval && cmtlag2_node && cmtlag2_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmtlag2_text;
+            retval = lib_json::ScalarTextMaybe((*cmtlag2_node), cmtlag2_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmtlag2, cmtlag2_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmtlag2");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmt3_node = lib_json::FindMapValue(&node, "cmt3");
+        if (retval && cmt3_node && cmt3_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmt3_text;
+            retval = lib_json::ScalarTextMaybe((*cmt3_node), cmt3_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmt3, cmt3_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmt3");
+            }
+        }
+    }
+    {
+        lib_json::FNode *txnlag3_node = lib_json::FindMapValue(&node, "txnlag3");
+        if (retval && txnlag3_node && txnlag3_node->type != lib_json_FNode_type_null) {
+            algo::strptr txnlag3_text;
+            retval = lib_json::ScalarTextMaybe((*txnlag3_node), txnlag3_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.txnlag3, txnlag3_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "txnlag3");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmtlag3_node = lib_json::FindMapValue(&node, "cmtlag3");
+        if (retval && cmtlag3_node && cmtlag3_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmtlag3_text;
+            retval = lib_json::ScalarTextMaybe((*cmtlag3_node), cmtlag3_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.cmtlag3, cmtlag3_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmtlag3");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nmsg_node = lib_json::FindMapValue(&node, "nmsg");
+        if (retval && nmsg_node && nmsg_node->type != lib_json_FNode_type_null) {
+            algo::strptr nmsg_text;
+            retval = lib_json::ScalarTextMaybe((*nmsg_node), nmsg_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nmsg, nmsg_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nmsg");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Partcopy..ReadStrptrMaybe
 // Read fields of x2rest::Partcopy from an ascii string.
 // The format of the string is an ssim Tuple
@@ -5879,6 +7125,9 @@ bool x2rest::Pathentry_ReadFieldMaybe(x2rest::Pathentry& parent, algo::strptr fi
         case x2rest_FieldId_size: {
             retval = u64_ReadStrptrMaybe(parent.size, strval);
         } break;
+        case x2rest_FieldId_statted: {
+            retval = bool_ReadStrptrMaybe(parent.statted, strval);
+        } break;
         case x2rest_FieldId_path: {
             retval = algo::cstring_ReadStrptrMaybe(parent.path, strval);
         } break;
@@ -5934,6 +7183,9 @@ void x2rest::Pathentry_Print(x2rest::Pathentry& row, algo::cstring& str) {
 
     u64_Print(row.size, temp);
     PrintAttrSpaceReset(str,"size", temp);
+
+    bool_Print(row.statted, temp);
+    PrintAttrSpaceReset(str,"statted", temp);
 
     algo::cstring_Print(row.path, temp);
     PrintAttrSpaceReset(str,"path", temp);
@@ -6135,6 +7387,41 @@ bool x2rest::Principal_ReadFieldMaybe(x2rest::Principal& parent, algo::strptr fi
     return retval;
 }
 
+// --- x2rest.Principal..ReadJsonMaybe
+// Read fields of x2rest::Principal from the JSON node NODE, the inverse of Principal_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Principal_ReadJsonMaybe(x2rest::Principal &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *principal_node = lib_json::FindMapValue(&node, "principal");
+        if (retval && principal_node && principal_node->type != lib_json_FNode_type_null) {
+            algo::strptr principal_text;
+            retval = lib_json::ScalarTextMaybe((*principal_node), principal_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.principal, principal_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "principal");
+            }
+        }
+    }
+    {
+        lib_json::FNode *id_node = lib_json::FindMapValue(&node, "id");
+        if (retval && id_node && id_node->type != lib_json_FNode_type_null) {
+            algo::strptr id_text;
+            retval = lib_json::ScalarTextMaybe((*id_node), id_text);
+            retval = retval && u32_ReadStrptrMaybe(row.id, id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "id");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Principal..ReadStrptrMaybe
 // Read fields of x2rest::Principal from an ascii string.
 // The format of the string is an ssim Tuple
@@ -6249,6 +7536,195 @@ bool x2rest::Proc_ReadFieldMaybe(x2rest::Proc& parent, algo::strptr field, algo:
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Proc..ReadJsonMaybe
+// Read fields of x2rest::Proc from the JSON node NODE, the inverse of Proc_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Proc_ReadJsonMaybe(x2rest::Proc &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *proc_node = lib_json::FindMapValue(&node, "proc");
+        if (retval && proc_node && proc_node->type != lib_json_FNode_type_null) {
+            algo::strptr proc_text;
+            retval = lib_json::ScalarTextMaybe((*proc_node), proc_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.proc, proc_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "proc");
+            }
+        }
+    }
+    {
+        lib_json::FNode *name_node = lib_json::FindMapValue(&node, "name");
+        if (retval && name_node && name_node->type != lib_json_FNode_type_null) {
+            algo::strptr name_text;
+            retval = lib_json::ScalarTextMaybe((*name_node), name_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.name, name_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "name");
+            }
+        }
+    }
+    {
+        lib_json::FNode *pid_node = lib_json::FindMapValue(&node, "pid");
+        if (retval && pid_node && pid_node->type != lib_json_FNode_type_null) {
+            algo::strptr pid_text;
+            retval = lib_json::ScalarTextMaybe((*pid_node), pid_text);
+            retval = retval && i32_ReadStrptrMaybe(row.pid, pid_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "pid");
+            }
+        }
+    }
+    {
+        lib_json::FNode *MHz_node = lib_json::FindMapValue(&node, "MHz");
+        if (retval && MHz_node && MHz_node->type != lib_json_FNode_type_null) {
+            algo::strptr MHz_text;
+            retval = lib_json::ScalarTextMaybe((*MHz_node), MHz_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.MHz, MHz_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "MHz");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_fd_node = lib_json::FindMapValue(&node, "n_fd");
+        if (retval && n_fd_node && n_fd_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_fd_text;
+            retval = lib_json::ScalarTextMaybe((*n_fd_node), n_fd_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_fd, n_fd_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_fd");
+            }
+        }
+    }
+    {
+        lib_json::FNode *vm_node = lib_json::FindMapValue(&node, "vm");
+        if (retval && vm_node && vm_node->type != lib_json_FNode_type_null) {
+            algo::strptr vm_text;
+            retval = lib_json::ScalarTextMaybe((*vm_node), vm_text);
+            retval = retval && u64_ReadStrptrMaybe(row.vm, vm_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "vm");
+            }
+        }
+    }
+    {
+        lib_json::FNode *data_node = lib_json::FindMapValue(&node, "data");
+        if (retval && data_node && data_node->type != lib_json_FNode_type_null) {
+            algo::strptr data_text;
+            retval = lib_json::ScalarTextMaybe((*data_node), data_text);
+            retval = retval && u64_ReadStrptrMaybe(row.data, data_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "data");
+            }
+        }
+    }
+    {
+        lib_json::FNode *ram_node = lib_json::FindMapValue(&node, "ram");
+        if (retval && ram_node && ram_node->type != lib_json_FNode_type_null) {
+            algo::strptr ram_text;
+            retval = lib_json::ScalarTextMaybe((*ram_node), ram_text);
+            retval = retval && u64_ReadStrptrMaybe(row.ram, ram_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "ram");
+            }
+        }
+    }
+    {
+        lib_json::FNode *locked_node = lib_json::FindMapValue(&node, "locked");
+        if (retval && locked_node && locked_node->type != lib_json_FNode_type_null) {
+            algo::strptr locked_text;
+            retval = lib_json::ScalarTextMaybe((*locked_node), locked_text);
+            retval = retval && u64_ReadStrptrMaybe(row.locked, locked_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "locked");
+            }
+        }
+    }
+    {
+        lib_json::FNode *hugetlb_node = lib_json::FindMapValue(&node, "hugetlb");
+        if (retval && hugetlb_node && hugetlb_node->type != lib_json_FNode_type_null) {
+            algo::strptr hugetlb_text;
+            retval = lib_json::ScalarTextMaybe((*hugetlb_node), hugetlb_text);
+            retval = retval && u64_ReadStrptrMaybe(row.hugetlb, hugetlb_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "hugetlb");
+            }
+        }
+    }
+    {
+        lib_json::FNode *vol_cs_node = lib_json::FindMapValue(&node, "vol_cs");
+        if (retval && vol_cs_node && vol_cs_node->type != lib_json_FNode_type_null) {
+            algo::strptr vol_cs_text;
+            retval = lib_json::ScalarTextMaybe((*vol_cs_node), vol_cs_text);
+            retval = retval && u64_ReadStrptrMaybe(row.vol_cs, vol_cs_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "vol_cs");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nonvol_cs_node = lib_json::FindMapValue(&node, "nonvol_cs");
+        if (retval && nonvol_cs_node && nonvol_cs_node->type != lib_json_FNode_type_null) {
+            algo::strptr nonvol_cs_text;
+            retval = lib_json::ScalarTextMaybe((*nonvol_cs_node), nonvol_cs_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nonvol_cs, nonvol_cs_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nonvol_cs");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    {
+        lib_json::FNode *by_node = lib_json::FindMapValue(&node, "by");
+        if (retval && by_node && by_node->type != lib_json_FNode_type_null) {
+            algo::strptr by_text;
+            retval = lib_json::ScalarTextMaybe((*by_node), by_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.by, by_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "by");
+            }
+        }
+    }
+    {
+        lib_json::FNode *reason_node = lib_json::FindMapValue(&node, "reason");
+        if (retval && reason_node && reason_node->type != lib_json_FNode_type_null) {
+            algo::strptr reason_text;
+            retval = lib_json::ScalarTextMaybe((*reason_node), reason_text);
+            retval = retval && algo::Smallstr100_ReadStrptrMaybe(row.reason, reason_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "reason");
+            }
+        }
     }
     return retval;
 }
@@ -6747,6 +8223,41 @@ bool x2rest::Role_ReadFieldMaybe(x2rest::Role& parent, algo::strptr field, algo:
     return retval;
 }
 
+// --- x2rest.Role..ReadJsonMaybe
+// Read fields of x2rest::Role from the JSON node NODE, the inverse of Role_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Role_ReadJsonMaybe(x2rest::Role &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *principal_node = lib_json::FindMapValue(&node, "principal");
+        if (retval && principal_node && principal_node->type != lib_json_FNode_type_null) {
+            algo::strptr principal_text;
+            retval = lib_json::ScalarTextMaybe((*principal_node), principal_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.principal, principal_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "principal");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Role..ReadStrptrMaybe
 // Read fields of x2rest::Role from an ascii string.
 // The format of the string is an ssim Tuple
@@ -6816,6 +8327,52 @@ bool x2rest::Runlevel_ReadFieldMaybe(x2rest::Runlevel& parent, algo::strptr fiel
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Runlevel..ReadJsonMaybe
+// Read fields of x2rest::Runlevel from the JSON node NODE, the inverse of Runlevel_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Runlevel_ReadJsonMaybe(x2rest::Runlevel &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *runlevel_node = lib_json::FindMapValue(&node, "runlevel");
+        if (retval && runlevel_node && runlevel_node->type != lib_json_FNode_type_null) {
+            algo::strptr runlevel_text;
+            retval = lib_json::ScalarTextMaybe((*runlevel_node), runlevel_text);
+            retval = retval && x2::Runlevel_ReadStrptrMaybe(row.runlevel, runlevel_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "runlevel");
+            }
+        }
+    }
+    {
+        lib_json::FNode *target_node = lib_json::FindMapValue(&node, "target");
+        if (retval && target_node && target_node->type != lib_json_FNode_type_null) {
+            algo::strptr target_text;
+            retval = lib_json::ScalarTextMaybe((*target_node), target_text);
+            retval = retval && x2::Runlevel_ReadStrptrMaybe(row.target, target_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "target");
+            }
+        }
     }
     return retval;
 }
@@ -7102,6 +8659,151 @@ bool x2rest::Shm_ReadFieldMaybe(x2rest::Shm& parent, algo::strptr field, algo::s
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Shm..ReadJsonMaybe
+// Read fields of x2rest::Shm from the JSON node NODE, the inverse of Shm_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Shm_ReadJsonMaybe(x2rest::Shm &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *shm_node = lib_json::FindMapValue(&node, "shm");
+        if (retval && shm_node && shm_node->type != lib_json_FNode_type_null) {
+            algo::strptr shm_text;
+            retval = lib_json::ScalarTextMaybe((*shm_node), shm_text);
+            retval = retval && algo::Smallstr100_ReadStrptrMaybe(row.shm, shm_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "shm");
+            }
+        }
+    }
+    {
+        lib_json::FNode *filename_node = lib_json::FindMapValue(&node, "filename");
+        if (retval && filename_node && filename_node->type != lib_json_FNode_type_null) {
+            algo::strptr filename_text;
+            retval = lib_json::ScalarTextMaybe((*filename_node), filename_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.filename, filename_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "filename");
+            }
+        }
+    }
+    {
+        lib_json::FNode *userproc_node = lib_json::FindMapValue(&node, "userproc");
+        if (retval && userproc_node && userproc_node->type != lib_json_FNode_type_null) {
+            algo::strptr userproc_text;
+            retval = lib_json::ScalarTextMaybe((*userproc_node), userproc_text);
+            retval = retval && algo::Smallstr30_ReadStrptrMaybe(row.userproc, userproc_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "userproc");
+            }
+        }
+    }
+    {
+        lib_json::FNode *shmsize_node = lib_json::FindMapValue(&node, "shmsize");
+        if (retval && shmsize_node && shmsize_node->type != lib_json_FNode_type_null) {
+            algo::strptr shmsize_text;
+            retval = lib_json::ScalarTextMaybe((*shmsize_node), shmsize_text);
+            retval = retval && u64_ReadStrptrMaybe(row.shmsize, shmsize_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "shmsize");
+            }
+        }
+    }
+    {
+        lib_json::FNode *woff_node = lib_json::FindMapValue(&node, "woff");
+        if (retval && woff_node && woff_node->type != lib_json_FNode_type_null) {
+            algo::strptr woff_text;
+            retval = lib_json::ScalarTextMaybe((*woff_node), woff_text);
+            retval = retval && u64_ReadStrptrMaybe(row.woff, woff_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "woff");
+            }
+        }
+    }
+    {
+        lib_json::FNode *budget_node = lib_json::FindMapValue(&node, "budget");
+        if (retval && budget_node && budget_node->type != lib_json_FNode_type_null) {
+            algo::strptr budget_text;
+            retval = lib_json::ScalarTextMaybe((*budget_node), budget_text);
+            retval = retval && u64_ReadStrptrMaybe(row.budget, budget_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "budget");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nnobudget_node = lib_json::FindMapValue(&node, "nnobudget");
+        if (retval && nnobudget_node && nnobudget_node->type != lib_json_FNode_type_null) {
+            algo::strptr nnobudget_text;
+            retval = lib_json::ScalarTextMaybe((*nnobudget_node), nnobudget_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nnobudget, nnobudget_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nnobudget");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nblock_node = lib_json::FindMapValue(&node, "nblock");
+        if (retval && nblock_node && nblock_node->type != lib_json_FNode_type_null) {
+            algo::strptr nblock_text;
+            retval = lib_json::ScalarTextMaybe((*nblock_node), nblock_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nblock, nblock_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nblock");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nreader_node = lib_json::FindMapValue(&node, "nreader");
+        if (retval && nreader_node && nreader_node->type != lib_json_FNode_type_null) {
+            algo::strptr nreader_text;
+            retval = lib_json::ScalarTextMaybe((*nreader_node), nreader_text);
+            retval = retval && u32_ReadStrptrMaybe(row.nreader, nreader_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nreader");
+            }
+        }
+    }
+    {
+        lib_json::FNode *slowreader_node = lib_json::FindMapValue(&node, "slowreader");
+        if (retval && slowreader_node && slowreader_node->type != lib_json_FNode_type_null) {
+            algo::strptr slowreader_text;
+            retval = lib_json::ScalarTextMaybe((*slowreader_node), slowreader_text);
+            retval = retval && algo::Smallstr100_ReadStrptrMaybe(row.slowreader, slowreader_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "slowreader");
+            }
+        }
+    }
+    {
+        lib_json::FNode *lag_node = lib_json::FindMapValue(&node, "lag");
+        if (retval && lag_node && lag_node->type != lib_json_FNode_type_null) {
+            algo::strptr lag_text;
+            retval = lib_json::ScalarTextMaybe((*lag_node), lag_text);
+            retval = retval && u64_ReadStrptrMaybe(row.lag, lag_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "lag");
+            }
+        }
     }
     return retval;
 }
@@ -7485,6 +9187,85 @@ bool x2rest::Stream_ReadFieldMaybe(x2rest::Stream& parent, algo::strptr field, a
     return retval;
 }
 
+// --- x2rest.Stream..ReadJsonMaybe
+// Read fields of x2rest::Stream from the JSON node NODE, the inverse of Stream_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Stream_ReadJsonMaybe(x2rest::Stream &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *perms_node = lib_json::FindMapValue(&node, "perms");
+        if (retval && perms_node && perms_node->type != lib_json_FNode_type_null) {
+            algo::strptr perms_text;
+            retval = lib_json::ScalarTextMaybe((*perms_node), perms_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.perms, perms_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "perms");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nmsg_node = lib_json::FindMapValue(&node, "nmsg");
+        if (retval && nmsg_node && nmsg_node->type != lib_json_FNode_type_null) {
+            algo::strptr nmsg_text;
+            retval = lib_json::ScalarTextMaybe((*nmsg_node), nmsg_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nmsg, nmsg_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nmsg");
+            }
+        }
+    }
+    {
+        lib_json::FNode *size_node = lib_json::FindMapValue(&node, "size");
+        if (retval && size_node && size_node->type != lib_json_FNode_type_null) {
+            algo::strptr size_text;
+            retval = lib_json::ScalarTextMaybe((*size_node), size_text);
+            retval = retval && u64_ReadStrptrMaybe(row.size, size_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "size");
+            }
+        }
+    }
+    {
+        lib_json::FNode *id_node = lib_json::FindMapValue(&node, "id");
+        if (retval && id_node && id_node->type != lib_json_FNode_type_null) {
+            algo::strptr id_text;
+            retval = lib_json::ScalarTextMaybe((*id_node), id_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.id, id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "id");
+            }
+        }
+    }
+    {
+        lib_json::FNode *path_node = lib_json::FindMapValue(&node, "path");
+        if (retval && path_node && path_node->type != lib_json_FNode_type_null) {
+            algo::strptr path_text;
+            retval = lib_json::ScalarTextMaybe((*path_node), path_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.path, path_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "path");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Stream..ReadStrptrMaybe
 // Read fields of x2rest::Stream from an ascii string.
 // The format of the string is an ssim Tuple
@@ -7750,6 +9531,74 @@ bool x2rest::Token_ReadFieldMaybe(x2rest::Token& parent, algo::strptr field, alg
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Token..ReadJsonMaybe
+// Read fields of x2rest::Token from the JSON node NODE, the inverse of Token_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Token_ReadJsonMaybe(x2rest::Token &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *token_node = lib_json::FindMapValue(&node, "token");
+        if (retval && token_node && token_node->type != lib_json_FNode_type_null) {
+            algo::strptr token_text;
+            retval = lib_json::ScalarTextMaybe((*token_node), token_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.token, token_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "token");
+            }
+        }
+    }
+    {
+        lib_json::FNode *user_node = lib_json::FindMapValue(&node, "user");
+        if (retval && user_node && user_node->type != lib_json_FNode_type_null) {
+            algo::strptr user_text;
+            retval = lib_json::ScalarTextMaybe((*user_node), user_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.user, user_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "user");
+            }
+        }
+    }
+    {
+        lib_json::FNode *perm_node = lib_json::FindMapValue(&node, "perm");
+        if (retval && perm_node && perm_node->type != lib_json_FNode_type_null) {
+            algo::strptr perm_text;
+            retval = lib_json::ScalarTextMaybe((*perm_node), perm_text);
+            retval = retval && algo::Smallstr10_ReadStrptrMaybe(row.perm, perm_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "perm");
+            }
+        }
+    }
+    {
+        lib_json::FNode *expire_node = lib_json::FindMapValue(&node, "expire");
+        if (retval && expire_node && expire_node->type != lib_json_FNode_type_null) {
+            algo::strptr expire_text;
+            retval = lib_json::ScalarTextMaybe((*expire_node), expire_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.expire, expire_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "expire");
+            }
+        }
     }
     return retval;
 }
@@ -8363,6 +10212,294 @@ bool x2rest::Txnboard_ReadFieldMaybe(x2rest::Txnboard& parent, algo::strptr fiel
     return retval;
 }
 
+// --- x2rest.Txnboard..ReadJsonMaybe
+// Read fields of x2rest::Txnboard from the JSON node NODE, the inverse of Txnboard_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Txnboard_ReadJsonMaybe(x2rest::Txnboard &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *kind_node = lib_json::FindMapValue(&node, "kind");
+        if (retval && kind_node && kind_node->type != lib_json_FNode_type_null) {
+            algo::strptr kind_text;
+            retval = lib_json::ScalarTextMaybe((*kind_node), kind_text);
+            retval = retval && algo::Smallstr10_ReadStrptrMaybe(row.kind, kind_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "kind");
+            }
+        }
+    }
+    {
+        lib_json::FNode *size_node = lib_json::FindMapValue(&node, "size");
+        if (retval && size_node && size_node->type != lib_json_FNode_type_null) {
+            algo::strptr size_text;
+            retval = lib_json::ScalarTextMaybe((*size_node), size_text);
+            retval = retval && u64_ReadStrptrMaybe(row.size, size_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "size");
+            }
+        }
+    }
+    {
+        lib_json::FNode *chunk_size_node = lib_json::FindMapValue(&node, "chunk_size");
+        if (retval && chunk_size_node && chunk_size_node->type != lib_json_FNode_type_null) {
+            algo::strptr chunk_size_text;
+            retval = lib_json::ScalarTextMaybe((*chunk_size_node), chunk_size_text);
+            retval = retval && u32_ReadStrptrMaybe(row.chunk_size, chunk_size_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "chunk_size");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_chunk_node = lib_json::FindMapValue(&node, "n_chunk");
+        if (retval && n_chunk_node && n_chunk_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_chunk_text;
+            retval = lib_json::ScalarTextMaybe((*n_chunk_node), n_chunk_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_chunk, n_chunk_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_chunk");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_free_node = lib_json::FindMapValue(&node, "n_free");
+        if (retval && n_free_node && n_free_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_free_text;
+            retval = lib_json::ScalarTextMaybe((*n_free_node), n_free_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_free, n_free_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_free");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_live_node = lib_json::FindMapValue(&node, "n_live");
+        if (retval && n_live_node && n_live_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_live_text;
+            retval = lib_json::ScalarTextMaybe((*n_live_node), n_live_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_live, n_live_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_live");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_heal_node = lib_json::FindMapValue(&node, "n_heal");
+        if (retval && n_heal_node && n_heal_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_heal_text;
+            retval = lib_json::ScalarTextMaybe((*n_heal_node), n_heal_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_heal, n_heal_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_heal");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_held_node = lib_json::FindMapValue(&node, "n_held");
+        if (retval && n_held_node && n_held_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_held_text;
+            retval = lib_json::ScalarTextMaybe((*n_held_node), n_held_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_held, n_held_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_held");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_lane_node = lib_json::FindMapValue(&node, "n_lane");
+        if (retval && n_lane_node && n_lane_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_lane_text;
+            retval = lib_json::ScalarTextMaybe((*n_lane_node), n_lane_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_lane, n_lane_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_lane");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_record_node = lib_json::FindMapValue(&node, "n_record");
+        if (retval && n_record_node && n_record_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_record_text;
+            retval = lib_json::ScalarTextMaybe((*n_record_node), n_record_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_record, n_record_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_record");
+            }
+        }
+    }
+    {
+        lib_json::FNode *used_node = lib_json::FindMapValue(&node, "used");
+        if (retval && used_node && used_node->type != lib_json_FNode_type_null) {
+            algo::strptr used_text;
+            retval = lib_json::ScalarTextMaybe((*used_node), used_text);
+            retval = retval && u64_ReadStrptrMaybe(row.used, used_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "used");
+            }
+        }
+    }
+    {
+        lib_json::FNode *index_bytes_node = lib_json::FindMapValue(&node, "index_bytes");
+        if (retval && index_bytes_node && index_bytes_node->type != lib_json_FNode_type_null) {
+            algo::strptr index_bytes_text;
+            retval = lib_json::ScalarTextMaybe((*index_bytes_node), index_bytes_text);
+            retval = retval && u64_ReadStrptrMaybe(row.index_bytes, index_bytes_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "index_bytes");
+            }
+        }
+    }
+    {
+        lib_json::FNode *private_size_node = lib_json::FindMapValue(&node, "private_size");
+        if (retval && private_size_node && private_size_node->type != lib_json_FNode_type_null) {
+            algo::strptr private_size_text;
+            retval = lib_json::ScalarTextMaybe((*private_size_node), private_size_text);
+            retval = retval && u64_ReadStrptrMaybe(row.private_size, private_size_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "private_size");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_private_chunk_node = lib_json::FindMapValue(&node, "n_private_chunk");
+        if (retval && n_private_chunk_node && n_private_chunk_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_private_chunk_text;
+            retval = lib_json::ScalarTextMaybe((*n_private_chunk_node), n_private_chunk_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_private_chunk, n_private_chunk_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_private_chunk");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_private_free_node = lib_json::FindMapValue(&node, "n_private_free");
+        if (retval && n_private_free_node && n_private_free_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_private_free_text;
+            retval = lib_json::ScalarTextMaybe((*n_private_free_node), n_private_free_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_private_free, n_private_free_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_private_free");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_demote_node = lib_json::FindMapValue(&node, "n_demote");
+        if (retval && n_demote_node && n_demote_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_demote_text;
+            retval = lib_json::ScalarTextMaybe((*n_demote_node), n_demote_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_demote, n_demote_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_demote");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_nochunk_node = lib_json::FindMapValue(&node, "n_nochunk");
+        if (retval && n_nochunk_node && n_nochunk_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_nochunk_text;
+            retval = lib_json::ScalarTextMaybe((*n_nochunk_node), n_nochunk_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_nochunk, n_nochunk_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_nochunk");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_nochunkref_node = lib_json::FindMapValue(&node, "n_nochunkref");
+        if (retval && n_nochunkref_node && n_nochunkref_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_nochunkref_text;
+            retval = lib_json::ScalarTextMaybe((*n_nochunkref_node), n_nochunkref_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_nochunkref, n_nochunkref_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_nochunkref");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_noboard_node = lib_json::FindMapValue(&node, "n_noboard");
+        if (retval && n_noboard_node && n_noboard_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_noboard_text;
+            retval = lib_json::ScalarTextMaybe((*n_noboard_node), n_noboard_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_noboard, n_noboard_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_noboard");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_badref_node = lib_json::FindMapValue(&node, "n_badref");
+        if (retval && n_badref_node && n_badref_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_badref_text;
+            retval = lib_json::ScalarTextMaybe((*n_badref_node), n_badref_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_badref, n_badref_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_badref");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_evict_node = lib_json::FindMapValue(&node, "n_evict");
+        if (retval && n_evict_node && n_evict_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_evict_text;
+            retval = lib_json::ScalarTextMaybe((*n_evict_node), n_evict_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_evict, n_evict_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_evict");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_evict_live_node = lib_json::FindMapValue(&node, "n_evict_live");
+        if (retval && n_evict_live_node && n_evict_live_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_evict_live_text;
+            retval = lib_json::ScalarTextMaybe((*n_evict_live_node), n_evict_live_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_evict_live, n_evict_live_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_evict_live");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_evict_heal_node = lib_json::FindMapValue(&node, "n_evict_heal");
+        if (retval && n_evict_heal_node && n_evict_heal_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_evict_heal_text;
+            retval = lib_json::ScalarTextMaybe((*n_evict_heal_node), n_evict_heal_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_evict_heal, n_evict_heal_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_evict_heal");
+            }
+        }
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_protect_node = lib_json::FindMapValue(&node, "n_protect");
+        if (retval && n_protect_node && n_protect_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_protect_text;
+            retval = lib_json::ScalarTextMaybe((*n_protect_node), n_protect_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_protect, n_protect_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_protect");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Txnboard..ReadStrptrMaybe
 // Read fields of x2rest::Txnboard from an ascii string.
 // The format of the string is an ssim Tuple
@@ -8723,6 +10860,173 @@ bool x2rest::Txncursor_ReadFieldMaybe(x2rest::Txncursor& parent, algo::strptr fi
     return retval;
 }
 
+// --- x2rest.Txncursor..ReadJsonMaybe
+// Read fields of x2rest::Txncursor from the JSON node NODE, the inverse of Txncursor_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Txncursor_ReadJsonMaybe(x2rest::Txncursor &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *stream_node = lib_json::FindMapValue(&node, "stream");
+        if (retval && stream_node && stream_node->type != lib_json_FNode_type_null) {
+            algo::strptr stream_text;
+            retval = lib_json::ScalarTextMaybe((*stream_node), stream_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.stream, stream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "stream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *start_seq_node = lib_json::FindMapValue(&node, "start_seq");
+        if (retval && start_seq_node && start_seq_node->type != lib_json_FNode_type_null) {
+            algo::strptr start_seq_text;
+            retval = lib_json::ScalarTextMaybe((*start_seq_node), start_seq_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.start_seq, start_seq_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "start_seq");
+            }
+        }
+    }
+    {
+        lib_json::FNode *next_seq_node = lib_json::FindMapValue(&node, "next_seq");
+        if (retval && next_seq_node && next_seq_node->type != lib_json_FNode_type_null) {
+            algo::strptr next_seq_text;
+            retval = lib_json::ScalarTextMaybe((*next_seq_node), next_seq_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.next_seq, next_seq_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "next_seq");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxbyte_node = lib_json::FindMapValue(&node, "maxbyte");
+        if (retval && maxbyte_node && maxbyte_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxbyte_text;
+            retval = lib_json::ScalarTextMaybe((*maxbyte_node), maxbyte_text);
+            retval = retval && u64_ReadStrptrMaybe(row.maxbyte, maxbyte_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxbyte");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nbyte_node = lib_json::FindMapValue(&node, "nbyte");
+        if (retval && nbyte_node && nbyte_node->type != lib_json_FNode_type_null) {
+            algo::strptr nbyte_text;
+            retval = lib_json::ScalarTextMaybe((*nbyte_node), nbyte_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nbyte, nbyte_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nbyte");
+            }
+        }
+    }
+    {
+        lib_json::FNode *end_seq_node = lib_json::FindMapValue(&node, "end_seq");
+        if (retval && end_seq_node && end_seq_node->type != lib_json_FNode_type_null) {
+            algo::strptr end_seq_text;
+            retval = lib_json::ScalarTextMaybe((*end_seq_node), end_seq_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.end_seq, end_seq_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "end_seq");
+            }
+        }
+    }
+    {
+        lib_json::FNode *reader_node = lib_json::FindMapValue(&node, "reader");
+        if (retval && reader_node && reader_node->type != lib_json_FNode_type_null) {
+            algo::strptr reader_text;
+            retval = lib_json::ScalarTextMaybe((*reader_node), reader_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.reader, reader_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "reader");
+            }
+        }
+    }
+    {
+        lib_json::FNode *acklevel_node = lib_json::FindMapValue(&node, "acklevel");
+        if (retval && acklevel_node && acklevel_node->type != lib_json_FNode_type_null) {
+            algo::strptr acklevel_text;
+            retval = lib_json::ScalarTextMaybe((*acklevel_node), acklevel_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.acklevel, acklevel_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "acklevel");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_msg_node = lib_json::FindMapValue(&node, "n_msg");
+        if (retval && n_msg_node && n_msg_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_msg_text;
+            retval = lib_json::ScalarTextMaybe((*n_msg_node), n_msg_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_msg, n_msg_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_msg");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_drop_node = lib_json::FindMapValue(&node, "n_drop");
+        if (retval && n_drop_node && n_drop_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_drop_text;
+            retval = lib_json::ScalarTextMaybe((*n_drop_node), n_drop_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_drop, n_drop_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_drop");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *hang_node = lib_json::FindMapValue(&node, "hang");
+        if (retval && hang_node && hang_node->type != lib_json_FNode_type_null) {
+            algo::strptr hang_text;
+            retval = lib_json::ScalarTextMaybe((*hang_node), hang_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.hang, hang_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "hang");
+            }
+        }
+    }
+    {
+        lib_json::FNode *arm_node = lib_json::FindMapValue(&node, "arm");
+        if (retval && arm_node && arm_node->type != lib_json_FNode_type_null) {
+            algo::strptr arm_text;
+            retval = lib_json::ScalarTextMaybe((*arm_node), arm_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.arm, arm_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "arm");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Txncursor..ReadStrptrMaybe
 // Read fields of x2rest::Txncursor from an ascii string.
 // The format of the string is an ssim Tuple
@@ -8901,6 +11205,118 @@ bool x2rest::Txndedup_ReadFieldMaybe(x2rest::Txndedup& parent, algo::strptr fiel
     return retval;
 }
 
+// --- x2rest.Txndedup..ReadJsonMaybe
+// Read fields of x2rest::Txndedup from the JSON node NODE, the inverse of Txndedup_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Txndedup_ReadJsonMaybe(x2rest::Txndedup &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *stream_node = lib_json::FindMapValue(&node, "stream");
+        if (retval && stream_node && stream_node->type != lib_json_FNode_type_null) {
+            algo::strptr stream_text;
+            retval = lib_json::ScalarTextMaybe((*stream_node), stream_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.stream, stream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "stream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *part_node = lib_json::FindMapValue(&node, "part");
+        if (retval && part_node && part_node->type != lib_json_FNode_type_null) {
+            algo::strptr part_text;
+            retval = lib_json::ScalarTextMaybe((*part_node), part_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.part, part_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "part");
+            }
+        }
+    }
+    {
+        lib_json::FNode *window_node = lib_json::FindMapValue(&node, "window");
+        if (retval && window_node && window_node->type != lib_json_FNode_type_null) {
+            algo::strptr window_text;
+            retval = lib_json::ScalarTextMaybe((*window_node), window_text);
+            retval = retval && u64_ReadStrptrMaybe(row.window, window_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "window");
+            }
+        }
+    }
+    {
+        lib_json::FNode *effective_node = lib_json::FindMapValue(&node, "effective");
+        if (retval && effective_node && effective_node->type != lib_json_FNode_type_null) {
+            algo::strptr effective_text;
+            retval = lib_json::ScalarTextMaybe((*effective_node), effective_text);
+            retval = retval && u64_ReadStrptrMaybe(row.effective, effective_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "effective");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cut_node = lib_json::FindMapValue(&node, "cut");
+        if (retval && cut_node && cut_node->type != lib_json_FNode_type_null) {
+            algo::strptr cut_text;
+            retval = lib_json::ScalarTextMaybe((*cut_node), cut_text);
+            retval = retval && u64_ReadStrptrMaybe(row.cut, cut_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cut");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_key_node = lib_json::FindMapValue(&node, "n_key");
+        if (retval && n_key_node && n_key_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_key_text;
+            retval = lib_json::ScalarTextMaybe((*n_key_node), n_key_text);
+            retval = retval && u64_ReadStrptrMaybe(row.n_key, n_key_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_key");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nbyte_node = lib_json::FindMapValue(&node, "nbyte");
+        if (retval && nbyte_node && nbyte_node->type != lib_json_FNode_type_null) {
+            algo::strptr nbyte_text;
+            retval = lib_json::ScalarTextMaybe((*nbyte_node), nbyte_text);
+            retval = retval && u64_ReadStrptrMaybe(row.nbyte, nbyte_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nbyte");
+            }
+        }
+    }
+    {
+        lib_json::FNode *budget_node = lib_json::FindMapValue(&node, "budget");
+        if (retval && budget_node && budget_node->type != lib_json_FNode_type_null) {
+            algo::strptr budget_text;
+            retval = lib_json::ScalarTextMaybe((*budget_node), budget_text);
+            retval = retval && u64_ReadStrptrMaybe(row.budget, budget_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "budget");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Txndedup..ReadStrptrMaybe
 // Read fields of x2rest::Txndedup from an ascii string.
 // The format of the string is an ssim Tuple
@@ -9059,6 +11475,107 @@ bool x2rest::Txnledger_ReadFieldMaybe(x2rest::Txnledger& parent, algo::strptr fi
     return retval;
 }
 
+// --- x2rest.Txnledger..ReadJsonMaybe
+// Read fields of x2rest::Txnledger from the JSON node NODE, the inverse of Txnledger_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Txnledger_ReadJsonMaybe(x2rest::Txnledger &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *part_node = lib_json::FindMapValue(&node, "part");
+        if (retval && part_node && part_node->type != lib_json_FNode_type_null) {
+            algo::strptr part_text;
+            retval = lib_json::ScalarTextMaybe((*part_node), part_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.part, part_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "part");
+            }
+        }
+    }
+    {
+        lib_json::FNode *held_node = lib_json::FindMapValue(&node, "held");
+        if (retval && held_node && held_node->type != lib_json_FNode_type_null) {
+            algo::strptr held_text;
+            retval = lib_json::ScalarTextMaybe((*held_node), held_text);
+            retval = retval && u64_ReadStrptrMaybe(row.held, held_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "held");
+            }
+        }
+    }
+    {
+        lib_json::FNode *source_node = lib_json::FindMapValue(&node, "source");
+        if (retval && source_node && source_node->type != lib_json_FNode_type_null) {
+            algo::strptr source_text;
+            retval = lib_json::ScalarTextMaybe((*source_node), source_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.source, source_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "source");
+            }
+        }
+    }
+    {
+        lib_json::FNode *kind_node = lib_json::FindMapValue(&node, "kind");
+        if (retval && kind_node && kind_node->type != lib_json_FNode_type_null) {
+            algo::strptr kind_text;
+            retval = lib_json::ScalarTextMaybe((*kind_node), kind_text);
+            retval = retval && algo::Smallstr10_ReadStrptrMaybe(row.kind, kind_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "kind");
+            }
+        }
+    }
+    {
+        lib_json::FNode *band_node = lib_json::FindMapValue(&node, "band");
+        if (retval && band_node && band_node->type != lib_json_FNode_type_null) {
+            algo::strptr band_text;
+            retval = lib_json::ScalarTextMaybe((*band_node), band_text);
+            retval = retval && u32_ReadStrptrMaybe(row.band, band_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "band");
+            }
+        }
+    }
+    {
+        lib_json::FNode *unspent_node = lib_json::FindMapValue(&node, "unspent");
+        if (retval && unspent_node && unspent_node->type != lib_json_FNode_type_null) {
+            algo::strptr unspent_text;
+            retval = lib_json::ScalarTextMaybe((*unspent_node), unspent_text);
+            retval = retval && u32_ReadStrptrMaybe(row.unspent, unspent_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "unspent");
+            }
+        }
+    }
+    {
+        lib_json::FNode *withhold_node = lib_json::FindMapValue(&node, "withhold");
+        if (retval && withhold_node && withhold_node->type != lib_json_FNode_type_null) {
+            algo::strptr withhold_text;
+            retval = lib_json::ScalarTextMaybe((*withhold_node), withhold_text);
+            retval = retval && bool_ReadStrptrMaybe(row.withhold, withhold_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "withhold");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Txnledger..ReadStrptrMaybe
 // Read fields of x2rest::Txnledger from an ascii string.
 // The format of the string is an ssim Tuple
@@ -9204,6 +11721,118 @@ bool x2rest::Txnrefill_ReadFieldMaybe(x2rest::Txnrefill& parent, algo::strptr fi
     return retval;
 }
 
+// --- x2rest.Txnrefill..ReadJsonMaybe
+// Read fields of x2rest::Txnrefill from the JSON node NODE, the inverse of Txnrefill_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Txnrefill_ReadJsonMaybe(x2rest::Txnrefill &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *stream_node = lib_json::FindMapValue(&node, "stream");
+        if (retval && stream_node && stream_node->type != lib_json_FNode_type_null) {
+            algo::strptr stream_text;
+            retval = lib_json::ScalarTextMaybe((*stream_node), stream_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.stream, stream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "stream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *request_id_node = lib_json::FindMapValue(&node, "request_id");
+        if (retval && request_id_node && request_id_node->type != lib_json_FNode_type_null) {
+            algo::strptr request_id_text;
+            retval = lib_json::ScalarTextMaybe((*request_id_node), request_id_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.request_id, request_id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "request_id");
+            }
+        }
+    }
+    {
+        lib_json::FNode *hole_node = lib_json::FindMapValue(&node, "hole");
+        if (retval && hole_node && hole_node->type != lib_json_FNode_type_null) {
+            algo::strptr hole_text;
+            retval = lib_json::ScalarTextMaybe((*hole_node), hole_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.hole, hole_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "hole");
+            }
+        }
+    }
+    {
+        lib_json::FNode *ask_end_node = lib_json::FindMapValue(&node, "ask_end");
+        if (retval && ask_end_node && ask_end_node->type != lib_json_FNode_type_null) {
+            algo::strptr ask_end_text;
+            retval = lib_json::ScalarTextMaybe((*ask_end_node), ask_end_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.ask_end, ask_end_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "ask_end");
+            }
+        }
+    }
+    {
+        lib_json::FNode *resend_node = lib_json::FindMapValue(&node, "resend");
+        if (retval && resend_node && resend_node->type != lib_json_FNode_type_null) {
+            algo::strptr resend_text;
+            retval = lib_json::ScalarTextMaybe((*resend_node), resend_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.resend, resend_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "resend");
+            }
+        }
+    }
+    {
+        lib_json::FNode *window_node = lib_json::FindMapValue(&node, "window");
+        if (retval && window_node && window_node->type != lib_json_FNode_type_null) {
+            algo::strptr window_text;
+            retval = lib_json::ScalarTextMaybe((*window_node), window_text);
+            retval = retval && u32_ReadStrptrMaybe(row.window, window_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "window");
+            }
+        }
+    }
+    {
+        lib_json::FNode *starve_node = lib_json::FindMapValue(&node, "starve");
+        if (retval && starve_node && starve_node->type != lib_json_FNode_type_null) {
+            algo::strptr starve_text;
+            retval = lib_json::ScalarTextMaybe((*starve_node), starve_text);
+            retval = retval && u32_ReadStrptrMaybe(row.starve, starve_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "starve");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_fetch_node = lib_json::FindMapValue(&node, "n_fetch");
+        if (retval && n_fetch_node && n_fetch_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_fetch_text;
+            retval = lib_json::ScalarTextMaybe((*n_fetch_node), n_fetch_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_fetch, n_fetch_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_fetch");
+            }
+        }
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.Txnrefill..ReadStrptrMaybe
 // Read fields of x2rest::Txnrefill from an ascii string.
 // The format of the string is an ssim Tuple
@@ -9331,6 +11960,74 @@ bool x2rest::Txnserve_ReadFieldMaybe(x2rest::Txnserve& parent, algo::strptr fiel
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Txnserve..ReadJsonMaybe
+// Read fields of x2rest::Txnserve from the JSON node NODE, the inverse of Txnserve_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Txnserve_ReadJsonMaybe(x2rest::Txnserve &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *stream_node = lib_json::FindMapValue(&node, "stream");
+        if (retval && stream_node && stream_node->type != lib_json_FNode_type_null) {
+            algo::strptr stream_text;
+            retval = lib_json::ScalarTextMaybe((*stream_node), stream_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.stream, stream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "stream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *range_node = lib_json::FindMapValue(&node, "range");
+        if (retval && range_node && range_node->type != lib_json_FNode_type_null) {
+            algo::strptr range_text;
+            retval = lib_json::ScalarTextMaybe((*range_node), range_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.range, range_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "range");
+            }
+        }
+    }
+    {
+        lib_json::FNode *requester_node = lib_json::FindMapValue(&node, "requester");
+        if (retval && requester_node && requester_node->type != lib_json_FNode_type_null) {
+            algo::strptr requester_text;
+            retval = lib_json::ScalarTextMaybe((*requester_node), requester_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.requester, requester_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "requester");
+            }
+        }
+    }
+    {
+        lib_json::FNode *pref_node = lib_json::FindMapValue(&node, "pref");
+        if (retval && pref_node && pref_node->type != lib_json_FNode_type_null) {
+            algo::strptr pref_text;
+            retval = lib_json::ScalarTextMaybe((*pref_node), pref_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.pref, pref_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "pref");
+            }
+        }
     }
     return retval;
 }
@@ -9582,6 +12279,63 @@ bool x2rest::UiCluster_ReadFieldMaybe(x2rest::UiCluster& parent, algo::strptr fi
     return retval;
 }
 
+// --- x2rest.UiCluster..ReadJsonMaybe
+// Read fields of x2rest::UiCluster from the JSON node NODE, the inverse of UiCluster_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::UiCluster_ReadJsonMaybe(x2rest::UiCluster &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *cluster_node = lib_json::FindMapValue(&node, "cluster");
+        if (retval && cluster_node && cluster_node->type != lib_json_FNode_type_null) {
+            algo::strptr cluster_text;
+            retval = lib_json::ScalarTextMaybe((*cluster_node), cluster_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.cluster, cluster_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cluster");
+            }
+        }
+    }
+    {
+        lib_json::FNode *description_node = lib_json::FindMapValue(&node, "description");
+        if (retval && description_node && description_node->type != lib_json_FNode_type_null) {
+            algo::strptr description_text;
+            retval = lib_json::ScalarTextMaybe((*description_node), description_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.description, description_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "description");
+            }
+        }
+    }
+    {
+        lib_json::FNode *comment_node = lib_json::FindMapValue(&node, "comment");
+        if (retval && comment_node && comment_node->type != lib_json_FNode_type_null) {
+            algo::strptr comment_text;
+            retval = lib_json::ScalarTextMaybe((*comment_node), comment_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.comment, comment_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "comment");
+            }
+        }
+    }
+    {
+        lib_json::FNode *wantconnect_node = lib_json::FindMapValue(&node, "wantconnect");
+        if (retval && wantconnect_node && wantconnect_node->type != lib_json_FNode_type_null) {
+            algo::strptr wantconnect_text;
+            retval = lib_json::ScalarTextMaybe((*wantconnect_node), wantconnect_text);
+            retval = retval && algo::Smallstr16_ReadStrptrMaybe(row.wantconnect, wantconnect_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "wantconnect");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.UiCluster..ReadStrptrMaybe
 // Read fields of x2rest::UiCluster from an ascii string.
 // The format of the string is an ssim Tuple
@@ -9678,6 +12432,63 @@ bool x2rest::UiClusterport_ReadFieldMaybe(x2rest::UiClusterport& parent, algo::s
     return retval;
 }
 
+// --- x2rest.UiClusterport..ReadJsonMaybe
+// Read fields of x2rest::UiClusterport from the JSON node NODE, the inverse of UiClusterport_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::UiClusterport_ReadJsonMaybe(x2rest::UiClusterport &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *clusterport_node = lib_json::FindMapValue(&node, "clusterport");
+        if (retval && clusterport_node && clusterport_node->type != lib_json_FNode_type_null) {
+            algo::strptr clusterport_text;
+            retval = lib_json::ScalarTextMaybe((*clusterport_node), clusterport_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.clusterport, clusterport_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "clusterport");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cluster_node = lib_json::FindMapValue(&node, "cluster");
+        if (retval && cluster_node && cluster_node->type != lib_json_FNode_type_null) {
+            algo::strptr cluster_text;
+            retval = lib_json::ScalarTextMaybe((*cluster_node), cluster_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.cluster, cluster_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cluster");
+            }
+        }
+    }
+    {
+        lib_json::FNode *name_node = lib_json::FindMapValue(&node, "name");
+        if (retval && name_node && name_node->type != lib_json_FNode_type_null) {
+            algo::strptr name_text;
+            retval = lib_json::ScalarTextMaybe((*name_node), name_text);
+            retval = retval && algo::Smallstr100_ReadStrptrMaybe(row.name, name_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "name");
+            }
+        }
+    }
+    {
+        lib_json::FNode *comment_node = lib_json::FindMapValue(&node, "comment");
+        if (retval && comment_node && comment_node->type != lib_json_FNode_type_null) {
+            algo::strptr comment_text;
+            retval = lib_json::ScalarTextMaybe((*comment_node), comment_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.comment, comment_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "comment");
+            }
+        }
+    }
+    return retval;
+}
+
 // --- x2rest.UiClusterport..ReadStrptrMaybe
 // Read fields of x2rest::UiClusterport from an ascii string.
 // The format of the string is an ssim Tuple
@@ -9741,6 +12552,141 @@ void x2rest::UiClusterport_Print(x2rest::UiClusterport& row, algo::cstring& str)
 
     algo::cstring_Print(row.comment, temp);
     PrintAttrSpaceReset(str,"comment", temp);
+}
+
+// --- x2rest.UiOidc..ReadFieldMaybe
+bool x2rest::UiOidc_ReadFieldMaybe(x2rest::UiOidc& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    x2rest::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case x2rest_FieldId_oidc: {
+            retval = algo::Smallstr50_ReadStrptrMaybe(parent.oidc, strval);
+        } break;
+        case x2rest_FieldId_issuer: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.issuer, strval);
+        } break;
+        case x2rest_FieldId_client: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.client, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.UiOidc..ReadJsonMaybe
+// Read fields of x2rest::UiOidc from the JSON node NODE, the inverse of UiOidc_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::UiOidc_ReadJsonMaybe(x2rest::UiOidc &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *oidc_node = lib_json::FindMapValue(&node, "oidc");
+        if (retval && oidc_node && oidc_node->type != lib_json_FNode_type_null) {
+            algo::strptr oidc_text;
+            retval = lib_json::ScalarTextMaybe((*oidc_node), oidc_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.oidc, oidc_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "oidc");
+            }
+        }
+    }
+    {
+        lib_json::FNode *issuer_node = lib_json::FindMapValue(&node, "issuer");
+        if (retval && issuer_node && issuer_node->type != lib_json_FNode_type_null) {
+            algo::strptr issuer_text;
+            retval = lib_json::ScalarTextMaybe((*issuer_node), issuer_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.issuer, issuer_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "issuer");
+            }
+        }
+    }
+    {
+        lib_json::FNode *client_node = lib_json::FindMapValue(&node, "client");
+        if (retval && client_node && client_node->type != lib_json_FNode_type_null) {
+            algo::strptr client_text;
+            retval = lib_json::ScalarTextMaybe((*client_node), client_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.client, client_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "client");
+            }
+        }
+    }
+    return retval;
+}
+
+// --- x2rest.UiOidc..ReadStrptrMaybe
+// Read fields of x2rest::UiOidc from an ascii string.
+// The format of the string is an ssim Tuple
+bool x2rest::UiOidc_ReadStrptrMaybe(x2rest::UiOidc &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "x2rest.UiOidc");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && UiOidc_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- x2rest.UiOidc..FmtJson
+// Create JSON representation of x2rest::UiOidc under PARENT node
+// cfmt:x2rest.UiOidc.Json  printfmt:Auto
+lib_json::FNode * x2rest::UiOidc_FmtJson(x2rest::UiOidc& row, lib_json::FNode *parent) {
+    lib_json::FNode *objnode = &lib_json::node_Alloc();
+    objnode->p_parent = parent?parent:objnode;
+    objnode->type   = lib_json_FNode_type_object;
+    node_XrefMaybe(*objnode);
+
+    lib_json::FNode *oidc_node = &lib_json::node_Alloc();
+    oidc_node->p_parent = objnode;
+    oidc_node->type   = lib_json_FNode_type_field;
+    oidc_node->value  = "oidc";
+    node_XrefMaybe(*oidc_node);
+    algo::Smallstr50_FmtJson(row.oidc,oidc_node);
+
+    lib_json::FNode *issuer_node = &lib_json::node_Alloc();
+    issuer_node->p_parent = objnode;
+    issuer_node->type   = lib_json_FNode_type_field;
+    issuer_node->value  = "issuer";
+    node_XrefMaybe(*issuer_node);
+    algo::cstring_FmtJson(row.issuer,issuer_node);
+
+    lib_json::FNode *client_node = &lib_json::node_Alloc();
+    client_node->p_parent = objnode;
+    client_node->type   = lib_json_FNode_type_field;
+    client_node->value  = "client";
+    node_XrefMaybe(*client_node);
+    algo::cstring_FmtJson(row.client,client_node);
+    return objnode;
+}
+
+// --- x2rest.UiOidc..Print
+// print string representation of ROW to string STR
+// cfmt:x2rest.UiOidc.String  printfmt:Tuple
+void x2rest::UiOidc_Print(x2rest::UiOidc& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "x2rest.UiOidc";
+
+    algo::Smallstr50_Print(row.oidc, temp);
+    PrintAttrSpaceReset(str,"oidc", temp);
+
+    algo::cstring_Print(row.issuer, temp);
+    PrintAttrSpaceReset(str,"issuer", temp);
+
+    algo::cstring_Print(row.client, temp);
+    PrintAttrSpaceReset(str,"client", temp);
 }
 
 // --- x2rest.User..ReadFieldMaybe
@@ -9809,6 +12755,9 @@ bool x2rest::User_ReadFieldMaybe(x2rest::User& parent, algo::strptr field, algo:
         case x2rest_FieldId_holdmb: {
             retval = u32_ReadStrptrMaybe(parent.holdmb, strval);
         } break;
+        case x2rest_FieldId_kvstream: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.kvstream, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -9818,6 +12767,250 @@ bool x2rest::User_ReadFieldMaybe(x2rest::User& parent, algo::strptr field, algo:
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.User..ReadJsonMaybe
+// Read fields of x2rest::User from the JSON node NODE, the inverse of User_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::User_ReadJsonMaybe(x2rest::User &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *principal_node = lib_json::FindMapValue(&node, "principal");
+        if (retval && principal_node && principal_node->type != lib_json_FNode_type_null) {
+            algo::strptr principal_text;
+            retval = lib_json::ScalarTextMaybe((*principal_node), principal_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.principal, principal_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "principal");
+            }
+        }
+    }
+    {
+        lib_json::FNode *id_node = lib_json::FindMapValue(&node, "id");
+        if (retval && id_node && id_node->type != lib_json_FNode_type_null) {
+            algo::strptr id_text;
+            retval = lib_json::ScalarTextMaybe((*id_node), id_text);
+            retval = retval && u32_ReadStrptrMaybe(row.id, id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "id");
+            }
+        }
+    }
+    {
+        lib_json::FNode *root_node = lib_json::FindMapValue(&node, "root");
+        if (retval && root_node && root_node->type != lib_json_FNode_type_null) {
+            algo::strptr root_text;
+            retval = lib_json::ScalarTextMaybe((*root_node), root_text);
+            retval = retval && bool_ReadStrptrMaybe(row.root, root_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "root");
+            }
+        }
+    }
+    {
+        lib_json::FNode *anon_node = lib_json::FindMapValue(&node, "anon");
+        if (retval && anon_node && anon_node->type != lib_json_FNode_type_null) {
+            algo::strptr anon_text;
+            retval = lib_json::ScalarTextMaybe((*anon_node), anon_text);
+            retval = retval && bool_ReadStrptrMaybe(row.anon, anon_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "anon");
+            }
+        }
+    }
+    {
+        lib_json::FNode *homedir_node = lib_json::FindMapValue(&node, "homedir");
+        if (retval && homedir_node && homedir_node->type != lib_json_FNode_type_null) {
+            algo::strptr homedir_text;
+            retval = lib_json::ScalarTextMaybe((*homedir_node), homedir_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.homedir, homedir_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "homedir");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxstream_node = lib_json::FindMapValue(&node, "maxstream");
+        if (retval && maxstream_node && maxstream_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxstream_text;
+            retval = lib_json::ScalarTextMaybe((*maxstream_node), maxstream_text);
+            retval = retval && u32_ReadStrptrMaybe(row.maxstream, maxstream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxstream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nstream_node = lib_json::FindMapValue(&node, "nstream");
+        if (retval && nstream_node && nstream_node->type != lib_json_FNode_type_null) {
+            algo::strptr nstream_text;
+            retval = lib_json::ScalarTextMaybe((*nstream_node), nstream_text);
+            retval = retval && u32_ReadStrptrMaybe(row.nstream, nstream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nstream");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxuserproc_node = lib_json::FindMapValue(&node, "maxuserproc");
+        if (retval && maxuserproc_node && maxuserproc_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxuserproc_text;
+            retval = lib_json::ScalarTextMaybe((*maxuserproc_node), maxuserproc_text);
+            retval = retval && u32_ReadStrptrMaybe(row.maxuserproc, maxuserproc_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxuserproc");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nuserproc_node = lib_json::FindMapValue(&node, "nuserproc");
+        if (retval && nuserproc_node && nuserproc_node->type != lib_json_FNode_type_null) {
+            algo::strptr nuserproc_text;
+            retval = lib_json::ScalarTextMaybe((*nuserproc_node), nuserproc_text);
+            retval = retval && u32_ReadStrptrMaybe(row.nuserproc, nuserproc_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nuserproc");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxshmmb_node = lib_json::FindMapValue(&node, "maxshmmb");
+        if (retval && maxshmmb_node && maxshmmb_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxshmmb_text;
+            retval = lib_json::ScalarTextMaybe((*maxshmmb_node), maxshmmb_text);
+            retval = retval && u32_ReadStrptrMaybe(row.maxshmmb, maxshmmb_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxshmmb");
+            }
+        }
+    }
+    {
+        lib_json::FNode *shmmb_node = lib_json::FindMapValue(&node, "shmmb");
+        if (retval && shmmb_node && shmmb_node->type != lib_json_FNode_type_null) {
+            algo::strptr shmmb_text;
+            retval = lib_json::ScalarTextMaybe((*shmmb_node), shmmb_text);
+            retval = retval && u32_ReadStrptrMaybe(row.shmmb, shmmb_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "shmmb");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxopen_node = lib_json::FindMapValue(&node, "maxopen");
+        if (retval && maxopen_node && maxopen_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxopen_text;
+            retval = lib_json::ScalarTextMaybe((*maxopen_node), maxopen_text);
+            retval = retval && u32_ReadStrptrMaybe(row.maxopen, maxopen_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxopen");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nopen_node = lib_json::FindMapValue(&node, "nopen");
+        if (retval && nopen_node && nopen_node->type != lib_json_FNode_type_null) {
+            algo::strptr nopen_text;
+            retval = lib_json::ScalarTextMaybe((*nopen_node), nopen_text);
+            retval = retval && u32_ReadStrptrMaybe(row.nopen, nopen_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nopen");
+            }
+        }
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxsession_node = lib_json::FindMapValue(&node, "maxsession");
+        if (retval && maxsession_node && maxsession_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxsession_text;
+            retval = lib_json::ScalarTextMaybe((*maxsession_node), maxsession_text);
+            retval = retval && u32_ReadStrptrMaybe(row.maxsession, maxsession_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxsession");
+            }
+        }
+    }
+    {
+        lib_json::FNode *nsession_node = lib_json::FindMapValue(&node, "nsession");
+        if (retval && nsession_node && nsession_node->type != lib_json_FNode_type_null) {
+            algo::strptr nsession_text;
+            retval = lib_json::ScalarTextMaybe((*nsession_node), nsession_text);
+            retval = retval && u32_ReadStrptrMaybe(row.nsession, nsession_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "nsession");
+            }
+        }
+    }
+    {
+        lib_json::FNode *confine_node = lib_json::FindMapValue(&node, "confine");
+        if (retval && confine_node && confine_node->type != lib_json_FNode_type_null) {
+            algo::strptr confine_text;
+            retval = lib_json::ScalarTextMaybe((*confine_node), confine_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.confine, confine_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "confine");
+            }
+        }
+    }
+    {
+        lib_json::FNode *enable_node = lib_json::FindMapValue(&node, "enable");
+        if (retval && enable_node && enable_node->type != lib_json_FNode_type_null) {
+            algo::strptr enable_text;
+            retval = lib_json::ScalarTextMaybe((*enable_node), enable_text);
+            retval = retval && bool_ReadStrptrMaybe(row.enable, enable_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "enable");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxholdmb_node = lib_json::FindMapValue(&node, "maxholdmb");
+        if (retval && maxholdmb_node && maxholdmb_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxholdmb_text;
+            retval = lib_json::ScalarTextMaybe((*maxholdmb_node), maxholdmb_text);
+            retval = retval && u32_ReadStrptrMaybe(row.maxholdmb, maxholdmb_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxholdmb");
+            }
+        }
+    }
+    {
+        lib_json::FNode *holdmb_node = lib_json::FindMapValue(&node, "holdmb");
+        if (retval && holdmb_node && holdmb_node->type != lib_json_FNode_type_null) {
+            algo::strptr holdmb_text;
+            retval = lib_json::ScalarTextMaybe((*holdmb_node), holdmb_text);
+            retval = retval && u32_ReadStrptrMaybe(row.holdmb, holdmb_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "holdmb");
+            }
+        }
+    }
+    {
+        lib_json::FNode *kvstream_node = lib_json::FindMapValue(&node, "kvstream");
+        if (retval && kvstream_node && kvstream_node->type != lib_json_FNode_type_null) {
+            algo::strptr kvstream_text;
+            retval = lib_json::ScalarTextMaybe((*kvstream_node), kvstream_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.kvstream, kvstream_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "kvstream");
+            }
+        }
     }
     return retval;
 }
@@ -9855,6 +13048,7 @@ void x2rest::User_Init(x2rest::User& parent) {
     parent.enable = bool(false);
     parent.maxholdmb = u32(0);
     parent.holdmb = u32(0);
+    parent.kvstream = algo::strptr("");
 }
 
 // --- x2rest.User..FmtJson
@@ -9999,6 +13193,13 @@ lib_json::FNode * x2rest::User_FmtJson(x2rest::User& row, lib_json::FNode *paren
     holdmb_node->value  = "holdmb";
     node_XrefMaybe(*holdmb_node);
     u32_FmtJson(row.holdmb,holdmb_node);
+
+    lib_json::FNode *kvstream_node = &lib_json::node_Alloc();
+    kvstream_node->p_parent = objnode;
+    kvstream_node->type   = lib_json_FNode_type_field;
+    kvstream_node->value  = "kvstream";
+    node_XrefMaybe(*kvstream_node);
+    algo::cstring_FmtJson(row.kvstream,kvstream_node);
     return objnode;
 }
 
@@ -10068,6 +13269,9 @@ void x2rest::User_Print(x2rest::User& row, algo::cstring& str) {
 
     u32_Print(row.holdmb, temp);
     PrintAttrSpaceReset(str,"holdmb", temp);
+
+    algo::cstring_Print(row.kvstream, temp);
+    PrintAttrSpaceReset(str,"kvstream", temp);
 }
 
 // --- x2rest.Userproc..ReadFieldMaybe
@@ -10130,6 +13334,9 @@ bool x2rest::Userproc_ReadFieldMaybe(x2rest::Userproc& parent, algo::strptr fiel
         case x2rest_FieldId_adopt_error: {
             retval = algo::cstring_ReadStrptrMaybe(parent.adopt_error, strval);
         } break;
+        case x2rest_FieldId_serve: {
+            retval = bool_ReadStrptrMaybe(parent.serve, strval);
+        } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
                 retval = false;
@@ -10139,6 +13346,228 @@ bool x2rest::Userproc_ReadFieldMaybe(x2rest::Userproc& parent, algo::strptr fiel
     }
     if (!retval) {
         algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
+
+// --- x2rest.Userproc..ReadJsonMaybe
+// Read fields of x2rest::Userproc from the JSON node NODE, the inverse of Userproc_FmtJson.
+// An absent or null member leaves its field as it was.
+// Return false for a member of the wrong JSON type or a value its read refuses.
+bool x2rest::Userproc_ReadJsonMaybe(x2rest::Userproc &row, lib_json::FNode &node) {
+    bool retval = true;
+    retval = node.type == lib_json_FNode_type_object;
+    if (!retval) {
+        algo_lib::AppendErrtext("comment", "JSON object expected");
+    }
+    {
+        lib_json::FNode *from_node = lib_json::FindMapValue(&node, "from");
+        if (retval && from_node && from_node->type != lib_json_FNode_type_null) {
+            algo::strptr from_text;
+            retval = lib_json::ScalarTextMaybe((*from_node), from_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.from, from_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "from");
+            }
+        }
+    }
+    {
+        lib_json::FNode *name_node = lib_json::FindMapValue(&node, "name");
+        if (retval && name_node && name_node->type != lib_json_FNode_type_null) {
+            algo::strptr name_text;
+            retval = lib_json::ScalarTextMaybe((*name_node), name_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.name, name_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "name");
+            }
+        }
+    }
+    {
+        lib_json::FNode *mode_node = lib_json::FindMapValue(&node, "mode");
+        if (retval && mode_node && mode_node->type != lib_json_FNode_type_null) {
+            algo::strptr mode_text;
+            retval = lib_json::ScalarTextMaybe((*mode_node), mode_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.mode, mode_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "mode");
+            }
+        }
+    }
+    {
+        lib_json::FNode *state_node = lib_json::FindMapValue(&node, "state");
+        if (retval && state_node && state_node->type != lib_json_FNode_type_null) {
+            algo::strptr state_text;
+            retval = lib_json::ScalarTextMaybe((*state_node), state_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.state, state_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "state");
+            }
+        }
+    }
+    {
+        lib_json::FNode *target_node = lib_json::FindMapValue(&node, "target");
+        if (retval && target_node && target_node->type != lib_json_FNode_type_null) {
+            algo::strptr target_text;
+            retval = lib_json::ScalarTextMaybe((*target_node), target_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.target, target_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "target");
+            }
+        }
+    }
+    {
+        lib_json::FNode *parent_node = lib_json::FindMapValue(&node, "parent");
+        if (retval && parent_node && parent_node->type != lib_json_FNode_type_null) {
+            algo::strptr parent_text;
+            retval = lib_json::ScalarTextMaybe((*parent_node), parent_text);
+            retval = retval && algo::Smallstr30_ReadStrptrMaybe(row.parent, parent_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "parent");
+            }
+        }
+    }
+    {
+        lib_json::FNode *user_node = lib_json::FindMapValue(&node, "user");
+        if (retval && user_node && user_node->type != lib_json_FNode_type_null) {
+            algo::strptr user_text;
+            retval = lib_json::ScalarTextMaybe((*user_node), user_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.user, user_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "user");
+            }
+        }
+    }
+    {
+        lib_json::FNode *session_node = lib_json::FindMapValue(&node, "session");
+        if (retval && session_node && session_node->type != lib_json_FNode_type_null) {
+            algo::strptr session_text;
+            retval = lib_json::ScalarTextMaybe((*session_node), session_text);
+            retval = retval && algo::Smallstr40_ReadStrptrMaybe(row.session, session_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "session");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cwd_node = lib_json::FindMapValue(&node, "cwd");
+        if (retval && cwd_node && cwd_node->type != lib_json_FNode_type_null) {
+            algo::strptr cwd_text;
+            retval = lib_json::ScalarTextMaybe((*cwd_node), cwd_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.cwd, cwd_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cwd");
+            }
+        }
+    }
+    {
+        lib_json::FNode *proc_id_node = lib_json::FindMapValue(&node, "proc_id");
+        if (retval && proc_id_node && proc_id_node->type != lib_json_FNode_type_null) {
+            algo::strptr proc_id_text;
+            retval = lib_json::ScalarTextMaybe((*proc_id_node), proc_id_text);
+            retval = retval && algo::Smallstr50_ReadStrptrMaybe(row.proc_id, proc_id_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "proc_id");
+            }
+        }
+    }
+    {
+        lib_json::FNode *pid_node = lib_json::FindMapValue(&node, "pid");
+        if (retval && pid_node && pid_node->type != lib_json_FNode_type_null) {
+            algo::strptr pid_text;
+            retval = lib_json::ScalarTextMaybe((*pid_node), pid_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.pid, pid_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "pid");
+            }
+        }
+    }
+    {
+        lib_json::FNode *cmd_node = lib_json::FindMapValue(&node, "cmd");
+        if (retval && cmd_node && cmd_node->type != lib_json_FNode_type_null) {
+            algo::strptr cmd_text;
+            retval = lib_json::ScalarTextMaybe((*cmd_node), cmd_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.cmd, cmd_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "cmd");
+            }
+        }
+    }
+    {
+        lib_json::FNode *maxrestart_node = lib_json::FindMapValue(&node, "maxrestart");
+        if (retval && maxrestart_node && maxrestart_node->type != lib_json_FNode_type_null) {
+            algo::strptr maxrestart_text;
+            retval = lib_json::ScalarTextMaybe((*maxrestart_node), maxrestart_text);
+            retval = retval && u32_ReadStrptrMaybe(row.maxrestart, maxrestart_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "maxrestart");
+            }
+        }
+    }
+    {
+        lib_json::FNode *n_restart_node = lib_json::FindMapValue(&node, "n_restart");
+        if (retval && n_restart_node && n_restart_node->type != lib_json_FNode_type_null) {
+            algo::strptr n_restart_text;
+            retval = lib_json::ScalarTextMaybe((*n_restart_node), n_restart_text);
+            retval = retval && u32_ReadStrptrMaybe(row.n_restart, n_restart_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "n_restart");
+            }
+        }
+    }
+    {
+        lib_json::FNode *backpressure_node = lib_json::FindMapValue(&node, "backpressure");
+        if (retval && backpressure_node && backpressure_node->type != lib_json_FNode_type_null) {
+            algo::strptr backpressure_text;
+            retval = lib_json::ScalarTextMaybe((*backpressure_node), backpressure_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.backpressure, backpressure_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "backpressure");
+            }
+        }
+    }
+    {
+        lib_json::FNode *pending_node = lib_json::FindMapValue(&node, "pending");
+        if (retval && pending_node && pending_node->type != lib_json_FNode_type_null) {
+            algo::strptr pending_text;
+            retval = lib_json::ScalarTextMaybe((*pending_node), pending_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.pending, pending_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "pending");
+            }
+        }
+    }
+    {
+        lib_json::FNode *confine_node = lib_json::FindMapValue(&node, "confine");
+        if (retval && confine_node && confine_node->type != lib_json_FNode_type_null) {
+            algo::strptr confine_text;
+            retval = lib_json::ScalarTextMaybe((*confine_node), confine_text);
+            retval = retval && algo::Smallstr20_ReadStrptrMaybe(row.confine, confine_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "confine");
+            }
+        }
+    }
+    {
+        lib_json::FNode *adopt_error_node = lib_json::FindMapValue(&node, "adopt_error");
+        if (retval && adopt_error_node && adopt_error_node->type != lib_json_FNode_type_null) {
+            algo::strptr adopt_error_text;
+            retval = lib_json::ScalarTextMaybe((*adopt_error_node), adopt_error_text);
+            retval = retval && algo::cstring_ReadStrptrMaybe(row.adopt_error, adopt_error_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "adopt_error");
+            }
+        }
+    }
+    {
+        lib_json::FNode *serve_node = lib_json::FindMapValue(&node, "serve");
+        if (retval && serve_node && serve_node->type != lib_json_FNode_type_null) {
+            algo::strptr serve_text;
+            retval = lib_json::ScalarTextMaybe((*serve_node), serve_text);
+            retval = retval && bool_ReadStrptrMaybe(row.serve, serve_text);
+            if (!retval) {
+                algo_lib::AppendErrtext("field", "serve");
+            }
+        }
     }
     return retval;
 }
@@ -10169,6 +13598,7 @@ void x2rest::Userproc_Init(x2rest::Userproc& parent) {
     parent.backpressure = algo::strptr("");
     parent.pending = algo::strptr("");
     parent.confine = algo::strptr("");
+    parent.serve = bool(false);
 }
 
 // --- x2rest.Userproc..FmtJson
@@ -10257,6 +13687,13 @@ lib_json::FNode * x2rest::Userproc_FmtJson(x2rest::Userproc& row, lib_json::FNod
     adopt_error_node->value  = "adopt_error";
     node_XrefMaybe(*adopt_error_node);
     algo::cstring_FmtJson(row.adopt_error,adopt_error_node);
+
+    lib_json::FNode *serve_node = &lib_json::node_Alloc();
+    serve_node->p_parent = objnode;
+    serve_node->type   = lib_json_FNode_type_field;
+    serve_node->value  = "serve";
+    node_XrefMaybe(*serve_node);
+    bool_FmtJson(row.serve,serve_node);
     return objnode;
 }
 
@@ -10320,6 +13757,9 @@ void x2rest::Userproc_Print(x2rest::Userproc& row, algo::cstring& str) {
 
     algo::cstring_Print(row.adopt_error, temp);
     PrintAttrSpaceReset(str,"adopt_error", temp);
+
+    bool_Print(row.serve, temp);
+    PrintAttrSpaceReset(str,"serve", temp);
 }
 
 // --- x2rest...SizeCheck

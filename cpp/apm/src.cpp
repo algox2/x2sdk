@@ -20,14 +20,15 @@
 
 #include "include/algo.h"
 #include "include/apm.h"
+#include "include/lib_git.h"
 
 
 // -----------------------------------------------------------------------------
 
 // Return true if PATH is a hand-written C++ source or header: a .cpp or .h
-// file outside the generated trees.
+// file in no directory a tool writes (lib_git::FindGendir).
 static bool HandsrcQ(algo::strptr path) {
-    bool gen = algo::StartsWithQ(path, "cpp/gen/") || algo::StartsWithQ(path, "include/gen/");
+    bool gen = lib_git::FindGendir(path) != NULL;
     bool ext = algo::EndsWithQ(path, ".cpp") || algo::EndsWithQ(path, ".h");
     return !gen && ext;
 }

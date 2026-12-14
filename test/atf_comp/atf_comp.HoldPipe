@@ -1,0 +1,8 @@
+# hold.sh: setsid sleep 40 &
+# hold.sh: echo $$! >hold.pid
+# hold.sh: sleep 40
+# start bash cmd:"cd $tempdir && bash hold.sh"
+# eof bash
+# kill bash signal:SIGTERM
+# kill bash signal:SIGKILL
+# exit bash code:-1

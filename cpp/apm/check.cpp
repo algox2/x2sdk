@@ -21,6 +21,7 @@
 
 #include "include/algo.h"
 #include "include/apm.h"
+#include "include/lib_git.h"
 
 void apm::Main_Check() {
     if (CheckExtended() > 0) {
@@ -171,7 +172,8 @@ static apm::FRec *GetLicenseRec(apm::FRec &rec, apm::FRec *owner) {
 // True when this tree evaluates PACKAGE as the tree that defines it does.  An extended
 // package holds its keys' records less the extender's, so a distribution without the
 // extender would report on records the package never ships.  Evaluate it when it is not
-// extended, an extender is present, or no package of this tree builds on it.
+// extended, an extender is present, or no package of this tree builds on it.  A package
+// this tree installs (FPackage.installed) is never evaluated here: its origin checks it.
 bool apm::EvaluatedHereQ(apm::FPackage &package) {
     bool extender = false;
     bool builder = false;
@@ -179,7 +181,7 @@ bool apm::EvaluatedHereQ(apm::FPackage &package) {
         extender = extender || pkgdep.pkgdeptype == apm::dev_pkgdeptype_extend;
         builder = builder || !(pkgdep.pkgdeptype == apm::dev_pkgdeptype_contain);
     }ind_end;
-    return !package.extended || extender || !builder;
+    return !package.installed && (!package.extended || extender || !builder);
 }
 
 // -----------------------------------------------------------------------------
@@ -200,7 +202,9 @@ int apm::CheckExtended() {
     ind_beg(_db_package_curs, package, _db) if (zd_sel_package_InLlistQ(package) && !EvaluatedHereQ(package)) {
         prlog("apm.check_skip"
               <<Keyval("package",package.package)
-              <<Keyval("comment","an extender reduces this package, and a package here builds on it without the extender"));
+              <<Keyval("comment",package.installed
+                       ? "this tree installs the package, and its origin checks it"
+                       : "an extender reduces this package, and a package here builds on it without the extender"));
         zd_sel_package_Remove(package);
     }ind_end;
     return ret;
@@ -264,8 +268,8 @@ static bool OwnedQ(apm::FRec &rec) {
 // Report each code file of an open package whose owning target or script the package does
 // not carry; return how many.  A file whose dev.ext row marks it code must be a
 // dev.targsrc source or dev.scriptfile script of a carried owner (OwnedQ), else nothing
-// states its license.  gen/ (amc output) and extern/ are exempt.  The check reads the
-// file extension, so an extensionless script passes.
+// states its license.  A generated file (lib_git::FindGendir) and extern/ are exempt.
+// The check reads the file extension, so an extensionless script passes.
 int apm::CheckOwner() {
     int ret = 0;
     ind_beg(_db_zd_sel_package_curs,package,_db) if (package.opensource && EvaluatedHereQ(package)) {
@@ -276,7 +280,7 @@ int apm::CheckOwner() {
             algo::strptr path = attrs_Find(rec.tuple,0)->value;
             apm::FRec *ext = apm::ind_rec_Find(tempstr()<<"dev.ext:"<<Pathcomp(path,"/RR.LR.RR"));
             bool code = ext && attr_GetString(ext->tuple,"code") == "Y";
-            bool exempt = FindStr(path,"/gen/") != -1 || StartsWithQ(path,"extern/");
+            bool exempt = lib_git::FindGendir(path) || StartsWithQ(path,"extern/");
             if (code && !exempt && !OwnedQ(rec)) {
                 prerr("apm.unowned"
                       <<Keyval("package",package.package)
@@ -371,7 +375,10 @@ int apm::CheckMixedFile() {
 // Return how many files the projection of this tree at LOCALREF and the origin ORIGIN
 // at BASEREF disagree on, for PACKAGE's destination PKGUPSTREAM.  A file only one side
 // holds means the sync pair does not correspond; contents and data/ are not compared.
-int apm::CountSyncDrift(apm::FPackage &package, algo::strptr pkgupstream, algo::strptr origin, algo::strptr baseref, algo::strptr localref) {
+// With REPORT, name each such file as apm.syncdrift; -check lists them, and -reset only
+// under -v, since an origin that is a whole tree differs from the projection in
+// thousands of files.
+int apm::CountSyncDrift(apm::FPackage &package, algo::strptr pkgupstream, algo::strptr origin, algo::strptr baseref, algo::strptr localref, bool report) {
     int ret = 0;
     tempstr base = FetchPackageOrigin(pkgupstream,origin,baseref);
     vrfy(base != "", tempstr() << "apm.syncpair  comment:'the baseref could not be fetched'" << Keyval("baseref",baseref));
@@ -391,18 +398,18 @@ int apm::CountSyncDrift(apm::FPackage &package, algo::strptr pkgupstream, algo::
     apm.path = GetOurApmPath();
     apm.cmd.package.expr = tempstr() << "(" << expr << ")";
     apm.cmd.showfile = true;
-    apm.fstdout = "|";
+    apm.proc.fstdout = "|";
     algo_lib::PushDir(algo_lib::SandboxDir(_db.base_sandbox));
     apm_Start(apm);
     algo_lib::PopDir();
-    ind_beg(algo::FileLine_curs,line,apm.from_stdout) {
+    ind_beg(algo::FileLine_curs,line,apm.proc.from_stdout) {
         dev::Gitfile gitfile;
         if (Gitfile_ReadStrptrMaybe(gitfile,line) && !StartsWithQ(gitfile.gitfile,"data/")) {
             ind_mergefile_GetOrCreate(gitfile.gitfile).ours_mode = 1;
         }
     }ind_end;
-    apm_Wait(apm);
-    vrfy(apm.status == 0, "apm.syncpair  comment:'the projection at localref could not be evaluated'");
+    algo_lib::ProcWait(apm.proc);
+    vrfy(apm.proc.status == 0, "apm.syncpair  comment:'the projection at localref could not be evaluated'");
     ind_beg(_db_pkgdest_curs,pkgdest,_db) {
         ind_mergefile_GetOrCreate(pkgdest.pkgdest).ours_mode = 1;
     }ind_end;
@@ -413,11 +420,13 @@ int apm::CountSyncDrift(apm::FPackage &package, algo::strptr pkgupstream, algo::
         ind_mergefile_GetOrCreate(path).base_mode = 1;
     }ind_end;
     ind_beg(_db_mergefile_curs,mergefile,_db) if ((mergefile.ours_mode != 0) != (mergefile.base_mode != 0)) {
-        prerr("apm.syncdrift"
-              <<Keyval("pkgupstream",pkgupstream)
-              <<Keyval("file",mergefile.mergefile)
-              <<Keyval("only_in",mergefile.ours_mode ? "projection" : "origin")
-              <<Keyval("comment","the origin at baseref is not the projection of localref"));
+        if (report) {
+            prerr("apm.syncdrift"
+                  <<Keyval("pkgupstream",pkgupstream)
+                  <<Keyval("file",mergefile.mergefile)
+                  <<Keyval("only_in",mergefile.ours_mode ? "projection" : "origin")
+                  <<Keyval("comment","the origin at baseref is not the projection of localref"));
+        }
         ret++;
     }ind_end;
     mergefile_RemoveAll();
@@ -432,7 +441,7 @@ int apm::CheckSyncPair() {
     int ret = 0;
     ind_beg(_db_zd_sel_package_curs,package,_db) {
         ind_beg(package_c_pkgupstream_curs,pkgupstream,package) if (pkgupstream.localref != "" && pkgupstream.baseref != "") {
-            ret += CountSyncDrift(package,pkgupstream.pkgupstream,pkgupstream.origin,pkgupstream.baseref,pkgupstream.localref);
+            ret += CountSyncDrift(package,pkgupstream.pkgupstream,pkgupstream.origin,pkgupstream.baseref,pkgupstream.localref,true);
         }ind_end;
     }ind_end;
     return ret;

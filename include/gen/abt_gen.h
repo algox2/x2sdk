@@ -129,6 +129,7 @@ namespace abt { struct _db_uname_curs; }
 namespace abt { struct _db_compiler_curs; }
 namespace abt { struct _db_arch_curs; }
 namespace abt { struct _db_bh_syscmd_curs; }
+namespace abt { struct _db_c_rankwalk_curs; }
 namespace abt { struct _db_zs_srcfile_read_curs; }
 namespace abt { struct _db_targsyslib_curs; }
 namespace abt { struct _db_syslib_curs; }
@@ -156,6 +157,7 @@ namespace abt { struct trace; }
 namespace abt { struct FDb; }
 namespace abt { struct FFilestat; }
 namespace abt { struct FInclude; }
+namespace abt { struct Schedkey; }
 namespace abt { struct FSyscmddep; }
 namespace abt { struct FSyslibuname; }
 namespace abt { struct FTargdep; }
@@ -175,6 +177,7 @@ namespace abt { // gen:ns_gsymbol
     extern const char* dev_opt_type_HPP; // "HPP"
     extern const char* dev_opt_type_IGNOREME; // "IGNOREME"
     extern const char* dev_opt_type_LINK; // "LINK"
+    extern const char* dev_opt_type_PCH; // "PCH"
     extern const char* dev_opt_type_RC; // "RC"
     extern const char* dev_opt_type_SOCC; // "SOCC"
     extern const char* dev_opt_type_SOLINK; // "SOLINK"
@@ -427,9 +430,12 @@ struct FDb { // abt.FDb: In-memory database for abt
     abt::FArch**          ind_arch_buckets_elems;          // pointer to bucket array
     i32                   ind_arch_buckets_n;              // number of elements in bucket array
     i32                   ind_arch_n;                      // number of elements in the hash table
-    abt::FSyscmd**        bh_syscmd_elems;                 // binary heap by execkey
+    abt::FSyscmd**        bh_syscmd_elems;                 // binary heap by schedkey
     i32                   bh_syscmd_n;                     // number of elements in the heap
     i32                   bh_syscmd_max;                   // max elements in bh_syscmd_elems
+    abt::FSyscmd**        c_rankwalk_elems;                // array of pointers
+    u64                   c_rankwalk_n;                    // current size
+    u64                   c_rankwalk_max;                  // capacity of allocated array
     abt::FSrcfile*        zs_srcfile_read_head;            // zero-terminated singly linked list
     abt::FSrcfile*        zs_srcfile_read_tail;            // pointer to last element
     abt::FTargsyslib*     targsyslib_lary[36];             // level array
@@ -1237,6 +1243,44 @@ abt::FSyscmd*        bh_syscmd_RemoveFirst() __attribute__((nothrow));
 void                 bh_syscmd_Reserve(int n) __attribute__((nothrow));
 
 // Return true if index is empty
+// func:abt.FDb.c_rankwalk.EmptyQ
+inline bool          c_rankwalk_EmptyQ() __attribute__((nothrow));
+// Look up row by row id. Return NULL if out of range
+// func:abt.FDb.c_rankwalk.Find
+inline abt::FSyscmd* c_rankwalk_Find(u64 t) __attribute__((__warn_unused_result__, nothrow));
+// Return array of pointers
+// func:abt.FDb.c_rankwalk.Getary
+inline algo::aryptr<abt::FSyscmd*> c_rankwalk_Getary() __attribute__((nothrow));
+// Insert pointer to row into array. Row must not already be in array;
+// no duplicate check is performed, so a duplicate insert silently appears twice.
+// func:abt.FDb.c_rankwalk.Insert
+void                 c_rankwalk_Insert(abt::FSyscmd& row) __attribute__((nothrow));
+// Insert pointer to row in array.
+// If row is already in the array, do nothing.
+// Linear search is used to locate the element.
+// Return value: whether element was inserted into array.
+// func:abt.FDb.c_rankwalk.ScanInsertMaybe
+bool                 c_rankwalk_ScanInsertMaybe(abt::FSyscmd& row) __attribute__((nothrow));
+// Return number of items in the pointer array
+// func:abt.FDb.c_rankwalk.N
+inline i64           c_rankwalk_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Find element using linear scan. If element is in array, remove, otherwise do nothing
+// func:abt.FDb.c_rankwalk.Remove
+void                 c_rankwalk_Remove(abt::FSyscmd& row) __attribute__((nothrow));
+// Empty the index. (The rows are not deleted)
+// func:abt.FDb.c_rankwalk.RemoveAll
+inline void          c_rankwalk_RemoveAll() __attribute__((nothrow));
+// Reserve space in index for N more elements;
+// func:abt.FDb.c_rankwalk.Reserve
+void                 c_rankwalk_Reserve(u64 n) __attribute__((nothrow));
+// Return reference without bounds checking
+// func:abt.FDb.c_rankwalk.qFind
+inline abt::FSyscmd& c_rankwalk_qFind(u64 idx) __attribute__((nothrow));
+// Reference to last element without bounds checking
+// func:abt.FDb.c_rankwalk.qLast
+inline abt::FSyscmd& c_rankwalk_qLast() __attribute__((nothrow));
+
+// Return true if index is empty
 // func:abt.FDb.zs_srcfile_read.EmptyQ
 inline bool          zs_srcfile_read_EmptyQ() __attribute__((__warn_unused_result__, nothrow, pure));
 // If index empty, return NULL. Otherwise return pointer to first element in index
@@ -2014,6 +2058,17 @@ inline abt::FSyscmd& _db_bh_syscmd_curs_Access(_db_bh_syscmd_curs &curs) __attri
 // Return true if Access() will return non-NULL.
 // func:abt.FDb.bh_syscmd_curs.ValidQ
 inline bool          _db_bh_syscmd_curs_ValidQ(_db_bh_syscmd_curs &curs) __attribute__((nothrow));
+// func:abt.FDb.c_rankwalk_curs.Reset
+inline void          _db_c_rankwalk_curs_Reset(_db_c_rankwalk_curs &curs, abt::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:abt.FDb.c_rankwalk_curs.ValidQ
+inline bool          _db_c_rankwalk_curs_ValidQ(_db_c_rankwalk_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:abt.FDb.c_rankwalk_curs.Next
+inline void          _db_c_rankwalk_curs_Next(_db_c_rankwalk_curs &curs) __attribute__((nothrow));
+// item access
+// func:abt.FDb.c_rankwalk_curs.Access
+inline abt::FSyscmd& _db_c_rankwalk_curs_Access(_db_c_rankwalk_curs &curs) __attribute__((nothrow));
 // cursor points to valid item
 // func:abt.FDb.zs_srcfile_read_curs.Reset
 inline void          _db_zs_srcfile_read_curs_Reset(_db_zs_srcfile_read_curs &curs, abt::FDb &parent) __attribute__((nothrow));
@@ -2394,12 +2449,46 @@ inline abt::FInclude& srcfile_zd_include_curs_Access(srcfile_zd_include_curs &cu
 // func:abt.FSrcfile..Uninit
 void                 FSrcfile_Uninit(abt::FSrcfile& parent) __attribute__((nothrow));
 
+// --- abt.Schedkey
+struct Schedkey { // abt.Schedkey: Order in which abt starts the ready commands
+    i32   nprereq;   //   0  Live prerequisites; a command starts at 0
+    i64   negrank;   //   0  Negated rank, so the longer remaining path starts first
+    i64   syscmd;    //   0  Creation order of the command, which breaks a tie
+    // func:abt.Schedkey..EqOp
+    inline bool          operator ==(const abt::Schedkey &rhs) const __attribute__((nothrow));
+    // func:abt.Schedkey..NeOp
+    inline bool          operator !=(const abt::Schedkey &rhs) const __attribute__((nothrow));
+    // func:abt.Schedkey..LtOp
+    inline bool          operator <(const abt::Schedkey &rhs) const __attribute__((nothrow));
+    // func:abt.Schedkey..GtOp
+    inline bool          operator >(const abt::Schedkey &rhs) const __attribute__((nothrow));
+    // func:abt.Schedkey..LeOp
+    inline bool          operator <=(const abt::Schedkey &rhs) const __attribute__((nothrow));
+    // func:abt.Schedkey..GeOp
+    inline bool          operator >=(const abt::Schedkey &rhs) const __attribute__((nothrow));
+    // func:abt.Schedkey..Ctor
+    inline               Schedkey() __attribute__((nothrow));
+};
+// func:abt.Schedkey..Lt
+inline bool          Schedkey_Lt(abt::Schedkey& lhs, abt::Schedkey& rhs) __attribute__((nothrow));
+// func:abt.Schedkey..Cmp
+inline i32           Schedkey_Cmp(abt::Schedkey& lhs, abt::Schedkey& rhs) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:abt.Schedkey..Init
+inline void          Schedkey_Init(abt::Schedkey& parent);
+// func:abt.Schedkey..Eq
+inline bool          Schedkey_Eq(abt::Schedkey& lhs, abt::Schedkey& rhs) __attribute__((nothrow));
+// Set value. Return true if new value is different from old value.
+// func:abt.Schedkey..Update
+inline bool          Schedkey_Update(abt::Schedkey &lhs, abt::Schedkey& rhs) __attribute__((nothrow));
+
 // --- abt.FSyscmd
 // create: abt.FDb.syscmd (Lary)
 // global access: syscmd (Lary, by rowid)
 // global access: ind_syscmd (Thash, hash field syscmd)
 // global access: ind_running (Thash, hash field pid)
-// global access: bh_syscmd (Bheap, sort field execkey)
+// global access: bh_syscmd (Bheap, sort field schedkey)
+// global access: c_rankwalk (Ptrary)
 // access: abt.FSyscmddep.p_child (Upptr)
 // access: abt.FSyscmddep.p_parent (Upptr)
 // access: abt.FTarget.syscmd_start (Ptr)
@@ -2429,6 +2518,8 @@ struct FSyscmd { // abt.FSyscmd: A build command
     u64                 c_next_n;              // current size
     u64                 c_next_max;            // capacity of allocated array
     u64                 line_n;                //   0  Number of lines attributed to this command
+    u64                 rank;                  //   0  Cost of this command plus the largest rank of a command waiting on it
+    abt::Schedkey       schedkey;              // Heap key: nprereq, then rank, then syscmd, copied on each change
     algo::cstring       outfile;               //
     i32                 rowid;                 //   0
     algo_lib::FFildes   fd_stdout;             // fd for stdout
@@ -2541,6 +2632,13 @@ inline bool          syscmd_c_next_InAryQ(abt::FSyscmddep& row) __attribute__((n
 // Reference to last element without bounds checking
 // func:abt.FSyscmd.c_next.qLast
 inline abt::FSyscmddep& c_next_qLast(abt::FSyscmd& parent) __attribute__((nothrow));
+
+// Compare two fields. Comparison is anti-symmetric: if a>b, then !(b>a).
+// func:abt.FSyscmd.schedkey.Lt
+inline bool          schedkey_Lt(abt::FSyscmd& parent, abt::FSyscmd &rhs) __attribute__((nothrow));
+// Compare two fields.
+// func:abt.FSyscmd.schedkey.Cmp
+inline i32           schedkey_Cmp(abt::FSyscmd& parent, abt::FSyscmd &rhs) __attribute__((nothrow));
 
 // Set all fields to initial values.
 // func:abt.FSyscmd..Init
@@ -3485,6 +3583,15 @@ struct _db_bh_syscmd_curs {
     int            temp_max;      // max number of elements possible in the helper heap
     _db_bh_syscmd_curs() : parent(NULL), temp_elems(NULL), temp_n(0), temp_max(0) {}
     ~_db_bh_syscmd_curs();
+};
+
+
+struct _db_c_rankwalk_curs {// fcurs:abt.FDb.c_rankwalk/curs
+    typedef abt::FSyscmd ChildType;
+    abt::FSyscmd** elems;
+    u64 n_elems;
+    u64 index;
+    _db_c_rankwalk_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

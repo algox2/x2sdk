@@ -87,9 +87,10 @@ static void CkptFailMaybe(bool ok) {
 
 // Hand MSG to the callback CB as a Rec of a batch of its own, since a Rec reads its
 // record from a batch: the message at position SEQ of the stream lib_x2cli is
-// dispatching (FCkpt.c_cur), sequenced at SEQ_TIME.  No callback fails the
-// sequence, so no checkpoint counts a record no callback read.
-static void CallRecCb(PyObject *cb, ams::MsgHeader &msg, u64 seq, algo::UnTime seq_time) {
+// dispatching (FCkpt.c_cur), at partition position PART_SEQ (0 for none), sequenced
+// at SEQ_TIME and produced at EVENT_TIME.
+// No callback fails the sequence, so no checkpoint counts a record no callback read.
+static void CallRecCb(PyObject *cb, ams::MsgHeader &msg, u64 seq, u64 part_seq, algo::UnTime seq_time, algo::UnTime event_time) {
     bool ok = false;
     if (cb) {
         lib_x2cli::FCkptstream *cur = lib_x2cli::_db.c_ckpt->c_cur;
@@ -99,7 +100,7 @@ static void CallRecCb(PyObject *cb, ams::MsgHeader &msg, u64 seq, algo::UnTime s
         }
         lib_x2cli::FBatch &batch = lib_x2cli::batch_Alloc();
         (void)lib_x2cli::batch_XrefMaybe(batch);
-        lib_x2cli::AppendEntry(batch, stream_id, seq, 0, seq_time, algo::UnTime(), msg);
+        lib_x2cli::AppendEntry(batch, stream_id, seq, part_seq, seq_time, event_time, msg);
         bool took = TakeGil();
         PyObject *pybatch = pyx2::NewBatch(batch);
         PyObject *rec = pybatch ? pyx2::NewRec(pybatch, 0) : NULL;
@@ -111,14 +112,13 @@ static void CallRecCb(PyObject *cb, ams::MsgHeader &msg, u64 seq, algo::UnTime s
     CkptFailMaybe(ok);
 }
 
-// h_ckpt_input hook: hand the input record MSG to the input callback.  The
-// library advanced the stream's position past the record before the call, so the
-// record sits one below it.
+// h_ckpt_input hook: hand the input record MSG to the input callback, at its
+// position lib_x2cli::CkptInputSeq.
 static void InputHook(pyx2::FDb &, ams::MsgHeader &msg) {
     lib_x2cli::FCkpt &ckpt = *lib_x2cli::_db.c_ckpt;
-    u64 seq = ckpt.c_cur && ckpt.c_cur->resume.value > 0 ? ckpt.c_cur->resume.value - 1 : 0;
+    u64 seq = lib_x2cli::CkptInputSeq();
     if (lib_x2cli::CkptLiveQ()) {
-        CallRecCb(pyx2::_db.cb_input, msg, seq, ckpt.seq_time);
+        CallRecCb(pyx2::_db.cb_input, msg, seq, lib_x2cli::CkptPartSeq(), ckpt.seq_time, ckpt.event_time);
     }
 }
 
@@ -126,7 +126,7 @@ static void InputHook(pyx2::FDb &, ams::MsgHeader &msg) {
 // the state callback, which restores the state from it.
 static void StateHook(pyx2::FDb &, ams::MsgHeader &msg) {
     if (lib_x2cli::CkptLiveQ()) {
-        CallRecCb(pyx2::_db.cb_state, msg, 0, algo::UnTime());
+        CallRecCb(pyx2::_db.cb_state, msg, 0, 0, algo::UnTime(), algo::UnTime());
     }
 }
 

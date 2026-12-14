@@ -66,7 +66,8 @@ it jumped over moving down, and a delete of any of those would conflict.
 
 Absent is one value whether the file lacks the attribute or the row.  A file
 that removes an attribute and a file that deletes its row agree, since neither
-leaves a value to print.
+leaves a value to print.  Comptests acr_dm.RemoveAttr, DeleteChange, DeleteAdd,
+RenameAdd and MissingColumn check the cases (`acr_dm.absent`).
 
 A row that one file adds lacks every attribute that another file added, and the
 absent rule merges it without them.  A new field is the common case: one file
@@ -112,7 +113,11 @@ file inserts changes the predecessor of the row below it, so two files that
 insert at one place both change that predecessor, and every such pair of inserts
 conflicts.  A run leaves the rows around it as they were, so position is a tree
 with its own conflict rule, stated to match.  Move conflicts still form chains
-of anchors as long as the file, and the print walk keeps its own stack for them.
+of anchors as long as the file, and the print walk keeps its own stack for them
+(`acr_dm.depth`, rule cpp.recursion).  The print walk of the anchor tree drops
+the rows of a cycle from the result, which is why a cycle is a conflict
+(`acr_dm.cycle`).  A table is order-dependent when acr prints `acr.rowid` for it
+(`acr_dm.order`).
 
 Anchoring each row on the row directly above it fails the same way.  It reads
 naturally and keeps a branch's additions together, but a file that one branch
@@ -136,13 +141,54 @@ row hangs alone off the place whose key sorts first, as a move conflict does.
   attribute new to the row, text added above it and a move of it, which go
   with the delete and exit 0 (comptests acr_dm.DeleteAdd, MoveDelete), unless
   a rename carries the attribute onto the row under the new key.
-- The result is the same whichever argument slot holds a branch, except the
-  labels and the order of the two sides of a conflict, and one gap: when one
-  file adds rows before a row that both files add at one place, those rows
-  print after it in one slot order.  Runs at one anchor order by their first
+- The result is the same whichever argument slot holds a branch
+  (`acr_dm.symmetry`), except one gap (`acr_dm.gap`, comptest `acr_dm.Symmetry`):
+  when one file adds rows before a row that both files add at one place, those
+  rows print after it in one slot order.  Runs at one anchor order by their first
   key, and the shared row opens the run of the file read first.  The rows either
   file adds after the shared row hang off it, so they order by key, and move
   with it on a move conflict, in either slot order.
 - A row whose attributes no file changed prints its attributes in the order the
   base file wrote them, and an attribute a file added stands where that file put
   it.
+
+### Driver and inputs
+<a href="#driver-and-inputs"></a>
+
+- `acr_dm.visible`: git keeps the ours file a failed driver leaves; in a rebase
+  that file is upstream's, unmarked and missing the branch's rows.
+- `acr_dm.missing`: a missing input would read as a file that deletes every row;
+  apm merges an empty one for a package that dropped every record.
+- `acr_dm.driver`: the script builds acr_dm in the tree it sits in, which in the
+  code checkout is the work tree's own during a merge; `bin/gitconfig-setup`
+  installs the code checkout's line, and every rebase gli makes runs it first.
+- `acr_dm.schema`: git runs the driver at the top of the checkout, which in a
+  dataset holds no `data/`, so the script passes `-in` its own tree's `data/`.
+
+Two checkouts keep their tables as ssimfiles: the code checkout, and a
+dataset checkout, a clone of a repository of tables that a tool keeps beside the code.
+Every git merge in either merges its ssimfiles row by row through
+`bin/acr_dm-merge`.  The script finds `acr_dm`, `bin/abt` and the schema in
+`data/` under the tree it sits in, not under the working directory, so it runs
+from any checkout git starts it in.
+
+- The code checkout takes the attribute from its committed `.gitattributes` and
+  the line from `bin/gitconfig-setup`, which names `bin/acr_dm-merge` relative to
+  the checkout's top.
+- A dataset checkout holds no `bin/` and no `data/`.  Every tool step that merges
+  there (the merge and the landing of a dataset branch, a pull, the carry of
+  rows after an update) first calls
+  `lib_git::InstallMergeDriver`, which writes the attribute
+  `*.ssim merge=acr_dm` to the dataset's `info/attributes` and a line naming the
+  code checkout the tool runs from by its absolute path.  That checkout's schema
+  reads the dataset branch that follows its branch by name.
+- The attribute lives in `info/attributes`, not in a committed `.gitattributes`
+  of the dataset: git reads attributes from the work tree it merges into, so a
+  dataset branch forked before such a commit would still merge as text.
+  `info/` sits in the common git directory, so one write serves every worktree
+  of the dataset.
+- Each key is written only when its value differs, since worktrees share one
+  config file and its lock.  A linked dataset serves several code worktrees, and
+  its line names the one that last ran a tool.  A line whose checkout is gone
+  merges as text, prints `acr_dm-merge.missing` and reports a conflict; the next
+  tool run names its own checkout.

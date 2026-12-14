@@ -27,6 +27,7 @@
 
 #include "include/algo.h"
 #include "include/llrule.h"
+#include "include/lib_git.h"
 
 // Return the directory that holds PATH, without a trailing slash: /a/b gives /a, /a gives
 // /, and a bare name gives "".
@@ -51,11 +52,20 @@ tempstr llrule::FindTop(strptr dir, strptr fallback) {
     return ret == "" ? tempstr(fallback) : ret;
 }
 
+// Return the checkout whose rules -in names, relative to the current directory: the
+// nearest directory at or above -in with data/dev/llruleset.ssim, else the directory that
+// holds -in; "" when -in is empty, so the caller finds the checkout from its own input.
+tempstr llrule::GetInTop() {
+    strptr in(llrule::_db.cmdline.in);
+    tempstr path(in != "" ? llrule::ResolvePath(in, algo::GetCurDir()) : tempstr());
+    return path != "" ? llrule::FindTop(path, llrule::GetParentDir(path)) : tempstr();
+}
+
 // Return whether checkout path REL is a file that a generator writes, one below a
-// directory named gen (cpp/gen/, include/gen/, ts/gen/).  Nobody edits one by hand, and
+// directory a dev.gendir row names (lib_git::FindGendir).  Nobody edits one by hand, and
 // amc rewrites one per target at a time, so a generated file selects no target.
 bool llrule::GeneratedQ(strptr rel) {
-    return algo::FindStr(tempstr() << "/" << algo::GetDirName(rel), "/gen/") >= 0;
+    return lib_git::FindGendir(rel) != NULL;
 }
 
 // Add ruleset RS to the rulesets that link KEY loads, once.
@@ -160,10 +170,10 @@ static void ComputeLevels() {
 }
 
 // Load the llrule tables of checkout TOP, from TOP/data, then compute the links and the
-// levels.  Set _db.top to TOP.
+// levels.  Set _db.top to TOP.  The load is recursive, so lib_git gets dev.gendir.
 void llrule::LoadTables(strptr top) {
     llrule::_db.top = top;
-    vrfy(llrule::LoadTuplesMaybe(algo::DirFileJoin(top, "data"), false), algo_lib::DetachBadTags());
+    vrfy(llrule::LoadTuplesMaybe(algo::DirFileJoin(top, "data"), true), algo_lib::DetachBadTags());
     ComputeLinks();
     ComputeLevels();
 }
@@ -215,15 +225,14 @@ tempstr llrule::GetRelpath(strptr path, strptr top) {
     return algo::StartsWithQ(path, dir) ? tempstr(algo::ch_RestFrom(path, ch_N(dir))) : tempstr();
 }
 
-// Return PATH, relative to directory CWD unless absolute, with every link resolved.  A
-// path that does not exist yet resolves its directory, so a Write of a new file through
-// .claude/skills reaches .agents/skills; a path whose directory is missing too keeps its
-// name.
+// Return PATH, relative to directory CWD unless absolute, with every link resolved,
+// whether or not it exists (algo::GetFullPathMissing), so a Write of a new file through
+// .claude/skills reaches .agents/skills, even under directories it creates; a path
+// that a link loop leaves unresolved keeps its name.
 tempstr llrule::ResolvePath(strptr path, strptr cwd) {
     tempstr full(algo::StartsWithQ(path, "/") ? tempstr(path) : algo::DirFileJoin(cwd, path));
-    tempstr real(algo::GetFullPath(full));
-    tempstr dir(real == "" ? algo::GetFullPath(algo::GetDirName(full)) : tempstr());
-    return real != "" ? real : dir != "" ? algo::DirFileJoin(dir, algo::StripDirName(full)) : full;
+    tempstr real(algo::GetFullPathMissing(full));
+    return real != "" ? real : full;
 }
 
 // Return PATH, relative to directory CWD unless absolute, with . and .. removed and no
@@ -252,27 +261,31 @@ tempstr llrule::GetLexicalPath(strptr path, strptr cwd) {
 // SelectPath), by its name with every link resolved, and by its name as written: an edit
 // through .claude/skills loads the rulesets of .agents/skills, and an edit under
 // run/<dataset>/, a link to a dataset outside the checkout, those linked to run/<dataset>/.
-// Set _db.src to the file's checkout path, links resolved, whose header comment the output
-// carries (see GetHeaderComment).
+// The path is relative to the file's own checkout, _db.srctop, the nearest one that
+// holds it, else _db.top, so a file of one worktree selects by its path the rows of
+// the checkout whose tables loaded.  Set _db.src to the file's checkout path, links
+// resolved, whose header comment the output carries (see GetHeaderComment).
 void llrule::SelectFile(strptr path, strptr cwd) {
-    llrule::_db.src = llrule::GetRelpath(llrule::ResolvePath(path, cwd), llrule::_db.top);
+    tempstr real(llrule::ResolvePath(path, cwd));
+    llrule::_db.srctop = llrule::FindTop(llrule::GetParentDir(real), llrule::_db.top);
+    llrule::_db.src = llrule::GetRelpath(real, llrule::_db.srctop);
     llrule::SelectPath(llrule::_db.src, true);
-    llrule::SelectPath(llrule::GetRelpath(llrule::GetLexicalPath(path, cwd), llrule::_db.top), false);
+    llrule::SelectPath(llrule::GetRelpath(llrule::GetLexicalPath(path, cwd), llrule::_db.srctop), false);
 }
 
 // Return the key under which the session file records the header comment of the
 // selected file _db.src: its absolute path, so the same checkout path in two worktrees
 // gives two keys.
 tempstr llrule::GetSrcKey() {
-    return algo::DirFileJoin(llrule::_db.top, llrule::_db.src);
+    return algo::DirFileJoin(llrule::_db.srctop, llrule::_db.src);
 }
 
-// Return the header comment of the selected file _db.src, read by src from the checkout:
+// Return the header comment of the selected file _db.src, read by src from its checkout:
 // the line "<path>:", then the comment lines, each indented four spaces, a blank line left
 // blank.  A file header holds the rules that govern that one file.  Return "" when no file
 // is selected, its header has no comment, or src_ed fails (a new file, which no dev.gitfile
 // row lists); with SKIPLOADED, also when the session file holds the file.  The src_ed that
-// runs is the one of checkout _db.home; it reads the tables and the file of _db.top and
+// runs is the one of checkout _db.home; it reads the tables and the file of _db.srctop and
 // writes nothing, so an edit in a foreign checkout runs none of that checkout's code.  The
 // command line quotes the program's path as it quotes the arguments, since a checkout path
 // may hold a blank.
@@ -280,7 +293,7 @@ tempstr llrule::GetHeaderComment(bool skiploaded) {
     strptr rel = llrule::_db.src;
     bool want = rel != "" && !(skiploaded && llrule::ind_sesssrc_Find(llrule::GetSrcKey()));
     command::src_ed src;
-    src.in = algo::DirFileJoin(llrule::_db.top, "data");
+    src.in = algo::DirFileJoin(llrule::_db.srctop, "data");
     (void)command::gitfile_ReadStrptrMaybe(src, rel);
     command::where_Alloc(src) << "srcblocktype:srccomment";
     command::field_Alloc(src) << "comment";
@@ -288,7 +301,7 @@ tempstr llrule::GetHeaderComment(bool skiploaded) {
     tempstr cmd(algo::strptr_ToBash(algo::DirFileJoin(llrule::_db.home, "bin/src_ed")));
     cmd << " ";
     command::src_ed_PrintArgv(src, cmd);
-    tempstr comment(want ? llrule::RunInTop(cmd) : tempstr());
+    tempstr comment(want ? llrule::RunInTop(llrule::_db.srctop, cmd) : tempstr());
     tempstr ret;
     if (ch_N(Trimmed(comment))) {
         ret << rel << ":" << eol;
@@ -319,18 +332,18 @@ void llrule::SetToolEnv() {
     vrfy(chdir("/") == 0, "llrule: the directory of the tools could not be set");
 }
 
-// Run shell command CMD in the checkout of the selection, _db.top, for _db.timeout
+// Run shell command CMD in checkout TOP, for _db.timeout
 // seconds at most, and return what it prints on stdout, up to 1 MB; its stderr is
 // dropped.  The limit reaches every process CMD starts, so a child that hangs ends, and
 // the hook, which holds the session file's lock, answers in time.  A command that fails
 // or times out returns what it printed, often "", as does a tool missing from the
-// checkout.  Each program that runs, the bash and the timeout around CMD among them,
-// resolves through the PATH that SetToolEnv set.  With no _db.home, a binary that places no
-// checkout of its own, nothing runs and the result is "", since a relative tool path
-// would name the program of checkout _db.top.
-tempstr llrule::RunInTop(strptr cmd) {
+// checkout.  Each program that runs, the bash around CMD among them, resolves through the
+// PATH that SetToolEnv set, and GNU timeout runs by its path (algo::GnuTimeoutPath).
+// With no _db.home, a binary that places no checkout of its own, nothing runs and the
+// result is "", since a relative tool path would name the program of checkout TOP.
+tempstr llrule::RunInTop(strptr top, strptr cmd) {
     tempstr line;
-    line << "cd " << algo::strptr_ToBash(llrule::_db.top) << " && timeout -k 1 " << llrule::_db.timeout
+    line << "cd " << algo::strptr_ToBash(top) << " && " << algo::GnuTimeoutPath() << " -k 1 " << llrule::_db.timeout
          << " bash -c " << algo::strptr_ToBash(cmd) << " 2>/dev/null";
     return llrule::_db.home != "" ? tempstr(algo::SysEval(line, algo::FailokQ(true), 1024 * 1024)) : tempstr();
 }
@@ -347,7 +360,7 @@ static tempstr GetRunRecipes(llrule::FLlruleset &rs) {
         Set(R, "$ns", rs.llruleset);
         ind_beg(llrule::_db_llrecipe_curs, llrecipe, llrule::_db) {
             if (llrecipe.run) {
-                out << llrule::RunInTop(Subst(R, llrecipe.cmd));
+                out << llrule::RunInTop(llrule::_db.top, Subst(R, llrecipe.cmd));
             }
         }ind_end;
     }
@@ -676,8 +689,8 @@ void llrule::Main() {
             llrule::SelectEvent(parser.root_node);
         } else {
             // -in names any path in the checkout (data, a file of it, a subdirectory)
-            tempstr in(llrule::ResolvePath(cmdline.in, algo::GetCurDir()));
-            llrule::_db.home = llrule::FindTop(in, llrule::GetParentDir(in));
+            tempstr intop(llrule::GetInTop());
+            llrule::_db.home = intop != "" ? intop : llrule::FindTop(algo::GetCurDir(), algo::GetCurDir());
             llrule::LoadTables(llrule::_db.home);
             SelectCmdline();
         }
@@ -695,8 +708,6 @@ void llrule::Main() {
         if (cmdline.sess != "") {
             ind_beg(llrule::_db_c_want_curs, rs, llrule::_db) {
                 rs.loaded = true;
-                rs.pending = false;
-                rs.sent = false;
             }ind_end;
             if (header != "") {
                 llrule::ind_sesssrc_GetOrCreate(llrule::GetSrcKey());

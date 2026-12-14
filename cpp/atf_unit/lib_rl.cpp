@@ -216,8 +216,8 @@ static void OfferRe(int &ctx, lib_rl::Compl &compl_) {
     }
 }
 
-// Put the editor in state edit with an empty line and HIST as its history, without
-// touching the terminal.
+// Put the editor in state edit with an empty line, no undo groups and HIST as its
+// history, without touching the terminal.
 static void EditBegin(strptr hist) {
     lib_rl::_db.state = lib_rl::State(lib_rl_State_edit);
     lib_rl::_db.keystate = lib_rl::Keystate(lib_rl_Keystate_plain);
@@ -230,6 +230,9 @@ static void EditBegin(strptr hist) {
     lib_rl::_db.hist_pos = lib_rl::hist_N();
     ch_RemoveAll(lib_rl::_db.edit);
     lib_rl::_db.point = 0;
+    lib_rl::undo_RemoveAll();
+    lib_rl::_db.undo_kind = 0;
+    lib_rl::killring_RemoveAll();
     lib_rl::SkipLine();
 }
 
@@ -249,24 +252,57 @@ void atf_unit::unittest_lib_rl_EditKey() {
     vrfyeq_(lib_rl::_db.edit, "Xhello world!");
     Type("\x17");
     vrfyeq_(lib_rl::_db.edit, "Xhello ");
-    vrfyeq_(lib_rl::_db.killbuf, "world!");
+    vrfyeq_(lib_rl::LastKill(), "world!");
     Type("\x19");
     vrfyeq_(lib_rl::_db.edit, "Xhello world!");
     // meta-b twice reaches the first word, and meta-d kills it
     Type("\033b\033b\033d");
     vrfyeq_(lib_rl::_db.edit, " world!");
-    // Home, then ctrl-right to the end of the next word
+    // Home, then ctrl-right to the end of the next word, before the "!"
     Type("\033[H\033[1;5C");
-    vrfyeq_(lib_rl::_db.point, 7);
-    // a left arrow and Delete, then SS3 Home and Delete
-    Type("\033[D\033[3~");
+    vrfyeq_(lib_rl::_db.point, 6);
+    // a right and a left arrow and Delete, then SS3 Home and Delete
+    Type("\033[C\033[D\033[3~");
     vrfyeq_(lib_rl::_db.edit, " world");
     Type("\033OH\033[3~");
     vrfyeq_(lib_rl::_db.edit, "world");
     // SS3 End, two left arrows, ^K
     Type("\033OF\033[D\033[D\x0b");
     vrfyeq_(lib_rl::_db.edit, "wor");
-    Type("\x15");
+    // M-DEL and M-C-h kill the word before the cursor; M-Delete the word after it
+    Type("\x15" "foo bar baz\033\x7f");
+    vrfyeq_(lib_rl::_db.edit, "foo bar ");
+    Type("\033\x08");
+    vrfyeq_(lib_rl::_db.edit, "foo ");
+    Type("qux\x01\033[3;3~");
+    vrfyeq_(lib_rl::_db.edit, " qux");
+    // the decoder yields M-DEL as one key, which an app binding C-w still passes on
+    lib_rl::Key key;
+    bool first = lib_rl::DecodeByte(27, key);
+    bool second = lib_rl::DecodeByte(127, key);
+    vrfyeq_(first, false);
+    vrfyeq_(second, true);
+    vrfyeq_(u32(key.value), u32(lib_rl_Key_kill_word_back));
+    // ESC x is M-x, meta + x, and F1 comes as ESC O P or ESC [11~; the editor binds none of them
+    (void)lib_rl::DecodeByte(27, key);
+    (void)lib_rl::DecodeByte('x', key);
+    vrfyeq_(u32(key.value), u32(lib_rl_Key_meta) + 'x');
+    (void)lib_rl::DecodeByte(27, key);
+    (void)lib_rl::DecodeByte('O', key);
+    (void)lib_rl::DecodeByte('P', key);
+    vrfyeq_(u32(key.value), u32(lib_rl_Key_f1));
+    // F2-F4 come as ESC O Q to ESC O S, and F1-F12 as xterm's ESC [<n>~, which skips 16 and 22
+    const char *fseq[] = {"\033OS", "\033[18~", "\033[21~", "\033[24~", "\033[1;2P"};
+    u32 fkey[] = {lib_rl_Key_f4, lib_rl_Key_f7, lib_rl_Key_f10, lib_rl_Key_f12, lib_rl_Key_none};
+    for (int i = 0; i < int(sizeof(fseq) / sizeof(fseq[0])); i++) {
+        for (const char *c = fseq[i]; *c; c++) {
+            (void)lib_rl::DecodeByte(u8(*c), key);
+        }
+        vrfyeq_(u32(key.value), fkey[i]);
+    }
+    Type("\033[11~\033x");
+    vrfyeq_(lib_rl::_db.edit, " qux");
+    Type("\x05\x15");
     vrfyeq_(lib_rl::_db.edit, "");
     // backspace takes the whole of a multi-byte character
     Type(" \xc3\xa9\xe2\x82\xac\x7f");
@@ -282,6 +318,55 @@ void atf_unit::unittest_lib_rl_EditKey() {
     vrfyeq_(lib_rl::LineValidQ(), true);
     vrfyeq_(lib_rl::_db.line, " \xc3\xa9");
     vrfyeq_(lib_rl::_db.edit, "");
+    EditEnd();
+}
+
+// A word is a run of letters, digits and UTF-8 bytes: check that M-DEL kills
+// the non-word bytes before the cursor and then the word ("(abc", "a:b", and
+// "a b:d" three times), that C-w kills as M-DEL, that M-f and M-b stop at a colon,
+// that M-c, M-u and M-l change the word after the cursor and leave the cursor at its
+// end, and that C-_ takes a case change back.
+void atf_unit::unittest_lib_rl_EditWord() {
+    EditBegin("");
+    Type("(abc\033\x7f");
+    vrfyeq_(lib_rl::_db.edit, "(");
+    Type("\x15" "a:b\033\x7f");
+    vrfyeq_(lib_rl::_db.edit, "a:");
+    Type("\x15" "a b:d\033\x7f");
+    vrfyeq_(lib_rl::_db.edit, "a b:");
+    Type("\033\x7f");
+    vrfyeq_(lib_rl::_db.edit, "a ");
+    Type("\033\x7f");
+    vrfyeq_(lib_rl::_db.edit, "");
+    Type("x.y\x17");
+    vrfyeq_(lib_rl::_db.edit, "x.");
+    // M-b and M-f stop at the colon's word edges; M-d kills ":b" after "a"
+    Type("\x15" "a:b\033b");
+    vrfyeq_(lib_rl::_db.point, 2);
+    Type("\033b");
+    vrfyeq_(lib_rl::_db.point, 0);
+    Type("\033f");
+    vrfyeq_(lib_rl::_db.point, 1);
+    Type("\033d");
+    vrfyeq_(lib_rl::_db.edit, "a");
+    // the case keys
+    Type("\x15" "hELLO world\x01\033c");
+    vrfyeq_(lib_rl::_db.edit, "Hello world");
+    vrfyeq_(lib_rl::_db.point, 5);
+    Type("\033u");
+    vrfyeq_(lib_rl::_db.edit, "Hello WORLD");
+    vrfyeq_(lib_rl::_db.point, 11);
+    Type("\x01\033l");
+    vrfyeq_(lib_rl::_db.edit, "hello WORLD");
+    vrfyeq_(lib_rl::_db.point, 5);
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "Hello WORLD");
+    // M-c skips punctuation to the word and leaves a non-ASCII byte as it is
+    Type("\x05\x15" "(xY \xc3\xa9" "A\x01");
+    i64 nkill = lib_rl::killring_N();
+    Type("\033c\033c");
+    vrfyeq_(lib_rl::_db.edit, "(Xy \xc3\xa9" "a");
+    vrfyeq_(i64(lib_rl::killring_N()), nkill);
     EditEnd();
 }
 
@@ -322,6 +407,142 @@ void atf_unit::unittest_lib_rl_EditHistory() {
     vrfyeq_(lib_rl::_db.edit, "ls /a");
     Type("\x0e\x0e");
     vrfyeq_(lib_rl::_db.edit, "fresh");
+    EditEnd();
+}
+
+// A line holding newlines edits line by line: C-a and C-e reach the ends of the
+// line holding the cursor, C-p and C-n move between lines at the same column,
+// clamped to a shorter line, and reach history only from the first and the last
+// line; C-k kills to the line's end, then the newline, and the two kills yank
+// back as one; C-u kills to the line's start; M-< and M-> reach the ends of the
+// whole line.
+void atf_unit::unittest_lib_rl_EditLines() {
+    EditBegin("first|last");
+    Type("abc");
+    lib_rl::Insert("\n");
+    Type("defgh");
+    lib_rl::Insert("\n");
+    Type("ij");
+    vrfyeq_(lib_rl::_db.edit, "abc\ndefgh\nij");
+    Type("\x10");
+    vrfyeq_(lib_rl::_db.point, 6);
+    Type("\x01");
+    vrfyeq_(lib_rl::_db.point, 4);
+    Type("\x05");
+    vrfyeq_(lib_rl::_db.point, 9);
+    // up from column 5 to a line of 3 characters stops at its end
+    Type("\x10");
+    vrfyeq_(lib_rl::_db.point, 3);
+    Type("\x0e");
+    vrfyeq_(lib_rl::_db.point, 7);
+    Type("\x0b");
+    vrfyeq_(lib_rl::_db.edit, "abc\ndef\nij");
+    vrfyeq_(lib_rl::LastKill(), "gh");
+    Type("\x0b");
+    vrfyeq_(lib_rl::_db.edit, "abc\ndefij");
+    vrfyeq_(lib_rl::LastKill(), "gh\n");
+    Type("\x19");
+    vrfyeq_(lib_rl::_db.edit, "abc\ndefgh\nij");
+    vrfyeq_(lib_rl::_db.point, 10);
+    Type("\x05\x15");
+    vrfyeq_(lib_rl::_db.edit, "abc\ndefgh\n");
+    vrfyeq_(lib_rl::LastKill(), "ij");
+    // M-< and M-> reach the ends of the whole line; Up and Down move by line
+    Type("\033<");
+    vrfyeq_(lib_rl::_db.point, 0);
+    Type("\033[B");
+    vrfyeq_(lib_rl::_db.point, 4);
+    Type("\033[A");
+    vrfyeq_(lib_rl::_db.point, 0);
+    Type("\033>");
+    vrfyeq_(lib_rl::_db.point, 10);
+    // the last line is empty: C-n there goes on to history, and has none newer
+    Type("\x0e");
+    vrfyeq_(lib_rl::_db.edit, "abc\ndefgh\n");
+    // from the first line C-p recalls history, and C-n comes back to the line typed
+    Type("\033<\x10");
+    vrfyeq_(lib_rl::_db.edit, "last");
+    Type("\x0e");
+    vrfyeq_(lib_rl::_db.edit, "abc\ndefgh\n");
+    EditEnd();
+}
+
+// C-_ takes back the last group of edits: typing in a row (newlines inserted
+// with it included) is one group, kills of one kind in a row are another, and
+// a key that edits nothing ends a group.  The kills of one group yank back as
+// one.  Enter forgets the groups.
+void atf_unit::unittest_lib_rl_EditUndo() {
+    EditBegin("");
+    Type("one two");
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "");
+    Type("one two three\033\x7f\033\x7f");
+    vrfyeq_(lib_rl::_db.edit, "one ");
+    vrfyeq_(lib_rl::LastKill(), "two three");
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "one two three");
+    vrfyeq_(lib_rl::_db.point, 13);
+    Type(" four\x01\x0b");
+    vrfyeq_(lib_rl::_db.edit, "");
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "one two three four");
+    vrfyeq_(lib_rl::_db.point, 0);
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "one two three");
+    Type("\x1f\x1f");
+    vrfyeq_(lib_rl::_db.edit, "");
+    // a newline inserted between typed text joins its group; a cursor move splits one
+    Type("ab");
+    lib_rl::Insert("\n");
+    Type("c\x02" "d");
+    vrfyeq_(lib_rl::_db.edit, "ab\ndc");
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "ab\nc");
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "");
+    Type("x\r");
+    lib_rl::SkipLine();
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "");
+    vrfyeq_(i64(lib_rl::undo_N()), i64(0));
+    EditEnd();
+}
+
+// Kill two words with a cursor move between, so they make two kill-ring entries; check
+// that C-y yanks the newer, that M-y puts the older in its place and then wraps to the
+// newer, that C-_ takes the whole yank back, that M-y after a typed character changes
+// nothing, that an empty kill adds no entry, and that the ring keeps the newest 32 kills.
+void atf_unit::unittest_lib_rl_YankPop() {
+    EditBegin("");
+    Type("one two three\x17\x02\x17");
+    vrfyeq_(lib_rl::_db.edit, "one  ");
+    vrfyeq_(i64(lib_rl::killring_N()), i64(2));
+    Type("\x05\x19");
+    vrfyeq_(lib_rl::_db.edit, "one  two");
+    vrfyeq_(lib_rl::YankPopQ(), true);
+    Type("\033y");
+    vrfyeq_(lib_rl::_db.edit, "one  three");
+    vrfyeq_(lib_rl::_db.point, 10);
+    Type("\033y");
+    vrfyeq_(lib_rl::_db.edit, "one  two");
+    Type("\x1f");
+    vrfyeq_(lib_rl::_db.edit, "one  ");
+    vrfyeq_(lib_rl::_db.point, 5);
+    // a yank, then a typed character: M-y finds no yank before it
+    Type("\x19x");
+    vrfyeq_(lib_rl::_db.edit, "one  twox");
+    vrfyeq_(lib_rl::YankPopQ(), false);
+    Type("\033y");
+    vrfyeq_(lib_rl::_db.edit, "one  twox");
+    // C-k at the end of the line kills nothing and adds no entry
+    Type("\x0b");
+    vrfyeq_(i64(lib_rl::killring_N()), i64(2));
+    vrfyeq_(lib_rl::LastKill(), "two");
+    for (int i = 0; i < 40; i++) {
+        Type("k\x15");
+    }
+    vrfyeq_(i64(lib_rl::killring_N()), i64(32));
+    vrfyeq_(lib_rl::LastKill(), "k");
     EditEnd();
 }
 
@@ -450,4 +671,100 @@ void atf_unit::unittest_lib_rl_EditComplete() {
     vrfyeq_(lib_rl::_db.edit, "read ");
     lib_rl::_db.h_compl = NULL;
     EditEnd();
+}
+
+// Return TEXT sanitized as SanitizePaste does with MULTILINE, with the count of
+// characters it dropped, as "<text>|<dropped>".
+static tempstr Sanitized(strptr text, bool multiline) {
+    int ndrop = 0;
+    tempstr clean(lib_rl::SanitizePaste(text, multiline, ndrop));
+    return tempstr() << clean << "|" << ndrop;
+}
+
+// Feed BYTES to the key decoder and return the keys they complete, a word per
+// key: paste:<text> or more:<text> for a paste key, else the key's value.
+static tempstr Decode(strptr bytes) {
+    tempstr ret;
+    lib_rl::Key key;
+    for (int i = 0; i < ch_N(bytes); i++) {
+        if (!lib_rl::DecodeByte(u8(bytes.elems[i]), key)) {
+        } else if (lib_rl::PasteKeyQ(key)) {
+            ret << (ch_N(ret) ? " " : "") << (key.value == lib_rl_Key_paste ? "paste:" : "more:") << ch_N(lib_rl::_db.paste);
+        } else {
+            ret << (ch_N(ret) ? " " : "") << key.value;
+        }
+    }
+    return ret;
+}
+
+// A bracketed paste lands on the line as text: its line breaks join into
+// spaces, or stay as lines in an app whose line spans lines (_db.multiline),
+// its invisible characters drop, and no byte of it is a key.
+// 1. Sanitize a table of pastes and check each text and its count: line
+//    breaks (LF, CR LF, lone CR, U+2028) and tabs, escape sequences (CSI, OSC),
+//    BEL, a C1 control, a zero-width space, a bidi isolate, an invalid byte,
+//    and printable UTF-8, which stays.
+// 2. Sanitize the line breaks again with multiline: check that each break
+//    (LF, CR LF, lone CR, U+2028, U+2029) is one LF, blank lines kept, a run of
+//    tabs one space, and ESC still dropped.
+// 3. Type "ab", a paste holding a newline, Enter and a color sequence, then
+//    "!": check that the line holds the sanitized paste at the cursor, that no
+//    line ended, and the dropped count; again with multiline, where the
+//    newline and the CR stay as LF.
+// 4. Decode a paste of 5000 bytes: check that it comes as a paste key of 4096
+//    bytes and a paste_more key of the rest, and that a key after it decodes.
+// 5. Decode a paste whose bytes stop inside the end marker, and hand out its
+//    piece: check that the piece leaves the cut marker back, and that the
+//    marker's last bytes end the paste with an empty paste_more key.
+// 6. Open a paste and end it with EndPaste, as a lost end marker does: check
+//    that the next byte decodes as a key.
+void atf_unit::unittest_lib_rl_Paste() {
+    vrfyeq_(Sanitized("a\nb\033[31mc\007", false), "a bc|2");
+    vrfyeq_(Sanitized("x\r\n\r\ny\rz", false), "x y z|0");
+    vrfyeq_(Sanitized("a\t\tb", false), "a b|0");
+    vrfyeq_(Sanitized("\033]0;title\007z\033]8;;u\033\\w", false), "zw|2");
+    vrfyeq_(Sanitized("e\xe2\x80\x8b" "f\xe2\x81\xa6g", false), "efg|2");
+    vrfyeq_(Sanitized("\xc2\x9bh\xffi\x7f", false), "hi|3");
+    vrfyeq_(Sanitized("p\xe2\x80\xa8q \xc3\xa9\xe2\x82\xac", false), "p q \xc3\xa9\xe2\x82\xac|0");
+    vrfyeq_(Sanitized("\033[", false), "|1");
+    vrfyeq_(Sanitized("a\nb", true), "a\nb|0");
+    vrfyeq_(Sanitized("x\r\n\r\ny\rz", true), "x\n\ny\nz|0");
+    vrfyeq_(Sanitized("p\xe2\x80\xa8q\xe2\x80\xa9r", true), "p\nq\nr|0");
+    vrfyeq_(Sanitized("a\t\tb\t\nc", true), "a b \nc|0");
+    vrfyeq_(Sanitized("a\033[31m\nb\007", true), "a\nb|2");
+    EditBegin("");
+    Type("ab\x02");
+    Type("\033[200~1\n2\r\033[31m" "3\033[201~!");
+    vrfyeq_(lib_rl::_db.edit, "a1 2 3!b");
+    vrfyeq_(lib_rl::_db.point, 7);
+    vrfyeq_(lib_rl::LineValidQ(), false);
+    vrfyeq_(lib_rl::_db.paste_ndrop, 1);
+    EditEnd();
+    lib_rl::_db.multiline = true;
+    EditBegin("");
+    Type("ab\x02");
+    Type("\033[200~1\n2\r\033[31m" "3\033[201~!");
+    vrfyeq_(lib_rl::_db.edit, "a1\n2\n3!b");
+    vrfyeq_(lib_rl::_db.point, 7);
+    vrfyeq_(lib_rl::LineValidQ(), false);
+    vrfyeq_(lib_rl::_db.paste_ndrop, 1);
+    EditEnd();
+    lib_rl::_db.multiline = false;
+    tempstr big;
+    big << "\033[200~";
+    for (int i = 0; i < 5000; i++) {
+        big << 'x';
+    }
+    big << "\033[201~a";
+    vrfyeq_(Decode(big), "paste:4096 more:904 97");
+    vrfyeq_(Decode("\033[200~abc\033[20"), "");
+    lib_rl::Key key;
+    vrfyeq_(lib_rl::PasteChunkMaybe(key), true);
+    vrfyeq_(u32(key.value), u32(lib_rl_Key_paste));
+    vrfyeq_(lib_rl::_db.paste, "abc");
+    vrfyeq_(lib_rl::_db.pastebuf, "\033[20");
+    vrfyeq_(Decode("1~b"), "more:0 98");
+    vrfyeq_(Decode("\033[200~cd"), "");
+    lib_rl::EndPaste();
+    vrfyeq_(Decode("e"), "101");
 }

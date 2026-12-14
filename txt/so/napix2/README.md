@@ -142,8 +142,9 @@ the fetch asks for, 1 by default, 0 for the live edge.
 | `close()`        | End the read |
 
 - A record is a plain object: `seq` and `partSeq`, its positions on the stream
-  and its partition; `seqTime` and `eventTime`, the sequencer's and the
-  producer's clocks in nanoseconds; `stream`, the name of its stream; `type`, the
+  and its partition; `seqTime`, the sequencer's clock, and `eventTime`, the
+  message's event time (its `x2.EventTimeMsg`'s, else the publish time), in
+  nanoseconds; `stream`, the name of its stream; `type`, the
   message's type number; and `data`, a Buffer with the body a program reads: the
   data of a raw, text or JSON message, through a keyed, headers or event-time
   wrapper, else the whole message.  Positions and times are BigInts.
@@ -169,6 +170,7 @@ for (let batch; (batch = await r.next()) !== null; ) {
 | Function                         | Effect |
 | -------------------------------- | ------ |
 | `createStream(path, secs)`       | Create the stream PATH |
+| `createKeyedStream(path, secs)`  | Create the stream PATH with a keyed index |
 | `createDir(path, secs)`          | Create the directory PATH |
 | `createPart(path, npart, secs)`  | Create PATH with NPART partition streams |
 | `aclAdd(path, user, perm, secs)` | Set USER's rule on PATH to PERM, as `+rw` or `-c` |

@@ -1,0 +1,2 @@
+serdedb.pqrepgroup  pqrepgroup:list  child:listrep  name:list  key:""  item:element  comment:"Three-level LIST"
+serdedb.pqrepgroup  pqrepgroup:map  child:mapkv  name:key_value  key:key  item:value  comment:"MAP of key_value groups"

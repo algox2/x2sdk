@@ -224,18 +224,14 @@ void atf_unit::unittest_algo_lib_Lockfile() {
 
 // -----------------------------------------------------------------------------
 
-// True when process PID holds an open descriptor on the file the path NAME names now.
+// True when process PID holds an open descriptor on the file NAME (algo_lib::GetProcPath).
 static bool ChildOpenQ(pid_t pid, strptr name) {
-    struct stat want;
+    tempstr want(tempstr() << pid << "\t" << algo::GetFullPath(name));
     bool ret = false;
-    if (stat(Zeroterm(tempstr(name)), &want) == 0) {
-        ind_beg(algo::Dir_curs, entry, tempstr()<<"/proc/"<<pid<<"/fd/*") {
-            struct stat have;
-            if (stat(Zeroterm(entry.pathname), &have) == 0 && have.st_dev == want.st_dev && have.st_ino == want.st_ino) {
-                ret = true;
-            }
-        }ind_end;
-    }
+    tempstr held(algo_lib::GetProcPath(true));
+    ind_beg(algo::Line_curs, line, held) {
+        ret = ret || line == want;
+    }ind_end;
     return ret;
 }
 

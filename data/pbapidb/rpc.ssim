@@ -1,0 +1,3 @@
+pbapidb.rpc  rpc:otlppb.LogsService.Export  request_type:otlppb.ExportLogsServiceRequest  response_type:otlppb.ExportLogsServiceResponse  comment:""
+pbapidb.rpc  rpc:otlppb.MetricsService.Export  request_type:otlppb.ExportMetricsServiceRequest  response_type:otlppb.ExportMetricsServiceResponse  comment:""
+pbapidb.rpc  rpc:otlppb.TraceService.Export  request_type:otlppb.ExportTraceServiceRequest  response_type:otlppb.ExportTraceServiceResponse  comment:""

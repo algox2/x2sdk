@@ -1,0 +1,3 @@
+serdedb.pqavgroup  pqavgroup:array  pqrole:list  comment:"An array is a three-level LIST: list, then the repeated element"
+serdedb.pqavgroup  pqavgroup:map  pqrole:map  comment:"A map is a MAP of repeated key_value groups, each a key and a value"
+serdedb.pqavgroup  pqavgroup:record  pqrole:record  comment:"A record is a group of its fields, each a Parquet node of its own"

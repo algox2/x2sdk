@@ -8,7 +8,7 @@ acr_dm-nodriver -> row c
 acr_dm-nodriver -> row d
 acr_dm-nodriver -> row e
 acr_dm-nodriver -> == without acr_dm
-acr_dm-nodriver -> acr_dm-merge.textmerge  path:t.ssim  comment:"acr_dm exited 127 (127: not built) with no conflict marker, and bin/abt is not built, so the ssimfile is merged as text; build both with: ai, then git rebase --abort (or git merge --abort) and redo the merge"
+acr_dm-nodriver -> acr_dm-merge.textmerge  path:t.ssim  comment:"acr_dm exited 127 (2: merge failed, 127: not built) without a merge or a conflict, and bin/abt is not built, so the ssimfile is merged as text; build both with: ai, then git rebase --abort (or git merge --abort) and redo the merge"
 acr_dm-nodriver -> CONFLICT (content): Merge conflict in t.ssim
 acr_dm-nodriver -> UU t.ssim
 acr_dm-nodriver -> row a
@@ -17,8 +17,8 @@ acr_dm-nodriver -> row c
 acr_dm-nodriver -> row d
 acr_dm-nodriver -> row e
 acr_dm-nodriver -> == with an acr_dm that fails
-acr_dm-nodriver -> acr_dm.badflag  flag:-path
-acr_dm-nodriver -> acr_dm-merge.textmerge  path:t.ssim  comment:"acr_dm exited 1 (127: not built) with no conflict marker, and bin/abt is not built, so the ssimfile is merged as text; build both with: ai, then git rebase --abort (or git merge --abort) and redo the merge"
+acr_dm-nodriver -> acr_dm.mergefail  comment:stale
+acr_dm-nodriver -> acr_dm-merge.textmerge  path:t.ssim  comment:"acr_dm exited 2 (2: merge failed, 127: not built) without a merge or a conflict, and bin/abt is not built, so the ssimfile is merged as text; build both with: ai, then git rebase --abort (or git merge --abort) and redo the merge"
 acr_dm-nodriver -> CONFLICT (content): Merge conflict in t.ssim
 acr_dm-nodriver -> UU t.ssim
 acr_dm-nodriver -> row a
@@ -27,8 +27,8 @@ acr_dm-nodriver -> row c
 acr_dm-nodriver -> row d
 acr_dm-nodriver -> row e
 acr_dm-nodriver -> == with an acr_dm that fails and a bin/abt
-acr_dm-nodriver -> acr_dm.badflag  flag:-path
-acr_dm-nodriver -> acr_dm-merge.build  path:t.ssim  comment:"acr_dm exited 1 (127: not built) with no conflict marker; building it with bin/abt"
+acr_dm-nodriver -> acr_dm.mergefail  comment:stale
+acr_dm-nodriver -> acr_dm-merge.build  path:t.ssim  comment:"acr_dm exited 2 (2: merge failed, 127: not built) without a merge or a conflict; building it with bin/abt"
 acr_dm-nodriver -> abt acr_dm -build -install
 acr_dm-nodriver -> row a
 acr_dm-nodriver -> row b

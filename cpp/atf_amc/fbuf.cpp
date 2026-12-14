@@ -451,29 +451,26 @@ void atf_amc::amctest_bytebuf_dyn_test1() {
     vrfyeq_(line, strptr("",0));
 }
 
-// Custom framer: 4 bytes at a time, or, when _db.custom_msglen is set, a message of
-// that length reported as whole whatever the buffer holds, as a scanner that trusts a
-// peer's length field does.
+// Custom framer: 4 bytes at a time, or, when _db.custom_msglen is set, a frame of that
+// length with a 4-byte header, as a scanner that reads a peer's length field does.
 void atf_amc::in_custom_ScanMsg(atf_amc::Msgbuf &msgbuf) {
-    i32 avail = in_custom_N(msgbuf);
-    if (_db.custom_msglen != 0) {
-        msgbuf.in_custom_msgvalid = true;
-        msgbuf.in_custom_msglen = _db.custom_msglen;
-    } else {
-        msgbuf.in_custom_msgvalid = avail>=4;
-        msgbuf.in_custom_msglen=4;
-    }
+    i64 msglen = _db.custom_msglen != 0 ? _db.custom_msglen : 4;
+    in_custom_BindMsg(msgbuf, msglen, 4);
 }
 
 // Check that the generated buffer bounds the length a hand scanner reports.
 // 1. Write 10 bytes and make the scanner report 20; check that GetMsg returns no
 //    message and leaves the buffer open.
 // 2. Make the scanner report 4 again; check that the message is served.
-// 3. Make it report more than the buffer can hold; check that GetMsg returns no
-//    message and ends the buffer with an error.
-// 4. Make it report -1 on a fresh buffer; check the same.
-// 5. Force msgvalid with an over-long msglen and call SkipMsg; check that the read
-//    cursor stays within the bytes held, and that a write after it lands in the buffer.
+// 3. On a fresh buffer, make it report more than the buffer holds; check that GetMsg
+//    waits with the buffer open, and that it serves the message once the buffer grows
+//    to the length and the bytes arrive, as a gateway grows a buffer with a frame's bytes.
+// 4. Make it report -1 on a fresh buffer; check the same, with EBADMSG.
+// 5. Make it report 2, below its 4-byte header, on a fresh buffer; check that GetMsg
+//    returns no message and ends the buffer with EBADMSG, where a frame of 2 bytes would
+//    lose the frame alignment.
+// 6. Force msgvalid with a msglen past the bytes held and call SkipMsg; check that the
+//    read cursor stays put and that the buffer ends with EBADMSG.
 void atf_amc::amctest_FbufScanBound() {
     atf_amc::Msgbuf msgbuf;
     in_custom_WriteAll(msgbuf,(u8*)"abcdefghij",10);
@@ -483,27 +480,42 @@ void atf_amc::amctest_FbufScanBound() {
     _db.custom_msglen = 0;
     vrfyeq_(in_custom_GetMsg(msgbuf), algo::strptr("abcd"));
     in_custom_SkipMsg(msgbuf);
-    _db.custom_msglen = in_custom_Max(msgbuf) + 1;
-    vrfyeq_(in_custom_GetMsg(msgbuf).n_elems, 0);
-    vrfy_(msgbuf.in_custom_eof);
+
+    atf_amc::Msgbuf msgbuf_grow;
+    in_custom_WriteAll(msgbuf_grow,(u8*)"abcdefghij",10);
+    i32 want = in_custom_Max(msgbuf_grow) + 1;
+    _db.custom_msglen = want;
+    vrfyeq_(in_custom_GetMsg(msgbuf_grow).n_elems, 0);
+    vrfy_(!msgbuf_grow.in_custom_eof);
+    in_custom_Realloc(msgbuf_grow, want);
+    tempstr fill;
+    algo::ch_AllocNVal(fill, want - 10, 'x');
+    in_custom_WriteAll(msgbuf_grow, (u8*)fill.ch_elems, ch_N(fill));
+    vrfyeq_(in_custom_GetMsg(msgbuf_grow).n_elems, want);
 
     atf_amc::Msgbuf msgbuf_neg;
     in_custom_WriteAll(msgbuf_neg,(u8*)"abcdefghij",10);
     _db.custom_msglen = -1;
     vrfyeq_(in_custom_GetMsg(msgbuf_neg).n_elems, 0);
     vrfy_(msgbuf_neg.in_custom_eof);
+    vrfy_(msgbuf_neg.in_custom_err == algo::FromErrno(EBADMSG));
+
+    atf_amc::Msgbuf msgbuf_short;
+    in_custom_WriteAll(msgbuf_short,(u8*)"abcdefghij",10);
+    _db.custom_msglen = 2;
+    vrfyeq_(in_custom_GetMsg(msgbuf_short).n_elems, 0);
+    vrfy_(msgbuf_short.in_custom_eof);
+    vrfy_(msgbuf_short.in_custom_err == algo::FromErrno(EBADMSG));
     _db.custom_msglen = 0;
 
     atf_amc::Msgbuf msgbuf_skip;
     in_custom_WriteAll(msgbuf_skip,(u8*)"abcdefghij",10);
-    msgbuf_skip.in_custom_msgvalid = true;
+    msgbuf_skip.in_custom_msgvalid = true; // ignore:hand_msgvalid -- breaks the invariant SkipMsg checks
     msgbuf_skip.in_custom_msglen = 1000;
     in_custom_SkipMsg(msgbuf_skip);
-    vrfy_(msgbuf_skip.in_custom_start <= msgbuf_skip.in_custom_end);
-    in_custom_WriteAll(msgbuf_skip,(u8*)"kl",2);
-    vrfy_(msgbuf_skip.in_custom_start >= 0);
-    vrfy_(msgbuf_skip.in_custom_start <= msgbuf_skip.in_custom_end);
-    vrfy_(msgbuf_skip.in_custom_end <= in_custom_Max(msgbuf_skip));
+    vrfyeq_(msgbuf_skip.in_custom_start, 0);
+    vrfy_(msgbuf_skip.in_custom_eof);
+    vrfy_(msgbuf_skip.in_custom_err == algo::FromErrno(EBADMSG));
 }
 
 void atf_amc::amctest_msgbuf_custom() {
@@ -796,6 +808,36 @@ void atf_amc::amctest_FbufTrim() {
     atf_amc::in_Trim(bytebuf);
     vrfyeq_(atf_amc::in_Max(bytebuf), 64);
     vrfyeq_(atf_amc::in_N(bytebuf), 0);
+}
+
+// --------------------------------------------------------------------------------
+
+// Write blocks into a buffer whose cursor sits 10 bytes below INT32_MAX, where the
+// cursor plus the block overflows an i32, and check that each write shifts to the front:
+// 1. Grow the buffer to INT32_MAX bytes, and put both cursors 10 bytes below its end,
+//    so the buffer holds no bytes.
+// 2. Write 100 bytes by WriteAll.
+// 3. Check that the write succeeded, and that the buffer holds the 100 bytes at the front.
+// 4. Put both cursors 10 bytes below the end again, and reserve 100 bytes by BeginAlloc.
+// 5. Check that the block is at the front of the buffer and the buffer holds 100 bytes.
+void atf_amc::amctest_FbufOffsetOverflow() {
+    atf_amc::Bytebuf bytebuf;
+    u8 fill[100];
+    memset(fill, 'x', sizeof(fill));
+    // the allocation is virtual: the test touches its first page and nothing past it
+    atf_amc::in_Realloc(bytebuf, INT32_MAX);
+    vrfyeq_(atf_amc::in_Max(bytebuf), INT32_MAX);
+    bytebuf.in_start = INT32_MAX - 10;
+    bytebuf.in_end = INT32_MAX - 10;
+    vrfy_(atf_amc::in_WriteAll(bytebuf, fill, sizeof(fill)));
+    vrfyeq_(bytebuf.in_start, 0);
+    vrfyeq_(bytebuf.in_end, 100);
+    vrfyeq_(bytebuf.in_elems[99], 'x');
+    bytebuf.in_start = INT32_MAX - 10;
+    bytebuf.in_end = INT32_MAX - 10;
+    void *block = atf_amc::in_BeginAlloc(bytebuf, 100);
+    vrfy_(block == bytebuf.in_elems);
+    vrfyeq_(atf_amc::in_N(bytebuf), 100);
 }
 
 // --------------------------------------------------------------------------------

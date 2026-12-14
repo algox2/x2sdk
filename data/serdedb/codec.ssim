@@ -1,0 +1,7 @@
+serdedb.codec  codec:gzip  comment:"One or more gzip members (RFC 1952)"
+serdedb.codec  codec:lz4  comment:"One LZ4 frame"
+serdedb.codec  codec:lz4block  comment:"One raw LZ4 block; the inflated size must be known"
+serdedb.codec  codec:lz4hadoop  comment:"Hadoop LZ4: each block after its big-endian inflated and stored sizes"
+serdedb.codec  codec:none  comment:"The bytes as they are"
+serdedb.codec  codec:snappy  comment:"One raw Snappy block"
+serdedb.codec  codec:zstd  comment:"One Zstandard frame"

@@ -34,10 +34,12 @@ void apm::Main_Install() {
     apm::FPackage *ret=package_InsertMaybe(out);
     vrfy(ret,"failed to create package record");
     // an empty baseref makes the current directory, local changes included, the merge base;
-    // the update writes this row to the tree
+    // the update writes this row to the tree.  The tree takes the package from the origin,
+    // so its generators leave the package's files as shipped (install:Y).
     dev::Pkgupstream pkgupstream;
     pkgupstream.pkgupstream=dev::Pkgupstream_Concat_package_dest(out.package, _db.cmdline.dest != "" ? algo::strptr(_db.cmdline.dest) : algo::strptr("origin"));
     pkgupstream.origin=_db.cmdline.origin;
+    pkgupstream.install=true;
     vrfy(pkgupstream_InsertMaybe(pkgupstream),"failed to create pkgupstream record");
     zd_sel_package_Insert(*ret);
     apm::Main_Update();

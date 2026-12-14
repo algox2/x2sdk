@@ -29,6 +29,8 @@
 #include "include/gen/dev_gen.inl.h"
 #include "include/gen/algo_lib_gen.h"
 #include "include/gen/algo_lib_gen.inl.h"
+#include "include/gen/lib_git_gen.h"
+#include "include/gen/lib_git_gen.inl.h"
 #include "include/gen/lib_json_gen.h"
 #include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
@@ -40,6 +42,7 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb   algo_lib::_db;    // dependency found via dev.targdep
+lib_git::FDb    lib_git::_db;     // dependency found via dev.targdep
 lib_json::FDb   lib_json::_db;    // dependency found via dev.targdep
 lib_pb::FDb     lib_pb::_db;      // dependency found via dev.targdep
 llrule::FDb     llrule::_db;      // dependency found via dev.targdep
@@ -138,7 +141,7 @@ static void llrule::InitReflection() {
 
 
     // -- load signatures of existing dispatches --
-    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'llrule.Input'  signature:'a18cae57b0077975fce7bd8b4c43eb351ee1419c'");
+    algo_lib::InsertStrptrMaybe("dmmeta.Dispsigcheck  dispsig:'llrule.Input'  signature:'8ecb57b32590746ac21c0d717294b9d91351565d'");
 }
 
 // --- llrule.FDb._db.InsertStrptrMaybe
@@ -153,36 +156,42 @@ bool llrule::InsertStrptrMaybe(algo::strptr str) {
             dev::Llruleset elem;
             retval = dev::Llruleset_ReadStrptrMaybe(elem, str);
             retval = retval && llruleset_InputMaybe(elem);
+            retval = true; // finput strict:N
             break;
         }
         case llrule_TableId_dev_Llrule: { // finput:llrule.FDb.llrule
             dev::Llrule elem;
             retval = dev::Llrule_ReadStrptrMaybe(elem, str);
             retval = retval && llrule_InputMaybe(elem);
+            retval = true; // finput strict:N
             break;
         }
         case llrule_TableId_dev_Llrulefile: { // finput:llrule.FDb.llrulefile
             dev::Llrulefile elem;
             retval = dev::Llrulefile_ReadStrptrMaybe(elem, str);
             retval = retval && llrulefile_InputMaybe(elem);
+            retval = true; // finput strict:N
             break;
         }
         case llrule_TableId_dev_Llrulepath: { // finput:llrule.FDb.llrulepath
             dev::Llrulepath elem;
             retval = dev::Llrulepath_ReadStrptrMaybe(elem, str);
             retval = retval && llrulepath_InputMaybe(elem);
+            retval = true; // finput strict:N
             break;
         }
         case llrule_TableId_dev_Llruletarget: { // finput:llrule.FDb.llruletarget
             dev::Llruletarget elem;
             retval = dev::Llruletarget_ReadStrptrMaybe(elem, str);
             retval = retval && llruletarget_InputMaybe(elem);
+            retval = true; // finput strict:N
             break;
         }
         case llrule_TableId_dev_Llrulesetdep: { // finput:llrule.FDb.llrulesetdep
             dev::Llrulesetdep elem;
             retval = dev::Llrulesetdep_ReadStrptrMaybe(elem, str);
             retval = retval && llrulesetdep_InputMaybe(elem);
+            retval = true; // finput strict:N
             break;
         }
         case llrule_TableId_dev_Targsrc: { // finput:llrule.FDb.targsrc
@@ -196,6 +205,7 @@ bool llrule::InsertStrptrMaybe(algo::strptr str) {
             dev::Llrecipe elem;
             retval = dev::Llrecipe_ReadStrptrMaybe(elem, str);
             retval = retval && llrecipe_InputMaybe(elem);
+            retval = true; // finput strict:N
             break;
         }
         case llrule_TableId_dev_Targdep: { // finput:llrule.FDb.targdep
@@ -233,6 +243,7 @@ bool llrule::LoadTuplesMaybe(algo::strptr root, bool recursive) {
         retval = retval && llrule::LoadTuplesFile(algo::SsimFname(root,"dev.llrulefile"),recursive);
         retval = retval && llrule::LoadTuplesFile(algo::SsimFname(root,"dev.llrule"),recursive);
         retval = retval && llrule::LoadTuplesFile(algo::SsimFname(root,"dev.llrecipe"),recursive);
+        retval = retval && llrule::LoadTuplesFile(algo::SsimFname(root,"dev.gendir"),recursive);
     } else {
         algo_lib::AppendErrtext("path", root);
         algo_lib::AppendErrtext("comment", "Wrong working directory?");
@@ -266,6 +277,7 @@ bool llrule::LoadTuplesFd(algo::Fildes fd, algo::strptr fname, bool recursive) {
     ind_beg(algo::FileLine_curs,line,fd) {
         if (recursive) {
             retval = retval && algo_lib::InsertStrptrMaybe(line);
+            retval = retval && lib_git::InsertStrptrMaybe(line);
         }
         retval = retval && llrule::InsertStrptrMaybe(line);
         if (!retval) {
@@ -2134,230 +2146,6 @@ bool llrule::llrecipe_XrefMaybe(llrule::FLlrecipe &row) {
     return retval;
 }
 
-// --- llrule.FDb.sesscall.Alloc
-// Allocate memory for new default row.
-// If out of memory, process is killed.
-llrule::FSesscall& llrule::sesscall_Alloc() {
-    llrule::FSesscall* row = sesscall_AllocMaybe();
-    if (UNLIKELY(row == NULL)) {
-        FatalErrorExit("llrule.out_of_mem  field:llrule.FDb.sesscall  comment:'Alloc failed'");
-    }
-    return *row;
-}
-
-// --- llrule.FDb.sesscall.AllocMaybe
-// Allocate memory for new element. If out of memory, return NULL.
-llrule::FSesscall* llrule::sesscall_AllocMaybe() {
-    llrule::FSesscall *row = (llrule::FSesscall*)sesscall_AllocMem();
-    if (row) {
-        new (row) llrule::FSesscall; // call constructor
-    }
-    return row;
-}
-
-// --- llrule.FDb.sesscall.InsertMaybe
-// Create new row from struct.
-// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
-llrule::FSesscall* llrule::sesscall_InsertMaybe(const llrule::Sesscall &value) {
-    llrule::FSesscall *row = &sesscall_Alloc(); // if out of memory, process dies. if input error, return NULL.
-    sesscall_CopyIn(*row,const_cast<llrule::Sesscall&>(value));
-    bool ok = sesscall_XrefMaybe(*row); // this may return false
-    if (!ok) {
-        sesscall_RemoveLast(); // delete offending row, any existing xrefs are cleared
-        row = NULL; // forget this ever happened
-    }
-    return row;
-}
-
-// --- llrule.FDb.sesscall.AllocMem
-// Allocate space for one element. If no memory available, return NULL.
-void* llrule::sesscall_AllocMem() {
-    u64 new_nelems     = _db.sesscall_n+1;
-    // compute level and index on level
-    u64 bsr   = algo::u64_BitScanReverse(new_nelems);
-    u64 base  = u64(1)<<bsr;
-    u64 index = new_nelems-base;
-    void *ret = NULL;
-    // if level doesn't exist yet, create it
-    llrule::FSesscall*  lev   = NULL;
-    if (bsr < 36) {
-        lev = _db.sesscall_lary[bsr];
-        if (!lev) {
-            lev=(llrule::FSesscall*)algo_lib::malloc_AllocMem(sizeof(llrule::FSesscall) * (u64(1)<<bsr));
-            _db.sesscall_lary[bsr] = lev;
-        }
-    }
-    // allocate element from this level
-    if (lev) {
-        _db.sesscall_n = i64(new_nelems);
-        ret = lev + index;
-    }
-    return ret;
-}
-
-// --- llrule.FDb.sesscall.RemoveAll
-// Remove all elements from Lary
-void llrule::sesscall_RemoveAll() {
-    for (u64 n = _db.sesscall_n; n>0; ) {
-        n--;
-        sesscall_qFind(u64(n)).~FSesscall(); // destroy last element
-        _db.sesscall_n = i64(n);
-    }
-}
-
-// --- llrule.FDb.sesscall.RemoveLast
-// Delete last element of array. Do nothing if array is empty.
-void llrule::sesscall_RemoveLast() {
-    u64 n = _db.sesscall_n;
-    if (n > 0) {
-        n -= 1;
-        sesscall_qFind(u64(n)).~FSesscall();
-        _db.sesscall_n = i64(n);
-    }
-}
-
-// --- llrule.FDb.sesscall.XrefMaybe
-// Insert row into all appropriate indices. If error occurs, store error
-// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
-bool llrule::sesscall_XrefMaybe(llrule::FSesscall &row) {
-    bool retval = true;
-    (void)row;
-    // insert sesscall into index ind_sesscall
-    if (true) { // user-defined insert condition
-        bool success = ind_sesscall_InsertMaybe(row);
-        if (UNLIKELY(!success)) {
-            ch_RemoveAll(algo_lib::_db.errtext);
-            algo_lib::_db.errtext << "llrule.duplicate_key  xref:llrule.FDb.ind_sesscall"; // check for duplicate key
-            return false;
-        }
-    }
-    return retval;
-}
-
-// --- llrule.FDb.ind_sesscall.Find
-// Find row by key. Return NULL if not found.
-llrule::FSesscall* llrule::ind_sesscall_Find(const algo::strptr& key) {
-    u32 index = algo::cstring_Hash(0, key) & (_db.ind_sesscall_buckets_n - 1);
-    llrule::FSesscall *ret = _db.ind_sesscall_buckets_elems[index];
-    for (; ret && !((*ret).call == key); ret = ret->ind_sesscall_next) {
-    }
-    return ret;
-}
-
-// --- llrule.FDb.ind_sesscall.FindX
-// Look up row by key and return reference. Throw exception if not found
-llrule::FSesscall& llrule::ind_sesscall_FindX(const algo::strptr& key) {
-    llrule::FSesscall* ret = ind_sesscall_Find(key);
-    vrfy(ret, tempstr() << "llrule.key_error  table:ind_sesscall  key:'"<<key<<"'  comment:'key not found'");
-    return *ret;
-}
-
-// --- llrule.FDb.ind_sesscall.GetOrCreate
-// Find row by key. If not found, create and x-reference a new row with with this key.
-llrule::FSesscall& llrule::ind_sesscall_GetOrCreate(const algo::strptr& key) {
-    llrule::FSesscall* ret = ind_sesscall_Find(key);
-    if (!ret) { //  if memory alloc fails, process dies; if insert fails, function returns NULL.
-        ret         = &sesscall_Alloc();
-        (*ret).call = key;
-        bool good = sesscall_XrefMaybe(*ret);
-        if (!good) {
-            sesscall_RemoveLast(); // delete offending row, any existing xrefs are cleared
-            ret = NULL;
-        }
-    }
-    vrfy(ret, tempstr() << "llrule.create_error  table:ind_sesscall  key:'"<<key<<"'  comment:'bad xref'");
-    return *ret;
-}
-
-// --- llrule.FDb.ind_sesscall.InsertMaybe
-// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
-bool llrule::ind_sesscall_InsertMaybe(llrule::FSesscall& row) {
-    bool retval = true; // if already in hash, InsertMaybe returns true
-    if (LIKELY(row.ind_sesscall_next == (llrule::FSesscall*)-1)) {// check if in hash already
-        row.ind_sesscall_hashval = algo::cstring_Hash(0, row.call);
-        ind_sesscall_Reserve(1);
-        u32 index = row.ind_sesscall_hashval & (_db.ind_sesscall_buckets_n - 1);
-        llrule::FSesscall* *prev = &_db.ind_sesscall_buckets_elems[index];
-        do {
-            llrule::FSesscall* ret = *prev;
-            if (!ret) { // exit condition 1: reached the end of the list
-                break;
-            }
-            if ((*ret).call == row.call) { // exit condition 2: found matching key
-                retval = false;
-                break;
-            }
-            prev = &ret->ind_sesscall_next;
-        } while (true);
-        if (retval) {
-            row.ind_sesscall_next = *prev;
-            _db.ind_sesscall_n++;
-            *prev = &row;
-        }
-    }
-    return retval;
-}
-
-// --- llrule.FDb.ind_sesscall.Remove
-// Remove reference to element from hash index. If element is not in hash, do nothing
-void llrule::ind_sesscall_Remove(llrule::FSesscall& row) {
-    if (LIKELY(row.ind_sesscall_next != (llrule::FSesscall*)-1)) {// check if in hash already
-        u32 index = row.ind_sesscall_hashval & (_db.ind_sesscall_buckets_n - 1);
-        llrule::FSesscall* *prev = &_db.ind_sesscall_buckets_elems[index]; // addr of pointer to current element
-        while (llrule::FSesscall *next = *prev) {                          // scan the collision chain for our element
-            if (next == &row) {        // found it?
-                *prev = next->ind_sesscall_next; // unlink (singly linked list)
-                _db.ind_sesscall_n--;
-                row.ind_sesscall_next = (llrule::FSesscall*)-1;// not-in-hash
-                break;
-            }
-            prev = &next->ind_sesscall_next;
-        }
-    }
-}
-
-// --- llrule.FDb.ind_sesscall.Reserve
-// Reserve enough room in the hash for N more elements. Return success code.
-void llrule::ind_sesscall_Reserve(int n) {
-    ind_sesscall_AbsReserve(_db.ind_sesscall_n + n);
-}
-
-// --- llrule.FDb.ind_sesscall.AbsReserve
-// Reserve enough room for exacty N elements. Return success code.
-void llrule::ind_sesscall_AbsReserve(int n) {
-    u32 old_nbuckets = _db.ind_sesscall_buckets_n;
-    u32 new_nelems   = n;
-    // # of elements has to be roughly equal to the number of buckets
-    if (new_nelems > old_nbuckets) {
-        int new_nbuckets = i32_Max(algo::BumpToPow2(new_nelems), u32(4));
-        u32 old_size = old_nbuckets * sizeof(llrule::FSesscall*);
-        u32 new_size = new_nbuckets * sizeof(llrule::FSesscall*);
-        // allocate new array. we don't use Realloc since copying is not needed and factor of 2 probably
-        // means new memory will have to be allocated anyway
-        llrule::FSesscall* *new_buckets = (llrule::FSesscall**)algo_lib::malloc_AllocMem(new_size);
-        if (UNLIKELY(!new_buckets)) {
-            FatalErrorExit("llrule.out_of_memory  field:llrule.FDb.ind_sesscall");
-        }
-        memset(new_buckets, 0, new_size); // clear pointers
-        // rehash all entries
-        for (int i = 0; i < _db.ind_sesscall_buckets_n; i++) {
-            llrule::FSesscall* elem = _db.ind_sesscall_buckets_elems[i];
-            while (elem) {
-                llrule::FSesscall &row        = *elem;
-                llrule::FSesscall* next       = row.ind_sesscall_next;
-                u32 index          = row.ind_sesscall_hashval & (new_nbuckets-1);
-                row.ind_sesscall_next     = new_buckets[index];
-                new_buckets[index] = &row;
-                elem               = next;
-            }
-        }
-        // free old array
-        algo_lib::malloc_FreeMem(_db.ind_sesscall_buckets_elems, old_size);
-        _db.ind_sesscall_buckets_elems = new_buckets;
-        _db.ind_sesscall_buckets_n = new_nbuckets;
-    }
-}
-
 // --- llrule.FDb.targdep.Alloc
 // Allocate memory for new default row.
 // If out of memory, process is killed.
@@ -2630,25 +2418,6 @@ void llrule::FDb_Init() {
         _db.llrecipe_lary[i]  = llrecipe_first;
         llrecipe_first    += 1ULL<<i;
     }
-    // initialize LAry sesscall (llrule.FDb.sesscall)
-    _db.sesscall_n = 0;
-    memset(_db.sesscall_lary, 0, sizeof(_db.sesscall_lary)); // zero out all level pointers
-    llrule::FSesscall* sesscall_first = (llrule::FSesscall*)algo_lib::malloc_AllocMem(sizeof(llrule::FSesscall) * (u64(1)<<4));
-    if (!sesscall_first) {
-        FatalErrorExit("out of memory");
-    }
-    for (int i = 0; i < 4; i++) {
-        _db.sesscall_lary[i]  = sesscall_first;
-        sesscall_first    += 1ULL<<i;
-    }
-    // initialize hash table for llrule::FSesscall;
-    _db.ind_sesscall_n             	= 0; // (llrule.FDb.ind_sesscall)
-    _db.ind_sesscall_buckets_n     	= 4; // (llrule.FDb.ind_sesscall)
-    _db.ind_sesscall_buckets_elems 	= (llrule::FSesscall**)algo_lib::malloc_AllocMem(sizeof(llrule::FSesscall*)*_db.ind_sesscall_buckets_n); // initial buckets (llrule.FDb.ind_sesscall)
-    if (!_db.ind_sesscall_buckets_elems) {
-        FatalErrorExit("out of memory"); // (llrule.FDb.ind_sesscall)
-    }
-    memset(_db.ind_sesscall_buckets_elems, 0, sizeof(llrule::FSesscall*)*_db.ind_sesscall_buckets_n); // (llrule.FDb.ind_sesscall)
     // initialize LAry targdep (llrule.FDb.targdep)
     _db.targdep_n = 0;
     memset(_db.targdep_lary, 0, sizeof(_db.targdep_lary)); // zero out all level pointers
@@ -2670,12 +2439,6 @@ void llrule::FDb_Init() {
 void llrule::FDb_Uninit() {
 
     // llrule.FDb.targdep.Uninit (Lary)  //
-    // skip destruction in global scope
-
-    // llrule.FDb.ind_sesscall.Uninit (Thash)  //
-    // skip destruction of ind_sesscall in global scope
-
-    // llrule.FDb.sesscall.Uninit (Lary)  //
     // skip destruction in global scope
 
     // llrule.FDb.llrecipe.Uninit (Lary)  //
@@ -3326,8 +3089,6 @@ void llrule::FLlruleset_Init(llrule::FLlruleset& parent) {
     parent.c_llrecipe_max = 0; // (llrule.FLlruleset.c_llrecipe)
     parent.level = i32(0);
     parent.loaded = bool(false);
-    parent.pending = bool(false);
-    parent.sent = bool(false);
     parent.c_sel_in_ary = bool(false);
     parent.c_want_in_ary = bool(false);
     parent.ind_llruleset_next = (llrule::FLlruleset*)-1; // (llrule.FDb.ind_llruleset) not-in-hash
@@ -3416,25 +3177,6 @@ void llrule::FLlruletarget_Uninit(llrule::FLlruletarget& parent) {
     if (p_llruleset)  {
         c_llruletarget_Remove(*p_llruleset, parent);// remove llruletarget from index c_llruletarget
     }
-}
-
-// --- llrule.FSesscall.base.CopyOut
-// Copy fields out of row
-void llrule::sesscall_CopyOut(llrule::FSesscall &row, llrule::Sesscall &out) {
-    out.call = row.call;
-    out.rulesets = row.rulesets;
-}
-
-// --- llrule.FSesscall.base.CopyIn
-// Copy fields in to row
-void llrule::sesscall_CopyIn(llrule::FSesscall &row, llrule::Sesscall &in) {
-    row.call = in.call;
-    row.rulesets = in.rulesets;
-}
-
-// --- llrule.FSesscall..Uninit
-void llrule::FSesscall_Uninit(llrule::FSesscall& parent) {
-    ind_sesscall_Remove(parent); // remove sesscall from index ind_sesscall
 }
 
 // --- llrule.FSesssrc.base.CopyOut
@@ -3650,11 +3392,8 @@ algo::strptr llrule::ext_Get(llrule::FTargsrc& parent) {
 const char* llrule::value_ToCstr(const llrule::FieldId& parent) {
     const char *ret = NULL;
     switch(value_GetEnum(parent)) {
-        case llrule_FieldId_call           : ret = "call";  break;
-        case llrule_FieldId_rulesets       : ret = "rulesets";  break;
         case llrule_FieldId_llruleset      : ret = "llruleset";  break;
-        case llrule_FieldId_pending        : ret = "pending";  break;
-        case llrule_FieldId_sent           : ret = "sent";  break;
+        case llrule_FieldId_skill          : ret = "skill";  break;
         case llrule_FieldId_src            : ret = "src";  break;
         case llrule_FieldId_value          : ret = "value";  break;
     }
@@ -3688,37 +3427,13 @@ bool llrule::value_SetStrptrMaybe(llrule::FieldId& parent, algo::strptr rhs) {
             }
             break;
         }
-        case 4: {
-            switch (u64(algo::ReadLE32(rhs.elems))) {
-                case LE_STR4('c','a','l','l'): {
-                    value_SetEnum(parent,llrule_FieldId_call); ret = true; break;
-                }
-                case LE_STR4('s','e','n','t'): {
-                    value_SetEnum(parent,llrule_FieldId_sent); ret = true; break;
-                }
-            }
-            break;
-        }
         case 5: {
             switch (u64(algo::ReadLE32(rhs.elems))|(u64(rhs[4])<<32)) {
+                case LE_STR5('s','k','i','l','l'): {
+                    value_SetEnum(parent,llrule_FieldId_skill); ret = true; break;
+                }
                 case LE_STR5('v','a','l','u','e'): {
                     value_SetEnum(parent,llrule_FieldId_value); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 7: {
-            switch (u64(algo::ReadLE32(rhs.elems))|(u64(algo::ReadLE16(rhs.elems+4))<<32)|(u64(rhs[6])<<48)) {
-                case LE_STR7('p','e','n','d','i','n','g'): {
-                    value_SetEnum(parent,llrule_FieldId_pending); ret = true; break;
-                }
-            }
-            break;
-        }
-        case 8: {
-            switch (algo::ReadLE64(rhs.elems)) {
-                case LE_STR8('r','u','l','e','s','e','t','s'): {
-                    value_SetEnum(parent,llrule_FieldId_rulesets); ret = true; break;
                 }
             }
             break;
@@ -3770,57 +3485,6 @@ void llrule::FieldId_Print(llrule::FieldId row, algo::cstring& str) {
     llrule::value_Print(row, str);
 }
 
-// --- llrule.Sesscall..ReadFieldMaybe
-bool llrule::Sesscall_ReadFieldMaybe(llrule::Sesscall& parent, algo::strptr field, algo::strptr strval) {
-    bool retval = true;
-    llrule::FieldId field_id;
-    (void)value_SetStrptrMaybe(field_id,field);
-    switch(field_id) {
-        case llrule_FieldId_call: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.call, strval);
-        } break;
-        case llrule_FieldId_rulesets: {
-            retval = algo::cstring_ReadStrptrMaybe(parent.rulesets, strval);
-        } break;
-        default: {
-            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
-                retval = false;
-                algo_lib::AppendErrtext("comment", "unrecognized attr");
-            }
-        } break;
-    }
-    if (!retval) {
-        algo_lib::AppendErrtext("attr",field);
-    }
-    return retval;
-}
-
-// --- llrule.Sesscall..ReadStrptrMaybe
-// Read fields of llrule::Sesscall from an ascii string.
-// The format of the string is an ssim Tuple
-bool llrule::Sesscall_ReadStrptrMaybe(llrule::Sesscall &parent, algo::strptr in_str) {
-    bool retval = true;
-    retval = algo::StripTypeTag(in_str, "llrule.Sesscall");
-    ind_beg(algo::Attr_curs, attr, in_str) {
-        retval = retval && Sesscall_ReadFieldMaybe(parent, attr.name, attr.value);
-    }ind_end;
-    return retval;
-}
-
-// --- llrule.Sesscall..Print
-// print string representation of ROW to string STR
-// cfmt:llrule.Sesscall.String  printfmt:Tuple
-void llrule::Sesscall_Print(llrule::Sesscall& row, algo::cstring& str) {
-    algo::tempstr temp;
-    str << "llrule.Sesscall";
-
-    algo::cstring_Print(row.call, temp);
-    PrintAttrSpaceReset(str,"call", temp);
-
-    algo::cstring_Print(row.rulesets, temp);
-    PrintAttrSpaceReset(str,"rulesets", temp);
-}
-
 // --- llrule.Sessruleset..ReadFieldMaybe
 bool llrule::Sessruleset_ReadFieldMaybe(llrule::Sessruleset& parent, algo::strptr field, algo::strptr strval) {
     bool retval = true;
@@ -3829,12 +3493,6 @@ bool llrule::Sessruleset_ReadFieldMaybe(llrule::Sessruleset& parent, algo::strpt
     switch(field_id) {
         case llrule_FieldId_llruleset: {
             retval = algo::Smallstr50_ReadStrptrMaybe(parent.llruleset, strval);
-        } break;
-        case llrule_FieldId_pending: {
-            retval = bool_ReadStrptrMaybe(parent.pending, strval);
-        } break;
-        case llrule_FieldId_sent: {
-            retval = bool_ReadStrptrMaybe(parent.sent, strval);
         } break;
         default: {
             if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
@@ -3870,12 +3528,51 @@ void llrule::Sessruleset_Print(llrule::Sessruleset& row, algo::cstring& str) {
 
     algo::Smallstr50_Print(row.llruleset, temp);
     PrintAttrSpaceReset(str,"llruleset", temp);
+}
 
-    bool_Print(row.pending, temp);
-    PrintAttrSpaceReset(str,"pending", temp);
+// --- llrule.Sessskill..ReadFieldMaybe
+bool llrule::Sessskill_ReadFieldMaybe(llrule::Sessskill& parent, algo::strptr field, algo::strptr strval) {
+    bool retval = true;
+    llrule::FieldId field_id;
+    (void)value_SetStrptrMaybe(field_id,field);
+    switch(field_id) {
+        case llrule_FieldId_skill: {
+            retval = algo::cstring_ReadStrptrMaybe(parent.skill, strval);
+        } break;
+        default: {
+            if (!ch_N(field) || (algo_lib::_db.strict_attr && field != "acr.rowid")) {
+                retval = false;
+                algo_lib::AppendErrtext("comment", "unrecognized attr");
+            }
+        } break;
+    }
+    if (!retval) {
+        algo_lib::AppendErrtext("attr",field);
+    }
+    return retval;
+}
 
-    bool_Print(row.sent, temp);
-    PrintAttrSpaceReset(str,"sent", temp);
+// --- llrule.Sessskill..ReadStrptrMaybe
+// Read fields of llrule::Sessskill from an ascii string.
+// The format of the string is an ssim Tuple
+bool llrule::Sessskill_ReadStrptrMaybe(llrule::Sessskill &parent, algo::strptr in_str) {
+    bool retval = true;
+    retval = algo::StripTypeTag(in_str, "llrule.Sessskill");
+    ind_beg(algo::Attr_curs, attr, in_str) {
+        retval = retval && Sessskill_ReadFieldMaybe(parent, attr.name, attr.value);
+    }ind_end;
+    return retval;
+}
+
+// --- llrule.Sessskill..Print
+// print string representation of ROW to string STR
+// cfmt:llrule.Sessskill.String  printfmt:Tuple
+void llrule::Sessskill_Print(llrule::Sessskill& row, algo::cstring& str) {
+    algo::tempstr temp;
+    str << "llrule.Sessskill";
+
+    algo::cstring_Print(row.skill, temp);
+    PrintAttrSpaceReset(str,"skill", temp);
 }
 
 // --- llrule.Sesssrc..ReadFieldMaybe
@@ -4096,6 +3793,7 @@ void llrule::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_git::FDb_Init();
         lib_json::FDb_Init();
         lib_pb::FDb_Init();
         llrule::FDb_Init();
@@ -4116,6 +3814,7 @@ int main(int argc, char **argv) {
         llrule::FDb_Uninit();
         lib_pb::FDb_Uninit();
         lib_json::FDb_Uninit();
+        lib_git::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

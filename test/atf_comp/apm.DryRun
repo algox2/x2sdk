@@ -1,6 +1,8 @@
 # start bash cmd:"bash -c 'cd $tempdir && $topdir/$bindir/apm -in:$topdir/data -pkgdata:$topdir/test/apm/one_package.ssim apm -e -dry_run && test ! -e temp && echo apm.no_script'"
 # eof bash
 bash -> set -e
+bash -> apm_nconflict=0
+bash -> apm_conflict_files=()
 bash -> bin/acr  -query:$'dev.package:(apm)' -e:Y -t:Y
 bash -> apm.no_script
 # exit bash code:0

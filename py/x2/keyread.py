@@ -54,16 +54,17 @@ def _key(key):
 
 
 class _Stream:
-    """One stream the open answered: SID its id, KS the key part of the address,
+    """One stream the open answered: SID its id, NAME its path, KS the key part of the address,
     an x2_gen.Keyspec, BEG and END the bytes of the key range left to read, of
     which BEG moves to each page's resume key, RID the request id of the query
     that is out, None when none is, and MORE that the last page closed with a
     resume key."""
 
-    __slots__ = ('sid', 'ks', 'beg', 'end', 'rid', 'more')
+    __slots__ = ('sid', 'name', 'ks', 'beg', 'end', 'rid', 'more')
 
-    def __init__(self, sid, ks):
+    def __init__(self, sid, name, ks):
         self.sid = sid
+        self.name = name
         self.ks = ks
         self.beg = ks.beg.encode()
         self.end = ks.end.encode()
@@ -134,6 +135,11 @@ class KeyRead:
             ret = self._gw_msg(c, e)
         return ret
 
+    def path_of(self, sid):
+        """The path the open answered for stream SID, a stream id with the lane
+        taken off, or an empty string for a stream the read did not open."""
+        return next((s.name for s in self.streams if s.sid == sid), '')
+
     def _mine(self, rid):
         """Whether RID is the read's open or one of the queries it has out."""
         return rid is not None and (rid == self.open_rid or any(s.rid == rid for s in self.streams))
@@ -144,7 +150,7 @@ class KeyRead:
         the lost session took its answer with it."""
         s = next((s for s in self.streams if s.sid == e.sid), None)
         if s is None:
-            self.streams.append(_Stream(e.sid, self.ks))
+            self.streams.append(_Stream(e.sid, e.name, self.ks))
         elif s.rid is not None:
             self._query(c, s)
 

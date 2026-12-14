@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 use gateway::Gateway;
 use x2::{Client, Error, Event, Handler, Input, Options, Refusal};
 use x2gen::x2::UASyncEndMsg;
-use x2gen::x2::{FetchFlags, Openmode, Reason, RequestId, StreamId};
+use x2gen::x2::{FetchFlags, MetricType, Openmode, Reason, RequestId, StreamId, Unit};
 
 /// Returns the options that dial GW at once after a loss.
 fn opts(gw: &Gateway) -> Options {
@@ -557,4 +557,85 @@ fn a_round_trip_runs_on_tokio() {
     });
     assert!(app.ended);
     assert_eq!(app.read.len(), 3);
+}
+
+/// An app that publishes its metrics through its session: the handler tells the link
+/// every event, and the timer publishes the MetricDb, which writes through the sink.
+struct Metrics {
+    link: x2::MetricLink,
+}
+
+impl Handler for Metrics {
+    fn event(&mut self, _c: &mut Client, ev: Event<'_>) {
+        self.link.event(&ev);
+    }
+}
+
+// Publish a MetricDb through a gateway session, lose the connection, and check that
+// the new login defines the metrics again and that a refusal is kept and ends nothing:
+// 1. Define a and b in a MetricDb whose sink is the session's, set a to 7, and publish
+//    on a timer.  The gateway refuses b, and drops the connection after a's value.
+// 2. Check that the gateway read a's definition and then its value on the first
+//    connection.
+// 3. Check that the second connection's login defined both again, and that b's
+//    refusal reached the link and ended nothing.
+#[test]
+fn a_metric_db_publishes_through_the_session() {
+    let gw = Gateway::start();
+    {
+        let mut st = gw.store.lock().unwrap();
+        st.refuse_metric.push("app.b".to_string());
+        st.cut_metric = true;
+    }
+    let link = x2::MetricLink::new();
+    let proc_id = x2gen::ams::ProcId { value: 5 };
+    let mut o = opts(&gw);
+    o.proc_id = Some(proc_id);
+    let (input, sink) = link.session::<Metrics>();
+    let mut db = lib_ams::MetricDb::new(proc_id, "app", None);
+    db.set_sink(Box::new(sink));
+    let a = db
+        .def("a", MetricType::gauge, Unit::count, false, "app_a")
+        .unwrap();
+    db.def("b", MetricType::gauge, Unit::count, false, "app_b");
+    db.set(a, 7);
+    let refused = Arc::new(Mutex::new(Vec::new()));
+    let tick = {
+        let (link, refused, store) = (link.clone(), refused.clone(), gw.store.clone());
+        let mut db = db;
+        Input::every(
+            Duration::from_millis(20),
+            move |_app: &mut Metrics, c: &mut Client| {
+                db.publish();
+                refused.lock().unwrap().extend(link.take_refused());
+                if store
+                    .lock()
+                    .unwrap()
+                    .metrics
+                    .iter()
+                    .any(|r| r == "def 2 1 app.b")
+                {
+                    c.leave().unwrap();
+                }
+            },
+        )
+    };
+    let mut app = Metrics { link: link.clone() };
+    x2::run(&o, &mut app, vec![input, tick]).unwrap();
+    let rows = gw.store.lock().unwrap().metrics.clone();
+    let at = |row: &str| rows.iter().position(|r| r == row);
+    // None orders before Some, so both rows must be there before their order means anything
+    let (def, value) = (at("def 1 0 app.a"), at("pub 1 0 7 1"));
+    assert!(def.is_some() && value.is_some() && def < value, "{rows:?}");
+    assert!(
+        at("def 2 0 app.a").is_some() && at("def 2 1 app.b").is_some(),
+        "{rows:?}"
+    );
+    assert!(
+        refused
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| r.starts_with("app.b: "))
+    );
 }

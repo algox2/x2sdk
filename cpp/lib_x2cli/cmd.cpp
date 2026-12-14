@@ -163,6 +163,11 @@ tempstr lib_x2cli::CmdLineCreateStream(algo::strptr path) {
     return tempstr() << "path " << algo::strptr_ToSsimWord(path) << " -create";
 }
 
+// Return the command line that creates the keyed stream PATH.
+tempstr lib_x2cli::CmdLineCreateKeyedStream(algo::strptr path) {
+    return tempstr() << "path " << algo::strptr_ToSsimWord(path) << " -create -keyed";
+}
+
 // Return the command line that creates the directory PATH, which holds streams.
 tempstr lib_x2cli::CmdLineCreateDir(algo::strptr path) {
     return tempstr() << "path " << algo::strptr_ToSsimWord(path) << " -create -t:dir";

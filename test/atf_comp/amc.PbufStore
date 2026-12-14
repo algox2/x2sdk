@@ -64,6 +64,7 @@ amc <- dmmeta.fpbuf  field:pbt.Rep.item  field_number:2  pb_type:message  packed
 amc -> // --- pbt.Msg..PbufDecode
 amc -> bool pbt::Msg_PbufDecode(algo::memptr& buf, pbt::Msg& parent) {
 amc ->     bool ok = true;
+amc ->     ok = algo_lib::WireDecodeBegin();
 amc ->     while (ok && elems_N(buf) > 0) {
 amc ->         u32 pb_field_number(0);
 amc ->         u8 pb_wire_type(0);
@@ -150,11 +151,13 @@ amc ->             ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->             break;
 amc ->         }
 amc ->     }
+amc ->     algo_lib::WireDecodeEnd();
 amc ->     return ok;
 amc -> }
 amc -> // --- pbt.Rep..PbufDecode
 amc -> bool pbt::Rep_PbufDecode(algo::memptr& buf, pbt::Rep& parent) {
 amc ->     bool ok = true;
+amc ->     ok = algo_lib::WireDecodeBegin();
 amc ->     while (ok && elems_N(buf) > 0) {
 amc ->         u32 pb_field_number(0);
 amc ->         u8 pb_wire_type(0);
@@ -168,11 +171,15 @@ amc ->                 if (pb_wire_type == 2) {
 amc ->                     algo::memptr tag_packed;
 amc ->                     ok = ok && lib_pb::DecodeSubmsg(buf,tag_packed);
 amc ->                     while (ok && elems_N(tag_packed) > 0) {
+amc ->                         u64 tag_max0 = parent.tag_max;
 amc ->                         ok = ok && lib_pb::DecodeVarintU32(tag_packed,tag_Alloc(parent));
+amc ->                         ok = ok && algo_lib::WireDecodeAlloc(i64(parent.tag_max - tag_max0) * i64(sizeof(u32)));
 amc ->                     }
 amc ->                     tag_SetPresent(parent);
 amc ->                 } else if (pb_wire_type == 0) {
+amc ->                     u64 tag_max0 = parent.tag_max;
 amc ->                     ok = ok && lib_pb::DecodeVarintU32(buf,tag_Alloc(parent));
+amc ->                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.tag_max - tag_max0) * i64(sizeof(u32)));
 amc ->                     tag_SetPresent(parent);
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
@@ -180,9 +187,11 @@ amc ->                 }
 amc ->             } break;
 amc ->             case 2: {
 amc ->                 if (pb_wire_type == 2) {
+amc ->                     u64 item_max0 = parent.item_max;
 amc ->                     algo::memptr item_sub;
 amc ->                     ok = ok && lib_pb::DecodeSubmsg(buf,item_sub);
 amc ->                     ok = ok && pbt::Sub_PbufDecode(item_sub,item_Alloc(parent));
+amc ->                     ok = ok && algo_lib::WireDecodeAlloc(i64(parent.item_max - item_max0) * i64(sizeof(pbt::Sub)));
 amc ->                 } else {
 amc ->                     ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->                 }
@@ -192,6 +201,7 @@ amc ->             ok = lib_pb::SkipField(buf,pb_wire_type);
 amc ->             break;
 amc ->         }
 amc ->     }
+amc ->     algo_lib::WireDecodeEnd();
 amc ->     return ok;
 amc -> }
 # exit amc code:0

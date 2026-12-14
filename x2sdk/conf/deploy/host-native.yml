@@ -1,0 +1,64 @@
+# The native runtime: no container.  x2_tarball, a file on the machine that runs
+# Ansible, gives the release.  The published x2sdk-full tarball holds the SDK tree
+# with the server in it, and is unpacked alone.  An x2-server tarball is unpacked
+# over the x2sdk tarball of the same version and platform beside it, as the
+# x2-server image holds the two.  Each goes into {{ x2_native_dir }}, a directory of
+# that release alone, and the server's prereq script installs the libraries its
+# programs link.  {{ x2_native }} then links to it, and run-native.yml
+# runs each of a play's containers as a program there.  A second run with the same
+# tarballs changes nothing; a new tarball unpacks into a new directory, and the
+# old one stays until you remove it.  The release serves x2-server alone: a UI host
+# takes another runtime, since x2ui and its nginx come from the x2-ui image.
+
+- name: List the tarballs of the release, the tree first
+  ansible.builtin.set_fact:
+    native_tarballs: >-
+      {{ [x2_tarball] if (x2_tarball | default('') | basename).startswith('x2sdk-full-')
+      else [x2_tarball | default('') | regex_replace('/x2-server-([^/]*)$', '/x2sdk-\1'), x2_tarball | default('')] }}
+
+- name: Check that the deploy names the release's tarballs
+  ansible.builtin.assert:
+    that:
+      - x2_tarball | default('') != ''
+      - (x2_tarball | basename).startswith('x2sdk-full-') or (x2_tarball | basename).startswith('x2-server-')
+      - native_tarballs | select('file') | list | length == native_tarballs | length
+    fail_msg: >-
+      x2sdk.native_notarball: the native runtime runs x2-server from a tarball; give -e
+      x2_tarball=<dir>/x2sdk-full-<version>.<platform>.tar.gz, the one a release publishes, or
+      <dir>/x2-server-<version>.<platform>.tar.gz with <dir>/x2sdk-<version>.<platform>.tar.gz beside it
+    quiet: true
+
+- name: Check that the host serves no console
+  ansible.builtin.assert:
+    that: "'x2ui' not in group_names"
+    fail_msg: >-
+      x2sdk.native_ui: {{ inventory_hostname }} serves x2ui, which the native runtime lacks;
+      give the host a runtime of its own, as in runtime: podman
+    quiet: true
+
+- name: Make the release directory
+  ansible.builtin.file:
+    path: "{{ x2_native_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Unpack the release's tarballs, the tree first
+  ansible.builtin.unarchive:
+    src: "{{ item }}"
+    dest: "{{ x2_native_dir }}"
+  loop: "{{ native_tarballs }}"
+  register: unpack
+
+- name: Install the libraries the programs link
+  ansible.builtin.command:
+    cmd: bin/x2-server-prereq
+    chdir: "{{ x2_native_dir }}"
+  when: unpack.changed
+  changed_when: true
+
+- name: Point the release link at this release
+  ansible.builtin.file:
+    src: "{{ x2_native_dir }}"
+    dest: "{{ x2_native }}"
+    state: link
+    force: true

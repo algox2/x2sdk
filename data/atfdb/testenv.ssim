@@ -2,6 +2,8 @@ atfdb.testenv  testenv:GIT_CONFIG_COUNT  value:1  slowonly:N  vardir:N  comment:
 atfdb.testenv  testenv:GIT_CONFIG_KEY_0  value:init.defaultBranch  slowonly:N  vardir:N  comment:"the branch a test's git init starts on, whatever the user's git config says"
 atfdb.testenv  testenv:GIT_CONFIG_VALUE_0  value:master  slowonly:N  vardir:N  comment:"master, the branch every fixture pushes to"
 atfdb.testenv  testenv:LC_ALL  value:C  slowonly:N  vardir:N  comment:"the locale every test process sorts and lists in: bytewise, as on the CI runners"
+atfdb.testenv  testenv:PATH  value:/opt/java/current/bin:$hostpath  slowonly:N  vardir:N  comment:"the JDK ainst pins ahead of the host PATH, so a Java test runs it and not the distribution's"
+atfdb.testenv  testenv:TERM  value:xterm-256color  slowonly:N  vardir:N  comment:"the terminal every test process draws for: 256 colors, as on a developer terminal, whatever the runner sets"
 atfdb.testenv  testenv:TZ  value:America/New_York  slowonly:N  vardir:N  comment:"the zone every golden prints local time in"
 atfdb.testenv  testenv:X2IMDS  value:""  slowonly:N  vardir:N  comment:"no test supervisor asks the host's cloud metadata service, which answers on an EC2 runner"
 atfdb.testenv  testenv:X2INITDIR  value:$tempdir  slowonly:N  vardir:Y  comment:"the instance directory a test cluster puts itself in"

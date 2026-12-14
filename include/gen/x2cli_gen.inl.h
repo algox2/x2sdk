@@ -796,6 +796,7 @@ inline  x2cli::FFetch::~FFetch() {
 inline void x2cli::FFldformat_Init(x2cli::FFldformat& parent) {
     parent.minwidth = u32(0);
     parent.cumulative = bool(false);
+    parent.gate = algo::strptr("");
 }
 
 // --- x2cli.FFldformat..Ctor

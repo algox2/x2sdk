@@ -20,7 +20,7 @@
 import * as x2 from '../../gen/x2_gen'
 import * as algo from '../../gen/algo_gen'
 import { describe, it, expect } from 'vitest'
-import { ReadStreamRecord, RecordMessages, StreamId_Read } from '../../lib_x2cli'
+import { EventTime, ReadStreamRecord, RecordMessages, StreamId_Read } from '../../lib_x2cli'
 
 // Guards the walk over a record of several messages, decoded by the real carrier decoder
 
@@ -82,5 +82,31 @@ describe('RecordMessages over a decoded record', () => {
     const messages = RecordMessages(view, rec, end)
     expect(messages.length).toBe(1)
     expect(messages[0].rec.part_seq).toBe(10n)
+  })
+
+  // Encode a record published at 77 of a keyed message dated 1000 and a bare one,
+  // and check that EventTime reads 1000 and the publish time, and the record keeps 77.
+  it('gives each message its own event time, else the publish time', () => {
+    const buf = new Uint8Array(1024)
+    const view = new DataView(buf.buffer)
+    const enc = (f: (v: DataView, o: number) => number): Uint8Array => {
+      const scratch = new Uint8Array(256)
+      return scratch.slice(0, f(new DataView(scratch.buffer), 0))
+    }
+    const raw = enc((v, o) => x2.RawMsg_Encode(v, o, new x2.RawMsg(new Uint8Array([120]))))
+    const dated = enc((v, o) => x2.EventTimeMsg_Encode(v, o, new x2.EventTimeMsg(new algo.UnTime(1000n), raw)))
+    const keyed = enc((v, o) => x2.KeyedMsg_Encode(v, o, new x2.KeyedMsg(new algo.UnTime(0n), new x2.KeyedFlags(), 'k', dated)))
+    const msg = new x2.Txnmsg(new x2.StreamId(STREAM), 10n, 5n, SEQ_NONE, 0, 0, new algo.UnTime(77n), new algo.UnTime(88n), 2)
+    x2.Txnmsg_Encode(view, 0, msg)
+    let end = x2.Txnmsg.size()
+    buf.set(keyed, end)
+    end += keyed.length
+    buf.set(raw, end)
+    end += raw.length
+    view.setUint32(4, end, true)
+    const rec = ReadStreamRecord(view, 0, x2.x2_Msgtype.Txnmsg)!
+    const messages = RecordMessages(view, rec, end)
+    expect(messages.map((m) => EventTime(view, m.rec.payload_start, m.end, m.rec.timestamp_ns))).toEqual([1000n, 77n])
+    expect(messages.map((m) => m.rec.timestamp_ns)).toEqual([77n, 77n])
   })
 })

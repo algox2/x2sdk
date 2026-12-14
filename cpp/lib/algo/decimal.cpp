@@ -103,35 +103,83 @@ bool algo::TryParseDecimal(algo::StringIter &iter, algo::Decimal &result) {
     return ret;
 }
 
-// Print Decimal
+// Print Decimal PARENT to STR: the mantissa scaled by its exponent (PrintScaled), with the
+// exponent's zeros after it when the exponent is positive.
 void algo::Decimal_Print(algo::Decimal parent, algo::cstring &str) {
-    if (parent.exponent >= 0) {
-        str << parent.mantissa;
-        char_PrintNTimes('0',str,parent.exponent);
-    } else {
-        bool neg = parent.mantissa < 0;
-        if (neg) {
-            str << "-";
-        }
-        int exp = -parent.exponent;
-        tempstr temp;
-        temp << parent.mantissa;
-        int len = ch_N(temp) - neg;
-        if (len > exp) {
-            int intlen = len - exp;
-            str << ch_GetRegion(temp,+neg,intlen) << "." << ch_RestFrom(temp,intlen+neg);
-        } else {
-            str << "0.";
-            char_PrintNTimes('0',str,exp-len);
-            str << ch_RestFrom(temp,+neg);
-        }
-    }
+    PrintScaled(i128(parent.mantissa), i32_Max(-parent.exponent, 0), str);
+    char_PrintNTimes('0', str, i32_Max(parent.exponent, 0));
 }
 
 // Read Decimal from string
 bool algo::Decimal_ReadStrptrMaybe(algo::Decimal &parent, algo::strptr in_str) {
     algo::StringIter iter(in_str);
     return TryParseDecimal(iter,parent);
+}
+
+// Read TEXT, a decimal number ([-]digits[.digits]), as UNSCALED times 10^-SCALE, and
+// return whether it reads whole: a digit past SCALE other than a trailing zero, no digit,
+// a character the number does not take, a SCALE outside [0,MAX_SCALED_DIGIT], or an
+// unscaled value of more than MAXDIGIT significant digits (or MAX_SCALED_DIGIT) refuses,
+// so no digit is lost.  MAXDIGIT is the precision of a decimal type; a leading zero is no
+// digit of the value.
+bool algo::ReadScaledMaybe(algo::strptr text, i32 scale, i32 maxdigit, i128 &unscaled) {
+    i32 limit = i32_Min(maxdigit, algo::MAX_SCALED_DIGIT);
+    bool neg = elems_N(text) > 0 && text[0] == '-';
+    bool ok = scale >= 0 && scale <= algo::MAX_SCALED_DIGIT;
+    u128 mag = 0;
+    i64 nsig = 0;
+    i64 ndigit = 0;
+    i64 nfrac = -1;
+    for (int i = neg; i < elems_N(text) && ok; i++) {
+        char c = text[i];
+        bool point = c == '.' && nfrac < 0;
+        ok = point || algo_lib::DigitCharQ(c);
+        nfrac = point ? 0 : nfrac + (nfrac >= 0);
+        bool take = ok && !point && nfrac <= scale;
+        ok = ok && (point || take || c == '0');
+        ndigit += ok && !point;
+        mag = take ? mag * 10 + u128(c - '0') : mag;
+        nsig += take && (nsig > 0 || c != '0');
+        ok = ok && nsig <= limit;
+    }
+    for (i64 i = i64_Max(nfrac, 0); i < scale && ok; i++) {
+        mag *= 10;
+        nsig += nsig > 0;
+        ok = nsig <= limit;
+    }
+    ok = ok && ndigit >= 1;
+    if (ok) {
+        unscaled = neg ? -i128(mag) : i128(mag);
+    }
+    return ok;
+}
+
+// Print UNSCALED times 10^-SCALE to OUT as a decimal number: SCALE digits after the point
+// and at least one before it, and no point when SCALE is 0 or less.  ReadScaledMaybe reads
+// the text back for a SCALE of 0 to MAX_SCALED_DIGIT; Decimal_Print prints every algo::Decimal
+// through it.
+void algo::PrintScaled(i128 unscaled, i32 scale, algo::cstring &out) {
+    u128 mag = unscaled < 0 ? u128(0) - u128(unscaled) : u128(unscaled);
+    // a u128 has at most 39 digits, written last first
+    char digit[40];
+    int n = 0;
+    do {
+        digit[n++] = char('0' + int(mag % 10));
+        mag /= 10;
+    } while (mag != 0);
+    if (unscaled < 0) {
+        out << '-';
+    }
+    if (n <= scale) {
+        out << "0.";
+        char_PrintNTimes('0', out, scale - n);
+    }
+    for (int i = n - 1; i >= 0; i--) {
+        out << digit[i];
+        if (i == scale && i > 0) {
+            out << '.';
+        }
+    }
 }
 
 // Convert Decimal PARENT to double by printing it and parsing the text back, so the parser is

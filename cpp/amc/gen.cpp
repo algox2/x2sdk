@@ -218,10 +218,28 @@ void amc::gen_countxref() {
 
 // ----------------------------------------------------------------------------
 
+// True if the target of NS depends on the target of OTHER through dev.targdep, directly or
+// through other targets.  The walk recurses once per targdep hop, as CollectParentns does;
+// dev.targdep is acyclic, so its depth is the longest chain of targets.
+static bool TargdepReachQ(amc::FNs &ns, amc::FNs &other) {
+    bool ret = false;
+    if (ns.c_target) {
+        ind_beg(amc::target_c_targdep_curs, targdep, *ns.c_target) if (!ret) {
+            amc::FNs *parent = amc::ind_ns_Find(parent_Get(targdep));
+            ret = parent && (parent == &other || TargdepReachQ(*parent, other));
+        }ind_end;
+    }
+    return ret;
+}
+
 // Check the dependency order of gstatic tables: a table may refer only to tables loaded before
-// it (earlier rowid) and never to a finput table, because finput data is not loaded when the
-// static initializers run.  Check that each dmmeta.gfunc names a Hook field of a gstatic table,
-// and that each hook of a gstatic table has its gfunc.
+// it and never to a finput table, because finput data is not loaded when the static
+// initializers run.  Within one namespace the tables load in the order of their gstatic
+// rows (rowid, an index over all gstatic rows).  The generated init loads each library
+// before a namespace that depends on it through dev.targdep, so a table may refer to
+// another namespace's table only when its own namespace depends on that one.  Check that
+// each dmmeta.gfunc names a Hook field of a gstatic table, and that each hook of a gstatic
+// table has its gfunc.
 void amc::gen_check_static() {
     ind_beg(amc::_db_xref_curs, xref, amc::_db) {
         amc::FField *parent = FirstInst(*xref.p_field->p_ctype);
@@ -229,13 +247,22 @@ void amc::gen_check_static() {
         if (xref.p_field->reftype == dmmeta_Reftype_reftype_Upptr) {
             algo::TSwap(child,parent);
         }
-        if (child && parent && child->c_gstatic && parent->c_gstatic) {
+        bool samens = child && parent && child->p_ctype->p_ns == parent->p_ctype->p_ns;
+        if (child && parent && child->c_gstatic && parent->c_gstatic && samens) {
             if (child->c_gstatic->rowid < parent->c_gstatic->rowid) {
                 amccheck(0,"amc.gstatic_dep"
                          <<Keyval("ctype",child->arg)
                          <<Keyval("uses",parent->arg)
                          <<Keyval("via",xref.field)
                          <<Keyval("comment","An earlier static table is referring to a later table. To fix: `acr gstatic -e` and change rowids"));
+            }
+        } else if (child && parent && child->c_gstatic && parent->c_gstatic) {
+            if (!TargdepReachQ(*child->p_ctype->p_ns, *parent->p_ctype->p_ns)) {
+                amccheck(0,"amc.gstatic_nodep"
+                         <<Keyval("ctype",child->arg)
+                         <<Keyval("uses",parent->arg)
+                         <<Keyval("via",xref.field)
+                         <<Keyval("comment","A static table refers to a table of a namespace its own does not depend on, so their load order is free. To fix: add a dev.targdep row"));
             }
         }
         if (child && parent && child->c_gstatic && parent->c_finput) {
@@ -1495,29 +1522,86 @@ void amc::gen_ns_funcindex() {
     }ind_end;
 }
 
+// Write into OUT the prototypes of NS's private functions, the ones PrivProtoQ selects,
+// in one namespace block.  Every .cpp file of NS carries the block.
+void amc::PrintPrivProto(amc::FNs &ns, cstring &out) {
+    amc::BeginNsBlock(out, ns, "gen:ns_print_proto");
+    ind_beg(amc::ns_c_func_curs, func,ns) {
+        if (PrivProtoQ(func)) {
+            tempstr proto;
+            PrintFuncProto(func, NULL, proto, false);
+            algo::InsertIndent(out, proto, 1);
+        }
+    }ind_end;
+    amc::EndNsBlock(out, ns, "gen:ns_print_proto");
+}
+
 // Print the static function prototype declarations to the cpp file.
 void amc::gen_ns_print_proto() {
     amc::FNs &ns =*amc::_db.c_ns;
     if (ns.c_nscpp) {
+        amc::PrintPrivProto(ns, *ns.cpp);
+        amc::_db.lim_ind_func=amc::ind_func_N();
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+// Move the function bodies of NS's ctypes, which gen_ns_print_struct printed into NS's .cpp
+// text from offset BEG on, into ncpp files (dmmeta.nscpp.ncpp).  The ctypes, in their order,
+// fall into ncpp contiguous runs of about equal text, by the midpoint of each ctype's text.
+// The first run stays in <ns>_gen.cpp with the namespace-wide parts; run K goes into
+// <ns>_gen_K.cpp, after the include block and the private prototypes.  The file set
+// depends on ncpp alone, so a file whose run is empty still gets written.  Query mode
+// prints functions from <ns>_gen.cpp, so it keeps one file.
+static void SplitCpp(amc::FNs &ns, i64 beg) {
+    u32 ncpp = ns.c_nscpp->ncpp;
+    if (ncpp == 0) {
+        prerr("amc.bad_ncpp"
+              <<Keyval("nscpp",ns.ns)
+              <<Keyval("comment","a namespace writes at least one .cpp file: set ncpp to 1 or more"));
+        algo_lib::_db.exit_code++;
+    } else if (ncpp > 1 && !amc::QueryModeQ()) {
         algo_lib::Replscope R;
         Set(R, "$ns", ns.ns);
-        amc::BeginNsBlock(*ns.cpp, ns, "");
-        ind_beg(amc::ns_c_func_curs, func,ns) {
-            bool print = func.priv && !func.ismacro && !func.globns && !func.disable && !func.member;
-            if (print) {
-                tempstr proto;
-                PrintFuncProto(func, NULL, proto, false);
-                algo::InsertIndent(*ns.cpp, proto, 1);
+        algo::cstring &cpp = *ns.cpp;
+        i64 total = ch_N(cpp) - beg;
+        tempstr head;
+        amc::PrintCppInclude(ns, head);
+        amc::PrintPrivProto(ns, head);
+        amc::FOutfile *outfile = NULL;
+        u32 run = 0;
+        i64 cut = ch_N(cpp);
+        i64 start = beg;
+        ind_beg(amc::ns_c_ctype_curs, ctype, ns) {
+            i64 mid = (start + ctype.cppend) / 2 - beg;
+            u32 ctype_run = total > 0 ? u32(mid * ncpp / total) : 0;
+            ctype_run = u32_Min(ctype_run, ncpp - 1);
+            while (run < ctype_run) {
+                run++;
+                Set(R, "$run", tempstr() << (run + 1));
+                outfile = &amc::outfile_Create(ns, Subst(R, "cpp/gen/$ns_gen_$run.cpp"));
+                outfile->text << head;
+                cut = i64_Min(cut, start);
             }
+            if (outfile) {
+                outfile->text << ch_GetRegion(cpp, start, ctype.cppend - start);
+            }
+            start = ctype.cppend;
         }ind_end;
-        amc::EndNsBlock(*ns.cpp, ns, "");
-        amc::_db.lim_ind_func=amc::ind_func_N();
+        while (run < ncpp - 1) {
+            run++;
+            Set(R, "$run", tempstr() << (run + 1));
+            amc::outfile_Create(ns, Subst(R, "cpp/gen/$ns_gen_$run.cpp")).text << head;
+        }
+        cpp.ch_n = cut;
     }
 }
 
 void amc::gen_ns_print_struct() {
     amc::FNs &ns =*amc::_db.c_ns;
     if (ns.c_nscpp) {
+        i64 beg = ch_N(*ns.cpp);
         amc::BeginNsBlock(*ns.hdr, ns, "");
         ind_beg(amc::ns_c_ctype_curs, ctype,ns) {
             if (!ctype.c_cextern) {
@@ -1553,8 +1637,10 @@ void amc::gen_ns_print_struct() {
                     ffunc.printed=true;
                 }
             }ind_end;
+            ctype.cppend = ch_N(*ns.cpp);
         }ind_end;
         amc::EndNsBlock(*ns.hdr, ns, "");
+        SplitCpp(ns, beg);
     }
 }
 
@@ -1892,10 +1978,10 @@ void amc::gen_table_write() {
             acr.cmd.print=false;
             acr.cmd.write=true;
             acr.cmd.report=true;
-            acr.fstdin<<"<"<<temp.filename;
-            acr.fstdout = "|";
+            acr.proc.fstdin<<"<"<<temp.filename;
+            acr.proc.fstdout = "|";
             acr_Start(acr);
-            ind_beg(algo::FileLine_curs,line,acr.from_stdout) {
+            ind_beg(algo::FileLine_curs,line,acr.proc.from_stdout) {
                 report::acr report;
                 if (report::acr_ReadStrptrMaybe(report,line)) {
                     _db.report.n_filemod += report.n_file_mod;
@@ -1904,10 +1990,10 @@ void amc::gen_table_write() {
             // The acr subprocess rewrites the derived tables (ctypelen, dispsig, tracefld, tracerec,
             // cppsym) to match the code that this run generated.  A failure would leave them stale (a stale
             // dispsig produces cross-process signature mismatches), so a nonzero status fails the run.
-            command::acr_Wait(acr);
-            if (acr.status != 0) {
+            algo_lib::ProcWait(acr.proc);
+            if (acr.proc.status != 0) {
                 prerr("amc.table_write"
-                      <<Keyval("status",algo::DescribeWaitStatus(acr.status))
+                      <<Keyval("status",algo::DescribeWaitStatus(acr.proc.status))
                       <<Keyval("comment","acr failed; the gendb tables were not updated"));
                 algo_lib::_db.exit_code++;
             }

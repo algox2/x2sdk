@@ -26,6 +26,8 @@
 #include "include/lib_exec.h"
 #ifndef WIN32
 #include <sys/wait.h>
+#include <sys/socket.h>
+#include <sys/un.h>         // sockaddr_un
 #include <sys/resource.h>   // setrlimit()
 #ifdef __APPLE__
 #include <util.h>           // openpty()
@@ -380,4 +382,48 @@ void lib_exec::RefurbishStd(lib_exec::FSyscmd &cmd) {
     if (ValidQ(cmd.stderr_fd.fd)){
         algo::Refurbish(cmd.stderr_fd);
     }
+}
+
+// -----------------------------------------------------------------------------
+
+// Return whether this process may create a unix socket in directory DIR: bind a probe socket
+// there, as ssh binds its master socket, then remove it.  Permission bits alone cannot answer,
+// since a sandbox (Landlock) refuses a create that access(2) allows.
+static bool ProbeSockCreate(strptr dir) {
+    tempstr path;
+    path << (dir == "" ? strptr("./") : dir) << "sshprobe." << getpid();
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    bool fits = ch_N(path) < i32(sizeof(addr.sun_path));
+    bool ok = false;
+    if (fits) {
+        memcpy(addr.sun_path, path.ch_elems, ch_N(path));
+        algo_lib::FFildes sock;
+        sock.fd = algo::Fildes(socket(AF_UNIX, SOCK_STREAM, 0));
+        if (ValidQ(sock.fd)) {
+            ok = bind(sock.fd.value, (struct sockaddr*)&addr, sizeof(addr)) == 0;
+        }
+        if (ok) {
+            unlink(Zeroterm(path));
+        }
+    }
+    return ok;
+}
+
+// -----------------------------------------------------------------------------
+
+// Decide whether an ssh connection must skip connection sharing.  With CONTROLMASTER other than
+// "no", ssh binds its master socket at CONTROLPATH, and when the directory of CONTROLPATH
+// refuses the socket (a sandbox that guards ~/.ssh), ssh exits 255 before it runs the command.
+// CONTROLMASTER and CONTROLPATH are the values `ssh -G <host>` prints for them.
+// Return true when the caller should pass -o ControlMaster=no -o ControlPath=none.
+// The decision binds and removes a probe socket in that directory (ProbeSockCreate).
+bool lib_exec::ProbeSshFresh(strptr controlmaster, strptr controlpath) {
+    bool share = controlmaster != "no" && controlpath != "" && controlpath != "none";
+    bool fresh = false;
+    if (share) {
+        fresh = !ProbeSockCreate(algo::GetDirName(controlpath));
+    }
+    return fresh;
 }

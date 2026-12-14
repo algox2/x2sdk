@@ -100,6 +100,13 @@ void atf_amc::amctest_PmaskMultiple() {
     vrfyeq_(value3_Assigned_GetBit(p),2);
     vrfyeq_(value3_Nullable_GetBit(p),1);
 
+    // each pmask finds a member's bit by its field name, and gives -1 for a name no member has
+    vrfyeq_(present_FindBit(p,"value3"),2);
+    vrfyeq_(nullable_FindBit(p,"value3"),1);
+    vrfyeq_(nullable_FindBit(p,"value1"),value1_Nullable_GetBit(p));
+    vrfyeq_(nullable_FindBit(p,"nullable"),-1);
+    vrfyeq_(present_FindBit(p,"value"),-1);
+
     // set values
     value1_Set(p,1);
     value2_Set(p,2);
@@ -121,6 +128,7 @@ void atf_amc::amctest_PmaskGlobal() {
     vrfyeq_(atf_amc::gpval2_GpmaskQ(), false);
     vrfyeq_(atf_amc::gpval_Gpmask_GetBit(), 0);
     vrfyeq_(atf_amc::gpval2_Gpmask_GetBit(), 1);
+    vrfyeq_(atf_amc::gpmask_FindBit("gpval2"), 1);
     // Set marks presence as a side effect
     atf_amc::gpval_Set(5);
     vrfyeq_(atf_amc::_db.gpval, 5);

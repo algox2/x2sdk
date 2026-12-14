@@ -25,13 +25,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use x2gen::ams::ProcId;
 use x2gen::x2::{
-    FetchFlags, Openmode, RequestId, StreamId, UAAckedMsg, UAAppmsgMsg, UAAuthOkMsg, UAClosedMsg,
-    UADisconnectedMsg, UAEndedMsg, UAFetchEndMsg, UAGapMsg, UAGwErrorMsg, UAGwMsg, UAOpenEndMsg,
-    UAOpenedMsg, UAPubRoomMsg, UARecordsMsg, UARejectedMsg, UASyncEndMsg, UAUnreachableMsg,
-    UAWriteEndMsg,
+    FetchFlags, MetricType, Openmode, RequestId, StreamId, UAAckedMsg, UAAppmsgMsg, UAAuthOkMsg,
+    UAClosedMsg, UADisconnectedMsg, UAEndedMsg, UAFetchEndMsg, UAGapMsg, UAGwErrorMsg, UAGwMsg,
+    UAOpenEndMsg, UAOpenedMsg, UAPubRoomMsg, UARecordsMsg, UARejectedMsg, UASyncEndMsg,
+    UAUnreachableMsg, UAWriteEndMsg, Unit,
 };
 
-use crate::x2cli::{Refusal, X2cli};
+use crate::x2cli::{MetricId, Refusal, X2cli};
 
 /// One event of the x2cli library, one of the UA messages of the x2cli
 /// contract (txt/x2/x2cli.md), as the loop hands it to the app.  It borrows
@@ -334,6 +334,59 @@ impl Client {
         let ret = self.cli.appmsg_register(text);
         self.absorb();
         ret
+    }
+
+    /// Defines the metric NAME, `<client>.<name>`, of TYPE in UNIT, which the app
+    /// publishes through its session at the gateway, and returns its handle; a
+    /// name defined already returns its metric.  The gateway keeps it as
+    /// `client.<principal>.<client>.<name>`, and the client restates the table on
+    /// every login.  LABEL is the label tuple, empty to keep the metric off
+    /// /metrics.  A refusal comes back as `GwError` under
+    /// [`Client::metric_request_id`] ([`crate::x2cli::metric_id_q`]) and ends
+    /// nothing.
+    pub fn metric_def(
+        &mut self,
+        name: &[u8],
+        typ: MetricType,
+        unit: Unit,
+        label: &[u8],
+    ) -> MetricId {
+        self.cli.metric_def(name, typ, unit, label)
+    }
+
+    /// Sets M to VALUE, counting one update, when it differs from M's value.
+    /// The x2cli library's output is taken once the handler or input function
+    /// that called this returns, so the values set meanwhile go out once.
+    pub fn metric_set(&mut self, m: MetricId, value: u64) {
+        self.cli.metric_set(m, value);
+    }
+
+    /// Sets M to VALUE with N updates in all.
+    pub fn metric_set_n(&mut self, m: MetricId, value: u64, n: u64) {
+        self.cli.metric_set_n(m, value, n);
+    }
+
+    /// Retires M.
+    pub fn metric_undef(&mut self, m: MetricId) {
+        self.cli.metric_undef(m);
+    }
+
+    /// Asks to hear that the gateway handled every metric message sent so far,
+    /// refusals included; [`Client::metric_settled`] turns true once it did.  A
+    /// process that ends after its last metric waits for it.
+    pub fn metric_settle_ask(&mut self) {
+        self.cli.metric_settle_ask();
+    }
+
+    /// Says whether the settle the app asked for is done.
+    pub fn metric_settled(&self) -> bool {
+        self.cli.metric_settled()
+    }
+
+    /// Returns the request id the definition of metric M goes out under, and a
+    /// refusal of it comes back under.
+    pub fn metric_request_id(&self, m: MetricId) -> RequestId {
+        m.request_id(self.cli.proc_id())
     }
 
     /// Returns the cluster's type number of the outermost app message in MSG:

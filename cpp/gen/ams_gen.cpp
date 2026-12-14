@@ -2279,6 +2279,8 @@ const char* ams::type_ToCstr(const ams::MsgHeader& parent) {
         case ams_MsgHeader_type_x2_IndexMsg: ret = "x2.IndexMsg";  break;
         case ams_MsgHeader_type_x2_Indexrec: ret = "x2.Indexrec";  break;
         case ams_MsgHeader_type_x2_JsonMsg : ret = "x2.JsonMsg";  break;
+        case ams_MsgHeader_type_x2_KafkaBatchMsg: ret = "x2.KafkaBatchMsg";  break;
+        case ams_MsgHeader_type_x2_KafkaMarkerMsg: ret = "x2.KafkaMarkerMsg";  break;
         case ams_MsgHeader_type_x2_Key     : ret = "x2.Key";  break;
         case ams_MsgHeader_type_x2_KeyedMsg: ret = "x2.KeyedMsg";  break;
         case ams_MsgHeader_type_x2_MetricBlockMsg: ret = "x2.MetricBlockMsg";  break;
@@ -2335,12 +2337,14 @@ const char* ams::type_ToCstr(const ams::MsgHeader& parent) {
         case ams_MsgHeader_type_x2_UGConnectMsg: ret = "x2.UGConnectMsg";  break;
         case ams_MsgHeader_type_x2_UGCreateStreamMsg: ret = "x2.UGCreateStreamMsg";  break;
         case ams_MsgHeader_type_x2_UGCutMsg: ret = "x2.UGCutMsg";  break;
+        case ams_MsgHeader_type_x2_UGDefMetricMsg: ret = "x2.UGDefMetricMsg";  break;
         case ams_MsgHeader_type_x2_UGEndRequestMsg: ret = "x2.UGEndRequestMsg";  break;
         case ams_MsgHeader_type_x2_UGFetchMsg: ret = "x2.UGFetchMsg";  break;
         case ams_MsgHeader_type_x2_UGFetchSuspendMsg: ret = "x2.UGFetchSuspendMsg";  break;
         case ams_MsgHeader_type_x2_UGFlushMetricMsg: ret = "x2.UGFlushMetricMsg";  break;
         case ams_MsgHeader_type_x2_UGFollowKeyMsg: ret = "x2.UGFollowKeyMsg";  break;
         case ams_MsgHeader_type_x2_UGOpenStreamMsg: ret = "x2.UGOpenStreamMsg";  break;
+        case ams_MsgHeader_type_x2_UGPubMetricMsg: ret = "x2.UGPubMetricMsg";  break;
         case ams_MsgHeader_type_x2_UGPubMsg: ret = "x2.UGPubMsg";  break;
         case ams_MsgHeader_type_x2_UGPubcreditMsg: ret = "x2.UGPubcreditMsg";  break;
         case ams_MsgHeader_type_x2_UGQueryIndexRecMsg: ret = "x2.UGQueryIndexRecMsg";  break;
@@ -2353,6 +2357,7 @@ const char* ams::type_ToCstr(const ams::MsgHeader& parent) {
         case ams_MsgHeader_type_x2_UGSubscribeMetricIdMsg: ret = "x2.UGSubscribeMetricIdMsg";  break;
         case ams_MsgHeader_type_x2_UGSubscribeMetricRegxMsg: ret = "x2.UGSubscribeMetricRegxMsg";  break;
         case ams_MsgHeader_type_x2_UGSyncMsg: ret = "x2.UGSyncMsg";  break;
+        case ams_MsgHeader_type_x2_UGUndefMetricMsg: ret = "x2.UGUndefMetricMsg";  break;
         case ams_MsgHeader_type_x2_UGWatchMsg: ret = "x2.UGWatchMsg";  break;
         case ams_MsgHeader_type_x2_UndefMetricMsg: ret = "x2.UndefMetricMsg";  break;
         case ams_MsgHeader_type_x2_UpdateMetricMsg: ret = "x2.UpdateMetricMsg";  break;
@@ -2754,6 +2759,10 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeader& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"chEndMsg",8)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_GUWatchEndMsg); ret = true; break; }
                     break;
                 }
+                case LE_STR8('x','2','.','K','a','f','k','a'): {
+                    if (memcmp(rhs.elems+8,"BatchMsg",8)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_KafkaBatchMsg); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('x','2','.','O','f','f','s','e'): {
                     if (memcmp(rhs.elems+8,"tMetaMsg",8)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_OffsetMetaMsg); ret = true; break; }
                     break;
@@ -2820,8 +2829,16 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeader& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"DefragMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_IndexDefragMsg); ret = true; break; }
                     break;
                 }
+                case LE_STR8('x','2','.','K','a','f','k','a'): {
+                    if (memcmp(rhs.elems+8,"MarkerMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_KafkaMarkerMsg); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('x','2','.','M','e','t','r','i'): {
                     if (memcmp(rhs.elems+8,"cBlockMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_MetricBlockMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','U','G','D','e','f'): {
+                    if (memcmp(rhs.elems+8,"MetricMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_UGDefMetricMsg); ret = true; break; }
                     break;
                 }
                 case LE_STR8('x','2','.','U','G','F','o','l'): {
@@ -2829,6 +2846,7 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeader& parent, algo::strptr rhs) {
                     break;
                 }
                 case LE_STR8('x','2','.','U','G','P','u','b'): {
+                    if (memcmp(rhs.elems+8,"MetricMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_UGPubMetricMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"creditMsg",9)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_UGPubcreditMsg); ret = true; break; }
                     break;
                 }
@@ -2924,6 +2942,10 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeader& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('x','2','.','U','G','F','l','u'): {
                     if (memcmp(rhs.elems+8,"shMetricMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_UGFlushMetricMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','U','G','U','n','d'): {
+                    if (memcmp(rhs.elems+8,"efMetricMsg",11)==0) { type_SetEnum(parent,ams_MsgHeader_type_x2_UGUndefMetricMsg); ret = true; break; }
                     break;
                 }
             }
@@ -3222,6 +3244,8 @@ const char* ams::type_ToCstr(const ams::MsgHeaderMsgs& parent) {
         case ams_MsgHeaderMsgs_x2_IndexMsg : ret = "x2.IndexMsg";  break;
         case ams_MsgHeaderMsgs_x2_Indexrec : ret = "x2.Indexrec";  break;
         case ams_MsgHeaderMsgs_x2_JsonMsg  : ret = "x2.JsonMsg";  break;
+        case ams_MsgHeaderMsgs_x2_KafkaBatchMsg: ret = "x2.KafkaBatchMsg";  break;
+        case ams_MsgHeaderMsgs_x2_KafkaMarkerMsg: ret = "x2.KafkaMarkerMsg";  break;
         case ams_MsgHeaderMsgs_x2_Key      : ret = "x2.Key";  break;
         case ams_MsgHeaderMsgs_x2_KeyedMsg : ret = "x2.KeyedMsg";  break;
         case ams_MsgHeaderMsgs_x2_MetricBlockMsg: ret = "x2.MetricBlockMsg";  break;
@@ -3278,12 +3302,14 @@ const char* ams::type_ToCstr(const ams::MsgHeaderMsgs& parent) {
         case ams_MsgHeaderMsgs_x2_UGConnectMsg: ret = "x2.UGConnectMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGCreateStreamMsg: ret = "x2.UGCreateStreamMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGCutMsg : ret = "x2.UGCutMsg";  break;
+        case ams_MsgHeaderMsgs_x2_UGDefMetricMsg: ret = "x2.UGDefMetricMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGEndRequestMsg: ret = "x2.UGEndRequestMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGFetchMsg: ret = "x2.UGFetchMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGFetchSuspendMsg: ret = "x2.UGFetchSuspendMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGFlushMetricMsg: ret = "x2.UGFlushMetricMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGFollowKeyMsg: ret = "x2.UGFollowKeyMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGOpenStreamMsg: ret = "x2.UGOpenStreamMsg";  break;
+        case ams_MsgHeaderMsgs_x2_UGPubMetricMsg: ret = "x2.UGPubMetricMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGPubMsg : ret = "x2.UGPubMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGPubcreditMsg: ret = "x2.UGPubcreditMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGQueryIndexRecMsg: ret = "x2.UGQueryIndexRecMsg";  break;
@@ -3296,6 +3322,7 @@ const char* ams::type_ToCstr(const ams::MsgHeaderMsgs& parent) {
         case ams_MsgHeaderMsgs_x2_UGSubscribeMetricIdMsg: ret = "x2.UGSubscribeMetricIdMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGSubscribeMetricRegxMsg: ret = "x2.UGSubscribeMetricRegxMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGSyncMsg: ret = "x2.UGSyncMsg";  break;
+        case ams_MsgHeaderMsgs_x2_UGUndefMetricMsg: ret = "x2.UGUndefMetricMsg";  break;
         case ams_MsgHeaderMsgs_x2_UGWatchMsg: ret = "x2.UGWatchMsg";  break;
         case ams_MsgHeaderMsgs_x2_UndefMetricMsg: ret = "x2.UndefMetricMsg";  break;
         case ams_MsgHeaderMsgs_x2_UpdateMetricMsg: ret = "x2.UpdateMetricMsg";  break;
@@ -3697,6 +3724,10 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeaderMsgs& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"chEndMsg",8)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_GUWatchEndMsg); ret = true; break; }
                     break;
                 }
+                case LE_STR8('x','2','.','K','a','f','k','a'): {
+                    if (memcmp(rhs.elems+8,"BatchMsg",8)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_KafkaBatchMsg); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('x','2','.','O','f','f','s','e'): {
                     if (memcmp(rhs.elems+8,"tMetaMsg",8)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_OffsetMetaMsg); ret = true; break; }
                     break;
@@ -3763,8 +3794,16 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeaderMsgs& parent, algo::strptr rhs) {
                     if (memcmp(rhs.elems+8,"DefragMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_IndexDefragMsg); ret = true; break; }
                     break;
                 }
+                case LE_STR8('x','2','.','K','a','f','k','a'): {
+                    if (memcmp(rhs.elems+8,"MarkerMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_KafkaMarkerMsg); ret = true; break; }
+                    break;
+                }
                 case LE_STR8('x','2','.','M','e','t','r','i'): {
                     if (memcmp(rhs.elems+8,"cBlockMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_MetricBlockMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','U','G','D','e','f'): {
+                    if (memcmp(rhs.elems+8,"MetricMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_UGDefMetricMsg); ret = true; break; }
                     break;
                 }
                 case LE_STR8('x','2','.','U','G','F','o','l'): {
@@ -3772,6 +3811,7 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeaderMsgs& parent, algo::strptr rhs) {
                     break;
                 }
                 case LE_STR8('x','2','.','U','G','P','u','b'): {
+                    if (memcmp(rhs.elems+8,"MetricMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_UGPubMetricMsg); ret = true; break; }
                     if (memcmp(rhs.elems+8,"creditMsg",9)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_UGPubcreditMsg); ret = true; break; }
                     break;
                 }
@@ -3867,6 +3907,10 @@ bool ams::type_SetStrptrMaybe(ams::MsgHeaderMsgs& parent, algo::strptr rhs) {
                 }
                 case LE_STR8('x','2','.','U','G','F','l','u'): {
                     if (memcmp(rhs.elems+8,"shMetricMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_UGFlushMetricMsg); ret = true; break; }
+                    break;
+                }
+                case LE_STR8('x','2','.','U','G','U','n','d'): {
+                    if (memcmp(rhs.elems+8,"efMetricMsg",11)==0) { type_SetEnum(parent,ams_MsgHeaderMsgs_x2_UGUndefMetricMsg); ret = true; break; }
                     break;
                 }
             }
@@ -4647,6 +4691,20 @@ bool ams::MsgHeaderMsgs_PrintMsg(algo::cstring &str, ams::MsgHeader &msg, u32 ms
             }
             return row != NULL;
         }
+        case 3306: {
+            x2::KafkaBatchMsg *row = (sizeof(x2::KafkaBatchMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::KafkaBatchMsg_Castdown(msg);
+            if (row) {
+                KafkaBatchMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
+        case 3307: {
+            x2::KafkaMarkerMsg *row = (sizeof(x2::KafkaMarkerMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::KafkaMarkerMsg_Castdown(msg);
+            if (row) {
+                KafkaMarkerMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
         case 640: {
             x2::Key *row = (sizeof(x2::Key) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::Key_Castdown(msg);
             if (row) {
@@ -5039,6 +5097,13 @@ bool ams::MsgHeaderMsgs_PrintMsg(algo::cstring &str, ams::MsgHeader &msg, u32 ms
             }
             return row != NULL;
         }
+        case 3140: {
+            x2::UGDefMetricMsg *row = (sizeof(x2::UGDefMetricMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::UGDefMetricMsg_Castdown(msg);
+            if (row) {
+                UGDefMetricMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
         case 723: {
             x2::UGEndRequestMsg *row = (sizeof(x2::UGEndRequestMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::UGEndRequestMsg_Castdown(msg);
             if (row) {
@@ -5078,6 +5143,13 @@ bool ams::MsgHeaderMsgs_PrintMsg(algo::cstring &str, ams::MsgHeader &msg, u32 ms
             x2::UGOpenStreamMsg *row = (sizeof(x2::UGOpenStreamMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::UGOpenStreamMsg_Castdown(msg);
             if (row) {
                 UGOpenStreamMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
+        case 3141: {
+            x2::UGPubMetricMsg *row = (sizeof(x2::UGPubMetricMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::UGPubMetricMsg_Castdown(msg);
+            if (row) {
+                UGPubMetricMsg_Print(*row, str);
             }
             return row != NULL;
         }
@@ -5162,6 +5234,13 @@ bool ams::MsgHeaderMsgs_PrintMsg(algo::cstring &str, ams::MsgHeader &msg, u32 ms
             x2::UGSyncMsg *row = (sizeof(x2::UGSyncMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::UGSyncMsg_Castdown(msg);
             if (row) {
                 UGSyncMsg_Print(*row, str);
+            }
+            return row != NULL;
+        }
+        case 3139: {
+            x2::UGUndefMetricMsg *row = (sizeof(x2::UGUndefMetricMsg) > msg_len || u64(i64(msg.length)) > msg_len) ? NULL : x2::UGUndefMetricMsg_Castdown(msg);
+            if (row) {
+                UGUndefMetricMsg_Print(*row, str);
             }
             return row != NULL;
         }
@@ -6706,6 +6785,40 @@ void ams::MsgHeaderMsgs_PrintFmt(algo::MsgFmt &fmt, ams::MsgHeader &msg, algo::c
             }
             break;
         }
+        case 3306: {
+            if (x2::KafkaBatchMsg *castrow = x2::KafkaBatchMsg_Castdown(msg)) {
+                x2::KafkaBatchMsg &row = *castrow;
+                if (fmt.format == algo_MsgFmt_format_bin) {
+                    out << algo::strptr((char*)&msg, i32(msg.length));
+                } else if (!fmt.pretty) {
+                    x2::KafkaBatchMsg_Print(row, out);
+                } else {
+                    i32 strip = fmt.strip;
+                    fmt.strip = 0;
+                    algo_lib::MsgFmt_Indent(fmt, out);
+                    if (fmt.strip == 0) {
+                        algo::cstring &str = out;
+                        algo::tempstr temp;
+                        str << "x2.KafkaBatchMsg";
+
+                        u16_Print(row.nrec, temp);
+                        PrintAttrSpaceReset(str,"nrec", temp);
+
+                        bool_Print(row.createtime, temp);
+                        PrintAttrSpaceReset(str,"createtime", temp);
+
+                        i64_Print(row.maxts, temp);
+                        PrintAttrSpaceReset(str,"maxts", temp);
+                        algo_lib::MsgFmt_Showlen(fmt, i32(msg.length), out);
+                    }
+                    algo_lib::MsgFmt_PrintBytes(fmt, "keytab", algo::memptr_ToStrptr(x2::keytab_Getary(row)), out);
+                    algo_lib::MsgFmt_PrintBytes(fmt, "batch", algo::memptr_ToStrptr(x2::batch_Getary(row)), out);
+                    fmt.strip = strip;
+                }
+                printed = true;
+            }
+            break;
+        }
         case 640: {
             if (x2::Key *castrow = x2::Key_Castdown(msg)) {
                 x2::Key &row = *castrow;
@@ -7870,6 +7983,43 @@ void ams::MsgHeaderMsgs_PrintFmt(algo::MsgFmt &fmt, ams::MsgHeader &msg, algo::c
                         }
                         x2::Cutcomp_Print(elem, out);
                     }ind_end;
+                    fmt.strip = strip;
+                }
+                printed = true;
+            }
+            break;
+        }
+        case 3140: {
+            if (x2::UGDefMetricMsg *castrow = x2::UGDefMetricMsg_Castdown(msg)) {
+                x2::UGDefMetricMsg &row = *castrow;
+                if (fmt.format == algo_MsgFmt_format_bin) {
+                    out << algo::strptr((char*)&msg, i32(msg.length));
+                } else if (!fmt.pretty) {
+                    x2::UGDefMetricMsg_Print(row, out);
+                } else {
+                    i32 strip = fmt.strip;
+                    fmt.strip = 0;
+                    algo_lib::MsgFmt_Indent(fmt, out);
+                    if (fmt.strip == 0) {
+                        algo::cstring &str = out;
+                        algo::tempstr temp;
+                        str << "x2.UGDefMetricMsg";
+
+                        x2::RequestId_Print(row.request_id, temp);
+                        PrintAttrSpaceReset(str,"request_id", temp);
+
+                        u32_Print(row.metric_index, temp);
+                        PrintAttrSpaceReset(str,"metric_index", temp);
+
+                        x2::MetricType_Print(row.metric_type, temp);
+                        PrintAttrSpaceReset(str,"metric_type", temp);
+
+                        x2::Unit_Print(row.metric_unit, temp);
+                        PrintAttrSpaceReset(str,"metric_unit", temp);
+                        algo_lib::MsgFmt_Showlen(fmt, i32(msg.length), out);
+                    }
+                    algo_lib::MsgFmt_PrintBytes(fmt, "metric_name", x2::metric_name_Getary(row), out);
+                    algo_lib::MsgFmt_PrintBytes(fmt, "label", x2::label_Getary(row), out);
                     fmt.strip = strip;
                 }
                 printed = true;
@@ -9203,6 +9353,25 @@ ams::MsgHeaderMsgs ams::MsgHeaderMsgs_ReadMsg(algo::strptr str, algo::ByteAry &b
             algo_lib::_db.varlenbuf = varlenbuf_save;
         } break; // x2::JsonMsg case
 
+        case ams_MsgHeaderMsgs_x2_KafkaBatchMsg: {
+            int len = sizeof(x2::KafkaBatchMsg);
+            x2::KafkaBatchMsg *ctype = new(ary_AllocN(buf, len).elems) x2::KafkaBatchMsg; // default values
+            algo::ByteAry varlenbuf;
+            algo::ByteAry *varlenbuf_save = algo_lib::_db.varlenbuf;
+            algo_lib::_db.varlenbuf = &varlenbuf;
+            ok = KafkaBatchMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+            len += ary_N(varlenbuf);
+            ctype->length = u32(len);
+            ary_Addary(buf, ary_Getary(varlenbuf));
+            algo_lib::_db.varlenbuf = varlenbuf_save;
+        } break; // x2::KafkaBatchMsg case
+
+        case ams_MsgHeaderMsgs_x2_KafkaMarkerMsg: {
+            int len = sizeof(x2::KafkaMarkerMsg);
+            x2::KafkaMarkerMsg *ctype = new(ary_AllocN(buf, len).elems) x2::KafkaMarkerMsg; // default values
+            ok = KafkaMarkerMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+        } break; // x2::KafkaMarkerMsg case
+
         case ams_MsgHeaderMsgs_x2_Key: {
             int len = sizeof(x2::Key);
             x2::Key *ctype = new(ary_AllocN(buf, len).elems) x2::Key; // default values
@@ -9770,6 +9939,19 @@ ams::MsgHeaderMsgs ams::MsgHeaderMsgs_ReadMsg(algo::strptr str, algo::ByteAry &b
             algo_lib::_db.varlenbuf = varlenbuf_save;
         } break; // x2::UGCutMsg case
 
+        case ams_MsgHeaderMsgs_x2_UGDefMetricMsg: {
+            int len = sizeof(x2::UGDefMetricMsg);
+            x2::UGDefMetricMsg *ctype = new(ary_AllocN(buf, len).elems) x2::UGDefMetricMsg; // default values
+            algo::ByteAry varlenbuf;
+            algo::ByteAry *varlenbuf_save = algo_lib::_db.varlenbuf;
+            algo_lib::_db.varlenbuf = &varlenbuf;
+            ok = UGDefMetricMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+            len += ary_N(varlenbuf);
+            ctype->length = u32(len);
+            ary_Addary(buf, ary_Getary(varlenbuf));
+            algo_lib::_db.varlenbuf = varlenbuf_save;
+        } break; // x2::UGDefMetricMsg case
+
         case ams_MsgHeaderMsgs_x2_UGEndRequestMsg: {
             int len = sizeof(x2::UGEndRequestMsg);
             x2::UGEndRequestMsg *ctype = new(ary_AllocN(buf, len).elems) x2::UGEndRequestMsg; // default values
@@ -9833,6 +10015,12 @@ ams::MsgHeaderMsgs ams::MsgHeaderMsgs_ReadMsg(algo::strptr str, algo::ByteAry &b
             ary_Addary(buf, ary_Getary(varlenbuf));
             algo_lib::_db.varlenbuf = varlenbuf_save;
         } break; // x2::UGOpenStreamMsg case
+
+        case ams_MsgHeaderMsgs_x2_UGPubMetricMsg: {
+            int len = sizeof(x2::UGPubMetricMsg);
+            x2::UGPubMetricMsg *ctype = new(ary_AllocN(buf, len).elems) x2::UGPubMetricMsg; // default values
+            ok = UGPubMetricMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+        } break; // x2::UGPubMetricMsg case
 
         case ams_MsgHeaderMsgs_x2_UGPubMsg: {
             int len = sizeof(x2::UGPubMsg);
@@ -9954,6 +10142,12 @@ ams::MsgHeaderMsgs ams::MsgHeaderMsgs_ReadMsg(algo::strptr str, algo::ByteAry &b
             x2::UGSyncMsg *ctype = new(ary_AllocN(buf, len).elems) x2::UGSyncMsg; // default values
             ok = UGSyncMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
         } break; // x2::UGSyncMsg case
+
+        case ams_MsgHeaderMsgs_x2_UGUndefMetricMsg: {
+            int len = sizeof(x2::UGUndefMetricMsg);
+            x2::UGUndefMetricMsg *ctype = new(ary_AllocN(buf, len).elems) x2::UGUndefMetricMsg; // default values
+            ok = UGUndefMetricMsg_ReadStrptrMaybe(*ctype, str); // now read attributes
+        } break; // x2::UGUndefMetricMsg case
 
         case ams_MsgHeaderMsgs_x2_UGWatchMsg: {
             int len = sizeof(x2::UGWatchMsg);

@@ -21,20 +21,15 @@
 #pragma once
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/command_gen.inl.h"
+#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/lib_ams_gen.inl.h"
 #include "include/gen/ams_gen.inl.h"
 #include "include/gen/report_gen.inl.h"
-#include "include/gen/algo_lib_gen.inl.h"
 //#pragma endinclude
 
 // --- ams_sendtest.FChild..Ctor
 inline  ams_sendtest::FChild::FChild() {
     ams_sendtest::FChild_Init(*this);
-}
-
-// --- ams_sendtest.FChild..Dtor
-inline  ams_sendtest::FChild::~FChild() {
-    ams_sendtest::FChild_Uninit(*this);
 }
 
 // --- ams_sendtest.FTest.recv_latency_ns.EmptyQ

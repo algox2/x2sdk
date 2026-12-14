@@ -30,10 +30,12 @@
 enum samp_geo_FieldIdEnum {    // samp_geo.FieldId.value
      samp_geo_FieldId_id
     ,samp_geo_FieldId_zone
+    ,samp_geo_FieldId_trip
+    ,samp_geo_FieldId_trip_ms
     ,samp_geo_FieldId_value
 };
 
-enum { samp_geo_FieldIdEnum_N = 3 };
+enum { samp_geo_FieldIdEnum_N = 5 };
 
 namespace samp_geo { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -266,6 +268,8 @@ struct FVehicle { // samp_geo.FVehicle: A vehicle the reader has seen
     u32                   ind_vehicle_hashval;   // hash value
     u32                   id;                    //   0  Vehicle id, as the telemetry names it
     algo::cstring         zone;                  // Zone the vehicle's last position fell in; empty outside every zone
+    algo::cstring         trip;                  // Trip whose delivery row the reader wrote last; empty before the first
+    i64                   trip_ms;               //   0  Time of the position that wrote the delivery row of trip; a later delivery comes after it
     // func:samp_geo.FVehicle..AssignOp
     inline samp_geo::FVehicle& operator =(const samp_geo::FVehicle &rhs) = delete;
     // func:samp_geo.FVehicle..CopyCtor
@@ -367,9 +371,11 @@ inline void          FieldId_Init(samp_geo::FieldId& parent);
 void                 FieldId_Print(samp_geo::FieldId row, algo::cstring& str) __attribute__((nothrow));
 
 // --- samp_geo.Vehicle
-struct Vehicle { // samp_geo.Vehicle: Snapshot record of samp_geo: one vehicle and the zone it stands in
-    u32             id;     //   0  Vehicle id, as the telemetry names it
-    algo::cstring   zone;   // Zone the vehicle's last position fell in; empty outside every zone
+struct Vehicle { // samp_geo.Vehicle: Snapshot record of samp_geo: a vehicle, its zone and its last delivered trip
+    u32             id;        //   0  Vehicle id, as the telemetry names it
+    algo::cstring   zone;      // Zone the vehicle's last position fell in; empty outside every zone
+    algo::cstring   trip;      // Trip whose delivery row the reader wrote last; empty before the first
+    i64             trip_ms;   //   0  Time of the position that wrote the delivery row of trip; a later delivery comes after it
     // func:samp_geo.Vehicle..Ctor
     inline               Vehicle() __attribute__((nothrow));
 };

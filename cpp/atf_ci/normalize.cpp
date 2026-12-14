@@ -20,6 +20,7 @@
 
 #include "include/algo.h"
 #include "include/atf_ci.h"
+#include "include/lib_git.h"
 
 // -----------------------------------------------------------------------------
 
@@ -71,7 +72,7 @@ static void UpdateGitfile() {
     acr.cmd.write=true;
     acr.cmd.print=false;
     acr.cmd.report=false;
-    acr.fstdin<<"<"<<txnfile;
+    acr.proc.fstdin<<"<"<<txnfile;
     acr_ExecX(acr);
 }
 
@@ -132,7 +133,7 @@ void atf_ci::citest_scanreadme() {
     command::acr_proc acr;
     acr.cmd.write   = true;
     acr.cmd.merge   = true;
-    acr.fstdin << "<"<<tempfile.filename;
+    acr.proc.fstdin << "<"<<tempfile.filename;
     acr.cmd.print   = true;
     acr.cmd.report  = false;
     acr_ExecX(acr);
@@ -404,7 +405,7 @@ void atf_ci::citest_bootstrap() {
             abt.cmd.report      = false;// stay quiet
             abt.cmd.build       = false;
             algo::StringToFile(text,tempfile.filename);
-            abt.fstdout << ">>" << tempfile.filename;// append
+            abt.proc.fstdout << ">>" << tempfile.filename;// append
             abt_ExecX(abt);
 
             // atomically move new bootstrap file into final location
@@ -449,9 +450,7 @@ void atf_ci::citest_non_copyrighted() {
     }ind_end;
     ind_beg(atf_ci::_db_targsrc_curs, ts, atf_ci::_db) {
         algo::Smallstr200 src(src_Get(ts));
-        if (!algo::StartsWithQ(src,"extern")
-            && !algo::StartsWithQ(src,"cpp/gen")
-            && !algo::StartsWithQ(src,"include/gen")) {
+        if (!algo::StartsWithQ(src,"extern") && !lib_git::FindGendir(src)) {
             tempstr contents(algo::FileToString(src));
             if (algo::FindStr(contents,"Copyright") < 0) {
                 bad << src << eol;
@@ -642,7 +641,7 @@ static void IndentCPP() {
     ind_beg(algo::FileLine_curs,fname,proc.from_stdout)  {
         atf_ci::FGitfile *gitfile = atf_ci::ind_gitfile_Find(fname);
         bool noindent = gitfile && gitfile->c_noindent;
-        bool ourfile = FindStr(fname,"/gen/") == -1 && FindStr(fname,"extern/") == -1;
+        bool ourfile = !lib_git::FindGendir(fname) && FindStr(fname,"extern/") == -1;
         if  (FileQ(fname) && ourfile && !noindent && !GeneratedHdrQ(fname)) {
             list << fname << eol;
             prlog_("*");
@@ -744,7 +743,7 @@ void atf_ci::citest_copyright_srcfile() {
         atf_ci::FGitfile *gitfile = atf_ci::ind_gitfile_Find(fname);
         atf_ci::FTargsrc *targsrc = gitfile ? gitfile->c_targsrc : NULL;
         atf_ci::FScriptfile *scriptfile = gitfile ? gitfile->c_scriptfile : NULL;
-        bool ourfile = FindStr(fname,"/gen/") == -1 && FindStr(fname,"extern/") == -1;
+        bool ourfile = !lib_git::FindGendir(fname) && FindStr(fname,"extern/") == -1;
         bool added = StartsWithQ(line,"A");
         bool stampable = FileQ(fname) && ourfile && (targsrc || scriptfile);
         if (stampable && (!added || FindStr(algo::FileToString(fname),"Copyright (C)") == -1)) {
@@ -1016,11 +1015,11 @@ void atf_ci::citest_check_ainst() {
     command::src_ed_proc src;
     command::where_Alloc(src.cmd) << "name:ainst.extpkg_%";
     src.cmd.loc = true;
-    src.fstdout = "|";
+    src.proc.fstdout = "|";
     src_ed_Start(src);
     strptr prefix = "ainst::extpkg_";
     int n_err = 0;
-    ind_beg(algo::FileLine_curs, line, src.from_stdout) {
+    ind_beg(algo::FileLine_curs, line, src.proc.from_stdout) {
         strptr trimmed = Trimmed(line);
         strptr file = Pathcomp(trimmed, ":LL");
         strptr func = Pathcomp(trimmed, "(RL RR");
@@ -1036,9 +1035,9 @@ void atf_ci::citest_check_ainst() {
             }
         }
     }ind_end;
-    src_ed_Wait(src);
-    vrfy(src.status == 0, tempstr()<<"atf_ci.src_ed_fail"
-         <<Keyval("status",src.status)
+    algo_lib::ProcWait(src.proc);
+    vrfy(src.proc.status == 0, tempstr()<<"atf_ci.src_ed_fail"
+         <<Keyval("status",src.proc.status)
          <<Keyval("comment","src_ed could not list the package functions, so nothing was checked"));
     // Every package pins a release.  A missing dev.extpkgver row reads as version 0; the install
     // still works because each url carries its version, but a later rpm gets the wrong Version tag.
@@ -1092,11 +1091,11 @@ static void ReportInstallScript(strptr inst, int lineno, strptr comment) {
 void atf_ci::citest_install_script() {
     command::ainst_proc ainst;
     ainst.cmd.script = true;
-    ainst.fstdout = "|";
+    ainst.proc.fstdout = "|";
     ainst_Start(ainst);
     tempstr inst("preamble");
     int clone_line = 0;
-    ind_beg(algo::FileLine_curs,line,ainst.from_stdout) {
+    ind_beg(algo::FileLine_curs,line,ainst.proc.from_stdout) {
         int lineno = ind_curs(line).i + 1;
         strptr trimmed = algo::Trimmed(line);
         if (StartsWithQ(trimmed,"inst_") && EndsWithQ(trimmed,"_stage() {")) {
@@ -1133,9 +1132,9 @@ void atf_ci::citest_install_script() {
     if (clone_line > 0) {
         ReportInstallScript(inst, clone_line, "git clone is not moved to a named revision");
     }
-    ainst_Wait(ainst);
-    vrfy(ainst.status == 0, tempstr()<<"atf_ci.ainst_fail"
-         <<Keyval("status",ainst.status)
+    algo_lib::ProcWait(ainst.proc);
+    vrfy(ainst.proc.status == 0, tempstr()<<"atf_ci.ainst_fail"
+         <<Keyval("status",ainst.proc.status)
          <<Keyval("comment","ainst could not produce the install script"));
 }
 
@@ -1183,10 +1182,10 @@ void atf_ci::citest_llrecipe() {
          tempstr() << "atf_ci.tmpfile" << Keyval("path", tempfile.filename));
     command::acr_compl_proc proc;
     proc.cmd.check_batch = true;
-    proc.fstdin = tempfile.filename;
-    proc.fstdout = "|";
+    proc.proc.fstdin = tempfile.filename;
+    proc.proc.fstdout = "|";
     acr_compl_Start(proc);
-    ind_beg(algo::FileLine_curs, line, proc.from_stdout) {
+    ind_beg(algo::FileLine_curs, line, proc.proc.from_stdout) {
         algo::Tuple tup;
         if (algo::Tuple_ReadStrptrMaybe(tup, line) && tup.head.value == "acr_compl.checkerr") {
             u64 id = ~u64(0);
@@ -1202,10 +1201,10 @@ void atf_ci::citest_llrecipe() {
             prerr(line);
         }
     }ind_end;
-    acr_compl_Wait(proc);
-    if (proc.status != 0 && nerr == 0) {
+    algo_lib::ProcWait(proc.proc);
+    if (proc.proc.status != 0 && nerr == 0) {
         prlog("atf_ci.llrecipe"
-              << Keyval("status", algo::DescribeWaitStatus(proc.status))
+              << Keyval("status", algo::DescribeWaitStatus(proc.proc.status))
               << Keyval("comment", "acr_compl -check_batch failed and checked no recipe"));
         nerr++;
     }

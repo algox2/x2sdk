@@ -330,6 +330,9 @@ namespace algo {
     static const i64 WTIME_PER_SEC  = 10000000;
     static const i64 WTIME_PER_MSEC = 10000;
     static const i64 WTIME_PER_USEC = 10;
+    // The most digits a scaled integer holds (ReadScaledMaybe, PrintScaled): an i128 holds
+    // 38, the widest decimal Parquet, Iceberg and Spark take.
+    static const i32 MAX_SCALED_DIGIT = 38;
 
     struct Alloc {
         void *ctx;
@@ -367,7 +370,12 @@ namespace algo { // update-hdr
     // -------------------------------------------------------------------
     // cpp/lib/algo/backtrace.cpp -- Print stack trace in case of crash
     //
-    void ShowStackTrace(uintptr_t start_ip, cstring &out);
+
+    // Append the call stack to OUT, one algo_lib.retaddr line per frame, from the frame at START_IP
+    // outward; when no frame matches START_IP, from the caller of ShowStackTrace.
+    // START_EXACT says START_IP is the faulting instruction of a signal; otherwise it is a return
+    // address, and each return address names the function holding the call before it.
+    void ShowStackTrace(uintptr_t start_ip, bool start_exact, cstring &out);
     void FatalErrorExit(const char *a) __attribute__((noreturn));
 
     // catch fatal signals and show backtrace
@@ -438,6 +446,10 @@ namespace algo { // update-hdr
     // eight-byte, little-endian signed
     bool DecodeLEI64(algo::memptr &buf, i64 &result);
     bool DecodeBEF64(algo::memptr &buf, double &result);
+
+    // Decode an IEEE 754 half (float16), little-endian: sign, 5 bits of exponent, 10 of
+    // fraction.  RESULT is its value, which every double holds exactly.
+    bool DecodeLEF16(algo::memptr &buf, double &result);
     bool DecodeLEF32(algo::memptr &buf, float &result);
     bool DecodeLEF64(algo::memptr &buf, double &result);
 
@@ -466,6 +478,12 @@ namespace algo { // update-hdr
     // Pinned by atf_unit algo_lib.DecodeNRange.
     bool DecodeNBytes(algo::memptr &buf, i64 n, algo::memptr &result);
 
+    // N bytes, a big-endian two's complement integer of any width, as an Avro or Parquet
+    // decimal holds its unscaled value.  The bytes above the low sixteen may only extend the
+    // sign: a value wider than 128 bits, or an N outside [1,bytes remaining in BUF], leaves
+    // BUF and RESULT alone.
+    bool DecodeBEIntN(algo::memptr &buf, i64 n, i128 &result);
+
     // N bytes as chars, accepting the same range of N as DecodeNBytes.
     bool DecodeNChars(algo::memptr &buf, i64 n, strptr &result);
 
@@ -481,6 +499,13 @@ namespace algo { // update-hdr
     // -------------------------------------------------------------------
     // cpp/lib/algo/bin_encode.cpp
     //
+
+    // VALUE as N bytes, a big-endian two's complement integer, the sign extended above the
+    // low sixteen bytes; SignedByteWidth gives the fewest bytes that hold it.
+    void EncodeBEIntN(algo::ByteAry &buf, i128 value, i64 n);
+
+    // Return the fewest bytes, 1 to 16, that hold VALUE as a two's complement integer.
+    i64 SignedByteWidth(i128 value);
     void EncodeBoolean(algo::ByteAry &buf, bool value);
     void EncodeU8(algo::ByteAry &buf, u8 value);
     void EncodeI8(algo::ByteAry &buf, i8 value);
@@ -496,6 +521,11 @@ namespace algo { // update-hdr
     void EncodeLEI64(algo::ByteAry &buf, i64 value);
     void EncodeBEF64(algo::ByteAry &buf, double value);
     void EncodeLEF32(algo::ByteAry &buf, float value);
+
+    // Append to BUF the IEEE 754 half (float16) nearest to VALUE, little-endian, a tie to
+    // the even half: sign, 5 bits of exponent, 10 of fraction.  A value at or past 65520,
+    // where the halves end, becomes an infinity; NaN becomes a quiet NaN.
+    void EncodeLEF16(algo::ByteAry &buf, double value);
     void EncodeLEF64(algo::ByteAry &buf, double value);
 
     // variable-length, continuation bit, u32
@@ -520,6 +550,10 @@ namespace algo { // update-hdr
     // IEEE 802.3/zlib CRC-32, table-driven; fixed regardless of build.
     u32 CRC32IEEE(u32 old, const u8 *data, size_t len);
 
+    // Return the CRC-32 of BUF in the form zlib, gzip, PNG, S3 and Parquet store: CRC32IEEE
+    // from all ones, inverted.
+    u32 CRC32IEEEOf(algo::memptr buf);
+
     // Continue the CRC-32C of OLD over LEN bytes at DATA and return the new value, from a table.
     // It equals the CRC32 instruction's result, so builds without the instruction hash alike.
     u32 CRC32StepSw(u32 old, const u8 *data, size_t len);
@@ -527,6 +561,18 @@ namespace algo { // update-hdr
     // FNV-1a 64-bit over LEN bytes at X, continuing from OLD; pass the offset
     // basis 14695981039346656037 to start a new hash.
     u64 Fnv1a64Step(u64 old, const u8 *x, size_t len);
+
+    // FNV-1a 32-bit over LEN bytes at X, continuing from OLD; pass the offset
+    // basis 2166136261 to start a new hash.
+    u32 Fnv1a32Step(u32 old, const u8 *x, size_t len);
+
+    // Return the MurmurHash2 (32-bit) of BUF with SEED, reading 4-byte blocks
+    // little-endian; Kafka's default partitioner passes seed 0x9747b28c.
+    u32 Murmur2(algo::memptr buf, u32 seed);
+
+    // Return the XXH64 hash of BUF with SEED, as the reference xxHash and Go's
+    // cespare/xxhash compute it, so a key hashed here matches one hashed there.
+    u64 Xxh64(algo::memptr buf, u64 seed);
 
     // -------------------------------------------------------------------
     // cpp/lib/algo/decimal.cpp
@@ -539,12 +585,27 @@ namespace algo { // update-hdr
     // Stop after first non-conforming char, error if no digit has been met.
     bool TryParseDecimal(algo::StringIter &iter, algo::Decimal &result);
 
-    // Print Decimal
+    // Print Decimal PARENT to STR: the mantissa scaled by its exponent (PrintScaled), with the
+    // exponent's zeros after it when the exponent is positive.
     //     (user-implemented function, prototype is in amc-generated header)
     // void Decimal_Print(algo::Decimal parent, algo::cstring &str); // dmmeta.cfmt:algo.Decimal.String
 
     // Read Decimal from string
     // bool Decimal_ReadStrptrMaybe(algo::Decimal &parent, algo::strptr in_str); // dmmeta.cfmt:algo.Decimal.String
+
+    // Read TEXT, a decimal number ([-]digits[.digits]), as UNSCALED times 10^-SCALE, and
+    // return whether it reads whole: a digit past SCALE other than a trailing zero, no digit,
+    // a character the number does not take, a SCALE outside [0,MAX_SCALED_DIGIT], or an
+    // unscaled value of more than MAXDIGIT significant digits (or MAX_SCALED_DIGIT) refuses,
+    // so no digit is lost.  MAXDIGIT is the precision of a decimal type; a leading zero is no
+    // digit of the value.
+    bool ReadScaledMaybe(algo::strptr text, i32 scale, i32 maxdigit, i128 &unscaled);
+
+    // Print UNSCALED times 10^-SCALE to OUT as a decimal number: SCALE digits after the point
+    // and at least one before it, and no point when SCALE is 0 or less.  ReadScaledMaybe reads
+    // the text back for a SCALE of 0 to MAX_SCALED_DIGIT; Decimal_Print prints every algo::Decimal
+    // through it.
+    void PrintScaled(i128 unscaled, i32 scale, algo::cstring &out);
 
     // Convert Decimal PARENT to double by printing it and parsing the text back, so the parser is
     // the one definition of what a decimal means, and libm's pow plays no part.
@@ -599,6 +660,15 @@ namespace algo { // update-hdr
     // Wrapper for c library realpath function.
     // On Windows: read path and expand all soft links along the way; Also eat ..'s.
     tempstr GetFullPath(strptr path) __attribute__((nothrow));
+
+    // Return the real path of PATH, taken relative to the current directory unless
+    // absolute, whether or not the file exists (realpath -m).  The walk goes one
+    // component at a time, as the kernel's does: a link is followed to its target, a
+    // dangling one included; .. takes the parent of the path resolved so far; a component
+    // that does not exist is kept as named.  A check of a file about to be created (a
+    // write's scope, the rules of its path) needs this, since GetFullPath answers empty
+    // for it.  Return empty past 40 links, the kernel's bound, as a link loop has.
+    tempstr GetFullPathMissing(strptr path) __attribute__((nothrow));
 
     // Delete file F.
     // Return success code.
@@ -674,6 +744,28 @@ namespace algo { // update-hdr
     // If file is not found or is not accessible, return 0.
     algo::UnTime ModTime(strptr filename);
 
+    // Return the modification time of ST to the nanosecond.
+    // Darwin names the field st_mtimespec, Linux st_mtim.
+    algo::UnTime StatModTime(struct stat &st);
+
+    // Set the access and modification times of file PATH to those of ST, to the
+    // nanosecond; return false and leave errno when the call failed.
+    // Darwin names the fields st_atimespec and st_mtimespec, Linux st_atim and st_mtim.
+    bool SetFileTimeMaybe(strptr path, struct stat &st);
+
+    // Rename FROM to TO only when TO does not exist, in one system call, so two
+    // processes racing to create TO never overwrite each other; return false and
+    // leave errno (EEXIST when TO exists).  Linux calls renameat2 with
+    // RENAME_NOREPLACE, Darwin renamex_np with RENAME_EXCL; elsewhere a hard link
+    // and an unlink of FROM give the same outcome, in two calls.
+    bool RenameNoReplaceMaybe(strptr from, strptr to);
+
+    // Flush to the device every file and folder written on the file system that
+    // holds open file FD; return false and leave errno when it failed.  Linux
+    // calls syncfs, one flush for the whole file system; elsewhere sync flushes
+    // every file system.
+    bool SyncFsMaybe(algo::Fildes fd);
+
     // Remove directory.
     // Return TRUE if operaiton succeeds
     // The function will fail if the directory is not empty. For that case,
@@ -723,6 +815,23 @@ namespace algo { // update-hdr
     // because a tmpfs gives back everything an interrupted call took.  The answer is about space
     // alone: a signal never surfaces as an error.
     int AllocateFileSpace(algo::Fildes fd, int mode, i64 offset, i64 len);
+
+    // Append the bytes of FD to OUT until a read returns no bytes, and return 0.  A partial read
+    // is no end of file (a /proc file returns one), and a read that a signal interrupts (EINTR)
+    // is made again.  Return the error number of a failed read (EAGAIN for a drained non-blocking
+    // FD), or EFBIG once OUT holds more than MAX_N bytes; OUT keeps the bytes read before.
+    int ReadToEnd(algo::Fildes fd, cstring &out, i64 max_n);
+
+    // Create a pipe whose two ends already carry FLAGS, as Linux's pipe2 does.
+    // FD receives the read end, then the write end.  Return 0, or -1 with errno set and
+    // no descriptor left open.
+    // Darwin's pipe2 exists only from macOS 27, and a build whose SDK declares it with a
+    // lower deployment target refuses an unguarded call, so Darwin takes pipe then fcntl.
+    // That leaves a window where a forking thread hands the child the write end, which
+    // holds the reader open so a read never sees eof; the window shrinks to the two fcntl
+    // calls below.  FLAGS takes O_CLOEXEC and O_NONBLOCK on both ends; any other bit fails
+    // with EINVAL, because a dropped flag reopens the window.
+    int Pipe2(int fd[2], int flags);
 
     // Return every byte of file FNAME, zero bytes included, or an empty string when
     // the file cannot be opened (FLAGS with algo_FileFlags__throw throws instead).
@@ -788,10 +897,20 @@ namespace algo { // update-hdr
     // count where the kernel refuses it.  A container or cpuset narrows what lscpu reports.
     i32 GetNcore();
 
+    // Return how many jobs a tool runs at once on a machine of NCPU CPUs that many users
+    // share: 4 for each tier of CPUs NCPU fills completely, the tiers taking 8, 16, 32, ...
+    // CPUs, each twice the last, and never fewer than 4.  8 CPUs give 4, 24 give 8, 56 give 12.
+    i32 GetSharedJobs(i32 ncpu);
+
     // Return the target of the /proc link PATH, such as /proc/<pid>/exe or /proc/<pid>/cwd,
     // or empty when it cannot be read.  A file or directory removed while a process holds it
     // makes the kernel read the link as "<path> (deleted)"; the answer is the path.
     tempstr ReadProcLink(strptr path);
+
+    // Return the path of GNU timeout, for a process that narrows PATH to the system's directories:
+    // /usr/bin/timeout on Linux, Homebrew coreutils' gtimeout on macOS, which has none; else
+    // "timeout", which PATH resolves.
+    tempstr GnuTimeoutPath();
 
     // Return the path of the binary this process is running, symlinks resolved; empty only where
     // the kernel refuses to say.  Linux reads /proc/self/exe, Darwin resolves _NSGetExecutablePath,
@@ -847,6 +966,12 @@ namespace algo { // update-hdr
     // BEWARE: this converts 1e+60 to 1e+6.
     void strptr_TrimZerosRight(strptr &str);
 
+    // Print D to OUT in the fewest digits that read back as D (std::to_chars): in fixed notation
+    // when FIXED (0.000125; 1e21 as 1000000000000000000000), else in scientific notation with a
+    // signed exponent of at least two digits (1.25e-04, 1e+21); NaN and the infinities as nan,
+    // inf and -inf.
+    void double_PrintShortest(double d, algo::cstring &out, bool fixed);
+
     // Print D to OUT with PRECISION digits after the point.  OMIT_ZEROS drops
     // trailing zeros that are safe to drop; COMMAS groups digits by 3.
     void double_PrintPrec(double d, algo::cstring &out, int precision, bool omit_zeros, bool commas);
@@ -861,6 +986,9 @@ namespace algo { // update-hdr
     // Output string STR to OUT changing all characters to uppercase.
     void strptr_ToUpper(algo::strptr str, algo::cstring& out);
     void u128_PrintHex(u128 value, algo::cstring &out, bool prefix);
+
+    // Append the bytes of BYTES to OUT as lowercase hex, two digits a byte, high nibble first.
+    void memptr_PrintHex(algo::memptr bytes, algo::cstring &out);
     void u64_PrintHex(u64 value, algo::cstring &out, int atleast, bool prefix,  bool caps);
 
     // Print VALUE to OUT as 0x-prefixed hex of at least ATLEAST characters.
@@ -900,6 +1028,10 @@ namespace algo { // update-hdr
     void strptr_PrintAligned(algo::strptr str, algo::cstring &out, int nplaces, algo::TextJust align, char c);
     //     (user-implemented function, prototype is in amc-generated header)
     // void cstring_Print(algo::cstring &row, algo::cstring &str); // dmmeta.cfmt:algo.cstring.String
+
+    // A short text that fits the room left, from outside STR, is copied in place, since most
+    // appends are a few characters and two calls cost more than the copy; else ch_Addary appends
+    // it (and refuses an alias).
     void strptr_Print(const algo::strptr &row, algo::cstring &str);
 
     // Append a space unless the string already ends with a space
@@ -1029,6 +1161,8 @@ namespace algo { // update-hdr
 
     // Built-in read function for AMC and the basis for reading tuples: scan S for an
     // identifier or quoted string into OUT.  Return FALSE when malformed (unterminated string).
+    // A quoted string's runs of plain characters (no quote, backslash or newline) go into
+    // OUT a run at a time, so a long value costs a scan and a copy, not a call per byte.
     bool cstring_ReadCmdarg(cstring &out, algo::StringIter &S, bool is_value);
 
     // Split CMDLINE into argv-style words in OUT: bare token, "-opt" or "-opt:value",
@@ -1194,8 +1328,14 @@ namespace algo { // update-hdr
     // any i64.  No-throw.
     i64 ParseCount(algo::strptr str, i64 dflt = 0);
 
-    // Parse "<number>[K|M|G|T]" (decimal SI, lower case accepted) into a u64.
-    // "inf" is (1<<62).  No-throw.
+    // Parse "<number>[K|M|G|T]" (decimal SI, lower case accepted) into a double, so a
+    // fraction such as a rate of 0.5 a second holds; DFLT for text that is no such number or
+    // is negative.  "inf" is (1<<62).  No-throw.
+    double ParseSizeD(algo::strptr str, double dflt = 0);
+
+    // Parse "<number>[K|M|G|T]" (decimal SI, lower case accepted) into a u64, the
+    // fraction dropped; DFLT for text ParseSizeD does not read.  "inf" is (1<<62).
+    // No-throw.
     u64 ParseSize(algo::strptr str, u64 dflt = 0);
 
     // Parse "<number>[ns|us|ms|s]" into a u64 nanosecond count.  No-throw.
@@ -1214,6 +1354,45 @@ namespace algo { // update-hdr
     // either bracket, or a word inside that a command would hold (|, ;, &, an option), makes
     // the text a redirect.
     tempstr SubstPlaceholder(algo::strptr text);
+
+    // -------------------------------------------------------------------
+    // cpp/lib/algo/landlock.cpp -- Landlock: confine a process's file access
+    //
+
+    // Return a Landlock ruleset that handles every file right this kernel's
+    // Landlock knows, and set ALL to those rights; with NET it also handles TCP
+    // bind and connect, which no rule grants, so the confined processes bind and
+    // connect no TCP port.  The attribute is three u64 words: a kernel before
+    // version 4 is passed the first only, one before version 6 the first two.
+    // Return -1, with errno set, when the kernel or its seccomp profile offers no
+    // Landlock, or NET asks for TCP rights a kernel before version 4 lacks
+    // (EOPNOTSUPP).
+    int LandlockCreate(u64 &all, bool net);
+
+    // Return the rights of ACCESS that Landlock grants on a file, as opposed to a
+    // directory: execute, write, read, truncate and device ioctl (Landlock 5).
+    u64 LandlockFileAccess(u64 access);
+
+    // Add to the Landlock ruleset RULESET a rule granting ACCESS beneath PATH, and
+    // return true; skip an empty or missing PATH.  A PATH that is no directory takes
+    // only the file rights of ACCESS (LandlockFileAccess).  Return false, with errno set, when the
+    // kernel refuses the rule.
+    bool LandlockAllowMaybe(int ruleset, algo::strptr path, u64 access);
+
+    // Confine this process and every process it starts later to the Landlock
+    // ruleset RULESET, close RULESET, and return true.  Return false, with errno
+    // set, when the kernel refuses.  The process must hold no_new_privs or
+    // CAP_SYS_ADMIN; this function sets no_new_privs.
+    bool LandlockRestrictMaybe(int ruleset);
+
+    // Add to this process and every process it starts later one seccomp filter
+    // that allows every system call, and return true.  The filter limits nothing:
+    // it is a mark no process can remove, which /proc/<pid>/status counts as
+    // Seccomp_filters, and credd refuses a peer that holds more filters than the
+    // daemon and no_new_privs (a sandbox an unprivileged process made).  The process
+    // must hold no_new_privs (LandlockRestrictMaybe sets it).  Return false, with
+    // errno set, when the kernel refuses.
+    bool SeccompMarkMaybe();
 
     // -------------------------------------------------------------------
     // cpp/lib/algo/lib.cpp -- Main file
@@ -1236,6 +1415,12 @@ namespace algo { // update-hdr
     // is nowhere.  A toolchain installed off the path is what the variable is for.  A
     // test of a client in another language (Go, Rust) runs only where its toolchain is.
     tempstr NativeTool(strptr envvar, strptr bin);
+
+    // Return GO, the command that runs the Go toolchain as algo::NativeTool finds it, with
+    // Go's build cache set to build/gocache of the current directory, as cargo's target
+    // dir is build/cargo: a test of the Go client writes inside the tree alone.  An empty
+    // GO, a host with no Go toolchain, stays empty.
+    tempstr GoCmd(strptr go);
 
     // Return a human-readable description of STATUS as returned by wait() / waitpid()
     tempstr DescribeWaitStatus(int status);
@@ -1309,6 +1494,17 @@ namespace algo { // update-hdr
     // slightly more often.  A MODULO of one or less yields zero.
     i32 i32_WeakRandom(i32 modulo);
 
+    // Return VALUE through the SplitMix64 finalizer: a bijection of u64 that spreads every
+    // input bit over every output bit, so ids or seeds that come from a counter look random.
+    // A caller that mixes a counter adds 0x9e3779b97f4a7c15 (the SplitMix64 step) first.
+    u64 Mix64(u64 value);
+
+    // Return the NUM/DEN nearest-rank percentile of the sorted samples SORTED: the sample at
+    // one-based rank ceil(num*n/den), in integer arithmetic, so p50 of two samples is the
+    // first and p100 the last.  A float rank truncates and sits one high, degenerating to
+    // the maximum for n <= 100.  Return 0 for no sample.
+    u64 Percentile(algo::aryptr<u64> sorted, i64 num, i64 den);
+
     // -------------------------------------------------------------------
     // cpp/lib/algo/line.cpp -- Line processing
     //
@@ -1328,6 +1524,7 @@ namespace algo { // update-hdr
     bool LinebufNext(LineBuf &L, strptr &result);
 
     // Read up to newline (\n or \r\n) or end of file and return the substring without it.
+    // memchr finds the newline, a word at a time.
     strptr GetLine(StringIter &S);
 
     // Return how many lines TEXT holds, as Line_curs counts them: a last line with no line end
@@ -1358,6 +1555,27 @@ namespace algo { // update-hdr
     // for a <<EOF here-document the lines up to EOF.  Empty when no line begins with
     // PREFIX.
     tempstr GetShellStatement(strptr text, strptr prefix);
+
+    // Read LINE as a `key: value` line of front matter, the YAML block that opens a Markdoc
+    // page or a skill file.  On success set NAME to the key and VALUE to the trimmed value
+    // without the double or single quotes YAML writes around a string, and return true.
+    // A key starts the line, holds no space, and is followed by a colon that ends the line
+    // or precedes a space, so a URL such as http://host is no key.
+    bool ReadFrontMatterFieldMaybe(strptr line, strptr &name, strptr &value);
+
+    // Return the offset just past the front matter that opens the markdown TEXT, or 0 when
+    // it opens with none.  Front matter is a block between two lines of three dashes at the
+    // very top, holding at least one `key: value` line (ReadFrontMatterFieldMaybe), where every
+    // other line is blank or continues the value above it, indented or dashed as YAML writes
+    // a list.  Any other top line of dashes is a horizontal rule, and the text after it stays
+    // text.  Every tool that reads front matter reads it through here alone.
+    int GetFrontMatterEnd(strptr text);
+
+    // Return the title of the markdown TEXT: the title key of its front matter, else the
+    // text of its first heading after the front matter, else the empty string.  A Markdoc
+    // page carries its title only in the front matter, and a plain markdown page only in
+    // its heading.
+    tempstr GetMarkdownTitle(strptr text);
 
     // -------------------------------------------------------------------
     // cpp/lib/algo/prlog.cpp -- prlog macro
@@ -1451,6 +1669,7 @@ namespace algo { // update-hdr
     // Pathcomp("a.b.c.d", ".LR.LL") returns "b".
     // Pathcomp("abcxdefxghi", "x2L") returns "abcxdef".
     // Pathcomp("abcd", ".LL") returns "abcd"; Pathcomp("abcd", ".LR") returns "".
+    // Chain the steps in one EXPR (Pathcomp(s, "|LR|LR")) rather than nesting calls.
     strptr Pathcomp(strptr s, strptr expr);
 
     // Check whether Pathcomp expression PATHCOMP refers to the leftmost part of the key
@@ -1564,6 +1783,24 @@ namespace algo { // update-hdr
     bool TryParseFraction(algo::StringIter &S, double &result);
     bool TryParseDouble(algo::StringIter &iter, double &result);
 
+    // Set RESULT to the number TEXT holds whole: TryParseDouble reads it, leading white space
+    // allowed, to its end.  Return false, RESULT unchanged, for an empty text, no number, or a
+    // number followed by anything.  The whole-text forms of TryParse*, for a text that must be
+    // one number: a field, an attribute, a version part.
+    bool ParseWholeDoubleMaybe(strptr text, double &result);
+
+    // Set RESULT to the u64 TEXT holds whole (TryParseU64 to its end, within the type); false,
+    // RESULT unchanged, for any other text, a number past 2^64-1 included (ParseWholeDoubleMaybe).
+    bool ParseWholeU64Maybe(strptr text, u64 &result);
+
+    // Set RESULT to the i64 TEXT holds whole (TryParseI64 to its end, within the type); false,
+    // RESULT unchanged, for any other text, a number past the type included.
+    bool ParseWholeI64Maybe(strptr text, i64 &result);
+
+    // Set RESULT to the i32 TEXT holds whole (TryParseI32 to its end, within the type); false,
+    // RESULT unchanged, for any other text, a number past the type included.
+    bool ParseWholeI32Maybe(strptr text, i32 &result);
+
     // Return the characters from the current position up to the next SEPARATOR, taken at
     // EOF if absent, and skip the SEPARATOR.
     strptr GetTokenStrptr(StringIter &iter, const strptr& separator);
@@ -1651,6 +1888,10 @@ namespace algo { // update-hdr
     void Sep_curs_Reset(algo::Sep_curs &curs, strptr line, char sep);
     void Sep_curs_Next(algo::Sep_curs &curs);
 
+    // Set OUT to TEXT unless OUT holds text already, so the first of several reasons
+    // stays: a parser records the error that explains the rest.
+    void SetIfEmpty(algo::cstring &out, algo::strptr text);
+
     // -------------------------------------------------------------------
     // cpp/lib/algo/testrun.cpp -- Progress and separator lines a test runner prints
     //
@@ -1720,6 +1961,11 @@ namespace algo { // update-hdr
     // DateCache -- Roughly 200x faster LocalDate
     const algo::UnTime DateCache_LocalDate(algo::DateCache &dc, UnTime in);
     algo::UnTime ToUnTime(WTime s);
+
+    // Set OUT to the instant at NANOS nanoseconds into Julian day JULIAN, the form of an INT96
+    // timestamp of Parquet (old Spark and Impala writers).  Return false, OUT unchanged, for
+    // NANOS outside one day or a day past the roughly 292 years an i64 of ns spans.
+    bool JulianToUnTime(i64 julian, i64 nanos, algo::UnTime &out);
     algo::UnTime ParseUnTime(StringIter &s, const algo::strptr spec);
     algo::UnTime ParseUnTime(const algo::strptr& s, const algo::strptr spec);
 
@@ -2065,6 +2311,27 @@ namespace algo_lib { // update-hdr
     //     To convert this section to a hand-written section, remove the word 'update-hdr' from namespace line.
 
     // -------------------------------------------------------------------
+    // cpp/lib/algo/bin_decode.cpp
+    //
+
+    // Begin one decode of a generated wire codec (PbufDecode, JsonDecode, ThriftDecode, a
+    // skip of a nested Thrift value): enter one nesting level, and at the outermost level
+    // reset the allocation count (WireDecodeAlloc).  Return false past 100 levels, the limit
+    // of protobuf: a recursive message (a value holding a list of values) is otherwise as deep
+    // as its input, and a hostile input of 2 bytes per level overflows the stack.  Every call
+    // is paired with WireDecodeEnd.
+    bool WireDecodeBegin();
+
+    // End the decode that WireDecodeBegin began.
+    void WireDecodeEnd();
+
+    // Count N bytes of array capacity the decode reserved for a repeated element (0 when the
+    // array had room); return false once the outermost decode has reserved past
+    // wire_alloc_max.  An empty submessage takes 2 bytes of input and a record of 100 or more,
+    // so a decode is bounded by what it allocates.
+    bool WireDecodeAlloc(i64 n);
+
+    // -------------------------------------------------------------------
     // cpp/lib/algo/cpu_hz.cpp -- Obtain cpu_hz from a source that states it, never by measuring
     //
 
@@ -2081,12 +2348,24 @@ namespace algo_lib { // update-hdr
     // REJECTED names the figures of the sources tried before HZ, which the refusal prints with
     // the range it applied.
     void ApplyCpuHz(double hz, algo::strptr rejected = "");
+
+    // Pick the counter's rate in Hz from the figures each source gives (0 when it gives none), in
+    // order of trust: the kernel's export KERNEL_HZ, the variable ENV_HZ, the host file HOST_HZ,
+    // then the P-state figures, cpufreq's ceiling SYSDEV_HZ and cpuinfo's current clock CPUINFO_HZ.
+    // A P-state figure describes the core's clock, not the counter's, so it serves only a machine
+    // that states no rate.  A figure outside the range a process schedules on is passed over and
+    // appended to REJECTED as <source>:<hz>.  SOURCE receives the name of the source taken; with none
+    // in range, the result is CPUINFO_HZ, which ApplyCpuHz refuses.
+    double SelectCpuHz(double kernel_hz, double env_hz, double host_hz, double sysdev_hz, double cpuinfo_hz, algo::cstring &source, algo::cstring &rejected);
     void InitCpuHz();
 
-    // Demand the kernel's calibrated TSC rate, for a process that schedules on the counter, or exit.
-    // The rate is read from the kernel export, the host file TSCFREQ_PATH or the variable TSCFREQ_ENV
-    // (the variable wins), never measured, since a startup measurement mis-scales every conversion.
-    // The counter must also tick at a fixed rate: the constant_tsc flag or a stated rate vouches.
+    // Demand a stated rate of the cycle counter, for a process that schedules on the counter and
+    // whose numbers a wrong rate would falsify (a scheduler, a load generator), or exit.  The sources
+    // and their order are SelectCpuHz's: the kernel export, the variable TSCFREQ_ENV, the host file
+    // TSCFREQ_PATH, never a P-state figure and never a measurement, since a startup measurement
+    // mis-scales every conversion.  The counter must also tick at a fixed rate: the constant_tsc flag
+    // or a stated rate vouches.  A stated rate other than the one InitCpuHz took (the kernel's
+    // export or a P-state figure) replaces it.
     void RequireKernelCpuHz(strptr tscfreq_path, strptr tscfreq_env);
 
     // -------------------------------------------------------------------
@@ -2347,7 +2626,8 @@ namespace algo_lib { // update-hdr
     // is a host pid (GetHostPid), and a process inside a pid namespace, such as a
     // supervisor in a container, signals it only by this pid.  A target in a sibling
     // namespace answers that namespace's pid, which no caller meets, since each one
-    // addresses a process of its own host.  Off Linux, or with no NSpid, return HOST_PID.
+    // addresses a process of its own host.  Off Linux, or with no NSpid, return HOST_PID while
+    // it lives.
     // Test the answer before a kill: kill(0, sig) signals the caller's own process group.
     int GetLocalPid(int host_pid);
 
@@ -2422,15 +2702,17 @@ namespace algo_lib { // update-hdr
     algo::strptr ShmDir();
 
     // Make sure the segment directory exists, mounting it where this process can, and
-    // return whether it exists.  A test runner calls it before starting a cluster.
+    // return whether it exists.  The cluster supervisor and the test runners call it before
+    // making segments.
     // Linux has the tmpfs already.  On macOS any account may create and mount a RAM
-    // disk, so an 8 GiB one goes to /Volumes/shm, mode 1777.  It records no owners
-    // because only root can turn ownership on; a managed host mounts one with owners at
-    // boot, and atf_ci -reap sweeps only a disk that records them.
-    // Runners start at once, so the check and the mount run under an exclusive lock on a
-    // file in /tmp.  A same-named volume would make diskutil mount under another name,
-    // so the answer is read back and a disk that did not become the directory is detached.
-    bool ShmDirMount();
+    // disk, so one of BYTES (default 8 GiB, for a host that many test runs share) goes to
+    // /Volumes/shm, mode 1777, hidden from Finder (ShmDiskMount).  The first caller after a
+    // boot sets the size, and a later caller uses the disk it finds, whatever its size.  It
+    // records no owners because only root can turn ownership on; a managed host mounts one
+    // with owners at boot, and atf_ci -reap sweeps only a disk that records them.
+    // Supervisors and runners start at once, so the check and the mount run under an
+    // exclusive lock on a file in /tmp, and the check repeats under the lock.
+    bool ShmDirMount(i64 bytes = i64(8) << 30);
 
     // Take back the effective uid this program started with, the owner of a set-user-id
     // file, so the next system call runs with that owner's rights.  algo_lib::Userinit
@@ -2456,6 +2738,16 @@ namespace algo_lib { // update-hdr
     // hold spaces and parentheses.  A wchan of `0` means not waiting.
     bool ProcKernelState(int pid, algo::cstring &state, algo::cstring &wchan);
 
+    // Return the name of the program process PID runs, as the kernel keeps it, or "" when
+    // PID is gone.  Linux reads /proc/<pid>/comm; macOS uses libproc.
+    tempstr GetProcName(i32 pid);
+
+    // Return the start time of process PID, or "" when PID is gone.  A pid the kernel gave to
+    // another process starts at another time, so pid and start time name one process.  Linux
+    // reads field 22 of /proc/<pid>/stat in clock ticks: the fields after the last `)` start at
+    // field 3, since the command name may hold spaces and parentheses.  macOS uses libproc.
+    tempstr GetProcStart(i32 pid);
+
     // Append the id of every process on the host to PID.  Linux lists the numeric
     // directories of /proc; macOS uses libproc.
     void ListProcPid(algo::U32Ary &pid);
@@ -2478,6 +2770,23 @@ namespace algo_lib { // update-hdr
     // busy sandbox keeps only itself.  A TOOL.keep line names each kept entry.  Source stays, so a
     // strip loses no work.
     void StripCheckout(strptr dir, strptr tool);
+
+    // Give the checkout at DIR, cut from the current directory (a branch worktree, a worktree
+    // sandbox), a symlink to each dataset attached under run/ of the current directory, so a
+    // tool there reads the same rows at its default -invdir.  Return false, with an
+    // algo_lib.runlink line, when a link cannot be made; true when every one stands or none is
+    // attached.  run/ is gitignored, so git gives DIR none of them.  The link names the
+    // resolved path, whether the attachment is a symlink or a clone, since a relative target
+    // would name another directory.  An entry DIR holds that resolves (a link made earlier, a
+    // file git checked out) stays; a dangling one is replaced.  A dot entry (run/.empty) is git's.
+    bool LinkRunMaybe(strptr dir);
+
+    // Append to PATHS each lock file in ADMIN, the admin dir of a linked git worktree
+    // (.git/worktrees/<name>), that a killed git command can leave there: every *.lock and
+    // logs/*.lock.  A stale one fails the next git command that takes it (git commit takes
+    // MERGE_RR.lock under rerere.enabled).  The common dir's locks, which every worktree takes,
+    // lie outside ADMIN.  An ADMIN with no commondir file is no linked worktree's, and adds none.
+    void ListGitLocks(strptr admin, algo::StringAry &paths);
 
     // True when the current directory is in a worktree or a sandbox and not the main checkout.
     // A linked worktree's .git is a gitdir-pointer file, the main checkout's a directory.  A
@@ -2571,6 +2880,13 @@ namespace algo_lib { // update-hdr
     // file NAME.  The test takes a shared lock without waiting and drops it at once,
     // so it disturbs no holder.  A missing file is held by nobody.
     bool LockHeldQ(strptr name);
+
+    // Append to PIDS the pid of each process that holds an flock on file NAME, in
+    // the order of /proc/locks, which lists a lock by its file's device and inode
+    // under the pid of the process that took it; a forked child sharing the lock
+    // adds no pid, and a waiter holds nothing.  Off Linux, or when NAME is
+    // missing, PIDS gets nothing.
+    void ListFlockPid(strptr name, algo::U32Ary &pids);
 
     // Return the pid of the live process that holds the flock on the file NAME, as
     // the procfs mounted at /proc numbers it, or 0 when nobody holds the lock or the
@@ -2834,11 +3150,18 @@ namespace algo_lib { // update-hdr
     // showing as exit code 127 alone.
     int SpawnStart(algo_lib::Spawn &spawn);
 
-    // Start the subprocess of PROC if it is not already running, through SpawnStart, and return 0,
-    // or the errno when no child was made.  For each redirect set to "|", make a pipe and expose the
-    // parent's end on PROC (to_stdin / from_stdout / from_stderr).  To merge stderr into the stdout
-    // pipe, set fstdout="|" and fstderr=">&1".  A child that fails to exec is logged here, in the
-    // parent, and exits with code 127.
+    // Start the subprocess of PROC if it is not already running and return 0, or the errno when
+    // no child was made.  The parent describes the whole child (argv, descriptors, group, memory
+    // limit, CPU mask) in an algo_lib::Spawn, and SpawnStart makes a child that runs it in the
+    // parent's memory; with PROC.reaper the child runs under an init that kills every descendant
+    // with it (ProcStartReaper).  PROC.cmdpid gets the host pid of the command.  For each
+    // redirect set to "|", make a pipe and expose the parent's end on PROC (to_stdin /
+    // from_stdout / from_stderr).  To merge stderr into the stdout pipe, set fstdout="|" and
+    // fstderr=">&1".  A child that fails to exec is logged here, in the parent, and exits with
+    // code 127.  Under _db.watch_pgroup, a child whose group no watcher took is killed
+    // (WatchGroupMaybe) and reaped, and the return is EPIPE.  Nothing on this path throws: amc
+    // declares each generated Start and Exec that calls ProcStart nothrow, so a throw here ends the
+    // process in std::terminate.
     int ProcStart(algo_lib::FProc &proc);
 
     // Wait for the subprocess to exit.  Close to_stdin first so the child sees EOF; wait
@@ -2854,8 +3177,13 @@ namespace algo_lib { // update-hdr
     bool ProcReapQ(algo_lib::FProc &proc);
 
     // Kill the subprocess with SIGKILL and reap it; no-op when not running.  A pgroup
-    // child dies with its descendants.
+    // child dies with its descendants; a reaper child's init kills every descendant.
     void ProcKill(algo_lib::FProc &proc);
+
+    // Replace this process with the program of PROC.args, searching PATH for a relative args[0],
+    // as a tool that hands its process over does.  Return -1 only when the exec fails; errno says why.
+    // The process keeps its own descriptors, limits and process group.
+    int ProcExecv(algo_lib::FProc &proc);
 
     // Start the subprocess and wait for it; return its wait() status.
     int ProcExec(algo_lib::FProc &proc);
@@ -2878,7 +3206,9 @@ namespace algo_lib { // update-hdr
     // host whose AppArmor restricts unprivileged user namespaces refuses the namespace.
     // The sysctl for the second does nothing in a container, where seccomp applies first.
     // So in a container the remedy names a profile that allows only the one unshare an
-    // incarnation makes.
+    // incarnation makes.  A call lltui confines with Landlock cannot write
+    // /proc/self/uid_map, and every process it starts inherits the confinement, so
+    // either remedy says that only a person, from a terminal, runs the command there.
     algo::strptr GetReaperRemedy(bool container);
 
     // Fork a child that creates an incarnation's user and pid namespaces, as ReaperFork's
@@ -2942,6 +3272,16 @@ namespace algo_lib { // update-hdr
     // DIR.  With SKIP_CALLER, the calling process and every process above it are left out, since
     // they asked for the removal.  wt and sandbox call it before they delete a directory.
     tempstr GetHolder(strptr dir, bool skip_caller);
+
+    // Have the watcher kill process group PGID BUDGET seconds from now, or, with a BUDGET of
+    // 0, only once the calling process is gone, however it ends (_exit and SIGKILL included).
+    // The group's own processes need no cooperation: a shell's background child, or a server
+    // a shell forked, ends with its group.  A daemon that leaves the group (setsid) is the
+    // caller's to end.  Return whether the watcher took the group.  When no watcher did (it failed
+    // to start or is gone), kill the group now, so no started group runs unwatched, and drop the
+    // socket, so the next call forks a fresh watcher; the process then exits nonzero, since a caller
+    // may ignore the result.
+    bool WatchGroupMaybe(i32 pgid, double budget);
 
     // -------------------------------------------------------------------
     // cpp/lib/algo/regx.cpp -- Sql Regx implementation
@@ -3029,7 +3369,8 @@ namespace algo_lib { // update-hdr
     // Set(R, "$var", field.comment, false);
     void Set(algo_lib::Replscope &scope, strptr from, strptr to, bool subst = true);
 
-    // Append TEXT to OUT with $-substitution from SCOPE (non-NULL); EOL appends a newline.
+    // Append TEXT to OUT with $-substitution from SCOPE (non-NULL); EOL appends a newline,
+    // so a caller building a value rather than a line passes false.
     void Ins(algo_lib::Replscope *scope, algo::cstring &out, strptr text, bool eol = true);
 
     // Enable comma-eating (default true)

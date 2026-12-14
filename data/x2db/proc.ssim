@@ -1,18 +1,18 @@
 x2db.proc  proc:dev1.x2cmt-0-0  core:dev1.node-0.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev1.x2gw-0-0  core:dev1.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev1.x2mon-0-0  core:dev1.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev1.x2mon-0-0  core:dev1.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev1.x2sup-0-0  core:dev1.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev1.x2txn-0-0  core:dev1.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:4228  cwd:""  notify_stream:""  session:""  ucport:11020  gf:Y  comment:"network module"
 x2db.proc  proc:dev1c2.x2cmt-0-0  core:dev1c2.node-0.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev1c2.x2cmt-0-1  core:dev1c2.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev1c2.x2gw-0-0  core:dev1c2.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev1c2.x2mon-0-0  core:dev1c2.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev1c2.x2mon-0-0  core:dev1c2.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev1c2.x2sup-0-0  core:dev1c2.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev1c2.x2txn-0-0  core:dev1c2.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:4228  cwd:""  notify_stream:""  session:""  ucport:16020  gf:Y  comment:"network module"
 x2db.proc  proc:dev1gw2.x2cmt-0-0  core:dev1gw2.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev1gw2.x2gw-0-0  core:dev1gw2.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev1gw2.x2gw-0-1  core:dev1gw2.node-0.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev1gw2.x2mon-0-0  core:dev1gw2.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev1gw2.x2mon-0-0  core:dev1gw2.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev1gw2.x2sup-0-0  core:dev1gw2.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev1gw2.x2txn-0-0  core:dev1gw2.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:4228  cwd:""  notify_stream:""  session:""  ucport:15040  gf:Y  comment:"network module"
 x2db.proc  proc:dev1l.x2cmt-0-0  core:dev1l.node-0.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:792  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
@@ -21,15 +21,15 @@ x2db.proc  proc:dev1l.x2sup-0-0  core:dev1l.node-0.0  netstack:kernel  nickname:
 x2db.proc  proc:dev1l.x2txn-0-0  core:dev1l.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:835  cwd:""  notify_stream:""  session:""  ucport:26020  gf:Y  comment:"network module"
 x2db.proc  proc:dev1p.x2cmt-0-0  core:dev1p.node-0.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev1p.x2gw-0-0  core:dev1p.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev1p.x2mon-0-0  core:dev1p.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev1p.x2mon-0-0  core:dev1p.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev1p.x2sup-0-0  core:dev1p.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev1p.x2txn-0-0  core:dev1p.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:4228  cwd:""  notify_stream:""  session:""  ucport:24020  gf:Y  comment:"network module"
 x2db.proc  proc:dev2.x2cmt-0-0  core:dev2.node-0.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev2.x2cmt-1-0  core:dev2.node-1.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev2.x2gw-0-0  core:dev2.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev2.x2gw-1-0  core:dev2.node-1.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev2.x2mon-0-0  core:dev2.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev2.x2mon-1-0  core:dev2.node-1.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev2.x2mon-0-0  core:dev2.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev2.x2mon-1-0  core:dev2.node-1.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev2.x2sup-0-0  core:dev2.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev2.x2sup-1-0  core:dev2.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev2.x2txn-0-0  core:dev2.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:4228  cwd:""  notify_stream:""  session:""  ucport:12020  gf:Y  comment:"network module"
@@ -38,8 +38,8 @@ x2db.proc  proc:dev2p.x2cmt-0-0  core:dev2p.node-0.2  netstack:kernel  nickname:
 x2db.proc  proc:dev2p.x2cmt-1-0  core:dev2p.node-1.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev2p.x2gw-0-0  core:dev2p.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev2p.x2gw-1-0  core:dev2p.node-1.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev2p.x2mon-0-0  core:dev2p.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev2p.x2mon-1-0  core:dev2p.node-1.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev2p.x2mon-0-0  core:dev2p.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev2p.x2mon-1-0  core:dev2p.node-1.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev2p.x2sup-0-0  core:dev2p.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev2p.x2sup-1-0  core:dev2p.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev2p.x2txn-0-0  core:dev2p.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:4228  cwd:""  notify_stream:""  session:""  ucport:13020  gf:Y  comment:"network module"
@@ -48,8 +48,8 @@ x2db.proc  proc:dev2u.x2cmt-0-0  core:dev2u.node-0.2  netstack:kernel  nickname:
 x2db.proc  proc:dev2u.x2cmt-1-0  core:dev2u.node-1.2  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:2268  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:commit
 x2db.proc  proc:dev2u.x2gw-0-0  core:dev2u.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev2u.x2gw-1-0  core:dev2u.node-1.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev2u.x2mon-0-0  core:dev2u.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev2u.x2mon-1-0  core:dev2u.node-1.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev2u.x2mon-0-0  core:dev2u.node-0.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev2u.x2mon-1-0  core:dev2u.node-1.3  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev2u.x2sup-0-0  core:dev2u.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev2u.x2sup-1-0  core:dev2u.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev2u.x2txn-0-0  core:dev2u.node-0.4  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:4228  cwd:""  notify_stream:""  session:""  ucport:12020  gf:Y  comment:"network module"
@@ -66,9 +66,9 @@ x2db.proc  proc:dev3.x2cmt-2-2  core:dev3.node-2.4  netstack:kernel  nickname:""
 x2db.proc  proc:dev3.x2gw-0-0  core:dev3.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev3.x2gw-1-0  core:dev3.node-1.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev3.x2gw-2-0  core:dev3.node-2.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev3.x2mon-0-0  core:dev3.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev3.x2mon-1-0  core:dev3.node-1.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev3.x2mon-2-0  core:dev3.node-2.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev3.x2mon-0-0  core:dev3.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev3.x2mon-1-0  core:dev3.node-1.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev3.x2mon-2-0  core:dev3.node-2.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev3.x2sup-0-0  core:dev3.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev3.x2sup-1-0  core:dev3.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev3.x2sup-2-0  core:dev3.node-2.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
@@ -93,9 +93,9 @@ x2db.proc  proc:dev3p.x2cmt-2-2  core:dev3p.node-2.4  netstack:kernel  nickname:
 x2db.proc  proc:dev3p.x2gw-0-0  core:dev3p.node-0.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev3p.x2gw-1-0  core:dev3p.node-1.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev3p.x2gw-2-0  core:dev3p.node-2.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev3p.x2mon-0-0  core:dev3p.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev3p.x2mon-1-0  core:dev3p.node-1.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev3p.x2mon-2-0  core:dev3p.node-2.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev3p.x2mon-0-0  core:dev3p.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev3p.x2mon-1-0  core:dev3p.node-1.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev3p.x2mon-2-0  core:dev3p.node-2.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev3p.x2sup-0-0  core:dev3p.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev3p.x2sup-1-0  core:dev3p.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev3p.x2sup-2-0  core:dev3p.node-2.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
@@ -128,10 +128,10 @@ x2db.proc  proc:dev4.x2gw-0-0  core:dev4.node-0.1  netstack:kernel  nickname:"" 
 x2db.proc  proc:dev4.x2gw-1-0  core:dev4.node-1.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev4.x2gw-2-0  core:dev4.node-2.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev4.x2gw-3-0  core:dev4.node-3.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev4.x2mon-0-0  core:dev4.node-0.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev4.x2mon-1-0  core:dev4.node-1.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev4.x2mon-2-0  core:dev4.node-2.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev4.x2mon-3-0  core:dev4.node-3.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4.x2mon-0-0  core:dev4.node-0.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4.x2mon-1-0  core:dev4.node-1.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4.x2mon-2-0  core:dev4.node-2.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4.x2mon-3-0  core:dev4.node-3.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev4.x2sup-0-0  core:dev4.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev4.x2sup-1-0  core:dev4.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev4.x2sup-2-0  core:dev4.node-2.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
@@ -172,10 +172,10 @@ x2db.proc  proc:dev4p.x2gw-0-0  core:dev4p.node-0.1  netstack:kernel  nickname:"
 x2db.proc  proc:dev4p.x2gw-1-0  core:dev4p.node-1.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev4p.x2gw-2-0  core:dev4p.node-2.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev4p.x2gw-3-0  core:dev4p.node-3.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev4p.x2mon-0-0  core:dev4p.node-0.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev4p.x2mon-1-0  core:dev4p.node-1.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev4p.x2mon-2-0  core:dev4p.node-2.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev4p.x2mon-3-0  core:dev4p.node-3.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4p.x2mon-0-0  core:dev4p.node-0.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4p.x2mon-1-0  core:dev4p.node-1.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4p.x2mon-2-0  core:dev4p.node-2.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev4p.x2mon-3-0  core:dev4p.node-3.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev4p.x2sup-0-0  core:dev4p.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev4p.x2sup-1-0  core:dev4p.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev4p.x2sup-2-0  core:dev4p.node-2.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
@@ -216,11 +216,11 @@ x2db.proc  proc:dev5x3.x2gw-1-0  core:dev5x3.node-1.1  netstack:kernel  nickname
 x2db.proc  proc:dev5x3.x2gw-2-0  core:dev5x3.node-2.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev5x3.x2gw-3-0  core:dev5x3.node-3.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev5x3.x2gw-4-0  core:dev5x3.node-4.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev5x3.x2mon-0-0  core:dev5x3.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev5x3.x2mon-1-0  core:dev5x3.node-1.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev5x3.x2mon-2-0  core:dev5x3.node-2.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev5x3.x2mon-3-0  core:dev5x3.node-3.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev5x3.x2mon-4-0  core:dev5x3.node-4.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev5x3.x2mon-0-0  core:dev5x3.node-0.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev5x3.x2mon-1-0  core:dev5x3.node-1.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev5x3.x2mon-2-0  core:dev5x3.node-2.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev5x3.x2mon-3-0  core:dev5x3.node-3.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev5x3.x2mon-4-0  core:dev5x3.node-4.5  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev5x3.x2sup-0-0  core:dev5x3.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev5x3.x2sup-1-0  core:dev5x3.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev5x3.x2sup-2-0  core:dev5x3.node-2.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
@@ -276,13 +276,13 @@ x2db.proc  proc:dev7.x2gw-3-0  core:dev7.node-3.1  netstack:kernel  nickname:"" 
 x2db.proc  proc:dev7.x2gw-4-0  core:dev7.node-4.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev7.x2gw-5-0  core:dev7.node-5.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
 x2db.proc  proc:dev7.x2gw-6-0  core:dev7.node-6.1  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:384  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:gateway
-x2db.proc  proc:dev7.x2mon-0-0  core:dev7.node-0.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev7.x2mon-1-0  core:dev7.node-1.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev7.x2mon-2-0  core:dev7.node-2.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev7.x2mon-3-0  core:dev7.node-3.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev7.x2mon-4-0  core:dev7.node-4.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev7.x2mon-5-0  core:dev7.node-5.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
-x2db.proc  proc:dev7.x2mon-6-0  core:dev7.node-6.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:6144  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev7.x2mon-0-0  core:dev7.node-0.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev7.x2mon-1-0  core:dev7.node-1.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev7.x2mon-2-0  core:dev7.node-2.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev7.x2mon-3-0  core:dev7.node-3.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev7.x2mon-4-0  core:dev7.node-4.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev7.x2mon-5-0  core:dev7.node-5.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
+x2db.proc  proc:dev7.x2mon-6-0  core:dev7.node-6.6  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:609  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:monitor
 x2db.proc  proc:dev7.x2sup-0-0  core:dev7.node-0.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev7.x2sup-1-0  core:dev7.node-1.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor
 x2db.proc  proc:dev7.x2sup-2-0  core:dev7.node-2.0  netstack:kernel  nickname:""  user:root  parent:""  memlimitmb:0  cwd:""  notify_stream:""  session:""  ucport:0  gf:N  comment:supervisor

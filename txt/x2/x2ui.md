@@ -159,7 +159,8 @@ several partitions, which has to be a link.  Open a link row and press Unlink to
 remove a topic; the streams it pointed at stay.  Open a connection row and press
 Kill to close it.  The `+` on the streams tile publishes a message to the stream
 it stands at.  Each of these runs as the signed-in principal, and the shared `ui`
-identity may only read, so sign in on the Connect page first.
+identity may only read, so sign in first, on the Connect page or through the
+cluster's IdP when its issuer names a console client (`oidc -client`).
 
 ### Reference
 <a href="#reference"></a>

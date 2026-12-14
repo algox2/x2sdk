@@ -141,6 +141,53 @@ void atf_comp::comptest_src_ed_WhereScope() {
     RunSrcEd("wherescope.ssim", "-check:roundtrip", 1);
 }
 
+// List four files of target xx with -select:gitfile and check each line's class in the
+// counts src_ed prints:
+// 1. Write src/x.cpp: a line comment, a block comment over two lines, a function with a
+//    comment and one without, a block comment opened after code and closed before code,
+//    and "/*" inside a string.  Check that ncode is 8, ncomment 4, nblank 2 and
+//    nfunc_nocmt 1.
+// 2. Write src/x.h with an update-hdr section of three lines; check that ngen is 3.
+// 3. Write src/y.py with a #! line, a # comment, a # inside a string and no line end
+//    after its last line; check that ncode is 2, ncomment 2 and nblank 1.
+// 4. Write gen/z.cpp under a dev.gendir; check that ngen counts its every line.
+// In every row ncode, ncomment, nblank and ngen sum to nline.
+void atf_comp::comptest_src_ed_LineCount() {
+    WriteTempFile("src/x.cpp", "// File comment\n#include \"x.h\"\n\n/* a block comment\n   over two lines */\n"
+                  "// Commented function\nvoid xx::A() {\n    int x = 1; /* opens a block\n"
+                  "    still comment */ int y = 2;\n    const char *s = \"/* not a comment\";\n\n}\n"
+                  "void xx::B() {\n}\n");
+    WriteTempFile("src/x.h", "// Header\n#pragma once\n\nnamespace xx { // update-hdr\n    void A();\n}\nint z; // trailing\n");
+    WriteTempFile("src/y.py", "#!/usr/bin/env python3\n# comment\nx = \"# not\"  # trailing\n\n'''docstring'''");
+    WriteTempFile("gen/z.cpp", "// gen\nint a;\n\n");
+    RunSrcEd("linecount.ssim", "-origin:% -select:gitfile", 0);
+}
+
+// -----------------------------------------------------------------------------
+
+// List the files of src_ed.LineCount with -select:gitfile and a -where on a block field, and
+// check that each file's counts cover only the blocks the condition keeps.
+// 1. Write src/x.cpp, a header of five lines then function xx::A with its comment (7 lines)
+//    and xx::B (2 lines), and src/x.h, whose update-hdr section is its one protosect.
+// 2. Run -where:srcblocktype:func; check that src/x.cpp alone prints, with nline 9, nblock 2
+//    and nfunc 2, and src/x.h, which holds no function, is left out.
+// 3. Run -where:srcblocktype:protosect; check that src/x.h prints with nline 3, all ngen.
+// 4. Run -where:srcblocktype:func -where:name:xx.B; check that src/x.cpp prints with nline 2.
+// 5. Run -where:name:xx.C; check that no file prints and the run exits 0.
+void atf_comp::comptest_src_ed_LineCountBlock() {
+    WriteTempFile("src/x.cpp", "// File comment\n#include \"x.h\"\n\n/* a block comment\n   over two lines */\n"
+                  "// Commented function\nvoid xx::A() {\n    int x = 1; /* opens a block\n"
+                  "    still comment */ int y = 2;\n    const char *s = \"/* not a comment\";\n\n}\n"
+                  "void xx::B() {\n}\n");
+    WriteTempFile("src/x.h", "// Header\n#pragma once\n\nnamespace xx { // update-hdr\n    void A();\n}\nint z; // trailing\n");
+    RunSrcEd("linecount.ssim", "src/x.% -select:gitfile -where:srcblocktype:func", 0);
+    RunSrcEd("linecount.ssim", "src/x.% -select:gitfile -where:srcblocktype:protosect", 0);
+    RunSrcEd("linecount.ssim", "src/x.% -select:gitfile -where:srcblocktype:func -where:name:xx.B", 0);
+    RunSrcEd("linecount.ssim", "src/x.% -select:gitfile -where:name:xx.C", 0);
+}
+
+// -----------------------------------------------------------------------------
+
 // Run checks over files of two origins, and check that each check covers the origins its
 // dev.srccheck row names.
 // 1. Write gen/z.cpp and a/x.cpp, each with an invalid UTF-8 byte and a signature split over
@@ -516,14 +563,16 @@ void atf_comp::comptest_src_ed_HdrCommentLayout() {
     PrintTempFile("ro/x.sh");
 }
 
-// Run src_ed -hdr -write on sources in four languages, and check that each header takes the
+// Run src_ed -hdr -write on sources in five languages, and check that each header takes the
 // comment syntax of its file and that a doc comment stays in the body:
-// 1. Write x.go, v.go, y.go, z.go, x.rs, x.py, w.py and x.toml, each with its own
-//    kind of leading comment.
+// 1. Write x.go, v.go, y.go, z.go, x.rs, x.py, w.py, x.toml and the #!/bin/sh launcher l.ts,
+//    each with its own kind of leading comment.
 // 2. Run src_ed -hdr -write twice, and check that the second run changes no file.
 // 3. Print the files, and check that package docs and directives keep their place, y.go's
-//    comment moves into the header, and x.py and x.toml take a # header.
+//    comment moves into the header, x.py and x.toml take a # header, and l.ts keeps its
+//    exec line next to #!/bin/sh.
 void atf_comp::comptest_src_ed_HdrCmtstringExt() {
+    WriteTempFile("ro/l.ts", "#!/bin/sh\n\":\" //; exec tsx \"$0\" \"$@\"\nconst x = 1;\n");
     WriteTempFile("ro/v.go", "// Package v reads a feed.\n// Source: a public market feed.\npackage v\n");
     WriteTempFile("ro/w.py", "#!/usr/bin/env python3\n# -*- coding: latin-1 -*-\nx = 1\n");
     WriteTempFile("ro/x.go", "// Package x does y.\npackage x\n");
@@ -533,10 +582,11 @@ void atf_comp::comptest_src_ed_HdrCmtstringExt() {
     WriteTempFile("ro/y.go", "// How x is tested.\n\npackage x\n");
     WriteTempFile("ro/z.go", "//go:build linux\n\npackage x\n");
     RunSrcEd("hdr_langsrc.ssim", "-hdr -write", 0);
-    tempstr first(atf_comp::ReadFiles("$tempdir/ro/v.go $tempdir/ro/w.py $tempdir/ro/x.go $tempdir/ro/x.py $tempdir/ro/x.rs $tempdir/ro/x.toml $tempdir/ro/y.go $tempdir/ro/z.go"));
+    tempstr first(atf_comp::ReadFiles("$tempdir/ro/l.ts $tempdir/ro/v.go $tempdir/ro/w.py $tempdir/ro/x.go $tempdir/ro/x.py $tempdir/ro/x.rs $tempdir/ro/x.toml $tempdir/ro/y.go $tempdir/ro/z.go"));
     RunSrcEd("hdr_langsrc.ssim", "-hdr -write", 0);
-    tempstr second(atf_comp::ReadFiles("$tempdir/ro/v.go $tempdir/ro/w.py $tempdir/ro/x.go $tempdir/ro/x.py $tempdir/ro/x.rs $tempdir/ro/x.toml $tempdir/ro/y.go $tempdir/ro/z.go"));
+    tempstr second(atf_comp::ReadFiles("$tempdir/ro/l.ts $tempdir/ro/v.go $tempdir/ro/w.py $tempdir/ro/x.go $tempdir/ro/x.py $tempdir/ro/x.rs $tempdir/ro/x.toml $tempdir/ro/y.go $tempdir/ro/z.go"));
     atf_comp::Check("second_run", first == second ? "unchanged" : "rewritten");
+    PrintTempFile("ro/l.ts");
     PrintTempFile("ro/v.go");
     PrintTempFile("ro/w.py");
     PrintTempFile("ro/x.go");

@@ -334,6 +334,7 @@ inline void x2cmd::cut_Init(x2cmd::cut& parent) {
     parent.u = bool(false);
     parent.count = bool(false);
     parent.v = bool(false);
+    parent.acklevel = u8(1);
 }
 
 // --- x2cmd.cut..Ctor
@@ -687,6 +688,16 @@ inline x2cmd::base& x2cmd::Castbase(x2cmd::node& parent) {
 // --- x2cmd.node..Ctor
 inline  x2cmd::node::node() {
     x2cmd::node_Init(*this);
+}
+
+// --- x2cmd.oidc.base.Castbase
+inline x2cmd::base& x2cmd::Castbase(x2cmd::oidc& parent) {
+    return reinterpret_cast<x2cmd::base&>(parent);
+}
+
+// --- x2cmd.oidc..Ctor
+inline  x2cmd::oidc::oidc() {
+    x2cmd::oidc_Init(*this);
 }
 
 // --- x2cmd.part.base.Castbase

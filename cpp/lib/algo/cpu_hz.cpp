@@ -153,6 +153,30 @@ void algo_lib::ApplyCpuHz(double hz, algo::strptr rejected DFLTVAL("")) {
 
 // -----------------------------------------------------------------------------
 
+// Pick the counter's rate in Hz from the figures each source gives (0 when it gives none), in
+// order of trust: the kernel's export KERNEL_HZ, the variable ENV_HZ, the host file HOST_HZ,
+// then the P-state figures, cpufreq's ceiling SYSDEV_HZ and cpuinfo's current clock CPUINFO_HZ.
+// A P-state figure describes the core's clock, not the counter's, so it serves only a machine
+// that states no rate.  A figure outside the range a process schedules on is passed over and
+// appended to REJECTED as <source>:<hz>.  SOURCE receives the name of the source taken; with none
+// in range, the result is CPUINFO_HZ, which ApplyCpuHz refuses.
+double algo_lib::SelectCpuHz(double kernel_hz, double env_hz, double host_hz, double sysdev_hz, double cpuinfo_hz, algo::cstring &source, algo::cstring &rejected) {
+    double figure[] = {kernel_hz, env_hz, host_hz, sysdev_hz, cpuinfo_hz};
+    const char *name[] = {"kernel", "env", "host", "sysdev", "cpuinfo"};
+    int pick = -1;
+    for (int i = 0; i < 5 && pick < 0; i++) {
+        if (CpuHzRangeQ(figure[i])) {
+            pick = i;
+        } else if (figure[i] != 0) {
+            rejected << (ch_N(rejected) ? "," : "") << name[i] << ":" << figure[i];
+        }
+    }
+    source = pick >= 0 ? name[pick] : "cpuinfo";
+    return pick >= 0 ? figure[pick] : cpuinfo_hz;
+}
+
+// -----------------------------------------------------------------------------
+
 void algo_lib::InitCpuHz() {
     (void)&GetCpuHzCpuinfo;
     (void)&GetCpuHzSysdev;
@@ -196,35 +220,33 @@ void algo_lib::InitCpuHz() {
         RegCloseKey(hkey);
     }
 #else
-    // linux: take the kernel's calibrated rate when the kernel exports it, else the first plausible
-    // P-state figure.  P-state figures are tool-grade only; RequireKernelCpuHz refuses them.
-    tempstr cpuinfo(FileToString("/proc/cpuinfo", algo::FileFlags()));
-    hz = algo_lib::GetCpuHzKernel();
-    if (hz == 0) {
-        hz = GetCpuHzSysdev();
-        if (!CpuHzRangeQ(hz)) {
-            rejected << "sysdev:" << hz;
-            hz = GetCpuHzCpuinfo(cpuinfo);
-        }
-    }
+    // linux: take the kernel's export, else a P-state figure; a process that names other sources of a
+    // stated rate (a variable, a host file) calls RequireKernelCpuHz, which applies them.
+    double kernel_hz = algo_lib::GetCpuHzKernel();
+    double sysdev_hz = CpuHzRangeQ(kernel_hz) ? 0 : GetCpuHzSysdev();
+    double cpuinfo_hz = CpuHzRangeQ(kernel_hz) || CpuHzRangeQ(sysdev_hz) ? 0 : GetCpuHzCpuinfo(FileToString("/proc/cpuinfo", algo::FileFlags()));
+    tempstr source;
+    hz = algo_lib::SelectCpuHz(kernel_hz, 0, 0, sysdev_hz, cpuinfo_hz, source, rejected);
 #endif
     ApplyCpuHz(hz, rejected);
 }
 
 // -----------------------------------------------------------------------------
 
-// Demand the kernel's calibrated TSC rate, for a process that schedules on the counter, or exit.
-// The rate is read from the kernel export, the host file TSCFREQ_PATH or the variable TSCFREQ_ENV
-// (the variable wins), never measured, since a startup measurement mis-scales every conversion.
-// The counter must also tick at a fixed rate: the constant_tsc flag or a stated rate vouches.
+// Demand a stated rate of the cycle counter, for a process that schedules on the counter and
+// whose numbers a wrong rate would falsify (a scheduler, a load generator), or exit.  The sources
+// and their order are SelectCpuHz's: the kernel export, the variable TSCFREQ_ENV, the host file
+// TSCFREQ_PATH, never a P-state figure and never a measurement, since a startup measurement
+// mis-scales every conversion.  The counter must also tick at a fixed rate: the constant_tsc flag
+// or a stated rate vouches.  A stated rate other than the one InitCpuHz took (the kernel's
+// export or a P-state figure) replaces it.
 void algo_lib::RequireKernelCpuHz(strptr tscfreq_path, strptr tscfreq_env) {
     double kernel_hz = algo_lib::GetCpuHzKernel();
     double env_hz = GetCpuHzEnv(tscfreq_env);
     double host_hz = GetCpuHzHost(tscfreq_path);
-    double stated_hz = env_hz != 0 ? env_hz : host_hz;
-    strptr source = env_hz != 0 ? tscfreq_env : tscfreq_path;
+    bool stated = env_hz != 0 || host_hz != 0;
     bool constant_tsc = ConstantTscQ(FileToString("/proc/cpuinfo", algo::FileFlags()));
-    if (kernel_hz == 0 && stated_hz == 0) {
+    if (kernel_hz == 0 && !stated) {
         tempstr remedy;
         if (constant_tsc) {
             remedy << "load the tsc_freq_khz module: ainst tsc_freq_khz -install, or ";
@@ -234,15 +256,20 @@ void algo_lib::RequireKernelCpuHz(strptr tscfreq_path, strptr tscfreq_env) {
         FatalErrorExit(Zeroterm(tempstr()<<"algo_lib.no_tsc_freq"
                                 <<Keyval("path","/sys/devices/system/cpu/cpu0/tsc_freq_khz")
                                 <<Keyval("remedy",remedy)));
-    } else if (stated_hz == 0 && !constant_tsc) {
+    } else if (!stated && !constant_tsc) {
         FatalErrorExit(Zeroterm(tempstr()<<"algo_lib.no_constant_tsc"
                                 <<Keyval("comment",tempstr()<<"the CPU claims no constant_tsc; state the rate in kHz in "<<tscfreq_path
                                          <<", or in a container in "<<tscfreq_env<<", to vouch for the counter")));
-    } else if (kernel_hz == 0) {
-        ApplyCpuHz(stated_hz);
-        verblog("algo_lib.tsc_freq_stated"
-                <<Keyval("source",source)
-                <<Keyval("hz",u64(stated_hz))
-                <<Keyval("comment","kernel exports no tsc rate; this source states it"));
+    } else {
+        tempstr source;
+        tempstr rejected;
+        double hz = algo_lib::SelectCpuHz(kernel_hz, env_hz, host_hz, 0, 0, source, rejected);
+        if (hz != algo_lib::_db.hz) {
+            ApplyCpuHz(hz, rejected);
+            verblog("algo_lib.tsc_freq_stated"
+                    <<Keyval("source",source)
+                    <<Keyval("hz",u64(hz))
+                    <<Keyval("comment","the rate this source states replaces the one InitCpuHz took"));
+        }
     }
 }

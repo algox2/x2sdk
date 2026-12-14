@@ -56,19 +56,20 @@ namespace abt_md { // update-hdr
     //     (user-implemented function, prototype is in amc-generated header)
     // void mdsection_Endpoint(abt_md::FFileSection &section); // dev.mdsection:Endpoint
 
-    // Fill SECTION with the index of every command a cluster answers: its name, the
-    // endpoints it is reachable at, and what it does.  A hidden command, one that `help`
-    // lists only with -v, is indexed too.
+    // Fill SECTION with the index of the commands of the README's command namespace (x2cmd
+    // or lltcmd), each name linked to its page.
     // void mdsection_Commands(abt_md::FFileSection &section); // dev.mdsection:Commands
 
     // Fill SECTION with the output of the last comptest run of this command (x2db.cmdsample).
     // A command with no sample says so, as mdsection_Endpoint does.
     // void mdsection_Sample(abt_md::FFileSection &section); // dev.mdsection:Sample
 
-    // Link protocol page ROW to the cluster command its file name names, and give the page the
-    // command's title and help text.  amc calls this as each page loads, after the command table.
-    // The page publishes exactly when the SDK carries the command (x2db.cmd sdk), so the catalog
-    // x2ui embeds holds the pages of the SDK's commands and no other.
+    // Link protocol page ROW to the command its directory and file name name, and give the
+    // page the command's title and help text.  amc calls this as each page loads, after the
+    // command tables.  An x2cmd page documents an x2db.cmd row, and publishes exactly when the
+    // SDK carries the command (x2db.cmd sdk), so the catalog x2ui embeds holds the pages of the
+    // SDK's commands and no other.  An lltcmd page documents an lltdb.uiverb row and keeps its
+    // own publish.
     // void zd_cmdpage_OnXref(abt_md::FReadmefile &row); // dmmeta.ffunc:abt_md.FDb.zd_cmdpage.OnXref
 
     // -------------------------------------------------------------------
@@ -88,9 +89,14 @@ namespace abt_md { // update-hdr
 
     // Scan the section and restore the human text saved earlier, so abt_md can
     // regenerate section headings and keep the hand-written annotations.
-    // The text follows its heading's key: a key new to the list gets a bare heading,
-    // and the text of a key that left the list is dropped.
-    void RestoreHumanText(abt_md::FFileSection &file_section);
+    // The text follows its heading's key: a key new to the list gets a bare heading.
+    // ORIG is the section's body before the generator ran.  A heading of ORIG whose key the
+    // generator no longer gives is a section without a row: one that holds prose is reported as
+    // abt_md.genlist_orphan, and the error keeps the run from saving the document, so the prose
+    // stays until a person moves or deletes it; a bare one is dropped.  Under -check, which
+    // writes nothing, a bare one is reported too, and so is a generated heading that ORIG lacks
+    // (abt_md.genlist_missing), a row without a section.
+    void RestoreHumanText(abt_md::FFileSection &file_section, algo::strptr orig);
 
     // Insert an anchor in FILE_SECTION for each section and subsection (stripped when
     // the section loads for updating), and delete double blank lines outside code
@@ -107,6 +113,17 @@ namespace abt_md { // update-hdr
     // Queue every command line of the current readme (bash or unlabeled fences, inline spans)
     // for Main_RunBatchCheck.  Labeled fences of other languages are skipped.
     void CheckCommandLines();
+
+    // Run the generator of FILE_SECTION's mdsection, which may generate content or replace section
+    // fields; when the section has a genlist, the prose under each heading survives by its key
+    // (SaveHumanText, RestoreHumanText).
+    void GenerateSection(abt_md::FFileSection &file_section);
+
+    // Under -check, which runs no generator to write, run the generator of FILE_SECTION in
+    // memory when its mdsection has a genlist and reaches the document, so RestoreHumanText
+    // reports each row without a heading and each heading without a row; the section's title
+    // and body stay as loaded.
+    void CheckGenlist(abt_md::FFileSection &file_section);
 
     // Update and evaluate one section:
     // 1. Run the generator when the mdsection's regx matches; SaveHumanText keeps human text.
@@ -202,6 +219,12 @@ namespace abt_md { // update-hdr
     // Then write the recorded titles back through acr, with the run's -in; a dry run, a check
     // or a single-file -in records nothing.
     void Main_SaveReadmetitle();
+
+    // Mark each readme that a package this tree installs ships (FReadmefile.installed), so a
+    // pass leaves it as the package shipped it: its generated sections print rows of the tree
+    // the package comes from, which this tree lacks.  The files come from apm -installed -t
+    // -showfile, and apm runs only when a dev.pkgupstream row says install:Y.
+    void Main_MarkInstalled();
     void Main_RunBatchCheck();
 
     // Fail for each dev.mdsection whose non-empty path matches no readmefile, because it
@@ -236,11 +259,13 @@ namespace abt_md { // update-hdr
     // void mdsection_Title(abt_md::FFileSection &section); // dev.mdsection:Title
 
     // Return the help text amc generated for NAME in C++ namespace QUALIFIER, or empty.  The
-    // first ask reads cpp/gen/<QUALIFIER>_gen.cpp.
+    // first ask reads cpp/gen/<QUALIFIER>_gen.cpp, then cpp/gen/<QUALIFIER>_gen_2.cpp and on
+    // while dev.gitfile lists the next one: amc splits a namespace with dmmeta.nscpp.ncpp above 1
+    // into files numbered from 2 without a gap.
     algo::strptr GetHelp(algo::strptr qualifier, algo::strptr name);
 
-    // Update the syntax section from the subject's help text in cpp/gen/command_gen.cpp, or the
-    // text the subject set; the generated file, not the binary, is the source.
+    // Update the syntax section from the subject's help text in cpp/gen/command_gen*.cpp, or the
+    // text the subject set; the generated files, not the binary, are the source.
     //     (user-implemented function, prototype is in amc-generated header)
     // void mdsection_Syntax(abt_md::FFileSection &section); // dev.mdsection:Syntax
 

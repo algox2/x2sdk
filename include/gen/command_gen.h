@@ -163,6 +163,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_rpm
     ,command_FieldId_root
     ,command_FieldId_outdir
+    ,command_FieldId_pin
     ,command_FieldId_in_dir
     ,command_FieldId_out_dir
     ,command_FieldId_proto
@@ -202,6 +203,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_f
     ,command_FieldId_dump
     ,command_FieldId_pkgdata
+    ,command_FieldId_installed
     ,command_FieldId_diff
     ,command_FieldId_push
     ,command_FieldId_publish
@@ -331,33 +333,6 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_hook
     ,command_FieldId_sess
     ,command_FieldId_lockwait
-    ,command_FieldId_expr
-    ,command_FieldId_untimed_ttl
-    ,command_FieldId_port
-    ,command_FieldId_repo
-    ,command_FieldId_model
-    ,command_FieldId_cred
-    ,command_FieldId_fork
-    ,command_FieldId_analyze
-    ,command_FieldId_replay
-    ,command_FieldId_proxy
-    ,command_FieldId_eval
-    ,command_FieldId_i
-    ,command_FieldId_run
-    ,command_FieldId_answer
-    ,command_FieldId_maxstep
-    ,command_FieldId_log
-    ,command_FieldId_graph
-    ,command_FieldId_context
-    ,command_FieldId_tasks
-    ,command_FieldId_name
-    ,command_FieldId_set
-    ,command_FieldId_evallog
-    ,command_FieldId_import
-    ,command_FieldId_config
-    ,command_FieldId_n
-    ,command_FieldId_reindex
-    ,command_FieldId_snapshot
     ,command_FieldId_attach
     ,command_FieldId_pid
     ,command_FieldId_b
@@ -379,6 +354,33 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_commit
     ,command_FieldId_undo
     ,command_FieldId_hash
+    ,command_FieldId_signal
+    ,command_FieldId_batch
+    ,command_FieldId_spans
+    ,command_FieldId_attr_size
+    ,command_FieldId_replay
+    ,command_FieldId_gzip
+    ,command_FieldId_inflight
+    ,command_FieldId_rate
+    ,command_FieldId_max
+    ,command_FieldId_dur
+    ,command_FieldId_basicauth
+    ,command_FieldId_time
+    ,command_FieldId_encoding
+    ,command_FieldId_topic
+    ,command_FieldId_topic_from_attribute
+    ,command_FieldId_topic_from_metadata_key
+    ,command_FieldId_message_key_from_metadata_key
+    ,command_FieldId_partition
+    ,command_FieldId_partitioner
+    ,command_FieldId_hasher
+    ,command_FieldId_include_metadata_keys
+    ,command_FieldId_record_headers
+    ,command_FieldId_signal_header
+    ,command_FieldId_required_acks
+    ,command_FieldId_compression
+    ,command_FieldId_max_message_bytes
+    ,command_FieldId_client_id
     ,command_FieldId_proc
     ,command_FieldId_out
     ,command_FieldId_cut
@@ -407,7 +409,6 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_listuser
     ,command_FieldId_addorder
     ,command_FieldId_sim
-    ,command_FieldId_rate
     ,command_FieldId_nsymbol
     ,command_FieldId_npart
     ,command_FieldId_ha
@@ -425,11 +426,13 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_offset_ns
     ,command_FieldId_drop_pct
     ,command_FieldId_a
+    ,command_FieldId_port
     ,command_FieldId_maxframe
     ,command_FieldId_window_ms
     ,command_FieldId_block
     ,command_FieldId_fetch
     ,command_FieldId_resume_at
+    ,command_FieldId_expr
     ,command_FieldId_style
     ,command_FieldId_regxtrace
     ,command_FieldId_full
@@ -465,13 +468,17 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_options
     ,command_FieldId_segs
     ,command_FieldId_cancel
+    ,command_FieldId_import
     ,command_FieldId_import_max_mb
     ,command_FieldId_premiere
     ,command_FieldId_clip
     ,command_FieldId_from
     ,command_FieldId_to
     ,command_FieldId_play
+    ,command_FieldId_name
     ,command_FieldId_cow
+    ,command_FieldId_reuse
+    ,command_FieldId_i
     ,command_FieldId_files
     ,command_FieldId_pull
     ,command_FieldId_size
@@ -502,9 +509,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_llp
     ,command_FieldId_enter
     ,command_FieldId_task
-    ,command_FieldId_resume
     ,command_FieldId_verdict
-    ,command_FieldId_claudesess
     ,command_FieldId_prune
     ,command_FieldId_flow
     ,command_FieldId_wname
@@ -513,8 +518,6 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_msg_size
     ,command_FieldId_cmd_stream
     ,command_FieldId_benchtest
-    ,command_FieldId_benchhost
-    ,command_FieldId_worker
     ,command_FieldId_local
     ,command_FieldId_cmplat
     ,command_FieldId_cmplat99
@@ -528,9 +531,12 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_datagw
     ,command_FieldId_pubcredit
     ,command_FieldId_ack
-    ,command_FieldId_lfch
-    ,command_FieldId_lfchfile
-    ,command_FieldId_lfdrain
+    ,command_FieldId_knownhosts
+    ,command_FieldId_client_endpoint
+    ,command_FieldId_client_opts
+    ,command_FieldId_hellosec
+    ,command_FieldId_benchhost
+    ,command_FieldId_worker
     ,command_FieldId_dst
     ,command_FieldId_slot
     ,command_FieldId_publication
@@ -574,9 +580,16 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_s3_endpoint
     ,command_FieldId_s3_prefix
     ,command_FieldId_s3_tls
+    ,command_FieldId_s3_connect
+    ,command_FieldId_credfile
     ,command_FieldId_retry_max
     ,command_FieldId_retry_cap_sec
     ,command_FieldId_seal_sec
+    ,command_FieldId_pqcodec
+    ,command_FieldId_pqpage_kb
+    ,command_FieldId_pqbloom
+    ,command_FieldId_schema_wait_sec
+    ,command_FieldId_group_mb
     ,command_FieldId_holdslot
     ,command_FieldId_temp
     ,command_FieldId_topo_opts
@@ -599,7 +612,7 @@ enum command_FieldIdEnum {    // command.FieldId.value
     ,command_FieldId_value
 };
 
-enum { command_FieldIdEnum_N = 569 };
+enum { command_FieldIdEnum_N = 582 };
 
 
 // --- command_abt_cache_Enum
@@ -682,9 +695,9 @@ enum { command_jkv_output_Enum_N = 3 };
 
 // --- command_llrule_f_Enum
 
-enum command_llrule_f_Enum {                                                                        // command.llrule.f
+enum command_llrule_f_Enum {                                                                             // command.llrule.f
      command_llrule_f_auto    // A paragraph per ruleset, bold where -color or -force_color allows
-    ,command_llrule_f_pc      // The text a session gets
+    ,command_llrule_f_pc      // The text a session gets; with -hook, the decision line, then that text
     ,command_llrule_f_ssim    // The rows of each ruleset
     ,command_llrule_f_md      // Markdown, a section per ruleset
     ,command_llrule_f_name    // Names; with -hook, the decision line
@@ -692,16 +705,6 @@ enum command_llrule_f_Enum {                                                    
 };
 
 enum { command_llrule_f_Enum_N = 6 };
-
-
-// --- command_llt_f_Enum
-
-enum command_llt_f_Enum {                                                   // command.llt.f
-     command_llt_f_table   // an aligned table, an empty cell printed as -
-    ,command_llt_f_ssim    // ssim tuples
-};
-
-enum { command_llt_f_Enum_N = 2 };
 
 
 // --- command_sandbox_f_Enum
@@ -783,19 +786,21 @@ enum command_x2read_format_Enum {          // command.x2read.format
     ,command_x2read_format_none      = 4   // Do not print anything
     ,command_x2read_format_human     = 5   // Decoded ssim tuple, indented for reading (default)
     ,command_x2read_format_cut       = 2   // Print a KV cut map: the value as x2.Cutcomp tuples
+    ,command_x2read_format_otlp      = 6   // Each OTLP record as one line of OTLP JSON
 };
 
-enum { command_x2read_format_Enum_N = 6 };
+enum { command_x2read_format_Enum_N = 7 };
 
 
 // --- command_x2s3_format_Enum
 
-enum command_x2s3_format_Enum {                                                           // command.x2s3.format
-     command_x2s3_format_jsonl    // One JSON object per line, per export.md Format
-    ,command_x2s3_format_txnmsg   // Each record verbatim as the x2.Txnmsg it arrived as
+enum command_x2s3_format_Enum {                                                                  // command.x2s3.format
+     command_x2s3_format_jsonl     // One JSON object per line, per export.md Format
+    ,command_x2s3_format_txnmsg    // Each record verbatim as the x2.Txnmsg it arrived as
+    ,command_x2s3_format_parquet   // A Parquet file of one Avro schema, a row per payload body
 };
 
-enum { command_x2s3_format_Enum_N = 2 };
+enum { command_x2s3_format_Enum_N = 3 };
 
 
 // --- command_x2write_payload_Enum
@@ -812,9 +817,10 @@ enum command_x2write_payload_Enum {                                             
     ,command_x2write_payload_avro      // Payload is one JSON record per line, encoded as an x2.AvroMsg by the schema -avsc names
     ,command_x2write_payload_layout    // Payload is one ctype per line, whose layout from -layout is stored on /sys/schema
     ,command_x2write_payload_openacr   // One ssim message per line, sent with its layout's type number on the cluster
+    ,command_x2write_payload_metric    // Payload is one x2write.Metric per line, published as the session's client metrics
 };
 
-enum { command_x2write_payload_Enum_N = 11 };
+enum { command_x2write_payload_Enum_N = 12 };
 
 namespace command { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
@@ -831,7 +837,6 @@ namespace command { struct atf_cmdline_mdbl_curs; }
 namespace command { struct atf_cmdline_amnum_curs; }
 namespace command { struct gcache_cmd_curs; }
 namespace command { struct jkv_kv_curs; }
-namespace command { struct llt_expr_curs; }
 namespace command { struct mdbg_args_curs; }
 namespace command { struct mdbg_b_curs; }
 namespace command { struct samp_exch_addorder_curs; }
@@ -912,14 +917,14 @@ namespace command { struct jkv; }
 namespace command { struct jkv_proc; }
 namespace command { struct llrule; }
 namespace command { struct llrule_proc; }
-namespace command { struct llt; }
-namespace command { struct llt_proc; }
 namespace command { struct mdbg; }
 namespace command { struct mdbg_proc; }
 namespace command { struct mysql2ssim; }
 namespace command { struct mysql2ssim_proc; }
 namespace command { struct orgfile; }
 namespace command { struct orgfile_proc; }
+namespace command { struct otlptraf; }
+namespace command { struct otlptraf_proc; }
 namespace command { struct samp_agg; }
 namespace command { struct samp_agg_proc; }
 namespace command { struct samp_cat; }
@@ -972,6 +977,8 @@ namespace command { struct wt; }
 namespace command { struct wt_proc; }
 namespace command { struct x2bench; }
 namespace command { struct x2bench_proc; }
+namespace command { struct x2benchlaunch; }
+namespace command { struct x2benchlaunch_proc; }
 namespace command { struct x2cdc; }
 namespace command { struct x2cdc_proc; }
 namespace command { struct x2cli; }
@@ -1059,7 +1066,7 @@ struct abt { // command.abt: Algo Build Tool - build & link C++ targets
     algo_lib::Regx     srcfile;     //   "%"  Sql Regx of dev::Gitfile
     bool               clean;       //   false  Delete all output files
     bool               dry_run;     //   false  Print actions, do not perform
-    i32                maxjobs;     //   0  Maximum number of child build processes. 0=pick good default
+    i32                maxjobs;     //   0  Child build processes at once; 0: 4 per CPU tier of 8, 16, 32...
     bool               printcmd;    //   false  Print commands. Do not execute
     bool               force;       //   false  Assume all files are out-of-date
     bool               install;     //   false  Update soft-link under bin/
@@ -1240,37 +1247,17 @@ bool                 abt_md_ReadArgv(command::abt_md &parent, algo::StringAry &a
 
 // --- command.abt_md_proc
 struct abt_md_proc { // command.abt_md_proc: Subprocess: Tool to generate markdown documentation
-    algo::cstring       path;           //   "bin/abt_md"  path for executable
-    command::abt_md     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/abt_md"  path for executable
+    command::abt_md   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.abt_md_proc..Ctor
     inline               abt_md_proc() __attribute__((nothrow));
-    // func:command.abt_md_proc..Dtor
-    inline               ~abt_md_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.abt_md_proc.abt_md.Start
 int                  abt_md_Start(command::abt_md_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.abt_md_proc.abt_md.Kill
-void                 abt_md_Kill(command::abt_md_proc& parent);
-// Wait for subprocess to return
-// func:command.abt_md_proc.abt_md.Wait
-void                 abt_md_Wait(command::abt_md_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.abt_md_proc.abt_md.Exec
@@ -1280,9 +1267,10 @@ int                  abt_md_Exec(command::abt_md_proc& parent) __attribute__((no
 // func:command.abt_md_proc.abt_md.ExecX
 void                 abt_md_ExecX(command::abt_md_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.abt_md_proc.abt_md.Execv
 int                  abt_md_Execv(command::abt_md_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.abt_md_proc.abt_md.ToCmdline
 algo::tempstr        abt_md_ToCmdline(command::abt_md_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -1292,42 +1280,20 @@ void                 abt_md_ToArgv(command::abt_md_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.abt_md_proc..Init
 void                 abt_md_proc_Init(command::abt_md_proc& parent);
-// func:command.abt_md_proc..Uninit
-void                 abt_md_proc_Uninit(command::abt_md_proc& parent) __attribute__((nothrow));
 
 // --- command.abt_proc
 struct abt_proc { // command.abt_proc: Subprocess: Algo Build Tool - build & link C++ targets
-    algo::cstring       path;           //   "bin/abt"  path for executable
-    command::abt        cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/abt"  path for executable
+    command::abt      cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.abt_proc..Ctor
     inline               abt_proc() __attribute__((nothrow));
-    // func:command.abt_proc..Dtor
-    inline               ~abt_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.abt_proc.abt.Start
 int                  abt_Start(command::abt_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.abt_proc.abt.Kill
-void                 abt_Kill(command::abt_proc& parent);
-// Wait for subprocess to return
-// func:command.abt_proc.abt.Wait
-void                 abt_Wait(command::abt_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.abt_proc.abt.Exec
@@ -1337,9 +1303,10 @@ int                  abt_Exec(command::abt_proc& parent) __attribute__((nothrow)
 // func:command.abt_proc.abt.ExecX
 void                 abt_ExecX(command::abt_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.abt_proc.abt.Execv
 int                  abt_Execv(command::abt_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.abt_proc.abt.ToCmdline
 algo::tempstr        abt_ToCmdline(command::abt_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -1349,8 +1316,6 @@ void                 abt_ToArgv(command::abt_proc& parent, algo::StringAry& args
 // Set all fields to initial values.
 // func:command.abt_proc..Init
 void                 abt_proc_Init(command::abt_proc& parent);
-// func:command.abt_proc..Uninit
-void                 abt_proc_Uninit(command::abt_proc& parent) __attribute__((nothrow));
 
 // --- command.abt_ts
 // access: command.abt_ts_proc.abt_ts (Exec)
@@ -1395,37 +1360,17 @@ bool                 abt_ts_ReadArgv(command::abt_ts &parent, algo::StringAry &a
 
 // --- command.abt_ts_proc
 struct abt_ts_proc { // command.abt_ts_proc: Subprocess: Tool to manage/compile typescript
-    algo::cstring       path;           //   "bin/abt_ts"  path for executable
-    command::abt_ts     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/abt_ts"  path for executable
+    command::abt_ts   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.abt_ts_proc..Ctor
     inline               abt_ts_proc() __attribute__((nothrow));
-    // func:command.abt_ts_proc..Dtor
-    inline               ~abt_ts_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.abt_ts_proc.abt_ts.Start
 int                  abt_ts_Start(command::abt_ts_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.abt_ts_proc.abt_ts.Kill
-void                 abt_ts_Kill(command::abt_ts_proc& parent);
-// Wait for subprocess to return
-// func:command.abt_ts_proc.abt_ts.Wait
-void                 abt_ts_Wait(command::abt_ts_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.abt_ts_proc.abt_ts.Exec
@@ -1435,9 +1380,10 @@ int                  abt_ts_Exec(command::abt_ts_proc& parent) __attribute__((no
 // func:command.abt_ts_proc.abt_ts.ExecX
 void                 abt_ts_ExecX(command::abt_ts_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.abt_ts_proc.abt_ts.Execv
 int                  abt_ts_Execv(command::abt_ts_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.abt_ts_proc.abt_ts.ToCmdline
 algo::tempstr        abt_ts_ToCmdline(command::abt_ts_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -1447,8 +1393,6 @@ void                 abt_ts_ToArgv(command::abt_ts_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.abt_ts_proc..Init
 void                 abt_ts_proc_Init(command::abt_ts_proc& parent);
-// func:command.abt_ts_proc..Uninit
-void                 abt_ts_proc_Uninit(command::abt_ts_proc& parent) __attribute__((nothrow));
 
 // --- command.acr
 // access: command.acr_proc.acr (Exec)
@@ -1790,37 +1734,17 @@ bool                 acr_compl_ReadArgv(command::acr_compl &parent, algo::String
 
 // --- command.acr_compl_proc
 struct acr_compl_proc { // command.acr_compl_proc: Subprocess: ACR shell auto-complete for all targets
-    algo::cstring        path;           //   "bin/acr_compl"  path for executable
-    command::acr_compl   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/acr_compl"  path for executable
+    command::acr_compl   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.acr_compl_proc..Ctor
     inline               acr_compl_proc() __attribute__((nothrow));
-    // func:command.acr_compl_proc..Dtor
-    inline               ~acr_compl_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.acr_compl_proc.acr_compl.Start
 int                  acr_compl_Start(command::acr_compl_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.acr_compl_proc.acr_compl.Kill
-void                 acr_compl_Kill(command::acr_compl_proc& parent);
-// Wait for subprocess to return
-// func:command.acr_compl_proc.acr_compl.Wait
-void                 acr_compl_Wait(command::acr_compl_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.acr_compl_proc.acr_compl.Exec
@@ -1830,9 +1754,10 @@ int                  acr_compl_Exec(command::acr_compl_proc& parent) __attribute
 // func:command.acr_compl_proc.acr_compl.ExecX
 void                 acr_compl_ExecX(command::acr_compl_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.acr_compl_proc.acr_compl.Execv
 int                  acr_compl_Execv(command::acr_compl_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.acr_compl_proc.acr_compl.ToCmdline
 algo::tempstr        acr_compl_ToCmdline(command::acr_compl_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -1842,8 +1767,6 @@ void                 acr_compl_ToArgv(command::acr_compl_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.acr_compl_proc..Init
 void                 acr_compl_proc_Init(command::acr_compl_proc& parent);
-// func:command.acr_compl_proc..Uninit
-void                 acr_compl_proc_Uninit(command::acr_compl_proc& parent) __attribute__((nothrow));
 
 // --- command.acr_dm
 // access: command.acr_dm_proc.acr_dm (Exec)
@@ -2000,37 +1923,17 @@ bool                 acr_dm_ReadArgv(command::acr_dm &parent, algo::StringAry &a
 
 // --- command.acr_dm_proc
 struct acr_dm_proc { // command.acr_dm_proc: Subprocess: ACR Diff/Merge
-    algo::cstring       path;           //   "bin/acr_dm"  path for executable
-    command::acr_dm     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/acr_dm"  path for executable
+    command::acr_dm   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.acr_dm_proc..Ctor
     inline               acr_dm_proc() __attribute__((nothrow));
-    // func:command.acr_dm_proc..Dtor
-    inline               ~acr_dm_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.acr_dm_proc.acr_dm.Start
 int                  acr_dm_Start(command::acr_dm_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.acr_dm_proc.acr_dm.Kill
-void                 acr_dm_Kill(command::acr_dm_proc& parent);
-// Wait for subprocess to return
-// func:command.acr_dm_proc.acr_dm.Wait
-void                 acr_dm_Wait(command::acr_dm_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.acr_dm_proc.acr_dm.Exec
@@ -2040,9 +1943,10 @@ int                  acr_dm_Exec(command::acr_dm_proc& parent) __attribute__((no
 // func:command.acr_dm_proc.acr_dm.ExecX
 void                 acr_dm_ExecX(command::acr_dm_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.acr_dm_proc.acr_dm.Execv
 int                  acr_dm_Execv(command::acr_dm_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.acr_dm_proc.acr_dm.ToCmdline
 algo::tempstr        acr_dm_ToCmdline(command::acr_dm_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2052,8 +1956,6 @@ void                 acr_dm_ToArgv(command::acr_dm_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.acr_dm_proc..Init
 void                 acr_dm_proc_Init(command::acr_dm_proc& parent);
-// func:command.acr_dm_proc..Uninit
-void                 acr_dm_proc_Uninit(command::acr_dm_proc& parent) __attribute__((nothrow));
 
 // --- command.acr_ed
 // access: command.acr_ed_proc.acr_ed (Exec)
@@ -2132,37 +2034,17 @@ bool                 acr_ed_ReadArgv(command::acr_ed &parent, algo::StringAry &a
 
 // --- command.acr_ed_proc
 struct acr_ed_proc { // command.acr_ed_proc: Subprocess: Script generator for common dev tasks
-    algo::cstring       path;           //   "bin/acr_ed"  path for executable
-    command::acr_ed     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/acr_ed"  path for executable
+    command::acr_ed   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.acr_ed_proc..Ctor
     inline               acr_ed_proc() __attribute__((nothrow));
-    // func:command.acr_ed_proc..Dtor
-    inline               ~acr_ed_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.acr_ed_proc.acr_ed.Start
 int                  acr_ed_Start(command::acr_ed_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.acr_ed_proc.acr_ed.Kill
-void                 acr_ed_Kill(command::acr_ed_proc& parent);
-// Wait for subprocess to return
-// func:command.acr_ed_proc.acr_ed.Wait
-void                 acr_ed_Wait(command::acr_ed_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.acr_ed_proc.acr_ed.Exec
@@ -2172,9 +2054,10 @@ int                  acr_ed_Exec(command::acr_ed_proc& parent) __attribute__((no
 // func:command.acr_ed_proc.acr_ed.ExecX
 void                 acr_ed_ExecX(command::acr_ed_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.acr_ed_proc.acr_ed.Execv
 int                  acr_ed_Execv(command::acr_ed_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.acr_ed_proc.acr_ed.ToCmdline
 algo::tempstr        acr_ed_ToCmdline(command::acr_ed_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2184,8 +2067,6 @@ void                 acr_ed_ToArgv(command::acr_ed_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.acr_ed_proc..Init
 void                 acr_ed_proc_Init(command::acr_ed_proc& parent);
-// func:command.acr_ed_proc..Uninit
-void                 acr_ed_proc_Uninit(command::acr_ed_proc& parent) __attribute__((nothrow));
 
 // --- command.acr_in
 // access: command.acr_in_proc.acr_in (Exec)
@@ -2380,37 +2261,17 @@ bool                 acr_in_ReadArgv(command::acr_in &parent, algo::StringAry &a
 
 // --- command.acr_in_proc
 struct acr_in_proc { // command.acr_in_proc: Subprocess: ACR Input - compute set of ssimfiles or tuples used by a specific target
-    algo::cstring       path;           //   "bin/acr_in"  path for executable
-    command::acr_in     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/acr_in"  path for executable
+    command::acr_in   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.acr_in_proc..Ctor
     inline               acr_in_proc() __attribute__((nothrow));
-    // func:command.acr_in_proc..Dtor
-    inline               ~acr_in_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.acr_in_proc.acr_in.Start
 int                  acr_in_Start(command::acr_in_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.acr_in_proc.acr_in.Kill
-void                 acr_in_Kill(command::acr_in_proc& parent);
-// Wait for subprocess to return
-// func:command.acr_in_proc.acr_in.Wait
-void                 acr_in_Wait(command::acr_in_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.acr_in_proc.acr_in.Exec
@@ -2420,9 +2281,10 @@ int                  acr_in_Exec(command::acr_in_proc& parent) __attribute__((no
 // func:command.acr_in_proc.acr_in.ExecX
 void                 acr_in_ExecX(command::acr_in_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.acr_in_proc.acr_in.Execv
 int                  acr_in_Execv(command::acr_in_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.acr_in_proc.acr_in.ToCmdline
 algo::tempstr        acr_in_ToCmdline(command::acr_in_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2432,8 +2294,6 @@ void                 acr_in_ToArgv(command::acr_in_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.acr_in_proc..Init
 void                 acr_in_proc_Init(command::acr_in_proc& parent);
-// func:command.acr_in_proc..Uninit
-void                 acr_in_proc_Uninit(command::acr_in_proc& parent) __attribute__((nothrow));
 
 // --- command.acr_my
 // access: command.acr_my_proc.acr_my (Exec)
@@ -2493,37 +2353,17 @@ bool                 acr_my_ReadArgv(command::acr_my &parent, algo::StringAry &a
 
 // --- command.acr_my_proc
 struct acr_my_proc { // command.acr_my_proc: Subprocess: ACR <-> MariaDB adaptor
-    algo::cstring       path;           //   "bin/acr_my"  path for executable
-    command::acr_my     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/acr_my"  path for executable
+    command::acr_my   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.acr_my_proc..Ctor
     inline               acr_my_proc() __attribute__((nothrow));
-    // func:command.acr_my_proc..Dtor
-    inline               ~acr_my_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.acr_my_proc.acr_my.Start
 int                  acr_my_Start(command::acr_my_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.acr_my_proc.acr_my.Kill
-void                 acr_my_Kill(command::acr_my_proc& parent);
-// Wait for subprocess to return
-// func:command.acr_my_proc.acr_my.Wait
-void                 acr_my_Wait(command::acr_my_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.acr_my_proc.acr_my.Exec
@@ -2533,9 +2373,10 @@ int                  acr_my_Exec(command::acr_my_proc& parent) __attribute__((no
 // func:command.acr_my_proc.acr_my.ExecX
 void                 acr_my_ExecX(command::acr_my_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.acr_my_proc.acr_my.Execv
 int                  acr_my_Execv(command::acr_my_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.acr_my_proc.acr_my.ToCmdline
 algo::tempstr        acr_my_ToCmdline(command::acr_my_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2545,42 +2386,20 @@ void                 acr_my_ToArgv(command::acr_my_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.acr_my_proc..Init
 void                 acr_my_proc_Init(command::acr_my_proc& parent);
-// func:command.acr_my_proc..Uninit
-void                 acr_my_proc_Uninit(command::acr_my_proc& parent) __attribute__((nothrow));
 
 // --- command.acr_proc
 struct acr_proc { // command.acr_proc: Subprocess: Algo Cross-Reference - ssimfile database & update tool
-    algo::cstring       path;           //   "bin/acr"  path for executable
-    command::acr        cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/acr"  path for executable
+    command::acr      cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.acr_proc..Ctor
     inline               acr_proc() __attribute__((nothrow));
-    // func:command.acr_proc..Dtor
-    inline               ~acr_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.acr_proc.acr.Start
 int                  acr_Start(command::acr_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.acr_proc.acr.Kill
-void                 acr_Kill(command::acr_proc& parent);
-// Wait for subprocess to return
-// func:command.acr_proc.acr.Wait
-void                 acr_Wait(command::acr_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.acr_proc.acr.Exec
@@ -2590,9 +2409,10 @@ int                  acr_Exec(command::acr_proc& parent) __attribute__((nothrow)
 // func:command.acr_proc.acr.ExecX
 void                 acr_ExecX(command::acr_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.acr_proc.acr.Execv
 int                  acr_Execv(command::acr_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.acr_proc.acr.ToCmdline
 algo::tempstr        acr_ToCmdline(command::acr_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2602,8 +2422,6 @@ void                 acr_ToArgv(command::acr_proc& parent, algo::StringAry& args
 // Set all fields to initial values.
 // func:command.acr_proc..Init
 void                 acr_proc_Init(command::acr_proc& parent);
-// func:command.acr_proc..Uninit
-void                 acr_proc_Uninit(command::acr_proc& parent) __attribute__((nothrow));
 
 // --- command.ainst
 // access: command.ainst_proc.ainst (Exec)
@@ -2621,6 +2439,7 @@ struct ainst { // command.ainst: Install third-party software described by dev.e
     algo::cstring    outdir;    //   "temp/ainst"  (with -rpm) Directory the rpm is written to
     bool             dry_run;   //   false  Print actions, do not perform
     bool             check;     //   false  (action) Stage each selected package under a scratch root and report which fail
+    algo::cstring    pin;       //   ""  (with -update) Take the release from this tarball; upload and cache it
     // func:command.ainst..Ctor
     inline               ainst() __attribute__((nothrow));
 };
@@ -2665,37 +2484,17 @@ bool                 ainst_ReadArgv(command::ainst &parent, algo::StringAry &arg
 
 // --- command.ainst_proc
 struct ainst_proc { // command.ainst_proc: Subprocess: Install third-party software described by dev.extpkg
-    algo::cstring       path;           //   "bin/ainst"  path for executable
-    command::ainst      cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/ainst"  path for executable
+    command::ainst    cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.ainst_proc..Ctor
     inline               ainst_proc() __attribute__((nothrow));
-    // func:command.ainst_proc..Dtor
-    inline               ~ainst_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.ainst_proc.ainst.Start
 int                  ainst_Start(command::ainst_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.ainst_proc.ainst.Kill
-void                 ainst_Kill(command::ainst_proc& parent);
-// Wait for subprocess to return
-// func:command.ainst_proc.ainst.Wait
-void                 ainst_Wait(command::ainst_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.ainst_proc.ainst.Exec
@@ -2705,9 +2504,10 @@ int                  ainst_Exec(command::ainst_proc& parent) __attribute__((noth
 // func:command.ainst_proc.ainst.ExecX
 void                 ainst_ExecX(command::ainst_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.ainst_proc.ainst.Execv
 int                  ainst_Execv(command::ainst_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.ainst_proc.ainst.ToCmdline
 algo::tempstr        ainst_ToCmdline(command::ainst_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2717,8 +2517,6 @@ void                 ainst_ToArgv(command::ainst_proc& parent, algo::StringAry& 
 // Set all fields to initial values.
 // func:command.ainst_proc..Init
 void                 ainst_proc_Init(command::ainst_proc& parent);
-// func:command.ainst_proc..Uninit
-void                 ainst_proc_Uninit(command::ainst_proc& parent) __attribute__((nothrow));
 
 // --- command.amc
 // access: command.amc_proc.amc (Exec)
@@ -2823,37 +2621,17 @@ bool                 amc_gc_ReadArgv(command::amc_gc &parent, algo::StringAry &a
 
 // --- command.amc_gc_proc
 struct amc_gc_proc { // command.amc_gc_proc: Subprocess: Garbage collector for in-memory databases
-    algo::cstring       path;           //   "bin/amc_gc"  path for executable
-    command::amc_gc     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/amc_gc"  path for executable
+    command::amc_gc   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.amc_gc_proc..Ctor
     inline               amc_gc_proc() __attribute__((nothrow));
-    // func:command.amc_gc_proc..Dtor
-    inline               ~amc_gc_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.amc_gc_proc.amc_gc.Start
 int                  amc_gc_Start(command::amc_gc_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.amc_gc_proc.amc_gc.Kill
-void                 amc_gc_Kill(command::amc_gc_proc& parent);
-// Wait for subprocess to return
-// func:command.amc_gc_proc.amc_gc.Wait
-void                 amc_gc_Wait(command::amc_gc_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.amc_gc_proc.amc_gc.Exec
@@ -2863,9 +2641,10 @@ int                  amc_gc_Exec(command::amc_gc_proc& parent) __attribute__((no
 // func:command.amc_gc_proc.amc_gc.ExecX
 void                 amc_gc_ExecX(command::amc_gc_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.amc_gc_proc.amc_gc.Execv
 int                  amc_gc_Execv(command::amc_gc_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.amc_gc_proc.amc_gc.ToCmdline
 algo::tempstr        amc_gc_ToCmdline(command::amc_gc_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2875,42 +2654,20 @@ void                 amc_gc_ToArgv(command::amc_gc_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.amc_gc_proc..Init
 void                 amc_gc_proc_Init(command::amc_gc_proc& parent);
-// func:command.amc_gc_proc..Uninit
-void                 amc_gc_proc_Uninit(command::amc_gc_proc& parent) __attribute__((nothrow));
 
 // --- command.amc_proc
 struct amc_proc { // command.amc_proc: Subprocess: Algo Model Compiler: generate code under include/gen and cpp/gen
-    algo::cstring       path;           //   "bin/amc"  path for executable
-    command::amc        cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/amc"  path for executable
+    command::amc      cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.amc_proc..Ctor
     inline               amc_proc() __attribute__((nothrow));
-    // func:command.amc_proc..Dtor
-    inline               ~amc_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.amc_proc.amc.Start
 int                  amc_Start(command::amc_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.amc_proc.amc.Kill
-void                 amc_Kill(command::amc_proc& parent);
-// Wait for subprocess to return
-// func:command.amc_proc.amc.Wait
-void                 amc_Wait(command::amc_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.amc_proc.amc.Exec
@@ -2920,9 +2677,10 @@ int                  amc_Exec(command::amc_proc& parent) __attribute__((nothrow)
 // func:command.amc_proc.amc.ExecX
 void                 amc_ExecX(command::amc_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.amc_proc.amc.Execv
 int                  amc_Execv(command::amc_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.amc_proc.amc.ToCmdline
 algo::tempstr        amc_ToCmdline(command::amc_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -2932,8 +2690,6 @@ void                 amc_ToArgv(command::amc_proc& parent, algo::StringAry& args
 // Set all fields to initial values.
 // func:command.amc_proc..Init
 void                 amc_proc_Init(command::amc_proc& parent);
-// func:command.amc_proc..Uninit
-void                 amc_proc_Uninit(command::amc_proc& parent) __attribute__((nothrow));
 
 // --- command.amc_vis
 // access: command.amc_vis_proc.amc_vis (Exec)
@@ -2990,37 +2746,17 @@ bool                 amc_vis_ReadArgv(command::amc_vis &parent, algo::StringAry 
 
 // --- command.amc_vis_proc
 struct amc_vis_proc { // command.amc_vis_proc: Subprocess: Draw access path diagrams
-    algo::cstring       path;           //   "bin/amc_vis"  path for executable
-    command::amc_vis    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/amc_vis"  path for executable
+    command::amc_vis   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.amc_vis_proc..Ctor
     inline               amc_vis_proc() __attribute__((nothrow));
-    // func:command.amc_vis_proc..Dtor
-    inline               ~amc_vis_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.amc_vis_proc.amc_vis.Start
 int                  amc_vis_Start(command::amc_vis_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.amc_vis_proc.amc_vis.Kill
-void                 amc_vis_Kill(command::amc_vis_proc& parent);
-// Wait for subprocess to return
-// func:command.amc_vis_proc.amc_vis.Wait
-void                 amc_vis_Wait(command::amc_vis_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.amc_vis_proc.amc_vis.Exec
@@ -3030,9 +2766,10 @@ int                  amc_vis_Exec(command::amc_vis_proc& parent) __attribute__((
 // func:command.amc_vis_proc.amc_vis.ExecX
 void                 amc_vis_ExecX(command::amc_vis_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.amc_vis_proc.amc_vis.Execv
 int                  amc_vis_Execv(command::amc_vis_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.amc_vis_proc.amc_vis.ToCmdline
 algo::tempstr        amc_vis_ToCmdline(command::amc_vis_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -3042,8 +2779,6 @@ void                 amc_vis_ToArgv(command::amc_vis_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.amc_vis_proc..Init
 void                 amc_vis_proc_Init(command::amc_vis_proc& parent);
-// func:command.amc_vis_proc..Uninit
-void                 amc_vis_proc_Uninit(command::amc_vis_proc& parent) __attribute__((nothrow));
 
 // --- command.ams_sendtest
 // access: command.ams_sendtest_proc.ams_sendtest (Exec)
@@ -3105,37 +2840,17 @@ bool                 ams_sendtest_ReadArgv(command::ams_sendtest &parent, algo::
 
 // --- command.ams_sendtest_proc
 struct ams_sendtest_proc { // command.ams_sendtest_proc: Subprocess: Algo Messaging System test tool
-    algo::cstring           path;           //   "bin/ams_sendtest"  path for executable
-    command::ams_sendtest   cmd;            // command line for child process
-    algo::cstring           fstdin;         // redirect for stdin
-    algo::cstring           fstdout;        // redirect for stdout
-    algo::cstring           fstderr;        // redirect for stderr
-    algo::Fildes            to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes            from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes            from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                   pid;            //   0  pid of running child process
-    i32                     timeout;        //   0  optional timeout for child process
-    u32                     memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry       coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                     status;         //   0  last exit status of child process
-    bool                    pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                    reaper;         //   false  run child under an init that kills every descendant with it
-    i32                     cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring           path;   //   "bin/ams_sendtest"  path for executable
+    command::ams_sendtest   cmd;    // command line for child process
+    algo_lib::FProc         proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.ams_sendtest_proc..Ctor
     inline               ams_sendtest_proc() __attribute__((nothrow));
-    // func:command.ams_sendtest_proc..Dtor
-    inline               ~ams_sendtest_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.ams_sendtest_proc.ams_sendtest.Start
 int                  ams_sendtest_Start(command::ams_sendtest_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.ams_sendtest_proc.ams_sendtest.Kill
-void                 ams_sendtest_Kill(command::ams_sendtest_proc& parent);
-// Wait for subprocess to return
-// func:command.ams_sendtest_proc.ams_sendtest.Wait
-void                 ams_sendtest_Wait(command::ams_sendtest_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.ams_sendtest_proc.ams_sendtest.Exec
@@ -3145,9 +2860,10 @@ int                  ams_sendtest_Exec(command::ams_sendtest_proc& parent) __att
 // func:command.ams_sendtest_proc.ams_sendtest.ExecX
 void                 ams_sendtest_ExecX(command::ams_sendtest_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.ams_sendtest_proc.ams_sendtest.Execv
 int                  ams_sendtest_Execv(command::ams_sendtest_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.ams_sendtest_proc.ams_sendtest.ToCmdline
 algo::tempstr        ams_sendtest_ToCmdline(command::ams_sendtest_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -3157,8 +2873,6 @@ void                 ams_sendtest_ToArgv(command::ams_sendtest_proc& parent, alg
 // Set all fields to initial values.
 // func:command.ams_sendtest_proc..Init
 void                 ams_sendtest_proc_Init(command::ams_sendtest_proc& parent);
-// func:command.ams_sendtest_proc..Uninit
-void                 ams_sendtest_proc_Uninit(command::ams_sendtest_proc& parent) __attribute__((nothrow));
 
 // --- command.amsspy
 // access: command.amsspy_proc.amsspy (Exec)
@@ -3248,37 +2962,17 @@ bool                 amsspy_ReadArgv(command::amsspy &parent, algo::StringAry &a
 
 // --- command.amsspy_proc
 struct amsspy_proc { // command.amsspy_proc: Subprocess: List ams sessions and monitor traffic on host
-    algo::cstring       path;           //   "bin/amsspy"  path for executable
-    command::amsspy     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/amsspy"  path for executable
+    command::amsspy   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.amsspy_proc..Ctor
     inline               amsspy_proc() __attribute__((nothrow));
-    // func:command.amsspy_proc..Dtor
-    inline               ~amsspy_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.amsspy_proc.amsspy.Start
 int                  amsspy_Start(command::amsspy_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.amsspy_proc.amsspy.Kill
-void                 amsspy_Kill(command::amsspy_proc& parent);
-// Wait for subprocess to return
-// func:command.amsspy_proc.amsspy.Wait
-void                 amsspy_Wait(command::amsspy_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.amsspy_proc.amsspy.Exec
@@ -3288,9 +2982,10 @@ int                  amsspy_Exec(command::amsspy_proc& parent) __attribute__((no
 // func:command.amsspy_proc.amsspy.ExecX
 void                 amsspy_ExecX(command::amsspy_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.amsspy_proc.amsspy.Execv
 int                  amsspy_Execv(command::amsspy_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.amsspy_proc.amsspy.ToCmdline
 algo::tempstr        amsspy_ToCmdline(command::amsspy_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -3300,8 +2995,6 @@ void                 amsspy_ToArgv(command::amsspy_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.amsspy_proc..Init
 void                 amsspy_proc_Init(command::amsspy_proc& parent);
-// func:command.amsspy_proc..Uninit
-void                 amsspy_proc_Uninit(command::amsspy_proc& parent) __attribute__((nothrow));
 
 // --- command.apm
 // access: command.apm_proc.apm (Exec)
@@ -3310,6 +3003,7 @@ struct apm { // command.apm: Algo Package Manager
     algo::cstring       pkgdata;      //   ""  Load package definitions from here
     algo_lib::Regx      package;      //   ""  Sql Regx of dev::Package
     algo_lib::Regx      ns;           //   ""  Sql Regx of dmmeta::Ns
+    bool                installed;    //   false  Select the packages whose dev.pkgupstream says install:Y
     bool                install;      //   false  Install new package (specify -origin)
     bool                update;       //   false  Update package (-origin)
     bool                list;         //   false  List installed packages
@@ -3320,7 +3014,7 @@ struct apm { // command.apm: Algo Package Manager
     bool                check;        //   false  Consistency check
     algo::Smallstr200   origin;       //   ""  Upstream URL of new package
     algo::Smallstr50    dest;         //   ""  Destination: the dev.pkgupstream row of the package; default its only one
-    algo::Smallstr50    ref;          //   ""  (with -diff, -reset) Commit, branch or HEAD in the origin
+    algo::Smallstr50    ref;          //   ""  Commit, branch or HEAD: of the origin (-diff, -reset); of this tree (-build)
     bool                dry_run;      //   false  Do not execute transaction
     bool                showrec;      //   false  Show records belonging to package
     bool                showfile;     //   false  List package files (gitfile records)
@@ -3388,37 +3082,17 @@ bool                 apm_ReadArgv(command::apm &parent, algo::StringAry &args, a
 
 // --- command.apm_proc
 struct apm_proc { // command.apm_proc: Subprocess: Algo Package Manager
-    algo::cstring       path;           //   "bin/apm"  path for executable
-    command::apm        cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/apm"  path for executable
+    command::apm      cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.apm_proc..Ctor
     inline               apm_proc() __attribute__((nothrow));
-    // func:command.apm_proc..Dtor
-    inline               ~apm_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.apm_proc.apm.Start
 int                  apm_Start(command::apm_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.apm_proc.apm.Kill
-void                 apm_Kill(command::apm_proc& parent);
-// Wait for subprocess to return
-// func:command.apm_proc.apm.Wait
-void                 apm_Wait(command::apm_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.apm_proc.apm.Exec
@@ -3428,9 +3102,10 @@ int                  apm_Exec(command::apm_proc& parent) __attribute__((nothrow)
 // func:command.apm_proc.apm.ExecX
 void                 apm_ExecX(command::apm_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.apm_proc.apm.Execv
 int                  apm_Execv(command::apm_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.apm_proc.apm.ToCmdline
 algo::tempstr        apm_ToCmdline(command::apm_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -3440,8 +3115,6 @@ void                 apm_ToArgv(command::apm_proc& parent, algo::StringAry& args
 // Set all fields to initial values.
 // func:command.apm_proc..Init
 void                 apm_proc_Init(command::apm_proc& parent);
-// func:command.apm_proc..Uninit
-void                 apm_proc_Uninit(command::apm_proc& parent) __attribute__((nothrow));
 
 // --- command.aqlite
 // access: command.aqlite_proc.aqlite (Exec)
@@ -3494,37 +3167,17 @@ bool                 aqlite_ReadArgv(command::aqlite &parent, algo::StringAry &a
 
 // --- command.aqlite_proc
 struct aqlite_proc { // command.aqlite_proc: Subprocess: Runs sqlite queries against ssim files
-    algo::cstring       path;           //   "bin/aqlite"  path for executable
-    command::aqlite     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/aqlite"  path for executable
+    command::aqlite   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.aqlite_proc..Ctor
     inline               aqlite_proc() __attribute__((nothrow));
-    // func:command.aqlite_proc..Dtor
-    inline               ~aqlite_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.aqlite_proc.aqlite.Start
 int                  aqlite_Start(command::aqlite_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.aqlite_proc.aqlite.Kill
-void                 aqlite_Kill(command::aqlite_proc& parent);
-// Wait for subprocess to return
-// func:command.aqlite_proc.aqlite.Wait
-void                 aqlite_Wait(command::aqlite_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.aqlite_proc.aqlite.Exec
@@ -3534,9 +3187,10 @@ int                  aqlite_Exec(command::aqlite_proc& parent) __attribute__((no
 // func:command.aqlite_proc.aqlite.ExecX
 void                 aqlite_ExecX(command::aqlite_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.aqlite_proc.aqlite.Execv
 int                  aqlite_Execv(command::aqlite_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.aqlite_proc.aqlite.ToCmdline
 algo::tempstr        aqlite_ToCmdline(command::aqlite_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -3546,8 +3200,6 @@ void                 aqlite_ToArgv(command::aqlite_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.aqlite_proc..Init
 void                 aqlite_proc_Init(command::aqlite_proc& parent);
-// func:command.aqlite_proc..Uninit
-void                 aqlite_proc_Uninit(command::aqlite_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_amc
 // access: command.atf_amc_proc.atf_amc (Exec)
@@ -3600,37 +3252,17 @@ bool                 atf_amc_ReadArgv(command::atf_amc &parent, algo::StringAry 
 
 // --- command.atf_amc_proc
 struct atf_amc_proc { // command.atf_amc_proc: Subprocess: Unit tests for amc (see amctest table)
-    algo::cstring       path;           //   "bin/atf_amc"  path for executable
-    command::atf_amc    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/atf_amc"  path for executable
+    command::atf_amc   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_amc_proc..Ctor
     inline               atf_amc_proc() __attribute__((nothrow));
-    // func:command.atf_amc_proc..Dtor
-    inline               ~atf_amc_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_amc_proc.atf_amc.Start
 int                  atf_amc_Start(command::atf_amc_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_amc_proc.atf_amc.Kill
-void                 atf_amc_Kill(command::atf_amc_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_amc_proc.atf_amc.Wait
-void                 atf_amc_Wait(command::atf_amc_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_amc_proc.atf_amc.Exec
@@ -3640,9 +3272,10 @@ int                  atf_amc_Exec(command::atf_amc_proc& parent) __attribute__((
 // func:command.atf_amc_proc.atf_amc.ExecX
 void                 atf_amc_ExecX(command::atf_amc_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_amc_proc.atf_amc.Execv
 int                  atf_amc_Execv(command::atf_amc_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_amc_proc.atf_amc.ToCmdline
 algo::tempstr        atf_amc_ToCmdline(command::atf_amc_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -3652,8 +3285,6 @@ void                 atf_amc_ToArgv(command::atf_amc_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.atf_amc_proc..Init
 void                 atf_amc_proc_Init(command::atf_amc_proc& parent);
-// func:command.atf_amc_proc..Uninit
-void                 atf_amc_proc_Uninit(command::atf_amc_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_ci
 // access: command.atf_ci_proc.atf_ci (Exec)
@@ -3718,37 +3349,17 @@ bool                 atf_ci_ReadArgv(command::atf_ci &parent, algo::StringAry &a
 
 // --- command.atf_ci_proc
 struct atf_ci_proc { // command.atf_ci_proc: Subprocess: Normalization tests (see citest table)
-    algo::cstring       path;           //   "bin/atf_ci"  path for executable
-    command::atf_ci     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/atf_ci"  path for executable
+    command::atf_ci   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_ci_proc..Ctor
     inline               atf_ci_proc() __attribute__((nothrow));
-    // func:command.atf_ci_proc..Dtor
-    inline               ~atf_ci_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_ci_proc.atf_ci.Start
 int                  atf_ci_Start(command::atf_ci_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_ci_proc.atf_ci.Kill
-void                 atf_ci_Kill(command::atf_ci_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_ci_proc.atf_ci.Wait
-void                 atf_ci_Wait(command::atf_ci_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_ci_proc.atf_ci.Exec
@@ -3758,9 +3369,10 @@ int                  atf_ci_Exec(command::atf_ci_proc& parent) __attribute__((no
 // func:command.atf_ci_proc.atf_ci.ExecX
 void                 atf_ci_ExecX(command::atf_ci_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_ci_proc.atf_ci.Execv
 int                  atf_ci_Execv(command::atf_ci_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_ci_proc.atf_ci.ToCmdline
 algo::tempstr        atf_ci_ToCmdline(command::atf_ci_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -3770,8 +3382,6 @@ void                 atf_ci_ToArgv(command::atf_ci_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.atf_ci_proc..Init
 void                 atf_ci_proc_Init(command::atf_ci_proc& parent);
-// func:command.atf_ci_proc..Uninit
-void                 atf_ci_proc_Uninit(command::atf_ci_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_cmdline
 // access: command.atf_cmdline_proc.atf_cmdline (Exec)
@@ -4281,37 +3891,17 @@ bool                 atf_cmdline_ReadArgv(command::atf_cmdline &parent, algo::St
 
 // --- command.atf_cmdline_proc
 struct atf_cmdline_proc { // command.atf_cmdline_proc: Subprocess: Test tool for command line parsing
-    algo::cstring          path;           //   "bin/atf_cmdline"  path for executable
-    command::atf_cmdline   cmd;            // command line for child process
-    algo::cstring          fstdin;         // redirect for stdin
-    algo::cstring          fstdout;        // redirect for stdout
-    algo::cstring          fstderr;        // redirect for stderr
-    algo::Fildes           to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes           from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes           from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                  pid;            //   0  pid of running child process
-    i32                    timeout;        //   0  optional timeout for child process
-    u32                    memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry      coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                    status;         //   0  last exit status of child process
-    bool                   pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                   reaper;         //   false  run child under an init that kills every descendant with it
-    i32                    cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring          path;   //   "bin/atf_cmdline"  path for executable
+    command::atf_cmdline   cmd;    // command line for child process
+    algo_lib::FProc        proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_cmdline_proc..Ctor
     inline               atf_cmdline_proc() __attribute__((nothrow));
-    // func:command.atf_cmdline_proc..Dtor
-    inline               ~atf_cmdline_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_cmdline_proc.atf_cmdline.Start
 int                  atf_cmdline_Start(command::atf_cmdline_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_cmdline_proc.atf_cmdline.Kill
-void                 atf_cmdline_Kill(command::atf_cmdline_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_cmdline_proc.atf_cmdline.Wait
-void                 atf_cmdline_Wait(command::atf_cmdline_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_cmdline_proc.atf_cmdline.Exec
@@ -4321,9 +3911,10 @@ int                  atf_cmdline_Exec(command::atf_cmdline_proc& parent) __attri
 // func:command.atf_cmdline_proc.atf_cmdline.ExecX
 void                 atf_cmdline_ExecX(command::atf_cmdline_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_cmdline_proc.atf_cmdline.Execv
 int                  atf_cmdline_Execv(command::atf_cmdline_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_cmdline_proc.atf_cmdline.ToCmdline
 algo::tempstr        atf_cmdline_ToCmdline(command::atf_cmdline_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -4333,8 +3924,6 @@ void                 atf_cmdline_ToArgv(command::atf_cmdline_proc& parent, algo:
 // Set all fields to initial values.
 // func:command.atf_cmdline_proc..Init
 void                 atf_cmdline_proc_Init(command::atf_cmdline_proc& parent);
-// func:command.atf_cmdline_proc..Uninit
-void                 atf_cmdline_proc_Uninit(command::atf_cmdline_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_comp
 // access: command.atf_comp_proc.atf_comp (Exec)
@@ -4439,37 +4028,17 @@ bool                 atf_comp_ReadArgv(command::atf_comp &parent, algo::StringAr
 
 // --- command.atf_comp_proc
 struct atf_comp_proc { // command.atf_comp_proc: Subprocess: 
-    algo::cstring       path;           //   "bin/atf_comp"  path for executable
-    command::atf_comp   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/atf_comp"  path for executable
+    command::atf_comp   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_comp_proc..Ctor
     inline               atf_comp_proc() __attribute__((nothrow));
-    // func:command.atf_comp_proc..Dtor
-    inline               ~atf_comp_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_comp_proc.atf_comp.Start
 int                  atf_comp_Start(command::atf_comp_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_comp_proc.atf_comp.Kill
-void                 atf_comp_Kill(command::atf_comp_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_comp_proc.atf_comp.Wait
-void                 atf_comp_Wait(command::atf_comp_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_comp_proc.atf_comp.Exec
@@ -4479,9 +4048,10 @@ int                  atf_comp_Exec(command::atf_comp_proc& parent) __attribute__
 // func:command.atf_comp_proc.atf_comp.ExecX
 void                 atf_comp_ExecX(command::atf_comp_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_comp_proc.atf_comp.Execv
 int                  atf_comp_Execv(command::atf_comp_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_comp_proc.atf_comp.ToCmdline
 algo::tempstr        atf_comp_ToCmdline(command::atf_comp_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -4491,8 +4061,6 @@ void                 atf_comp_ToArgv(command::atf_comp_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.atf_comp_proc..Init
 void                 atf_comp_proc_Init(command::atf_comp_proc& parent);
-// func:command.atf_comp_proc..Uninit
-void                 atf_comp_proc_Uninit(command::atf_comp_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_cov
 // access: command.atf_cov_proc.atf_cov (Exec)
@@ -4553,37 +4121,17 @@ bool                 atf_cov_ReadArgv(command::atf_cov &parent, algo::StringAry 
 
 // --- command.atf_cov_proc
 struct atf_cov_proc { // command.atf_cov_proc: Subprocess: Line coverage
-    algo::cstring       path;           //   "bin/atf_cov"  path for executable
-    command::atf_cov    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/atf_cov"  path for executable
+    command::atf_cov   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_cov_proc..Ctor
     inline               atf_cov_proc() __attribute__((nothrow));
-    // func:command.atf_cov_proc..Dtor
-    inline               ~atf_cov_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_cov_proc.atf_cov.Start
 int                  atf_cov_Start(command::atf_cov_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_cov_proc.atf_cov.Kill
-void                 atf_cov_Kill(command::atf_cov_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_cov_proc.atf_cov.Wait
-void                 atf_cov_Wait(command::atf_cov_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_cov_proc.atf_cov.Exec
@@ -4593,9 +4141,10 @@ int                  atf_cov_Exec(command::atf_cov_proc& parent) __attribute__((
 // func:command.atf_cov_proc.atf_cov.ExecX
 void                 atf_cov_ExecX(command::atf_cov_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_cov_proc.atf_cov.Execv
 int                  atf_cov_Execv(command::atf_cov_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_cov_proc.atf_cov.ToCmdline
 algo::tempstr        atf_cov_ToCmdline(command::atf_cov_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -4605,8 +4154,6 @@ void                 atf_cov_ToArgv(command::atf_cov_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.atf_cov_proc..Init
 void                 atf_cov_proc_Init(command::atf_cov_proc& parent);
-// func:command.atf_cov_proc..Uninit
-void                 atf_cov_proc_Uninit(command::atf_cov_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_fuzz
 // access: command.atf_fuzz_proc.atf_fuzz (Exec)
@@ -4663,37 +4210,17 @@ bool                 atf_fuzz_ReadArgv(command::atf_fuzz &parent, algo::StringAr
 
 // --- command.atf_fuzz_proc
 struct atf_fuzz_proc { // command.atf_fuzz_proc: Subprocess: Generator of bad inputs for targets
-    algo::cstring       path;           //   "bin/atf_fuzz"  path for executable
-    command::atf_fuzz   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/atf_fuzz"  path for executable
+    command::atf_fuzz   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_fuzz_proc..Ctor
     inline               atf_fuzz_proc() __attribute__((nothrow));
-    // func:command.atf_fuzz_proc..Dtor
-    inline               ~atf_fuzz_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_fuzz_proc.atf_fuzz.Start
 int                  atf_fuzz_Start(command::atf_fuzz_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_fuzz_proc.atf_fuzz.Kill
-void                 atf_fuzz_Kill(command::atf_fuzz_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_fuzz_proc.atf_fuzz.Wait
-void                 atf_fuzz_Wait(command::atf_fuzz_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_fuzz_proc.atf_fuzz.Exec
@@ -4703,9 +4230,10 @@ int                  atf_fuzz_Exec(command::atf_fuzz_proc& parent) __attribute__
 // func:command.atf_fuzz_proc.atf_fuzz.ExecX
 void                 atf_fuzz_ExecX(command::atf_fuzz_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_fuzz_proc.atf_fuzz.Execv
 int                  atf_fuzz_Execv(command::atf_fuzz_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_fuzz_proc.atf_fuzz.ToCmdline
 algo::tempstr        atf_fuzz_ToCmdline(command::atf_fuzz_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -4715,8 +4243,6 @@ void                 atf_fuzz_ToArgv(command::atf_fuzz_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.atf_fuzz_proc..Init
 void                 atf_fuzz_proc_Init(command::atf_fuzz_proc& parent);
-// func:command.atf_fuzz_proc..Uninit
-void                 atf_fuzz_proc_Uninit(command::atf_fuzz_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_nrun
 // access: command.atf_nrun_proc.atf_nrun (Exec)
@@ -4760,37 +4286,17 @@ bool                 atf_nrun_ReadArgv(command::atf_nrun &parent, algo::StringAr
 
 // --- command.atf_nrun_proc
 struct atf_nrun_proc { // command.atf_nrun_proc: Subprocess: Run N subprocesses in parallel
-    algo::cstring       path;           //   "bin/atf_nrun"  path for executable
-    command::atf_nrun   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/atf_nrun"  path for executable
+    command::atf_nrun   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_nrun_proc..Ctor
     inline               atf_nrun_proc() __attribute__((nothrow));
-    // func:command.atf_nrun_proc..Dtor
-    inline               ~atf_nrun_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_nrun_proc.atf_nrun.Start
 int                  atf_nrun_Start(command::atf_nrun_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_nrun_proc.atf_nrun.Kill
-void                 atf_nrun_Kill(command::atf_nrun_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_nrun_proc.atf_nrun.Wait
-void                 atf_nrun_Wait(command::atf_nrun_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_nrun_proc.atf_nrun.Exec
@@ -4800,9 +4306,10 @@ int                  atf_nrun_Exec(command::atf_nrun_proc& parent) __attribute__
 // func:command.atf_nrun_proc.atf_nrun.ExecX
 void                 atf_nrun_ExecX(command::atf_nrun_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_nrun_proc.atf_nrun.Execv
 int                  atf_nrun_Execv(command::atf_nrun_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_nrun_proc.atf_nrun.ToCmdline
 algo::tempstr        atf_nrun_ToCmdline(command::atf_nrun_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -4812,8 +4319,6 @@ void                 atf_nrun_ToArgv(command::atf_nrun_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.atf_nrun_proc..Init
 void                 atf_nrun_proc_Init(command::atf_nrun_proc& parent);
-// func:command.atf_nrun_proc..Uninit
-void                 atf_nrun_proc_Uninit(command::atf_nrun_proc& parent) __attribute__((nothrow));
 
 // --- command.atf_unit
 // access: command.atf_unit_proc.atf_unit (Exec)
@@ -4872,37 +4377,17 @@ bool                 atf_unit_ReadArgv(command::atf_unit &parent, algo::StringAr
 
 // --- command.atf_unit_proc
 struct atf_unit_proc { // command.atf_unit_proc: Subprocess: Unit tests (see unittest table)
-    algo::cstring       path;           //   "bin/atf_unit"  path for executable
-    command::atf_unit   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/atf_unit"  path for executable
+    command::atf_unit   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.atf_unit_proc..Ctor
     inline               atf_unit_proc() __attribute__((nothrow));
-    // func:command.atf_unit_proc..Dtor
-    inline               ~atf_unit_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.atf_unit_proc.atf_unit.Start
 int                  atf_unit_Start(command::atf_unit_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.atf_unit_proc.atf_unit.Kill
-void                 atf_unit_Kill(command::atf_unit_proc& parent);
-// Wait for subprocess to return
-// func:command.atf_unit_proc.atf_unit.Wait
-void                 atf_unit_Wait(command::atf_unit_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.atf_unit_proc.atf_unit.Exec
@@ -4912,9 +4397,10 @@ int                  atf_unit_Exec(command::atf_unit_proc& parent) __attribute__
 // func:command.atf_unit_proc.atf_unit.ExecX
 void                 atf_unit_ExecX(command::atf_unit_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.atf_unit_proc.atf_unit.Execv
 int                  atf_unit_Execv(command::atf_unit_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.atf_unit_proc.atf_unit.ToCmdline
 algo::tempstr        atf_unit_ToCmdline(command::atf_unit_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -4924,8 +4410,6 @@ void                 atf_unit_ToArgv(command::atf_unit_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.atf_unit_proc..Init
 void                 atf_unit_proc_Init(command::atf_unit_proc& parent);
-// func:command.atf_unit_proc..Uninit
-void                 atf_unit_proc_Uninit(command::atf_unit_proc& parent) __attribute__((nothrow));
 
 // --- command.bash
 // access: command.bash_proc.bash (Exec)
@@ -4985,37 +4469,17 @@ bool                 bash2html_ReadArgv(command::bash2html &parent, algo::String
 
 // --- command.bash2html_proc
 struct bash2html_proc { // command.bash2html_proc: Subprocess: Convert bash output and colors to html
-    algo::cstring        path;           //   "bin/bash2html"  path for executable
-    command::bash2html   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/bash2html"  path for executable
+    command::bash2html   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.bash2html_proc..Ctor
     inline               bash2html_proc() __attribute__((nothrow));
-    // func:command.bash2html_proc..Dtor
-    inline               ~bash2html_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.bash2html_proc.bash2html.Start
 int                  bash2html_Start(command::bash2html_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.bash2html_proc.bash2html.Kill
-void                 bash2html_Kill(command::bash2html_proc& parent);
-// Wait for subprocess to return
-// func:command.bash2html_proc.bash2html.Wait
-void                 bash2html_Wait(command::bash2html_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.bash2html_proc.bash2html.Exec
@@ -5025,9 +4489,10 @@ int                  bash2html_Exec(command::bash2html_proc& parent) __attribute
 // func:command.bash2html_proc.bash2html.ExecX
 void                 bash2html_ExecX(command::bash2html_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.bash2html_proc.bash2html.Execv
 int                  bash2html_Execv(command::bash2html_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.bash2html_proc.bash2html.ToCmdline
 algo::tempstr        bash2html_ToCmdline(command::bash2html_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -5037,42 +4502,20 @@ void                 bash2html_ToArgv(command::bash2html_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.bash2html_proc..Init
 void                 bash2html_proc_Init(command::bash2html_proc& parent);
-// func:command.bash2html_proc..Uninit
-void                 bash2html_proc_Uninit(command::bash2html_proc& parent) __attribute__((nothrow));
 
 // --- command.bash_proc
 struct bash_proc { // command.bash_proc
-    algo::cstring       path;           //   "bash"  path for executable
-    command::bash       cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bash"  path for executable
+    command::bash     cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.bash_proc..Ctor
     inline               bash_proc() __attribute__((nothrow));
-    // func:command.bash_proc..Dtor
-    inline               ~bash_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.bash_proc.bash.Start
 int                  bash_Start(command::bash_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.bash_proc.bash.Kill
-void                 bash_Kill(command::bash_proc& parent);
-// Wait for subprocess to return
-// func:command.bash_proc.bash.Wait
-void                 bash_Wait(command::bash_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.bash_proc.bash.Exec
@@ -5082,9 +4525,10 @@ int                  bash_Exec(command::bash_proc& parent) __attribute__((nothro
 // func:command.bash_proc.bash.ExecX
 void                 bash_ExecX(command::bash_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.bash_proc.bash.Execv
 int                  bash_Execv(command::bash_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.bash_proc.bash.ToCmdline
 algo::tempstr        bash_ToCmdline(command::bash_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -5094,14 +4538,12 @@ void                 bash_ToArgv(command::bash_proc& parent, algo::StringAry& ar
 // Set all fields to initial values.
 // func:command.bash_proc..Init
 void                 bash_proc_Init(command::bash_proc& parent);
-// func:command.bash_proc..Uninit
-void                 bash_proc_Uninit(command::bash_proc& parent) __attribute__((nothrow));
 
 // --- command.credd
 // access: command.credd_proc.credd (Exec)
 struct credd { // command.credd: Hold a session's credentials unlocked in memory and hand them to the tools that authenticate
     algo::cstring      dir;       //   ""  Store directory; empty = ~/.ssh/credd
-    bool               start;     //   false  (action) Start the daemon and its ssh agent, unless a daemon already answers
+    bool               start;     //   false  (action) Start the daemon, unless a daemon already answers
     bool               nostore;   //   false  hold no store on disk; the daemon keeps what -seed gives it
     algo::cstring      seed;      //   ""  (action) give the running daemon a credential of this name, read per -src
     bool               stop;      //   false  (action) Stop the daemon: empty and kill its ssh agent, forget the key
@@ -5191,37 +4633,17 @@ bool                 credd_ReadArgv(command::credd &parent, algo::StringAry &arg
 
 // --- command.credd_proc
 struct credd_proc { // command.credd_proc: Subprocess: Hold a session's credentials unlocked in memory and hand them to the tools that authenticate
-    algo::cstring       path;           //   "bin/credd"  path for executable
-    command::credd      cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/credd"  path for executable
+    command::credd    cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.credd_proc..Ctor
     inline               credd_proc() __attribute__((nothrow));
-    // func:command.credd_proc..Dtor
-    inline               ~credd_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.credd_proc.credd.Start
 int                  credd_Start(command::credd_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.credd_proc.credd.Kill
-void                 credd_Kill(command::credd_proc& parent);
-// Wait for subprocess to return
-// func:command.credd_proc.credd.Wait
-void                 credd_Wait(command::credd_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.credd_proc.credd.Exec
@@ -5231,9 +4653,10 @@ int                  credd_Exec(command::credd_proc& parent) __attribute__((noth
 // func:command.credd_proc.credd.ExecX
 void                 credd_ExecX(command::credd_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.credd_proc.credd.Execv
 int                  credd_Execv(command::credd_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.credd_proc.credd.ToCmdline
 algo::tempstr        credd_ToCmdline(command::credd_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -5243,8 +4666,6 @@ void                 credd_ToArgv(command::credd_proc& parent, algo::StringAry& 
 // Set all fields to initial values.
 // func:command.credd_proc..Init
 void                 credd_proc_Init(command::credd_proc& parent);
-// func:command.credd_proc..Uninit
-void                 credd_proc_Uninit(command::credd_proc& parent) __attribute__((nothrow));
 
 // --- command.doc
 // access: command.doc_proc.doc (Exec)
@@ -5310,37 +4731,17 @@ bool                 doc_ReadArgv(command::doc &parent, algo::StringAry &args, a
 
 // --- command.doc_proc
 struct doc_proc { // command.doc_proc: Subprocess: Render a markdown document to the terminal
-    algo::cstring       path;           //   "bin/doc"  path for executable
-    command::doc        cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/doc"  path for executable
+    command::doc      cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.doc_proc..Ctor
     inline               doc_proc() __attribute__((nothrow));
-    // func:command.doc_proc..Dtor
-    inline               ~doc_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.doc_proc.doc.Start
 int                  doc_Start(command::doc_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.doc_proc.doc.Kill
-void                 doc_Kill(command::doc_proc& parent);
-// Wait for subprocess to return
-// func:command.doc_proc.doc.Wait
-void                 doc_Wait(command::doc_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.doc_proc.doc.Exec
@@ -5350,9 +4751,10 @@ int                  doc_Exec(command::doc_proc& parent) __attribute__((nothrow)
 // func:command.doc_proc.doc.ExecX
 void                 doc_ExecX(command::doc_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.doc_proc.doc.Execv
 int                  doc_Execv(command::doc_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.doc_proc.doc.ToCmdline
 algo::tempstr        doc_ToCmdline(command::doc_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -5362,8 +4764,6 @@ void                 doc_ToArgv(command::doc_proc& parent, algo::StringAry& args
 // Set all fields to initial values.
 // func:command.doc_proc..Init
 void                 doc_proc_Init(command::doc_proc& parent);
-// func:command.doc_proc..Uninit
-void                 doc_proc_Uninit(command::doc_proc& parent) __attribute__((nothrow));
 
 // --- command.gcache
 // access: command.gcache_proc.gcache (Exec)
@@ -5531,37 +4931,17 @@ bool                 gcache_ReadArgv(command::gcache &parent, algo::StringAry &a
 
 // --- command.gcache_proc
 struct gcache_proc { // command.gcache_proc: Subprocess: Compiler cache
-    algo::cstring       path;           //   "bin/gcache"  path for executable
-    command::gcache     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/gcache"  path for executable
+    command::gcache   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.gcache_proc..Ctor
     inline               gcache_proc() __attribute__((nothrow));
-    // func:command.gcache_proc..Dtor
-    inline               ~gcache_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.gcache_proc.gcache.Start
 int                  gcache_Start(command::gcache_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.gcache_proc.gcache.Kill
-void                 gcache_Kill(command::gcache_proc& parent);
-// Wait for subprocess to return
-// func:command.gcache_proc.gcache.Wait
-void                 gcache_Wait(command::gcache_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.gcache_proc.gcache.Exec
@@ -5571,9 +4951,10 @@ int                  gcache_Exec(command::gcache_proc& parent) __attribute__((no
 // func:command.gcache_proc.gcache.ExecX
 void                 gcache_ExecX(command::gcache_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.gcache_proc.gcache.Execv
 int                  gcache_Execv(command::gcache_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.gcache_proc.gcache.ToCmdline
 algo::tempstr        gcache_ToCmdline(command::gcache_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -5583,8 +4964,6 @@ void                 gcache_ToArgv(command::gcache_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.gcache_proc..Init
 void                 gcache_proc_Init(command::gcache_proc& parent);
-// func:command.gcache_proc..Uninit
-void                 gcache_proc_Uninit(command::gcache_proc& parent) __attribute__((nothrow));
 
 // --- command.generic
 // access: command.generic_proc.name (Exec)
@@ -5603,37 +4982,17 @@ void                 generic_ToArgv(command::generic& row, algo::StringAry& args
 
 // --- command.generic_proc
 struct generic_proc { // command.generic_proc
-    algo::cstring       path;           //   ""  path for executable
-    command::generic    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   ""  path for executable
+    command::generic   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.generic_proc..Ctor
     inline               generic_proc() __attribute__((nothrow));
-    // func:command.generic_proc..Dtor
-    inline               ~generic_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.generic_proc.name.Start
 int                  name_Start(command::generic_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.generic_proc.name.Kill
-void                 name_Kill(command::generic_proc& parent);
-// Wait for subprocess to return
-// func:command.generic_proc.name.Wait
-void                 name_Wait(command::generic_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.generic_proc.name.Exec
@@ -5643,9 +5002,10 @@ int                  name_Exec(command::generic_proc& parent) __attribute__((not
 // func:command.generic_proc.name.ExecX
 void                 name_ExecX(command::generic_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.generic_proc.name.Execv
 int                  name_Execv(command::generic_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.generic_proc.name.ToCmdline
 algo::tempstr        name_ToCmdline(command::generic_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -5655,13 +5015,10 @@ void                 name_ToArgv(command::generic_proc& parent, algo::StringAry&
 // Set all fields to initial values.
 // func:command.generic_proc..Init
 void                 generic_proc_Init(command::generic_proc& parent);
-// func:command.generic_proc..Uninit
-void                 generic_proc_Uninit(command::generic_proc& parent) __attribute__((nothrow));
 
 // --- command.jkv
 // access: command.jkv_proc.jkv (Exec)
 struct jkv { // command.jkv: JSON <-> key-value mapping tool
-    algo::cstring    in;         //   "data"  Input directory or filename, - for stdin
     algo::cstring    file;       // Filename (use - for stdin)
     algo::cstring*   kv_elems;   // pointer to elements
     u64              kv_n;       // number of elements in array
@@ -5840,37 +5197,17 @@ bool                 jkv_ReadArgv(command::jkv &parent, algo::StringAry &args, a
 
 // --- command.jkv_proc
 struct jkv_proc { // command.jkv_proc: Subprocess: JSON <-> key-value mapping tool
-    algo::cstring       path;           //   "bin/jkv"  path for executable
-    command::jkv        cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/jkv"  path for executable
+    command::jkv      cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.jkv_proc..Ctor
     inline               jkv_proc() __attribute__((nothrow));
-    // func:command.jkv_proc..Dtor
-    inline               ~jkv_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.jkv_proc.jkv.Start
 int                  jkv_Start(command::jkv_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.jkv_proc.jkv.Kill
-void                 jkv_Kill(command::jkv_proc& parent);
-// Wait for subprocess to return
-// func:command.jkv_proc.jkv.Wait
-void                 jkv_Wait(command::jkv_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.jkv_proc.jkv.Exec
@@ -5880,9 +5217,10 @@ int                  jkv_Exec(command::jkv_proc& parent) __attribute__((nothrow)
 // func:command.jkv_proc.jkv.ExecX
 void                 jkv_ExecX(command::jkv_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.jkv_proc.jkv.Execv
 int                  jkv_Execv(command::jkv_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.jkv_proc.jkv.ToCmdline
 algo::tempstr        jkv_ToCmdline(command::jkv_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -5892,19 +5230,17 @@ void                 jkv_ToArgv(command::jkv_proc& parent, algo::StringAry& args
 // Set all fields to initial values.
 // func:command.jkv_proc..Init
 void                 jkv_proc_Init(command::jkv_proc& parent);
-// func:command.jkv_proc..Uninit
-void                 jkv_proc_Uninit(command::jkv_proc& parent) __attribute__((nothrow));
 
 // --- command.llrule
 // access: command.llrule_proc.llrule (Exec)
 struct llrule { // command.llrule
-    algo::cstring    in;            //   "data"  A path in the checkout to read; llrule finds the checkout at or above it
+    algo::cstring    in;            //   ""  A path in the checkout whose rules load; empty: the cwd's, or the hook event's
     algo_lib::Regx   llruleset;     //   ""  Sql Regx of dev::Llruleset
     algo::cstring    path;          //   ""  Select the rulesets an edit of this path loads
     algo_lib::Regx   target;        //   ""  Sql Regx of dev::Target
     bool             event;         //   false  Select by the Claude Code hook event json on stdin
     bool             hook;          //   false  Answer the hook event on stdin, keeping the session file
-    algo::cstring    sess;          //   ""  Print only rulesets missing from this ssim file; add them
+    algo::cstring    sess;          //   ""  Session file: print only rulesets it lacks, and add them; -hook keeps it
     u8               f;             //   0  Output format
     bool             color;         //   true  Style the output when stdout is a terminal
     bool             force_color;   //   false  Style the output even when stdout is not a terminal
@@ -5988,37 +5324,17 @@ bool                 llrule_ReadArgv(command::llrule &parent, algo::StringAry &a
 
 // --- command.llrule_proc
 struct llrule_proc { // command.llrule_proc: Subprocess: 
-    algo::cstring       path;           //   "bin/llrule"  path for executable
-    command::llrule     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/llrule"  path for executable
+    command::llrule   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.llrule_proc..Ctor
     inline               llrule_proc() __attribute__((nothrow));
-    // func:command.llrule_proc..Dtor
-    inline               ~llrule_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.llrule_proc.llrule.Start
 int                  llrule_Start(command::llrule_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.llrule_proc.llrule.Kill
-void                 llrule_Kill(command::llrule_proc& parent);
-// Wait for subprocess to return
-// func:command.llrule_proc.llrule.Wait
-void                 llrule_Wait(command::llrule_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.llrule_proc.llrule.Exec
@@ -6028,9 +5344,10 @@ int                  llrule_Exec(command::llrule_proc& parent) __attribute__((no
 // func:command.llrule_proc.llrule.ExecX
 void                 llrule_ExecX(command::llrule_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.llrule_proc.llrule.Execv
 int                  llrule_Execv(command::llrule_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.llrule_proc.llrule.ToCmdline
 algo::tempstr        llrule_ToCmdline(command::llrule_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -6040,295 +5357,6 @@ void                 llrule_ToArgv(command::llrule_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.llrule_proc..Init
 void                 llrule_proc_Init(command::llrule_proc& parent);
-// func:command.llrule_proc..Uninit
-void                 llrule_proc_Uninit(command::llrule_proc& parent) __attribute__((nothrow));
-
-// --- command.llt
-// access: command.llt_proc.llt (Exec)
-struct llt { // command.llt: Large language tool
-    algo::cstring*     expr_elems;    // pointer to elements
-    u64                expr_n;        // number of elements in array
-    u64                expr_max;      // max. capacity of array before realloc
-    algo_lib::Regx     session;       //   "%"  Sql Regx
-    algo_lib::Regx     dir;           //   "%"  Sql Regx
-    algo::UnTime       after;         // Keep the sessions, or -list's refs, active after this time
-    algo::UnTime       before;        // Keep the sessions, or -list's refs, active before this time
-    algo::cstring      untimed_ttl;   //   "1h"  Cache TTL to charge a write whose TTL the transcript lacks
-    i32                port;          //   -1  Port -proxy and -replay listen on; 0 = any free one; -1 = the repo's option
-    algo::cstring      repo;          //   ".llt"  Repo directory: journal, segments, refs; .llt is made a link to ~/llt
-    algo::cstring      ref;           //   ""  Ref -eval and -run continue and move; with -list, a regx of the refs to list
-    algo::Smallstr50   model;         //   ""  Model -eval and -run ask; empty = the model of the repo's options
-    algo::cstring      cred;          //   "anthropic"  Credd credential whose key -eval and -run send
-    algo::cstring      fork;          //   ""  Session -eval and -run sign as, through -proxy: its key, betas and settings
-    bool               list;          //   false  (action) List the refs, newest segment first
-    bool               analyze;       //   false  (action) Report cost per worktree and per model, as ssim tuples
-    bool               status;        //   false  (action) Print the claude code status line; its json arrives on stdin
-    algo::cstring      replay;        //   ""  Answer every request with the response this journal file holds
-    bool               install;       //   false  Link .llt to ~/llt and make the repo; -proxy: point Claude Code at -port
-    bool               proxy;         //   false  Serve -port and journal every api call, until killed; -install installs it
-    algo::cstring      eval;          //   ""  (action) Evaluate one user turn, or @file holding it, and print the reply
-    bool               i;             //   false  (action) Read turns from stdin, one per line, each continuing the last
-    algo::cstring      run;           //   ""  (action) Carry out the llp procedure of this command, with no session
-    algo::cstring      answer;        //   ""  With -run: take each model and user answer from this file of llt.run_answer
-    u32                maxstep;       //   100  With -run: the most requests one run answers
-    u32                timeout;       //   3600  With -run: seconds each step may take: a run of a command, a hook, an answer
-    bool               log;           //   false  (action; the default) Print the segments the expressions reach, newest first
-    bool               graph;         //   false  With -log: draw the graph of descent left of each row, as git log --graph
-    bool               show;          //   false  (action) Print the segment the expression names, or each of a range, as JSON
-    bool               context;       //   false  (action) Print the context of the expression as JSON: system, tools, messages
-    bool               tasks;         //   false  (action) Print the task list the chain of the expression leaves
-    bool               name;          //   false  (action) Print the symbolic name of the segment: the nearest ref, ~N steps up
-    algo::cstring      set;           //   ""  (action) Write the ref of this name to the one segment the expression names
-    bool               dump;          //   false  (action) Print each segment and ref of the repo
-    bool               evallog;       //   false  (action) Print the eval log: every turn, or those that moved a ref
-    algo::cstring      import;        //   ""  (action) Write segments and session refs of the journal files under this path
-    bool               config;        //   false  (action) Print the repo's options, .llt/config, with each field's comment
-    bool               e;             //   false  With -config: edit the options in $EDITOR, vi when unset, then write them
-    bool               n;             //   false  Print full segment ids; without -n a row shows each id's short form
-    bool               reindex;       //   false  (action) Write index/ again from the segments; the remedy for a bad index
-    bool               snapshot;      //   false  (action) Commit the worktree a prompt hook names, pending its model call
-    u8                 f;             //   0  (output) Format of -list and -log: an aligned table, or ssim tuples
-    bool               attach;        //   false  (action) Attach HEAD to the ref the expression names, else detach it there
-    // func:command.llt..AssignOp
-    command::llt&        operator =(const command::llt &rhs) __attribute__((nothrow));
-    // func:command.llt..Ctor
-    inline               llt() __attribute__((nothrow));
-    // func:command.llt..Dtor
-    inline               ~llt() __attribute__((nothrow));
-    // func:command.llt..CopyCtor
-    llt(const command::llt &rhs) __attribute__((nothrow));
-};
-extern const char *llt_help;
-// Reserve space (this may move memory). Insert N element at the end.
-// Return aryptr to newly inserted block.
-// If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:command.llt.expr.Addary
-algo::aryptr<algo::cstring> expr_Addary(command::llt& parent, algo::aryptr<algo::cstring> rhs) __attribute__((nothrow));
-// Reserve space. Insert element at the end
-// The new element is initialized to a default value
-// func:command.llt.expr.Alloc
-algo::cstring&       expr_Alloc(command::llt& parent) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:command.llt.expr.AllocAt
-algo::cstring&       expr_AllocAt(command::llt& parent, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:command.llt.expr.AllocN
-algo::aryptr<algo::cstring> expr_AllocN(command::llt& parent, i64 n_elems) __attribute__((__warn_unused_result__, nothrow));
-// Reserve space. Insert N elements at the given position of the array, return pointer to inserted elements
-// Reserve space for new element, reallocating the array if necessary
-// Insert new element at specified index. Index must be in range or a fatal error occurs.
-// func:command.llt.expr.AllocNAt
-algo::aryptr<algo::cstring> expr_AllocNAt(command::llt& parent, i64 n_elems, i64 at) __attribute__((__warn_unused_result__, nothrow));
-// Return true if index is empty
-// func:command.llt.expr.EmptyQ
-inline bool          expr_EmptyQ(command::llt& parent) __attribute__((nothrow));
-// Look up row by row id. Return NULL if out of range
-// func:command.llt.expr.Find
-inline algo::cstring* expr_Find(command::llt& parent, u64 t) __attribute__((__warn_unused_result__, nothrow));
-// Return array pointer by value
-// func:command.llt.expr.Getary
-inline algo::aryptr<algo::cstring> expr_Getary(const command::llt& parent) __attribute__((nothrow));
-// Return pointer to last element of array, or NULL if array is empty
-// func:command.llt.expr.Last
-inline algo::cstring* expr_Last(command::llt& parent) __attribute__((nothrow, pure));
-// Return max. number of items in the array
-// func:command.llt.expr.Max
-inline i64           expr_Max(command::llt& parent) __attribute__((nothrow));
-// Return number of items in the array
-// func:command.llt.expr.N
-inline i64           expr_N(const command::llt& parent) __attribute__((__warn_unused_result__, nothrow, pure));
-// Remove item by index. If index outside of range, do nothing.
-// func:command.llt.expr.Remove
-void                 expr_Remove(command::llt& parent, u64 i) __attribute__((nothrow));
-// func:command.llt.expr.RemoveAll
-void                 expr_RemoveAll(command::llt& parent) __attribute__((nothrow));
-// Delete last element of array. Do nothing if array is empty.
-// func:command.llt.expr.RemoveLast
-void                 expr_RemoveLast(command::llt& parent) __attribute__((nothrow));
-// Make sure N *more* elements will fit in array. Process dies if out of memory
-// func:command.llt.expr.Reserve
-inline void          expr_Reserve(command::llt& parent, i64 n) __attribute__((nothrow));
-// Make sure N elements fit in array. Process dies if out of memory
-// func:command.llt.expr.AbsReserve
-void                 expr_AbsReserve(command::llt& parent, i64 n) __attribute__((nothrow));
-// Copy contents of RHS to PARENT.
-// func:command.llt.expr.Setary
-void                 expr_Setary(command::llt& parent, command::llt &rhs) __attribute__((nothrow));
-// Copy specified array into expr, discarding previous contents.
-// If the RHS argument aliases the array (refers to the same memory), throw exception.
-// func:command.llt.expr.Setary2
-void                 expr_Setary(command::llt& parent, const algo::aryptr<algo::cstring> &rhs) __attribute__((nothrow));
-// 'quick' Access row by row id. No bounds checking.
-// func:command.llt.expr.qFind
-inline algo::cstring& expr_qFind(command::llt& parent, u64 t) __attribute__((nothrow));
-// Return reference to last element of array. No bounds checking
-// func:command.llt.expr.qLast
-inline algo::cstring& expr_qLast(command::llt& parent) __attribute__((nothrow));
-// Return row id of specified element
-// func:command.llt.expr.rowid_Get
-inline u64           expr_rowid_Get(command::llt& parent, algo::cstring &elem) __attribute__((nothrow));
-// Reserve space. Insert N elements at the end of the array, return pointer to array
-// func:command.llt.expr.AllocNVal
-algo::aryptr<algo::cstring> expr_AllocNVal(command::llt& parent, i64 n_elems, const algo::cstring& val) __attribute__((nothrow));
-// A single element is read from input string and appended to the array.
-// If the string contains an error, the array is untouched.
-// Function returns success value.
-// func:command.llt.expr.ReadStrptrMaybe
-bool                 expr_ReadStrptrMaybe(command::llt& parent, algo::strptr in_str) __attribute__((nothrow));
-// Insert array at specific position
-// Insert N elements at specified index. Index must be in range or a fatal error occurs.Reserve space, and move existing elements to end.If the RHS argument aliases the array (refers to the same memory), exit program with fatal error.
-// func:command.llt.expr.Insary
-void                 expr_Insary(command::llt& parent, algo::aryptr<algo::cstring> rhs, i64 at) __attribute__((nothrow));
-// Delete a range of elements
-// Remove region from the middle of the array
-// The specified region BEG..BEG+N is clipped to the valid region both from the left and from the right.
-// If N is negative, nothing is removed.
-// func:command.llt.expr.RemRegion
-void                 expr_RemRegion(command::llt& parent, i64 beg, i64 n) __attribute__((nothrow));
-
-// Print back to string
-// func:command.llt.session.Print
-void                 session_Print(command::llt& parent, algo::cstring &out) __attribute__((nothrow));
-// Read Regx from string
-// Convert string to field. Return success value
-// func:command.llt.session.ReadStrptrMaybe
-bool                 session_ReadStrptrMaybe(command::llt& parent, algo::strptr in) __attribute__((nothrow));
-
-// Print back to string
-// func:command.llt.dir.Print
-void                 dir_Print(command::llt& parent, algo::cstring &out) __attribute__((nothrow));
-// Read Regx from string
-// Convert string to field. Return success value
-// func:command.llt.dir.ReadStrptrMaybe
-bool                 dir_ReadStrptrMaybe(command::llt& parent, algo::strptr in) __attribute__((nothrow));
-
-// Get value of field as enum type
-// func:command.llt.f.GetEnum
-inline command_llt_f_Enum f_GetEnum(const command::llt& parent) __attribute__((nothrow));
-// Set value of field from enum type.
-// func:command.llt.f.SetEnum
-inline void          f_SetEnum(command::llt& parent, command_llt_f_Enum rhs) __attribute__((nothrow));
-// Convert numeric value of field to one of predefined string constants.
-// If string is found, return a static C string. Otherwise, return NULL.
-// func:command.llt.f.ToCstr
-const char*          f_ToCstr(const command::llt& parent) __attribute__((nothrow));
-// Convert f to a string. First, attempt conversion to a known string.
-// If no string matches, print f as a numeric value.
-// func:command.llt.f.Print
-void                 f_Print(const command::llt& parent, algo::cstring &lhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, do not modify field and return false.
-// In case of success, return true
-// func:command.llt.f.SetStrptrMaybe
-bool                 f_SetStrptrMaybe(command::llt& parent, algo::strptr rhs) __attribute__((nothrow));
-// Convert string to field.
-// If the string is invalid, set numeric value to DFLT
-// func:command.llt.f.SetStrptr
-void                 f_SetStrptr(command::llt& parent, algo::strptr rhs, command_llt_f_Enum dflt) __attribute__((nothrow));
-// Convert string to field. Return success value
-// func:command.llt.f.ReadStrptrMaybe
-bool                 f_ReadStrptrMaybe(command::llt& parent, algo::strptr rhs) __attribute__((nothrow));
-
-// proceed to next item
-// func:command.llt.expr_curs.Next
-inline void          llt_expr_curs_Next(llt_expr_curs &curs) __attribute__((nothrow));
-// func:command.llt.expr_curs.Reset
-inline void          llt_expr_curs_Reset(llt_expr_curs &curs, command::llt &parent) __attribute__((nothrow));
-// cursor points to valid item
-// func:command.llt.expr_curs.ValidQ
-inline bool          llt_expr_curs_ValidQ(llt_expr_curs &curs) __attribute__((nothrow));
-// item access
-// func:command.llt.expr_curs.Access
-inline algo::cstring& llt_expr_curs_Access(llt_expr_curs &curs) __attribute__((nothrow));
-// func:command.llt..ReadFieldMaybe
-bool                 llt_ReadFieldMaybe(command::llt& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:command.llt..Init
-void                 llt_Init(command::llt& parent);
-// func:command.llt..Uninit
-void                 llt_Uninit(command::llt& parent) __attribute__((nothrow));
-// Convenience function that returns a full command line
-// Assume command is in a directory called bin
-// func:command.llt..ToCmdline
-tempstr              llt_ToCmdline(command::llt& row) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:command.llt.Argv  printfmt:Tuple
-// func:command.llt..PrintArgv
-void                 llt_PrintArgv(command::llt& row, algo::cstring& str) __attribute__((nothrow));
-// Build argv from ROW into ARGS; args[0] is the command name
-// cfmt:command.llt.Argv  printfmt:Tuple
-// func:command.llt..ToArgv
-void                 llt_ToArgv(command::llt& row, algo::StringAry& args) __attribute__((nothrow));
-// func:command.llt..GetAnon
-algo::strptr         llt_GetAnon(command::llt &parent, i32 idx) __attribute__((nothrow));
-// Used with command lines
-// Return # of command-line arguments that must follow this argument
-// If FIELD is invalid, return -1
-// func:command.llt..NArgs
-i32                  llt_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
-// Field-aware command-line reader over a word array
-// Read command-line ARGS (already split into words) into the fields of PARENT.
-// Field-aware: a value-taking option consumes the next word; errors go to ERR.
-// func:command.llt..ReadArgv
-bool                 llt_ReadArgv(command::llt &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
-
-// --- command.llt_proc
-struct llt_proc { // command.llt_proc: Subprocess: Large language tool
-    algo::cstring       path;           //   "bin/llt"  path for executable
-    command::llt        cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
-    // func:command.llt_proc..Ctor
-    inline               llt_proc() __attribute__((nothrow));
-    // func:command.llt_proc..Dtor
-    inline               ~llt_proc() __attribute__((nothrow));
-};
-// Start subprocess
-// If subprocess already running, do nothing. Otherwise, start it
-// func:command.llt_proc.llt.Start
-int                  llt_Start(command::llt_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.llt_proc.llt.Kill
-void                 llt_Kill(command::llt_proc& parent);
-// Wait for subprocess to return
-// func:command.llt_proc.llt.Wait
-void                 llt_Wait(command::llt_proc& parent) __attribute__((nothrow));
-// Start + Wait
-// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
-// func:command.llt_proc.llt.Exec
-int                  llt_Exec(command::llt_proc& parent) __attribute__((nothrow));
-// Start + Wait, throw exception on error
-// Execute subprocess; throw human-readable exception on error
-// func:command.llt_proc.llt.ExecX
-void                 llt_ExecX(command::llt_proc& parent);
-// Call execv()
-// Call execv with specified parameters
-// func:command.llt_proc.llt.Execv
-int                  llt_Execv(command::llt_proc& parent) __attribute__((nothrow));
-// func:command.llt_proc.llt.ToCmdline
-algo::tempstr        llt_ToCmdline(command::llt_proc& parent) __attribute__((nothrow));
-// Form array from the command line
-// func:command.llt_proc.llt.ToArgv
-void                 llt_ToArgv(command::llt_proc& parent, algo::StringAry& args) __attribute__((nothrow));
-
-// Set all fields to initial values.
-// func:command.llt_proc..Init
-void                 llt_proc_Init(command::llt_proc& parent);
-// func:command.llt_proc..Uninit
-void                 llt_proc_Uninit(command::llt_proc& parent) __attribute__((nothrow));
 
 // --- command.mdbg
 // access: command.mdbg_proc.mdbg (Exec)
@@ -6596,37 +5624,17 @@ bool                 mdbg_ReadArgv(command::mdbg &parent, algo::StringAry &args,
 
 // --- command.mdbg_proc
 struct mdbg_proc { // command.mdbg_proc: Subprocess: Gdb front-end
-    algo::cstring       path;           //   "bin/mdbg"  path for executable
-    command::mdbg       cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/mdbg"  path for executable
+    command::mdbg     cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.mdbg_proc..Ctor
     inline               mdbg_proc() __attribute__((nothrow));
-    // func:command.mdbg_proc..Dtor
-    inline               ~mdbg_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.mdbg_proc.mdbg.Start
 int                  mdbg_Start(command::mdbg_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.mdbg_proc.mdbg.Kill
-void                 mdbg_Kill(command::mdbg_proc& parent);
-// Wait for subprocess to return
-// func:command.mdbg_proc.mdbg.Wait
-void                 mdbg_Wait(command::mdbg_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.mdbg_proc.mdbg.Exec
@@ -6636,9 +5644,10 @@ int                  mdbg_Exec(command::mdbg_proc& parent) __attribute__((nothro
 // func:command.mdbg_proc.mdbg.ExecX
 void                 mdbg_ExecX(command::mdbg_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.mdbg_proc.mdbg.Execv
 int                  mdbg_Execv(command::mdbg_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.mdbg_proc.mdbg.ToCmdline
 algo::tempstr        mdbg_ToCmdline(command::mdbg_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -6648,8 +5657,6 @@ void                 mdbg_ToArgv(command::mdbg_proc& parent, algo::StringAry& ar
 // Set all fields to initial values.
 // func:command.mdbg_proc..Init
 void                 mdbg_proc_Init(command::mdbg_proc& parent);
-// func:command.mdbg_proc..Uninit
-void                 mdbg_proc_Uninit(command::mdbg_proc& parent) __attribute__((nothrow));
 
 // --- command.mysql2ssim
 // access: command.mysql2ssim_proc.mysql2ssim (Exec)
@@ -6698,37 +5705,17 @@ bool                 mysql2ssim_ReadArgv(command::mysql2ssim &parent, algo::Stri
 
 // --- command.mysql2ssim_proc
 struct mysql2ssim_proc { // command.mysql2ssim_proc: Subprocess: mysql -> ssim conversion tool
-    algo::cstring         path;           //   "bin/mysql2ssim"  path for executable
-    command::mysql2ssim   cmd;            // command line for child process
-    algo::cstring         fstdin;         // redirect for stdin
-    algo::cstring         fstdout;        // redirect for stdout
-    algo::cstring         fstderr;        // redirect for stderr
-    algo::Fildes          to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes          from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes          from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                 pid;            //   0  pid of running child process
-    i32                   timeout;        //   0  optional timeout for child process
-    u32                   memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry     coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                   status;         //   0  last exit status of child process
-    bool                  pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                  reaper;         //   false  run child under an init that kills every descendant with it
-    i32                   cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring         path;   //   "bin/mysql2ssim"  path for executable
+    command::mysql2ssim   cmd;    // command line for child process
+    algo_lib::FProc       proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.mysql2ssim_proc..Ctor
     inline               mysql2ssim_proc() __attribute__((nothrow));
-    // func:command.mysql2ssim_proc..Dtor
-    inline               ~mysql2ssim_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.mysql2ssim_proc.mysql2ssim.Start
 int                  mysql2ssim_Start(command::mysql2ssim_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.mysql2ssim_proc.mysql2ssim.Kill
-void                 mysql2ssim_Kill(command::mysql2ssim_proc& parent);
-// Wait for subprocess to return
-// func:command.mysql2ssim_proc.mysql2ssim.Wait
-void                 mysql2ssim_Wait(command::mysql2ssim_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.mysql2ssim_proc.mysql2ssim.Exec
@@ -6738,9 +5725,10 @@ int                  mysql2ssim_Exec(command::mysql2ssim_proc& parent) __attribu
 // func:command.mysql2ssim_proc.mysql2ssim.ExecX
 void                 mysql2ssim_ExecX(command::mysql2ssim_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.mysql2ssim_proc.mysql2ssim.Execv
 int                  mysql2ssim_Execv(command::mysql2ssim_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.mysql2ssim_proc.mysql2ssim.ToCmdline
 algo::tempstr        mysql2ssim_ToCmdline(command::mysql2ssim_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -6750,8 +5738,6 @@ void                 mysql2ssim_ToArgv(command::mysql2ssim_proc& parent, algo::S
 // Set all fields to initial values.
 // func:command.mysql2ssim_proc..Init
 void                 mysql2ssim_proc_Init(command::mysql2ssim_proc& parent);
-// func:command.mysql2ssim_proc..Uninit
-void                 mysql2ssim_proc_Uninit(command::mysql2ssim_proc& parent) __attribute__((nothrow));
 
 // --- command.orgfile
 // access: command.orgfile_proc.orgfile (Exec)
@@ -6804,37 +5790,17 @@ bool                 orgfile_ReadArgv(command::orgfile &parent, algo::StringAry 
 
 // --- command.orgfile_proc
 struct orgfile_proc { // command.orgfile_proc: Subprocess: Organize and deduplicate files by timestamp and by contents
-    algo::cstring       path;           //   "bin/orgfile"  path for executable
-    command::orgfile    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/orgfile"  path for executable
+    command::orgfile   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.orgfile_proc..Ctor
     inline               orgfile_proc() __attribute__((nothrow));
-    // func:command.orgfile_proc..Dtor
-    inline               ~orgfile_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.orgfile_proc.orgfile.Start
 int                  orgfile_Start(command::orgfile_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.orgfile_proc.orgfile.Kill
-void                 orgfile_Kill(command::orgfile_proc& parent);
-// Wait for subprocess to return
-// func:command.orgfile_proc.orgfile.Wait
-void                 orgfile_Wait(command::orgfile_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.orgfile_proc.orgfile.Exec
@@ -6844,9 +5810,10 @@ int                  orgfile_Exec(command::orgfile_proc& parent) __attribute__((
 // func:command.orgfile_proc.orgfile.ExecX
 void                 orgfile_ExecX(command::orgfile_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.orgfile_proc.orgfile.Execv
 int                  orgfile_Execv(command::orgfile_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.orgfile_proc.orgfile.ToCmdline
 algo::tempstr        orgfile_ToCmdline(command::orgfile_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -6856,8 +5823,109 @@ void                 orgfile_ToArgv(command::orgfile_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.orgfile_proc..Init
 void                 orgfile_proc_Init(command::orgfile_proc& parent);
-// func:command.orgfile_proc..Uninit
-void                 orgfile_proc_Uninit(command::orgfile_proc& parent) __attribute__((nothrow));
+
+// --- command.otlptraf
+// access: command.otlptraf_proc.otlptraf (Exec)
+struct otlptraf { // command.otlptraf: OTLP load sender: send synthetic or replayed OTLP batches over HTTP, gRPC or Kafka at a set rate
+    algo::cstring      in;                              //   "data"  Input directory or filename, - for stdin
+    algo::cstring      url;                             //   ""  Endpoint: http(s)://, grpc(s):// or kafka://host:port
+    algo::Smallstr50   signal;                          //   "traces"  Signal of a synthetic export, a row of x2db.otlpsignal
+    u32                batch;                           //   100  Traces, log records or metrics of one synthetic export
+    u32                spans;                           //   2  Spans of one synthetic trace: a root and its children
+    algo::cstring      attr_size;                       //   "0"  Bytes of a string attribute on each synthetic item, suffixes K/M
+    algo::cstring      replay;                          //   ""  File of OTLP JSON batches, one per line, to send in turn with new ids
+    bool               gzip;                            //   false  Compress each body with gzip
+    u32                inflight;                        //   16  Most exports in flight at a time
+    algo::cstring      rate;                            //   "100"  Exports/sec, a decimal or a count with suffix K/M; 0 sends unpaced
+    algo::cstring      max;                             //   "0"  Exports to send, decimal suffixes K/M; 0 sends until -dur ends
+    double             dur;                             //   0  Seconds to send; 0 sends until -max is reached
+    u64                seed;                            //   0  Seed of the trace and span ids; 0 takes one from the clock
+    u32                timeout;                         //   30  Seconds one export may take before it fails
+    algo::cstring      basicauth;                       //   ""  File of one line <user>:<password>, sent as Basic auth
+    bool               print;                           //   false  (action) Print each export on stdout and send nothing
+    algo::UnTime       time;                            // Time of each synthetic span, log record and data point; empty takes the clock
+    algo::Smallstr50   encoding;                        //   "otlp_proto"  (kafka) Encoding of a record value, a row of x2db.otlpkafkaenc
+    algo::cstring      topic;                           //   ""  (kafka) Topic of the records; empty takes the signal's kafkatopic
+    algo::cstring      topic_from_attribute;            //   ""  (kafka) Resource attribute whose string value names a resource's topic
+    algo::cstring      topic_from_metadata_key;         //   ""  (kafka) Header of OTEL_EXPORTER_OTLP_HEADERS whose value names the topic
+    algo::cstring      message_key_from_metadata_key;   //   ""  (kafka) Header of OTEL_EXPORTER_OTLP_HEADERS whose value keys each record
+    algo::cstring      partition;                       //   "none"  (kafka) Split and key: none, traceid or resource, a row of x2db.otlpkafkapart
+    algo::Smallstr50   partitioner;                     //   "sticky_key"  (kafka) Partition pick, a row of x2db.kafkapartitioner
+    algo::Smallstr50   hasher;                          //   "sarama_compat"  (kafka) Key hash of sticky_key, a row of x2db.kafkahasher
+    algo::cstring      include_metadata_keys;           //   ""  (kafka) Headers of OTEL_EXPORTER_OTLP_HEADERS each record copies, split on ,
+    algo::cstring      record_headers;                  //   ""  (kafka) Headers of each record, k=v pairs split on ','
+    bool               signal_header;                   //   false  (kafka) Add header otelcol.signal, naming the signal, to each record
+    i16                required_acks;                   //   1  (kafka) Acks of a Produce request: 0, 1 or -1 (all)
+    algo::Smallstr50   compression;                     //   "none"  (kafka) Codec of each record batch: none, gzip, snappy, lz4, zstd
+    u32                max_message_bytes;               //   1000000  (kafka) Most bytes of one record; a larger one fails its export
+    algo::cstring      client_id;                       //   "otel-collector"  (kafka) Client id of each request
+    // func:command.otlptraf..Ctor
+    inline               otlptraf() __attribute__((nothrow));
+};
+extern const char *otlptraf_help;
+// func:command.otlptraf..ReadFieldMaybe
+bool                 otlptraf_ReadFieldMaybe(command::otlptraf& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.otlptraf..Init
+void                 otlptraf_Init(command::otlptraf& parent);
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.otlptraf..ToCmdline
+tempstr              otlptraf_ToCmdline(command::otlptraf& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.otlptraf.Argv  printfmt:Tuple
+// func:command.otlptraf..PrintArgv
+void                 otlptraf_PrintArgv(command::otlptraf& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.otlptraf.Argv  printfmt:Tuple
+// func:command.otlptraf..ToArgv
+void                 otlptraf_ToArgv(command::otlptraf& row, algo::StringAry& args) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.otlptraf..NArgs
+i32                  otlptraf_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.otlptraf..ReadArgv
+bool                 otlptraf_ReadArgv(command::otlptraf &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.otlptraf_proc
+struct otlptraf_proc { // command.otlptraf_proc: Subprocess: OTLP load sender: send synthetic or replayed OTLP batches over HTTP, gRPC or Kafka at a set rate
+    algo::cstring       path;   //   "bin/otlptraf"  path for executable
+    command::otlptraf   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
+    // func:command.otlptraf_proc..Ctor
+    inline               otlptraf_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
+// func:command.otlptraf_proc.otlptraf.Start
+int                  otlptraf_Start(command::otlptraf_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.otlptraf_proc.otlptraf.Exec
+int                  otlptraf_Exec(command::otlptraf_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.otlptraf_proc.otlptraf.ExecX
+void                 otlptraf_ExecX(command::otlptraf_proc& parent);
+// Call execv()
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
+// func:command.otlptraf_proc.otlptraf.Execv
+int                  otlptraf_Execv(command::otlptraf_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
+// func:command.otlptraf_proc.otlptraf.ToCmdline
+algo::tempstr        otlptraf_ToCmdline(command::otlptraf_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.otlptraf_proc.otlptraf.ToArgv
+void                 otlptraf_ToArgv(command::otlptraf_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.otlptraf_proc..Init
+void                 otlptraf_proc_Init(command::otlptraf_proc& parent);
 
 // --- command.samp_agg
 // access: command.samp_agg_proc.samp_agg (Exec)
@@ -6913,37 +5981,17 @@ bool                 samp_agg_ReadArgv(command::samp_agg &parent, algo::StringAr
 
 // --- command.samp_agg_proc
 struct samp_agg_proc { // command.samp_agg_proc: Subprocess: Sample windowing userproc: counts clicks per page per window, resumes from a checkpoint
-    algo::cstring       path;           //   "bin/samp_agg"  path for executable
-    command::samp_agg   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/samp_agg"  path for executable
+    command::samp_agg   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_agg_proc..Ctor
     inline               samp_agg_proc() __attribute__((nothrow));
-    // func:command.samp_agg_proc..Dtor
-    inline               ~samp_agg_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_agg_proc.samp_agg.Start
 int                  samp_agg_Start(command::samp_agg_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_agg_proc.samp_agg.Kill
-void                 samp_agg_Kill(command::samp_agg_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_agg_proc.samp_agg.Wait
-void                 samp_agg_Wait(command::samp_agg_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_agg_proc.samp_agg.Exec
@@ -6953,9 +6001,10 @@ int                  samp_agg_Exec(command::samp_agg_proc& parent) __attribute__
 // func:command.samp_agg_proc.samp_agg.ExecX
 void                 samp_agg_ExecX(command::samp_agg_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_agg_proc.samp_agg.Execv
 int                  samp_agg_Execv(command::samp_agg_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_agg_proc.samp_agg.ToCmdline
 algo::tempstr        samp_agg_ToCmdline(command::samp_agg_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -6965,8 +6014,6 @@ void                 samp_agg_ToArgv(command::samp_agg_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.samp_agg_proc..Init
 void                 samp_agg_proc_Init(command::samp_agg_proc& parent);
-// func:command.samp_agg_proc..Uninit
-void                 samp_agg_proc_Uninit(command::samp_agg_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_cat
 // access: command.samp_cat_proc.samp_cat (Exec)
@@ -7013,37 +6060,17 @@ bool                 samp_cat_ReadArgv(command::samp_cat &parent, algo::StringAr
 
 // --- command.samp_cat_proc
 struct samp_cat_proc { // command.samp_cat_proc: Subprocess: 
-    algo::cstring       path;           //   "bin/samp_cat"  path for executable
-    command::samp_cat   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/samp_cat"  path for executable
+    command::samp_cat   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_cat_proc..Ctor
     inline               samp_cat_proc() __attribute__((nothrow));
-    // func:command.samp_cat_proc..Dtor
-    inline               ~samp_cat_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_cat_proc.samp_cat.Start
 int                  samp_cat_Start(command::samp_cat_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_cat_proc.samp_cat.Kill
-void                 samp_cat_Kill(command::samp_cat_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_cat_proc.samp_cat.Wait
-void                 samp_cat_Wait(command::samp_cat_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_cat_proc.samp_cat.Exec
@@ -7053,9 +6080,10 @@ int                  samp_cat_Exec(command::samp_cat_proc& parent) __attribute__
 // func:command.samp_cat_proc.samp_cat.ExecX
 void                 samp_cat_ExecX(command::samp_cat_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_cat_proc.samp_cat.Execv
 int                  samp_cat_Execv(command::samp_cat_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_cat_proc.samp_cat.ToCmdline
 algo::tempstr        samp_cat_ToCmdline(command::samp_cat_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7065,8 +6093,6 @@ void                 samp_cat_ToArgv(command::samp_cat_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.samp_cat_proc..Init
 void                 samp_cat_proc_Init(command::samp_cat_proc& parent);
-// func:command.samp_cat_proc..Uninit
-void                 samp_cat_proc_Uninit(command::samp_cat_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_cdc
 // access: command.samp_cdc_proc.samp_cdc (Exec)
@@ -7112,37 +6138,17 @@ bool                 samp_cdc_ReadArgv(command::samp_cdc &parent, algo::StringAr
 
 // --- command.samp_cdc_proc
 struct samp_cdc_proc { // command.samp_cdc_proc: Subprocess: Sample change-data reader: Postgres orders in, per-customer totals out as a change stream
-    algo::cstring       path;           //   "bin/samp_cdc"  path for executable
-    command::samp_cdc   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/samp_cdc"  path for executable
+    command::samp_cdc   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_cdc_proc..Ctor
     inline               samp_cdc_proc() __attribute__((nothrow));
-    // func:command.samp_cdc_proc..Dtor
-    inline               ~samp_cdc_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_cdc_proc.samp_cdc.Start
 int                  samp_cdc_Start(command::samp_cdc_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_cdc_proc.samp_cdc.Kill
-void                 samp_cdc_Kill(command::samp_cdc_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_cdc_proc.samp_cdc.Wait
-void                 samp_cdc_Wait(command::samp_cdc_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_cdc_proc.samp_cdc.Exec
@@ -7152,9 +6158,10 @@ int                  samp_cdc_Exec(command::samp_cdc_proc& parent) __attribute__
 // func:command.samp_cdc_proc.samp_cdc.ExecX
 void                 samp_cdc_ExecX(command::samp_cdc_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_cdc_proc.samp_cdc.Execv
 int                  samp_cdc_Execv(command::samp_cdc_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_cdc_proc.samp_cdc.ToCmdline
 algo::tempstr        samp_cdc_ToCmdline(command::samp_cdc_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7164,8 +6171,6 @@ void                 samp_cdc_ToArgv(command::samp_cdc_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.samp_cdc_proc..Init
 void                 samp_cdc_proc_Init(command::samp_cdc_proc& parent);
-// func:command.samp_cdc_proc..Uninit
-void                 samp_cdc_proc_Uninit(command::samp_cdc_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_ckpt
 // access: command.samp_ckpt_proc.samp_ckpt (Exec)
@@ -7214,37 +6219,17 @@ bool                 samp_ckpt_ReadArgv(command::samp_ckpt &parent, algo::String
 
 // --- command.samp_ckpt_proc
 struct samp_ckpt_proc { // command.samp_ckpt_proc: Subprocess: Sample reading userproc: checkpoints its state and resumes from it
-    algo::cstring        path;           //   "bin/samp_ckpt"  path for executable
-    command::samp_ckpt   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/samp_ckpt"  path for executable
+    command::samp_ckpt   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_ckpt_proc..Ctor
     inline               samp_ckpt_proc() __attribute__((nothrow));
-    // func:command.samp_ckpt_proc..Dtor
-    inline               ~samp_ckpt_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_ckpt_proc.samp_ckpt.Start
 int                  samp_ckpt_Start(command::samp_ckpt_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_ckpt_proc.samp_ckpt.Kill
-void                 samp_ckpt_Kill(command::samp_ckpt_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_ckpt_proc.samp_ckpt.Wait
-void                 samp_ckpt_Wait(command::samp_ckpt_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_ckpt_proc.samp_ckpt.Exec
@@ -7254,9 +6239,10 @@ int                  samp_ckpt_Exec(command::samp_ckpt_proc& parent) __attribute
 // func:command.samp_ckpt_proc.samp_ckpt.ExecX
 void                 samp_ckpt_ExecX(command::samp_ckpt_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_ckpt_proc.samp_ckpt.Execv
 int                  samp_ckpt_Execv(command::samp_ckpt_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_ckpt_proc.samp_ckpt.ToCmdline
 algo::tempstr        samp_ckpt_ToCmdline(command::samp_ckpt_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7266,8 +6252,6 @@ void                 samp_ckpt_ToArgv(command::samp_ckpt_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.samp_ckpt_proc..Init
 void                 samp_ckpt_proc_Init(command::samp_ckpt_proc& parent);
-// func:command.samp_ckpt_proc..Uninit
-void                 samp_ckpt_proc_Uninit(command::samp_ckpt_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_exch
 // access: command.samp_exch_proc.samp_exch (Exec)
@@ -7430,37 +6414,17 @@ bool                 samp_exch_ReadArgv(command::samp_exch &parent, algo::String
 
 // --- command.samp_exch_proc
 struct samp_exch_proc { // command.samp_exch_proc: Subprocess: Sample X2 exchange: fan-in order entry, a hot-hot matcher pair and a trade tape
-    algo::cstring        path;           //   "bin/samp_exch"  path for executable
-    command::samp_exch   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/samp_exch"  path for executable
+    command::samp_exch   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_exch_proc..Ctor
     inline               samp_exch_proc() __attribute__((nothrow));
-    // func:command.samp_exch_proc..Dtor
-    inline               ~samp_exch_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_exch_proc.samp_exch.Start
 int                  samp_exch_Start(command::samp_exch_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_exch_proc.samp_exch.Kill
-void                 samp_exch_Kill(command::samp_exch_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_exch_proc.samp_exch.Wait
-void                 samp_exch_Wait(command::samp_exch_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_exch_proc.samp_exch.Exec
@@ -7470,9 +6434,10 @@ int                  samp_exch_Exec(command::samp_exch_proc& parent) __attribute
 // func:command.samp_exch_proc.samp_exch.ExecX
 void                 samp_exch_ExecX(command::samp_exch_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_exch_proc.samp_exch.Execv
 int                  samp_exch_Execv(command::samp_exch_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_exch_proc.samp_exch.ToCmdline
 algo::tempstr        samp_exch_ToCmdline(command::samp_exch_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7482,8 +6447,6 @@ void                 samp_exch_ToArgv(command::samp_exch_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.samp_exch_proc..Init
 void                 samp_exch_proc_Init(command::samp_exch_proc& parent);
-// func:command.samp_exch_proc..Uninit
-void                 samp_exch_proc_Uninit(command::samp_exch_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_fleet
 // access: command.samp_fleet_proc.samp_fleet (Exec)
@@ -7493,7 +6456,7 @@ struct samp_fleet { // command.samp_fleet: Sample fleet telemetry: MQTT in; Kafk
     bool            stop;       //   false  Stop the fleet and the cluster it runs in
     bool            start;      //   false  Start a cluster, create the fleet's streams, and launch its userprocs
     bool            sim;        //   false  Print simulated vehicle positions to stdout, one JSON object per line
-    u32             nvehicle;   //   10  (with -sim) Number of vehicles
+    u32             nvehicle;   //   12  (with -sim) Number of vehicles
     double          rate;       //   10  (with -sim) Positions per second, all vehicles together
     u32             nmsg;       //   0  (with -sim) Positions to print before exiting; 0 = forever
     i64             t0_ms;      //   0  (with -sim) Event time of the first position, ms since epoch; 0 = now
@@ -7532,37 +6495,17 @@ bool                 samp_fleet_ReadArgv(command::samp_fleet &parent, algo::Stri
 
 // --- command.samp_fleet_proc
 struct samp_fleet_proc { // command.samp_fleet_proc: Subprocess: Sample fleet telemetry: MQTT in; Kafka, Redis, Postgres and NATS out of one stream
-    algo::cstring         path;           //   "bin/samp_fleet"  path for executable
-    command::samp_fleet   cmd;            // command line for child process
-    algo::cstring         fstdin;         // redirect for stdin
-    algo::cstring         fstdout;        // redirect for stdout
-    algo::cstring         fstderr;        // redirect for stderr
-    algo::Fildes          to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes          from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes          from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                 pid;            //   0  pid of running child process
-    i32                   timeout;        //   0  optional timeout for child process
-    u32                   memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry     coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                   status;         //   0  last exit status of child process
-    bool                  pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                  reaper;         //   false  run child under an init that kills every descendant with it
-    i32                   cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring         path;   //   "bin/samp_fleet"  path for executable
+    command::samp_fleet   cmd;    // command line for child process
+    algo_lib::FProc       proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_fleet_proc..Ctor
     inline               samp_fleet_proc() __attribute__((nothrow));
-    // func:command.samp_fleet_proc..Dtor
-    inline               ~samp_fleet_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_fleet_proc.samp_fleet.Start
 int                  samp_fleet_Start(command::samp_fleet_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_fleet_proc.samp_fleet.Kill
-void                 samp_fleet_Kill(command::samp_fleet_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_fleet_proc.samp_fleet.Wait
-void                 samp_fleet_Wait(command::samp_fleet_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_fleet_proc.samp_fleet.Exec
@@ -7572,9 +6515,10 @@ int                  samp_fleet_Exec(command::samp_fleet_proc& parent) __attribu
 // func:command.samp_fleet_proc.samp_fleet.ExecX
 void                 samp_fleet_ExecX(command::samp_fleet_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_fleet_proc.samp_fleet.Execv
 int                  samp_fleet_Execv(command::samp_fleet_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_fleet_proc.samp_fleet.ToCmdline
 algo::tempstr        samp_fleet_ToCmdline(command::samp_fleet_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7584,8 +6528,6 @@ void                 samp_fleet_ToArgv(command::samp_fleet_proc& parent, algo::S
 // Set all fields to initial values.
 // func:command.samp_fleet_proc..Init
 void                 samp_fleet_proc_Init(command::samp_fleet_proc& parent);
-// func:command.samp_fleet_proc..Uninit
-void                 samp_fleet_proc_Uninit(command::samp_fleet_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_geo
 // access: command.samp_geo_proc.samp_geo (Exec)
@@ -7740,37 +6682,17 @@ bool                 samp_geo_ReadArgv(command::samp_geo &parent, algo::StringAr
 
 // --- command.samp_geo_proc
 struct samp_geo_proc { // command.samp_geo_proc: Subprocess: Sample geofence userproc: vehicle positions into a keyed change stream for Postgres and Redis
-    algo::cstring       path;           //   "bin/samp_geo"  path for executable
-    command::samp_geo   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/samp_geo"  path for executable
+    command::samp_geo   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_geo_proc..Ctor
     inline               samp_geo_proc() __attribute__((nothrow));
-    // func:command.samp_geo_proc..Dtor
-    inline               ~samp_geo_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_geo_proc.samp_geo.Start
 int                  samp_geo_Start(command::samp_geo_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_geo_proc.samp_geo.Kill
-void                 samp_geo_Kill(command::samp_geo_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_geo_proc.samp_geo.Wait
-void                 samp_geo_Wait(command::samp_geo_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_geo_proc.samp_geo.Exec
@@ -7780,9 +6702,10 @@ int                  samp_geo_Exec(command::samp_geo_proc& parent) __attribute__
 // func:command.samp_geo_proc.samp_geo.ExecX
 void                 samp_geo_ExecX(command::samp_geo_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_geo_proc.samp_geo.Execv
 int                  samp_geo_Execv(command::samp_geo_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_geo_proc.samp_geo.ToCmdline
 algo::tempstr        samp_geo_ToCmdline(command::samp_geo_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7792,8 +6715,6 @@ void                 samp_geo_ToArgv(command::samp_geo_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.samp_geo_proc..Init
 void                 samp_geo_proc_Init(command::samp_geo_proc& parent);
-// func:command.samp_geo_proc..Uninit
-void                 samp_geo_proc_Uninit(command::samp_geo_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_make
 // access: command.samp_make_proc.samp_make (Exec)
@@ -7845,37 +6766,17 @@ bool                 samp_make_ReadArgv(command::samp_make &parent, algo::String
 
 // --- command.samp_make_proc
 struct samp_make_proc { // command.samp_make_proc: Subprocess: sample program for Makefile management
-    algo::cstring        path;           //   "bin/samp_make"  path for executable
-    command::samp_make   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/samp_make"  path for executable
+    command::samp_make   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_make_proc..Ctor
     inline               samp_make_proc() __attribute__((nothrow));
-    // func:command.samp_make_proc..Dtor
-    inline               ~samp_make_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_make_proc.samp_make.Start
 int                  samp_make_Start(command::samp_make_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_make_proc.samp_make.Kill
-void                 samp_make_Kill(command::samp_make_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_make_proc.samp_make.Wait
-void                 samp_make_Wait(command::samp_make_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_make_proc.samp_make.Exec
@@ -7885,9 +6786,10 @@ int                  samp_make_Exec(command::samp_make_proc& parent) __attribute
 // func:command.samp_make_proc.samp_make.ExecX
 void                 samp_make_ExecX(command::samp_make_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_make_proc.samp_make.Execv
 int                  samp_make_Execv(command::samp_make_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_make_proc.samp_make.ToCmdline
 algo::tempstr        samp_make_ToCmdline(command::samp_make_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7897,8 +6799,6 @@ void                 samp_make_ToArgv(command::samp_make_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.samp_make_proc..Init
 void                 samp_make_proc_Init(command::samp_make_proc& parent);
-// func:command.samp_make_proc..Uninit
-void                 samp_make_proc_Uninit(command::samp_make_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_md
 // access: command.samp_md_proc.samp_md (Exec)
@@ -7944,37 +6844,17 @@ bool                 samp_md_ReadArgv(command::samp_md &parent, algo::StringAry 
 
 // --- command.samp_md_proc
 struct samp_md_proc { // command.samp_md_proc: Subprocess: Sample market data: a matcher's book, keyed by order
-    algo::cstring       path;           //   "bin/samp_md"  path for executable
-    command::samp_md    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/samp_md"  path for executable
+    command::samp_md   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_md_proc..Ctor
     inline               samp_md_proc() __attribute__((nothrow));
-    // func:command.samp_md_proc..Dtor
-    inline               ~samp_md_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_md_proc.samp_md.Start
 int                  samp_md_Start(command::samp_md_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_md_proc.samp_md.Kill
-void                 samp_md_Kill(command::samp_md_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_md_proc.samp_md.Wait
-void                 samp_md_Wait(command::samp_md_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_md_proc.samp_md.Exec
@@ -7984,9 +6864,10 @@ int                  samp_md_Exec(command::samp_md_proc& parent) __attribute__((
 // func:command.samp_md_proc.samp_md.ExecX
 void                 samp_md_ExecX(command::samp_md_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_md_proc.samp_md.Execv
 int                  samp_md_Execv(command::samp_md_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_md_proc.samp_md.ToCmdline
 algo::tempstr        samp_md_ToCmdline(command::samp_md_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -7996,8 +6877,6 @@ void                 samp_md_ToArgv(command::samp_md_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.samp_md_proc..Init
 void                 samp_md_proc_Init(command::samp_md_proc& parent);
-// func:command.samp_md_proc..Uninit
-void                 samp_md_proc_Uninit(command::samp_md_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_meng
 // access: command.samp_meng_proc.samp_meng (Exec)
@@ -8044,37 +6923,17 @@ bool                 samp_meng_ReadArgv(command::samp_meng &parent, algo::String
 
 // --- command.samp_meng_proc
 struct samp_meng_proc { // command.samp_meng_proc: Subprocess: Sample matching engine
-    algo::cstring        path;           //   "bin/samp_meng"  path for executable
-    command::samp_meng   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/samp_meng"  path for executable
+    command::samp_meng   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_meng_proc..Ctor
     inline               samp_meng_proc() __attribute__((nothrow));
-    // func:command.samp_meng_proc..Dtor
-    inline               ~samp_meng_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_meng_proc.samp_meng.Start
 int                  samp_meng_Start(command::samp_meng_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_meng_proc.samp_meng.Kill
-void                 samp_meng_Kill(command::samp_meng_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_meng_proc.samp_meng.Wait
-void                 samp_meng_Wait(command::samp_meng_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_meng_proc.samp_meng.Exec
@@ -8084,9 +6943,10 @@ int                  samp_meng_Exec(command::samp_meng_proc& parent) __attribute
 // func:command.samp_meng_proc.samp_meng.ExecX
 void                 samp_meng_ExecX(command::samp_meng_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_meng_proc.samp_meng.Execv
 int                  samp_meng_Execv(command::samp_meng_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_meng_proc.samp_meng.ToCmdline
 algo::tempstr        samp_meng_ToCmdline(command::samp_meng_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8096,8 +6956,6 @@ void                 samp_meng_ToArgv(command::samp_meng_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.samp_meng_proc..Init
 void                 samp_meng_proc_Init(command::samp_meng_proc& parent);
-// func:command.samp_meng_proc..Uninit
-void                 samp_meng_proc_Uninit(command::samp_meng_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_pcapgen
 // access: command.samp_pcapgen_proc.samp_pcapgen (Exec)
@@ -8145,37 +7003,17 @@ bool                 samp_pcapgen_ReadArgv(command::samp_pcapgen &parent, algo::
 
 // --- command.samp_pcapgen_proc
 struct samp_pcapgen_proc { // command.samp_pcapgen_proc: Subprocess: Sample: one host's pcap capture of a seeded synthetic x2 exchange
-    algo::cstring           path;           //   "bin/samp_pcapgen"  path for executable
-    command::samp_pcapgen   cmd;            // command line for child process
-    algo::cstring           fstdin;         // redirect for stdin
-    algo::cstring           fstdout;        // redirect for stdout
-    algo::cstring           fstderr;        // redirect for stderr
-    algo::Fildes            to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes            from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes            from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                   pid;            //   0  pid of running child process
-    i32                     timeout;        //   0  optional timeout for child process
-    u32                     memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry       coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                     status;         //   0  last exit status of child process
-    bool                    pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                    reaper;         //   false  run child under an init that kills every descendant with it
-    i32                     cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring           path;   //   "bin/samp_pcapgen"  path for executable
+    command::samp_pcapgen   cmd;    // command line for child process
+    algo_lib::FProc         proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_pcapgen_proc..Ctor
     inline               samp_pcapgen_proc() __attribute__((nothrow));
-    // func:command.samp_pcapgen_proc..Dtor
-    inline               ~samp_pcapgen_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_pcapgen_proc.samp_pcapgen.Start
 int                  samp_pcapgen_Start(command::samp_pcapgen_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_pcapgen_proc.samp_pcapgen.Kill
-void                 samp_pcapgen_Kill(command::samp_pcapgen_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_pcapgen_proc.samp_pcapgen.Wait
-void                 samp_pcapgen_Wait(command::samp_pcapgen_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_pcapgen_proc.samp_pcapgen.Exec
@@ -8185,9 +7023,10 @@ int                  samp_pcapgen_Exec(command::samp_pcapgen_proc& parent) __att
 // func:command.samp_pcapgen_proc.samp_pcapgen.ExecX
 void                 samp_pcapgen_ExecX(command::samp_pcapgen_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_pcapgen_proc.samp_pcapgen.Execv
 int                  samp_pcapgen_Execv(command::samp_pcapgen_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_pcapgen_proc.samp_pcapgen.ToCmdline
 algo::tempstr        samp_pcapgen_ToCmdline(command::samp_pcapgen_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8197,8 +7036,6 @@ void                 samp_pcapgen_ToArgv(command::samp_pcapgen_proc& parent, alg
 // Set all fields to initial values.
 // func:command.samp_pcapgen_proc..Init
 void                 samp_pcapgen_proc_Init(command::samp_pcapgen_proc& parent);
-// func:command.samp_pcapgen_proc..Uninit
-void                 samp_pcapgen_proc_Uninit(command::samp_pcapgen_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_pcapjoin
 // access: command.samp_pcapjoin_proc.samp_pcapjoin (Exec)
@@ -8251,37 +7088,17 @@ bool                 samp_pcapjoin_ReadArgv(command::samp_pcapjoin &parent, algo
 
 // --- command.samp_pcapjoin_proc
 struct samp_pcapjoin_proc { // command.samp_pcapjoin_proc: Subprocess: Sample reader: joins two hosts' pcap captures into one record per request
-    algo::cstring            path;           //   "bin/samp_pcapjoin"  path for executable
-    command::samp_pcapjoin   cmd;            // command line for child process
-    algo::cstring            fstdin;         // redirect for stdin
-    algo::cstring            fstdout;        // redirect for stdout
-    algo::cstring            fstderr;        // redirect for stderr
-    algo::Fildes             to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes             from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes             from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                    pid;            //   0  pid of running child process
-    i32                      timeout;        //   0  optional timeout for child process
-    u32                      memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry        coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                      status;         //   0  last exit status of child process
-    bool                     pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                     reaper;         //   false  run child under an init that kills every descendant with it
-    i32                      cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring            path;   //   "bin/samp_pcapjoin"  path for executable
+    command::samp_pcapjoin   cmd;    // command line for child process
+    algo_lib::FProc          proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_pcapjoin_proc..Ctor
     inline               samp_pcapjoin_proc() __attribute__((nothrow));
-    // func:command.samp_pcapjoin_proc..Dtor
-    inline               ~samp_pcapjoin_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_pcapjoin_proc.samp_pcapjoin.Start
 int                  samp_pcapjoin_Start(command::samp_pcapjoin_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_pcapjoin_proc.samp_pcapjoin.Kill
-void                 samp_pcapjoin_Kill(command::samp_pcapjoin_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_pcapjoin_proc.samp_pcapjoin.Wait
-void                 samp_pcapjoin_Wait(command::samp_pcapjoin_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_pcapjoin_proc.samp_pcapjoin.Exec
@@ -8291,9 +7108,10 @@ int                  samp_pcapjoin_Exec(command::samp_pcapjoin_proc& parent) __a
 // func:command.samp_pcapjoin_proc.samp_pcapjoin.ExecX
 void                 samp_pcapjoin_ExecX(command::samp_pcapjoin_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_pcapjoin_proc.samp_pcapjoin.Execv
 int                  samp_pcapjoin_Execv(command::samp_pcapjoin_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_pcapjoin_proc.samp_pcapjoin.ToCmdline
 algo::tempstr        samp_pcapjoin_ToCmdline(command::samp_pcapjoin_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8303,8 +7121,6 @@ void                 samp_pcapjoin_ToArgv(command::samp_pcapjoin_proc& parent, a
 // Set all fields to initial values.
 // func:command.samp_pcapjoin_proc..Init
 void                 samp_pcapjoin_proc_Init(command::samp_pcapjoin_proc& parent);
-// func:command.samp_pcapjoin_proc..Uninit
-void                 samp_pcapjoin_proc_Uninit(command::samp_pcapjoin_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_regx
 // access: command.samp_regx_proc.samp_regx (Exec)
@@ -8354,37 +7170,17 @@ bool                 samp_regx_ReadArgv(command::samp_regx &parent, algo::String
 
 // --- command.samp_regx_proc
 struct samp_regx_proc { // command.samp_regx_proc: Subprocess: Test tool for regular expressions
-    algo::cstring        path;           //   "bin/samp_regx"  path for executable
-    command::samp_regx   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/samp_regx"  path for executable
+    command::samp_regx   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_regx_proc..Ctor
     inline               samp_regx_proc() __attribute__((nothrow));
-    // func:command.samp_regx_proc..Dtor
-    inline               ~samp_regx_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_regx_proc.samp_regx.Start
 int                  samp_regx_Start(command::samp_regx_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_regx_proc.samp_regx.Kill
-void                 samp_regx_Kill(command::samp_regx_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_regx_proc.samp_regx.Wait
-void                 samp_regx_Wait(command::samp_regx_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_regx_proc.samp_regx.Exec
@@ -8394,9 +7190,10 @@ int                  samp_regx_Exec(command::samp_regx_proc& parent) __attribute
 // func:command.samp_regx_proc.samp_regx.ExecX
 void                 samp_regx_ExecX(command::samp_regx_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_regx_proc.samp_regx.Execv
 int                  samp_regx_Execv(command::samp_regx_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_regx_proc.samp_regx.ToCmdline
 algo::tempstr        samp_regx_ToCmdline(command::samp_regx_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8406,8 +7203,6 @@ void                 samp_regx_ToArgv(command::samp_regx_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.samp_regx_proc..Init
 void                 samp_regx_proc_Init(command::samp_regx_proc& parent);
-// func:command.samp_regx_proc..Uninit
-void                 samp_regx_proc_Uninit(command::samp_regx_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_rpc
 // access: command.samp_rpc_proc.samp_rpc (Exec)
@@ -8460,37 +7255,17 @@ bool                 samp_rpc_ReadArgv(command::samp_rpc &parent, algo::StringAr
 
 // --- command.samp_rpc_proc
 struct samp_rpc_proc { // command.samp_rpc_proc: Subprocess: Sample request/reply service: an account service over a request and a reply stream
-    algo::cstring       path;           //   "bin/samp_rpc"  path for executable
-    command::samp_rpc   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/samp_rpc"  path for executable
+    command::samp_rpc   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_rpc_proc..Ctor
     inline               samp_rpc_proc() __attribute__((nothrow));
-    // func:command.samp_rpc_proc..Dtor
-    inline               ~samp_rpc_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_rpc_proc.samp_rpc.Start
 int                  samp_rpc_Start(command::samp_rpc_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_rpc_proc.samp_rpc.Kill
-void                 samp_rpc_Kill(command::samp_rpc_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_rpc_proc.samp_rpc.Wait
-void                 samp_rpc_Wait(command::samp_rpc_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_rpc_proc.samp_rpc.Exec
@@ -8500,9 +7275,10 @@ int                  samp_rpc_Exec(command::samp_rpc_proc& parent) __attribute__
 // func:command.samp_rpc_proc.samp_rpc.ExecX
 void                 samp_rpc_ExecX(command::samp_rpc_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_rpc_proc.samp_rpc.Execv
 int                  samp_rpc_Execv(command::samp_rpc_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_rpc_proc.samp_rpc.ToCmdline
 algo::tempstr        samp_rpc_ToCmdline(command::samp_rpc_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8512,8 +7288,6 @@ void                 samp_rpc_ToArgv(command::samp_rpc_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.samp_rpc_proc..Init
 void                 samp_rpc_proc_Init(command::samp_rpc_proc& parent);
-// func:command.samp_rpc_proc..Uninit
-void                 samp_rpc_proc_Uninit(command::samp_rpc_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_state
 // access: command.samp_state_proc.samp_state (Exec)
@@ -8562,37 +7336,17 @@ bool                 samp_state_ReadArgv(command::samp_state &parent, algo::Stri
 
 // --- command.samp_state_proc
 struct samp_state_proc { // command.samp_state_proc: Subprocess: Sample stateful userproc: keeps keyed state in lib_rocksdb and checkpoints it
-    algo::cstring         path;           //   "bin/samp_state"  path for executable
-    command::samp_state   cmd;            // command line for child process
-    algo::cstring         fstdin;         // redirect for stdin
-    algo::cstring         fstdout;        // redirect for stdout
-    algo::cstring         fstderr;        // redirect for stderr
-    algo::Fildes          to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes          from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes          from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                 pid;            //   0  pid of running child process
-    i32                   timeout;        //   0  optional timeout for child process
-    u32                   memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry     coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                   status;         //   0  last exit status of child process
-    bool                  pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                  reaper;         //   false  run child under an init that kills every descendant with it
-    i32                   cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring         path;   //   "bin/samp_state"  path for executable
+    command::samp_state   cmd;    // command line for child process
+    algo_lib::FProc       proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_state_proc..Ctor
     inline               samp_state_proc() __attribute__((nothrow));
-    // func:command.samp_state_proc..Dtor
-    inline               ~samp_state_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_state_proc.samp_state.Start
 int                  samp_state_Start(command::samp_state_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_state_proc.samp_state.Kill
-void                 samp_state_Kill(command::samp_state_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_state_proc.samp_state.Wait
-void                 samp_state_Wait(command::samp_state_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_state_proc.samp_state.Exec
@@ -8602,9 +7356,10 @@ int                  samp_state_Exec(command::samp_state_proc& parent) __attribu
 // func:command.samp_state_proc.samp_state.ExecX
 void                 samp_state_ExecX(command::samp_state_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_state_proc.samp_state.Execv
 int                  samp_state_Execv(command::samp_state_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_state_proc.samp_state.ToCmdline
 algo::tempstr        samp_state_ToCmdline(command::samp_state_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8614,8 +7369,6 @@ void                 samp_state_ToArgv(command::samp_state_proc& parent, algo::S
 // Set all fields to initial values.
 // func:command.samp_state_proc..Init
 void                 samp_state_proc_Init(command::samp_state_proc& parent);
-// func:command.samp_state_proc..Uninit
-void                 samp_state_proc_Uninit(command::samp_state_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_tsdb
 // access: command.samp_tsdb_proc.samp_tsdb (Exec)
@@ -8668,37 +7421,17 @@ bool                 samp_tsdb_ReadArgv(command::samp_tsdb &parent, algo::String
 
 // --- command.samp_tsdb_proc
 struct samp_tsdb_proc { // command.samp_tsdb_proc: Subprocess: Sample time-series database: text points into one-second bars and multires rollups
-    algo::cstring        path;           //   "bin/samp_tsdb"  path for executable
-    command::samp_tsdb   cmd;            // command line for child process
-    algo::cstring        fstdin;         // redirect for stdin
-    algo::cstring        fstdout;        // redirect for stdout
-    algo::cstring        fstderr;        // redirect for stderr
-    algo::Fildes         to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes         from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes         from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                pid;            //   0  pid of running child process
-    i32                  timeout;        //   0  optional timeout for child process
-    u32                  memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry    coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                  status;         //   0  last exit status of child process
-    bool                 pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                 reaper;         //   false  run child under an init that kills every descendant with it
-    i32                  cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring        path;   //   "bin/samp_tsdb"  path for executable
+    command::samp_tsdb   cmd;    // command line for child process
+    algo_lib::FProc      proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_tsdb_proc..Ctor
     inline               samp_tsdb_proc() __attribute__((nothrow));
-    // func:command.samp_tsdb_proc..Dtor
-    inline               ~samp_tsdb_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_tsdb_proc.samp_tsdb.Start
 int                  samp_tsdb_Start(command::samp_tsdb_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_tsdb_proc.samp_tsdb.Kill
-void                 samp_tsdb_Kill(command::samp_tsdb_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_tsdb_proc.samp_tsdb.Wait
-void                 samp_tsdb_Wait(command::samp_tsdb_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_tsdb_proc.samp_tsdb.Exec
@@ -8708,9 +7441,10 @@ int                  samp_tsdb_Exec(command::samp_tsdb_proc& parent) __attribute
 // func:command.samp_tsdb_proc.samp_tsdb.ExecX
 void                 samp_tsdb_ExecX(command::samp_tsdb_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_tsdb_proc.samp_tsdb.Execv
 int                  samp_tsdb_Execv(command::samp_tsdb_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_tsdb_proc.samp_tsdb.ToCmdline
 algo::tempstr        samp_tsdb_ToCmdline(command::samp_tsdb_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8720,8 +7454,6 @@ void                 samp_tsdb_ToArgv(command::samp_tsdb_proc& parent, algo::Str
 // Set all fields to initial values.
 // func:command.samp_tsdb_proc..Init
 void                 samp_tsdb_proc_Init(command::samp_tsdb_proc& parent);
-// func:command.samp_tsdb_proc..Uninit
-void                 samp_tsdb_proc_Uninit(command::samp_tsdb_proc& parent) __attribute__((nothrow));
 
 // --- command.samp_vod
 // access: command.samp_vod_proc.samp_vod (Exec)
@@ -8793,37 +7525,17 @@ bool                 samp_vod_ReadArgv(command::samp_vod &parent, algo::StringAr
 
 // --- command.samp_vod_proc
 struct samp_vod_proc { // command.samp_vod_proc: Subprocess: 
-    algo::cstring       path;           //   "bin/samp_vod"  path for executable
-    command::samp_vod   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/samp_vod"  path for executable
+    command::samp_vod   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.samp_vod_proc..Ctor
     inline               samp_vod_proc() __attribute__((nothrow));
-    // func:command.samp_vod_proc..Dtor
-    inline               ~samp_vod_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.samp_vod_proc.samp_vod.Start
 int                  samp_vod_Start(command::samp_vod_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.samp_vod_proc.samp_vod.Kill
-void                 samp_vod_Kill(command::samp_vod_proc& parent);
-// Wait for subprocess to return
-// func:command.samp_vod_proc.samp_vod.Wait
-void                 samp_vod_Wait(command::samp_vod_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.samp_vod_proc.samp_vod.Exec
@@ -8833,9 +7545,10 @@ int                  samp_vod_Exec(command::samp_vod_proc& parent) __attribute__
 // func:command.samp_vod_proc.samp_vod.ExecX
 void                 samp_vod_ExecX(command::samp_vod_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.samp_vod_proc.samp_vod.Execv
 int                  samp_vod_Execv(command::samp_vod_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.samp_vod_proc.samp_vod.ToCmdline
 algo::tempstr        samp_vod_ToCmdline(command::samp_vod_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -8845,8 +7558,6 @@ void                 samp_vod_ToArgv(command::samp_vod_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.samp_vod_proc..Init
 void                 samp_vod_proc_Init(command::samp_vod_proc& parent);
-// func:command.samp_vod_proc..Uninit
-void                 samp_vod_proc_Uninit(command::samp_vod_proc& parent) __attribute__((nothrow));
 
 // --- command.sandbox
 // access: command.sandbox_proc.sandbox (Exec)
@@ -8857,6 +7568,7 @@ struct sandbox { // command.sandbox
     bool             cow;           //   false  A copy-on-write farm of hardlinks, with -create or an unregistered name
     bool             reset;         //   false  Reset it to the current tree at -ref, discarding what it held
     algo::cstring    ref;           //   "HEAD"  Commit the sandbox resets to
+    algo::cstring    reuse;         //   ""  With -reset: move this unregistered sandbox here when this one has none
     algo::cstring*   cmd_elems;     // pointer to elements
     u64              cmd_n;         // number of elements in array
     u64              cmd_max;       // max. capacity of array before realloc
@@ -9150,37 +7862,17 @@ bool                 sandbox_ReadArgv(command::sandbox &parent, algo::StringAry 
 
 // --- command.sandbox_proc
 struct sandbox_proc { // command.sandbox_proc: Subprocess: 
-    algo::cstring       path;           //   "bin/sandbox"  path for executable
-    command::sandbox    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/sandbox"  path for executable
+    command::sandbox   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.sandbox_proc..Ctor
     inline               sandbox_proc() __attribute__((nothrow));
-    // func:command.sandbox_proc..Dtor
-    inline               ~sandbox_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.sandbox_proc.sandbox.Start
 int                  sandbox_Start(command::sandbox_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.sandbox_proc.sandbox.Kill
-void                 sandbox_Kill(command::sandbox_proc& parent);
-// Wait for subprocess to return
-// func:command.sandbox_proc.sandbox.Wait
-void                 sandbox_Wait(command::sandbox_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.sandbox_proc.sandbox.Exec
@@ -9190,9 +7882,10 @@ int                  sandbox_Exec(command::sandbox_proc& parent) __attribute__((
 // func:command.sandbox_proc.sandbox.ExecX
 void                 sandbox_ExecX(command::sandbox_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.sandbox_proc.sandbox.Execv
 int                  sandbox_Execv(command::sandbox_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.sandbox_proc.sandbox.ToCmdline
 algo::tempstr        sandbox_ToCmdline(command::sandbox_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -9202,8 +7895,6 @@ void                 sandbox_ToArgv(command::sandbox_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.sandbox_proc..Init
 void                 sandbox_proc_Init(command::sandbox_proc& parent);
-// func:command.sandbox_proc..Uninit
-void                 sandbox_proc_Uninit(command::sandbox_proc& parent) __attribute__((nothrow));
 
 // --- command.src_ed
 // access: command.src_ed_proc.src_ed (Exec)
@@ -9536,37 +8227,17 @@ bool                 src_ed_ReadArgv(command::src_ed &parent, algo::StringAry &a
 
 // --- command.src_ed_proc
 struct src_ed_proc { // command.src_ed_proc: Subprocess: Read, query, check and rewrite source files as blocks
-    algo::cstring       path;           //   "bin/src_ed"  path for executable
-    command::src_ed     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/src_ed"  path for executable
+    command::src_ed   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.src_ed_proc..Ctor
     inline               src_ed_proc() __attribute__((nothrow));
-    // func:command.src_ed_proc..Dtor
-    inline               ~src_ed_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.src_ed_proc.src_ed.Start
 int                  src_ed_Start(command::src_ed_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.src_ed_proc.src_ed.Kill
-void                 src_ed_Kill(command::src_ed_proc& parent);
-// Wait for subprocess to return
-// func:command.src_ed_proc.src_ed.Wait
-void                 src_ed_Wait(command::src_ed_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.src_ed_proc.src_ed.Exec
@@ -9576,9 +8247,10 @@ int                  src_ed_Exec(command::src_ed_proc& parent) __attribute__((no
 // func:command.src_ed_proc.src_ed.ExecX
 void                 src_ed_ExecX(command::src_ed_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.src_ed_proc.src_ed.Execv
 int                  src_ed_Execv(command::src_ed_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.src_ed_proc.src_ed.ToCmdline
 algo::tempstr        src_ed_ToCmdline(command::src_ed_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -9588,8 +8260,6 @@ void                 src_ed_ToArgv(command::src_ed_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.src_ed_proc..Init
 void                 src_ed_proc_Init(command::src_ed_proc& parent);
-// func:command.src_ed_proc..Uninit
-void                 src_ed_proc_Uninit(command::src_ed_proc& parent) __attribute__((nothrow));
 
 // --- command.ssim2csv
 // access: command.ssim2csv_proc.ssim2csv (Exec)
@@ -9630,37 +8300,17 @@ bool                 ssim2csv_ReadArgv(command::ssim2csv &parent, algo::StringAr
 
 // --- command.ssim2csv_proc
 struct ssim2csv_proc { // command.ssim2csv_proc: Subprocess: Ssim -> csv conversion tool
-    algo::cstring       path;           //   "bin/ssim2csv"  path for executable
-    command::ssim2csv   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/ssim2csv"  path for executable
+    command::ssim2csv   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.ssim2csv_proc..Ctor
     inline               ssim2csv_proc() __attribute__((nothrow));
-    // func:command.ssim2csv_proc..Dtor
-    inline               ~ssim2csv_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.ssim2csv_proc.ssim2csv.Start
 int                  ssim2csv_Start(command::ssim2csv_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.ssim2csv_proc.ssim2csv.Kill
-void                 ssim2csv_Kill(command::ssim2csv_proc& parent);
-// Wait for subprocess to return
-// func:command.ssim2csv_proc.ssim2csv.Wait
-void                 ssim2csv_Wait(command::ssim2csv_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.ssim2csv_proc.ssim2csv.Exec
@@ -9670,9 +8320,10 @@ int                  ssim2csv_Exec(command::ssim2csv_proc& parent) __attribute__
 // func:command.ssim2csv_proc.ssim2csv.ExecX
 void                 ssim2csv_ExecX(command::ssim2csv_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.ssim2csv_proc.ssim2csv.Execv
 int                  ssim2csv_Execv(command::ssim2csv_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.ssim2csv_proc.ssim2csv.ToCmdline
 algo::tempstr        ssim2csv_ToCmdline(command::ssim2csv_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -9682,8 +8333,6 @@ void                 ssim2csv_ToArgv(command::ssim2csv_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.ssim2csv_proc..Init
 void                 ssim2csv_proc_Init(command::ssim2csv_proc& parent);
-// func:command.ssim2csv_proc..Uninit
-void                 ssim2csv_proc_Uninit(command::ssim2csv_proc& parent) __attribute__((nothrow));
 
 // --- command.ssim2mysql
 // access: command.ssim2mysql_proc.ssim2mysql (Exec)
@@ -9733,37 +8382,17 @@ bool                 ssim2mysql_ReadArgv(command::ssim2mysql &parent, algo::Stri
 
 // --- command.ssim2mysql_proc
 struct ssim2mysql_proc { // command.ssim2mysql_proc: Subprocess: Ssim -> mysql
-    algo::cstring         path;           //   "bin/ssim2mysql"  path for executable
-    command::ssim2mysql   cmd;            // command line for child process
-    algo::cstring         fstdin;         // redirect for stdin
-    algo::cstring         fstdout;        // redirect for stdout
-    algo::cstring         fstderr;        // redirect for stderr
-    algo::Fildes          to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes          from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes          from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t                 pid;            //   0  pid of running child process
-    i32                   timeout;        //   0  optional timeout for child process
-    u32                   memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry     coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                   status;         //   0  last exit status of child process
-    bool                  pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                  reaper;         //   false  run child under an init that kills every descendant with it
-    i32                   cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring         path;   //   "bin/ssim2mysql"  path for executable
+    command::ssim2mysql   cmd;    // command line for child process
+    algo_lib::FProc       proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.ssim2mysql_proc..Ctor
     inline               ssim2mysql_proc() __attribute__((nothrow));
-    // func:command.ssim2mysql_proc..Dtor
-    inline               ~ssim2mysql_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.ssim2mysql_proc.ssim2mysql.Start
 int                  ssim2mysql_Start(command::ssim2mysql_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.ssim2mysql_proc.ssim2mysql.Kill
-void                 ssim2mysql_Kill(command::ssim2mysql_proc& parent);
-// Wait for subprocess to return
-// func:command.ssim2mysql_proc.ssim2mysql.Wait
-void                 ssim2mysql_Wait(command::ssim2mysql_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.ssim2mysql_proc.ssim2mysql.Exec
@@ -9773,9 +8402,10 @@ int                  ssim2mysql_Exec(command::ssim2mysql_proc& parent) __attribu
 // func:command.ssim2mysql_proc.ssim2mysql.ExecX
 void                 ssim2mysql_ExecX(command::ssim2mysql_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.ssim2mysql_proc.ssim2mysql.Execv
 int                  ssim2mysql_Execv(command::ssim2mysql_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.ssim2mysql_proc.ssim2mysql.ToCmdline
 algo::tempstr        ssim2mysql_ToCmdline(command::ssim2mysql_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -9785,8 +8415,6 @@ void                 ssim2mysql_ToArgv(command::ssim2mysql_proc& parent, algo::S
 // Set all fields to initial values.
 // func:command.ssim2mysql_proc..Init
 void                 ssim2mysql_proc_Init(command::ssim2mysql_proc& parent);
-// func:command.ssim2mysql_proc..Uninit
-void                 ssim2mysql_proc_Uninit(command::ssim2mysql_proc& parent) __attribute__((nothrow));
 
 // --- command.ssimfilt
 // access: command.ssimfilt_proc.ssimfilt (Exec)
@@ -10080,37 +8708,17 @@ bool                 ssimfilt_ReadArgv(command::ssimfilt &parent, algo::StringAr
 
 // --- command.ssimfilt_proc
 struct ssimfilt_proc { // command.ssimfilt_proc: Subprocess: Tuple utility
-    algo::cstring       path;           //   "bin/ssimfilt"  path for executable
-    command::ssimfilt   cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring       path;   //   "bin/ssimfilt"  path for executable
+    command::ssimfilt   cmd;    // command line for child process
+    algo_lib::FProc     proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.ssimfilt_proc..Ctor
     inline               ssimfilt_proc() __attribute__((nothrow));
-    // func:command.ssimfilt_proc..Dtor
-    inline               ~ssimfilt_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.ssimfilt_proc.ssimfilt.Start
 int                  ssimfilt_Start(command::ssimfilt_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.ssimfilt_proc.ssimfilt.Kill
-void                 ssimfilt_Kill(command::ssimfilt_proc& parent);
-// Wait for subprocess to return
-// func:command.ssimfilt_proc.ssimfilt.Wait
-void                 ssimfilt_Wait(command::ssimfilt_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.ssimfilt_proc.ssimfilt.Exec
@@ -10120,9 +8728,10 @@ int                  ssimfilt_Exec(command::ssimfilt_proc& parent) __attribute__
 // func:command.ssimfilt_proc.ssimfilt.ExecX
 void                 ssimfilt_ExecX(command::ssimfilt_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.ssimfilt_proc.ssimfilt.Execv
 int                  ssimfilt_Execv(command::ssimfilt_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.ssimfilt_proc.ssimfilt.ToCmdline
 algo::tempstr        ssimfilt_ToCmdline(command::ssimfilt_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -10132,8 +8741,6 @@ void                 ssimfilt_ToArgv(command::ssimfilt_proc& parent, algo::Strin
 // Set all fields to initial values.
 // func:command.ssimfilt_proc..Init
 void                 ssimfilt_proc_Init(command::ssimfilt_proc& parent);
-// func:command.ssimfilt_proc..Uninit
-void                 ssimfilt_proc_Uninit(command::ssimfilt_proc& parent) __attribute__((nothrow));
 
 // --- command.strconv
 // access: command.strconv_proc.strconv (Exec)
@@ -10179,37 +8786,17 @@ bool                 strconv_ReadArgv(command::strconv &parent, algo::StringAry 
 
 // --- command.strconv_proc
 struct strconv_proc { // command.strconv_proc: Subprocess: A simple string utility
-    algo::cstring       path;           //   "bin/strconv"  path for executable
-    command::strconv    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/strconv"  path for executable
+    command::strconv   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.strconv_proc..Ctor
     inline               strconv_proc() __attribute__((nothrow));
-    // func:command.strconv_proc..Dtor
-    inline               ~strconv_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.strconv_proc.strconv.Start
 int                  strconv_Start(command::strconv_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.strconv_proc.strconv.Kill
-void                 strconv_Kill(command::strconv_proc& parent);
-// Wait for subprocess to return
-// func:command.strconv_proc.strconv.Wait
-void                 strconv_Wait(command::strconv_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.strconv_proc.strconv.Exec
@@ -10219,9 +8806,10 @@ int                  strconv_Exec(command::strconv_proc& parent) __attribute__((
 // func:command.strconv_proc.strconv.ExecX
 void                 strconv_ExecX(command::strconv_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.strconv_proc.strconv.Execv
 int                  strconv_Execv(command::strconv_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.strconv_proc.strconv.ToCmdline
 algo::tempstr        strconv_ToCmdline(command::strconv_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -10231,8 +8819,6 @@ void                 strconv_ToArgv(command::strconv_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.strconv_proc..Init
 void                 strconv_proc_Init(command::strconv_proc& parent);
-// func:command.strconv_proc..Uninit
-void                 strconv_proc_Uninit(command::strconv_proc& parent) __attribute__((nothrow));
 
 // --- command.sv2ssim
 // access: command.sv2ssim_proc.sv2ssim (Exec)
@@ -10293,37 +8879,17 @@ bool                 sv2ssim_ReadArgv(command::sv2ssim &parent, algo::StringAry 
 
 // --- command.sv2ssim_proc
 struct sv2ssim_proc { // command.sv2ssim_proc: Subprocess: sv2ssim - Separated Value file processor
-    algo::cstring       path;           //   "bin/sv2ssim"  path for executable
-    command::sv2ssim    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/sv2ssim"  path for executable
+    command::sv2ssim   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.sv2ssim_proc..Ctor
     inline               sv2ssim_proc() __attribute__((nothrow));
-    // func:command.sv2ssim_proc..Dtor
-    inline               ~sv2ssim_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.sv2ssim_proc.sv2ssim.Start
 int                  sv2ssim_Start(command::sv2ssim_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.sv2ssim_proc.sv2ssim.Kill
-void                 sv2ssim_Kill(command::sv2ssim_proc& parent);
-// Wait for subprocess to return
-// func:command.sv2ssim_proc.sv2ssim.Wait
-void                 sv2ssim_Wait(command::sv2ssim_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.sv2ssim_proc.sv2ssim.Exec
@@ -10333,9 +8899,10 @@ int                  sv2ssim_Exec(command::sv2ssim_proc& parent) __attribute__((
 // func:command.sv2ssim_proc.sv2ssim.ExecX
 void                 sv2ssim_ExecX(command::sv2ssim_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.sv2ssim_proc.sv2ssim.Execv
 int                  sv2ssim_Execv(command::sv2ssim_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.sv2ssim_proc.sv2ssim.ToCmdline
 algo::tempstr        sv2ssim_ToCmdline(command::sv2ssim_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -10345,29 +8912,26 @@ void                 sv2ssim_ToArgv(command::sv2ssim_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.sv2ssim_proc..Init
 void                 sv2ssim_proc_Init(command::sv2ssim_proc& parent);
-// func:command.sv2ssim_proc..Uninit
-void                 sv2ssim_proc_Uninit(command::sv2ssim_proc& parent) __attribute__((nothrow));
 
 // --- command.wt
 // access: command.wt_proc.wt (Exec)
 struct wt { // command.wt: Manage branches and their worktrees: list, create, prune, delete
-    algo::cstring    in;           //   "data"  Input directory or filename, - for stdin
-    algo_lib::Regx   name;         //   ""  Acr Regx
-    algo::cstring    hook;         //   ""  Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
-    bool             llp;          //   false  Enable printing of llp requests
-    bool             enter;        //   false  (with -llp) Move the model session running wt into branch worktree NAME
-    algo::cstring    task;         //   ""  (with -llp, -enter or -claudesess) The task the session carries out
-    bool             resume;       //   false  (with -llp, -enter) This run continues after the harness step the last run asked
-    bool             create;       //   false  Create the worktree wt/NAME, on a new or an existing branch
-    bool             list;         //   false  List the selected branches, the default action; the name defaults to %
-    bool             size;         //   false  (with -list) Report the disk usage of each worktree, as du measures it
-    bool             verdict;      //   false  (with -list) Judge whether each branch merged and its worktree is idle
-    u8               f;            //   0  (output) Format of -list: an aligned table, or one ssim tuple per row
-    bool             claudesess;   //   false  Start a background claude session in the worktree, named after it
-    bool             prune;        //   false  Remove idle worktrees and delete merged branches
-    bool             del;          //   false  Delete the branch and its worktree, whatever they hold
-    algo::cstring    ref;          //   "HEAD"  Starting point for the new branch
-    bool             q;            //   false  Quiet mode
+    algo::cstring    in;        //   "data"  Input directory or filename, - for stdin
+    algo_lib::Regx   name;      //   ""  Acr Regx
+    algo::cstring    hook;      //   ""  Claude Code hook, create, remove or sessionstart: reads the hook's JSON on stdin
+    algo::cstring    llp;       //   ""  llp file of the run: -enter asks the model session there for its moves
+    bool             enter;     //   false  (with -llp) Move the model session running wt into branch worktree NAME
+    algo::cstring    task;      //   ""  (with -enter) The task the session carries out
+    bool             create;    //   false  Create the worktree wt/NAME, on a new or an existing branch
+    bool             list;      //   false  List the selected branches, the default action; the name defaults to %
+    bool             size;      //   false  (with -list) Report the disk usage of each worktree, as du measures it
+    bool             verdict;   //   false  (with -list) Judge whether each branch merged and its worktree is idle
+    u8               f;         //   0  (output) Format of -list: an aligned table, or one ssim tuple per row
+    algo::cstring    rename;    //   ""  Rename the branch and its worktree to this name, with its branch file
+    bool             prune;     //   false  Remove idle worktrees and delete merged branches
+    bool             del;       //   false  Delete the branch and its worktree, whatever they hold
+    algo::cstring    ref;       //   "HEAD"  Starting point for the new branch
+    bool             q;         //   false  Quiet mode
     // func:command.wt..Ctor
     inline               wt() __attribute__((nothrow));
 };
@@ -10439,37 +9003,17 @@ bool                 wt_ReadArgv(command::wt &parent, algo::StringAry &args, alg
 
 // --- command.wt_proc
 struct wt_proc { // command.wt_proc: Subprocess: Manage branches and their worktrees: list, create, prune, delete
-    algo::cstring       path;           //   "bin/wt"  path for executable
-    command::wt         cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/wt"  path for executable
+    command::wt       cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.wt_proc..Ctor
     inline               wt_proc() __attribute__((nothrow));
-    // func:command.wt_proc..Dtor
-    inline               ~wt_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.wt_proc.wt.Start
 int                  wt_Start(command::wt_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.wt_proc.wt.Kill
-void                 wt_Kill(command::wt_proc& parent);
-// Wait for subprocess to return
-// func:command.wt_proc.wt.Wait
-void                 wt_Wait(command::wt_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.wt_proc.wt.Exec
@@ -10479,9 +9023,10 @@ int                  wt_Exec(command::wt_proc& parent) __attribute__((nothrow));
 // func:command.wt_proc.wt.ExecX
 void                 wt_ExecX(command::wt_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.wt_proc.wt.Execv
 int                  wt_Execv(command::wt_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.wt_proc.wt.ToCmdline
 algo::tempstr        wt_ToCmdline(command::wt_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -10491,54 +9036,50 @@ void                 wt_ToArgv(command::wt_proc& parent, algo::StringAry& args) 
 // Set all fields to initial values.
 // func:command.wt_proc..Init
 void                 wt_proc_Init(command::wt_proc& parent);
-// func:command.wt_proc..Uninit
-void                 wt_proc_Uninit(command::wt_proc& parent) __attribute__((nothrow));
 
 // --- command.x2bench
 // access: command.x2bench_proc.x2bench (Exec)
 struct x2bench { // command.x2bench: X2 pub/sub benchmark tool
-    algo::cstring      in;             //   "data"  Input directory or filename, - for stdin
-    algo::cstring      proc;           //   ""  (worker) How this process attaches: <proc_id>, or a key:value list
-    u8                 mode;           //   0  Operation mode
-    algo::cstring*     flow_elems;     // pointer to elements
-    u64                flow_n;         // number of elements in array
-    u64                flow_max;       // max. capacity of array before realloc
-    algo::cstring      wname;          //   "x2bench-0-0"  Proc id this process uses on cmd_stream and in reports
-    algo::cstring      nmsg;           //   ""  Total messages; overrides each selected benchtest's own count
-    u32                nbatch;         //   10  Number of batches
-    u32                nrep;           //   1  Passes over the selected tests; capture (at least 3) and cmp take each median
-    algo::cstring      msg_size;       //   "1K"  Message size
-    algo::cstring      cmd_stream;     //   "/public/perfcmd"  Command stream for worker coordination
-    i32                acklevel;       //   1  Ack level this run measures against: the level each reader fetches at
-    algo_lib::Regx     benchtest;      //   ""  Sql Regx of atfdb::Benchtest
-    algo::cstring      benchhost;      //   ""  Run as the container worker a row of the instance's benchhost.ssim names
-    algo::cstring      worker;         //   ""  With -benchhost, the command line of the worker the container runs
-    bool               dry_run;        //   false  With -benchhost, print the container's command and run nothing
-    bool               local;          //   false  Spawn the workers on this host, one process per worker
-    double             cmplat;         //   1.5  cmp mode: p50 latency ceiling as a multiple of the captured lat_p50_us
-    double             cmplat99;       //   4  cmp mode: p99 latency ceiling as a multiple of the captured lat_p99_us
-    algo::cstring      name;           //   ""  Benchcap env key that capture writes and cmp compares against
-    u32                cmptime;        //   3600  cmp mode: cap each test's runtime in seconds, using the captured rate
-    double             cmpthresh;      //   0.85  cmp: floor on median MB/s, fraction of captured mbsec, where the row has none
-    algo::cstring      runid;          //   ""  capture: run id of the benchrun row; empty = the UTC time
-    u32                nkeep;          //   10  capture, baseline: newest benchrun rows kept per benchcap; older are deleted
-    algo::cstring      token;          //   ""  Present this token outright, instead of finding one for -user
-    algo::cstring      user;           //   ""  Authenticate as this principal, using a stored token; empty = bench
-    bool               r;              //   false  Authenticate as root; shorthand for -user:root
-    u32                hbtimeout;      //   0  Gateway idle-drop deadline sec to ask for; 0 = framing default
-    bool               cut;            //   true  Cut the partitions each test publishes to, so retention keeps its output
-    algo::cstring      backpressure;   //   ""  shm workers: lag band A-B, in records, of a reading worker's claim
-    algo::cstring      gw;             //   ""  (worker) Gateways the worker attaches to, derived from the flow
-    algo::Smallstr50   netproto;       //   "x2"  (worker) Protocol the worker's data plane speaks (x2|nats|otlp)
-    algo::cstring      datagw;         //   ""  (worker) Gateway dealt to this worker (intf:port)
-    x2::Attach         attach;         // (worker) What the worker's data plane rides on, from the flow's attach
-    bool               pubcredit;      //   true  (worker) Follow the gateway's pubcredit (Y) or write blindly (N)
-    bool               ack;            //   false  (worker) Publish each record as a UGPubMsg and count its GUAckMsg
-    algo::cstring      env;            //   ""  Cluster an address -gw reaches; picks the stored token
-    algo::Smallstr50   tlsconf;        //   ""  (orchestrator) x2db.tlsconf row: dial -gw over TLS
-    algo::cstring      lfch;           //   ""  (orchestrator) Langfuse ClickHouse HTTP server, as scheme://host:port/
-    algo::cstring      lfchfile;       //   ""  (with -lfch) File of the LF_CH_PASS line of ClickHouse's user default
-    double             lfdrain;        //   120  (with -lfch) Seconds after a test's last batch to wait for its spans to land
+    algo::cstring      in;                //   "data"  Input directory or filename, - for stdin
+    algo::cstring      proc;              //   ""  (worker) How this process attaches: <proc_id>, or a key:value list
+    u8                 mode;              //   0  Operation mode
+    algo::cstring*     flow_elems;        // pointer to elements
+    u64                flow_n;            // number of elements in array
+    u64                flow_max;          // max. capacity of array before realloc
+    algo::cstring      wname;             //   "x2bench-0-0"  Proc id this process uses on cmd_stream and in reports
+    algo::cstring      nmsg;              //   ""  Total messages; overrides each selected benchtest's own count
+    u32                nbatch;            //   10  Number of batches
+    u32                nrep;              //   1  Passes over the selected tests; capture (at least 3) and cmp take each median
+    algo::cstring      msg_size;          //   "1K"  Message size
+    algo::cstring      cmd_stream;        //   "/public/perfcmd"  Command stream for worker coordination
+    i32                acklevel;          //   1  Ack level this run measures against: the level each reader fetches at
+    algo_lib::Regx     benchtest;         //   ""  Sql Regx of atfdb::Benchtest
+    bool               local;             //   false  Spawn the workers on this host, one process per worker
+    double             cmplat;            //   1.5  cmp mode: p50 latency ceiling as a multiple of the captured lat_p50_us
+    double             cmplat99;          //   4  cmp mode: p99 latency ceiling as a multiple of the captured lat_p99_us
+    algo::cstring      name;              //   ""  Benchcap env key that capture writes and cmp compares against
+    u32                cmptime;           //   3600  cmp mode: cap each test's runtime in seconds, using the captured rate
+    double             cmpthresh;         //   0.85  cmp: floor on median MB/s, fraction of captured mbsec, where the row has none
+    algo::cstring      runid;             //   ""  capture: run id of the benchrun row; empty = the UTC time
+    u32                nkeep;             //   10  capture, baseline: newest benchrun rows kept per benchcap; older are deleted
+    algo::cstring      token;             //   ""  Present this token outright, instead of finding one for -user
+    algo::cstring      user;              //   ""  Authenticate as this principal, using a stored token; empty = bench
+    bool               r;                 //   false  Authenticate as root; shorthand for -user:root
+    u32                hbtimeout;         //   0  Gateway idle-drop deadline sec to ask for; 0 = framing default
+    bool               cut;               //   true  Cut the partitions each test publishes to, so retention keeps its output
+    algo::cstring      backpressure;      //   ""  shm workers: lag band A-B, in records, of a reading worker's claim
+    algo::cstring      gw;                //   ""  (worker) Gateways the worker attaches to, derived from the flow
+    algo::Smallstr50   netproto;          //   "x2"  Protocol of a command-line run (x2|nats|otlp); a benchtest has its own
+    algo::cstring      datagw;            //   ""  (worker) Gateway dealt to this worker (intf:port)
+    x2::Attach         attach;            // (worker) What the worker's data plane rides on, from the flow's attach
+    bool               pubcredit;         //   true  (worker) Follow the gateway's pubcredit (Y) or write blindly (N)
+    bool               ack;               //   false  (worker) Publish each record as a UGPubMsg and count its GUAckMsg
+    algo::cstring      env;               //   ""  Cluster an address -gw reaches; picks the stored token
+    algo::Smallstr50   tlsconf;           //   ""  (orchestrator) x2db.tlsconf row: dial -gw over TLS
+    algo::cstring      knownhosts;        //   ""  (orchestrator) Host key file that worker ssh checks strictly; empty: ssh's own
+    algo::cstring      client_endpoint;   //   ""  (facade) URL the clients send to; empty = the dealt gateway
+    algo::cstring      client_opts;       //   ""  (facade) Options appended unchecked to each client's command line
+    double             hellosec;          //   60  Seconds the pool waits for every worker hello before the first batch
     // func:command.x2bench..AssignOp
     command::x2bench&    operator =(const command::x2bench &rhs) __attribute__((nothrow));
     // func:command.x2bench..Ctor
@@ -10715,37 +9256,17 @@ bool                 x2bench_ReadArgv(command::x2bench &parent, algo::StringAry 
 
 // --- command.x2bench_proc
 struct x2bench_proc { // command.x2bench_proc: Subprocess: X2 pub/sub benchmark tool
-    algo::cstring       path;           //   "bin/x2bench"  path for executable
-    command::x2bench    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/x2bench"  path for executable
+    command::x2bench   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2bench_proc..Ctor
     inline               x2bench_proc() __attribute__((nothrow));
-    // func:command.x2bench_proc..Dtor
-    inline               ~x2bench_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2bench_proc.x2bench.Start
 int                  x2bench_Start(command::x2bench_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2bench_proc.x2bench.Kill
-void                 x2bench_Kill(command::x2bench_proc& parent);
-// Wait for subprocess to return
-// func:command.x2bench_proc.x2bench.Wait
-void                 x2bench_Wait(command::x2bench_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2bench_proc.x2bench.Exec
@@ -10755,9 +9276,10 @@ int                  x2bench_Exec(command::x2bench_proc& parent) __attribute__((
 // func:command.x2bench_proc.x2bench.ExecX
 void                 x2bench_ExecX(command::x2bench_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2bench_proc.x2bench.Execv
 int                  x2bench_Execv(command::x2bench_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2bench_proc.x2bench.ToCmdline
 algo::tempstr        x2bench_ToCmdline(command::x2bench_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -10767,8 +9289,82 @@ void                 x2bench_ToArgv(command::x2bench_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.x2bench_proc..Init
 void                 x2bench_proc_Init(command::x2bench_proc& parent);
-// func:command.x2bench_proc..Uninit
-void                 x2bench_proc_Uninit(command::x2bench_proc& parent) __attribute__((nothrow));
+
+// --- command.x2benchlaunch
+// access: command.x2benchlaunch_proc.x2benchlaunch (Exec)
+struct x2benchlaunch { // command.x2benchlaunch: Launcher of a bench worker's container on a bare-metal bench host
+    algo::cstring   in;          //   "data"  Input directory or filename, - for stdin
+    algo::cstring   benchhost;   //   ""  Row of the release's atfdb.benchhost that describes the container
+    algo::cstring   wname;       //   ""  Proc id of the worker, the container's name (required)
+    algo::cstring   worker;      //   ""  Command line of the worker the container runs
+    bool            dry_run;     //   false  Print the container's command and run nothing
+    // func:command.x2benchlaunch..Ctor
+    inline               x2benchlaunch() __attribute__((nothrow));
+};
+extern const char *x2benchlaunch_help;
+// func:command.x2benchlaunch..ReadFieldMaybe
+bool                 x2benchlaunch_ReadFieldMaybe(command::x2benchlaunch& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:command.x2benchlaunch..Init
+inline void          x2benchlaunch_Init(command::x2benchlaunch& parent);
+// Convenience function that returns a full command line
+// Assume command is in a directory called bin
+// func:command.x2benchlaunch..ToCmdline
+tempstr              x2benchlaunch_ToCmdline(command::x2benchlaunch& row) __attribute__((nothrow));
+// print string representation of ROW to string STR
+// cfmt:command.x2benchlaunch.Argv  printfmt:Tuple
+// func:command.x2benchlaunch..PrintArgv
+void                 x2benchlaunch_PrintArgv(command::x2benchlaunch& row, algo::cstring& str) __attribute__((nothrow));
+// Build argv from ROW into ARGS; args[0] is the command name
+// cfmt:command.x2benchlaunch.Argv  printfmt:Tuple
+// func:command.x2benchlaunch..ToArgv
+void                 x2benchlaunch_ToArgv(command::x2benchlaunch& row, algo::StringAry& args) __attribute__((nothrow));
+// Used with command lines
+// Return # of command-line arguments that must follow this argument
+// If FIELD is invalid, return -1
+// func:command.x2benchlaunch..NArgs
+i32                  x2benchlaunch_NArgs(command::FieldId field, algo::strptr& out_dflt, bool* out_anon) __attribute__((nothrow));
+// Field-aware command-line reader over a word array
+// Read command-line ARGS (already split into words) into the fields of PARENT.
+// Field-aware: a value-taking option consumes the next word; errors go to ERR.
+// func:command.x2benchlaunch..ReadArgv
+bool                 x2benchlaunch_ReadArgv(command::x2benchlaunch &parent, algo::StringAry &args, algo::cstring &err) __attribute__((nothrow));
+
+// --- command.x2benchlaunch_proc
+struct x2benchlaunch_proc { // command.x2benchlaunch_proc: Subprocess: Launcher of a bench worker's container on a bare-metal bench host
+    algo::cstring            path;   //   "bin/x2benchlaunch"  path for executable
+    command::x2benchlaunch   cmd;    // command line for child process
+    algo_lib::FProc          proc;   // child process: redirects, pid, status; algo_lib runs it
+    // func:command.x2benchlaunch_proc..Ctor
+    inline               x2benchlaunch_proc() __attribute__((nothrow));
+};
+// Start subprocess
+// If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
+// func:command.x2benchlaunch_proc.x2benchlaunch.Start
+int                  x2benchlaunch_Start(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
+// Start + Wait
+// Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
+// func:command.x2benchlaunch_proc.x2benchlaunch.Exec
+int                  x2benchlaunch_Exec(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
+// Start + Wait, throw exception on error
+// Execute subprocess; throw human-readable exception on error
+// func:command.x2benchlaunch_proc.x2benchlaunch.ExecX
+void                 x2benchlaunch_ExecX(command::x2benchlaunch_proc& parent);
+// Call execv()
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
+// func:command.x2benchlaunch_proc.x2benchlaunch.Execv
+int                  x2benchlaunch_Execv(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
+// func:command.x2benchlaunch_proc.x2benchlaunch.ToCmdline
+algo::tempstr        x2benchlaunch_ToCmdline(command::x2benchlaunch_proc& parent) __attribute__((nothrow));
+// Form array from the command line
+// func:command.x2benchlaunch_proc.x2benchlaunch.ToArgv
+void                 x2benchlaunch_ToArgv(command::x2benchlaunch_proc& parent, algo::StringAry& args) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:command.x2benchlaunch_proc..Init
+void                 x2benchlaunch_proc_Init(command::x2benchlaunch_proc& parent);
 
 // --- command.x2cdc
 // access: command.x2cdc_proc.x2cdc (Exec)
@@ -10824,37 +9420,17 @@ bool                 x2cdc_ReadArgv(command::x2cdc &parent, algo::StringAry &arg
 
 // --- command.x2cdc_proc
 struct x2cdc_proc { // command.x2cdc_proc: Subprocess: X2 - Change data capture: a Postgres log into an x2 stream
-    algo::cstring       path;           //   "bin/x2cdc"  path for executable
-    command::x2cdc      cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/x2cdc"  path for executable
+    command::x2cdc    cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2cdc_proc..Ctor
     inline               x2cdc_proc() __attribute__((nothrow));
-    // func:command.x2cdc_proc..Dtor
-    inline               ~x2cdc_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2cdc_proc.x2cdc.Start
 int                  x2cdc_Start(command::x2cdc_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2cdc_proc.x2cdc.Kill
-void                 x2cdc_Kill(command::x2cdc_proc& parent);
-// Wait for subprocess to return
-// func:command.x2cdc_proc.x2cdc.Wait
-void                 x2cdc_Wait(command::x2cdc_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2cdc_proc.x2cdc.Exec
@@ -10864,9 +9440,10 @@ int                  x2cdc_Exec(command::x2cdc_proc& parent) __attribute__((noth
 // func:command.x2cdc_proc.x2cdc.ExecX
 void                 x2cdc_ExecX(command::x2cdc_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2cdc_proc.x2cdc.Execv
 int                  x2cdc_Execv(command::x2cdc_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2cdc_proc.x2cdc.ToCmdline
 algo::tempstr        x2cdc_ToCmdline(command::x2cdc_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -10876,8 +9453,6 @@ void                 x2cdc_ToArgv(command::x2cdc_proc& parent, algo::StringAry& 
 // Set all fields to initial values.
 // func:command.x2cdc_proc..Init
 void                 x2cdc_proc_Init(command::x2cdc_proc& parent);
-// func:command.x2cdc_proc..Uninit
-void                 x2cdc_proc_Uninit(command::x2cdc_proc& parent) __attribute__((nothrow));
 
 // --- command.x2cli
 // access: command.x2cli_proc.x2cli (Exec)
@@ -10966,37 +9541,17 @@ bool                 x2cli_ReadArgv(command::x2cli &parent, algo::StringAry &arg
 
 // --- command.x2cli_proc
 struct x2cli_proc { // command.x2cli_proc: Subprocess: X2 command-line client
-    algo::cstring       path;           //   "bin/x2cli"  path for executable
-    command::x2cli      cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/x2cli"  path for executable
+    command::x2cli    cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2cli_proc..Ctor
     inline               x2cli_proc() __attribute__((nothrow));
-    // func:command.x2cli_proc..Dtor
-    inline               ~x2cli_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2cli_proc.x2cli.Start
 int                  x2cli_Start(command::x2cli_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2cli_proc.x2cli.Kill
-void                 x2cli_Kill(command::x2cli_proc& parent);
-// Wait for subprocess to return
-// func:command.x2cli_proc.x2cli.Wait
-void                 x2cli_Wait(command::x2cli_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2cli_proc.x2cli.Exec
@@ -11006,9 +9561,10 @@ int                  x2cli_Exec(command::x2cli_proc& parent) __attribute__((noth
 // func:command.x2cli_proc.x2cli.ExecX
 void                 x2cli_ExecX(command::x2cli_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2cli_proc.x2cli.Execv
 int                  x2cli_Execv(command::x2cli_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2cli_proc.x2cli.ToCmdline
 algo::tempstr        x2cli_ToCmdline(command::x2cli_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -11018,8 +9574,6 @@ void                 x2cli_ToArgv(command::x2cli_proc& parent, algo::StringAry& 
 // Set all fields to initial values.
 // func:command.x2cli_proc..Init
 void                 x2cli_proc_Init(command::x2cli_proc& parent);
-// func:command.x2cli_proc..Uninit
-void                 x2cli_proc_Uninit(command::x2cli_proc& parent) __attribute__((nothrow));
 
 // --- command.x2read
 // access: command.x2read_proc.x2read (Exec)
@@ -11235,37 +9789,17 @@ bool                 x2read_ReadArgv(command::x2read &parent, algo::StringAry &a
 
 // --- command.x2read_proc
 struct x2read_proc { // command.x2read_proc: Subprocess: X2 - Read client
-    algo::cstring       path;           //   "bin/x2read"  path for executable
-    command::x2read     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/x2read"  path for executable
+    command::x2read   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2read_proc..Ctor
     inline               x2read_proc() __attribute__((nothrow));
-    // func:command.x2read_proc..Dtor
-    inline               ~x2read_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2read_proc.x2read.Start
 int                  x2read_Start(command::x2read_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2read_proc.x2read.Kill
-void                 x2read_Kill(command::x2read_proc& parent);
-// Wait for subprocess to return
-// func:command.x2read_proc.x2read.Wait
-void                 x2read_Wait(command::x2read_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2read_proc.x2read.Exec
@@ -11275,9 +9809,10 @@ int                  x2read_Exec(command::x2read_proc& parent) __attribute__((no
 // func:command.x2read_proc.x2read.ExecX
 void                 x2read_ExecX(command::x2read_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2read_proc.x2read.Execv
 int                  x2read_Execv(command::x2read_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2read_proc.x2read.ToCmdline
 algo::tempstr        x2read_ToCmdline(command::x2read_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -11287,41 +9822,46 @@ void                 x2read_ToArgv(command::x2read_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.x2read_proc..Init
 void                 x2read_proc_Init(command::x2read_proc& parent);
-// func:command.x2read_proc..Uninit
-void                 x2read_proc_Uninit(command::x2read_proc& parent) __attribute__((nothrow));
 
 // --- command.x2s3
 // access: command.x2s3_proc.x2s3 (Exec)
 struct x2s3 { // command.x2s3
-    algo::cstring      in;               //   "data"  Input directory or filename, - for stdin
-    algo::cstring      proc;             //   ""  How this process attaches: <proc_id>, or a key:value list
-    algo::cstring      gw;               //   ""  X2 gateways, comma-separated: host:port, node index or socket path; empty = all
-    algo::cstring      token;            //   ""  Present this token outright, instead of finding one for -user
-    algo::cstring      user;             //   ""  Authenticate as this principal, using a stored token
-    bool               r;                //   false  Authenticate as root; shorthand for -user:root
-    algo::cstring*     stream_elems;     // pointer to elements
-    u64                stream_n;         // number of elements in array
-    u64                stream_max;       // max. capacity of array before realloc
-    i32                acklevel;         //   1  Ack level for reading (durable proposal: 2+)
-    i64                batch_n;          //   1000000  Max messages in an object before it is closed
-    i64                batch_mb;         //   256  Max MB in an object, as stored, before it is closed
-    double             batch_sec;        //   3600.0  Max seconds an object stays open since its first record
-    double             idle_sec;         //   0.0  Seconds without records before an object is closed (0: off)
-    i64                part_mb;          //   8  Compressed MB per part sent to S3; under 6 S3 refuses the upload
-    i64                queue_mb_total;   //   4096  Max MB of objects held in memory before x2s3 stops reading; 0 = no cap
-    u8                 format;           //   0  Record format inside the object
-    bool               compress;         //   true  Gzip-compress the object as it is built
-    i32                compress_level;   //   1  Gzip level 1-9; 1 is several times cheaper than 6 in CPU
-    algo::cstring      bucket;           // S3 bucket for exported objects and manifests (required)
-    algo::cstring      region;           //   "us-east-1"  AWS region: used for the SigV4 scope and the default S3 host
-    algo::cstring      s3_endpoint;      //   ""  Override S3 host:port (empty: s3.<region>.amazonaws.com); for a minio, etc
-    algo::cstring      s3_prefix;        //   ""  Optional key prefix under the bucket for all objects (e.g. env or cluster name)
-    bool               s3_tls;           //   true  Use https for S3 requests (set N for a plain-http test endpoint)
-    i32                retry_max;        //   8  Max attempts for the startup manifest read; uploads retry via the queue
-    double             retry_cap_sec;    //   30.0  Cap on the delay between attempts, in place and in the upload queue
-    algo::cstring      cut;              //   ""  Cut entry protecting unexported history; empty disables it
-    double             seal_sec;         //   30.0  Minimum seconds between cut publishes, however many streams advanced
-    algo::Smallstr50   tlsconf;          //   ""  TLS configuration to dial the gateway with
+    algo::cstring      in;                //   "data"  Input directory or filename, - for stdin
+    algo::cstring      proc;              //   ""  How this process attaches: <proc_id>, or a key:value list
+    algo::cstring      gw;                //   ""  X2 gateways, comma-separated: host:port, node index or socket path; empty = all
+    algo::cstring      token;             //   ""  Present this token outright, instead of finding one for -user
+    algo::cstring      user;              //   ""  Authenticate as this principal, using a stored token
+    bool               r;                 //   false  Authenticate as root; shorthand for -user:root
+    algo::cstring*     stream_elems;      // pointer to elements
+    u64                stream_n;          // number of elements in array
+    u64                stream_max;        // max. capacity of array before realloc
+    i32                acklevel;          //   1  Ack level for reading (durable proposal: 2+)
+    i64                batch_n;           //   1000000  Max messages in an object before it is closed
+    i64                batch_mb;          //   256  Max MB in an object, as stored, before it is closed
+    double             batch_sec;         //   3600.0  Max seconds an object stays open since its first record
+    double             idle_sec;          //   0.0  Seconds without records before an object is closed (0: off)
+    i64                part_mb;           //   8  Compressed MB per part sent to S3; under 6 S3 refuses the upload
+    i64                queue_mb_total;    //   4096  Max MB of objects held in memory before x2s3 stops reading; 0 = no cap
+    u8                 format;            //   0  Record format inside the object
+    bool               compress;          //   true  Compress as the object is built: gzip, or -pqcodec pages under parquet
+    i32                compress_level;    //   1  Level: gzip 1-9, or the Parquet codec level; 1 is the cheapest in CPU
+    algo::cstring      bucket;            // S3 bucket for exported objects and manifests (required)
+    algo::cstring      region;            //   "us-east-1"  AWS region: used for the SigV4 scope and the default S3 host
+    algo::cstring      s3_endpoint;       //   ""  Override S3 host:port (empty: s3.<region>.amazonaws.com); for a minio, etc
+    algo::cstring      s3_prefix;         //   ""  Optional key prefix under the bucket for all objects (e.g. env or cluster name)
+    bool               s3_tls;            //   true  Use https for S3 requests (set N for a plain-http test endpoint)
+    algo::cstring      s3_connect;        //   ""  Host:port to dial in place of the endpoint (a fault proxy); TLS keeps its name
+    algo::cstring      credfile;          //   ""  File under the home dir that sets the AWS_* keys; empty: the environment
+    i32                retry_max;         //   8  Max attempts of the startup manifest read and of an upload's abort
+    double             retry_cap_sec;     //   30.0  Cap on the delay between attempts, in place and in the upload queue
+    algo::cstring      cut;               //   ""  Cut entry protecting unexported history; empty disables it
+    double             seal_sec;          //   30.0  Minimum seconds between cut publishes, however many streams advanced
+    algo::Smallstr50   tlsconf;           //   ""  TLS configuration to dial the gateway with
+    algo::cstring      pqcodec;           //   "ZSTD"  Parquet page codec when -compress: a row of serdedb.pqcodec
+    i64                pqpage_kb;         //   1024  KiB of values in a Parquet data page before the next page
+    algo::cstring      pqbloom;           //   ""  Parquet columns with a bloom filter: dotted paths, comma-separated
+    u32                schema_wait_sec;   //   30  Seconds a schema key query waits, then is asked again; 0: no deadline
+    i64                group_mb;          //   64  MB of Parquet rows, at column-buffer size, in one row group
     // func:command.x2s3..AssignOp
     command::x2s3&       operator =(const command::x2s3 &rhs) __attribute__((nothrow));
     // func:command.x2s3..Ctor
@@ -11490,37 +10030,17 @@ bool                 x2s3_ReadArgv(command::x2s3 &parent, algo::StringAry &args,
 
 // --- command.x2s3_proc
 struct x2s3_proc { // command.x2s3_proc: Subprocess: 
-    algo::cstring       path;           //   "bin/x2s3"  path for executable
-    command::x2s3       cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/x2s3"  path for executable
+    command::x2s3     cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2s3_proc..Ctor
     inline               x2s3_proc() __attribute__((nothrow));
-    // func:command.x2s3_proc..Dtor
-    inline               ~x2s3_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2s3_proc.x2s3.Start
 int                  x2s3_Start(command::x2s3_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2s3_proc.x2s3.Kill
-void                 x2s3_Kill(command::x2s3_proc& parent);
-// Wait for subprocess to return
-// func:command.x2s3_proc.x2s3.Wait
-void                 x2s3_Wait(command::x2s3_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2s3_proc.x2s3.Exec
@@ -11530,9 +10050,10 @@ int                  x2s3_Exec(command::x2s3_proc& parent) __attribute__((nothro
 // func:command.x2s3_proc.x2s3.ExecX
 void                 x2s3_ExecX(command::x2s3_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2s3_proc.x2s3.Execv
 int                  x2s3_Execv(command::x2s3_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2s3_proc.x2s3.ToCmdline
 algo::tempstr        x2s3_ToCmdline(command::x2s3_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -11542,8 +10063,6 @@ void                 x2s3_ToArgv(command::x2s3_proc& parent, algo::StringAry& ar
 // Set all fields to initial values.
 // func:command.x2s3_proc..Init
 void                 x2s3_proc_Init(command::x2s3_proc& parent);
-// func:command.x2s3_proc..Uninit
-void                 x2s3_proc_Uninit(command::x2s3_proc& parent) __attribute__((nothrow));
 
 // --- command.x2sup
 // access: command.x2sup_proc.x2sup (Exec)
@@ -11600,37 +10119,17 @@ bool                 x2sup_ReadArgv(command::x2sup &parent, algo::StringAry &arg
 
 // --- command.x2sup_proc
 struct x2sup_proc { // command.x2sup_proc
-    algo::cstring       path;           //   "bin/x2sup"  path for executable
-    command::x2sup      cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/x2sup"  path for executable
+    command::x2sup    cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2sup_proc..Ctor
     inline               x2sup_proc() __attribute__((nothrow));
-    // func:command.x2sup_proc..Dtor
-    inline               ~x2sup_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2sup_proc.x2sup.Start
 int                  x2sup_Start(command::x2sup_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2sup_proc.x2sup.Kill
-void                 x2sup_Kill(command::x2sup_proc& parent);
-// Wait for subprocess to return
-// func:command.x2sup_proc.x2sup.Wait
-void                 x2sup_Wait(command::x2sup_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2sup_proc.x2sup.Exec
@@ -11640,9 +10139,10 @@ int                  x2sup_Exec(command::x2sup_proc& parent) __attribute__((noth
 // func:command.x2sup_proc.x2sup.ExecX
 void                 x2sup_ExecX(command::x2sup_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2sup_proc.x2sup.Execv
 int                  x2sup_Execv(command::x2sup_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2sup_proc.x2sup.ToCmdline
 algo::tempstr        x2sup_ToCmdline(command::x2sup_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -11652,8 +10152,6 @@ void                 x2sup_ToArgv(command::x2sup_proc& parent, algo::StringAry& 
 // Set all fields to initial values.
 // func:command.x2sup_proc..Init
 void                 x2sup_proc_Init(command::x2sup_proc& parent);
-// func:command.x2sup_proc..Uninit
-void                 x2sup_proc_Uninit(command::x2sup_proc& parent) __attribute__((nothrow));
 
 // --- command.x2sync
 // access: command.x2sync_proc.x2sync (Exec)
@@ -11710,37 +10208,17 @@ bool                 x2sync_ReadArgv(command::x2sync &parent, algo::StringAry &a
 
 // --- command.x2sync_proc
 struct x2sync_proc { // command.x2sync_proc: Subprocess: X2 - Sync append-only files between a local directory and x2 streams
-    algo::cstring       path;           //   "bin/x2sync"  path for executable
-    command::x2sync     cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring     path;   //   "bin/x2sync"  path for executable
+    command::x2sync   cmd;    // command line for child process
+    algo_lib::FProc   proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2sync_proc..Ctor
     inline               x2sync_proc() __attribute__((nothrow));
-    // func:command.x2sync_proc..Dtor
-    inline               ~x2sync_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2sync_proc.x2sync.Start
 int                  x2sync_Start(command::x2sync_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2sync_proc.x2sync.Kill
-void                 x2sync_Kill(command::x2sync_proc& parent);
-// Wait for subprocess to return
-// func:command.x2sync_proc.x2sync.Wait
-void                 x2sync_Wait(command::x2sync_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2sync_proc.x2sync.Exec
@@ -11750,9 +10228,10 @@ int                  x2sync_Exec(command::x2sync_proc& parent) __attribute__((no
 // func:command.x2sync_proc.x2sync.ExecX
 void                 x2sync_ExecX(command::x2sync_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2sync_proc.x2sync.Execv
 int                  x2sync_Execv(command::x2sync_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2sync_proc.x2sync.ToCmdline
 algo::tempstr        x2sync_ToCmdline(command::x2sync_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -11762,8 +10241,6 @@ void                 x2sync_ToArgv(command::x2sync_proc& parent, algo::StringAry
 // Set all fields to initial values.
 // func:command.x2sync_proc..Init
 void                 x2sync_proc_Init(command::x2sync_proc& parent);
-// func:command.x2sync_proc..Uninit
-void                 x2sync_proc_Uninit(command::x2sync_proc& parent) __attribute__((nothrow));
 
 // --- command.x2write
 // access: command.x2write_proc.x2write (Exec)
@@ -11861,37 +10338,17 @@ bool                 x2write_ReadArgv(command::x2write &parent, algo::StringAry 
 
 // --- command.x2write_proc
 struct x2write_proc { // command.x2write_proc: Subprocess: X2 - Write client
-    algo::cstring       path;           //   "bin/x2write"  path for executable
-    command::x2write    cmd;            // command line for child process
-    algo::cstring       fstdin;         // redirect for stdin
-    algo::cstring       fstdout;        // redirect for stdout
-    algo::cstring       fstderr;        // redirect for stderr
-    algo::Fildes        to_stdin;       // write end of stdin pipe when fstdin=="|"; closed by _Wait
-    algo::Fildes        from_stdout;    // read end of stdout pipe when fstdout=="|"; closed by _Wait
-    algo::Fildes        from_stderr;    // read end of stderr pipe when fstderr=="|"; closed by _Wait
-    pid_t               pid;            //   0  pid of running child process
-    i32                 timeout;        //   0  optional timeout for child process
-    u32                 memlimitmb;     //   0  optional child memory ceiling MB (10^6): RLIMIT_DATA before exec; 0 = leave inherited
-    algo::I32RangeAry   coreaffinity;   // optional CPUs the child may run on, set before exec; empty = leave inherited
-    i32                 status;         //   0  last exit status of child process
-    bool                pgroup;         //   false  run child in its own process group; _Kill targets the group
-    bool                reaper;         //   false  run child under an init that kills every descendant with it
-    i32                 cmdpid;         //   0  host pid of the command: the init's child with reaper, else the child
+    algo::cstring      path;   //   "bin/x2write"  path for executable
+    command::x2write   cmd;    // command line for child process
+    algo_lib::FProc    proc;   // child process: redirects, pid, status; algo_lib runs it
     // func:command.x2write_proc..Ctor
     inline               x2write_proc() __attribute__((nothrow));
-    // func:command.x2write_proc..Dtor
-    inline               ~x2write_proc() __attribute__((nothrow));
 };
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 // func:command.x2write_proc.x2write.Start
 int                  x2write_Start(command::x2write_proc& parent) __attribute__((nothrow));
-// Kill subprocess and wait
-// func:command.x2write_proc.x2write.Kill
-void                 x2write_Kill(command::x2write_proc& parent);
-// Wait for subprocess to return
-// func:command.x2write_proc.x2write.Wait
-void                 x2write_Wait(command::x2write_proc& parent) __attribute__((nothrow));
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 // func:command.x2write_proc.x2write.Exec
@@ -11901,9 +10358,10 @@ int                  x2write_Exec(command::x2write_proc& parent) __attribute__((
 // func:command.x2write_proc.x2write.ExecX
 void                 x2write_ExecX(command::x2write_proc& parent);
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 // func:command.x2write_proc.x2write.Execv
 int                  x2write_Execv(command::x2write_proc& parent) __attribute__((nothrow));
+// Render the path, the command line and the file redirects as one shell line
 // func:command.x2write_proc.x2write.ToCmdline
 algo::tempstr        x2write_ToCmdline(command::x2write_proc& parent) __attribute__((nothrow));
 // Form array from the command line
@@ -11913,8 +10371,6 @@ void                 x2write_ToArgv(command::x2write_proc& parent, algo::StringA
 // Set all fields to initial values.
 // func:command.x2write_proc..Init
 void                 x2write_proc_Init(command::x2write_proc& parent);
-// func:command.x2write_proc..Uninit
-void                 x2write_proc_Uninit(command::x2write_proc& parent) __attribute__((nothrow));
 } // gen:ns_print_struct
 namespace command { // gen:ns_curstext
 
@@ -12005,15 +10461,6 @@ struct jkv_kv_curs {// cursor
     i64 n_elems;
     i64 index;
     jkv_kv_curs() { elems=NULL; n_elems=0; index=0; }
-};
-
-
-struct llt_expr_curs {// cursor
-    typedef algo::cstring ChildType;
-    algo::cstring* elems;
-    i64 n_elems;
-    i64 index;
-    llt_expr_curs() { elems=NULL; n_elems=0; index=0; }
 };
 
 

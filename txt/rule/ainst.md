@@ -25,8 +25,7 @@ from the table, and the bash function `inst_kcat` it emits.
 every other table ainst reads is a finput.  A version, url or sha256 in
 generated source would make a release bump rewrite `cpp/gen/ainst_gen.cpp` and
 rebuild the tree for one row of data.  So the version is a table of its own,
-`dev.extpkgver`, reached through `c_extpkgver`, and an install line takes every
-versioned name from the rows.
+`dev.extpkgver`, reached through `c_extpkgver` (`ainst.version`).
 
 ### Pinned tools replace the distribution's
 <a href="#pinned-tools-replace-the-distribution-s"></a>
@@ -63,8 +62,10 @@ old gets the same answer with no template syntax and no second spelling.  The
 substitution misses the check a template makes for free: a url that omits the
 version.  So such a source reports `ainst.nosubst` and abandons the whole
 package, because a package pinned to two releases installs neither.  `-update`
-also refuses a package whose own script spells the version (kcat's directory,
-spdk's `--branch`), and a release older than the pin (`edenhill/kcat` pins tag
+also refuses a package whose C++ spells the version itself: its script at the new
+version then differs from its script at the pinned version with the version
+replaced, while a version taken from the row with `GetExtpkgVersion` (kcat's
+directory, spdk's `--branch`) moves with the row.  It refuses a release older than the pin (`edenhill/kcat` pins tag
 1.7.1, and its newest marked release is 1.7.0).
 
 ### spdk is the only clone
@@ -128,3 +129,10 @@ kernel's, and a container runs on its host's kernel and carries no driver.  So
 leaves a kernel the drivers fail to compile for with no initramfs, so a host
 that boots it panics; 6.8.0-147 removed `UDP_TUNNEL_NIC_INFO_MAY_SLEEP`, which
 MLNX_OFED 24.10 uses unguarded.  So a host's kernel packages are held.
+
+### Config and prerequisites
+<a href="#config-and-prerequisites"></a>
+
+- `ainst.config`: an empty output never replaces the live file.
+- `ainst.prereq`: the `prereq_gen` citest and `checkclean` refuse a stale
+  `bin/<package>-prereq`.

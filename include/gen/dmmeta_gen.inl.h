@@ -281,6 +281,10 @@ inline  dmmeta::Ckafka::Ckafka() {
 inline  dmmeta::Cpbuf::Cpbuf() {
 }
 
+// --- dmmeta.Cpbufrev..Ctor
+inline  dmmeta::Cpbufrev::Cpbufrev() {
+}
+
 // --- dmmeta.Cppfunc..Init
 // Set all fields to initial values.
 inline void dmmeta::Cppfunc_Init(dmmeta::Cppfunc& parent) {
@@ -353,6 +357,10 @@ inline  dmmeta::Cstr::Cstr() {
     dmmeta::Cstr_Init(*this);
 }
 
+// --- dmmeta.Cthrift..Ctor
+inline  dmmeta::Cthrift::Cthrift() {
+}
+
 // --- dmmeta.Ctype..Ctor
 inline  dmmeta::Ctype::Ctype() {
 }
@@ -411,6 +419,10 @@ inline void dmmeta::Dispfilter_Init(dmmeta::Dispfilter& parent) {
 // --- dmmeta.Dispfilter..Ctor
 inline  dmmeta::Dispfilter::Dispfilter() {
     dmmeta::Dispfilter_Init(*this);
+}
+
+// --- dmmeta.Dispget..Ctor
+inline  dmmeta::Dispget::Dispget() {
 }
 
 // --- dmmeta.Displang..Ctor
@@ -919,8 +931,16 @@ inline  dmmeta::Fpbuf::Fpbuf() {
     dmmeta::Fpbuf_Init(*this);
 }
 
+// --- dmmeta.Fpbufalways..Ctor
+inline  dmmeta::Fpbufalways::Fpbufalways() {
+}
+
 // --- dmmeta.Fpbufcase..Ctor
 inline  dmmeta::Fpbufcase::Fpbufcase() {
+}
+
+// --- dmmeta.Fpbufjson..Ctor
+inline  dmmeta::Fpbufjson::Fpbufjson() {
 }
 
 // --- dmmeta.Fprefix..Init
@@ -972,6 +992,17 @@ inline void dmmeta::Fsteprate_Init(dmmeta::Fsteprate& parent) {
 // --- dmmeta.Fsteprate..Ctor
 inline  dmmeta::Fsteprate::Fsteprate() {
     dmmeta::Fsteprate_Init(*this);
+}
+
+// --- dmmeta.Fthrift..Init
+// Set all fields to initial values.
+inline void dmmeta::Fthrift_Init(dmmeta::Fthrift& parent) {
+    parent.id = i32(0);
+}
+
+// --- dmmeta.Fthrift..Ctor
+inline  dmmeta::Fthrift::Fthrift() {
+    dmmeta::Fthrift_Init(*this);
 }
 
 // --- dmmeta.Ftrace..Ctor
@@ -1093,6 +1124,10 @@ inline  dmmeta::Inlary::Inlary(const algo::strptr& in_field, i32 in_min, i32 in_
 
 // --- dmmeta.Jsbltin..Ctor
 inline  dmmeta::Jsbltin::Jsbltin() {
+}
+
+// --- dmmeta.Jsonform..Ctor
+inline  dmmeta::Jsonform::Jsonform() {
 }
 
 // --- dmmeta.KafkaTypeKind..Ctor
@@ -1218,13 +1253,21 @@ inline  dmmeta::Ns::Ns(const algo::strptr& in_ns, const algo::strptr& in_nstype,
  {
 }
 
+// --- dmmeta.Nscpp..Init
+// Set all fields to initial values.
+inline void dmmeta::Nscpp_Init(dmmeta::Nscpp& parent) {
+    parent.ncpp = u32(1);
+}
+
 // --- dmmeta.Nscpp..Ctor
 inline  dmmeta::Nscpp::Nscpp() {
+    dmmeta::Nscpp_Init(*this);
 }
 
 // --- dmmeta.Nscpp..FieldwiseCtor
-inline  dmmeta::Nscpp::Nscpp(const algo::strptr& in_ns, const algo::Comment& in_comment)
+inline  dmmeta::Nscpp::Nscpp(const algo::strptr& in_ns, u32 in_ncpp, const algo::Comment& in_comment)
     : ns(in_ns)
+    , ncpp(in_ncpp)
     , comment(in_comment)
  {
 }
@@ -1351,6 +1394,7 @@ inline  dmmeta::Pbsyntax::Pbsyntax() {
 // Set all fields to initial values.
 inline void dmmeta::Pmaskfld_Init(dmmeta::Pmaskfld& parent) {
     parent.filter_print = bool(true);
+    parent.minimal = bool(false);
 }
 
 // --- dmmeta.Pmaskfld..Ctor
@@ -1359,9 +1403,10 @@ inline  dmmeta::Pmaskfld::Pmaskfld() {
 }
 
 // --- dmmeta.Pmaskfld..FieldwiseCtor
-inline  dmmeta::Pmaskfld::Pmaskfld(const algo::strptr& in_field, bool in_filter_print, const algo::Comment& in_comment)
+inline  dmmeta::Pmaskfld::Pmaskfld(const algo::strptr& in_field, bool in_filter_print, bool in_minimal, const algo::Comment& in_comment)
     : field(in_field)
     , filter_print(in_filter_print)
+    , minimal(in_minimal)
     , comment(in_comment)
  {
 }
@@ -1753,6 +1798,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cpbuf 
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cpbufrev &row) {// cfmt:dmmeta.Cpbufrev.String
+    dmmeta::Cpbufrev_Print(const_cast<dmmeta::Cpbufrev&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cppfunc &row) {// cfmt:dmmeta.Cppfunc.String
     dmmeta::Cppfunc_Print(const_cast<dmmeta::Cppfunc&>(row), str);
     return str;
@@ -1775,6 +1825,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Csize 
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cstr &row) {// cfmt:dmmeta.Cstr.String
     dmmeta::Cstr_Print(const_cast<dmmeta::Cstr&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Cthrift &row) {// cfmt:dmmeta.Cthrift.String
+    dmmeta::Cthrift_Print(const_cast<dmmeta::Cthrift&>(row), str);
     return str;
 }
 
@@ -1805,6 +1860,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Dispct
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Dispfilter &row) {// cfmt:dmmeta.Dispfilter.String
     dmmeta::Dispfilter_Print(const_cast<dmmeta::Dispfilter&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Dispget &row) {// cfmt:dmmeta.Dispget.String
+    dmmeta::Dispget_Print(const_cast<dmmeta::Dispget&>(row), str);
     return str;
 }
 
@@ -1988,8 +2048,18 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Fpbuf 
     return str;
 }
 
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Fpbufalways &row) {// cfmt:dmmeta.Fpbufalways.String
+    dmmeta::Fpbufalways_Print(const_cast<dmmeta::Fpbufalways&>(row), str);
+    return str;
+}
+
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Fpbufcase &row) {// cfmt:dmmeta.Fpbufcase.String
     dmmeta::Fpbufcase_Print(const_cast<dmmeta::Fpbufcase&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Fpbufjson &row) {// cfmt:dmmeta.Fpbufjson.String
+    dmmeta::Fpbufjson_Print(const_cast<dmmeta::Fpbufjson&>(row), str);
     return str;
 }
 
@@ -2015,6 +2085,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Fstep 
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Fsteprate &row) {// cfmt:dmmeta.Fsteprate.String
     dmmeta::Fsteprate_Print(const_cast<dmmeta::Fsteprate&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Fthrift &row) {// cfmt:dmmeta.Fthrift.String
+    dmmeta::Fthrift_Print(const_cast<dmmeta::Fthrift&>(row), str);
     return str;
 }
 
@@ -2090,6 +2165,11 @@ inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Inlary
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Jsbltin &row) {// cfmt:dmmeta.Jsbltin.String
     dmmeta::Jsbltin_Print(const_cast<dmmeta::Jsbltin&>(row), str);
+    return str;
+}
+
+inline algo::cstring &algo::operator <<(algo::cstring &str, const dmmeta::Jsonform &row) {// cfmt:dmmeta.Jsonform.String
+    dmmeta::Jsonform_Print(const_cast<dmmeta::Jsonform&>(row), str);
     return str;
 }
 

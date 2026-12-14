@@ -16,20 +16,25 @@
 #
 # usage: acr_dm-merge <base> <ours> <theirs> <msize> <path>
 # The merge driver of every *.ssim file: git runs it from the top of the work tree
-# through the line bin/gitconfig-setup installs, with %O %A %B %L %P.
+# through the line bin/gitconfig-setup installs in the code checkout, or the line
+# lib_git::InstallMergeDriver installs in an inventory dataset checkout, with
+# %O %A %B %L %P.  The dataset has no bin/ and no data/, so the script takes
+# acr_dm, bin/abt and the schema (acr_dm -in) from the tree it sits in, the one
+# above its own directory, never from the working directory or PATH.
 #
 # Git counts a driver that exits non-zero as a conflict and keeps the ours file
 # as the driver left it.  During a rebase the ours file is upstream's, so a
 # driver that exits non-zero without writing leaves a well-formed file with none
-# of the branch's rows and no marker.  acr_dm writes conflict markers whenever it
-# exits non-zero, so a non-zero exit that left the ours file as it was, or wrote
-# no marker into it, means acr_dm failed: not built, built before a flag this
-# script passes, refused, or crashed.  The first test holds when upstream's file
-# already has a committed marker line.  A marker is %L characters long, git's
+# of the branch's rows and no marker.  acr_dm exits 1 on a conflict, with markers,
+# and 2 on a failed merge, so exit 2, or an exit that left the ours file as it was
+# or wrote no marker into it, means acr_dm failed: not built, built before a flag
+# this script passes, refused, or crashed.  The second test holds when upstream's
+# file already has a committed marker line.  A marker is %L characters long, git's
 # conflict-marker-size.
 #
 # On such a failure the script builds acr_dm with bin/abt and runs it once more.
-# During a merge the work tree holds HEAD's tree, the one that holds this script,
+# During a merge in the code checkout the work tree holds HEAD's tree, the one
+# that holds this script, and a dataset merge builds the tree the script sits in,
 # so the build takes every flag the script passes.  A build before every merge
 # would cost seconds per ssimfile.  When the second run fails too, the script puts
 # the ours file back, merges it as text with git merge-file, which keeps the rows
@@ -42,6 +47,7 @@
 # because it runs before any C++ tool is built.
 
 base=$1 ours=$2 theirs=$3 msize=$4 path=$5 save=
+top=$(dirname "$0")/..
 case "$msize" in ''|*[!0-9]*) msize=7 ;; esac
 marker=$(printf "%${msize}s" "" | tr ' ' '<')
 redo="then git rebase --abort (or git merge --abort) and redo the merge"
@@ -58,28 +64,28 @@ textmerge() {
     exit 1
 }
 
-# Put the ours file back and merge with acr_dm binary $1, setting rc, 127 when $1 is not
-# found.  Succeed when acr_dm merged or wrote its markers.
+# Put the ours file back and merge with acr_dm binary $1 and the schema in $top/data, setting
+# rc, 127 when $1 is not found.  Succeed when acr_dm merged or wrote a conflict's markers.
 merge() {
     cp "$save" "$ours" || textmerge "the ours file could not be restored" "check $ours"
     rc=127
     if command -v "$1" >/dev/null; then
-        "$1" -write_ours -msize "$msize" -path "$path" -- "$base" "$ours" "$theirs"
+        "$1" -in "$top/data" -write_ours -msize "$msize" -path "$path" -- "$base" "$ours" "$theirs"
         rc=$?
     fi
-    [ "$rc" -eq 0 ] || { ! cmp -s "$save" "$ours" && grep -q "^$marker" "$ours"; }
+    [ "$rc" -eq 0 ] || { [ "$rc" -ne 2 ] && ! cmp -s "$save" "$ours" && grep -q "^$marker" "$ours"; }
 }
 
 tmp=$(mktemp "${TMPDIR:-/tmp}/acr_dm-merge.XXXXXX") || textmerge "mktemp failed" "free space in ${TMPDIR:-/tmp}"
 trap 'rm -f "$tmp"' EXIT
 cp "$ours" "$tmp" || textmerge "the ours file could not be saved before acr_dm ran" "check $ours"
 save=$tmp
-if ! merge acr_dm; then
-    if [ ! -x bin/abt ]; then
-        textmerge "acr_dm exited $rc (127: not built) with no conflict marker, and bin/abt is not built" "build both with: ai"
+if ! merge "$top/bin/acr_dm"; then
+    if [ ! -x "$top/bin/abt" ]; then
+        textmerge "acr_dm exited $rc (2: merge failed, 127: not built) without a merge or a conflict, and bin/abt is not built" "build both with: ai"
     fi
-    echo "acr_dm-merge.build  path:$path  comment:\"acr_dm exited $rc (127: not built) with no conflict marker; building it with bin/abt\"" >&2
-    if ! { bin/abt acr_dm -build -install >&2 && merge bin/acr_dm; }; then
+    echo "acr_dm-merge.build  path:$path  comment:\"acr_dm exited $rc (2: merge failed, 127: not built) without a merge or a conflict; building it with bin/abt\"" >&2
+    if ! { (cd "$top" && bin/abt acr_dm -build -install) >&2 && merge "$top/bin/acr_dm"; }; then
         textmerge "acr_dm failed again after bin/abt acr_dm -build -install" "read the errors above and fix their cause"
     fi
 fi

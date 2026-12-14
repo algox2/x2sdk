@@ -597,8 +597,8 @@ namespace atf_comp { // update-hdr
     // 2. Rebase the branch with acr_dm on PATH, and check that it ends with every row.
     // 3. Rebase it again with no acr_dm on PATH, and check that the driver names the
     // remedy, the rebase stops on the file, and the file still holds b and d.
-    // 4. Rebase it again with an acr_dm that refuses its command line and writes
-    // nothing, and check the same.
+    // 4. Rebase it again with an acr_dm whose merge fails, writing a marker and exiting 2,
+    // and check the same.
     // 5. Rebase it again with that acr_dm and a bin/abt that builds acr_dm, and check
     // that the driver builds it and the rebase ends with every row.
     // 6. Rebase it again in a tree without bin/acr_dm-merge, once with acr_dm on PATH,
@@ -757,6 +757,12 @@ namespace atf_comp { // update-hdr
     // -------------------------------------------------------------------
     // cpp/atf_comp/acr_in.cpp
     //
+
+    // Run acr_in -r over a data directory the test writes, so the readers it lists are the
+    // same in every tree that holds the openacr package:
+    // 1. Write the -standalone inputs of abt and atf_cov, two openacr tools that read
+    // dev.targsrc, into $tempdir/d with acr -insert, keeping the rows out of the log.
+    // 2. Run acr_in -r dev.targsrc over $tempdir/d, and check that it lists abt and atf_cov.
     //     (user-implemented function, prototype is in amc-generated header)
     // void comptest_acr_in_Reverse(); // atfdb.comptest:acr_in.Reverse
     // void comptest_acr_in_Simple(); // atfdb.comptest:acr_in.Simple
@@ -1643,6 +1649,17 @@ namespace atf_comp { // update-hdr
     // (amc.pbuf_base).
     // void comptest_amc_BadPbufNoCodec(); // atfdb.comptest:amc.BadPbufNoCodec
 
+    // Give amc Thrift rows that the codec cannot read or write, and check that amc reports
+    // each with its amc.thrift_% tag.
+    // 1. pbt.Orphan has an fthrift field and no cthrift row (amc.thrift_ctype).
+    // 2. pbt.Msg.a has id 0, outside 1..32767, and pbt.Msg.c repeats the id of pbt.Msg.b
+    // (amc.thrift_id, twice).
+    // 3. pbt.Msg.d is a Ptr, which has no wire form (amc.thrift_reftype).
+    // 4. pbt.Msg.f is a u32 under thrifttype i32, pbt.Msg.g a struct whose arg has no cthrift
+    // row, pbt.Msg.h an enum whose arg has no fconst i32 value (amc.thrift_arg, three times).
+    // 5. pbt.Derived is a cthrift ctype whose base carries wire fields (amc.thrift_base).
+    // void comptest_amc_BadThrift(); // atfdb.comptest:amc.BadThrift
+
     // Give amc four cpbuf ctypes, two with a valid syntax, one misspelled and one empty,
     // and print their PbufEncode.  Check that amc reports amc.pbuf_syntax for the
     // misspelling and the empty value, and that the two controls show what each
@@ -1969,7 +1986,7 @@ namespace atf_comp { // update-hdr
     // path.
     // The causes are a reftype that the walk has no branch for (a raw Smallstr field,
     // shown as a ctype's single datafld and among several), and a field type with
-    // neither a Json cfmt nor a String print (shown singular and repeated).
+    // neither a Json print nor a String print (shown singular and repeated).
     // void comptest_amc_BadJsonFld(); // atfdb.comptest:amc.BadJsonFld
 
     // Give amc Json cfmts over fields of each kind, print every algo_lib FmtJson, and
@@ -1977,19 +1994,21 @@ namespace atf_comp { // update-hdr
     // A field whose type carries a Json cfmt gets that type's FmtJson.  A field whose
     // type carries only a String cfmt prints into a string node.  A repeated field
     // becomes an array node with one element node per element, by the same two rules.
-    // A ctype with one data field prints as that field's node, with no object wrapper.
+    // A ctype whose Json cfmt has printfmt:Raw and one data field prints as that field's
+    // node, with no object wrapper; amc refuses Raw where no field inlines, so the
+    // ctypes below that print an object keep printfmt:Auto.
     // Computed is where the two field selectors could disagree: its only data field is
     // a Val, so amc elides the object wrapper, yet its other field is a repeated
     // fldfunc, which the array branch would emit an array node into.
     // The remaining ctypes carry a print filter, which prints a field only when its
     // bit is set.  PmFilter shows the three member forms, each inside a test of its
-    // bit; its presence mask is a data field, which keeps the ctype from inlining.  In
-    // PmInlJson and PmInlPrint the mask is a bitfield of the one data field, so amc
-    // keeps the field from inlining and prints it as an object member under its test,
-    // through its type's FmtJson and Print respectively.  PmInlJson's second bitfield
+    // bit; its presence mask is a data field, so it has no Raw form.  In PmInlJson and
+    // PmInlPrint the mask is a bitfield of the one data field, which carries a filter
+    // bit, so they have no Raw form either, and print the field as an object member
+    // under its test, through its type's FmtJson and Print respectively.  PmInlJson's second bitfield
     // prints no node, so amc opens no test around it.  PmInlFree names its member
-    // explicitly, which leaves the data field off the mask, so it inlines as with no
-    // filter.
+    // explicitly, which leaves the data field off the mask, so under printfmt:Raw it
+    // inlines as with no filter.
     // void comptest_amc_JsonFld(); // atfdb.comptest:amc.JsonFld
 
     // Give amc a Json cfmt on a base-derived ctype and on a bitfield-carrying ctype,
@@ -2255,9 +2274,7 @@ namespace atf_comp { // update-hdr
 
     // Push a package that maps a file of this tree to another path of its projection, and
     // check what the origin holds and what apm -check reports:
-    // 1. Stand up a tree in the test's tempdir.  Link every table of the checkout except
-    // the package tables and file list, which come from test/apm/pkgfile.ssim and three
-    // files the test writes.  Put an acr in bin/ that reads the tempdir's schema.
+    // 1. Stand up the tree of package pkg (ApmPkgTree).
     // 2. Push package pkg into a fresh origin, and log the exit code, every tracked file
     // and the origin's package rows.  Check that the mapped file lands at AGENTS.md,
     // that both of pkg's files go out at their own paths, that txt/README.md stays
@@ -2268,11 +2285,25 @@ namespace atf_comp { // update-hdr
     // mapping onto a path the package carries from its own keys, and two carried
     // packages mapping different files to one path.  Check that apm -check exits 1 and
     // reports each.
-    // Package base carries its front page txt/README.md.  Package pkg builds on base,
-    // carries txt/pkg/, makes txt/pkg/README.md its front page, and maps txt/pkg/AGENTS.md
-    // to AGENTS.md.  A push of pkg carries base too, and the origin's abt_md copies pkg's
-    // front page to README.md.
+    // A push of pkg carries base too, and the origin's abt_md copies pkg's front page to
+    // README.md.
     // void comptest_apm_Pkgfile(); // atfdb.comptest:apm.Pkgfile
+
+    // Build package pkg from a commit other than HEAD with apm -build -ref, and from the tree
+    // as it stands without -ref, and check that each build holds its own source:
+    // 1. Stand up the tree of package pkg (ApmPkgTree), give pkg the stubs bin/amc,
+    // bin/update-hdr, bin/abt_md and bin/ai that the regenerate and build stages run in
+    // the build repository, and a stub bin/abt that logs its directory and arguments to
+    // temp/abt.log, and make the tree a git repository.
+    // 2. Commit txt/pkg/README.md as "one", then as "two", then write "three" and leave it
+    // uncommitted.
+    // 3. Run apm pkg -build -ref:HEAD~1.  Check that it exits 0, that the build repository
+    // holds "one", that its commit says "Build pkg from <HEAD~1>", that its gitinfo
+    // row names HEAD~1, and that the tools stage ran the tree's abt in temp/apm-src.
+    // 4. Run apm pkg -build.  Check that the build repository holds "three", that its commit
+    // names HEAD marked -dirty, that its gitinfo row names HEAD, and that the tools stage
+    // ran the tree's abt in the tree.
+    // void comptest_apm_BuildRef(); // atfdb.comptest:apm.BuildRef
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/aqlite.cpp
@@ -2364,6 +2395,32 @@ namespace atf_comp { // update-hdr
     // since a run never deletes the evidence its own fail lines name.
     // void comptest_atf_comp_FailEvidence(); // atfdb.comptest:atf_comp.FailEvidence
 
+    // Start a shell that forks a sleep into its own process group, write the sleep's pid
+    // to sleep.pid, and wait on it; the subject of atf_comp.KillReap, which kills the
+    // atf_comp running it.
+    // void comptest_atf_comp_HangOrphan(); // atfdb.comptest:atf_comp.HangOrphan
+
+    // Kill a nested atf_comp with SIGKILL in the middle of a test, and check that the
+    // processes the test started end with it, though no harness is left to stop them.
+    // 1. Run atf_comp.HangOrphan in a nested atf_comp; wait for its sleep.pid.
+    // 2. Check that the sleep runs.
+    // 3. Kill the nested atf_comp with SIGKILL.
+    // 4. Check that the sleep ends within 10 seconds, long before the test's 30-second
+    // budget, so atf_comp's death, not the deadline, ended it.
+    // void comptest_atf_comp_KillReap(); // atfdb.comptest:atf_comp.KillReap
+
+    // Leave a sleep in a session of its own holding the output of a shell that outlives
+    // the test's budget, and write the sleep's pid to hold.pid; the subject of
+    // atf_comp.EndAtBudget.
+    // void comptest_atf_comp_HoldPipe(); // atfdb.comptest:atf_comp.HoldPipe
+
+    // Run atf_comp.HoldPipe, whose output a sleep in its own session holds for 40 seconds,
+    // and check that the run ends at the subject's 2-second budget.
+    // 1. Run atf_comp.HoldPipe in a nested atf_comp; check that it fails.
+    // 2. Check that the run took under 25 seconds, so the holder did not keep it open.
+    // 3. Kill the holder.
+    // void comptest_atf_comp_EndAtBudget(); // atfdb.comptest:atf_comp.EndAtBudget
+
     // Pass atf_comp.Subject in a nested atf_comp with and without -keeptemp, and check what
     // stays of its tempdir.
     // 1. Run atf_comp.Subject; check that it passes and its tempdir is gone.
@@ -2380,6 +2437,12 @@ namespace atf_comp { // update-hdr
     // 3. Run both, passing, with the default -maxerr; check that nothing is unrun and the
     // run exits 0.
     // void comptest_atf_comp_MaxerrUnrun(); // atfdb.comptest:atf_comp.MaxerrUnrun
+
+    // Read a long line through ProcEval, and check the bound on the line length.
+    // 1. Print a line of 100000 zeros; check that ProcEval returns it whole.
+    // 2. Print a line of 5000000 zeros, over the 4 MiB bound; check that ProcEval fails
+    // with atf_comp.line_too_long.
+    // void comptest_atf_comp_LineLimit(); // atfdb.comptest:atf_comp.LineLimit
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/atf_cov.cpp
@@ -2486,8 +2549,9 @@ namespace atf_comp { // update-hdr
 
     // Run the daemon that a service host runs, with -nostore, and check that it serves
     // what -seed sends over its socket and writes no table that holds a secret:
-    // 1. Start credd -nostore -daemon with no password anywhere, and check its status.
-    // 2. Seed key ci, and check that it reaches the agent.
+    // 1. Start credd -nostore -daemon with no password anywhere, and check its status and
+    // that it runs no agent.
+    // 2. Seed key ci, and check that the agent socket appears and the key reaches the agent.
     // 3. Seed ci again from another key, and check that the agent holds the new key
     // alone.
     // 4. Seed a file that holds no key, and check that the seed exits 1 and that the
@@ -2499,6 +2563,8 @@ namespace atf_comp { // update-hdr
     // -show answers with both lines.
     // 8. Check that the store holds no cred.ssim with content (no secret on disk).
     // 9. Stop the daemon, and check that it exits 0 and that both its sockets are gone.
+    // 10. Start the daemon again, seed ci so it starts an agent, and kill it with SIGKILL,
+    // which gives it no chance to stop its agent.  Check that the agent exits on its own.
     // A -nostore daemon reads and writes no store and serves only credentials that
     // arrive over its socket.  A refusal is a reply, so the exit code is what a caller
     // reads, and every refused seed exits 1, or a job would believe it had an identity.
@@ -2635,6 +2701,15 @@ namespace atf_comp { // update-hdr
     // 9. CONTROL: hit an ordinary entry that has bytes.
     // void comptest_gcache_EmptyEntry(); // atfdb.comptest:gcache.EmptyEntry
 
+    // Run the cleanup on a cache with an entry and an empty hash directory, and check that
+    // it deletes entries and keeps every directory, the one a compile in flight made included:
+    // 1. Publish x.cpp, and make the empty hash directory cache/ef/01, as CachedFile does
+    // before a compile.
+    // 2. CLEAN: run -clean, and check that the entry is gone and both directories stay.
+    // 3. GC: run -gc, and check that the empty directories stay.
+    // 4. REPUBLISH: compile x.cpp again, and check that the entry is back.
+    // void comptest_gcache_CleanKeepsDirs(); // atfdb.comptest:gcache.CleanKeepsDirs
+
     // Compile through test/gcache/cc under every spelling of the coverage flags that
     // gcache recognizes, and check which spellings select the coverage cache format:
     // 1. Compile each spelling twice, with the object and notes removed in between.
@@ -2697,6 +2772,9 @@ namespace atf_comp { // update-hdr
     // no header.
     // 4. FORCE: compile p.cpp under -force.  Check that gcache rebuilds the header into
     // the same entry that BUILD wrote (force_entry).
+    // 5. WAIT: compile r.cpp, whose new header the driver holds, and s.cpp, which
+    // includes the same header, meanwhile.  Check that s.cpp's compile waits on the
+    // header's lock and then uses the header r.cpp's compile built (pch_hit:Y).
     // void comptest_gcache_Pch(); // atfdb.comptest:gcache.Pch
 
     // Run gcache under clang, through test/gcache/cc linked as clang++, and check that
@@ -2721,6 +2799,18 @@ namespace atf_comp { // update-hdr
     // output while the tool reports success.  The blocking file fails the write under any
     // filesystem state or privilege level.
     // void comptest_jkv_WriteFail(); // atfdb.comptest:jkv.WriteFail
+
+    // Run jkv in the tempdir, which holds no data/ directory, and check that it
+    // converts a json file there to key-value lines and exits 0.
+    // jkv reads no ssim data, so it runs from any directory.
+    // void comptest_jkv_AnyDir(); // atfdb.comptest:jkv.AnyDir
+
+    // Give jkv key-values whose values are not json, and check that it refuses each:
+    // 1. Run jkv -r with a:blah, a bare word, on the command line, and check that it
+    // exits 1 naming jkv.badval and the key-value.
+    // 2. Run jkv -r with a:1x, a number with text after it, and check the same.
+    // 3. Feed jkv -r a file whose second line has no colon, and check the same.
+    // void comptest_jkv_BadValue(); // atfdb.comptest:jkv.BadValue
 
     // Print field names that hold path characters, and nested arrays, and read
     // them back:
@@ -2751,546 +2841,6 @@ namespace atf_comp { // update-hdr
     // 5. Pass jkv a command-line string of two lines and a command-line heredoc,
     // and check that each keeps all its lines.
     // void comptest_jkv_Heredoc(); // atfdb.comptest:jkv.Heredoc
-
-    // -------------------------------------------------------------------
-    // cpp/atf_comp/llt.cpp
-    //
-
-    // Price a transcript that holds one or more requests per pricing lookup, and
-    // check what each model is charged:
-    // 1. Copy test/llt/price.jsonl into a scratch HOME as the one session
-    // there, and run llt -analyze.
-    // 2. Check that Haiku 5.5 charges a prompt of 50K tokens the low rates and one
-    // of 150K cache reads the rates over 100K.
-    // 3. Check that Opus 5.5 charges fast mode at its own rates, halved by the
-    // batch tier.
-    // 4. Check that Opus 5 adds a tenth for US-only inference, charges 5m and 1h
-    // cache writes at their own rates, and a cent per web search.
-    // 5. Check that a dated id and its alias share one row, and a repeated request
-    // id is counted once.
-    // 6. Check that an unknown service tier, model or server tool leaves its
-    // request's dollars at zero and its model priced:N.
-    // 7. Check that a cache write with no TTL is charged at the 1h rate.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void comptest_llt_Price(); // atfdb.comptest:llt.Price
-
-    // Start llt with ARGS and -port:0 -v, read the port it reports binding,
-    // and return the running process.  The listen line stays out of the log, since
-    // the port differs between runs.  The port lands in the variable VAR.
-    atf_comp::FProc &StartListener(strptr args, strptr var);
-
-    // Journal calls that a client makes through llt -proxy, against a
-    // recorded response; check what reaches the client and the journal, and that
-    // each call goes to the server of the model it names:
-    // 1. Start llt -replay, which answers every request with the streamed
-    // response that test/llt/call.json holds, and read the port it bound.
-    // 2. Write the config of the proxy's repo: claude-opus-5-5 and
-    // claude-haiku-4-5-20251001 go to the replay port, claude-sonnet-5-5 to a
-    // port where nothing listens.  Start llt -proxy on that repo, and run curl,
-    // which posts test/llt/request.json, a claude-opus-5-5 call, to the proxy
-    // with an x-api-key header.
-    // 3. Check that curl received the recorded stream byte for byte.
-    // 4. Read the journal file, and check its status, model, merged usage, charge,
-    // cache TTL and next-call costs, that the request body is the one sent, and
-    // that the x-api-key header is not in it.
-    // 5. Post a claude-sonnet-5-5 call, a call to the alias claude-haiku-4-5, and
-    // two calls to vendor/x, which lltdb.model lacks.  Check that the first gets
-    // 502, and the alias and both vendor/x calls get 200 from the server of
-    // -model, claude-opus-5-5.
-    // 6. Run llt with -model:nosuch, and check that it exits 1 naming the model.
-    // 7. Start a second proxy whose config sends claude-opus-5-5 to a port where
-    // nothing listens, send it an OPTIONS request and then a call that names
-    // model vendor/model.  Check that the OPTIONS request gets 405 and the call
-    // 502, and that the call's journal file is named for vendor_model.  Send a
-    // request with a 70 KB target and then an OPTIONS request, and check that
-    // they get 431 and 405.
-    // 8. Start a third proxy on a repo whose journal is a regular file, so no
-    // journal directory can be made, send it the call, and check that the proxy
-    // reports the failed write and still answers the call 502.
-    // 9. Kill the proxies and llt -replay.  Check that the first proxy printed one
-    // llt.model line, for vendor/x and the replay port.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void comptest_llt_Proxy(); // atfdb.comptest:llt.Proxy
-
-    // Set HOME to a scratch directory and git to a scratch repository, so llt's
-    // HEAD lives in the test's own git dir.
-    void LltIsolateHome();
-
-    // Evaluate two chained turns with llt -eval against a recorded response,
-    // and then turns under -i, -ref and a ref as the revision; check the segments, the
-    // refs, and the request the second turn sends:
-    // 1. Start credd with no store under a scratch HOME, wait until it listens,
-    // and seed it with a key named anthropic.
-    // 2. Start llt -replay, which answers with test/llt/eval.json: a
-    // thinking block with a signature, then text in two deltas.
-    // 3. Run -eval with a new chain.  Check the reply text, that the report row
-    // names a 40-character segment, the stop reason, the tokens and the price.
-    // Check that the segment's file is in the folder its first byte names.
-    // 4. Run -eval with the turn in a file and the revision the first segment's 8-char
-    // prefix.  Check that the row's parent is the first segment.
-    // 5. Read the second call's journal file.  Check that the request sends three
-    // messages, user, assistant and user, that the assistant message keeps the
-    // thinking block's signature, and that the key is not in the file.
-    // 6. Run -i -ref:main with two lines on stdin; main does not exist yet.
-    // Check that each line printed a row, that the first turn continues HEAD
-    // and the second continues the first, and that ref main holds the second
-    // segment.
-    // 7. Run -eval -ref:main with no revision.  Check that the turn continues the
-    // segment ref main held, and that ref main moved to the new segment.
-    // 8. Run -eval main with no -ref.  Check that the turn continues ref
-    // main, and that ref main did not move.
-    // 9. Run -eval with a revision no segment has, and check that it fails.
-    // 10. Run -eval with no revision and no -ref.  Check that the turn continues
-    // HEAD, the segment of step 8, and that HEAD moved to the new segment.
-    // 11. Run -log and -evallog with no revision, -evallog HEAD and -evallog
-    // main.  Check that -log starts at HEAD, that the eval log holds the seven
-    // turns, each moving HEAD, and that three of them moved main.
-    // 12. Set evallog_mb to 1, fill the eval log past 1 MB with filler lines, and
-    // run -eval:last.  Check that the log shrank under 1 MB, that its first
-    // line is a whole filler line, and that its last row is the new turn.
-    // 13. Kill llt -replay and credd.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void comptest_llt_Eval(); // atfdb.comptest:llt.Eval
-
-    // Name segments by revisions, pick a turn onto another one, and print chains
-    // with llt -log; check what each revision names and what a turn on a pick
-    // sends:
-    // 1. Start credd and llt -replay as llt.Eval does.
-    // 2. Run -i -ref:demo with the lines one, two and three, which make the chain
-    // a, b, c; ref demo holds c.
-    // 3. Run -log at demo, demo^, demo~2, demo^0 and the 8-char prefix of b.
-    // Check that each prints the chain from the segment it names to a, newest
-    // first, with the model and the first line of each turn.
-    // 4. Run -eval:four demo^+demo, which stores p, the copy of c onto b, and
-    // makes the turn d on p.  Check that the row's parent is p and its
-    // expression is demo^+demo.
-    // 5. Read d's journal file.  Check that the request sends the turns one, two,
-    // three and four, in that order, with roles alternating from user: the
-    // chain of b, then the copy of c's turn, then the new user message.
-    // 6. Set the times of a, b, c, p and d one second apart, in that order.  Run
-    // -log at d and at d^.  Check that d prints d, then p, from c, then b and
-    // a, and that d^ names p.
-    // 7. Run -log at demo~2^, the parent of the first turn, and check that it
-    // fails with a message naming the revision.  Run -log at demo^2 and check
-    // that it fails too, since a segment has one parent.
-    // 8. Kill llt -replay and credd.
-    // void comptest_llt_Log(); // atfdb.comptest:llt.Log
-
-    // Print the log of several expressions with -graph, and of no expression at
-    // all; check which segments each walk reaches and the columns it draws:
-    // 1. Start credd and llt -replay as llt.Eval does.
-    // 2. Run -i -ref:demo with the lines one, two and three, which make the chain
-    // a, b, c; ref demo holds c.  Run -eval:five demo~2, which makes e, a fork
-    // from a, and -set:fork HEAD.  Run -eval:four demo^+demo, which stores p,
-    // the copy of c onto b, and makes d on p, and -set:pick HEAD.
-    // 3. Set the times of a, b, c, e, p and d one second apart, in that order.
-    // 4. Run llt with no action and no expression.  Check that it prints the log
-    // of HEAD: d, p, b, a.
-    // 5. Run pick demo fork -graph.  Check that the three chains share one tree:
-    // d and p in the first column, e and c in columns of their own, c's column
-    // meeting p's at b, and e's meeting it at a, each row once.
-    // 6. Run demo~2+demo demo -graph, whose first expression is a copy built in
-    // memory.  Check that the copy prints first, at the time of the run, with
-    // parent a and from c, and that demo's column meets it at a.
-    // 7. Run -dump -graph, and -show with two expressions, and check that each
-    // fails: -graph needs -log, and only -log takes several expressions.
-    // 8. Kill llt -replay and credd.
-    // void comptest_llt_Graph(); // atfdb.comptest:llt.Graph
-
-    // Write segments with -set, and check the parent index they build, the index
-    // a lost one heals to, and the one -reindex writes:
-    // 1. Isolate HOME and git.  Write the files one, two, three and four, and run
-    // -set:a @one, -set:b a+@two, -set:c b+@three and -set:d a+@four.  So a is
-    // a text segment, b and d are copies on a, and c is a copy on b; each copy
-    // stores its text segment too.
-    // 2. Check that index/parent holds one line per segment file.
-    // 3. Run c d -graph twice, once with the index and once after removing the
-    // index folder.  Check that the two runs print the same rows.  Run c
-    // -name, which names the segments every ref reaches.  Check that the index
-    // is back, holding the lines of those segments, each a line the first
-    // index held.
-    // 4. Run -reindex.  Check that the index holds the lines of the first index.
-    // 5. Append a line that gives d the parent c, and a line of another form.
-    // Check that d~1 is named c, as the bad line says.  Run -reindex, and check
-    // that d~1 is named a again, as the segment says.
-    // void comptest_llt_Index(); // atfdb.comptest:llt.Index
-
-    // Pick segments with +, write refs with -set, read a segment an older llt
-    // wrote with two parents, and refuse bad expressions; check each context with
-    // -context, which calls no model:
-    // 1. Start credd and llt -replay as llt.Eval does.
-    // 2. Run -i -ref:demo with the lines one, two and three, which make the chain
-    // a, b, c; ref demo holds c.
-    // 3. Run -context demo^+demo.  Check that it holds the chain of b, then the
-    // copy of c's turn: one, two, three.
-    // 4. Run -context demo~2+demo~1..demo, a range operand.  Check that it holds
-    // a's turn, then c's, the one segment of the range.  Run -context
-    // demo~2+demo+demo.  Check that it holds a's turn, then c's twice.
-    // 5. Run -show demo~2+demo.  Check that it prints a turn with parent a and
-    // from c, and that its file is missing, since a read action stores nothing.
-    // Run -name on it, and check that it prints the copy's id.
-    // 6. Run -set:x demo~2+demo and -set:y demo~2+demo.  Check that both refs
-    // hold one segment, the id -show gave, that its file exists, and that
-    // -show x prints parent a and from c.  Run -name demo~2+demo, and check
-    // that it names x.
-    // 7. Write goal.md, and run -set:goal/x @goal.md and -set:goal/y @goal.md.
-    // Check that each prints its ref row, that both refs hold one segment id,
-    // and that -show goal/x prints a text segment with no parents and the file's
-    // text as one user message.  Run -show and -context on @sub/../goal.md, a
-    // first operand whose path holds .., and check that both read the file.
-    // 8. Run -context demo~2+goal/x.  Check that it holds a's turn, then the
-    // file's text.
-    // 9. Run -eval:start demo~2+goal/x, which makes segment e.  Check that the
-    // request sends a's turn, the file's text and start; that the row's
-    // expression is as typed; that e's parent is a text copy with parent a and
-    // from goal; and that -log at HEAD names the parent HEAD~1.
-    // 10. Write the file of a root and of a segment z with the parents b and c, as
-    // an older llt's join wrote it.  Run -context and -log at z.  Check that
-    // z reads with its first parent b alone: one, two, and z's own turn.
-    // 11. Run -context demo+<root>, -set:z ..demo, -set:a+b demo, -context
-    // ..demo+demo, -evallog demo+demo and -context nil+@missing.md.  Check
-    // that each fails with a message naming the segment, the expression, the
-    // ref or the path.
-    // 12. Kill llt -replay and credd.
-    // void comptest_llt_Expr(); // atfdb.comptest:llt.Expr
-
-    // Name nil, the empty chain, in each action and as the segment of an unborn
-    // branch, and refuse it as a ref name; check each context with -context,
-    // which calls no model:
-    // 1. Start credd and llt -replay as llt.Eval does.
-    // 2. Run -i -ref:demo with the lines one and two, which make the chain a, b;
-    // ref demo holds b.
-    // 3. Run -eval:fresh nil -ref:fresh.  Check that the row has no parent, the
-    // expression nil, and moved fresh alone; that fresh holds the new segment
-    // and the worktree has no HEAD, since every turn so far named its -ref; and
-    // that the request sent fresh alone, with no system prompt and no tools.
-    // 4. Run -show nil+demo.  Check that it prints a turn with no parent and from
-    // b.  Check that the context of nil+demo is b's turn alone, that the
-    // context of demo+nil is demo's, and that -name names demo+nil demo and
-    // nil+nil nil.
-    // 5. Write goal.md and run -set:goal/x @goal.md.  Check that the context of
-    // nil+goal/x is the file's text alone.
-    // 6. Run -log nil and -show nil, and check that each prints nothing.  Run
-    // -context nil, and check that it prints no system, no tools and no
-    // messages.
-    // 7. Run -set:u nil, which makes u an unborn branch.  Check that its row
-    // holds the id of nil, that -log u and -show u print nothing, that -context
-    // u prints the empty context, that -name u prints nil, and that -show
-    // u+demo prints a turn with no parent and from b.
-    // 8. Run -eval:orphan -ref:u.  Check that the request sent orphan alone, and
-    // that ref u moved to the new segment.
-    // 9. Run -set:nil demo, -eval:x -ref:nil and -name nil^.  Check that each
-    // fails with a message naming the ref or the revision.
-    // 10. Kill llt -replay and credd.
-    // void comptest_llt_Nil(); // atfdb.comptest:llt.Nil
-
-    // Install llt -proxy and the -snapshot prompt hook into five settings
-    // files, and check what each file keeps; the paths print relative to the
-    // tree, with the build as BINDIR:
-    // 1. Write a settings.json under scratch HOME a, holding a model, a permission,
-    // and an env with FOO and an ANTHROPIC_BASE_URL naming another server.
-    // 2. Run llt -install -proxy -port:9000 twice on a, and check that the first run
-    // changes the file and adds the hook, and the second changes neither.
-    // 3. Check that a's ANTHROPIC_BASE_URL names the proxy, that
-    // ANTHROPIC_BASE_URL_orig holds the server from step 1, that hooks holds
-    // the hook running this llt -snapshot on the repo, and that the rest of
-    // the text is byte for byte what step 1 wrote.
-    // 4. Write a settings.json under HOME b with a trailing comma, run -install -proxy,
-    // and check that the run refuses it and leaves the file unchanged.
-    // 5. Write a settings.json under HOME c with no env, run -install -proxy with
-    // -port:9000 and then -port:9001, and check that ANTHROPIC_BASE_URL names
-    // port 9001 and ANTHROPIC_BASE_URL_orig stays empty.
-    // 6. Write a settings.json under HOME d whose hooks hold a Stop hook, and one
-    // under HOME e whose hooks hold a UserPromptSubmit hook, and run -install -proxy
-    // on each.  Check that d's hooks gain a UserPromptSubmit list beside Stop,
-    // and that e's list holds the new group first and the old one after it.
-    // 7. Run -install -proxy on a again with -repo naming another repo, and check
-    // that a's UserPromptSubmit list holds one hook, which names that repo.
-    // void comptest_llt_Install(); // atfdb.comptest:llt.Install
-
-    // Set up the default repo with -install, break its link, and repair it with a
-    // second -install; the paths print relative to the scratch directory:
-    // 1. Run llt -install in an empty directory w, with HOME h.  Check that the
-    // run links w/.llt to h/llt, makes the repo's folders, and writes no
-    // Claude Code settings.
-    // 2. Point w/.llt at a directory that is missing, run llt -list, and check
-    // that the run refuses the link and names llt -install.
-    // 3. Run llt -install again, and check that w/.llt links to h/llt.
-    // void comptest_llt_InstallRepo(); // atfdb.comptest:llt.InstallRepo
-
-    // Analyze the sessions of a scratch HOME, and check which sessions each
-    // selector keeps and how -analyze joins a journal to a transcript:
-    // 1. Write session s1: a transcript in directory ~/p1 with requests r1 and r2,
-    // a subagent transcript with r3, and a journal holding r2 again, at a
-    // different input count, and r4, which no transcript records.
-    // 2. Write session s2, a journal call of 2026-11-06 with no transcript, and
-    // session s3, a transcript in ~/p3 with r5.
-    // 3. Run llt -analyze, and check that it charges all three sessions.
-    // 4. Run -analyze with -session:s1%, -dir:%p3, and -before:2026-11-07, and
-    // check that each charges s1, s3 and s2 alone.
-    // 5. Run -analyze with -dir set to the name the report gives ~/p3, and check
-    // that it charges s3 alone.
-    // 6. Run -analyze -session:s1%, and check that ~/p1 main charges r1, r2 at
-    // the journal's input count, and r4, and that ~/p1 subagent charges r3.
-    // 7. Run -list with no -repo twice from an empty directory.  Check that the
-    // first run makes ~/llt, links .llt there to it by its full path and says
-    // so, and that the second run keeps the link as it is.
-    // void comptest_llt_Analyze(); // atfdb.comptest:llt.Analyze
-
-    // Print, edit and check the repo's options, refuse actions of two groups, and
-    // prune the journal when a proxy starts:
-    // 1. Run -config on an empty repo, and log the options it prints: each field
-    // under its comment, at its default.
-    // 2. Run -config -e with an editor that sets journal_days to 3.  Check that the
-    // config file holds journal_days 3, and that no config.edit is left.
-    // 3. Run -config -e with an editor that sets journal_days to a word.  Check
-    // that the run fails, the config file keeps 3, and config.edit is left.
-    // 4. Write a config that names an option no field has, and check that -config
-    // fails.
-    // 5. Write a config that gives claude-haiku-5-5 another url on one line and
-    // claude-sonnet-5-5 one in the form of attr lines, and log what -config
-    // prints.  Run -config -e with an editor that changes nothing, and check
-    // that the file still holds both lltdb.model tuples.
-    // 6. Write a config whose lltdb.model tuple names a model lltdb.model lacks,
-    // and check that -config fails.
-    // 7. Run -list with -config, and -e alone, and check that both fail.
-    // 8. Write a config whose option model names a model lltdb.model lacks.
-    // Check that -list fails, since a run with no -model takes the options'
-    // model, and that -list -model:claude-haiku-5-5 succeeds.
-    // 9. Write a config with journal_days 2 and a journal holding the day folders
-    // 2000-01-01 and 2999-01-01 and a folder named keep.  Start -proxy and read
-    // its listen line.  Check that 2000-01-01 is gone and the other two stay.
-    // void comptest_llt_Config(); // atfdb.comptest:llt.Config
-
-    // Write the calls of a Claude Code session through llt -proxy as segments,
-    // import the journal they made into a second repo, and continue the session
-    // with -eval:
-    // 1. Start credd as llt.Eval does, llt -replay of test/llt/eval.json, and
-    // llt -proxy on a repo whose config sends claude-opus-5-5 to the replay port.
-    // 2. Post call 1, session1.json, whose messages are [u1], with markers on the
-    // system prompt, the tool and u1.  Check that ref cc/sid1 names segment a,
-    // whose parent is a root holding the system prompt and tools and no
-    // message, and that a holds u1 and the reply.
-    // 3. Post call 2, session2.json, whose messages are [u1, a1, u2]: a1 is the
-    // reply of call 1, and the markers sit on a1 and u2 only.  Call 2 sends the
-    // system prompt and u1 as strings, where call 1 sent one-block lists.
-    // Check that the ref moved to segment b, whose parent is a, so both calls
-    // share one root and the string u1 matches the list u1, and which holds
-    // only u2 and the reply.  Check that -log cc/sid1 prints b, a and the root.
-    // 4. Post call 3, session3.json, whose first message rewrites u1.  Check that
-    // segment c forks from the root, and that -log cc/sid1 prints c and the
-    // root.
-    // 5. Run -import of the journal into a second repo.  Check its report row, and
-    // check that both repos hold the same segment files and the same ref.
-    // 6. Run -eval cc/sid1.  Check that the request it sends carries the
-    // root's system prompt and tools, without markers, and the messages of c
-    // and the new turn, which make segment d.
-    // 7. Post call 4, session4.json, which continues d with one more turn.  Check
-    // that its segment e has parent d, so an -eval segment is indexed too, and
-    // holds only the new turn and the reply.
-    // 8. Run -evallog cc/sid1 on both repos.  Check that the proxy's repo logged
-    // calls 1 to 4, each moving cc/sid1 with no dir, and that the imported
-    // repo logged none.
-    // 9. Kill the proxy, llt -replay and credd.
-    // void comptest_llt_Session(); // atfdb.comptest:llt.Session
-
-    // Fork a Claude Code session with llt -eval -fork, which signs as the session
-    // through llt -proxy, and check what the fork sends and what it leaves alone:
-    // 1. Start llt -replay of test/llt/tooluse.json, a reply that ends in a call to
-    // the Read tool, and llt -proxy on a repo whose config sends
-    // claude-opus-5-5 to the replay port, and whose secret file is empty, as
-    // a failed write leaves it.
-    // 2. Post fork1.json for session sid1 with a bearer key and two betas.  The
-    // call sets thinking, output_config and context_management.
-    // 3. Ask the proxy for the session with a wrong secret and for an unknown
-    // session with the repo's secret.  Check that it answers 403 and 404.
-    // 4. Attach HEAD to cc/sid1, as the prompt hook does.  Run -eval -fork:sid1
-    // with no credd running, so the turn can only sign
-    // with the session's key.  Check that the call succeeds, that it sent the
-    // session's betas and no session id header, that its body carries the
-    // session's model and three settings, and that its user message answers
-    // the open tool call before the text.
-    // 5. Check that ref cc/sid1 still names the session's own segment, though
-    // HEAD is attached to it, and that HEAD stays attached.
-    // 6. Run -eval -fork:nosuch, a session with no ref.  Check that it fails and
-    // names the ref.
-    // 7. Run -eval with no expression, -ref or -fork, while HEAD is attached to
-    // cc/sid1, and -eval on nil with -ref:cc/sid1.  Check that each fails and
-    // names the session's ref, and that cc/sid1 still names the session's own
-    // segment.
-    // 8. Make the secret file readable by others, and run -eval -fork:sid1.  Check that it fails and
-    // names the file.
-    // 9. Kill the proxy and llt -replay.
-    // void comptest_llt_Fork(); // atfdb.comptest:llt.Fork
-
-    // Write a root and two turns, and print every segment and ref of the repo with
-    // llt -dump; check the type, parents and model of each segment and the
-    // segment of each ref:
-    // 1. Start credd as llt.Eval does, llt -replay of test/llt/eval.json, and
-    // llt -proxy on a repo whose config sends claude-opus-5-5 to the replay port.
-    // 2. Post call 1, session1.json, which writes the root r and the turn a, and
-    // moves ref cc/sid1 to a.
-    // 3. Run -eval:two cc/sid1 -ref:demo, which writes the turn b and moves
-    // ref demo to b.
-    // 4. Run -dump, and sort its rows.  Check that r is a root with no parent and
-    // no model, that a is a turn with parent r, that b is a turn with parent a
-    // and the model -eval asked, that cc/sid1 holds a and that demo holds b.
-    // 5. Run -show demo^, which names a by a revision.  Check that the output
-    // spans several lines and parses as JSON, and that it is a turn with
-    // parent r.
-    // 6. Run -context demo.  Check that it parses as JSON, that it holds the
-    // keys system, tools and messages in this order, that the system text is
-    // session1.json's without its cache_control, and that the messages are
-    // the four of a and b, user and assistant in turn.
-    // 7. Run -eval:three cc/sid1 -ref:fork, which writes the turn c, a
-    // sibling of b.  Run -show on five ranges, naming each segment by its
-    // first user text.  Check that ..demo prints r, a, b; that cc/sid1..demo
-    // prints b; that fork..demo prints b, past the fork point a; that
-    // demo..cc/sid1 prints none; and that demo~1..demo prints b.
-    // 8. Run -log demo with no -n.  Check that it names b demo, a cc/sid1 (one
-    // step from it, two from demo) and r cc/sid1~1.  Run -name on c, which
-    // HEAD and fork both hold, and check that HEAD wins; with -n, check that
-    // -name prints c's id.  Check that the name of r resolves back to r.
-    // 9. Kill the proxy, llt -replay and credd.
-    // void comptest_llt_Dump(); // atfdb.comptest:llt.Dump
-
-    // Commit a worktree at a prompt with llt -snapshot, and bind the snapshot
-    // through llt -proxy to the call that carries the prompt; check the commit,
-    // the pending file, the snapshot segment, its index line and its ref:
-    // 1. Isolate HOME and git, by full paths, give git a fixed author and date, commit file f in
-    // the scratch worktree, then change f and add the untracked file u.
-    // 2. Start llt -replay of test/llt/eval.json, and llt -proxy on a repo whose
-    // config sends claude-opus-5-5 to the replay port.
-    // 3. Run -snapshot with the prompt "Say hello" padded with spaces.  Check
-    // that it prints nothing, that the pending file of sid1 names the
-    // worktree and the prompt, that the commit's parent is HEAD and its tree
-    // holds the changed f and u, that ref refs/llt/<commit> holds it, that
-    // the worktree's status is unchanged, and that the worktree's llt HEAD is
-    // attached to cc/sid1.
-    // 4. Post call 1, session1.json, whose user message is "Say hello", and wait
-    // for the proxy's llt.snapshot line.  Check that the snapshot segment has
-    // type snapshot, the root of call 1 as its parent, the commit and the
-    // worktree; that index/snapshot holds `<root> <snapshot>`; that ref
-    // snap/sid1 holds it; that the pending file is gone; and that the
-    // snapshot's context has no messages.
-    // 5. Run -snapshot with the prompt "Something else", and post call 2,
-    // session2.json, whose new user message is "And again".  Check that the
-    // pending file stays and that ref snap/sid1 did not move.
-    // 6. Remove index/snapshot and run -reindex.  Check that the file holds the
-    // line of step 4 again.
-    // 7. Kill the proxy and llt -replay.
-    // void comptest_llt_Snapshot(); // atfdb.comptest:llt.Snapshot
-
-    // Set refs to text segments stored at known times, and list them:
-    // 1. Write files f1, f2 and f3, and set ref b to @f1, a/x to @f2, c to @f3,
-    // d to c, and u to nil.  Set the times of the three text segments one
-    // second apart, f1 first.
-    // 2. Run -list.  Check that it prints c and d, which share the newest segment,
-    // in name order, then a/x, then b, then u, which holds nil and has no time.
-    // 3. Run -list -after: with the time of a/x.  Check that it keeps c, d and a/x.
-    // 4. Run -list -before: with the time of a/x.  Check that it keeps a/x, b and
-    // u.
-    // 5. Run -list -ref:a/%.  Check that it keeps a/x, the one ref the regx
-    // matches.
-    // 6. Run -list with no -f.  Check that it prints a table whose header names
-    // the fields of report.llt_ref and whose u row shows - for an empty cell;
-    // leave out the time, which prints in the local time zone.
-    // 7. Run -name -n on the short id that -list -f:ssim shows for b.  Check that
-    // it is 8 characters and a %, and that it names f1's segment.
-    // void comptest_llt_List(); // atfdb.comptest:llt.List
-
-    // Attach HEAD to refs and detach it, and check what HEAD holds:
-    // 1. Isolate HOME and git.  Write files f1 and f2, and set ref a to @f1 and
-    // ref b to @f2.
-    // 2. Run -attach a.  Check that it prints the row of a, that the HEAD file
-    // holds "ref: a", and that HEAD holds f1.
-    // 3. Set a to @f2.  Check that HEAD follows a to f2 and stays attached.
-    // 4. Run -attach b%, a pattern.  Check that the HEAD file holds "ref: b".
-    // 5. Run -attach a~0, a revision that names no ref.  Check that the HEAD file
-    // holds f2's id; set a to @f1, and check that HEAD stays on f2.
-    // 6. Run -attach HEAD and -attach with no expression.  Check that each run
-    // fails.
-    // void comptest_llt_Attach(); // atfdb.comptest:llt.Attach
-
-    // Import the calls of two sessions, among them side calls, and list the refs
-    // they move with each session's name:
-    // 1. Write sessions S and T, whose ids share their first 8 characters.  S
-    // makes a main call, a jobstate call, a suggest call, a subagent call with
-    // agent id A, a7d1265db94e7f843, and a second main call whose last message
-    // holds only text in a tag.  T makes one main call, whose message the
-    // user sent mid-turn after Claude Code's lead line.  Write S's transcript, whose last
-    // customTitle is mytitle, and T's, which names no title and runs in
-    // /x/wt/demo.
-    // 2. Run -import.  Check that the refs it wrote are agent/S/A, cc/S, cc/T,
-    // jobstate/S and suggest/S, so no side call moved cc/S.
-    // 3. Run -list.  Check each row's ref, session and user text: cc/S and cc/T
-    // show their ids cut to 10 characters and a %, since 8 and 9 match both;
-    // agent/S/A, jobstate/S and suggest/S show S cut to 8 characters and a
-    // %, and A cut to 8 characters and a %; S's name is
-    // mytitle and T's is demo; cc/S shows the text of S's first call, past
-    // the tagged text of the last; cc/T shows the message past the lead line.
-    // 4. Run -list -session:mytitle and -list -session: with T's id.  Check that
-    // the first keeps the four refs of S and the second keeps cc/T.
-    // 5. Link the journal into the repo, and run -analyze -session:demo and
-    // -analyze -session:mytitle.  Check that the first charges T's one call
-    // and the second S's five.
-    // 6. Run -name -n on cc/11111111-2% and check that it names the segment cc/S
-    // holds.  Run it on cc/11111111%, and check that it fails because two refs
-    // match.  Run it on cc/11111111-2, and check that it fails and names the %.
-    // 7. Run -log -session:x, -log -after:2026-11-10 and -dump -f:ssim, and check
-    // that each fails and names the remedy.
-    // void comptest_llt_Sidecall(); // atfdb.comptest:llt.Sidecall
-
-    // Import a session that plans with the task tools, and replay its tasks:
-    // 1. Run -import of test/llt/tasks, three calls of session t1.  Call 1
-    // asks for four TaskCreate calls; call 2 sends their results, where the
-    // harness made tasks 1 to 3 and denied the second create, and asks for
-    // four TaskUpdate calls; call 3 sends the results of the first three, as a
-    // user who interrupts the fourth would leave them.
-    // 2. Run -tasks at cc/t1~2, the segment of call 1.  Check that it prints no
-    // task, since no result has come.
-    // 3. Run -tasks at cc/t1^.  Check that it prints Build, Ship and Docs as
-    // tasks 1 to 3, pending, and no task for the denied create.
-    // 4. Run -tasks at cc/t1.  Check that task 1 is in progress and owned by me,
-    // not completed, since its last update has no result; that task 2 is
-    // blocked by task 1; and that task 3, deleted, prints no row.
-    // void comptest_llt_Tasks(); // atfdb.comptest:llt.Tasks
-
-    // Return the path of the directory DIR with every link resolved, as a process that stands in
-    // it reads its own directory.
-    tempstr LltRealDir(strptr dir);
-
-    // Run llt with ARGS in the checkout $tempdir/wt, after the shell words PREFIX, check that it
-    // exits EXIT, and check under NAME each line it prints, with the test's directory and the
-    // checkout written as $tempdir and $topdir.  An llt.run_step row of an llp.invoke leaves out
-    // the size of its answer, a path whose length differs between hosts.
-    void LltCheckRun(strptr name, strptr prefix, strptr args, int exit);
-
-    // Carry out llp procedures with llt -run and no session: a stub tool asks each kind of request,
-    // scripted answers and a recorded model reply answer them, and each refusal ends a run:
-    // 1. Start credd and llt -replay of test/llt/eval.json as llt.Eval does, and point
-    // claude-opus-5-5 of the repo at it.  Name the test's directory by its absolute path, since
-    // each run stands in the checkout $tempdir/wt.  Write the settings of the checkout, whose
-    // WorktreeCreate hook is test/llt/stub/hook, and answer files.
-    // 2. Run test/llt/stub/tool from its first step with -answer.  Check that each step reads the
-    // answer before it, that EnterWorktree moves the run into wt/feature and ExitWorktree back,
-    // that the llp.tell prints, and that the report counts five steps and exit code 0.
-    // 3. Run the agent step with no -answer and test/llt/stub/claude first on PATH.  Check that the
-    // next step reads the report without its ``` fence.
-    // 4. Run two aievals with no -answer under -ref:judge.  Check that each reads the recorded
-    // reply, that ref judge holds a chain of two segments, that the run wrote no HEAD, and that
-    // the report names ref judge and the cost of two calls.
-    // 5. Start llt -replay of test/llt/tooluse.json, a reply that stops for a tool call, for a
-    // second repo, and run one aieval there.  Check that it fails with llt.run_tooluse.
-    // 6. Check that each refusal prints its error and exits 1: a second request over -maxstep:1
-    // (llt.run_maxstep); an agent answer that lacks the key its schema requires
-    // (llt.run_schema); a row of another kind (llt.run_answerkind); a row left over
-    // (llt.run_unused); an ask with no terminal, under setsid (llt.run_noterminal);
-    // SendMessage (llt.run_tool); two requests (llt.run_tworequest); a line that begins with
-    // llp. and reads as no request (llt.run_badline); and -answer without -run (llt.run).
-    // 7. Kill both llt -replay and credd.
-    //     (user-implemented function, prototype is in amc-generated header)
-    // void comptest_llt_Run(); // atfdb.comptest:llt.Run
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/mdbg.cpp
@@ -3485,11 +3035,6 @@ namespace atf_comp { // update-hdr
     // that runs program NAME.
     i32 ProcProgramPid(atf_comp::FProc &proc, strptr name);
 
-    // Return the name of the program process PID runs, or an empty string when PID
-    // is gone.  Linux's ps prints the name and macOS's the path, so the file name is
-    // taken either way.
-    tempstr PsName(i32 pid);
-
     // Return the state letter of process PID as ps prints it -- R running, S
     // sleeping, T stopped, Z exited and unreaped -- or an empty string when PID is
     // gone.
@@ -3499,7 +3044,7 @@ namespace atf_comp { // update-hdr
     bool PidGoneQ(i32 pid);
 
     // Return the pid of the first descendant of process PID, nearest first, that
-    // runs program NAME (PsName), or 0 when none does.
+    // runs program NAME (algo_lib::GetProcName), or 0 when none does.
     i32 PsFind(i32 pid, strptr name);
 
     // Spawn the shell command CMD, $-substituted, and return its process.  KEEP,
@@ -3588,9 +3133,11 @@ namespace atf_comp { // update-hdr
 
     // Read the output of PROC until the text UNTIL appears in it, and return everything
     // read.  Each line is logged as `<proc> -> <line>`.  An empty UNTIL reads to end of
-    // file.  End of file before UNTIL fails the test with atf_comp.eof_before.  A test
+    // file.  End of file before UNTIL fails the test with atf_comp.eof_before, and a line
+    // longer than 4 MiB with atf_comp.line_too_long (GrowLineBuf).  A test
     // timeout during the read aborts the test; with KILL_ON_TIMEOUT it ends PROC instead,
-    // SIGTERM then SIGKILL after five seconds, and the read goes on to end of file.
+    // SIGTERM then SIGKILL after five seconds, and the read goes on to end of file, or
+    // until a pass with no complete line comes more than seven seconds after the SIGTERM.
     // No other process is read meanwhile, so the log's order across processes is the
     // order of the driver's reads, and a line the driver never waits for lands
     // wherever the next read of PROC falls.
@@ -3624,7 +3171,9 @@ namespace atf_comp { // update-hdr
     // Wait for process to exit; verify it exited with EXPECTED_EXIT (default 0).
     // -1 means the process was killed (via ProcKill).  Procs that are never
     // passed to ProcWait are not checked — ProcWaitAll drains them silently.
-    void ProcWait(atf_comp::FProc &proc, int expected_exit = 0);
+    // OUT, the output a quiet process printed, ends the failure's message, since the log
+    // holds none of it and it names why the process failed.
+    void ProcWait(atf_comp::FProc &proc, int expected_exit = 0, strptr out = "");
 
     // Get process exit code
     int ProcStatus(atf_comp::FProc &proc);
@@ -3678,16 +3227,21 @@ namespace atf_comp { // update-hdr
     // anything, when it needs a program that neither this tree nor the bindir holds.
     void SkipTest(algo::strptr reason);
 
-    // Return the shell command that runs CMD under what is left of the test's
-    // timeout, `timeout -k 5 <secs> bash -c CMD`, or `bash -c CMD` outside a test.  A
-    // command run out of the log has no process the harness reads, so one that hangs
-    // would otherwise hold the run until the job is killed.
-    tempstr BoundCmd(algo::strptr cmd);
+    // Run CMD under bash and return its wait status, as algo::SysCmd does (FAIL_OK, DRY_RUN,
+    // ECHO), held to what is left of the test's timeout.  A command run out of the log has no
+    // process the harness reads, so every such command comes here, and one that the bound
+    // ends fails the test as atf_comp.timeout, naming CMD.
+    int SysCmd(strptr cmd, algo::FailokQ fail_ok = algo::FailokQ(true), algo::DryrunQ dry_run = algo::DryrunQ(false), algo::EchoQ echo = algo::EchoQ(false));
+
+    // Run CMD through atf_comp::SysCmd and return its stdout, as algo::SysEval does (FAIL_OK,
+    // MAX_OUTPUT, ECHO, OUT_STATUS).  Stdout goes to a file, so a descendant that keeps it
+    // open cannot hold the call past the bound; in a test the file lives in the test's tempdir,
+    // so a call the bound ends leaves it with the test's evidence.
+    tempstr SysEval(strptr cmd, algo::FailokQ fail_ok, int max_output = 1 << 24, bool echo = false, int *out_status = NULL);
 
     // Run CMD, with the test's variables substituted, out of the test log, and
     // return what it printed on stdout and stderr.  A command that fails fails the
-    // test, naming CMD and its output.  CMD runs under what is left of the test's
-    // timeout (BoundCmd).
+    // test, naming CMD and its output (atf_comp::SysCmd bounds it).
     tempstr EvalUnlogged(algo::strptr cmd);
 
     // -------------------------------------------------------------------
@@ -3765,7 +3319,23 @@ namespace atf_comp { // update-hdr
     // void comptest_sandbox_Diff(); // atfdb.comptest:sandbox.Diff
     // void comptest_sandbox_List(); // atfdb.comptest:sandbox.List
     // void comptest_sandbox_Reset(); // atfdb.comptest:sandbox.Reset
+
+    // Reset a sandbox holding stale git locks and rebase state in its admin dir, and check the
+    // reset clears them (test/sandbox-reset-stale numbers the steps).
+    // void comptest_sandbox_ResetStale(); // atfdb.comptest:sandbox.ResetStale
+
+    // Reset a sandbox under a fake rsync that exits 24, then 23, and check which reset succeeds
+    // (test/sandbox-reset-vanish numbers the steps).
+    // void comptest_sandbox_ResetVanish(); // atfdb.comptest:sandbox.ResetVanish
+
+    // Reset a worktree sandbox in a scratch checkout with a dataset attached under run/, and check
+    // that each reset links it and -del leaves it (test/sandbox-run-link numbers the steps).
+    // void comptest_sandbox_RunLink(); // atfdb.comptest:sandbox.RunLink
     // void comptest_sandbox_StdinMulti(); // atfdb.comptest:sandbox.StdinMulti
+
+    // Make sandboxes with -reuse in a scratch checkout, and check which directory each takes
+    // (test/sandbox-reuse numbers the steps).
+    // void comptest_sandbox_Reuse(); // atfdb.comptest:sandbox.Reuse
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/src_ed.cpp -- Comptests for src_ed
@@ -3809,6 +3379,30 @@ namespace atf_comp { // update-hdr
     // 3. Run -where:gitfile:c/% -check:stray_srcfile; check that it flags the empty c/e.cpp.
     // 4. Run -check:roundtrip; check that it exits 1 naming b/missing.cpp.
     // void comptest_src_ed_WhereScope(); // atfdb.comptest:src_ed.WhereScope
+
+    // List four files of target xx with -select:gitfile and check each line's class in the
+    // counts src_ed prints:
+    // 1. Write src/x.cpp: a line comment, a block comment over two lines, a function with a
+    // comment and one without, a block comment opened after code and closed before code,
+    // and "/*" inside a string.  Check that ncode is 8, ncomment 4, nblank 2 and
+    // nfunc_nocmt 1.
+    // 2. Write src/x.h with an update-hdr section of three lines; check that ngen is 3.
+    // 3. Write src/y.py with a #! line, a # comment, a # inside a string and no line end
+    // after its last line; check that ncode is 2, ncomment 2 and nblank 1.
+    // 4. Write gen/z.cpp under a dev.gendir; check that ngen counts its every line.
+    // In every row ncode, ncomment, nblank and ngen sum to nline.
+    // void comptest_src_ed_LineCount(); // atfdb.comptest:src_ed.LineCount
+
+    // List the files of src_ed.LineCount with -select:gitfile and a -where on a block field, and
+    // check that each file's counts cover only the blocks the condition keeps.
+    // 1. Write src/x.cpp, a header of five lines then function xx::A with its comment (7 lines)
+    // and xx::B (2 lines), and src/x.h, whose update-hdr section is its one protosect.
+    // 2. Run -where:srcblocktype:func; check that src/x.cpp alone prints, with nline 9, nblock 2
+    // and nfunc 2, and src/x.h, which holds no function, is left out.
+    // 3. Run -where:srcblocktype:protosect; check that src/x.h prints with nline 3, all ngen.
+    // 4. Run -where:srcblocktype:func -where:name:xx.B; check that src/x.cpp prints with nline 2.
+    // 5. Run -where:name:xx.C; check that no file prints and the run exits 0.
+    // void comptest_src_ed_LineCountBlock(); // atfdb.comptest:src_ed.LineCountBlock
 
     // Run checks over files of two origins, and check that each check covers the origins its
     // dev.srccheck row names.
@@ -4035,13 +3629,14 @@ namespace atf_comp { // update-hdr
     // 3. Print the script, and check that the blank line and the columns survive.
     // void comptest_src_ed_HdrCommentLayout(); // atfdb.comptest:src_ed.HdrCommentLayout
 
-    // Run src_ed -hdr -write on sources in four languages, and check that each header takes the
+    // Run src_ed -hdr -write on sources in five languages, and check that each header takes the
     // comment syntax of its file and that a doc comment stays in the body:
-    // 1. Write x.go, v.go, y.go, z.go, x.rs, x.py, w.py and x.toml, each with its own
-    // kind of leading comment.
+    // 1. Write x.go, v.go, y.go, z.go, x.rs, x.py, w.py, x.toml and the #!/bin/sh launcher l.ts,
+    // each with its own kind of leading comment.
     // 2. Run src_ed -hdr -write twice, and check that the second run changes no file.
     // 3. Print the files, and check that package docs and directives keep their place, y.go's
-    // comment moves into the header, and x.py and x.toml take a # header.
+    // comment moves into the header, x.py and x.toml take a # header, and l.ts keeps its
+    // exec line next to #!/bin/sh.
     // void comptest_src_ed_HdrCmtstringExt(); // atfdb.comptest:src_ed.HdrCmtstringExt
 
     // Run a badline whose lib is libx over four targets: libx, a linking libx, b linking a,
@@ -4101,9 +3696,7 @@ namespace atf_comp { // update-hdr
     //
     //     (user-implemented function, prototype is in amc-generated header)
     // void comptest_wt_Del(); // atfdb.comptest:wt.Del
-    // void comptest_wt_Enter(); // atfdb.comptest:wt.Enter
     // void comptest_wt_Hook(); // atfdb.comptest:wt.Hook
-    // void comptest_wt_Helper(); // atfdb.comptest:wt.Helper
     // void comptest_wt_Merged(); // atfdb.comptest:wt.Merged
     // void comptest_wt_Reclaim(); // atfdb.comptest:wt.Reclaim
 
@@ -4115,6 +3708,19 @@ namespace atf_comp { // update-hdr
     // 3. Check that wt/x's build links to abt, gcache, llmtool, wt and acr_dm, and not amc.
     // acr_dm is linked because git runs it as the merge driver of every ssimfile.
     // void comptest_wt_WireBuild(); // atfdb.comptest:wt.WireBuild
+
+    // Rename a branch worktree of a scratch checkout with wt -rename, and check what moved and
+    // what refuses:
+    // 1. Make checkout co on master with branch b, its worktree wt/b, a detached worktree nested
+    // at wt/b/temp/sandbox/s1 as a task's sandbox is, a scratch link and the branch file
+    // .llt/branch/b.md.
+    // 2. Run wt b -rename:team/c; check that it prints wt.rename, that wt/team/c checks out branch
+    // team/c and wt/b is gone, that git lists the nested worktree at its new path, that the
+    // scratch link resolves, and that the branch file moved.
+    // 3. Make branch d; run wt team/c -rename:d; check that it refuses with wt.exists and that
+    // team/c keeps its worktree.
+    // 4. Run wt b -rename:x; check that it refuses with wt.nomatch, since b is gone.
+    // void comptest_wt_Rename(); // atfdb.comptest:wt.Rename
 
     // -------------------------------------------------------------------
     // cpp/atf_comp/x2_lang.cpp -- Build each language's client of the SDK

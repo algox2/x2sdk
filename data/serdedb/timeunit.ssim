@@ -1,0 +1,4 @@
+serdedb.timeunit  timeunit:""  timeconv:""  stampconv:""  member:""  comment:"No unit: the value is not a time, and its TimeUnit holds no member"
+serdedb.timeunit  timeunit:ms  timeconv:TIME_MILLIS  stampconv:TIMESTAMP_MILLIS  member:parquet.TimeUnit.millis  comment:"Milliseconds, which TIME_MILLIS and TIMESTAMP_MILLIS also name"
+serdedb.timeunit  timeunit:ns  timeconv:""  stampconv:""  member:parquet.TimeUnit.nanos  comment:"Nanoseconds, which no converted type of Parquet names"
+serdedb.timeunit  timeunit:us  timeconv:TIME_MICROS  stampconv:TIMESTAMP_MICROS  member:parquet.TimeUnit.micros  comment:"Microseconds, which TIME_MICROS and TIMESTAMP_MICROS also name"

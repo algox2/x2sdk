@@ -19,6 +19,7 @@ x2db.cfgkey  cfgkey:networks.net.pf  field:x2rdb.Devintfvf.pf  comment:"Port who
 x2db.cfgkey  cfgkey:nodes.host  field:x2rdb.Device.device  comment:"Machine the node runs on, <dc>.<name>; a node that is only its host is written as the name"
 x2db.cfgkey  cfgkey:nodes.hwlimit  field:x2rdb.Node.hwlimit  comment:"What the node may use, a row of x2rdb.hwlimit: 16x64; absent, a new row gets host"
 x2db.cfgkey  cfgkey:nodes.name  field:x2rdb.Node.name  comment:"Name of a node; x2-<index> when absent"
+x2db.cfgkey  cfgkey:nodes.zone  field:x2rdb.Node.zone  comment:"Failure domain of the node's host, such as an availability zone; absent, a zone of its own"
 x2db.cfgkey  cfgkey:ui.host  field:x2rdb.Device.device  comment:"Machine an x2ui container serves the cluster from; a UI that is only its host is written as the name"
 x2db.cfgkey  cfgkey:ui.hwlimit  field:x2rdb.Node.hwlimit  comment:"What the UI node may use, a row of x2rdb.hwlimit; absent, a new row gets host"
 x2db.cfgkey  cfgkey:ui.name  field:x2rdb.Node.name  comment:"Name of a UI node; x2ui-<index> when absent, numbered from 1"

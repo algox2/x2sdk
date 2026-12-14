@@ -2,25 +2,26 @@
 #
 # The cluster file x2sdk/conf/cluster/<cluster>.yaml names the hosts and their
 # addresses, and the bench file x2sdk/conf/bench/<bench>.yaml names the workers.
-# Ansible reaches every machine at its public address.  On AWS, the Terraform
+# Ansible reaches every machine at its public address.  On AWS, the OpenTofu
 # output gives it, as the public address in front of the file's ctrl address, and
 # adds the MAC of each interface and the EBS volume of each drive.  A deploy
-# with no Terraform has no such file: Ansible reaches each machine at the
+# with no OpenTofu has no such file: Ansible reaches each machine at the
 # file's ctrl address, and the interfaces and drives keep the names the files
 # give.
 #
 # Each machine gets these variables:
 # - x2_host: the machine's entry in its file, with its addresses and drives;
-# - x2_tf: the machine's entry in the Terraform output, or {};
+# - x2_tf: the machine's entry in the OpenTofu output, or {};
 # - x2_nodeidx: (a node) its index in the cluster file's nodes list, which
 #   numbers its x2 node, as in <cluster>.node-<x2_nodeidx>.
 #
 # The cluster's nodes form the group x2node, the hosts under ui the group x2ui,
-# and the bench file's workers the group x2worker.
+# the bench file's workers the group x2worker, and its extra hosts the group
+# x2extra, which no play of x2sdk runs on: an app's own playbook runs there.
 
 - name: Read the cluster file
   ansible.builtin.include_vars:
-    file: "{{ tree }}/x2sdk/conf/cluster/{{ cluster }}.yaml"
+    file: "{{ cfgfile }}"
     name: cfg
 
 - name: Read the bench file
@@ -29,7 +30,7 @@
     name: benchcfg
   when: bench | default('') != ''
 
-- name: Read the Terraform output
+- name: Read the OpenTofu output
   ansible.builtin.include_vars:
     file: "{{ tfout }}"
     name: tf
@@ -66,5 +67,16 @@
     x2_host: "{{ item }}"
     x2_tf: "{{ tf.machines.value[item.name] | default({}) if tf is defined else {} }}"
   loop: "{{ benchcfg.hosts | selectattr('name', 'in', benchcfg.workers) if benchcfg is defined else [] }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Add each extra host of the benchmark
+  ansible.builtin.add_host:
+    name: "{{ item.name }}"
+    groups: x2extra
+    ansible_host: "{{ tf.machines.value[item.name].public_ip if tf is defined else item.ctrl }}"
+    x2_host: "{{ item }}"
+    x2_tf: "{{ tf.machines.value[item.name] | default({}) if tf is defined else {} }}"
+  loop: "{{ benchcfg.hosts | selectattr('name', 'in', benchcfg.extra | default([])) if benchcfg is defined else [] }}"
   loop_control:
     label: "{{ item.name }}"

@@ -19,14 +19,1377 @@
 
 
 #pragma once
+#include "include/gen/algo_gen.inl.h"
+#include "include/gen/dmmeta_gen.inl.h"
+#include "include/gen/pbapidb_gen.inl.h"
+#include "include/gen/x2db_gen.inl.h"
+#include "include/gen/otlppb_gen.inl.h"
+#include "include/gen/ams_gen.inl.h"
 //#pragma endinclude
 
 // --- lib_otlp.trace..Ctor
 inline  lib_otlp::trace::trace() {
 }
 
-// --- lib_otlp.FDb..Uninit
-inline void lib_otlp::FDb_Uninit() {
+// --- lib_otlp.FDb.otlpsignal.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::otlpsignal_EmptyQ() {
+    return _db.otlpsignal_n == 0;
+}
+
+// --- lib_otlp.FDb.otlpsignal.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FOtlpsignal* lib_otlp::otlpsignal_Find(u64 t) {
+    lib_otlp::FOtlpsignal *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.otlpsignal_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.otlpsignal_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.otlpsignal.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FOtlpsignal* lib_otlp::otlpsignal_Last() {
+    return otlpsignal_Find(u64(_db.otlpsignal_n-1));
+}
+
+// --- lib_otlp.FDb.otlpsignal.N
+// Return number of items in the pool
+inline i64 lib_otlp::otlpsignal_N() {
+    return _db.otlpsignal_n;
+}
+
+// --- lib_otlp.FDb.otlpsignal.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FOtlpsignal& lib_otlp::otlpsignal_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.otlpsignal_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_otlpsignal_EmptyQ() {
+    return _db.ind_otlpsignal_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_otlpsignal_N() {
+    return _db.ind_otlpsignal_n;
+}
+
+// --- lib_otlp.FDb.rpcwire.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::rpcwire_EmptyQ() {
+    return _db.rpcwire_n == 0;
+}
+
+// --- lib_otlp.FDb.rpcwire.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FRpcwire* lib_otlp::rpcwire_Find(u64 t) {
+    lib_otlp::FRpcwire *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.rpcwire_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.rpcwire_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.rpcwire.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FRpcwire* lib_otlp::rpcwire_Last() {
+    return rpcwire_Find(u64(_db.rpcwire_n-1));
+}
+
+// --- lib_otlp.FDb.rpcwire.N
+// Return number of items in the pool
+inline i64 lib_otlp::rpcwire_N() {
+    return _db.rpcwire_n;
+}
+
+// --- lib_otlp.FDb.rpcwire.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FRpcwire& lib_otlp::rpcwire_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.rpcwire_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_rpcwire_EmptyQ() {
+    return _db.ind_rpcwire_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_rpcwire_N() {
+    return _db.ind_rpcwire_n;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_rpcwire_httppath_EmptyQ() {
+    return _db.ind_rpcwire_httppath_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_httppath.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_rpcwire_httppath_N() {
+    return _db.ind_rpcwire_httppath_n;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_rpcwire_grpcpath_EmptyQ() {
+    return _db.ind_rpcwire_grpcpath_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_rpcwire_grpcpath.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_rpcwire_grpcpath_N() {
+    return _db.ind_rpcwire_grpcpath_n;
+}
+
+// --- lib_otlp.FDb.splitscope.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::splitscope_EmptyQ() {
+    return _db.splitscope_n == 0;
+}
+
+// --- lib_otlp.FDb.splitscope.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FSplitscope* lib_otlp::splitscope_Find(u64 t) {
+    lib_otlp::FSplitscope *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.splitscope_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.splitscope_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.splitscope.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FSplitscope* lib_otlp::splitscope_Last() {
+    return splitscope_Find(u64(_db.splitscope_n-1));
+}
+
+// --- lib_otlp.FDb.splitscope.N
+// Return number of items in the pool
+inline i64 lib_otlp::splitscope_N() {
+    return _db.splitscope_n;
+}
+
+// --- lib_otlp.FDb.splitscope.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FSplitscope& lib_otlp::splitscope_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.splitscope_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.splittrace.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::splittrace_EmptyQ() {
+    return _db.splittrace_n == 0;
+}
+
+// --- lib_otlp.FDb.splittrace.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FSplittrace* lib_otlp::splittrace_Find(u64 t) {
+    lib_otlp::FSplittrace *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.splittrace_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.splittrace_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.splittrace.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FSplittrace* lib_otlp::splittrace_Last() {
+    return splittrace_Find(u64(_db.splittrace_n-1));
+}
+
+// --- lib_otlp.FDb.splittrace.N
+// Return number of items in the pool
+inline i64 lib_otlp::splittrace_N() {
+    return _db.splittrace_n;
+}
+
+// --- lib_otlp.FDb.splittrace.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FSplittrace& lib_otlp::splittrace_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.splittrace_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.splitspan.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::splitspan_EmptyQ() {
+    return _db.splitspan_n == 0;
+}
+
+// --- lib_otlp.FDb.splitspan.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FSplitspan* lib_otlp::splitspan_Find(u64 t) {
+    lib_otlp::FSplitspan *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.splitspan_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.splitspan_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.splitspan.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FSplitspan* lib_otlp::splitspan_Last() {
+    return splitspan_Find(u64(_db.splitspan_n-1));
+}
+
+// --- lib_otlp.FDb.splitspan.N
+// Return number of items in the pool
+inline i64 lib_otlp::splitspan_N() {
+    return _db.splitspan_n;
+}
+
+// --- lib_otlp.FDb.splitspan.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FSplitspan& lib_otlp::splitspan_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.splitspan_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.ind_splittrace.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_splittrace_EmptyQ() {
+    return _db.ind_splittrace_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_splittrace.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_splittrace_N() {
+    return _db.ind_splittrace_n;
+}
+
+// --- lib_otlp.FDb.fpbuf.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::fpbuf_EmptyQ() {
+    return _db.fpbuf_n == 0;
+}
+
+// --- lib_otlp.FDb.fpbuf.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FFpbuf* lib_otlp::fpbuf_Find(u64 t) {
+    lib_otlp::FFpbuf *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fpbuf_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fpbuf_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbuf.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FFpbuf* lib_otlp::fpbuf_Last() {
+    return fpbuf_Find(u64(_db.fpbuf_n-1));
+}
+
+// --- lib_otlp.FDb.fpbuf.N
+// Return number of items in the pool
+inline i64 lib_otlp::fpbuf_N() {
+    return _db.fpbuf_n;
+}
+
+// --- lib_otlp.FDb.fpbuf.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FFpbuf& lib_otlp::fpbuf_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fpbuf_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.fpbufjson.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::fpbufjson_EmptyQ() {
+    return _db.fpbufjson_n == 0;
+}
+
+// --- lib_otlp.FDb.fpbufjson.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FFpbufjson* lib_otlp::fpbufjson_Find(u64 t) {
+    lib_otlp::FFpbufjson *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fpbufjson_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fpbufjson_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbufjson.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FFpbufjson* lib_otlp::fpbufjson_Last() {
+    return fpbufjson_Find(u64(_db.fpbufjson_n-1));
+}
+
+// --- lib_otlp.FDb.fpbufjson.N
+// Return number of items in the pool
+inline i64 lib_otlp::fpbufjson_N() {
+    return _db.fpbufjson_n;
+}
+
+// --- lib_otlp.FDb.fpbufjson.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FFpbufjson& lib_otlp::fpbufjson_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fpbufjson_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_fpbufjson_EmptyQ() {
+    return _db.ind_fpbufjson_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_fpbufjson.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_fpbufjson_N() {
+    return _db.ind_fpbufjson_n;
+}
+
+// --- lib_otlp.FDb.fpbufcase.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::fpbufcase_EmptyQ() {
+    return _db.fpbufcase_n == 0;
+}
+
+// --- lib_otlp.FDb.fpbufcase.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FFpbufcase* lib_otlp::fpbufcase_Find(u64 t) {
+    lib_otlp::FFpbufcase *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fpbufcase_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fpbufcase_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbufcase.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FFpbufcase* lib_otlp::fpbufcase_Last() {
+    return fpbufcase_Find(u64(_db.fpbufcase_n-1));
+}
+
+// --- lib_otlp.FDb.fpbufcase.N
+// Return number of items in the pool
+inline i64 lib_otlp::fpbufcase_N() {
+    return _db.fpbufcase_n;
+}
+
+// --- lib_otlp.FDb.fpbufcase.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FFpbufcase& lib_otlp::fpbufcase_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fpbufcase_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.fpbufsub.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::fpbufsub_EmptyQ() {
+    return _db.fpbufsub_n == 0;
+}
+
+// --- lib_otlp.FDb.fpbufsub.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FFpbufsub* lib_otlp::fpbufsub_Find(u64 t) {
+    lib_otlp::FFpbufsub *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fpbufsub_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fpbufsub_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbufsub.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FFpbufsub* lib_otlp::fpbufsub_Last() {
+    return fpbufsub_Find(u64(_db.fpbufsub_n-1));
+}
+
+// --- lib_otlp.FDb.fpbufsub.N
+// Return number of items in the pool
+inline i64 lib_otlp::fpbufsub_N() {
+    return _db.fpbufsub_n;
+}
+
+// --- lib_otlp.FDb.fpbufsub.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FFpbufsub& lib_otlp::fpbufsub_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fpbufsub_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_fpbufsub_EmptyQ() {
+    return _db.ind_fpbufsub_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_fpbufsub.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_fpbufsub_N() {
+    return _db.ind_fpbufsub_n;
+}
+
+// --- lib_otlp.FDb.rpc.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::rpc_EmptyQ() {
+    return _db.rpc_n == 0;
+}
+
+// --- lib_otlp.FDb.rpc.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FRpc* lib_otlp::rpc_Find(u64 t) {
+    lib_otlp::FRpc *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.rpc_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.rpc_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.rpc.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FRpc* lib_otlp::rpc_Last() {
+    return rpc_Find(u64(_db.rpc_n-1));
+}
+
+// --- lib_otlp.FDb.rpc.N
+// Return number of items in the pool
+inline i64 lib_otlp::rpc_N() {
+    return _db.rpc_n;
+}
+
+// --- lib_otlp.FDb.rpc.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FRpc& lib_otlp::rpc_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.rpc_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.ind_rpc.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_rpc_EmptyQ() {
+    return _db.ind_rpc_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_rpc.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_rpc_N() {
+    return _db.ind_rpc_n;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.EmptyQ
+// Return true if hash is empty
+inline bool lib_otlp::ind_otlpsignal_kafkatopic_EmptyQ() {
+    return _db.ind_otlpsignal_kafkatopic_n == 0;
+}
+
+// --- lib_otlp.FDb.ind_otlpsignal_kafkatopic.N
+// Return number of items in the hash
+inline i32 lib_otlp::ind_otlpsignal_kafkatopic_N() {
+    return _db.ind_otlpsignal_kafkatopic_n;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::pmaskfld_member_EmptyQ() {
+    return _db.pmaskfld_member_n == 0;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FPmaskfldMember* lib_otlp::pmaskfld_member_Find(u64 t) {
+    lib_otlp::FPmaskfldMember *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.pmaskfld_member_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.pmaskfld_member_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FPmaskfldMember* lib_otlp::pmaskfld_member_Last() {
+    return pmaskfld_member_Find(u64(_db.pmaskfld_member_n-1));
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.N
+// Return number of items in the pool
+inline i64 lib_otlp::pmaskfld_member_N() {
+    return _db.pmaskfld_member_n;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FPmaskfldMember& lib_otlp::pmaskfld_member_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.pmaskfld_member_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.fpbufalways.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::fpbufalways_EmptyQ() {
+    return _db.fpbufalways_n == 0;
+}
+
+// --- lib_otlp.FDb.fpbufalways.Find
+// Look up row by row id. Return NULL if out of range
+inline lib_otlp::FFpbufalways* lib_otlp::fpbufalways_Find(u64 t) {
+    lib_otlp::FFpbufalways *retval = NULL;
+    if (LIKELY(u64(t) < u64(_db.fpbufalways_n))) {
+        u64 x = t + 1;
+        u64 bsr   = algo::u64_BitScanReverse(x);
+        u64 base  = u64(1)<<bsr;
+        u64 index = x-base;
+        retval = &_db.fpbufalways_lary[bsr][index];
+    }
+    return retval;
+}
+
+// --- lib_otlp.FDb.fpbufalways.Last
+// Return pointer to last element of array, or NULL if array is empty
+inline lib_otlp::FFpbufalways* lib_otlp::fpbufalways_Last() {
+    return fpbufalways_Find(u64(_db.fpbufalways_n-1));
+}
+
+// --- lib_otlp.FDb.fpbufalways.N
+// Return number of items in the pool
+inline i64 lib_otlp::fpbufalways_N() {
+    return _db.fpbufalways_n;
+}
+
+// --- lib_otlp.FDb.fpbufalways.qFind
+// 'quick' Access row by row id. No bounds checking.
+inline lib_otlp::FFpbufalways& lib_otlp::fpbufalways_qFind(u64 t) {
+    u64 x = t + 1;
+    u64 bsr   = algo::u64_BitScanReverse(x);
+    u64 base  = u64(1)<<bsr;
+    u64 index = x-base;
+    return _db.fpbufalways_lary[bsr][index];
+}
+
+// --- lib_otlp.FDb.zd_splittrace.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::zd_splittrace_EmptyQ() {
+    return _db.zd_splittrace_head == NULL;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_otlp::FSplittrace* lib_otlp::zd_splittrace_First() {
+    lib_otlp::FSplittrace *row = NULL;
+    row = _db.zd_splittrace_head;
+    return row;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_otlp::zd_splittrace_InLlistQ(lib_otlp::FSplittrace& row) {
+    bool result = false;
+    result = !(row.zd_splittrace_next == (lib_otlp::FSplittrace*)-1);
+    return result;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_otlp::FSplittrace* lib_otlp::zd_splittrace_Last() {
+    lib_otlp::FSplittrace *row = NULL;
+    row = _db.zd_splittrace_tail;
+    return row;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.N
+// Return number of items in the linked list
+inline i32 lib_otlp::zd_splittrace_N() {
+    return _db.zd_splittrace_n;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.Next
+// Return pointer to next element in the list
+inline lib_otlp::FSplittrace* lib_otlp::zd_splittrace_Next(lib_otlp::FSplittrace &row) {
+    return row.zd_splittrace_next;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.Prev
+// Return pointer to previous element in the list
+inline lib_otlp::FSplittrace* lib_otlp::zd_splittrace_Prev(lib_otlp::FSplittrace &row) {
+    return row.zd_splittrace_prev;
+}
+
+// --- lib_otlp.FDb.zd_splittrace.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_otlp::FSplittrace& lib_otlp::zd_splittrace_qLast() {
+    lib_otlp::FSplittrace *row = NULL;
+    row = _db.zd_splittrace_tail;
+    return *row;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::zd_splitempty_EmptyQ() {
+    return _db.zd_splitempty_head == NULL;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_otlp::FSplitscope* lib_otlp::zd_splitempty_First() {
+    lib_otlp::FSplitscope *row = NULL;
+    row = _db.zd_splitempty_head;
+    return row;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_otlp::zd_splitempty_InLlistQ(lib_otlp::FSplitscope& row) {
+    bool result = false;
+    result = !(row.zd_splitempty_next == (lib_otlp::FSplitscope*)-1);
+    return result;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_otlp::FSplitscope* lib_otlp::zd_splitempty_Last() {
+    lib_otlp::FSplitscope *row = NULL;
+    row = _db.zd_splitempty_tail;
+    return row;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.N
+// Return number of items in the linked list
+inline i32 lib_otlp::zd_splitempty_N() {
+    return _db.zd_splitempty_n;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.Next
+// Return pointer to next element in the list
+inline lib_otlp::FSplitscope* lib_otlp::zd_splitempty_Next(lib_otlp::FSplitscope &row) {
+    return row.zd_splitempty_next;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.Prev
+// Return pointer to previous element in the list
+inline lib_otlp::FSplitscope* lib_otlp::zd_splitempty_Prev(lib_otlp::FSplitscope &row) {
+    return row.zd_splitempty_prev;
+}
+
+// --- lib_otlp.FDb.zd_splitempty.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_otlp::FSplitscope& lib_otlp::zd_splitempty_qLast() {
+    lib_otlp::FSplitscope *row = NULL;
+    row = _db.zd_splitempty_tail;
+    return *row;
+}
+
+// --- lib_otlp.FDb.otlpsignal_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_otlpsignal_curs_Reset(_db_otlpsignal_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.otlpsignal_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_otlpsignal_curs_ValidQ(_db_otlpsignal_curs &curs) {
+    return curs.index < _db.otlpsignal_n;
+}
+
+// --- lib_otlp.FDb.otlpsignal_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_otlpsignal_curs_Next(_db_otlpsignal_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.otlpsignal_curs.Access
+// item access
+inline lib_otlp::FOtlpsignal& lib_otlp::_db_otlpsignal_curs_Access(_db_otlpsignal_curs &curs) {
+    return otlpsignal_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.rpcwire_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_rpcwire_curs_Reset(_db_rpcwire_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.rpcwire_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_rpcwire_curs_ValidQ(_db_rpcwire_curs &curs) {
+    return curs.index < _db.rpcwire_n;
+}
+
+// --- lib_otlp.FDb.rpcwire_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_rpcwire_curs_Next(_db_rpcwire_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.rpcwire_curs.Access
+// item access
+inline lib_otlp::FRpcwire& lib_otlp::_db_rpcwire_curs_Access(_db_rpcwire_curs &curs) {
+    return rpcwire_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.splitscope_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_splitscope_curs_Reset(_db_splitscope_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.splitscope_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_splitscope_curs_ValidQ(_db_splitscope_curs &curs) {
+    return curs.index < _db.splitscope_n;
+}
+
+// --- lib_otlp.FDb.splitscope_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_splitscope_curs_Next(_db_splitscope_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.splitscope_curs.Access
+// item access
+inline lib_otlp::FSplitscope& lib_otlp::_db_splitscope_curs_Access(_db_splitscope_curs &curs) {
+    return splitscope_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.splittrace_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_splittrace_curs_Reset(_db_splittrace_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.splittrace_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_splittrace_curs_ValidQ(_db_splittrace_curs &curs) {
+    return curs.index < _db.splittrace_n;
+}
+
+// --- lib_otlp.FDb.splittrace_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_splittrace_curs_Next(_db_splittrace_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.splittrace_curs.Access
+// item access
+inline lib_otlp::FSplittrace& lib_otlp::_db_splittrace_curs_Access(_db_splittrace_curs &curs) {
+    return splittrace_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.splitspan_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_splitspan_curs_Reset(_db_splitspan_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.splitspan_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_splitspan_curs_ValidQ(_db_splitspan_curs &curs) {
+    return curs.index < _db.splitspan_n;
+}
+
+// --- lib_otlp.FDb.splitspan_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_splitspan_curs_Next(_db_splitspan_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.splitspan_curs.Access
+// item access
+inline lib_otlp::FSplitspan& lib_otlp::_db_splitspan_curs_Access(_db_splitspan_curs &curs) {
+    return splitspan_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.fpbuf_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_fpbuf_curs_Reset(_db_fpbuf_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.fpbuf_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_fpbuf_curs_ValidQ(_db_fpbuf_curs &curs) {
+    return curs.index < _db.fpbuf_n;
+}
+
+// --- lib_otlp.FDb.fpbuf_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_fpbuf_curs_Next(_db_fpbuf_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.fpbuf_curs.Access
+// item access
+inline lib_otlp::FFpbuf& lib_otlp::_db_fpbuf_curs_Access(_db_fpbuf_curs &curs) {
+    return fpbuf_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.fpbufjson_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_fpbufjson_curs_Reset(_db_fpbufjson_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.fpbufjson_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_fpbufjson_curs_ValidQ(_db_fpbufjson_curs &curs) {
+    return curs.index < _db.fpbufjson_n;
+}
+
+// --- lib_otlp.FDb.fpbufjson_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_fpbufjson_curs_Next(_db_fpbufjson_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.fpbufjson_curs.Access
+// item access
+inline lib_otlp::FFpbufjson& lib_otlp::_db_fpbufjson_curs_Access(_db_fpbufjson_curs &curs) {
+    return fpbufjson_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.fpbufcase_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_fpbufcase_curs_Reset(_db_fpbufcase_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.fpbufcase_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_fpbufcase_curs_ValidQ(_db_fpbufcase_curs &curs) {
+    return curs.index < _db.fpbufcase_n;
+}
+
+// --- lib_otlp.FDb.fpbufcase_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_fpbufcase_curs_Next(_db_fpbufcase_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.fpbufcase_curs.Access
+// item access
+inline lib_otlp::FFpbufcase& lib_otlp::_db_fpbufcase_curs_Access(_db_fpbufcase_curs &curs) {
+    return fpbufcase_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.fpbufsub_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_fpbufsub_curs_Reset(_db_fpbufsub_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.fpbufsub_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_fpbufsub_curs_ValidQ(_db_fpbufsub_curs &curs) {
+    return curs.index < _db.fpbufsub_n;
+}
+
+// --- lib_otlp.FDb.fpbufsub_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_fpbufsub_curs_Next(_db_fpbufsub_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.fpbufsub_curs.Access
+// item access
+inline lib_otlp::FFpbufsub& lib_otlp::_db_fpbufsub_curs_Access(_db_fpbufsub_curs &curs) {
+    return fpbufsub_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.rpc_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_rpc_curs_Reset(_db_rpc_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.rpc_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_rpc_curs_ValidQ(_db_rpc_curs &curs) {
+    return curs.index < _db.rpc_n;
+}
+
+// --- lib_otlp.FDb.rpc_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_rpc_curs_Next(_db_rpc_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.rpc_curs.Access
+// item access
+inline lib_otlp::FRpc& lib_otlp::_db_rpc_curs_Access(_db_rpc_curs &curs) {
+    return rpc_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.pmaskfld_member_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_pmaskfld_member_curs_Reset(_db_pmaskfld_member_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_pmaskfld_member_curs_ValidQ(_db_pmaskfld_member_curs &curs) {
+    return curs.index < _db.pmaskfld_member_n;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_pmaskfld_member_curs_Next(_db_pmaskfld_member_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.pmaskfld_member_curs.Access
+// item access
+inline lib_otlp::FPmaskfldMember& lib_otlp::_db_pmaskfld_member_curs_Access(_db_pmaskfld_member_curs &curs) {
+    return pmaskfld_member_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.fpbufalways_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_fpbufalways_curs_Reset(_db_fpbufalways_curs &curs, lib_otlp::FDb &parent) {
+    curs.parent = &parent;
+    curs.index = 0;
+}
+
+// --- lib_otlp.FDb.fpbufalways_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_fpbufalways_curs_ValidQ(_db_fpbufalways_curs &curs) {
+    return curs.index < _db.fpbufalways_n;
+}
+
+// --- lib_otlp.FDb.fpbufalways_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_fpbufalways_curs_Next(_db_fpbufalways_curs &curs) {
+    curs.index++;
+}
+
+// --- lib_otlp.FDb.fpbufalways_curs.Access
+// item access
+inline lib_otlp::FFpbufalways& lib_otlp::_db_fpbufalways_curs_Access(_db_fpbufalways_curs &curs) {
+    return fpbufalways_qFind(u64(curs.index));
+}
+
+// --- lib_otlp.FDb.zd_splittrace_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_zd_splittrace_curs_Reset(_db_zd_splittrace_curs &curs, lib_otlp::FDb &parent) {
+    curs.row = parent.zd_splittrace_head;
+}
+
+// --- lib_otlp.FDb.zd_splittrace_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_zd_splittrace_curs_ValidQ(_db_zd_splittrace_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_otlp.FDb.zd_splittrace_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_zd_splittrace_curs_Next(_db_zd_splittrace_curs &curs) {
+    lib_otlp::FSplittrace *next = (*curs.row).zd_splittrace_next;
+    curs.row = next;
+}
+
+// --- lib_otlp.FDb.zd_splittrace_curs.Access
+// item access
+inline lib_otlp::FSplittrace& lib_otlp::_db_zd_splittrace_curs_Access(_db_zd_splittrace_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_otlp.FDb.zd_splitempty_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::_db_zd_splitempty_curs_Reset(_db_zd_splitempty_curs &curs, lib_otlp::FDb &parent) {
+    curs.row = parent.zd_splitempty_head;
+}
+
+// --- lib_otlp.FDb.zd_splitempty_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::_db_zd_splitempty_curs_ValidQ(_db_zd_splitempty_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_otlp.FDb.zd_splitempty_curs.Next
+// proceed to next item
+inline void lib_otlp::_db_zd_splitempty_curs_Next(_db_zd_splitempty_curs &curs) {
+    lib_otlp::FSplitscope *next = (*curs.row).zd_splitempty_next;
+    curs.row = next;
+}
+
+// --- lib_otlp.FDb.zd_splitempty_curs.Access
+// item access
+inline lib_otlp::FSplitscope& lib_otlp::_db_zd_splitempty_curs_Access(_db_zd_splitempty_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_otlp.FFpbuf..Init
+// Set all fields to initial values.
+inline void lib_otlp::FFpbuf_Init(lib_otlp::FFpbuf& parent) {
+    parent.field_number = u32(0);
+    parent.pb_type = algo::strptr("");
+    parent.packed = bool(false);
+}
+
+// --- lib_otlp.FFpbuf..Ctor
+inline  lib_otlp::FFpbuf::FFpbuf() {
+    lib_otlp::FFpbuf_Init(*this);
+}
+
+// --- lib_otlp.FFpbufalways..Ctor
+inline  lib_otlp::FFpbufalways::FFpbufalways() {
+}
+
+// --- lib_otlp.FFpbufcase..Ctor
+inline  lib_otlp::FFpbufcase::FFpbufcase() {
+}
+
+// --- lib_otlp.FFpbufjson..Init
+// Set all fields to initial values.
+inline void lib_otlp::FFpbufjson_Init(lib_otlp::FFpbufjson& parent) {
+    parent.ind_fpbufjson_next = (lib_otlp::FFpbufjson*)-1; // (lib_otlp.FDb.ind_fpbufjson) not-in-hash
+    parent.ind_fpbufjson_hashval = 0; // stored hash value
+}
+
+// --- lib_otlp.FFpbufjson..Ctor
+inline  lib_otlp::FFpbufjson::FFpbufjson() {
+    lib_otlp::FFpbufjson_Init(*this);
+}
+
+// --- lib_otlp.FFpbufjson..Dtor
+inline  lib_otlp::FFpbufjson::~FFpbufjson() {
+    lib_otlp::FFpbufjson_Uninit(*this);
+}
+
+// --- lib_otlp.FFpbufsub..Init
+// Set all fields to initial values.
+inline void lib_otlp::FFpbufsub_Init(lib_otlp::FFpbufsub& parent) {
+    parent.msg = algo::strptr("");
+    parent.rep = bool(false);
+    parent.ind_fpbufsub_next = (lib_otlp::FFpbufsub*)-1; // (lib_otlp.FDb.ind_fpbufsub) not-in-hash
+    parent.ind_fpbufsub_hashval = 0; // stored hash value
+}
+
+// --- lib_otlp.FFpbufsub..Ctor
+inline  lib_otlp::FFpbufsub::FFpbufsub() {
+    lib_otlp::FFpbufsub_Init(*this);
+}
+
+// --- lib_otlp.FFpbufsub..Dtor
+inline  lib_otlp::FFpbufsub::~FFpbufsub() {
+    lib_otlp::FFpbufsub_Uninit(*this);
+}
+
+// --- lib_otlp.FOtlpsignal.tojson.Call
+// Invoke function by pointer
+inline void lib_otlp::tojson_Call(lib_otlp::FOtlpsignal& parent, lib_otlp::Pbconv& arg) {
+    if (parent.tojson) {
+        parent.tojson(arg);
+    }
+}
+
+// --- lib_otlp.FOtlpsignal.toreq.Call
+// Invoke function by pointer
+inline void lib_otlp::toreq_Call(lib_otlp::FOtlpsignal& parent, lib_otlp::Pbconv& arg) {
+    if (parent.toreq) {
+        parent.toreq(arg);
+    }
+}
+
+// --- lib_otlp.FOtlpsignal..Ctor
+inline  lib_otlp::FOtlpsignal::FOtlpsignal() {
+    lib_otlp::FOtlpsignal_Init(*this);
+}
+
+// --- lib_otlp.FOtlpsignal..Dtor
+inline  lib_otlp::FOtlpsignal::~FOtlpsignal() {
+    lib_otlp::FOtlpsignal_Uninit(*this);
+}
+
+// --- lib_otlp.FPmaskfldMember..Ctor
+inline  lib_otlp::FPmaskfldMember::FPmaskfldMember() {
+}
+
+// --- lib_otlp.FRpc..Init
+// Set all fields to initial values.
+inline void lib_otlp::FRpc_Init(lib_otlp::FRpc& parent) {
+    parent.ind_rpc_next = (lib_otlp::FRpc*)-1; // (lib_otlp.FDb.ind_rpc) not-in-hash
+    parent.ind_rpc_hashval = 0; // stored hash value
+}
+
+// --- lib_otlp.FRpc..Ctor
+inline  lib_otlp::FRpc::FRpc() {
+    lib_otlp::FRpc_Init(*this);
+}
+
+// --- lib_otlp.FRpc..Dtor
+inline  lib_otlp::FRpc::~FRpc() {
+    lib_otlp::FRpc_Uninit(*this);
+}
+
+// --- lib_otlp.FRpcwire.c_otlpsignal.InsertMaybe
+// Insert row into pointer index. Return final membership status.
+inline bool lib_otlp::c_otlpsignal_InsertMaybe(lib_otlp::FRpcwire& parent, lib_otlp::FOtlpsignal& row) {
+    lib_otlp::FOtlpsignal* ptr = parent.c_otlpsignal;
+    bool retval = (ptr == NULL) | (ptr == &row);
+    if (retval) {
+        parent.c_otlpsignal = &row;
+    }
+    return retval;
+}
+
+// --- lib_otlp.FRpcwire.c_otlpsignal.Remove
+// Remove element from index. If element is not in index, do nothing.
+inline void lib_otlp::c_otlpsignal_Remove(lib_otlp::FRpcwire& parent, lib_otlp::FOtlpsignal& row) {
+    lib_otlp::FOtlpsignal *ptr = parent.c_otlpsignal;
+    if (LIKELY(ptr == &row)) {
+        parent.c_otlpsignal = NULL;
+    }
+}
+
+// --- lib_otlp.FRpcwire..Init
+// Set all fields to initial values.
+inline void lib_otlp::FRpcwire_Init(lib_otlp::FRpcwire& parent) {
+    parent.c_otlpsignal = NULL;
+    parent.ind_rpcwire_next = (lib_otlp::FRpcwire*)-1; // (lib_otlp.FDb.ind_rpcwire) not-in-hash
+    parent.ind_rpcwire_hashval = 0; // stored hash value
+    parent.ind_rpcwire_httppath_next = (lib_otlp::FRpcwire*)-1; // (lib_otlp.FDb.ind_rpcwire_httppath) not-in-hash
+    parent.ind_rpcwire_httppath_hashval = 0; // stored hash value
+    parent.ind_rpcwire_grpcpath_next = (lib_otlp::FRpcwire*)-1; // (lib_otlp.FDb.ind_rpcwire_grpcpath) not-in-hash
+    parent.ind_rpcwire_grpcpath_hashval = 0; // stored hash value
+}
+
+// --- lib_otlp.FRpcwire..Ctor
+inline  lib_otlp::FRpcwire::FRpcwire() {
+    lib_otlp::FRpcwire_Init(*this);
+}
+
+// --- lib_otlp.FRpcwire..Dtor
+inline  lib_otlp::FRpcwire::~FRpcwire() {
+    lib_otlp::FRpcwire_Uninit(*this);
+}
+
+// --- lib_otlp.FSplitscope..Init
+// Set all fields to initial values.
+inline void lib_otlp::FSplitscope_Init(lib_otlp::FSplitscope& parent) {
+    parent.resource = i32(0);
+    parent.noscope = bool(false);
+    parent.zd_splitempty_next = (lib_otlp::FSplitscope*)-1; // (lib_otlp.FDb.zd_splitempty) not-in-list
+    parent.zd_splitempty_prev = NULL; // (lib_otlp.FDb.zd_splitempty)
+}
+
+// --- lib_otlp.FSplitscope..Ctor
+inline  lib_otlp::FSplitscope::FSplitscope() {
+    lib_otlp::FSplitscope_Init(*this);
+}
+
+// --- lib_otlp.FSplitscope..Dtor
+inline  lib_otlp::FSplitscope::~FSplitscope() {
+    lib_otlp::FSplitscope_Uninit(*this);
+}
+
+// --- lib_otlp.FSplitspan..Init
+// Set all fields to initial values.
+inline void lib_otlp::FSplitspan_Init(lib_otlp::FSplitspan& parent) {
+    parent.p_splittrace = NULL;
+    parent.p_splitscope = NULL;
+    parent.splittrace_zd_splitspan_next = (lib_otlp::FSplitspan*)-1; // (lib_otlp.FSplittrace.zd_splitspan) not-in-list
+    parent.splittrace_zd_splitspan_prev = NULL; // (lib_otlp.FSplittrace.zd_splitspan)
+}
+
+// --- lib_otlp.FSplitspan..Ctor
+inline  lib_otlp::FSplitspan::FSplitspan() {
+    lib_otlp::FSplitspan_Init(*this);
+}
+
+// --- lib_otlp.FSplitspan..Dtor
+inline  lib_otlp::FSplitspan::~FSplitspan() {
+    lib_otlp::FSplitspan_Uninit(*this);
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.EmptyQ
+// Return true if index is empty
+inline bool lib_otlp::zd_splitspan_EmptyQ(lib_otlp::FSplittrace& parent) {
+    return parent.zd_splitspan_head == NULL;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.First
+// If index empty, return NULL. Otherwise return pointer to first element in index
+inline lib_otlp::FSplitspan* lib_otlp::zd_splitspan_First(lib_otlp::FSplittrace& parent) {
+    lib_otlp::FSplitspan *row = NULL;
+    row = parent.zd_splitspan_head;
+    return row;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.InLlistQ
+// Return true if row is in the linked list, false otherwise
+inline bool lib_otlp::splittrace_zd_splitspan_InLlistQ(lib_otlp::FSplitspan& row) {
+    bool result = false;
+    result = !(row.splittrace_zd_splitspan_next == (lib_otlp::FSplitspan*)-1);
+    return result;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.Last
+// If index empty, return NULL. Otherwise return pointer to last element in index
+inline lib_otlp::FSplitspan* lib_otlp::zd_splitspan_Last(lib_otlp::FSplittrace& parent) {
+    lib_otlp::FSplitspan *row = NULL;
+    row = parent.zd_splitspan_tail;
+    return row;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.N
+// Return number of items in the linked list
+inline i32 lib_otlp::zd_splitspan_N(const lib_otlp::FSplittrace& parent) {
+    return parent.zd_splitspan_n;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.Next
+// Return pointer to next element in the list
+inline lib_otlp::FSplitspan* lib_otlp::splittrace_zd_splitspan_Next(lib_otlp::FSplitspan &row) {
+    return row.splittrace_zd_splitspan_next;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.Prev
+// Return pointer to previous element in the list
+inline lib_otlp::FSplitspan* lib_otlp::splittrace_zd_splitspan_Prev(lib_otlp::FSplitspan &row) {
+    return row.splittrace_zd_splitspan_prev;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan.qLast
+// Return reference to last element in the index. No bounds checking.
+inline lib_otlp::FSplitspan& lib_otlp::zd_splitspan_qLast(lib_otlp::FSplittrace& parent) {
+    lib_otlp::FSplitspan *row = NULL;
+    row = parent.zd_splitspan_tail;
+    return *row;
+}
+
+// --- lib_otlp.FSplittrace..Init
+// Set all fields to initial values.
+inline void lib_otlp::FSplittrace_Init(lib_otlp::FSplittrace& parent) {
+    parent.zd_splitspan_head = NULL; // (lib_otlp.FSplittrace.zd_splitspan)
+    parent.zd_splitspan_n = 0; // (lib_otlp.FSplittrace.zd_splitspan)
+    parent.zd_splitspan_tail = NULL; // (lib_otlp.FSplittrace.zd_splitspan)
+    parent.ind_splittrace_next = (lib_otlp::FSplittrace*)-1; // (lib_otlp.FDb.ind_splittrace) not-in-hash
+    parent.ind_splittrace_hashval = 0; // stored hash value
+    parent.zd_splittrace_next = (lib_otlp::FSplittrace*)-1; // (lib_otlp.FDb.zd_splittrace) not-in-list
+    parent.zd_splittrace_prev = NULL; // (lib_otlp.FDb.zd_splittrace)
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan_curs.Reset
+// cursor points to valid item
+inline void lib_otlp::splittrace_zd_splitspan_curs_Reset(splittrace_zd_splitspan_curs &curs, lib_otlp::FSplittrace &parent) {
+    curs.row = parent.zd_splitspan_head;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan_curs.ValidQ
+// cursor points to valid item
+inline bool lib_otlp::splittrace_zd_splitspan_curs_ValidQ(splittrace_zd_splitspan_curs &curs) {
+    return curs.row != NULL;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan_curs.Next
+// proceed to next item
+inline void lib_otlp::splittrace_zd_splitspan_curs_Next(splittrace_zd_splitspan_curs &curs) {
+    lib_otlp::FSplitspan *next = (*curs.row).splittrace_zd_splitspan_next;
+    curs.row = next;
+}
+
+// --- lib_otlp.FSplittrace.zd_splitspan_curs.Access
+// item access
+inline lib_otlp::FSplitspan& lib_otlp::splittrace_zd_splitspan_curs_Access(splittrace_zd_splitspan_curs &curs) {
+    return *curs.row;
+}
+
+// --- lib_otlp.FSplittrace..Ctor
+inline  lib_otlp::FSplittrace::FSplittrace() {
+    lib_otlp::FSplittrace_Init(*this);
+}
+
+// --- lib_otlp.FSplittrace..Dtor
+inline  lib_otlp::FSplittrace::~FSplittrace() {
+    lib_otlp::FSplittrace_Uninit(*this);
 }
 
 // --- lib_otlp.FieldId.value.GetEnum
@@ -66,6 +1429,110 @@ inline  lib_otlp::FieldId::FieldId(i32 in_value)
 // --- lib_otlp.FieldId..EnumCtor
 inline  lib_otlp::FieldId::FieldId(lib_otlp_FieldIdEnum arg) {
     this->value = i32(arg);
+}
+
+// --- lib_otlp.In.type.GetEnum
+// Get value of field as enum type
+inline lib_otlp_InEnum lib_otlp::type_GetEnum(const lib_otlp::In& parent) {
+    return lib_otlp_InEnum(parent.type);
+}
+
+// --- lib_otlp.In.type.SetEnum
+// Set value of field from enum type.
+inline void lib_otlp::type_SetEnum(lib_otlp::In& parent, lib_otlp_InEnum rhs) {
+    parent.type = u32(rhs);
+}
+
+// --- lib_otlp.In.type.Cast
+inline  lib_otlp::In::operator lib_otlp_InEnum() const {
+    return lib_otlp_InEnum((*this).type);
+}
+
+// --- lib_otlp.In..Init
+// Set all fields to initial values.
+inline void lib_otlp::In_Init(lib_otlp::In& parent) {
+    parent.type = u32(0);
+    parent.ptr = NULL;
+}
+
+// --- lib_otlp.In..Ctor
+inline  lib_otlp::In::In() {
+    lib_otlp::In_Init(*this);
+}
+
+// --- lib_otlp.In..FieldwiseCtor
+inline  lib_otlp::In::In(u32 in_type, u8* in_ptr)
+    : type(in_type)
+    , ptr(in_ptr)
+ {
+}
+
+// --- lib_otlp.Otlpreq..Init
+// Set all fields to initial values.
+inline void lib_otlp::Otlpreq_Init(lib_otlp::Otlpreq& parent) {
+    parent.signal = NULL;
+    parent.marker = bool(false);
+    parent.ok = bool(false);
+    parent.topic = NULL;
+}
+
+// --- lib_otlp.Otlpreq..Ctor
+inline  lib_otlp::Otlpreq::Otlpreq() {
+    lib_otlp::Otlpreq_Init(*this);
+}
+
+// --- lib_otlp.Payload.type.GetEnum
+// Get value of field as enum type
+inline lib_otlp_PayloadEnum lib_otlp::type_GetEnum(const lib_otlp::Payload& parent) {
+    return lib_otlp_PayloadEnum(parent.type);
+}
+
+// --- lib_otlp.Payload.type.SetEnum
+// Set value of field from enum type.
+inline void lib_otlp::type_SetEnum(lib_otlp::Payload& parent, lib_otlp_PayloadEnum rhs) {
+    parent.type = u32(rhs);
+}
+
+// --- lib_otlp.Payload.type.Cast
+inline  lib_otlp::Payload::operator lib_otlp_PayloadEnum() const {
+    return lib_otlp_PayloadEnum((*this).type);
+}
+
+// --- lib_otlp.Payload..Init
+// Set all fields to initial values.
+inline void lib_otlp::Payload_Init(lib_otlp::Payload& parent) {
+    parent.type = u32(0);
+    parent.ptr = NULL;
+}
+
+// --- lib_otlp.Payload..Ctor
+inline  lib_otlp::Payload::Payload() {
+    lib_otlp::Payload_Init(*this);
+}
+
+// --- lib_otlp.Payload..FieldwiseCtor
+inline  lib_otlp::Payload::Payload(u32 in_type, u8* in_ptr)
+    : type(in_type)
+    , ptr(in_ptr)
+ {
+}
+
+// --- lib_otlp.Pbconv..Init
+// Set all fields to initial values.
+inline void lib_otlp::Pbconv_Init(lib_otlp::Pbconv& parent) {
+    parent.out = NULL;
+    parent.ok = bool(false);
+    parent.req = NULL;
+}
+
+// --- lib_otlp.Pbconv..Ctor
+inline  lib_otlp::Pbconv::Pbconv() {
+    lib_otlp::Pbconv_Init(*this);
+}
+
+// --- lib_otlp.Split..Ctor
+inline  lib_otlp::Split::Split() {
+    lib_otlp::Split_Init(*this);
 }
 
 inline algo::cstring &algo::operator <<(algo::cstring &str, const lib_otlp::trace &row) {// cfmt:lib_otlp.trace.String

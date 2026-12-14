@@ -1,0 +1,3 @@
+x2db.otlpkafkaunit  otlpkafkaunit:export  comment:"The whole export: one record, keyed only by -message_key_from_metadata_key"
+x2db.otlpkafkaunit  otlpkafkaunit:resource  comment:"The items of one resource: one record each, keyed by a 16-byte hash of its attributes"
+x2db.otlpkafkaunit  otlpkafkaunit:trace  comment:"The spans or log records of one trace: one record each, keyed by the trace id in hex"

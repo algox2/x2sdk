@@ -776,29 +776,56 @@ static void DropUnmet(apm::FPackage &package) {
 
 // -----------------------------------------------------------------------------
 
+// True when BASE carries REC and keeps it through the subtraction of an extender:
+// the extender leaves REC alone, or BASE names REC outright (DropSelectedPkgrec).
+static bool KeepsQ(apm::FPackage &base, apm::FRec &rec) {
+    bool ret = false;
+    ind_beg(apm::rec_zd_rec_pkgrec_curs, pkgrec, rec) {
+        ret = ret || (pkgrec.p_package == &base
+                      && (!apm::zd_selrec_InLlistQ(rec) || NamesRecQ(*pkgrec.p_pkgkey, rec)));
+    }ind_end;
+    return ret;
+}
+
+// -----------------------------------------------------------------------------
+
 // Take out of zd_selrec every record that exists only with records BASE carries.
-// Take cpp/gen/kafka_gen.cpp, which exists because namespace kafka has C++
-// output, and openacr carries that namespace.  An extender that claims lib_kafka
+// Take a generated file, which exists because its namespace has C++ output, of a
+// namespace BASE carries.  An extender that claims the library compiling the file
 // reaches the file through that claim, and subtracting the extender's records
 // would take the file from the package that owns its namespace.  So a record
 // whose every requirement BASE carries stays with BASE.  A source file's
 // requirement on the records of the user functions it defines is not of that
 // kind, so such a file stays subject to the subtraction.
+// A record that a record BASE keeps requires stays too, at any depth.  Take
+// dev.readmefile:txt/rule/llt.md, which the ssimreq on every txt/%.md gitfile
+// requires.  openacr names the gitfile outright and keeps it, and an extender
+// that claims txt/rule/% would otherwise take the readmefile, so the openacr
+// tree would fail acr -check.
 static void KeepBaseOwned(apm::FPackage &base) {
     apm::SetCarrier(&base);
-    apm::zd_droprec_RemoveAll();
-    ind_beg(apm::_db_zd_selrec_curs, rec, apm::_db) {
-        bool owned = c_req_N(rec) > 0 && c_extrn_N(rec) == 0;
-        ind_beg(apm::rec_c_req_curs, reqrec, rec) {
-            owned = owned && apm::CarriedQ(reqrec);
+    // a record kept in one round keeps the records it requires in the next, so repeat
+    // until a round keeps nothing more
+    bool more = true;
+    while (more) {
+        apm::zd_droprec_RemoveAll();
+        ind_beg(apm::_db_zd_selrec_curs, rec, apm::_db) {
+            bool owned = c_req_N(rec) > 0 && c_extrn_N(rec) == 0;
+            ind_beg(apm::rec_c_req_curs, reqrec, rec) {
+                owned = owned && apm::CarriedQ(reqrec);
+            }ind_end;
+            ind_beg(apm::rec_c_reqparent_curs, parent, rec) {
+                owned = owned || KeepsQ(base, parent);
+            }ind_end;
+            if (owned) {
+                apm::zd_droprec_Insert(rec);
+            }
         }ind_end;
-        if (owned) {
-            apm::zd_droprec_Insert(rec);
-        }
-    }ind_end;
-    ind_beg(apm::_db_zd_droprec_curs, rec, apm::_db) {
-        apm::zd_selrec_Remove(rec);
-    }ind_end;
+        more = !apm::zd_droprec_EmptyQ();
+        ind_beg(apm::_db_zd_droprec_curs, rec, apm::_db) {
+            apm::zd_selrec_Remove(rec);
+        }ind_end;
+    }
     apm::zd_droprec_RemoveAll();
     apm::SetCarrier(NULL);
 }
@@ -948,7 +975,7 @@ void apm::LoadRecs() {
         acr.cmd.pretty=false;
         algo_lib::FTempfile tempfile;
         TempfileInitX(tempfile, "apm.recs");
-        acr.fstdout << ">"<<tempfile.filename;
+        acr.proc.fstdout << ">"<<tempfile.filename;
         // The redirect truncated the file before the child ran, so a failed child hands the run an
         // empty database, which reads as an empty package.
         acr_ExecX(acr);
@@ -991,6 +1018,9 @@ void apm::LoadRecs() {
                         c_child_Insert(rec,*child);
                         if (ssimreq.bidir) {
                             c_req_Insert(*child,rec);
+                        }
+                        if (ssimreq.reqchild) {
+                            c_reqparent_Insert(*child,rec);
                         }
                     }
                 }

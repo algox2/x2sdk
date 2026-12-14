@@ -25,6 +25,8 @@
 #include "include/gen/algo_gen.inl.h"
 #include "include/gen/command_gen.h"
 #include "include/gen/command_gen.inl.h"
+#include "include/gen/algo_lib_gen.h"
+#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/report_gen.h"
 #include "include/gen/report_gen.inl.h"
 #include "include/gen/amcdb_gen.h"
@@ -33,10 +35,10 @@
 #include "include/gen/atfdb_gen.inl.h"
 #include "include/gen/lib_exec_gen.h"
 #include "include/gen/lib_exec_gen.inl.h"
-#include "include/gen/algo_lib_gen.h"
-#include "include/gen/algo_lib_gen.inl.h"
 #include "include/gen/lib_amcdb_gen.h"
 #include "include/gen/lib_amcdb_gen.inl.h"
+#include "include/gen/lib_json_gen.h"
+#include "include/gen/lib_json_gen.inl.h"
 #include "include/gen/lib_pb_gen.h"
 #include "include/gen/lib_pb_gen.inl.h"
 #include "include/gen/lib_prot_gen.h"
@@ -51,18 +53,16 @@
 #include "include/gen/lib_curl_gen.inl.h"
 #include "include/gen/lib_http_gen.h"
 #include "include/gen/lib_http_gen.inl.h"
-#include "include/gen/lib_json_gen.h"
-#include "include/gen/lib_json_gen.inl.h"
-#include "include/gen/lib_llm_gen.h"
-#include "include/gen/lib_llm_gen.inl.h"
+#include "include/gen/lib_llp_gen.h"
+#include "include/gen/lib_llp_gen.inl.h"
 #include "include/gen/lib_netio_gen.h"
 #include "include/gen/lib_netio_gen.inl.h"
-#include "include/gen/lib_prefix_gen.h"
-#include "include/gen/lib_prefix_gen.inl.h"
 #include "include/gen/lib_rl_gen.h"
 #include "include/gen/lib_rl_gen.inl.h"
 #include "include/gen/lib_sql_gen.h"
 #include "include/gen/lib_sql_gen.inl.h"
+#include "include/gen/lib_tui_gen.h"
+#include "include/gen/lib_tui_gen.inl.h"
 #include "include/gen/lib_ws_gen.h"
 #include "include/gen/lib_ws_gen.inl.h"
 //#pragma endinclude
@@ -70,6 +70,7 @@
 // Instantiate all libraries linked into this executable,
 // in dependency order
 algo_lib::FDb     algo_lib::_db;      // dependency found via dev.targdep
+lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
 lib_pb::FDb       lib_pb::_db;        // dependency found via dev.targdep
 lib_ams::FDb      lib_ams::_db;       // dependency found via dev.targdep
 lib_cred::FDb     lib_cred::_db;      // dependency found via dev.targdep
@@ -77,12 +78,11 @@ lib_crypto::FDb   lib_crypto::_db;    // dependency found via dev.targdep
 lib_curl::FDb     lib_curl::_db;      // dependency found via dev.targdep
 lib_exec::FDb     lib_exec::_db;      // dependency found via dev.targdep
 lib_http::FDb     lib_http::_db;      // dependency found via dev.targdep
-lib_json::FDb     lib_json::_db;      // dependency found via dev.targdep
-lib_llm::FDb      lib_llm::_db;       // dependency found via dev.targdep
+lib_llp::FDb      lib_llp::_db;       // dependency found via dev.targdep
 lib_netio::FDb    lib_netio::_db;     // dependency found via dev.targdep
-lib_prefix::FDb   lib_prefix::_db;    // dependency found via dev.targdep
 lib_rl::FDb       lib_rl::_db;        // dependency found via dev.targdep
 lib_sql::FDb      lib_sql::_db;       // dependency found via dev.targdep
+lib_tui::FDb      lib_tui::_db;       // dependency found via dev.targdep
 lib_ws::FDb       lib_ws::_db;        // dependency found via dev.targdep
 atf_unit::FDb     atf_unit::_db;      // dependency found via dev.targdep
 
@@ -160,7 +160,7 @@ bool atf_unit::Cstr_ReadStrptrMaybe(atf_unit::Cstr &parent, algo::strptr in_str)
 
 // --- atf_unit.Cstr..FmtJson
 // Create JSON representation of atf_unit::Cstr under PARENT node
-// cfmt:atf_unit.Cstr.Json  printfmt:Auto
+// cfmt:atf_unit.Cstr.Json  printfmt:Raw
 lib_json::FNode * atf_unit::Cstr_FmtJson(atf_unit::Cstr& row, lib_json::FNode *parent) {
     return algo::cstring_FmtJson(row.val,parent);
 }
@@ -183,7 +183,7 @@ bool atf_unit::Dbl_ReadStrptrMaybe(atf_unit::Dbl &parent, algo::strptr in_str) {
 
 // --- atf_unit.Dbl..FmtJson
 // Create JSON representation of atf_unit::Dbl under PARENT node
-// cfmt:atf_unit.Dbl.Json  printfmt:Auto
+// cfmt:atf_unit.Dbl.Json  printfmt:Raw
 lib_json::FNode * atf_unit::Dbl_FmtJson(atf_unit::Dbl row, lib_json::FNode *parent) {
     return double_FmtJson(row.val,parent);
 }
@@ -207,168 +207,54 @@ void atf_unit::trace_Print(atf_unit::trace& row, algo::cstring& str) {
 // --- atf_unit.FDb.acr_ed.Start
 // Start subprocess
 // If subprocess already running, do nothing. Otherwise, start it
+// Return 0, or the errno when no child was made (algo_lib::ProcStart)
 int atf_unit::acr_ed_Start() {
-    int retval = 0;
-    if (_db.acr_ed_pid == 0) {
-        verblog(acr_ed_ToCmdline()); // maybe print command
-#ifdef WIN32
-        algo_lib::ResolveExecFname(_db.acr_ed_path);
-        tempstr cmdline(acr_ed_ToCmdline());
-        _db.acr_ed_pid = dospawn(Zeroterm(_db.acr_ed_path),Zeroterm(cmdline),_db.acr_ed_timeout,_db.acr_ed_fstdin,_db.acr_ed_fstdout,_db.acr_ed_fstderr);
-#else
-        algo_lib::Spawn spawn;
-        spawn.path = _db.acr_ed_path;
-        acr_ed_ToArgv(spawn.args);
-        spawn.pgid = _db.acr_ed_pgroup && !_db.acr_ed_reaper ? 0 : -1; // own process group: a kill by the child's pid alone would orphan its descendants alive
-        spawn.timeout = _db.acr_ed_timeout;
-        spawn.memlimitmb = _db.acr_ed_memlimitmb;
-        spawn.coreaffinity = _db.acr_ed_coreaffinity;
-        (void)algo_lib::SpawnRedirect(spawn, _db.acr_ed_fstdin, 0, _db.acr_ed_to_stdin);
-        (void)algo_lib::SpawnRedirect(spawn, _db.acr_ed_fstdout, 1, _db.acr_ed_from_stdout);
-        (void)algo_lib::SpawnRedirect(spawn, _db.acr_ed_fstderr, 2, _db.acr_ed_from_stderr);
-        int report_pipe[2] = {-1,-1}; // [0]=command pid (read), [1]=command (write)
-        if (_db.acr_ed_reaper && pipe(report_pipe) != 0) {
-            report_pipe[0] = -1; // no report: the command pid reads as the relay's
-            report_pipe[1] = -1;
-        }
-        if (_db.acr_ed_reaper) {
-            algo_lib::SpawnPrep(spawn);
-            _db.acr_ed_pid = spawn.err == 0 ? algo_lib::ForkChild() : -1;
-            if (_db.acr_ed_pid == 0) {
-                algo_lib::DieWithParent();
-                if (_db.acr_ed_pgroup) {
-                    (void)setpgid(0, 0);
-                }
-                // the child becomes the relay of the incarnation, which forks its init; only the command returns
-                if (report_pipe[0] >= 0) (void)close(report_pipe[0]);
-                algo_lib::ReaperFork(report_pipe[1]);
-                int err = algo_lib::SpawnExec(spawn);
-                prerr("atf_unit.acr_ed_execv"
-                <<Keyval("errno",err)
-                <<Keyval("errstr",strerror(err))
-                <<Keyval("comment","Execv failed"));
-                _exit(127); // if failed to start, exit anyway
-            } else if (_db.acr_ed_pid == -1 && spawn.err == 0) {
-                spawn.err = errno; // failed to fork
-            } else if (_db.acr_ed_pid > 0 && _db.acr_ed_pgroup) {
-                // mirror the relay's setpgid: the group must exist the moment the fork
-                // returns, or a group kill racing the relay's first quantum finds no group.
-                // EACCES -- the relay's own setpgid won -- is the benign side of the race.
-                (void)setpgid(_db.acr_ed_pid, _db.acr_ed_pid);
-            }
-            algo_lib::SpawnCloseFd(spawn);
-        } else {
-            _db.acr_ed_pid = algo_lib::SpawnStart(spawn);
-        }
-        if (spawn.err != 0) { // the child failed to start or to exec
-            prerr("atf_unit.acr_ed_execv"
-            <<Keyval("errno",spawn.err)
-            <<Keyval("errstr",strerror(spawn.err))
-            <<Keyval("comment","Execv failed"));
-        }
-        if (_db.acr_ed_pid == -1) {
-            retval = spawn.err; // no child was made
-        }
-        _db.acr_ed_cmdpid = _db.acr_ed_pid > 0 ? algo_lib::GetChildHostPid(_db.acr_ed_pid) : _db.acr_ed_pid; // published pids are host pids
-        if (report_pipe[1] >= 0) (void)close(report_pipe[1]);
-        if (report_pipe[0] >= 0) {
-            i32 cmdpid = 0;
-            ssize_t nread = -1;
-            do {
-                nread = _db.acr_ed_pid > 0 ? read(report_pipe[0], &cmdpid, sizeof(cmdpid)) : 0;
-            } while (nread == -1 && errno == EINTR);
-            _db.acr_ed_cmdpid = nread == ssize_t(sizeof(cmdpid)) ? cmdpid : 0;
-            (void)close(report_pipe[0]);
-        }
-#endif
+    if (_db.acr_ed_proc.pid == 0) {
+        acr_ed_ToArgv(_db.acr_ed_proc.args);
     }
-    _db.acr_ed_status = _db.acr_ed_pid > 0 ? 0 : -1; // if didn't start, set error status
-    return retval;
-}
-
-// --- atf_unit.FDb.acr_ed.Kill
-// Kill subprocess and wait
-void atf_unit::acr_ed_Kill() {
-    if (_db.acr_ed_pid > 0) {
-        if (_db.acr_ed_reaper) {
-            (void)algo_lib::ReaperSignal(_db.acr_ed_pid, 9, true); // the init kills every descendant
-        } else {
-            kill(_db.acr_ed_pgroup ? -_db.acr_ed_pid : _db.acr_ed_pid,9); // pgroup child dies as a whole group
-        }
-        acr_ed_Wait();
-    }
-}
-
-// --- atf_unit.FDb.acr_ed.Wait
-// Wait for subprocess to return
-void atf_unit::acr_ed_Wait() {
-    algo_lib::Close(_db.acr_ed_to_stdin);
-    if (_db.acr_ed_pid > 0) {
-        int wait_flags = 0;
-        int wait_status = 0;
-        int rc = -1;
-        do {
-            // really wait for subprocess to exit
-            rc = waitpid(_db.acr_ed_pid,&wait_status,wait_flags);
-        } while (rc==-1 && errno==EINTR);
-        if (rc == _db.acr_ed_pid) {
-            _db.acr_ed_status = wait_status;
-            _db.acr_ed_pid = 0;
-        }
-    }
-    algo_lib::Close(_db.acr_ed_from_stdout);
-    algo_lib::Close(_db.acr_ed_from_stderr);
+    return algo_lib::ProcStart(_db.acr_ed_proc);
 }
 
 // --- atf_unit.FDb.acr_ed.Exec
 // Start + Wait
 // Execute subprocess and return its wait() status; decode with algo::WaitStatusToExitCode
 int atf_unit::acr_ed_Exec() {
-    acr_ed_Start();
-    acr_ed_Wait();
-    return _db.acr_ed_status;
+    acr_ed_ToArgv(_db.acr_ed_proc.args);
+    return algo_lib::ProcExec(_db.acr_ed_proc);
 }
 
 // --- atf_unit.FDb.acr_ed.ExecX
 // Start + Wait, throw exception on error
 // Execute subprocess; throw human-readable exception on error
 void atf_unit::acr_ed_ExecX() {
-    int rc = acr_ed_Exec();
-    vrfy(rc==0, tempstr() << "algo_lib.exec" << Keyval("cmd",acr_ed_ToCmdline())
-    << Keyval("comment",algo::DescribeWaitStatus(_db.acr_ed_status)));
+    acr_ed_ToArgv(_db.acr_ed_proc.args);
+    algo_lib::ProcExecX(_db.acr_ed_proc);
 }
 
 // --- atf_unit.FDb.acr_ed.Execv
 // Call execv()
-// Call execv with specified parameters
+// Replace this process with the child's program; return -1 when the exec fails (algo_lib::ProcExecv)
 int atf_unit::acr_ed_Execv() {
     int ret = 0;
-    algo::StringAry args;
-    acr_ed_ToArgv(args);
-    char **argv = (char**)alloca((ary_N(args)+1)*sizeof(*argv));
-    ind_beg(algo::StringAry_ary_curs,arg,args) {
-        argv[ind_curs(arg).index] = Zeroterm(arg);
-    }ind_end;
-    argv[ary_N(args)] = NULL;
-    // if _db.acr_ed_path is relative, search for it in PATH
-    algo_lib::ResolveExecFname(_db.acr_ed_path);
-    ret = execv(Zeroterm(_db.acr_ed_path),argv);
+    acr_ed_ToArgv(_db.acr_ed_proc.args);
+    ret = algo_lib::ProcExecv(_db.acr_ed_proc);
     return ret;
 }
 
 // --- atf_unit.FDb.acr_ed.ToCmdline
+// Render the path, the command line and the file redirects as one shell line
 algo::tempstr atf_unit::acr_ed_ToCmdline() {
     algo::tempstr retval;
     retval << _db.acr_ed_path << " ";
     command::acr_ed_PrintArgv(_db.acr_ed_cmd,retval);
-    if (algo_lib::RedirectFileQ(_db.acr_ed_fstdin)) {
-        retval << " " << _db.acr_ed_fstdin;
+    if (algo_lib::RedirectFileQ(_db.acr_ed_proc.fstdin)) {
+        retval << " " << _db.acr_ed_proc.fstdin;
     }
-    if (algo_lib::RedirectFileQ(_db.acr_ed_fstdout)) {
-        retval << " " << _db.acr_ed_fstdout;
+    if (algo_lib::RedirectFileQ(_db.acr_ed_proc.fstdout)) {
+        retval << " " << _db.acr_ed_proc.fstdout;
     }
-    if (algo_lib::RedirectFileQ(_db.acr_ed_fstderr)) {
-        retval << " 2" << _db.acr_ed_fstderr;
+    if (algo_lib::RedirectFileQ(_db.acr_ed_proc.fstderr)) {
+        retval << " 2" << _db.acr_ed_proc.fstderr;
     }
     return retval;
 }
@@ -1139,6 +1025,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.FmtBufDec  comment:\"\"", atf_unit::unittest_algo_lib_FmtBufDec }
         ,{ "atfdb.unittest  unittest:algo_lib.ForkChild  comment:\"A signal sent to a child as it forks never runs the parent handler\"", atf_unit::unittest_algo_lib_ForkChild }
         ,{ "atfdb.unittest  unittest:algo_lib.GetCpuHz  comment:\"\"", atf_unit::unittest_algo_lib_GetCpuHz }
+        ,{ "atfdb.unittest  unittest:algo_lib.GetFullPathMissing  comment:\"A new file resolves beneath its real directory, a link out leaves it\"", atf_unit::unittest_algo_lib_GetFullPathMissing }
         ,{ "atfdb.unittest  unittest:algo_lib.GetLocalPid  comment:\"\"", atf_unit::unittest_algo_lib_GetLocalPid }
         ,{ "atfdb.unittest  unittest:algo_lib.GetShellStages  comment:\"Split command lines into stages: wrappers, quotes, heredocs, substitutions\"", atf_unit::unittest_algo_lib_GetShellStages }
         ,{ "atfdb.unittest  unittest:algo_lib.I32Dec3Fmt  comment:\"Formatting of Dec number\"", atf_unit::unittest_algo_lib_I32Dec3Fmt }
@@ -1146,6 +1033,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.IohookBlocking  comment:\"Register a hook on a blocking pipe in a child and check it exits nonzero, then on a non-blocking one\"", atf_unit::unittest_algo_lib_IohookBlocking }
         ,{ "atfdb.unittest  unittest:algo_lib.IohookPoll  comment:\"\"", atf_unit::unittest_algo_lib_IohookPoll }
         ,{ "atfdb.unittest  unittest:algo_lib.IohookRegularFile  comment:\"A read hook on an empty regular file is called back at once\"", atf_unit::unittest_algo_lib_IohookRegularFile }
+        ,{ "atfdb.unittest  unittest:algo_lib.KeyHash  comment:\"XXH64, Kafka murmur2 and FNV-1a 32 give the published vectors\"", atf_unit::unittest_algo_lib_KeyHash }
         ,{ "atfdb.unittest  unittest:algo_lib.Keyval  comment:\"\"", atf_unit::unittest_algo_lib_Keyval }
         ,{ "atfdb.unittest  unittest:algo_lib.KillRecurse  comment:\"\"", atf_unit::unittest_algo_lib_KillRecurse }
         ,{ "atfdb.unittest  unittest:algo_lib.LocalTimeJump  comment:\"Read back every local time printed across clock changes in several zones\"", atf_unit::unittest_algo_lib_LocalTimeJump }
@@ -1168,6 +1056,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.ParseOct3  comment:\"\"", atf_unit::unittest_algo_lib_ParseOct3 }
         ,{ "atfdb.unittest  unittest:algo_lib.ParseURL1  comment:\"\"", atf_unit::unittest_algo_lib_ParseURL1 }
         ,{ "atfdb.unittest  unittest:algo_lib.ParseUnTime  comment:\"\"", atf_unit::unittest_algo_lib_ParseUnTime }
+        ,{ "atfdb.unittest  unittest:algo_lib.ParseWhole  comment:\"A whole-text number parse refuses a number past its type\"", atf_unit::unittest_algo_lib_ParseWhole }
         ,{ "atfdb.unittest  unittest:algo_lib.PathSearch  comment:\"A PATH search finds the PATH directory's file, never the current directory's, and answers empty on a miss\"", atf_unit::unittest_algo_lib_PathSearch }
         ,{ "atfdb.unittest  unittest:algo_lib.Pathcomp  comment:\"Select numbered separators, and check both sides and chained expressions\"", atf_unit::unittest_algo_lib_Pathcomp }
         ,{ "atfdb.unittest  unittest:algo_lib.PerfIntrinsics  comment:\"\"", atf_unit::unittest_algo_lib_PerfIntrinsics }
@@ -1191,12 +1080,16 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.PrintWithCommas  comment:\"\"", atf_unit::unittest_algo_lib_PrintWithCommas }
         ,{ "atfdb.unittest  unittest:algo_lib.PrlogDot  comment:\"A line logged after a run of progress dots starts on a line of its own\"", atf_unit::unittest_algo_lib_PrlogDot }
         ,{ "atfdb.unittest  unittest:algo_lib.ProcKernelState  comment:\"A process state and wait channel, read off /proc\"", atf_unit::unittest_algo_lib_ProcKernelState }
+        ,{ "atfdb.unittest  unittest:algo_lib.ProcPipeAffinity  comment:\"ProcStart runs a command on its CPUs with pipes and its cmdpid; ProcKill kills it\"", atf_unit::unittest_algo_lib_ProcPipeAffinity }
+        ,{ "atfdb.unittest  unittest:algo_lib.ProcReaper  comment:\"ProcStart runs a reaper command on its CPUs with pipes; ProcKill kills it\"", atf_unit::unittest_algo_lib_ProcReaper }
         ,{ "atfdb.unittest  unittest:algo_lib.ProcStartHiddenHeap  comment:\"ProcStart starts its child when the heap is hidden from forked children\"", atf_unit::unittest_algo_lib_ProcStartHiddenHeap }
         ,{ "atfdb.unittest  unittest:algo_lib.RangeAryList  comment:\"An integer range list round-trips; a span is inclusive, its range half-open\"", atf_unit::unittest_algo_lib_RangeAryList }
+        ,{ "atfdb.unittest  unittest:algo_lib.ReadCmdargRuns  comment:\"Read quoted words whose plain runs mix with escapes, a newline and a window end\"", atf_unit::unittest_algo_lib_ReadCmdargRuns }
         ,{ "atfdb.unittest  unittest:algo_lib.ReadCmdargTrailingEscape  comment:\"Stop a quoted word that ends in a backslash at its window's end\"", atf_unit::unittest_algo_lib_ReadCmdargTrailingEscape }
         ,{ "atfdb.unittest  unittest:algo_lib.ReadLine  comment:\"\"", atf_unit::unittest_algo_lib_ReadLine }
         ,{ "atfdb.unittest  unittest:algo_lib.ReadModuleId  comment:\"\"", atf_unit::unittest_algo_lib_ReadModuleId }
         ,{ "atfdb.unittest  unittest:algo_lib.ReadUuid  comment:\"\"", atf_unit::unittest_algo_lib_ReadUuid }
+        ,{ "atfdb.unittest  unittest:algo_lib.ReaperCoreaffinity  comment:\"A reaper command's relay, init and command all run on the spawn's CPUs\"", atf_unit::unittest_algo_lib_ReaperCoreaffinity }
         ,{ "atfdb.unittest  unittest:algo_lib.ReaperStartSignal  comment:\"A reaper command signaled as soon as its start returns dies of the signal\"", atf_unit::unittest_algo_lib_ReaperStartSignal }
         ,{ "atfdb.unittest  unittest:algo_lib.Regx  comment:\"\"", atf_unit::unittest_algo_lib_Regx }
         ,{ "atfdb.unittest  unittest:algo_lib.RegxAltAppend  comment:\"Join names into patterns of at most 64 KiB; refuse a term left open\"", atf_unit::unittest_algo_lib_RegxAltAppend }
@@ -1215,8 +1108,11 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.RetryMute  comment:\"A retry body runs with verbose off; accept, nesting and a throw restore it\"", atf_unit::unittest_algo_lib_RetryMute }
         ,{ "atfdb.unittest  unittest:algo_lib.ReverseBits  comment:\"\"", atf_unit::unittest_algo_lib_ReverseBits }
         ,{ "atfdb.unittest  unittest:algo_lib.SameObject  comment:\"Resolve pairs of names through the dynamic linker and check which pairs name one loaded object\"", atf_unit::unittest_algo_lib_SameObject }
+        ,{ "atfdb.unittest  unittest:algo_lib.ScaledInt  comment:\"ReadScaledMaybe, DecodeBEIntN and EncodeBEIntN accept and refuse a table of inputs\"", atf_unit::unittest_algo_lib_ScaledInt }
         ,{ "atfdb.unittest  unittest:algo_lib.SchedTime  comment:\"\"", atf_unit::unittest_algo_lib_SchedTime }
+        ,{ "atfdb.unittest  unittest:algo_lib.SelectCpuHz  comment:\"the counter rate comes from the first source that states one: kernel, variable, host file, then P-state figures\"", atf_unit::unittest_algo_lib_SelectCpuHz }
         ,{ "atfdb.unittest  unittest:algo_lib.SetupHangupSignal  comment:\"A daemon started with SIGHUP blocked still hears its hangup\"", atf_unit::unittest_algo_lib_SetupHangupSignal }
+        ,{ "atfdb.unittest  unittest:algo_lib.SharedJobs  comment:\"Check the job count algo::GetSharedJobs gives on CPU counts around each tier bound\"", atf_unit::unittest_algo_lib_SharedJobs }
         ,{ "atfdb.unittest  unittest:algo_lib.Sleep  comment:\"\"", atf_unit::unittest_algo_lib_Sleep }
         ,{ "atfdb.unittest  unittest:algo_lib.Smallstr  comment:\"\"", atf_unit::unittest_algo_lib_Smallstr }
         ,{ "atfdb.unittest  unittest:algo_lib.SmallstrEq  comment:\"\"", atf_unit::unittest_algo_lib_SmallstrEq }
@@ -1237,6 +1133,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.SubstPlaceholder  comment:\"Replace placeholders, blanks inside included, and keep redirects\"", atf_unit::unittest_algo_lib_SubstPlaceholder }
         ,{ "atfdb.unittest  unittest:algo_lib.SubstringIndex  comment:\"\"", atf_unit::unittest_algo_lib_SubstringIndex }
         ,{ "atfdb.unittest  unittest:algo_lib.SysEval  comment:\"\"", atf_unit::unittest_algo_lib_SysEval }
+        ,{ "atfdb.unittest  unittest:algo_lib.SysEvalEintr  comment:\"A signal that interrupts SysEval's read neither ends the output nor corrupts it\"", atf_unit::unittest_algo_lib_SysEvalEintr }
         ,{ "atfdb.unittest  unittest:algo_lib.Tabulate  comment:\"\"", atf_unit::unittest_algo_lib_Tabulate }
         ,{ "atfdb.unittest  unittest:algo_lib.Tempfile  comment:\"\"", atf_unit::unittest_algo_lib_Tempfile }
         ,{ "atfdb.unittest  unittest:algo_lib.TestString  comment:\"\"", atf_unit::unittest_algo_lib_TestString }
@@ -1257,6 +1154,8 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:algo_lib.U128PrintHex  comment:\"\"", atf_unit::unittest_algo_lib_U128PrintHex }
         ,{ "atfdb.unittest  unittest:algo_lib.UnescapeC  comment:\"\"", atf_unit::unittest_algo_lib_UnescapeC }
         ,{ "atfdb.unittest  unittest:algo_lib.Url  comment:\"\"", atf_unit::unittest_algo_lib_Url }
+        ,{ "atfdb.unittest  unittest:algo_lib.WatchPgroup  comment:\"Under watch_pgroup, a group ProcStart starts dies when its starter dies of SIGKILL\"", atf_unit::unittest_algo_lib_WatchPgroup }
+        ,{ "atfdb.unittest  unittest:algo_lib.WatcherGone  comment:\"A ProcStart whose watcher is gone kills the group it started and fails with EPIPE; the next start forks a fresh watcher\"", atf_unit::unittest_algo_lib_WatcherGone }
         ,{ "atfdb.unittest  unittest:algo_lib.WordCursTempstr  comment:\"Cursors refuse an owning temporary; Word_curs walks every word\"", atf_unit::unittest_algo_lib_WordCursTempstr }
         ,{ "atfdb.unittest  unittest:algo_lib.Zigzag  comment:\"\"", atf_unit::unittest_algo_lib_Zigzag }
         ,{ "atfdb.unittest  unittest:algo_lib.flock  comment:\"\"", atf_unit::unittest_algo_lib_flock }
@@ -1267,6 +1166,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:atf_unit.Outfile  comment:\"\"", atf_unit::unittest_atf_unit_Outfile }
         ,{ "atfdb.unittest  unittest:lib_cred.Token  comment:\"Read tokens and credentials from files when no credd answers\"", atf_unit::unittest_lib_cred_Token }
         ,{ "atfdb.unittest  unittest:lib_crypto.AesGcm  comment:\"AesGcmOpen reads what AesGcmSeal wrote, and refuses a changed byte, a wrong key and a short value\"", atf_unit::unittest_lib_crypto_AesGcm }
+        ,{ "atfdb.unittest  unittest:lib_crypto.AesVector  comment:\"AES-GCM with AAD and AES-CTR give the published vectors, and refuse bad lengths\"", atf_unit::unittest_lib_crypto_AesVector }
         ,{ "atfdb.unittest  unittest:lib_crypto.Digest  comment:\"Digest and DigestFile give the FIPS 180 and RFC 1321 values of abc, and refuse an unknown hash\"", atf_unit::unittest_lib_crypto_Digest }
         ,{ "atfdb.unittest  unittest:lib_crypto.Hmac  comment:\"Hmac gives the RFC 4231 test case 2 value, and Pbkdf2 and Scrypt the published vectors\"", atf_unit::unittest_lib_crypto_Hmac }
         ,{ "atfdb.unittest  unittest:lib_crypto.Rsa  comment:\"RsaRaw and SignRs256 give the values Python and the openssl CLI give for a fixed test key\"", atf_unit::unittest_lib_crypto_Rsa }
@@ -1277,6 +1177,7 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:lib_exec.HiddenHeap  comment:\"lib_exec starts its command when the heap is hidden from forked children\"", atf_unit::unittest_lib_exec_HiddenHeap }
         ,{ "atfdb.unittest  unittest:lib_exec.Parallel1  comment:\"Run ten commands that wait for each other, and check that all ten run at once\"", atf_unit::unittest_lib_exec_Parallel1 }
         ,{ "atfdb.unittest  unittest:lib_exec.PtyIn  comment:\"\"", atf_unit::unittest_lib_exec_PtyIn }
+        ,{ "atfdb.unittest  unittest:lib_exec.SshFresh  comment:\"Decide the ssh connection sharing for controlpath none, a socket-writable directory and a mode-500 directory\"", atf_unit::unittest_lib_exec_SshFresh }
         ,{ "atfdb.unittest  unittest:lib_exec.Timeout  comment:\"\"", atf_unit::unittest_lib_exec_Timeout }
         ,{ "atfdb.unittest  unittest:lib_exec.TooManyFds  comment:\"\"", atf_unit::unittest_lib_exec_TooManyFds }
         ,{ "atfdb.unittest  unittest:lib_http.DuplicateHeader  comment:\"A repeated list header joins; a repeated single header is refused\"", atf_unit::unittest_lib_http_DuplicateHeader }
@@ -1371,8 +1272,10 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:lib_json.FmtJson_u8_0  comment:\"Json conversion: U8 0\"", atf_unit::unittest_lib_json_FmtJson_u8_0 }
         ,{ "atfdb.unittest  unittest:lib_json.FmtJson_u8_max  comment:\"Json conversion: U8 max\"", atf_unit::unittest_lib_json_FmtJson_u8_max }
         ,{ "atfdb.unittest  unittest:lib_json.InvalidUtf8  comment:\"A byte outside valid UTF-8 serializes as U+FFFD\"", atf_unit::unittest_lib_json_InvalidUtf8 }
+        ,{ "atfdb.unittest  unittest:lib_json.JsonForm  comment:\"Print a table of values in each JSON form and check the text\"", atf_unit::unittest_lib_json_JsonForm }
         ,{ "atfdb.unittest  unittest:lib_json.MapDrift  comment:\"Build two maps with AddMapValue and compare them with GetMapDrift\"", atf_unit::unittest_lib_json_MapDrift }
         ,{ "atfdb.unittest  unittest:lib_json.NestingLimit  comment:\"Accept 512 nested arrays, refuse 513 and 300K\"", atf_unit::unittest_lib_json_NestingLimit }
+        ,{ "atfdb.unittest  unittest:lib_json.NodeFindPath  comment:\"A path finds one field whatever the object size\"", atf_unit::unittest_lib_json_NodeFindPath }
         ,{ "atfdb.unittest  unittest:lib_json.NumberCombined1  comment:\"Number - combined 1\"", atf_unit::unittest_lib_json_NumberCombined1 }
         ,{ "atfdb.unittest  unittest:lib_json.NumberCombined2  comment:\"Number - combined 2\"", atf_unit::unittest_lib_json_NumberCombined2 }
         ,{ "atfdb.unittest  unittest:lib_json.NumberDecimal  comment:\"Number - decimal dot\"", atf_unit::unittest_lib_json_NumberDecimal }
@@ -1388,6 +1291,8 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:lib_json.ObjFieldTokenFalse  comment:\"Single false token field\"", atf_unit::unittest_lib_json_ObjFieldTokenFalse }
         ,{ "atfdb.unittest  unittest:lib_json.ObjFieldTokenNull  comment:\"Single null token field\"", atf_unit::unittest_lib_json_ObjFieldTokenNull }
         ,{ "atfdb.unittest  unittest:lib_json.ObjFieldTokenTrue  comment:\"Single true token field\"", atf_unit::unittest_lib_json_ObjFieldTokenTrue }
+        ,{ "atfdb.unittest  unittest:lib_json.PerfTree  comment:\"Time the parse and the delete of a 13,400-node tree; print cycles per node\"", atf_unit::unittest_lib_json_PerfTree }
+        ,{ "atfdb.unittest  unittest:lib_json.Scan  comment:\"Scan a JSON text with no tree: a key, an escaped key, a skipped value, a fault\"", atf_unit::unittest_lib_json_Scan }
         ,{ "atfdb.unittest  unittest:lib_json.SecString  comment:\"Single json security string\"", atf_unit::unittest_lib_json_SecString }
         ,{ "atfdb.unittest  unittest:lib_json.SimpleNumber  comment:\"Single simple number\"", atf_unit::unittest_lib_json_SimpleNumber }
         ,{ "atfdb.unittest  unittest:lib_json.SimpleString  comment:\"Single simple string\"", atf_unit::unittest_lib_json_SimpleString }
@@ -1397,27 +1302,46 @@ static void atf_unit::unittest_LoadStatic() {
         ,{ "atfdb.unittest  unittest:lib_json.TokenNull  comment:\"Single null token\"", atf_unit::unittest_lib_json_TokenNull }
         ,{ "atfdb.unittest  unittest:lib_json.TokenTrue  comment:\"Single true token\"", atf_unit::unittest_lib_json_TokenTrue }
         ,{ "atfdb.unittest  unittest:lib_json.Typical  comment:\"Normal case similar to typical usage\"", atf_unit::unittest_lib_json_Typical }
-        ,{ "atfdb.unittest  unittest:lib_llm.Eval  comment:\"Run two turns of a session on a stub claude: resume, proxy url, answer, cost\"", atf_unit::unittest_lib_llm_Eval }
-        ,{ "atfdb.unittest  unittest:lib_prefix.Expr  comment:\"Pick segments with +, in memory and stored, ranges and files; refuse bad ones\"", atf_unit::unittest_lib_prefix_Expr }
-        ,{ "atfdb.unittest  unittest:lib_prefix.Index  comment:\"Build the parent index as segments are written, heal a lost one, reindex\"", atf_unit::unittest_lib_prefix_Index }
-        ,{ "atfdb.unittest  unittest:lib_prefix.Legacy  comment:\"Read a segment an older llt wrote with two parents: first parent only\"", atf_unit::unittest_lib_prefix_Legacy }
-        ,{ "atfdb.unittest  unittest:lib_prefix.Prefix  comment:\"Build the context of a turn, and find segments by prefix key\"", atf_unit::unittest_lib_prefix_Prefix }
-        ,{ "atfdb.unittest  unittest:lib_prefix.PutGet  comment:\"Write segments, write one again, and read each back with its type\"", atf_unit::unittest_lib_prefix_PutGet }
-        ,{ "atfdb.unittest  unittest:lib_prefix.Resolve  comment:\"Name segments by refs, ids, id prefixes and parent steps\"", atf_unit::unittest_lib_prefix_Resolve }
-        ,{ "atfdb.unittest  unittest:lib_prefix.ShortName  comment:\"Cut refs and segment ids to short forms unique in their folder\"", atf_unit::unittest_lib_prefix_ShortName }
-        ,{ "atfdb.unittest  unittest:lib_prefix.Snapshot  comment:\"Write a snapshot segment, its index/snapshot line, and reindex it\"", atf_unit::unittest_lib_prefix_Snapshot }
+        ,{ "atfdb.unittest  unittest:lib_llp.FileAsk  comment:\"Ask posts a req once, and a later run gets the answer the harness wrote\"", atf_unit::unittest_lib_llp_FileAsk }
+        ,{ "atfdb.unittest  unittest:lib_llp.FileBranch  comment:\"A req and the hold name the branch the harness runs the sub-task in, and a release empties it\"", atf_unit::unittest_lib_llp_FileBranch }
+        ,{ "atfdb.unittest  unittest:lib_llp.FileFold  comment:\"Fold an llp file: a later attribute wins, open reopens, a torn row is skipped\"", atf_unit::unittest_lib_llp_FileFold }
+        ,{ "atfdb.unittest  unittest:lib_llp.FileLock  comment:\"A second run of an llp file fails as llp.busy, and HolderPid names the holder\"", atf_unit::unittest_lib_llp_FileLock }
+        ,{ "atfdb.unittest  unittest:lib_llp.FileMismatch  comment:\"Ask under a key the file holds with another question fails as llp.mismatch\"", atf_unit::unittest_lib_llp_FileMismatch }
+        ,{ "atfdb.unittest  unittest:lib_llp.FileNext  comment:\"GetNext of an llp file says run, wait, answer and done, each in its case\"", atf_unit::unittest_lib_llp_FileNext }
         ,{ "atfdb.unittest  unittest:lib_rl.CandWord  comment:\"A completed name lands as one quoted word, and a drawn line shows its control bytes\"", atf_unit::unittest_lib_rl_CandWord }
         ,{ "atfdb.unittest  unittest:lib_rl.CommonVerbPrefix  comment:\"TAB inserts what every candidate verb agrees on, and nothing when none matches\"", atf_unit::unittest_lib_rl_CommonVerbPrefix }
         ,{ "atfdb.unittest  unittest:lib_rl.ComplQuoted  comment:\"Complete a name that needs quotes as a plain one completes\"", atf_unit::unittest_lib_rl_ComplQuoted }
         ,{ "atfdb.unittest  unittest:lib_rl.EditComplete  comment:\"TAB lands a unique candidate with a blank, inserts a shared prefix, lists on a repeat\"", atf_unit::unittest_lib_rl_EditComplete }
         ,{ "atfdb.unittest  unittest:lib_rl.EditHistory  comment:\"^P/^N walk history back to the typed line; ^R searches, ^G restores, Enter accepts\"", atf_unit::unittest_lib_rl_EditHistory }
         ,{ "atfdb.unittest  unittest:lib_rl.EditKey  comment:\"Editing keys and escape sequences change the line and cursor as the emacs bindings do\"", atf_unit::unittest_lib_rl_EditKey }
+        ,{ "atfdb.unittest  unittest:lib_rl.EditLines  comment:\"A line holding newlines edits by line; C-p and C-n move a line, then reach history\"", atf_unit::unittest_lib_rl_EditLines }
         ,{ "atfdb.unittest  unittest:lib_rl.EditQuoted  comment:\"Tab keeps a quoted directory open for typing, and replaces a closed quoted word whole\"", atf_unit::unittest_lib_rl_EditQuoted }
+        ,{ "atfdb.unittest  unittest:lib_rl.EditUndo  comment:\"C-_ takes back a group of edits: typing in a row, or kills of one kind in a row\"", atf_unit::unittest_lib_rl_EditUndo }
+        ,{ "atfdb.unittest  unittest:lib_rl.EditWord  comment:\"A word key stops at punctuation, and M-c, M-u, M-l change the case of the word after the cursor\"", atf_unit::unittest_lib_rl_EditWord }
         ,{ "atfdb.unittest  unittest:lib_rl.EditWordEdge  comment:\"Tab completes at a word edge as the tokenizer splits words, and Enter closes an open quote\"", atf_unit::unittest_lib_rl_EditWordEdge }
         ,{ "atfdb.unittest  unittest:lib_rl.HistoryFile  comment:\"Where a session history file lives, and how the app names it\"", atf_unit::unittest_lib_rl_HistoryFile }
+        ,{ "atfdb.unittest  unittest:lib_rl.Paste  comment:\"A bracketed paste lands on the line sanitized, its newlines joined, and runs no key\"", atf_unit::unittest_lib_rl_Paste }
         ,{ "atfdb.unittest  unittest:lib_rl.PathCand  comment:\"A path completion offers an entry of the cwd that starts with a dash as ./<entry>\"", atf_unit::unittest_lib_rl_PathCand }
         ,{ "atfdb.unittest  unittest:lib_rl.Word  comment:\"How a line being edited splits into the word to complete and its directory and name\"", atf_unit::unittest_lib_rl_Word }
+        ,{ "atfdb.unittest  unittest:lib_rl.YankPop  comment:\"M-y after C-y swaps in older kills, wrapping; the kill ring keeps 32\"", atf_unit::unittest_lib_rl_YankPop }
         ,{ "atfdb.unittest  unittest:lib_sql.Main  comment:\"\"", atf_unit::unittest_lib_sql_Main }
+        ,{ "atfdb.unittest  unittest:lib_tui.Anchor  comment:\"Keep the line at the top of a scrolled text node as its text changes above and below it\"", atf_unit::unittest_lib_tui_Anchor }
+        ,{ "atfdb.unittest  unittest:lib_tui.FindMatch  comment:\"FindMatch ignores case unless the pattern holds an upper-case letter\"", atf_unit::unittest_lib_tui_FindMatch }
+        ,{ "atfdb.unittest  unittest:lib_tui.Fit  comment:\"Width and Fit count columns, skipping color escapes and giving a wide character two\"", atf_unit::unittest_lib_tui_Fit }
+        ,{ "atfdb.unittest  unittest:lib_tui.FlushMove  comment:\"Flush moves the cursor to the cell after a non-ASCII character before writing it\"", atf_unit::unittest_lib_tui_FlushMove }
+        ,{ "atfdb.unittest  unittest:lib_tui.Head  comment:\"Keep a head row on the first row of a text node as it scrolls, cut to whole items\"", atf_unit::unittest_lib_tui_Head }
+        ,{ "atfdb.unittest  unittest:lib_tui.InputWrap  comment:\"Wrap the input line over its rows, and keep the row of the cursor in view\"", atf_unit::unittest_lib_tui_InputWrap }
+        ,{ "atfdb.unittest  unittest:lib_tui.JsonOutline  comment:\"Render a text that parses whole as a JSON object or array as an outline, and any other text as markdown\"", atf_unit::unittest_lib_tui_JsonOutline }
+        ,{ "atfdb.unittest  unittest:lib_tui.LineDiff  comment:\"Diff two texts by lines: hunks with context as diff -u writes them, or every line\"", atf_unit::unittest_lib_tui_LineDiff }
+        ,{ "atfdb.unittest  unittest:lib_tui.LineShown  comment:\"LineShownQ tells the lines a wrapped text node shows, by its last paint and its scroll\"", atf_unit::unittest_lib_tui_LineShown }
+        ,{ "atfdb.unittest  unittest:lib_tui.Markdown  comment:\"Render markdown for a text node: blocks, inline markup, wrapping with a hanging indent, a table\"", atf_unit::unittest_lib_tui_Markdown }
+        ,{ "atfdb.unittest  unittest:lib_tui.Palette  comment:\"An ANSI color the text names paints as its lib_tui.FDb.xterm index, when not 0\"", atf_unit::unittest_lib_tui_Palette }
+        ,{ "atfdb.unittest  unittest:lib_tui.Relayout  comment:\"Lay out a text node again as its text grows and changes between frames\"", atf_unit::unittest_lib_tui_Relayout }
+        ,{ "atfdb.unittest  unittest:lib_tui.Render  comment:\"Lay out and paint a two-pane scene with borders, a selected line, a scrolled text and the input line, then zoom\"", atf_unit::unittest_lib_tui_Render }
+        ,{ "atfdb.unittest  unittest:lib_tui.Rule  comment:\"Paint windows under rules, and a sidebar's separator joined to its rule\"", atf_unit::unittest_lib_tui_Rule }
+        ,{ "atfdb.unittest  unittest:lib_tui.Splice  comment:\"Show the lines spliced into a Lines node, keeping the line at its top as lines change\"", atf_unit::unittest_lib_tui_Splice }
+        ,{ "atfdb.unittest  unittest:lib_tui.Table  comment:\"Size table columns to their widest cell and wrap the free text past the width\"", atf_unit::unittest_lib_tui_Table }
+        ,{ "atfdb.unittest  unittest:lib_tui.WrapBreak  comment:\"WrapText breaks at a newline, carrying the style and leading the next line with REST\"", atf_unit::unittest_lib_tui_WrapBreak }
         ,{ "atfdb.unittest  unittest:lib_ws.Frame16  comment:\"\"", atf_unit::unittest_lib_ws_Frame16 }
         ,{ "atfdb.unittest  unittest:lib_ws.Frame64  comment:\"\"", atf_unit::unittest_lib_ws_Frame64 }
         ,{ "atfdb.unittest  unittest:lib_ws.RsvBits  comment:\"\"", atf_unit::unittest_lib_ws_RsvBits }
@@ -2279,14 +2203,8 @@ inline static i32 atf_unit::trace_N() {
 // --- atf_unit.FDb..Init
 // Set all fields to initial values.
 void atf_unit::FDb_Init() {
+    _db.acr_ed_proc.closefd = true; // the child inherits no descriptor above 2
     _db.acr_ed_path = algo::strptr("bin/acr_ed");
-    _db.acr_ed_pid = pid_t(0);
-    _db.acr_ed_timeout = i32(0);
-    _db.acr_ed_memlimitmb = u32(0);
-    _db.acr_ed_status = i32(0);
-    _db.acr_ed_pgroup = bool(false);
-    _db.acr_ed_reaper = bool(false);
-    _db.acr_ed_cmdpid = i32(0);
     // number: initialize Tpool
     _db.number_free      = NULL;
     _db.number_blocksize = algo::BumpToPow2(64 * sizeof(atf_unit::FNumber)); // allocate 64-127 elements at a time
@@ -2363,9 +2281,6 @@ void atf_unit::FDb_Uninit() {
 
     // atf_unit.FDb.unittest.Uninit (Lary)  //
     // skip destruction in global scope
-
-    // atf_unit.FDb.acr_ed.Uninit (Exec)  //
-    acr_ed_Kill(); // kill child, ensure forward progress
 }
 
 // --- atf_unit.FKeyrow..Uninit
@@ -3456,7 +3371,7 @@ void atf_unit::JsonAry_Uninit(atf_unit::JsonAry& parent) {
 
 // --- atf_unit.JsonAry..FmtJson
 // Create JSON representation of atf_unit::JsonAry under PARENT node
-// cfmt:atf_unit.JsonAry.Json  printfmt:Auto
+// cfmt:atf_unit.JsonAry.Json  printfmt:Raw
 lib_json::FNode * atf_unit::JsonAry_FmtJson(atf_unit::JsonAry& row, lib_json::FNode *parent) {
 
     algo::aryptr<algo::Smallstr20> name_ary = name_Getary(row);
@@ -3559,7 +3474,7 @@ bool atf_unit::TypeA_ReadStrptrMaybe(atf_unit::TypeA &parent, algo::strptr in_st
 
 // --- atf_unit.TypeA..FmtJson
 // Create JSON representation of atf_unit::TypeA under PARENT node
-// cfmt:atf_unit.TypeA.Json  printfmt:Auto
+// cfmt:atf_unit.TypeA.Json  printfmt:Raw
 lib_json::FNode * atf_unit::TypeA_FmtJson(atf_unit::TypeA row, lib_json::FNode *parent) {
     return i32_FmtJson(row.typea,parent);
 }
@@ -4076,6 +3991,7 @@ void atf_unit::StaticCheck() {
 int main(int argc, char **argv) {
     try {
         algo_lib::FDb_Init();
+        lib_json::FDb_Init();
         lib_pb::FDb_Init();
         lib_ams::FDb_Init();
         lib_cred::FDb_Init();
@@ -4083,12 +3999,11 @@ int main(int argc, char **argv) {
         lib_curl::FDb_Init();
         lib_exec::FDb_Init();
         lib_http::FDb_Init();
-        lib_json::FDb_Init();
-        lib_llm::FDb_Init();
+        lib_llp::FDb_Init();
         lib_netio::FDb_Init();
-        lib_prefix::FDb_Init();
         lib_rl::FDb_Init();
         lib_sql::FDb_Init();
+        lib_tui::FDb_Init();
         lib_ws::FDb_Init();
         atf_unit::FDb_Init();
         algo_lib::_db.argc = argc;
@@ -4107,12 +4022,11 @@ int main(int argc, char **argv) {
     try {
         atf_unit::FDb_Uninit();
         lib_ws::FDb_Uninit();
+        lib_tui::FDb_Uninit();
         lib_sql::FDb_Uninit();
         lib_rl::FDb_Uninit();
-        lib_prefix::FDb_Uninit();
         lib_netio::FDb_Uninit();
-        lib_llm::FDb_Uninit();
-        lib_json::FDb_Uninit();
+        lib_llp::FDb_Uninit();
         lib_http::FDb_Uninit();
         lib_exec::FDb_Uninit();
         lib_curl::FDb_Uninit();
@@ -4120,6 +4034,7 @@ int main(int argc, char **argv) {
         lib_cred::FDb_Uninit();
         lib_ams::FDb_Uninit();
         lib_pb::FDb_Uninit();
+        lib_json::FDb_Uninit();
         algo_lib::FDb_Uninit();
     } catch(algo_lib::ErrorX &) {
         // don't print anything, might crash

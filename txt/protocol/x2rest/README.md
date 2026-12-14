@@ -81,7 +81,7 @@ Only an endpoint listed in `x2db.apimethod` is exposed.  Each one runs the comma
 | `GET /api/v1/intf/rxq`        | [x2cmd.intf](/txt/protocol/x2cmd/intf.md)           | `x2rest.Rxq`                              | Show every node's network devices and their fabric attachment |
 | `GET /api/v1/intf/uc`         | [x2cmd.intf](/txt/protocol/x2cmd/intf.md)           | `x2rest.Intfuc`                           | Show every node's network devices and their fabric attachment |
 | `POST /api/v1/jsstream`       | [x2cmd.jsstream](/txt/protocol/x2cmd/jsstream.md)   | `x2rest.Jsstream`                         | Purge or delete a JetStream stream, as the NATS API would |
-| `GET /api/v1/ls`              | [x2cmd.ls](/txt/protocol/x2cmd/ls.md)               | `x2rest.Pathname`                         | Directory entries |
+| `GET /api/v1/ls`              | [x2cmd.ls](/txt/protocol/x2cmd/ls.md)               | `x2rest.Pathentry`                        | Directory entries |
 | `GET /api/v1/metric`          | [x2cmd.metric](/txt/protocol/x2cmd/metric.md)       | `x2rest.Metric`                           | Show the counters and gauges every process publishes |
 | `GET /api/v1/msgschema`       | [x2cmd.msgschema](/txt/protocol/x2cmd/msgschema.md) |                                           | Message layout tables of this gateway's build |
 | `GET /api/v1/node`            | [x2cmd.node](/txt/protocol/x2cmd/node.md)           | `x2rest.Node`                             | Show the machines the cluster runs on, and take one out of service |

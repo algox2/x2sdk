@@ -75,6 +75,23 @@ static void CollectParentns(amc::FNs &tgt, amc::FNs &parentns) {
 
 // -----------------------------------------------------------------------------
 
+// Write into OUT the include block that opens every .cpp file of NS: the hard-coded
+// include, then the headers of the namespaces the .cpp uses, then the endinclude pragma
+// (abt stops scanning for headers there).  A namespace split into several .cpp files
+// (dmmeta.nscpp.ncpp) opens each of them with the same block.
+void amc::PrintCppInclude(amc::FNs &ns, cstring &out) {
+    out << "#include \"include/algo.h\"  // hard-coded include\n";
+    if (ch_N(ns.ns)) {
+        ind_beg(amc::ns_c_cppincl_curs, usedns, ns) if (ch_N(usedns.ns) > 0) {
+            out << "#include \"include/gen/"<<usedns.ns<<"_gen.h\"" << eol;
+            out << "#include \"include/gen/"<<usedns.ns<<"_gen.inl.h\"" << eol;
+        }ind_end;
+        out << "//#pragma endinclude" << eol;
+    }
+}
+
+// -----------------------------------------------------------------------------
+
 // Emit #pragma once for all headers and inline headers, #includes for all cpp files, and include
 // scan guards for all headers.
 void amc::GenInclude() {
@@ -100,7 +117,6 @@ void amc::GenInclude() {
         ns.hdr  = &outfile_Create(ns, Subst(R, "include/gen/$ns_gen.h")).text;
         ns.inl  = &outfile_Create(ns, Subst(R, "include/gen/$ns_gen.inl.h")).text;
         ns.cpp  = &outfile_Create(ns, Subst(R, "cpp/gen/$ns_gen.cpp")).text;
-        *ns.cpp  << "#include \"include/algo.h\"  // hard-coded include\n";
     }ind_end;
 
     // Add pragmas
@@ -116,6 +132,9 @@ void amc::GenInclude() {
     amc::GfuncInclude();
 
     // Add auto-generated includes
+    ind_beg(amc::_db_ns_curs, ns,amc::_db) if (ns.c_nscpp) {
+        amc::PrintCppInclude(ns, *ns.cpp);
+    }ind_end;
     ind_beg(amc::_db_ns_curs, ns,amc::_db) if (ns.c_nscpp && ch_N(ns.ns)) {
         ind_beg(amc::ns_c_nsinclude_curs, nsinclude, ns) {
             if (nsinclude.sys) {
@@ -128,14 +147,9 @@ void amc::GenInclude() {
             *ns.hdr << "#include \"include/gen/"<<usedns.ns<<"_gen.h\"" << eol;
             *ns.inl << "#include \"include/gen/"<<usedns.ns<<"_gen.inl.h\"" << eol;
         }ind_end;
-        ind_beg(amc::ns_c_cppincl_curs, usedns, ns) if (ch_N(usedns.ns) > 0) {
-            *ns.cpp << "#include \"include/gen/"<<usedns.ns<<"_gen.h\"" << eol;
-            *ns.cpp << "#include \"include/gen/"<<usedns.ns<<"_gen.inl.h\"" << eol;
-        }ind_end;
         // This pragma lets abt stop scanning headers here and compute out-of-date files faster.
         *ns.inl << "//#pragma endinclude" << eol;
         *ns.hdr << "//#pragma endinclude" << eol;
-        *ns.cpp << "//#pragma endinclude" << eol;
     }ind_end;
 }
 

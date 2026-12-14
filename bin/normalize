@@ -15,7 +15,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# Build the tree and run the citests of a cijob (normalize by default).  A run is deterministic and
+# Build the tree and run the citests of a cijob (normalize by default), passing the arguments after
+# it to atf_ci (a benchmark gate passes -capture in a capture pipeline).  A run is deterministic and
 # takes no lock: runs on one host share it, each in its own checkout and build directory, and the
 # compiler cache is keyed by content.
 
@@ -23,4 +24,4 @@ set -o pipefail
 set -e
 job="${1:-normalize}"
 echo "# Running tests: $(acr atfdb.citest.cijob:$job -field citest | tr '\n' ',')"
-(ai && atf_ci -maxerr:1000 -cijob:"${job}") 2>&1 | hilite -e
+(ai && atf_ci -maxerr:1000 -cijob:"${job}" "${@:2}") 2>&1 | hilite -e

@@ -19,6 +19,8 @@
 
 
 #pragma once
+#include "include/gen/dev_gen.h"
+#include "include/gen/algo_gen.h"
 //#pragma endinclude
 // gen:ns_enums
 
@@ -30,14 +32,27 @@ enum lib_git_FieldIdEnum {    // lib_git.FieldId.value
 
 enum { lib_git_FieldIdEnum_N = 1 };
 
+
+// --- lib_git_TableIdEnum
+
+enum lib_git_TableIdEnum {              // lib_git.TableId.value
+     lib_git_TableId_dev_Gendir   = 0   // dev.Gendir -> lib_git.FGendir
+    ,lib_git_TableId_dev_gendir   = 0   // dev.gendir -> lib_git.FGendir
+};
+
+enum { lib_git_TableIdEnum_N = 2 };
+
 namespace lib_git { // gen:ns_pkeytypedef
 } // gen:ns_pkeytypedef
 namespace lib_git { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
+namespace lib_git { struct _db_gendir_curs; }
 namespace lib_git { struct trace; }
 namespace lib_git { struct FDb; }
+namespace lib_git { struct FGendir; }
 namespace lib_git { struct FieldId; }
+namespace lib_git { struct TableId; }
 namespace lib_git { extern struct lib_git::FDb _db; }
 namespace lib_git { // gen:ns_print_struct
 
@@ -56,7 +71,12 @@ void                 trace_Print(lib_git::trace& row, algo::cstring& str) __attr
 // --- lib_git.FDb
 // create: lib_git.FDb._db (Global)
 struct FDb { // lib_git.FDb: In-memory database for lib_git
-    lib_git::trace   trace;   //
+    lib_git::FGendir*    gendir_lary[36];            // level array
+    i64                  gendir_n;                   // number of elements in array
+    lib_git::FGendir**   ind_gendir_buckets_elems;   // pointer to bucket array
+    i32                  ind_gendir_buckets_n;       // number of elements in bucket array
+    i32                  ind_gendir_n;               // number of elements in the hash table
+    lib_git::trace       trace;                      //
 };
 // Parse strptr into known type and add to database.
 // Return value is true unless an error occurs. If return value is false, algo_lib::_db.errtext has error text
@@ -88,11 +108,128 @@ bool                 RemoveStrptrMaybe(algo::strptr str);
 // func:lib_git.FDb._db.XrefMaybe
 bool                 _db_XrefMaybe();
 
+// Allocate memory for new default row.
+// If out of memory, process is killed.
+// func:lib_git.FDb.gendir.Alloc
+lib_git::FGendir&    gendir_Alloc() __attribute__((__warn_unused_result__, nothrow));
+// Allocate memory for new element. If out of memory, return NULL.
+// func:lib_git.FDb.gendir.AllocMaybe
+lib_git::FGendir*    gendir_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+// Create new row from struct.
+// Return pointer to new element, or NULL if insertion failed (due to out-of-memory, duplicate key, etc)
+// func:lib_git.FDb.gendir.InsertMaybe
+lib_git::FGendir*    gendir_InsertMaybe(const dev::Gendir &value) __attribute__((nothrow));
+// Allocate space for one element. If no memory available, return NULL.
+// func:lib_git.FDb.gendir.AllocMem
+void*                gendir_AllocMem() __attribute__((__warn_unused_result__, nothrow));
+// Return true if index is empty
+// func:lib_git.FDb.gendir.EmptyQ
+inline bool          gendir_EmptyQ() __attribute__((nothrow, pure));
+// Look up row by row id. Return NULL if out of range
+// func:lib_git.FDb.gendir.Find
+inline lib_git::FGendir* gendir_Find(u64 t) __attribute__((__warn_unused_result__, nothrow, pure));
+// Return pointer to last element of array, or NULL if array is empty
+// func:lib_git.FDb.gendir.Last
+inline lib_git::FGendir* gendir_Last() __attribute__((nothrow, pure));
+// Return number of items in the pool
+// func:lib_git.FDb.gendir.N
+inline i64           gendir_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Remove all elements from Lary
+// func:lib_git.FDb.gendir.RemoveAll
+void                 gendir_RemoveAll() __attribute__((nothrow));
+// Delete last element of array. Do nothing if array is empty.
+// func:lib_git.FDb.gendir.RemoveLast
+void                 gendir_RemoveLast() __attribute__((nothrow));
+// 'quick' Access row by row id. No bounds checking.
+// func:lib_git.FDb.gendir.qFind
+inline lib_git::FGendir& gendir_qFind(u64 t) __attribute__((nothrow, pure));
+// Insert row into all appropriate indices. If error occurs, store error
+// in algo_lib::_db.errtext and return false. Caller must Delete or Unref such row.
+// func:lib_git.FDb.gendir.XrefMaybe
+bool                 gendir_XrefMaybe(lib_git::FGendir &row);
+
+// Return true if hash is empty
+// func:lib_git.FDb.ind_gendir.EmptyQ
+inline bool          ind_gendir_EmptyQ() __attribute__((nothrow));
+// Find row by key. Return NULL if not found.
+// func:lib_git.FDb.ind_gendir.Find
+lib_git::FGendir*    ind_gendir_Find(const algo::strptr& key) __attribute__((__warn_unused_result__, nothrow));
+// Look up row by key and return reference. Throw exception if not found
+// func:lib_git.FDb.ind_gendir.FindX
+lib_git::FGendir&    ind_gendir_FindX(const algo::strptr& key);
+// Find row by key. If not found, create and x-reference a new row with with this key.
+// func:lib_git.FDb.ind_gendir.GetOrCreate
+lib_git::FGendir&    ind_gendir_GetOrCreate(const algo::strptr& key);
+// Return number of items in the hash
+// func:lib_git.FDb.ind_gendir.N
+inline i32           ind_gendir_N() __attribute__((__warn_unused_result__, nothrow, pure));
+// Insert row into hash table. Return true if row is reachable through the hash after the function completes.
+// func:lib_git.FDb.ind_gendir.InsertMaybe
+bool                 ind_gendir_InsertMaybe(lib_git::FGendir& row) __attribute__((nothrow));
+// Remove reference to element from hash index. If element is not in hash, do nothing
+// func:lib_git.FDb.ind_gendir.Remove
+void                 ind_gendir_Remove(lib_git::FGendir& row) __attribute__((nothrow));
+// Reserve enough room in the hash for N more elements. Return success code.
+// func:lib_git.FDb.ind_gendir.Reserve
+void                 ind_gendir_Reserve(int n) __attribute__((nothrow));
+// Reserve enough room for exacty N elements. Return success code.
+// func:lib_git.FDb.ind_gendir.AbsReserve
+void                 ind_gendir_AbsReserve(int n) __attribute__((nothrow));
+
+// cursor points to valid item
+// func:lib_git.FDb.gendir_curs.Reset
+inline void          _db_gendir_curs_Reset(_db_gendir_curs &curs, lib_git::FDb &parent) __attribute__((nothrow));
+// cursor points to valid item
+// func:lib_git.FDb.gendir_curs.ValidQ
+inline bool          _db_gendir_curs_ValidQ(_db_gendir_curs &curs) __attribute__((nothrow));
+// proceed to next item
+// func:lib_git.FDb.gendir_curs.Next
+inline void          _db_gendir_curs_Next(_db_gendir_curs &curs) __attribute__((nothrow));
+// item access
+// func:lib_git.FDb.gendir_curs.Access
+inline lib_git::FGendir& _db_gendir_curs_Access(_db_gendir_curs &curs) __attribute__((nothrow));
 // Set all fields to initial values.
 // func:lib_git.FDb..Init
 void                 FDb_Init();
 // func:lib_git.FDb..Uninit
-inline void          FDb_Uninit() __attribute__((nothrow));
+void                 FDb_Uninit() __attribute__((nothrow));
+
+// --- lib_git.FGendir
+// create: lib_git.FDb.gendir (Lary)
+// global access: gendir (Lary, by rowid)
+// global access: ind_gendir (Thash, hash field gendir)
+struct FGendir { // lib_git.FGendir
+    lib_git::FGendir*   ind_gendir_next;      // hash next
+    u32                 ind_gendir_hashval;   // hash value
+    algo::Smallstr100   gendir;               // Directory relative to the top, without a trailing slash
+    algo::Smallstr16    target;               // Tool that writes the directory
+    algo::cstring       comment;              //
+    // func:lib_git.FGendir..AssignOp
+    inline lib_git::FGendir& operator =(const lib_git::FGendir &rhs) = delete;
+    // func:lib_git.FGendir..CopyCtor
+    inline               FGendir(const lib_git::FGendir &rhs) = delete;
+private:
+    // func:lib_git.FGendir..Ctor
+    inline               FGendir() __attribute__((nothrow));
+    // func:lib_git.FGendir..Dtor
+    inline               ~FGendir() __attribute__((nothrow));
+    friend lib_git::FGendir&    gendir_Alloc() __attribute__((__warn_unused_result__, nothrow));
+    friend lib_git::FGendir*    gendir_AllocMaybe() __attribute__((__warn_unused_result__, nothrow));
+    friend void                 gendir_RemoveAll() __attribute__((nothrow));
+    friend void                 gendir_RemoveLast() __attribute__((nothrow));
+};
+// Copy fields out of row
+// func:lib_git.FGendir.base.CopyOut
+void                 gendir_CopyOut(lib_git::FGendir &row, dev::Gendir &out) __attribute__((nothrow));
+// Copy fields in to row
+// func:lib_git.FGendir.base.CopyIn
+void                 gendir_CopyIn(lib_git::FGendir &row, dev::Gendir &in) __attribute__((nothrow));
+
+// Set all fields to initial values.
+// func:lib_git.FGendir..Init
+inline void          FGendir_Init(lib_git::FGendir& parent);
+// func:lib_git.FGendir..Uninit
+void                 FGendir_Uninit(lib_git::FGendir& parent) __attribute__((nothrow));
 
 // --- lib_git.FieldId
 #pragma pack(push,1)
@@ -146,7 +283,68 @@ inline void          FieldId_Init(lib_git::FieldId& parent);
 // cfmt:lib_git.FieldId.String  printfmt:Raw
 // func:lib_git.FieldId..Print
 void                 FieldId_Print(lib_git::FieldId row, algo::cstring& str) __attribute__((nothrow));
+
+// --- lib_git.TableId
+struct TableId { // lib_git.TableId: Index of table in this namespace
+    i32   value;   //   -1  index of table
+    // func:lib_git.TableId.value.Cast
+    inline               operator lib_git_TableIdEnum() const __attribute__((nothrow));
+    // func:lib_git.TableId..Ctor
+    inline               TableId() __attribute__((nothrow));
+    // func:lib_git.TableId..FieldwiseCtor
+    explicit inline               TableId(i32 in_value) __attribute__((nothrow));
+    // func:lib_git.TableId..EnumCtor
+    inline               TableId(lib_git_TableIdEnum arg) __attribute__((nothrow));
+};
+// Get value of field as enum type
+// func:lib_git.TableId.value.GetEnum
+inline lib_git_TableIdEnum value_GetEnum(const lib_git::TableId& parent) __attribute__((nothrow));
+// Set value of field from enum type.
+// func:lib_git.TableId.value.SetEnum
+inline void          value_SetEnum(lib_git::TableId& parent, lib_git_TableIdEnum rhs) __attribute__((nothrow));
+// Convert numeric value of field to one of predefined string constants.
+// If string is found, return a static C string. Otherwise, return NULL.
+// func:lib_git.TableId.value.ToCstr
+const char*          value_ToCstr(const lib_git::TableId& parent) __attribute__((nothrow));
+// Convert value to a string. First, attempt conversion to a known string.
+// If no string matches, print value as a numeric value.
+// func:lib_git.TableId.value.Print
+void                 value_Print(const lib_git::TableId& parent, algo::cstring &lhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, do not modify field and return false.
+// In case of success, return true
+// func:lib_git.TableId.value.SetStrptrMaybe
+bool                 value_SetStrptrMaybe(lib_git::TableId& parent, algo::strptr rhs) __attribute__((nothrow));
+// Convert string to field.
+// If the string is invalid, set numeric value to DFLT
+// func:lib_git.TableId.value.SetStrptr
+void                 value_SetStrptr(lib_git::TableId& parent, algo::strptr rhs, lib_git_TableIdEnum dflt) __attribute__((nothrow));
+// Convert string to field. Return success value
+// func:lib_git.TableId.value.ReadStrptrMaybe
+bool                 value_ReadStrptrMaybe(lib_git::TableId& parent, algo::strptr rhs) __attribute__((nothrow));
+
+// Read fields of lib_git::TableId from an ascii string.
+// The format of the string is the format of the lib_git::TableId's only field
+// func:lib_git.TableId..ReadStrptrMaybe
+bool                 TableId_ReadStrptrMaybe(lib_git::TableId &parent, algo::strptr in_str) __attribute__((nothrow));
+// Set all fields to initial values.
+// func:lib_git.TableId..Init
+inline void          TableId_Init(lib_git::TableId& parent);
+// print string representation of ROW to string STR
+// cfmt:lib_git.TableId.String  printfmt:Raw
+// func:lib_git.TableId..Print
+void                 TableId_Print(lib_git::TableId row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
+namespace lib_git { // gen:ns_curstext
+
+struct _db_gendir_curs {// cursor
+    typedef lib_git::FGendir ChildType;
+    lib_git::FDb *parent;
+    i64 index;
+    _db_gendir_curs(){ parent=NULL; index=0; }
+};
+
+} // gen:ns_curstext
 namespace lib_git { // gen:ns_func
 // func:lib_git...StaticCheck
 void                 StaticCheck();
@@ -155,4 +353,5 @@ void                 StaticCheck();
 namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const lib_git::trace &row);// cfmt:lib_git.trace.String
 inline algo::cstring &operator <<(algo::cstring &str, const lib_git::FieldId &row);// cfmt:lib_git.FieldId.String
+inline algo::cstring &operator <<(algo::cstring &str, const lib_git::TableId &row);// cfmt:lib_git.TableId.String
 }

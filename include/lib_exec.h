@@ -67,4 +67,12 @@ namespace lib_exec { // update-hdr
 
     // Frees FDs for stdout and stderr
     void RefurbishStd(lib_exec::FSyscmd &cmd);
+
+    // Decide whether an ssh connection must skip connection sharing.  With CONTROLMASTER other than
+    // "no", ssh binds its master socket at CONTROLPATH, and when the directory of CONTROLPATH
+    // refuses the socket (a sandbox that guards ~/.ssh), ssh exits 255 before it runs the command.
+    // CONTROLMASTER and CONTROLPATH are the values `ssh -G <host>` prints for them.
+    // Return true when the caller should pass -o ControlMaster=no -o ControlPath=none.
+    // The decision binds and removes a probe socket in that directory (ProbeSockCreate).
+    bool ProbeSshFresh(strptr controlmaster, strptr controlpath);
 }

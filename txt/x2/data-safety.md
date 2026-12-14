@@ -4,8 +4,9 @@
 This file explains when X2 can lose data, what the cluster does to
 prevent it, and what a user must understand to get the guarantee they
 need.  The mechanisms described here are the acklevel — the count of
-nodes that hold a message — and the rules that gate consumption,
-durability, and acknowledgment on it.
+nodes that hold a message — and the rules that gate consumption and
+durability on it, and the answer to each kind of write
+([What a write acknowledgment promises](#what-a-write-acknowledgment-promises)).
 
 ### What the acklevel counts
 <a href="#what-the-acklevel-counts"></a>
@@ -21,6 +22,43 @@ it, the message is at acklevel 2.
 Node count is the measure because a node is the failure domain: two
 copies on one node die together, and a copy on disk promises nothing
 a copy in RAM does not until the node holding it is a different one.
+
+### What a write acknowledgment promises
+<a href="#what-a-write-acknowledgment-promises"></a>
+
+Each kind of write is answered at one acklevel.  No answer waits for a disk
+flush; the acklevel counts nodes, and a copy in a node's memory counts.
+
+| write                                       | answered when                      | a loss of one node after the answer |
+| ------------------------------------------- | ---------------------------------- | ----------------------------------- |
+| Kafka produce at `acks=all` (`-1`)          | acklevel 2: a second node holds it | loses no answered record |
+| JetStream publish (the PubAck)              | acklevel 2: a second node holds it | loses no answered record |
+| Kafka produce at `acks=1`                   | acklevel 1: sequenced              | can cancel the record |
+| native `UGPubMsg`, MQTT QoS 1 or 2          | acklevel 1: sequenced              | can cancel the record |
+| Kafka `acks=0`, native `Seqmsg`, MQTT QoS 0 | never                              | can cancel the record |
+
+- On a cluster of one node, the acklevel 2 answers come at acklevel 1, the most
+  that node can reach.
+- A partition whose committers stand on fewer live nodes than the promise, after
+  a recorded node loss, refuses `acks=all` with `NOT_ENOUGH_REPLICAS` before it
+  sequences the record, and answers `NOT_ENOUGH_REPLICAS_AFTER_APPEND` for a
+  record sequenced before the loss.  A JetStream publish gets
+  `JSInsufficientResourcesErr` in both cases.  `acks=1` keeps writing, reads keep
+  going on the copy that is left, `redundancy_low` is raised, and `part -addcmt`
+  restores the second copy.
+- A writer that needs a record to survive a node loss uses `acks=all`, or reads
+  the record back at acklevel 2.
+- Step `ackkill` of test `kafka.outage` kills the node that sequences a topic
+  under `acks=all` load, and finds every answered record.
+
+In Kafka terms, `min.insync.replicas` is 2, the nodes an `acks=all` answer waits
+for, and a topic's `replication.factor` is `ncmt`, the disk copies of each
+partition.  Metadata lists as a partition's replicas a broker on each node that
+holds its records, the appender's and each committer's, and a broker in each
+zone none of those covers, so a consumer reads in its own zone (protocols.md).
+A node of no zone is a zone of its own, so an unzoned cluster lists a broker on
+every node.  The list can be longer than the factor, and Kafka admin tools read
+its length as the factor.
 
 ### The loss scenario
 <a href="#the-loss-scenario"></a>
@@ -78,8 +116,20 @@ redundancy, so nothing a consumer acted on can be unsaid.  The cluster's own
 repair work proceeds at the effective level throughout, because recovery must not
 stall waiting for the node whose loss it is repairing.
 
+A suspected loss holds the writers too.  A txn keeps each record in its cache
+until a settlement quorum of committer nodes stores it (stream settlement), so
+a partition with as many committers as the promise stops its writers within one
+band when one committer freezes.  `commit_stall` names that committer, and the
+stall ends when it resumes, or when its supervisor restarts it past its
+heartbeat timeout (60 seconds for x2cmt).  A dead committer's disk still holds
+what it stored, so its last position counts: when its node is gone for good, the
+stall ends when the operator removes the committer (`part -delcmt`), or when the
+nodes recorded down leave fewer nodes up than the promise.
+That stall is the price of the promise.  A partition with more committers than
+the promise (three at acklevel 2) keeps publishing while one of them freezes.
+
 What is already acked stays acked.  A message that reached acklevel 2
-was acked at it, and an ack is a fact no node loss can unsay: the
+was acked at it, and reaching acklevel 2 is a fact no node loss can unsay: the
 count includes the copies on the dead node's disk, so history acked
 before the loss remains readable at acklevel 2 while the node is
 down.  Only the level of new messages is limited by the failure.
@@ -92,6 +142,15 @@ node that sequences it.  Take one node down.  A partition that lost a copy still
 has the home node and the other copy's node holding every new record, and a
 partition that lost its home node is taken over by a node that holds a copy, so
 every partition keeps offering acklevel 2 to new writes through a single loss.
+
+A cluster file gives each node a `zone:`, the failure domain of its host, such as
+an availability zone.  A partition's copies go to distinct nodes first and then
+to distinct zones, the home node's zone counted, so with `ncmt:2` and `cmthome`
+off in three zones every zone holds every record, and with `cmthome` on the second
+copy sits in another zone; either way the loss of a zone loses no answered record.
+A node with no zone is a zone of its own, so a cluster without zones spreads its
+copies over its nodes.  The zone is read where a copy is placed: at genesis, at
+`part -create` and at `part -addcmt:any`; a placed copy stays where it is.
 
 The topology's `cmthome` puts a partition's first disk copy on its home node
 instead, and `part -addcmt:any` prefers the home node the same way.  Steady

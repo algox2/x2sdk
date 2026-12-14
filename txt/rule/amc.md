@@ -19,7 +19,8 @@ to a `gendb` row lasts until the next run.
 generate an empty enum, registry or symbol block and exit 0.  An empty table file is how a
 directory says that a table is present and empty.  A file input has no row that says it,
 so a test universe that needs an empty side table is a directory.  Stdin reads once, so
-under `-in_dir:-` side tables come from `data`, and the `amc.sideload` notice says so.
+under `-in_dir:-` side tables come from `data`, and the `amc.sideload` notice says so.  Side tables are a gconst's values, a
+gstatic's or gfunc source's rows and a gsymbol's table (`amc.sidetable`).
 
 **A library's policy reaches generated code as a call.**  Every tool reads `-help`,
 `-version`, `-debug` and the other common options, and what each one does is algo_lib's
@@ -47,12 +48,15 @@ outlives the build that wrote it, and a field removed from the schema leaves its
 on every older row.  A finput with `strict:N` skips a row it fails to read, so a reader
 that refused the row would drop it silently.  A parser of typed input (amc's own load, the
 `gli` `-filter` and `-set` attributes, the `acr_compl` request line) sets
-`algo_lib::_db.strict_attr`, so a typo in `data/` still stops amc at its row.
+`algo_lib::_db.strict_attr`, so a typo in `data/` still stops amc at its row.  `acr.rowid` is skipped by
+`_ReadFieldMaybe` with or without `strict_attr` (amctest ReadTupleUnknownAttr)
+(`amc.readattr`).
 
 **A finput's update refuses the field it fails to copy.**  The process that answered the
 command mutates its own row before it publishes the change.  An update that left a field
 behind would report success there, and every other process would go on enforcing the old
-value.
+value.  The update puts the row back through `InsertMaybe` on a hash and
+`Insert` on a Bheap or Atree (`amc.finputupdate`).
 
 **A write buffer closes at its ceiling.**  Say a gateway answers a client that keeps
 asking and stops reading.  The backlog then only grows, while a client that reads drains
@@ -71,7 +75,11 @@ hangup as one more read event, and the end reaches the handler after the last me
 `<Header>Msgs_PrintFmt`, so a generic library stays tied to no protocol, and a new message
 prints correctly by being declared.  A fixed field of a message that header stripping
 keeps (a file chunk's offset, a ssim record's verb) looks to the schema like a header, so
-the `strip` flag says which messages are layers.
+the `strip` flag says which messages are layers.  A nested print passes the nested
+message's own length, so a forged record prints as its bytes and no printer reads
+past its message (`amc.printbound`).  Varlens share one area at the message's
+full size; a `gendb.msgfield` row's offset, width and aux mean what its fldtype
+says (`amc.varlen`).
 
 **A dispatch is projected by a `displang` row.**  Deriving it from "every message is
 projected" would select every executable's `In`, `Shm` and `Syscmd` dispatch the moment a
@@ -120,6 +128,30 @@ whose key can run long fits it to the width itself, for instance as a head of th
 key and a hash of the whole key.  A substr hash field stores no value: it is a view of
 its source field, so its lookups compare the whole key (atf_amc
 `ThashSmallstrKey`).
+
+### Steps, namespaces and bookkeeping
+<a href="#steps-namespaces-and-bookkeeping"></a>
+
+- `amc.nsfile`: a generated file opens with its namespace's license, and
+  `gen_ns_write` writes it in that namespace's turn.
+- `amc.cppsym`: `gendb.cppsym` registers ctype structs, fconst and gconst
+  constants, pnew constructors, gsymbol strings, gstatic references and `extrn:Y`
+  functions; `apm.mixedfile` and `src_ed` read it.
+- `amc.armbit`: a library step gets a tree-wide bit at the top of its band's mask;
+  an executable numbers its own steps from the bottom, in `Steps()` order.
+- `amc.memcheck`: the memory checker marks through `MemcheckedPoolQ` and
+  `MarkElemQ` (cpp/amc/tpool.cpp).
+- `amc.gfunc`: with a gfuncsrc, amc declares each function in the row's namespace
+  and assigns it at the end of that namespace's `FDb_Init`.
+- `amc.passorder`: a step that composes a message (heartbeat, serve) is in band
+  work, one that moves buffered bytes out is in output; only work and idle have a
+  time hook heap.
+- `amc.projlayout`: `CountStructField` records each member's offset on
+  `amc.FField.offset` as it writes that member's `algo_assert`.
+- `amc.langstep`: Rust has one crate root, the namespace holding a projected
+  dispatch, so `lang_rs` walks every namespace.
+- `amc.scanzero`: a scanner that holds a valid length of 0 is a refused command
+  that waits its turn; the `Fbuf` ceiling check is `amc.fbuf_ceiling`.
 
 ### Naming a record in generated code
 <a href="#naming-a-record-in-generated-code"></a>
@@ -192,4 +224,6 @@ Ins(&R, init->body, "$index_Find($keylit)->$hookname = $bound; // gfunc:$gfunc")
 ```
 
 `cpp/amc/gfunc.cpp` and the tfunc generators in `cpp/amc/hook.cpp` follow the
-generator rules (`llrule amc`: `replscope`, `funchelper`, `varprefix`).
+generator rules (`llrule amc`: `replscope`, `funchelper`, `varprefix`).  A `$`-expression takes
+the shortest key that matches: with `$hook` defined, `$hookname` reads as `$hook`
+then `name`.

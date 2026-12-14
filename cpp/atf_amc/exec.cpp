@@ -72,9 +72,9 @@ void atf_amc::amctest_ReadProc() {
 
     prlog("reading output 1");
     cstring out1;
-    amc.fstdout = "|";
+    amc.proc.fstdout = "|";
     amc_Start(amc);
-    ind_beg(algo::FileLine_curs,line,amc.from_stdout) {
+    ind_beg(algo::FileLine_curs,line,amc.proc.from_stdout) {
         out1 << line << eol;
     }ind_end;
 
@@ -104,7 +104,7 @@ void atf_amc::amctest_ExecSh() {
         command::bash_proc bash;
         algo_lib::_db.cmdline.verbose++;
         bash.cmd.c = "ls";
-        bash.fstdout = ">/dev/null";
+        bash.proc.fstdout = ">/dev/null";
         vrfy_(FindStr(bash_ToCmdline(bash),"verbose")==-1);
         vrfy_(bash_Exec(bash)==0);
         algo_lib::_db.cmdline.verbose--;
@@ -113,8 +113,8 @@ void atf_amc::amctest_ExecSh() {
 
 void atf_amc::amctest_ExecVerbose() {
     command::amc_proc amc;
-    amc.fstdout = ">/dev/null";
-    amc.fstderr = ">/dev/null";
+    amc.proc.fstdout = ">/dev/null";
+    amc.proc.fstderr = ">/dev/null";
     u8 save = algo_lib::_db.cmdline.verbose;
     // this will exec with verbose off by 1 (254)
     // if no sufficient room allocated in argv, this will cause stack corruption

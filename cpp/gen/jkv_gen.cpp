@@ -78,15 +78,6 @@ void jkv::ReadArgv() {
     }
     command::jkv_ReadArgv(cmd, args, err);
     bool run = algo_lib::cmdline_OnArgv(command::jkv_help, err); // dmmeta.ffunc:algo_lib.FDb.cmdline.OnArgv
-    // dmmeta.floadtuples:command.jkv.in
-    if (run) {
-        algo_lib::ResetErrtext();
-        if (!jkv::LoadTuplesMaybe(cmd.in,true)) {
-            prerr("jkv.load_input  "<<algo_lib::DetachBadTags());
-            algo_lib::_db.exit_code = 1;
-            run = false;
-        }
-    }
     if (!run) {
         _exit(algo_lib::_db.exit_code);
     }

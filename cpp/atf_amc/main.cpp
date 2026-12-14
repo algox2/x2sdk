@@ -533,7 +533,7 @@ void atf_amc::Main() {
                 command::atf_amc_proc child;
                 child.cmd.amctest.expr = amctest.amctest;// will match just 1
                 child.cmd.dofork = false;
-                child.timeout = 900;
+                child.proc.timeout = 900;
                 lib_exec::FSyscmd &syscmd = lib_exec::NewCmd(start,end);
                 syscmd.redir_out          = true;
                 syscmd.show_out           = true;

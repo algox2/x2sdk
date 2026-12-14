@@ -83,6 +83,7 @@ public final class x2 {
         public static final int bad_data = 2;
         public static final int bad_credentials = 3;
         public static final int cont = 4;
+        public static final int unavailable = 5;
 
         // The name of the x2.AuthStatus.value constant VALUE, as the C++ code prints it,
         // or VALUE in decimal when no constant has it.
@@ -98,6 +99,8 @@ public final class x2 {
                 ret = "bad_credentials";
             } else if (value == cont) {
                 ret = "cont";
+            } else if (value == unavailable) {
+                ret = "unavailable";
             }
             return ret;
         }
@@ -116,6 +119,8 @@ public final class x2 {
                 ret = bad_credentials;
             } else if (name.equals("cont")) {
                 ret = cont;
+            } else if (name.equals("unavailable")) {
+                ret = unavailable;
             }
             return ret;
         }
@@ -1401,6 +1406,8 @@ public final class x2 {
         public static final int Storage_held = 28;
         public static final int Bound_reached = 29;
         public static final int Unauthorized = 3;
+        public static final int Ask_again = 30;
+        public static final int Query_table_full = 31;
         public static final int Message_too_large = 4;
         public static final int Bad_signature = 5;
         public static final int Bad_filesystem = 6;
@@ -1460,6 +1467,10 @@ public final class x2 {
                 ret = "Bound reached";
             } else if (value == Unauthorized) {
                 ret = "Unauthorized";
+            } else if (value == Ask_again) {
+                ret = "Ask again";
+            } else if (value == Query_table_full) {
+                ret = "Query table full";
             } else if (value == Message_too_large) {
                 ret = "Message too large";
             } else if (value == Bad_signature) {
@@ -1528,6 +1539,10 @@ public final class x2 {
                 ret = Bound_reached;
             } else if (name.equals("Unauthorized")) {
                 ret = Unauthorized;
+            } else if (name.equals("Ask again")) {
+                ret = Ask_again;
+            } else if (name.equals("Query table full")) {
+                ret = Query_table_full;
             } else if (name.equals("Message too large")) {
                 ret = Message_too_large;
             } else if (name.equals("Bad signature")) {
@@ -2678,10 +2693,12 @@ public final class x2 {
         public algo.UnTime pass_time = new algo.UnTime();  // Appender: every record from next_seq and from pass_part on is stamped above this
         public long pass_part;  // Partition next_seq at the instant pass_time was stamped
         public long pass_create;  // Appender: highest create_seq of the log's child streams at the stamp
+        public long applied;  // Reader: its applied position, set by its own process; 0 for a writing role
+        public long pin;  // Commit member of /sys/cmd: /sys/cmd position the newest snapshot its store pins ends at
 
         // The bytes this value occupies on the wire.
         public int size() {
-            return 77;
+            return 93;
         }
 
         // Write the wire form of this value at buf[off] and return its length,
@@ -2703,6 +2720,8 @@ public final class x2 {
             this.pass_time.encode(buf, off + 53);
             put(buf, off + 61, 8, false, this.pass_part);
             put(buf, off + 69, 8, false, this.pass_create);
+            put(buf, off + 77, 8, false, this.applied);
+            put(buf, off + 85, 8, false, this.pin);
             return length;
         }
 
@@ -2710,8 +2729,8 @@ public final class x2 {
         // bytes, and throw IllegalArgumentException when the frame is short or
         // inconsistent.
         public static MemberHb decode(byte[] buf, int off, int len) {
-            if (len < 77 || buf.length - off < len) {
-                throw new IllegalArgumentException("x2.MemberHb: " + len + " bytes, want at least 77");
+            if (len < 93 || buf.length - off < len) {
+                throw new IllegalArgumentException("x2.MemberHb: " + len + " bytes, want at least 93");
             }
             MemberHb ret = new MemberHb();
             int length = len;
@@ -2727,6 +2746,8 @@ public final class x2 {
             ret.pass_time = algo.UnTime.decode(buf, off + 53, 8);
             ret.pass_part = get(buf, off + 61, 8, false, false);
             ret.pass_create = get(buf, off + 69, 8, false, false);
+            ret.applied = get(buf, off + 77, 8, false, false);
+            ret.pin = get(buf, off + 85, 8, false, false);
             return ret;
         }
     }
@@ -2737,7 +2758,7 @@ public final class x2 {
         public static final int TYPE = 753;
         // The canonical text of the openacr layout of x2.GUMemberMsg,
         // whose hash is the layout's id on /sys/schema.
-        public static final String OPENACR = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:99  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:97  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:98  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
+        public static final String OPENACR = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:115  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:113  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:114  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.applied  fldtype:fixed  arg:u64  offset:97  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pin  fldtype:fixed  arg:u64  offset:105  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
         public RequestId request_id = new RequestId();  // The subscription this report answers
         public MemberHb hb = new MemberHb();  // The member's row as its last heartbeat left it: id, flags, positions, load, epoch, settle
         public boolean elected;  // This member is the stream's recorded appender
@@ -2745,7 +2766,7 @@ public final class x2 {
 
         // The bytes this value occupies on the wire.
         public int size() {
-            return 99;
+            return 115;
         }
 
         // Write the wire form of this value at buf[off] and return its length,
@@ -2762,8 +2783,8 @@ public final class x2 {
             put(buf, off + 4, 4, false, length);
             this.request_id.encode(buf, off + 8);
             this.hb.encode(buf, off + 20);
-            buf[off + 97] = (byte)(this.elected ? 1 : 0);
-            buf[off + 98] = (byte)(this.gone ? 1 : 0);
+            buf[off + 113] = (byte)(this.elected ? 1 : 0);
+            buf[off + 114] = (byte)(this.gone ? 1 : 0);
             return length;
         }
 
@@ -2771,8 +2792,8 @@ public final class x2 {
         // bytes, and throw IllegalArgumentException when the frame is short or
         // inconsistent.
         public static GUMemberMsg decode(byte[] buf, int off, int len) {
-            if (len < 99 || buf.length - off < len) {
-                throw new IllegalArgumentException("x2.GUMemberMsg: " + len + " bytes, want at least 99");
+            if (len < 115 || buf.length - off < len) {
+                throw new IllegalArgumentException("x2.GUMemberMsg: " + len + " bytes, want at least 115");
             }
             GUMemberMsg ret = new GUMemberMsg();
             int length = len;
@@ -2781,13 +2802,13 @@ public final class x2 {
                 throw new IllegalArgumentException("x2.GUMemberMsg: message type " + typ + ", want 753");
             }
             length = (int)(get(buf, off + 4, 4, false, false));
-            if (length < 99 || length > len) {
-                throw new IllegalArgumentException("x2.GUMemberMsg: frame length " + length + " outside [99," + len + "]");
+            if (length < 115 || length > len) {
+                throw new IllegalArgumentException("x2.GUMemberMsg: frame length " + length + " outside [115," + len + "]");
             }
             ret.request_id = RequestId.decode(buf, off + 8, 12);
-            ret.hb = MemberHb.decode(buf, off + 20, 77);
-            ret.elected = buf[off + 97] != 0;
-            ret.gone = buf[off + 98] != 0;
+            ret.hb = MemberHb.decode(buf, off + 20, 93);
+            ret.elected = buf[off + 113] != 0;
+            ret.gone = buf[off + 114] != 0;
             return ret;
         }
     }
@@ -3981,6 +4002,137 @@ public final class x2 {
                 throw new IllegalArgumentException("x2.JsonMsg: frame length " + length + " outside [8," + len + "]");
             }
             ret.data = java.util.Arrays.copyOfRange(buf, off + 8, off + length);
+            return ret;
+        }
+    }
+
+    // x2.KafkaBatchMsg: A Kafka produce batch kept as sent, spanning a position per Kafka record
+    public static final class KafkaBatchMsg implements Encode {
+        // The message type of x2.KafkaBatchMsg.
+        public static final int TYPE = 3306;
+        // The canonical text of the openacr layout of x2.KafkaBatchMsg,
+        // whose hash is the layout's id on /sys/schema.
+        public static final String OPENACR = "gendb.msg  ctype:x2.KafkaBatchMsg  payloadhdr:ams.MsgHeader  type:3306  len:23  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/batch  fldtype:varlen  arg:u8  offset:23  width:19  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/createtime  fldtype:fixed  arg:bool  offset:10  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/keytab  fldtype:varlen2  arg:u8  offset:23  width:0  aux:19\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/maxts  fldtype:fixed  arg:i64  offset:11  width:8  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/nrec  fldtype:fixed  arg:u16  offset:8  width:2  aux:0\n";
+        public int nrec;  // Kafka records in the batch: the positions the record spans
+        public boolean createtime;  // Y: each record's own timestamp is its event time (CreateTime)
+        public long maxts;  // The batch's max_timestamp in ms, which the committer's time lookup reads
+        public byte[] keytab = new byte[0];  // Per record a varint, 0 keyless, else key length*2+tombstone+1, then the key
+        public byte[] batch = new byte[0];  // The v2 record batch as produced, but for max_timestamp, which a CreateTime topic sets to its latest record time
+
+        // The bytes this value occupies on the wire.
+        public int size() {
+            return 23 + keytab.length + batch.length;
+        }
+
+        // Write the wire form of this value at buf[off] and return its length,
+        // which is size().  BUF must hold size() bytes from OFF.
+        public int encode(byte[] buf, int off) {
+            int length = size();
+            if (buf.length - off < length) {
+                throw new IndexOutOfBoundsException("x2.KafkaBatchMsg: " + length + " bytes do not fit");
+            }
+            int pos = off + 23;
+            System.arraycopy(this.keytab, 0, buf, pos, this.keytab.length);
+            pos += this.keytab.length;
+            long keytab_end = pos - off - 23;
+            System.arraycopy(this.batch, 0, buf, pos, this.batch.length);
+            pos += this.batch.length;
+            put(buf, off + 0, 4, false, 3306);
+            if (length > 2147483647L) {
+                throw new IllegalStateException("x2.KafkaBatchMsg: frame length " + length + " is not representable in the length field");
+            }
+            put(buf, off + 4, 4, false, length);
+            put(buf, off + 8, 2, false, this.nrec);
+            buf[off + 10] = (byte)(this.createtime ? 1 : 0);
+            put(buf, off + 11, 8, false, this.maxts);
+            put(buf, off + 19, 4, false, keytab_end);
+            return length;
+        }
+
+        // Read a value from the wire form at buf[off], which spans at most LEN
+        // bytes, and throw IllegalArgumentException when the frame is short or
+        // inconsistent.
+        public static KafkaBatchMsg decode(byte[] buf, int off, int len) {
+            if (len < 23 || buf.length - off < len) {
+                throw new IllegalArgumentException("x2.KafkaBatchMsg: " + len + " bytes, want at least 23");
+            }
+            KafkaBatchMsg ret = new KafkaBatchMsg();
+            int length = len;
+            long typ = get(buf, off + 0, 4, false, false);
+            if (typ != 3306) {
+                throw new IllegalArgumentException("x2.KafkaBatchMsg: message type " + typ + ", want 3306");
+            }
+            length = (int)(get(buf, off + 4, 4, false, false));
+            if (length < 23 || length > len) {
+                throw new IllegalArgumentException("x2.KafkaBatchMsg: frame length " + length + " outside [23," + len + "]");
+            }
+            ret.nrec = (int)get(buf, off + 8, 2, false, false);
+            ret.createtime = buf[off + 10] != 0;
+            ret.maxts = get(buf, off + 11, 8, false, true);
+            int keytab_end = (int)(get(buf, off + 19, 4, false, false));
+            if (keytab_end < 0 || keytab_end > length - 23) {
+                throw new IllegalArgumentException("x2.KafkaBatchMsg: keytab end " + keytab_end + " outside the tail");
+            }
+            ret.keytab = java.util.Arrays.copyOfRange(buf, off + 23, off + 23 + keytab_end);
+            ret.batch = java.util.Arrays.copyOfRange(buf, off + 23 + keytab_end, off + length);
+            return ret;
+        }
+    }
+
+    // x2.KafkaMarkerMsg: Outcome of a Kafka transaction on one partition, written by its coordinator; only a gateway's Kafka path writes one
+    public static final class KafkaMarkerMsg implements Encode {
+        // The message type of x2.KafkaMarkerMsg.
+        public static final int TYPE = 3307;
+        // The canonical text of the openacr layout of x2.KafkaMarkerMsg,
+        // whose hash is the layout's id on /sys/schema.
+        public static final String OPENACR = "gendb.msg  ctype:x2.KafkaMarkerMsg  payloadhdr:ams.MsgHeader  type:3307  len:19  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/commit  fldtype:fixed  arg:bool  offset:18  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/epoch  fldtype:fixed  arg:i16  offset:16  width:2  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/producer_id  fldtype:fixed  arg:i64  offset:8  width:8  aux:0\n";
+        public long producer_id;  // Producer id of the transaction
+        public int epoch;  // Producer epoch the coordinator ended it at; it ends the producer's open transaction at this epoch or below
+        public boolean commit;  // Y: the transaction's records stand; N: aborted, read_committed readers skip them
+
+        // The bytes this value occupies on the wire.
+        public int size() {
+            return 19;
+        }
+
+        // Write the wire form of this value at buf[off] and return its length,
+        // which is size().  BUF must hold size() bytes from OFF.
+        public int encode(byte[] buf, int off) {
+            int length = size();
+            if (buf.length - off < length) {
+                throw new IndexOutOfBoundsException("x2.KafkaMarkerMsg: " + length + " bytes do not fit");
+            }
+            put(buf, off + 0, 4, false, 3307);
+            if (length > 2147483647L) {
+                throw new IllegalStateException("x2.KafkaMarkerMsg: frame length " + length + " is not representable in the length field");
+            }
+            put(buf, off + 4, 4, false, length);
+            put(buf, off + 8, 8, false, this.producer_id);
+            put(buf, off + 16, 2, false, this.epoch);
+            buf[off + 18] = (byte)(this.commit ? 1 : 0);
+            return length;
+        }
+
+        // Read a value from the wire form at buf[off], which spans at most LEN
+        // bytes, and throw IllegalArgumentException when the frame is short or
+        // inconsistent.
+        public static KafkaMarkerMsg decode(byte[] buf, int off, int len) {
+            if (len < 19 || buf.length - off < len) {
+                throw new IllegalArgumentException("x2.KafkaMarkerMsg: " + len + " bytes, want at least 19");
+            }
+            KafkaMarkerMsg ret = new KafkaMarkerMsg();
+            int length = len;
+            long typ = get(buf, off + 0, 4, false, false);
+            if (typ != 3307) {
+                throw new IllegalArgumentException("x2.KafkaMarkerMsg: message type " + typ + ", want 3307");
+            }
+            length = (int)(get(buf, off + 4, 4, false, false));
+            if (length < 19 || length > len) {
+                throw new IllegalArgumentException("x2.KafkaMarkerMsg: frame length " + length + " outside [19," + len + "]");
+            }
+            ret.producer_id = get(buf, off + 8, 8, false, true);
+            ret.epoch = (int)get(buf, off + 16, 2, false, true);
+            ret.commit = buf[off + 18] != 0;
             return ret;
         }
     }
@@ -7136,8 +7288,8 @@ public final class x2 {
         public long epoch;  // Sequencing epoch, full key; zero until sequenced
         public algo.UnTime event_time = new algo.UnTime();  // Publish time: the publisher's clock at sending, or the gateway's at arrival
         public algo.UnTime seq_time = new algo.UnTime();  // Sequencer clock at sequencing
-        public int nmsg = 1;  // Positions the record spans on each axis: its messages, or a withheld run's messages its reader may not read
-        public byte[] payload = new byte[0];  // The messages, back to back: nmsg of them
+        public int nmsg = 1;  // Positions the record spans on each axis: one per message, nrec per x2.KafkaBatchMsg (MsgCount), or a withheld run's unread positions
+        public byte[] payload = new byte[0];  // The messages, back to back, spanning nmsg positions
 
         // The bytes this value occupies on the wire.
         public int size() {
@@ -8807,6 +8959,82 @@ public final class x2 {
         }
     }
 
+    // x2.UGDefMetricMsg: Define a metric the session publishes, under its principal
+    public static final class UGDefMetricMsg implements Encode {
+        // The message type of x2.UGDefMetricMsg.
+        public static final int TYPE = 3140;
+        // The canonical text of the openacr layout of x2.UGDefMetricMsg,
+        // whose hash is the layout's id on /sys/schema.
+        public static final String OPENACR = "gendb.msg  ctype:x2.UGDefMetricMsg  payloadhdr:ams.MsgHeader  type:3140  len:30  comment:\"\"\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/label  fldtype:varlen  arg:char  offset:30  width:26  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_name  fldtype:varlen2  arg:char  offset:30  width:0  aux:26\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_type  fldtype:fixed  arg:u8  offset:24  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_unit  fldtype:fixed  arg:u8  offset:25  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
+        public RequestId request_id = new RequestId();  // Names the definition; a refusal comes back under it
+        public long metric_index;  // The session's id for the metric, which its pubs and its undef carry
+        public MetricType metric_type = new MetricType();
+        public Unit metric_unit = new Unit();
+        public byte[] metric_name = new byte[0];  // <client>.<name>; the gateway keeps it under the session's principal
+        public byte[] label = new byte[0];  // Label tuple: head is the Prometheus family, each attr a label; empty means not exported
+
+        // The bytes this value occupies on the wire.
+        public int size() {
+            return 30 + metric_name.length + label.length;
+        }
+
+        // Write the wire form of this value at buf[off] and return its length,
+        // which is size().  BUF must hold size() bytes from OFF.
+        public int encode(byte[] buf, int off) {
+            int length = size();
+            if (buf.length - off < length) {
+                throw new IndexOutOfBoundsException("x2.UGDefMetricMsg: " + length + " bytes do not fit");
+            }
+            int pos = off + 30;
+            System.arraycopy(this.metric_name, 0, buf, pos, this.metric_name.length);
+            pos += this.metric_name.length;
+            long metric_name_end = pos - off - 30;
+            System.arraycopy(this.label, 0, buf, pos, this.label.length);
+            pos += this.label.length;
+            put(buf, off + 0, 4, false, 3140);
+            if (length > 2147483647L) {
+                throw new IllegalStateException("x2.UGDefMetricMsg: frame length " + length + " is not representable in the length field");
+            }
+            put(buf, off + 4, 4, false, length);
+            this.request_id.encode(buf, off + 8);
+            put(buf, off + 20, 4, false, this.metric_index);
+            this.metric_type.encode(buf, off + 24);
+            this.metric_unit.encode(buf, off + 25);
+            put(buf, off + 26, 4, false, metric_name_end);
+            return length;
+        }
+
+        // Read a value from the wire form at buf[off], which spans at most LEN
+        // bytes, and throw IllegalArgumentException when the frame is short or
+        // inconsistent.
+        public static UGDefMetricMsg decode(byte[] buf, int off, int len) {
+            if (len < 30 || buf.length - off < len) {
+                throw new IllegalArgumentException("x2.UGDefMetricMsg: " + len + " bytes, want at least 30");
+            }
+            UGDefMetricMsg ret = new UGDefMetricMsg();
+            int length = len;
+            long typ = get(buf, off + 0, 4, false, false);
+            if (typ != 3140) {
+                throw new IllegalArgumentException("x2.UGDefMetricMsg: message type " + typ + ", want 3140");
+            }
+            length = (int)(get(buf, off + 4, 4, false, false));
+            if (length < 30 || length > len) {
+                throw new IllegalArgumentException("x2.UGDefMetricMsg: frame length " + length + " outside [30," + len + "]");
+            }
+            ret.request_id = RequestId.decode(buf, off + 8, 12);
+            ret.metric_index = get(buf, off + 20, 4, false, false);
+            ret.metric_type = MetricType.decode(buf, off + 24, 1);
+            ret.metric_unit = Unit.decode(buf, off + 25, 1);
+            int metric_name_end = (int)(get(buf, off + 26, 4, false, false));
+            if (metric_name_end < 0 || metric_name_end > length - 30) {
+                throw new IllegalArgumentException("x2.UGDefMetricMsg: metric_name end " + metric_name_end + " outside the tail");
+            }
+            ret.metric_name = java.util.Arrays.copyOfRange(buf, off + 30, off + 30 + metric_name_end);
+            ret.label = java.util.Arrays.copyOfRange(buf, off + 30 + metric_name_end, off + length);
+            return ret;
+        }
+    }
+
     // x2.UGEndRequestMsg: User aborts an in-flight request
     public static final class UGEndRequestMsg implements Encode {
         // The message type of x2.UGEndRequestMsg.
@@ -9171,6 +9399,64 @@ public final class x2 {
             ret.mode = Openmode.decode(buf, off + 20, 1);
             ret.replica = (int)get(buf, off + 21, 1, false, false);
             ret.name = java.util.Arrays.copyOfRange(buf, off + 22, off + length);
+            return ret;
+        }
+    }
+
+    // x2.UGPubMetricMsg: Set the value of a metric the session defined
+    public static final class UGPubMetricMsg implements Encode {
+        // The message type of x2.UGPubMetricMsg.
+        public static final int TYPE = 3141;
+        // The canonical text of the openacr layout of x2.UGPubMetricMsg,
+        // whose hash is the layout's id on /sys/schema.
+        public static final String OPENACR = "gendb.msg  ctype:x2.UGPubMetricMsg  payloadhdr:ams.MsgHeader  type:3141  len:28  comment:\"\"\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/n  fldtype:fixed  arg:u64  offset:20  width:8  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/vlast  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
+        public long metric_index;  // The metric, as its definition named it
+        public long vlast;  // The metric's value
+        public long n;  // The client's running count of updates to the value
+
+        // The bytes this value occupies on the wire.
+        public int size() {
+            return 28;
+        }
+
+        // Write the wire form of this value at buf[off] and return its length,
+        // which is size().  BUF must hold size() bytes from OFF.
+        public int encode(byte[] buf, int off) {
+            int length = size();
+            if (buf.length - off < length) {
+                throw new IndexOutOfBoundsException("x2.UGPubMetricMsg: " + length + " bytes do not fit");
+            }
+            put(buf, off + 0, 4, false, 3141);
+            if (length > 2147483647L) {
+                throw new IllegalStateException("x2.UGPubMetricMsg: frame length " + length + " is not representable in the length field");
+            }
+            put(buf, off + 4, 4, false, length);
+            put(buf, off + 8, 4, false, this.metric_index);
+            put(buf, off + 12, 8, false, this.vlast);
+            put(buf, off + 20, 8, false, this.n);
+            return length;
+        }
+
+        // Read a value from the wire form at buf[off], which spans at most LEN
+        // bytes, and throw IllegalArgumentException when the frame is short or
+        // inconsistent.
+        public static UGPubMetricMsg decode(byte[] buf, int off, int len) {
+            if (len < 28 || buf.length - off < len) {
+                throw new IllegalArgumentException("x2.UGPubMetricMsg: " + len + " bytes, want at least 28");
+            }
+            UGPubMetricMsg ret = new UGPubMetricMsg();
+            int length = len;
+            long typ = get(buf, off + 0, 4, false, false);
+            if (typ != 3141) {
+                throw new IllegalArgumentException("x2.UGPubMetricMsg: message type " + typ + ", want 3141");
+            }
+            length = (int)(get(buf, off + 4, 4, false, false));
+            if (length < 28 || length > len) {
+                throw new IllegalArgumentException("x2.UGPubMetricMsg: frame length " + length + " outside [28," + len + "]");
+            }
+            ret.metric_index = get(buf, off + 8, 4, false, false);
+            ret.vlast = get(buf, off + 12, 8, false, false);
+            ret.n = get(buf, off + 20, 8, false, false);
             return ret;
         }
     }
@@ -9921,6 +10207,58 @@ public final class x2 {
         }
     }
 
+    // x2.UGUndefMetricMsg: Retire a metric the session defined
+    public static final class UGUndefMetricMsg implements Encode {
+        // The message type of x2.UGUndefMetricMsg.
+        public static final int TYPE = 3139;
+        // The canonical text of the openacr layout of x2.UGUndefMetricMsg,
+        // whose hash is the layout's id on /sys/schema.
+        public static final String OPENACR = "gendb.msg  ctype:x2.UGUndefMetricMsg  payloadhdr:ams.MsgHeader  type:3139  len:12  comment:\"\"\ngendb.msgfield  msgfield:x2.UGUndefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\n";
+        public long metric_index;  // The metric, as its definition named it
+
+        // The bytes this value occupies on the wire.
+        public int size() {
+            return 12;
+        }
+
+        // Write the wire form of this value at buf[off] and return its length,
+        // which is size().  BUF must hold size() bytes from OFF.
+        public int encode(byte[] buf, int off) {
+            int length = size();
+            if (buf.length - off < length) {
+                throw new IndexOutOfBoundsException("x2.UGUndefMetricMsg: " + length + " bytes do not fit");
+            }
+            put(buf, off + 0, 4, false, 3139);
+            if (length > 2147483647L) {
+                throw new IllegalStateException("x2.UGUndefMetricMsg: frame length " + length + " is not representable in the length field");
+            }
+            put(buf, off + 4, 4, false, length);
+            put(buf, off + 8, 4, false, this.metric_index);
+            return length;
+        }
+
+        // Read a value from the wire form at buf[off], which spans at most LEN
+        // bytes, and throw IllegalArgumentException when the frame is short or
+        // inconsistent.
+        public static UGUndefMetricMsg decode(byte[] buf, int off, int len) {
+            if (len < 12 || buf.length - off < len) {
+                throw new IllegalArgumentException("x2.UGUndefMetricMsg: " + len + " bytes, want at least 12");
+            }
+            UGUndefMetricMsg ret = new UGUndefMetricMsg();
+            int length = len;
+            long typ = get(buf, off + 0, 4, false, false);
+            if (typ != 3139) {
+                throw new IllegalArgumentException("x2.UGUndefMetricMsg: message type " + typ + ", want 3139");
+            }
+            length = (int)(get(buf, off + 4, 4, false, false));
+            if (length < 12 || length > len) {
+                throw new IllegalArgumentException("x2.UGUndefMetricMsg: frame length " + length + " outside [12," + len + "]");
+            }
+            ret.metric_index = get(buf, off + 8, 4, false, false);
+            return ret;
+        }
+    }
+
     // x2.Watchverb: What a UGWatchMsg does to the watch: add a prefix, delete one, or clear them all
     public static final class Watchverb implements Encode {
         public static final int add = 0;
@@ -10173,5 +10511,5 @@ public final class x2 {
 
     // Version of namespace x2, from dmmeta.nsversion
     public static final int Nsversion_major = 1;
-    public static final int Nsversion_minor = 2;
+    public static final int Nsversion_minor = 3;
 }

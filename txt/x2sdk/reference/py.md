@@ -68,7 +68,7 @@ whose function runs on the loop.
 | ---------------- | ------- | ------------ |
 | `gw`             | `''`    | gateways to dial in turn: a comma list of `host:port`, or a list |
 | `token`          | `None`  | bearer token; `None` logs in with no credentials |
-| `hb`             | `True`  | heartbeats: one a second, and a drop after ten silent |
+| `hb`             | `True`  | heartbeats: one a second, and a drop after the silence the gateway granted (10 s by default) |
 | `hbtimeout`      | `0`     | the gateway's idle drop to ask for, in seconds |
 | `pubcredit`      | `True`  | ask for pubcredit ([Pubcredit](#pubcredit)) |
 | `conn_max_retry` | `20`    | passes over the gateway list per outage |
@@ -95,23 +95,26 @@ answers arrive later as events.  The app picks the request id of each request
 that carries one, with `rid()`, and the events that answer it carry that id.  A
 stream is named by the stream id (`sid`) that an `Opened` gave.
 
-| call                               | what it does                              | answered by |
-| ---------------------------------- | ----------------------------------------- | ----------- |
-| `rid()`                            | a request id this run has not given out   | none |
-| `open(rid, name, mode, replica)`   | open every stream that `name` selects     | `Opened` each, then `OpenEnd` |
-| `close_open(rid)`                  | release the streams of open `rid`         | `Closed` each |
-| `fetch(rid, sid, beg, end, flags)` | read positions `[beg, end)` of `sid`      | `Records`, `Gap`, `FetchEnd` |
-| `abort(rid, text)`                 | end fetch `rid`, or a watch from `send`   | `FetchEnd`, or `GwMsg` |
-| `publish(sid, seq, records)`       | publish records from seqno `seq`          | `Rejected` on refusal |
-| `publish_ack(rid, sid, records)`   | publish records that the gateway numbers  | `Acked` or `Rejected` |
-| `sync(sid)`                        | ask where the stream ends, once sequenced | `SyncEnd` |
-| `close_stream(sid)`                | close one stream                          | `Closed` |
-| `send(msg)`                        | send one x2 message as it is              | `GwMsg`, `GwError` |
-| `request_id(rid)`                  | the `x2.RequestId` of `rid`, for `send`   | none |
-| `appmsg_register(text)`            | register an openacr layout                | `Appmsg` |
-| `appmsg_cluster_type(msg)`         | the cluster's type number of a message    | none |
-| `pause(paused)`                    | hold the gateway's input while `paused`   | none |
-| `leave()`                          | end the x2cli library on purpose          | `Disconnected`, `Ended` |
+| call                                                           | what it does                                         | answered by |
+| -------------------------------------------------------------- | ---------------------------------------------------- | ----------- |
+| `rid()`                                                        | a request id this run has not given out              | none |
+| `open(rid, name, mode, replica)`                               | open every stream that `name` selects                | `Opened` each, then `OpenEnd` |
+| `close_open(rid)`                                              | release the streams of open `rid`                    | `Closed` each |
+| `fetch(rid, sid, beg, end, flags)`                             | read positions `[beg, end)` of `sid`                 | `Records`, `Gap`, `FetchEnd` |
+| `abort(rid, text)`                                             | end fetch `rid`, or a watch from `send`              | `FetchEnd`, or `GwMsg` |
+| `publish(sid, seq, records)`                                   | publish records from seqno `seq`                     | `Rejected` on refusal |
+| `publish_ack(rid, sid, records)`                               | publish records that the gateway numbers             | `Acked` or `Rejected` |
+| `sync(sid)`                                                    | ask where the stream ends, once sequenced            | `SyncEnd` |
+| `close_stream(sid)`                                            | close one stream                                     | `Closed` |
+| `send(msg)`                                                    | send one x2 message as it is                         | `GwMsg`, `GwError` |
+| `request_id(rid)`                                              | the `x2.RequestId` of `rid`, for `send`              | none |
+| `appmsg_register(text)`                                        | register an openacr layout                           | `Appmsg` |
+| `metric_def(name, typ, unit, label)`                           | define a client metric, restated on each login       | `GwError` under its `request_id` |
+| `metric_set(m, v)`, `metric_set_n(m, v, n)`, `metric_undef(m)` | set or retire a metric                               | none |
+| `metric_settle_ask()`, `metric_settled()`                      | ask to hear the gateway handled every metric message | `GwMsg` |
+| `appmsg_cluster_type(msg)`                                     | the cluster's type number of a message               | none |
+| `pause(paused)`                                                | hold the gateway's input while `paused`              | none |
+| `leave()`                                                      | end the x2cli library on purpose                     | `Disconnected`, `Ended` |
 
 - `open` takes `mode` `'read'` (the default), `'lane'`, `'append'`, `'held'`,
   `'standby'` or an x2 `Openmode` value.  `replica` defaults to `'A'`.  The
@@ -270,8 +273,9 @@ id is an `int`, or `None` for the null id.
 A record may carry several messages, and `Records.messages` yields one `x2.Rec`
 per message.  `seq` is the position on the stream, partition or lane that the
 fetch reads, and `part_seq` the position on the partition, or `SEQ_NONE`.
-`seq_time` and `event_time` are the times that the cluster and the producer
-stamped.  `payload` is the whole message, and `data` is the data of an
+`seq_time` is the time the cluster stamped.  `event_time` is the message's
+event time: the one its `x2.EventTimeMsg` carries, which a Kafka producer
+stamps on a CreateTime topic, else the record's publish time.  `payload` is the whole message, and `data` is the data of an
 `x2.RawMsg`, or the whole payload otherwise.  `stream_id`, `src` and `epoch`
 name the record's stream, its source node and the epoch that placed it.
 

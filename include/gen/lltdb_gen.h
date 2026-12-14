@@ -26,69 +26,26 @@
 // --- lltdb_FieldIdEnum
 
 enum lltdb_FieldIdEnum {    // lltdb.FieldId.value
-     lltdb_FieldId_inject
-    ,lltdb_FieldId_text
-    ,lltdb_FieldId_wrap
-    ,lltdb_FieldId_comment
+     lltdb_FieldId_uiverb
+    ,lltdb_FieldId_args
     ,lltdb_FieldId_model
-    ,lltdb_FieldId_url
-    ,lltdb_FieldId_modelalias
-    ,lltdb_FieldId_mult
-    ,lltdb_FieldId_usagefld
+    ,lltdb_FieldId_log
+    ,lltdb_FieldId_nav
+    ,lltdb_FieldId_operand
+    ,lltdb_FieldId_comment
     ,lltdb_FieldId_value
-    ,lltdb_FieldId_factor
-    ,lltdb_FieldId_opts
-    ,lltdb_FieldId_journal_days
-    ,lltdb_FieldId_evallog_mb
-    ,lltdb_FieldId_port
-    ,lltdb_FieldId_price
-    ,lltdb_FieldId_speed
-    ,lltdb_FieldId_minprompt
-    ,lltdb_FieldId_input
-    ,lltdb_FieldId_output
-    ,lltdb_FieldId_cache_read
-    ,lltdb_FieldId_cache_write_5m
-    ,lltdb_FieldId_cache_write_1h
-    ,lltdb_FieldId_sidecall
-    ,lltdb_FieldId_header
-    ,lltdb_FieldId_system
-    ,lltdb_FieldId_user
-    ,lltdb_FieldId_dflt
-    ,lltdb_FieldId_tool
-    ,lltdb_FieldId_tooluse
-    ,lltdb_FieldId_usd
 };
 
-enum { lltdb_FieldIdEnum_N = 31 };
+enum { lltdb_FieldIdEnum_N = 8 };
 
 namespace lltdb { // gen:ns_pkeytypedef
-    typedef algo::Smallstr50 InjectPkey;
-    typedef algo::Smallstr50 ModelPkey;
-    typedef algo::Smallstr50 ModelaliasPkey;
-    typedef algo::Smallstr50 MultPkey;
-    typedef algo::Smallstr50 OptsPkey;
-    typedef algo::Smallstr50 PricePkey;
-    typedef algo::Smallstr50 SidecallPkey;
-    typedef algo::Smallstr50 SpeedPkey;
-    typedef algo::Smallstr50 ToolPkey;
-    typedef algo::Smallstr50 ToolusePkey;
-    typedef algo::Smallstr50 UsagefldPkey;
+    typedef algo::Smallstr50 UiverbPkey;
 } // gen:ns_pkeytypedef
 namespace lltdb { // gen:ns_tclass_field
 } // gen:ns_tclass_field
 // gen:ns_fwddecl2
 namespace lltdb { struct FieldId; }
-namespace lltdb { struct Inject; }
-namespace lltdb { struct Model; }
-namespace lltdb { struct Modelalias; }
-namespace lltdb { struct Mult; }
-namespace lltdb { struct Opts; }
-namespace lltdb { struct Price; }
-namespace lltdb { struct Sidecall; }
-namespace lltdb { struct Speed; }
-namespace lltdb { struct Tool; }
-namespace lltdb { struct Tooluse; }
-namespace lltdb { struct Usagefld; }
+namespace lltdb { struct Uiverb; }
 namespace lltdb { // gen:ns_print_struct
 
 // --- lltdb.FieldId
@@ -144,283 +101,36 @@ inline void          FieldId_Init(lltdb::FieldId& parent);
 // func:lltdb.FieldId..Print
 void                 FieldId_Print(lltdb::FieldId row, algo::cstring& str) __attribute__((nothrow));
 
-// --- lltdb.Inject
-struct Inject { // lltdb.Inject: Text Claude Code adds to a user message, which a prompt summary passes by
-    algo::Smallstr50   inject;    //
-    algo::cstring      text;      // Sql regx of the first line of a text block Claude Code adds
-    bool               wrap;      //   false  Y: the block's first line is Claude Code's, and the text after it is typed
+// --- lltdb.Uiverb
+struct Uiverb { // lltdb.Uiverb: A verb of the lltui -ui command line: a /line names it, and the cheap model forms it from text
+    algo::Smallstr50   uiverb;    //
+    algo::cstring      args;      // The arguments it takes, as a person writes them
+    bool               model;     //   true  The command model may call it as a tool; N for a verb only a person types, such as one that widens what a command may do
+    bool               log;       //   true  A run logs the line in the session; N for a verb that only moves or edits, such as cursor-down, which leaves no trace
+    bool               nav;       //   false  Moves only a cursor, point, page, section, focus or history; help hides its keys
+    algo::Smallstr50   operand;   // Type of the item tuple whose key the verb takes as its operand on /compose
     algo::Comment      comment;   //
-    // func:lltdb.Inject..Ctor
-    inline               Inject() __attribute__((nothrow));
+    // func:lltdb.Uiverb..Ctor
+    inline               Uiverb() __attribute__((nothrow));
 };
-// func:lltdb.Inject..ReadFieldMaybe
-bool                 Inject_ReadFieldMaybe(lltdb::Inject& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Inject from an ascii string.
+// func:lltdb.Uiverb..ReadFieldMaybe
+bool                 Uiverb_ReadFieldMaybe(lltdb::Uiverb& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
+// Read fields of lltdb::Uiverb from an ascii string.
 // The format of the string is an ssim Tuple
-// func:lltdb.Inject..ReadStrptrMaybe
-bool                 Inject_ReadStrptrMaybe(lltdb::Inject &parent, algo::strptr in_str) __attribute__((nothrow));
+// func:lltdb.Uiverb..ReadStrptrMaybe
+bool                 Uiverb_ReadStrptrMaybe(lltdb::Uiverb &parent, algo::strptr in_str) __attribute__((nothrow));
 // Set all fields to initial values.
-// func:lltdb.Inject..Init
-inline void          Inject_Init(lltdb::Inject& parent);
+// func:lltdb.Uiverb..Init
+inline void          Uiverb_Init(lltdb::Uiverb& parent);
 // print string representation of ROW to string STR
-// cfmt:lltdb.Inject.String  printfmt:Tuple
-// func:lltdb.Inject..Print
-void                 Inject_Print(lltdb::Inject& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Model
-struct Model { // lltdb.Model: A model the Anthropic API serves, by its canonical id
-    algo::Smallstr50   model;     // Model id as the API reports it in message.model
-    algo::cstring      url;       // Server that serves the model; a call to it goes to <url>/v1/messages
-    algo::Comment      comment;   //
-    // func:lltdb.Model..Ctor
-    inline               Model() __attribute__((nothrow));
-};
-// Compare two fields. Comparison is anti-symmetric: if a>b, then !(b>a).
-// func:lltdb.Model.model.Lt
-inline bool          model_Lt(lltdb::Model& parent, lltdb::Model &rhs) __attribute__((nothrow));
-// Compare two fields.
-// func:lltdb.Model.model.Cmp
-inline i32           model_Cmp(lltdb::Model& parent, lltdb::Model &rhs) __attribute__((nothrow));
-
-// func:lltdb.Model..ReadFieldMaybe
-bool                 Model_ReadFieldMaybe(lltdb::Model& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Model from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Model..ReadStrptrMaybe
-bool                 Model_ReadStrptrMaybe(lltdb::Model &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Model.String  printfmt:Tuple
-// func:lltdb.Model..Print
-void                 Model_Print(lltdb::Model& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Modelalias
-struct Modelalias { // lltdb.Modelalias: Another spelling of a model id, such as one with a release date
-    algo::Smallstr50   modelalias;   // Model id the API may report in place of the model's own
-    algo::Smallstr50   model;        // The model this spelling names
-    algo::Comment      comment;      //
-    // func:lltdb.Modelalias..Ctor
-    inline               Modelalias() __attribute__((nothrow));
-};
-// func:lltdb.Modelalias..ReadFieldMaybe
-bool                 Modelalias_ReadFieldMaybe(lltdb::Modelalias& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Modelalias from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Modelalias..ReadStrptrMaybe
-bool                 Modelalias_ReadStrptrMaybe(lltdb::Modelalias &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Modelalias.String  printfmt:Tuple
-// func:lltdb.Modelalias..Print
-void                 Modelalias_Print(lltdb::Modelalias& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Mult
-struct Mult { // lltdb.Mult: Factor applied to every token rate when a usage field holds this value
-    algo::Smallstr50   mult;      // Usage field and its value, as <usagefld>/<value>
-    algo::U64Dec4      factor;    // Factor applied to every rate of the call
-    algo::Comment      comment;   //
-    // func:lltdb.Mult..Ctor
-    inline               Mult() __attribute__((nothrow));
-};
-// func:lltdb.Mult.usagefld.Get
-algo::strptr         usagefld_Get(lltdb::Mult& parent) __attribute__((__warn_unused_result__, nothrow));
-// func:lltdb.Mult.usagefld.Get2
-algo::strptr         Mult_usagefld_Get(algo::strptr arg) __attribute__((nothrow));
-
-// func:lltdb.Mult.value.Get
-algo::strptr         value_Get(lltdb::Mult& parent) __attribute__((__warn_unused_result__, nothrow));
-// func:lltdb.Mult.value.Get2
-algo::strptr         Mult_value_Get(algo::strptr arg) __attribute__((nothrow));
-
-// func:lltdb.Mult..Concat_usagefld_value
-tempstr              Mult_Concat_usagefld_value( const algo::strptr& usagefld ,const algo::strptr& value );
-// func:lltdb.Mult..ReadFieldMaybe
-bool                 Mult_ReadFieldMaybe(lltdb::Mult& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Mult from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Mult..ReadStrptrMaybe
-bool                 Mult_ReadStrptrMaybe(lltdb::Mult &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Mult.String  printfmt:Tuple
-// func:lltdb.Mult..Print
-void                 Mult_Print(lltdb::Mult& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Opts
-struct Opts { // lltdb.Opts: Options of an llt repo; .llt/config holds one row
-    algo::Smallstr50   opts;           //   "default"  Name of the option set; .llt/config holds the set named default
-    u32                journal_days;   //   7  Days -proxy keeps journal day folders; 0 = keep every day
-    u32                evallog_mb;     //   10  Size of the eval log in MB past which an append keeps its newest half
-    algo::Comment      comment;        //
-    algo::Smallstr50   model;          //   "claude-opus-5-5"  Model -eval asks and -proxy sends a call with no model to
-    u16                port;           //   8417  Port -proxy listens on and -install points Claude Code at
-    // func:lltdb.Opts..Ctor
-    inline               Opts() __attribute__((nothrow));
-};
-// func:lltdb.Opts..ReadFieldMaybe
-bool                 Opts_ReadFieldMaybe(lltdb::Opts& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Opts from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Opts..ReadStrptrMaybe
-bool                 Opts_ReadStrptrMaybe(lltdb::Opts &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:lltdb.Opts..Init
-inline void          Opts_Init(lltdb::Opts& parent);
-// print string representation of ROW to string STR
-// cfmt:lltdb.Opts.String  printfmt:Tuple
-// func:lltdb.Opts..Print
-void                 Opts_Print(lltdb::Opts& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Price
-struct Price { // lltdb.Price: Rates of a model at a speed, for prompts of at least minprompt tokens
-    algo::Smallstr50   price;            // Model, speed and minprompt, as <model>/<speed>/<minprompt>
-    algo::U64Dec4      input;            // Dollars per million fresh input tokens
-    algo::U64Dec4      output;           // Dollars per million output tokens
-    algo::U64Dec4      cache_read;       // Dollars per million tokens read from cache
-    algo::U64Dec4      cache_write_5m;   // Dollars per million tokens written to a cache held five minutes
-    algo::U64Dec4      cache_write_1h;   // Dollars per million tokens written to a cache held one hour
-    algo::Comment      comment;          //
-    // func:lltdb.Price..Ctor
-    inline               Price() __attribute__((nothrow));
-};
-// func:lltdb.Price.model.Get
-algo::strptr         model_Get(lltdb::Price& parent) __attribute__((__warn_unused_result__, nothrow));
-// func:lltdb.Price.model.Get2
-algo::strptr         Price_model_Get(algo::strptr arg) __attribute__((nothrow));
-
-// func:lltdb.Price.speed.Get
-algo::strptr         speed_Get(lltdb::Price& parent) __attribute__((__warn_unused_result__, nothrow));
-// func:lltdb.Price.speed.Get2
-algo::strptr         Price_speed_Get(algo::strptr arg) __attribute__((nothrow));
-
-// func:lltdb.Price.minprompt.Get
-u64                  minprompt_Get(lltdb::Price& parent) __attribute__((__warn_unused_result__, nothrow));
-// func:lltdb.Price.minprompt.Get2
-u64                  Price_minprompt_Get(algo::strptr arg) __attribute__((nothrow));
-
-// func:lltdb.Price..Concat_model_speed_minprompt
-tempstr              Price_Concat_model_speed_minprompt( const algo::strptr& model ,const algo::strptr& speed ,u64 minprompt );
-// func:lltdb.Price..ReadFieldMaybe
-bool                 Price_ReadFieldMaybe(lltdb::Price& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Price from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Price..ReadStrptrMaybe
-bool                 Price_ReadStrptrMaybe(lltdb::Price &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Price.String  printfmt:Tuple
-// func:lltdb.Price..Print
-void                 Price_Print(lltdb::Price& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Sidecall
-struct Sidecall { // lltdb.Sidecall: A kind of side call: a call that leaves its session's chain
-    algo::Smallstr50   sidecall;   //
-    algo::Smallstr50   header;     // Header a call must carry to match; empty matches every call
-    algo::cstring      system;     // Sql regx of the call's system text, its blocks joined by newlines
-    algo::cstring      user;       // Sql regx of the first text block of the call's last message
-    algo::Comment      comment;    //
-    // func:lltdb.Sidecall..Ctor
-    inline               Sidecall() __attribute__((nothrow));
-};
-// func:lltdb.Sidecall..ReadFieldMaybe
-bool                 Sidecall_ReadFieldMaybe(lltdb::Sidecall& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Sidecall from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Sidecall..ReadStrptrMaybe
-bool                 Sidecall_ReadStrptrMaybe(lltdb::Sidecall &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Sidecall.String  printfmt:Tuple
-// func:lltdb.Sidecall..Print
-void                 Sidecall_Print(lltdb::Sidecall& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Speed
-struct Speed { // lltdb.Speed: An output speed the API reports in usage.speed
-    algo::Smallstr50   speed;     // Value of usage.speed
-    bool               dflt;      //   false  Assumed when usage omits speed
-    algo::Comment      comment;   //
-    // func:lltdb.Speed..Ctor
-    inline               Speed() __attribute__((nothrow));
-};
-// func:lltdb.Speed..ReadFieldMaybe
-bool                 Speed_ReadFieldMaybe(lltdb::Speed& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Speed from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Speed..ReadStrptrMaybe
-bool                 Speed_ReadStrptrMaybe(lltdb::Speed &parent, algo::strptr in_str) __attribute__((nothrow));
-// Set all fields to initial values.
-// func:lltdb.Speed..Init
-inline void          Speed_Init(lltdb::Speed& parent);
-// print string representation of ROW to string STR
-// cfmt:lltdb.Speed.String  printfmt:Tuple
-// func:lltdb.Speed..Print
-void                 Speed_Print(lltdb::Speed& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Tool
-struct Tool { // lltdb.Tool: A harness tool that only a model session calls, named by an llp.invoke request
-    algo::Smallstr50   tool;      // The tool's name, as the harness lists it, such as EnterWorktree
-    algo::Comment      comment;   //
-    // func:lltdb.Tool..Ctor
-    inline               Tool() __attribute__((nothrow));
-};
-// func:lltdb.Tool..ReadFieldMaybe
-bool                 Tool_ReadFieldMaybe(lltdb::Tool& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Tool from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Tool..ReadStrptrMaybe
-bool                 Tool_ReadStrptrMaybe(lltdb::Tool &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Tool.String  printfmt:Tuple
-// func:lltdb.Tool..Print
-void                 Tool_Print(lltdb::Tool& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Tooluse
-struct Tooluse { // lltdb.Tooluse: A server tool the API charges per use, by its usage.server_tool_use count
-    algo::Smallstr50   tooluse;   // Name of the count under usage.server_tool_use
-    algo::U64Dec4      usd;       // Dollars per use
-    algo::Comment      comment;   //
-    // func:lltdb.Tooluse..Ctor
-    inline               Tooluse() __attribute__((nothrow));
-};
-// func:lltdb.Tooluse..ReadFieldMaybe
-bool                 Tooluse_ReadFieldMaybe(lltdb::Tooluse& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Tooluse from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Tooluse..ReadStrptrMaybe
-bool                 Tooluse_ReadStrptrMaybe(lltdb::Tooluse &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Tooluse.String  printfmt:Tuple
-// func:lltdb.Tooluse..Print
-void                 Tooluse_Print(lltdb::Tooluse& row, algo::cstring& str) __attribute__((nothrow));
-
-// --- lltdb.Usagefld
-struct Usagefld { // lltdb.Usagefld: A usage field whose value multiplies every token rate of a call
-    algo::Smallstr50   usagefld;   // Name of the field under usage
-    algo::Smallstr50   dflt;       // Value assumed when usage omits the field
-    algo::Comment      comment;    //
-    // func:lltdb.Usagefld..Ctor
-    inline               Usagefld() __attribute__((nothrow));
-};
-// func:lltdb.Usagefld..ReadFieldMaybe
-bool                 Usagefld_ReadFieldMaybe(lltdb::Usagefld& parent, algo::strptr field, algo::strptr strval) __attribute__((nothrow));
-// Read fields of lltdb::Usagefld from an ascii string.
-// The format of the string is an ssim Tuple
-// func:lltdb.Usagefld..ReadStrptrMaybe
-bool                 Usagefld_ReadStrptrMaybe(lltdb::Usagefld &parent, algo::strptr in_str) __attribute__((nothrow));
-// print string representation of ROW to string STR
-// cfmt:lltdb.Usagefld.String  printfmt:Tuple
-// func:lltdb.Usagefld..Print
-void                 Usagefld_Print(lltdb::Usagefld& row, algo::cstring& str) __attribute__((nothrow));
+// cfmt:lltdb.Uiverb.String  printfmt:Tuple
+// func:lltdb.Uiverb..Print
+void                 Uiverb_Print(lltdb::Uiverb& row, algo::cstring& str) __attribute__((nothrow));
 } // gen:ns_print_struct
 namespace lltdb { // gen:ns_func
 } // gen:ns_func
 // gen:ns_operators
 namespace algo {
 inline algo::cstring &operator <<(algo::cstring &str, const lltdb::FieldId &row);// cfmt:lltdb.FieldId.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Inject &row);// cfmt:lltdb.Inject.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Model &row);// cfmt:lltdb.Model.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Modelalias &row);// cfmt:lltdb.Modelalias.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Mult &row);// cfmt:lltdb.Mult.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Opts &row);// cfmt:lltdb.Opts.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Price &row);// cfmt:lltdb.Price.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Sidecall &row);// cfmt:lltdb.Sidecall.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Speed &row);// cfmt:lltdb.Speed.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Tool &row);// cfmt:lltdb.Tool.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Tooluse &row);// cfmt:lltdb.Tooluse.String
-inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Usagefld &row);// cfmt:lltdb.Usagefld.String
+inline algo::cstring &operator <<(algo::cstring &str, const lltdb::Uiverb &row);// cfmt:lltdb.Uiverb.String
 }

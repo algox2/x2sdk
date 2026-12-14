@@ -172,7 +172,7 @@ static bool ShowRefDiff(strptr refpath, strptr filtered, strptr comptest_name, a
     tempstr diffcmd;
     diffcmd << "diff " << strptr_ToBash(refsorted) << " " << strptr_ToBash(tmppath);
     int status = 0;
-    tempstr out = SysEval(diffcmd, FailokQ(true), 1024*1024, false, &status);
+    tempstr out = atf_comp::SysEval(diffcmd, FailokQ(true), 1024*1024, false, &status);
     bool changed = ch_N(out) > 0;
     bool complete = (status == 0) || (changed && WIFEXITED(status) && WEXITSTATUS(status) == 1);
     if (!complete) {
@@ -416,7 +416,7 @@ static tempstr CheckOutput(atf_comp::FComptest &comptest, algo::cstring &diff) {
         algo::StringToFile(atf_comp::_db.log, tmpfile);
         tempstr cmd;
         cmd << "( " << comptest.c_tfilt->filter << " ) < " << strptr_ToBash(tmpfile);
-        filtered = SysEval(cmd, FailokQ(true));
+        filtered = atf_comp::SysEval(cmd, FailokQ(true));
         algo::DeleteFile(tmpfile);
     } else {
         filtered = atf_comp::_db.log;
@@ -437,7 +437,7 @@ static tempstr CheckOutput(atf_comp::FComptest &comptest, algo::cstring &diff) {
         }
         algo::StringToFile(filtered, refpath);
         if (is_new) {
-            SysCmd(tempstr() << "git add " << strptr_ToBash(refpath), FailokQ(true), DryrunQ(false));
+            atf_comp::SysCmd(tempstr() << "git add " << strptr_ToBash(refpath), FailokQ(true), DryrunQ(false));
             atf_comp::_db.n_capture++;
         }
         prlog("atf_comp.capture"
@@ -500,7 +500,7 @@ static int SkipUnavailable() {
     }ind_end;
     tempstr out;
     ind_beg(algo::StringAry_ary_curs, pattern, regx) {
-        out << SysEval(tempstr() << "abt " << algo::strptr_ToBash(pattern) << " -list -report:N", FailokQ(true), 1024*1024);
+        out << atf_comp::SysEval(tempstr() << "abt " << algo::strptr_ToBash(pattern) << " -list -report:N", FailokQ(true), 1024*1024);
     }ind_end;
     int ret = 0;
     ind_beg(algo::Line_curs, line, out) {
@@ -533,7 +533,7 @@ static int SkipUnavailable() {
 // or creator is gone, so a cluster running elsewhere on the host keeps its own.
 static void SweepShm() {
     tempstr out;
-    out << Trimmed(SysEval("amsspy -clean", FailokQ(true)));
+    out << Trimmed(atf_comp::SysEval("amsspy -clean", FailokQ(true)));
     if (ch_N(out) > 0 && !EndsWithQ(out, "removed:0")) {
         prlog(out);
     }
@@ -603,6 +603,9 @@ static void ProcTeardownSignal(int sig) {
 void atf_comp::Main() {
     algo::SetupTeardownSignal(ProcTeardownSignal);
     algo::CreateDirRecurse("temp");
+    // atfdb.testenv extends PATH through $hostpath, so it is read once, before any test changes it
+    const char *path = getenv(algo_lib::dev_envvar_PATH);
+    _db.hostpath = path ? path : "";
     // the clusters and segments a test makes are files in the segment directory
     vrfy(algo_lib::ShmDirMount(), tempstr() << "atf_comp.no_shmdir"
          << Keyval("dir", algo_lib::ShmDir())
@@ -661,7 +664,7 @@ void atf_comp::Main() {
         command::src_ed_proc src;
         command::where_Alloc(src.cmd) << "name:atf_comp.comptest_(" << SelectAlternation(true) << ")";
         src.cmd.e = true;
-        src.fstderr = ">&1";
+        src.proc.fstderr = ">&1";
         src_ed_ExecX(src);
     } else if (mode == command_atf_comp_mode_print || mode == command_atf_comp_mode_printinput) {
         ind_beg(_db_zd_select_curs, comptest, _db) {
@@ -741,7 +744,6 @@ void atf_comp::Main() {
             nrun++;
             algo::PrlogTestProgress(nrun, run_N(), start);
             _db.c_run = &run;
-            _db.c_cur_comptest = &comptest;
             proc_RemoveAll();
             _db.part_nproc = -1;
             algo::Refurbish(_db.R);
@@ -757,6 +759,7 @@ void atf_comp::Main() {
             algo::RemDirRecurse(tempdir, true);
             algo::CreateDirRecurse(tempdir);
             SetVar("tempdir", tempdir);
+            SetVar("hostpath", _db.hostpath);
             SetTestenv(timeout_scale > 1);
             SetVar("bindir", bindir);
             // A command that changes into $tempdir reaches the checkout through $topdir, its
@@ -766,13 +769,20 @@ void atf_comp::Main() {
             // macOS, where /usr is read-only
             SetVar("kafkabin", "/opt/kafka/current/bin");
             SetVar("nginx", FirstPath("/usr/sbin/nginx /usr/local/sbin/nginx"));
-            // GNU timeout by its path, since a test may narrow PATH to the system's
-            // directories, and macOS has none: Homebrew's coreutils installs it as gtimeout
-            SetVar("gtimeout", FirstPath("/usr/bin/timeout /opt/homebrew/bin/gtimeout /usr/local/bin/gtimeout"));
+            SetVar("gtimeout", algo::GnuTimeoutPath());
             SetVar("comptest", comptest.comptest);
             SetVar("timeout", tempstr() << comptest.timeout);
             SetImplVar(run);
+            // A test that runs llt or lltui would otherwise reach the user's credd, and through it
+            // the paid model API, by the user's HOME; a test that needs another HOME switches from this one.
+            if (NeedTargetQ(comptest, "llt") || NeedTargetQ(comptest, "lltui")) {
+                algo::CreateDirRecurse(tempstr() << tempdir << "/home");
+                SetEnv(algo_lib::dev_envvar_HOME, "$topdir/$tempdir/home");
+            }
             Set(_db.R, "$$", "$", false);
+            // The test's budget (atf_comp::GetTimeLeft) holds from here through StopInstance;
+            // the harness's own commands before and after run outside it.
+            _db.c_cur_comptest = &comptest;
             _db.t0 = algo::CurrSchedTime();
             algo::SchedTime t0 = _db.t0;
             prlog("atf_comp.begin"<<Keyval("comptest", runname));
@@ -795,6 +805,7 @@ void atf_comp::Main() {
             ClearEnv();
             ProcWaitAll();
             StopInstance(tempdir);
+            _db.c_cur_comptest = NULL;
             // a test that skipped itself has no log to compare
             bool skip = ok && ch_N(_db.skip_reason) > 0;
             if (skip) {
@@ -864,7 +875,7 @@ void atf_comp::Main() {
               <<Keyval("nunrun", nunrun));
         algo_lib::_db.exit_code = nerr > 0 || nunrun > 0;
         if (_db.n_capture > 0) {
-            SysCmd("update-gitfile", FailokQ(true), DryrunQ(false));
+            atf_comp::SysCmd("update-gitfile", FailokQ(true), DryrunQ(false));
         }
     }
 }
@@ -1020,6 +1031,67 @@ void atf_comp::comptest_atf_comp_FailEvidence() {
     atf_comp::Check("ndir", tempstr() << ary_N(dirs));
 }
 
+// Start a shell that forks a sleep into its own process group, write the sleep's pid
+// to sleep.pid, and wait on it; the subject of atf_comp.KillReap, which kills the
+// atf_comp running it.
+void atf_comp::comptest_atf_comp_HangOrphan() {
+    atf_comp::FProc &script = atf_comp::ScriptStart("hang", "sleep 1000 &\necho $$! >sleep.pid\nwait\n");
+    atf_comp::ProcWait(script);
+}
+
+// Kill a nested atf_comp with SIGKILL in the middle of a test, and check that the
+// processes the test started end with it, though no harness is left to stop them.
+// 1. Run atf_comp.HangOrphan in a nested atf_comp; wait for its sleep.pid.
+// 2. Check that the sleep runs.
+// 3. Kill the nested atf_comp with SIGKILL.
+// 4. Check that the sleep ends within 10 seconds, long before the test's 30-second
+//    budget, so atf_comp's death, not the deadline, ended it.
+void atf_comp::comptest_atf_comp_KillReap() {
+    SetupNestedRun("");
+    atf_comp::FProc &nested = atf_comp::ProcStart("cd $tempdir && $topdir/$bindir/atf_comp atf_comp.HangOrphan -cijob:none");
+    atf_comp::ProcQuiet(nested, true);
+    tempstr pidfile = atf_comp::TempPath("temp/atf_comp/atf_comp.HangOrphan/sleep.pid");
+    i32 pid = 0;
+    ind_beg(algo::retry_curs, retry, atf_comp::GetTimeLeft(), true) {
+        retry.accept = i32_ReadStrptrMaybe(pid, algo::Trimmed(algo::FileToString(pidfile))) && pid > 0;
+        retry.comment << "the nested test has written sleep.pid";
+    }ind_end;
+    atf_comp::Check("sleep_runs", tempstr() << Bool(pid > 0 && !atf_comp::PidGoneQ(pid)));
+    atf_comp::ProcKill(nested, SIGKILL);
+    atf_comp::ProcWait(nested, -1);
+    bool gone = false;
+    ind_beg(algo::retry_curs, retry, 10.0, true) {
+        gone = atf_comp::PidGoneQ(pid);
+        retry.accept = gone;
+        retry.comment << "the sleep of the killed run has ended";
+    }ind_end;
+    atf_comp::Check("sleep_gone", tempstr() << Bool(gone));
+}
+
+// Leave a sleep in a session of its own holding the output of a shell that outlives
+// the test's budget, and write the sleep's pid to hold.pid; the subject of
+// atf_comp.EndAtBudget.
+void atf_comp::comptest_atf_comp_HoldPipe() {
+    atf_comp::FProc &script = atf_comp::ScriptStart("hold", "setsid sleep 40 &\necho $$! >hold.pid\nsleep 40\n");
+    atf_comp::ProcWait(script);
+}
+
+// Run atf_comp.HoldPipe, whose output a sleep in its own session holds for 40 seconds,
+// and check that the run ends at the subject's 2-second budget.
+// 1. Run atf_comp.HoldPipe in a nested atf_comp; check that it fails.
+// 2. Check that the run took under 25 seconds, so the holder did not keep it open.
+// 3. Kill the holder.
+void atf_comp::comptest_atf_comp_EndAtBudget() {
+    SetupNestedRun("");
+    algo::SchedTime start = algo::CurrSchedTime();
+    (void)RunNested("run", "atf_comp.HoldPipe -cijob:none", 1);
+    atf_comp::Check("ended_at_budget", tempstr() << Bool(algo::ElapsedSecs(start, algo::CurrSchedTime()) < 25));
+    i32 pid = 0;
+    if (i32_ReadStrptrMaybe(pid, algo::Trimmed(algo::FileToString(atf_comp::TempPath("temp/atf_comp/atf_comp.HoldPipe/hold.pid")))) && pid > 0) {
+        (void)kill(pid, SIGKILL);
+    }
+}
+
 // Pass atf_comp.Subject in a nested atf_comp with and without -keeptemp, and check what
 // stays of its tempdir.
 // 1. Run atf_comp.Subject; check that it passes and its tempdir is gone.
@@ -1049,4 +1121,20 @@ void atf_comp::comptest_atf_comp_MaxerrUnrun() {
     algo::StringToFile(atf_comp::ReadFiles("test/atf_comp/atf_comp.Subject"), atf_comp::TempPath("test/atf_comp/atf_comp.Subject"));
     (void)RunNested("maxerr0", "atf_comp.Subject% -cijob:none -maxerr:0", 1);
     (void)RunNested("all", "atf_comp.Subject% -cijob:none", 0);
+}
+
+// Read a long line through ProcEval, and check the bound on the line length.
+// 1. Print a line of 100000 zeros; check that ProcEval returns it whole.
+// 2. Print a line of 5000000 zeros, over the 4 MiB bound; check that ProcEval fails
+//    with atf_comp.line_too_long.
+void atf_comp::comptest_atf_comp_LineLimit() {
+    tempstr out = atf_comp::ProcEval("printf '%0100000d\\n' 0");
+    atf_comp::Check("line_100k", tempstr() << ch_N(out));
+    tempstr err;
+    try {
+        (void)atf_comp::ProcEval("printf '%05000000d\\n' 0");
+    } catch (algo_lib::ErrorX &x) {
+        err = x.str;
+    }
+    atf_comp::Check("line_5m", err);
 }

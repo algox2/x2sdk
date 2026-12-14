@@ -20,6 +20,7 @@ Usage: sandbox [[-name:]<regx>] [[-cmd:]<string>] [options]
     -cow                        A copy-on-write farm of hardlinks, with -create or an unregistered name
     -reset                      Reset it to the current tree at -ref, discarding what it held
     -ref        string  "HEAD"  Commit the sandbox resets to
+    -reuse      string  ""      With -reset: move this unregistered sandbox here when this one has none
     [cmd]...    string          Command to run inside; its exit code becomes sandbox's
     -i                          Read the command script from stdin, one command per line
     -shell                      Open an interactive login shell inside, in place of a command
@@ -62,11 +63,28 @@ one line can make a sandbox, run a command in it, show the diff and delete it.
 #### Resetting a sandbox to the current tree
 <a href="#resetting-a-sandbox-to-the-current-tree"></a>
 
-A reset checks the sandbox out, detached, at `-ref`.  It then copies in every
-file you have modified and the paths listed in `dev.sbpath`, among them
-`build/` and `.gcache`, so the sandbox starts with working executables.  The
-result is committed as `baseline`, and `git diff` inside the sandbox shows what
-changed since the reset.  A sandbox resets on `-reset`, on `-create`, and on
+A reset first clears the git state a killed command left in the sandbox
+worktree's own admin directory (`.git/worktrees/<name>`): every lock file, and
+an interrupted rebase or sequence (`rebase-merge/`, `rebase-apply/`,
+`sequencer/`, `REBASE_HEAD`), each removal printed as a `sandbox.clean` line.
+Nothing owns that state, since a sandbox holds no work of its own, and a stale
+lock fails the reset's own commit.  The common `.git`, which other worktrees
+use, is never touched; a farm needs no such step, since its reset replaces its
+`.git` whole.
+
+Next the reset checks the sandbox out, detached, at `-ref`.  It then copies in every
+tracked file that differs from `HEAD`, staged or not, a file you `git add` included,
+deletes every tracked file you have deleted or removed with `git rm`, and
+copies the paths listed in `dev.sbpath`, among them `build/` and `.gcache`, so
+the sandbox starts with working executables; an untracked file stays out.  Each
+dataset attached under `run/` gets a symlink to the
+same resolved directory, as in a branch worktree, so a tool in the sandbox reads
+the inventory at its default `-invdir`, and a write to an attached dataset lands
+in the checkout's dataset.  A
+file that vanishes while the copy runs, such as a compiler temp file a build in
+the checkout deletes, counts as deleted; any other copy failure fails the reset.  The
+result is committed as `baseline`, so the sandbox starts clean, and `git diff`
+inside it shows what changed since the reset.  A sandbox resets on `-reset`, on `-create`, and on
 first use when its directory does not exist yet; any other command runs on the
 state the last one left.
 
@@ -92,7 +110,9 @@ preloaded.  The library copies a shared file before anything writes to it in
 place, so the checkout's copy stays untouched.  Three parts of the tree are
 left out of a farm: `wt/`, the branch worktrees; `.git`, which the farm replaces
 with an empty repository of its own; and `temp/`, which starts empty and so
-holds no sandbox.
+holds no sandbox.  `run/` comes along with the rest: a dataset that is a
+directory becomes hardlinks whose in-place writes the library deflects, and one
+that is a symlink stays a link to the checkout's dataset.
 
 On a host without `cowdancer`, a `cow:Y` sandbox is an ordinary worktree at
 the same path, and only the reset is slower.
@@ -211,6 +231,17 @@ use without it.
 
 The commit a reset checks the sandbox out at.  Any git ref works; the sandbox
 shares the repository's objects, so a ref resolves with no fetch.
+
+#### -reuse -- With -reset: move this unregistered sandbox here when this one has none
+<a href="#-reuse"></a>
+
+`-reuse:<name>` makes a sandbox that has no directory by moving the directory
+of unregistered sandbox `<name>` to it (`git worktree move`), before the reset.
+The reset then copies only the files that differ, where a new sandbox checks out
+every file.  lltui starts a task in the sandbox of a finished task this way.  A
+registered sandbox, a cow farm, or one a process works in stays where it is:
+`sandbox.reuse` names the reason, and sandbox exits 1.  A name with no directory
+moves nothing, and the reset makes the sandbox afresh.
 
 #### -cmd -- Command to run inside; its exit code becomes sandbox's
 <a href="#-cmd"></a>

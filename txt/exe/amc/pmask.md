@@ -48,6 +48,18 @@ void                 value5_Set(atf_amc::PmaskU32& parent, u32 rhs) __attribute_
 static bool          value5_ReadStrptrMaybe(atf_amc::PmaskU32 &parent, algo::strptr in_str) __attribute__((nothrow));
 ```
 
+The presence mask itself gets `<pmask>_FindBit`, the bit of the member that a field
+name names, or -1 for a name no member has.  A table row that names a member, as
+`serdedb.pqlogical` names a member of the Thrift union `parquet.LogicalType`, reaches
+the member's bit through it, and sets or tests the bit with the bitset functions
+(`pmask_qSetBit`, `pmask_qGetBit`), with no hand-written function per member.
+
+```c++
+// Return the bit in pmask of the member field NAME, or -1 for a name no member has.
+// func:atf_amc.PmaskU32.pmask.FindBit
+i32                  pmask_FindBit(atf_amc::PmaskU32& parent, algo::strptr name) __attribute__((__warn_unused_result__, nothrow));
+```
+
 ### Multiple Presence Masks
 <a href="#multiple-presence-masks"></a>
 Using the example above, we could create an additional presence mask with only 3 fields
@@ -69,3 +81,21 @@ The function `<field>_Set` sets the presence bit in all presence masks in which 
 It may be useful to ignore an auxiliary presence mask for the purpose of printing a struct.
 Set `filter_print` to 'N' in the `pmaskfld` record if you don't want that presence
 mask to omit fields when printing.
+
+### Minimal Presence Masks
+<a href="#minimal-presence-masks"></a>
+A protocol message reads and sets its presence bits one at a time, through `<field>_PresentQ`
+and `<field>_SetPresent`, and calls nothing else on the mask. Set `minimal:Y` in the
+`pmaskfld` record to make amc emit only those accessors:
+
+- The bitset gets `N`, `qFind`, `qGetBit`, `qSetBit` and `qClearBit` (`<field>_SetPresent`
+  clears the bits of the other variants of a oneof), and `bitcurs` when a `dmmeta.fcurs`
+  row asks for it, and the mask keeps `<field>_FindBit`, which maps a member field name
+  to its bit.
+- The bitset gets no `Nbits`, `GetBit`, `BitsEmptyQ`, `Sum1s`, `ClearBit`, `SetBit`,
+  `qSetBitVal`, `qOrBitVal`, `ClearBitsAll`, `ClearBits`, `OrBits`, `ExpandBits`,
+  `AllocBit` or `Sup`.
+- A member field gets no `<field>_Present_GetBit`.
+
+Every kafka2 and kapicli presence mask is minimal, and `kapi -parse` writes their rows that way.
+In kafka2 the omitted functions were a third of the generated `.inl.h`.

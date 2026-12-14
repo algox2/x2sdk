@@ -1054,6 +1054,8 @@ struct FFetch { // x2cli.FFetch: In-flight fetch backing one client-side 'read' 
     i64                 nmsg;                //   0  Messages received on this fetch
     i64                 nbyte;               //   0  Bytes received on this fetch
     lib_x2cli::FRead*   p_read;              // The library's read of a key address (lib_x2cli::ReadOpenList); its one end ends the fetch. optional pointer
+    algo_lib::Regx      regx_inc;            // The read's -inc regx, compiled once; an empty expr prints every record
+    i64                 nmatch;              //   0  Records whose printed text matched the -inc regx, for read.report
     x2::RequestId       request_id;          // request_id of the UGFetchMsg; matches the completion GUEndRequestMsg
     bool                requested;           //   false  True once this fetch's UGFetchMsg has been sent, or the library's key read was opened
     bool                opening;             //   false  Open-request placeholder: holds the parsed range until the open-ack resolves it into real fetches
@@ -1087,6 +1089,7 @@ struct FFldformat { // x2cli.FFldformat
     algo::Smallstr50    unit;         // Scaling family for the value
     u32                 minwidth;     //   0  Least column width in digit-widths; 0 = size to content
     bool                cumulative;   //   false  Y when the figure only climbs, so a chart of it draws what it climbed by
+    algo::Smallstr50    gate;         //   ""  Bool attribute of the same row; N prints - in place of the value
     algo::cstring       comment;      //
 private:
     // func:x2cli.FFldformat..Ctor

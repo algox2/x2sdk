@@ -44,7 +44,7 @@ returns, it closes the connection and stops every goroutine it started.
 | `Gw`           | the gateways' x2 ports, `host:port`, or a socket path, dialed in turn |
 | `Proc`         | the text after `-proc:` of a native-api userproc; attaches its shm pair |
 | `Token`        | the bearer token; empty logs in with no credentials |
-| `Heartbeat`    | send a heartbeat once a second and hang up a connection silent for 10s |
+| `Heartbeat`    | send a heartbeat once a second and hang up a connection silent past the deadline the gateway granted (10s by default) |
 | `Hbtimeout`    | the gateway's idle drop to ask for, in seconds; 0 keeps the gateway's |
 | `Pubcredit`    | ask the gateway for pubcredit |
 | `ConnMaxRetry` | passes over the gateways per outage before the client ends; 0 dials each once |
@@ -66,22 +66,25 @@ returns, it closes the connection and stops every goroutine it started.
 Call these on the loop's goroutine, from a handler or an input's function.
 Each returns a `*x2.Refusal`, or nil when the x2cli library took the request.
 
-| request                           | what it does                        | answered by |
-| --------------------------------- | ----------------------------------- | ----------- |
-| `Open(id, mode, replica, name)`   | opens every stream `name` selects   | `Opened` per stream, then `OpenEnd` |
-| `CloseOpen(id)`                   | ends the open `id`                  | `Closed` per stream it held alone |
-| `Fetch(id, sid, beg, end, flags)` | reads the positions `[beg, end)`    | `Records`, `Gap`, then `FetchEnd` |
-| `FetchAbort(id, text)`            | ends the fetch `id`                 | `FetchEnd` |
-| `Publish(sid, seq, records...)`   | publishes records from `seq` on     | `Rejected` on a refused record |
-| `PublishAck(id, sid, records...)` | publishes records with an ack       | `Acked` or `Rejected` |
-| `Sync(sid)`                       | asks where the stream ends          | `SyncEnd` |
-| `CloseStream(sid)`                | closes one stream                   | `Closed` |
-| `Send(frame)`                     | sends an x2 message as it is        | `GwMsg` or `GwError` |
-| `AppmsgRegister(text)`            | registers an openacr layout         | `Appmsg` |
-| `ReadPause(paused)`               | holds or releases the gateway input | none |
-| `Leave()`                         | ends the client                     | `Disconnected`, `Ended` |
-| `Fail(err)`                       | leaves, and `Run` returns `err`     | as `Leave` |
-| `RequestId(value)`                | returns the request id of `value`   | none |
+| request                                                    | what it does                                          | answered by |
+| ---------------------------------------------------------- | ----------------------------------------------------- | ----------- |
+| `Open(id, mode, replica, name)`                            | opens every stream `name` selects                     | `Opened` per stream, then `OpenEnd` |
+| `CloseOpen(id)`                                            | ends the open `id`                                    | `Closed` per stream it held alone |
+| `Fetch(id, sid, beg, end, flags)`                          | reads the positions `[beg, end)`                      | `Records`, `Gap`, then `FetchEnd` |
+| `FetchAbort(id, text)`                                     | ends the fetch `id`                                   | `FetchEnd` |
+| `Publish(sid, seq, records...)`                            | publishes records from `seq` on                       | `Rejected` on a refused record |
+| `PublishAck(id, sid, records...)`                          | publishes records with an ack                         | `Acked` or `Rejected` |
+| `Sync(sid)`                                                | asks where the stream ends                            | `SyncEnd` |
+| `CloseStream(sid)`                                         | closes one stream                                     | `Closed` |
+| `Send(frame)`                                              | sends an x2 message as it is                          | `GwMsg` or `GwError` |
+| `AppmsgRegister(text)`                                     | registers an openacr layout                           | `Appmsg` |
+| `MetricDef(name, typ, unit, label)`                        | defines a client metric, restated on each login       | `GwError` under its RequestId |
+| `MetricSet(m, v)`, `MetricSetN(m, v, n)`, `MetricUndef(m)` | sets or retires a metric                              | none |
+| `MetricSettleAsk()`, `MetricSettled()`                     | asks to hear the gateway handled every metric message | `GwMsg` |
+| `ReadPause(paused)`                                        | holds or releases the gateway input                   | none |
+| `Leave()`                                                  | ends the client                                       | `Disconnected`, `Ended` |
+| `Fail(err)`                                                | leaves, and `Run` returns `err`                       | as `Leave` |
+| `RequestId(value)`                                         | returns the request id of `value`                     | none |
 
 - The app picks every request id.  `RequestId(value)` puts `value` under the
   client's proc id.  Keep each value below 2^40, and keep the ids of the opens
@@ -213,7 +216,7 @@ receives a `*x2.Rec`, which `EachMessage` reuses, so copy what you keep.
 | `Seq`                             | the position on the stream, partition or lane that the fetch read |
 | `PartSeq`, `StreamSeq`, `LaneSeq` | the position on the partition, stream and lane, or `SeqNone` |
 | `StreamId`, `Epoch`               | the record's stream id, and the epoch that placed it |
-| `SeqTime`, `EventTime`            | the time the cluster placed the record, and the producer's time, in ns since the Unix epoch |
+| `SeqTime`, `EventTime`            | the time the cluster placed the record, and the message's event time (its `x2.EventTimeMsg`'s, else the publish time), in ns since the Unix epoch |
 | `Data`                            | the data of an `x2.RawMsg`, or any other payload whole |
 | `Payload`                         | the payload whole, header included |
 

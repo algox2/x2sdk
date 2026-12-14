@@ -48,6 +48,8 @@ Usage: topo [[-name:]<regx>] [options]
     -storereservepct  int     -1    (with -update) Cap on the store reserve, percent of each volume
     -usageurl         string  ""    (with -update) Where the usage reporter posts, read at its next filing
     -jsusesec         int     -1    (with -update) Seconds a JetStream stream stays in use after its last reader
+    -createtime       string  ""    (with -update) Y: new Kafka topics take CreateTime; N: LogAppendTime
+    -maxpayload       int     -1    (with -update) Largest record a client may submit; applies at a full restart
 ```
 
 ### Description
@@ -67,6 +69,9 @@ reboot` in its own description.
 
 `-update` applies the settings given beside it, and each takes -1 to mean leave it
 alone.  Changing the topology requires write on `/sys/cap/topo`.
+[Tuning a cluster](/txt/x2sdk/guides/tuning.md) gives the settings that move
+latency and throughput, and the runs that measure a change
+([Measuring a cluster's performance](/txt/x2sdk/guides/performance.md)).
 
 A zero `-retmb` puts no bound on the bytes a partition retains.  A zero
 `-fragbytes` leaves the frag size to the sending interface.  A committer applies
@@ -82,7 +87,7 @@ The commit-side topology settings; a bare topo shows every attribute
 topo cmt%
 from      topoattr       value   comment
 x2gw-0-0  cmtackus       100     Least interval between a holder's quick heartbeats, us; an advance after a quiet interval goes out at once
-x2gw-0-0  cmtcachemb     1,000   Storage cache budget per node (MB), across all open partitions
+x2gw-0-0  cmtcachemb     1,000   Storage cache budget of each committer (MB), across its open partitions
 x2gw-0-0  cmtdefragmb    0       Memory for defragmenting indexes, MB; 0 disables
 x2gw-0-0  cmtfloormb     1,000   MB over the retention budget that a lagging storage copy may hold back (0=no bound)
 x2gw-0-0  cmthome        N       First committer on the home node; saves a unicast copy, costs one-loss acklevel 2
@@ -137,6 +142,8 @@ Every endpoint below takes these parameters, as URL query parameters:
 | storereservepct | `i64`    | -1      | (with -update) Cap on the store reserve, percent of each volume |
 | usageurl        | `string` | ""      | (with -update) Where the usage reporter posts, read at its next filing |
 | jsusesec        | `i64`    | -1      | (with -update) Seconds a JetStream stream stays in use after its last reader |
+| createtime      | `string` | ""      | (with -update) Y: new Kafka topics take CreateTime; N: LogAppendTime |
+| maxpayload      | `i64`    | -1      | (with -update) Largest record a client may submit; applies at a full restart |
 
 #### GET /api/v1/topo
 <a href="#get-api-v1-topo"></a>

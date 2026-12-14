@@ -10,7 +10,14 @@
 # Each worker host runs the stock x2-server container.  The play gives the
 # host's <user> the ssh key of x2bench with a forced command,
 # `podman exec -i -w /home/x2usr/release <container> bash`.  So the login of
-# x2bench lands in the container's release, and the worker runs there.
+# x2bench lands in the container's release, and the worker runs there.  Under
+# the native runtime, the worker runs from the user's copy of the release.
+#
+# A host takes hostsize and root_gb (root volume in GB, 20 when absent) of its
+# own.  An optional key extra: [<host>, ...] names more hosts of this file.
+# OpenTofu makes them as it makes the workers, the inventory puts them in the
+# group x2extra, and no x2sdk play and no x2bench run uses them: an app runs
+# its own services there from its own playbook.
 cluster: aws-amd64-1p
 # The same network as a node (7.5 Gbit/s, bursts to 15), on hardware with the
 # PTP clock that the placement group asks for.

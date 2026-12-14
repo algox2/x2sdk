@@ -20,7 +20,7 @@
 //! A record's messages, as an app takes them from UARecordsMsg: each with its
 //! position on the axis the fetch reads and the record's carrier fields.
 
-use x2gen::x2::{RawMsg, StreamId, Txnmsg, UARecordsMsg};
+use x2gen::x2::{EventTimeMsg, KeyedMsg, RawMsg, StreamId, Txnmsg, UARecordsMsg};
 
 use crate::streamid::{SEQ_NONE, axis_seq};
 
@@ -35,8 +35,8 @@ pub struct Rec<'a> {
     /// When the sequencer sequenced the record, in nanoseconds since the Unix
     /// epoch; the partition's order agrees with it.
     pub seq_time: i64,
-    /// The time the producer stamped on the record, in nanoseconds since the Unix
-    /// epoch.
+    /// The message's event time, its x2.EventTimeMsg's, else the record's publish
+    /// time, in nanoseconds since the Unix epoch.
     pub event_time: i64,
     /// The data of an x2.RawMsg, or any other payload whole, header included.
     /// Valid only during the call.
@@ -71,6 +71,21 @@ fn record_data(payload: &[u8]) -> &[u8] {
     }
 }
 
+/// Returns the event time of the stored message PAYLOAD: the one its
+/// x2.EventTimeMsg carries, under its key when it is keyed, else DFLT
+/// (x2::GetEventTime).
+fn event_time(payload: &[u8], dflt: i64) -> i64 {
+    let type_of = |b: &[u8]| (b.len() >= 8).then(|| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    let body = match type_of(payload) {
+        Some(KeyedMsg::TYPE) => KeyedMsg::decode(payload).map_or(payload, |k| k.payload),
+        _ => payload,
+    };
+    match type_of(body) {
+        Some(EventTimeMsg::TYPE) => EventTimeMsg::decode(body).map_or(dflt, |d| d.event_time.value),
+        _ => dflt,
+    }
+}
+
 /// Returns each message of the record that REC delivered and its fetch had not
 /// delivered before, the messages [skip, nmsg) of the x2.Txnmsg it carries,
 /// with its position on AXIS, the stream, partition or lane id the fetch reads,
@@ -97,7 +112,7 @@ fn txn_messages<'a>(msg: &Txnmsg<'a>, axis: StreamId) -> impl Iterator<Item = Re
     } else {
         msg.payload
     };
-    let (part_seq, seq_time, event_time) =
+    let (part_seq, seq_time, publish_time) =
         (msg.part_seq.value, msg.seq_time.value, msg.event_time.value);
     (0..u64::from(msg.nmsg.max(1))).map_while(move |k| {
         let len = frame_length(rest)?;
@@ -107,9 +122,49 @@ fn txn_messages<'a>(msg: &Txnmsg<'a>, axis: StreamId) -> impl Iterator<Item = Re
             seq: base + k,
             part_seq: seq_add(part_seq, k),
             seq_time,
-            event_time,
+            event_time: event_time(payload, publish_time),
             data: record_data(payload),
             payload,
         })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use x2gen::Encode;
+    use x2gen::algo::UnTime;
+
+    /// Encode a keyed message dated 7, a bare one and a dated one that is not
+    /// keyed, and check that event_time gives 7, the fallback 1000 and 9.
+    #[test]
+    fn message_event_time() {
+        let mut raw = Vec::new();
+        RawMsg { data: b"a" }.encode_into(&mut raw);
+        let mut dated = Vec::new();
+        EventTimeMsg {
+            event_time: UnTime { value: 7 },
+            payload: &raw,
+        }
+        .encode_into(&mut dated);
+        let mut keyed = Vec::new();
+        KeyedMsg {
+            key: b"k",
+            payload: &dated,
+            ..Default::default()
+        }
+        .encode_into(&mut keyed);
+        let mut bare = Vec::new();
+        EventTimeMsg {
+            event_time: UnTime { value: 9 },
+            payload: &raw,
+        }
+        .encode_into(&mut bare);
+        let got = [
+            event_time(&keyed, 1000),
+            event_time(&raw, 1000),
+            event_time(&bare, 1000),
+        ];
+        assert_eq!(got, [7, 1000, 9]);
+    }
 }

@@ -48,7 +48,10 @@ namespace acr { // update-hdr
     void FillWildcardKey(acr::FSsimreq &ssimreq, algo_lib::Regx &regx_child);
 
     // Check the ssimreq table: scan the parent records of each row and check that the child
-    // records it names are found.
+    // records it names are found.  Then, for each bidirectional row, require each child record
+    // whose primary key matches the row's pattern (variables replaced by %) to be one that some
+    // row found: two rows' patterns may match one record, and a record any rule asks for has
+    // its reason to exist.
     void CheckSsimreq();
     void Main_Check();
 

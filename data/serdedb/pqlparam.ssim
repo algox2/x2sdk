@@ -1,0 +1,3 @@
+serdedb.pqlparam  pqlogical:DECIMAL  comment:"The precision and the scale of the field"
+serdedb.pqlparam  pqlogical:TIME  comment:"The unit and the UTC flag of the field"
+serdedb.pqlparam  pqlogical:TIMESTAMP  comment:"The unit and the UTC flag of the field"
